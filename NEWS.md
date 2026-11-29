@@ -755,8 +755,8 @@
    change removes almost no additional protein; the flag still marks proteins that hold a low value. A session saved
    before this version has no marks until the filter is applied again, and each step of a saved record keeps its own
    rule. Records made before replay with the earlier rule; a step made now lists `threshold_values_in_filter =
-   present`. A report made without a saved analysis record says that the rule is not recorded. (KIT-280, VAL-354,
-   VAL-365)
+   present`. A report made without a saved analysis record says that the rule is not recorded. If you hold a label-free or TMT session whose design was saved before 2026-11-24 with a development build, save the design again before continuing, because such a design can hold a zero for an intensity that was not measured, and the filter now counts a zero as a measured value. (KIT-280, VAL-354,
+   VAL-365, VAL-408)
 
  * Lipidomics and metabolomics, RUV-III (Automatic and Manual, the default design): the negative-control features are
    now chosen from a one-way analysis of variance on the RUV grouping column, and the automatic number of factors
