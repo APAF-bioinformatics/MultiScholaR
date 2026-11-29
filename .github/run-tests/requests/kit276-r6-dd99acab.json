@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-276 R6: after the VAL-397 withdrawal of I01, head dd99acab against base 2464cd21 (before VAL-389), new file and test-kit216; ceiling 6.0 core-hours; total before 89.10 of 172.00",
+  "label": "KIT-276 R6 withdrawal dd99acab vs 2464cd21",
+  "package_commit": "dd99acabedf1413989454234c86d384e1bf77e5b",
+  "base_commit": "2464cd211b9ea67b4289bedbd863fc55a61c8677",
+  "tools_ref": "",
+  "tests": ["test-kit276-ruv-superseded.R", "test-kit216-prot-session-after-enrichment.R"],
+  "shards": 1,
+  "file_timeout_minutes": 40,
+  "file_timeouts": {},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
