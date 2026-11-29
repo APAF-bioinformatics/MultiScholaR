@@ -523,3 +523,34 @@ running_total_after_batch_1	counted batch 1	-	lifecycle spend 64.43 + batch 1 ac
 46102149428	k188-s-l24-l24-03	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 136); running total at ceilings 3263.06	-	14.33 ceiling	in progress
 46102141929	k188-s-deciding-l12-r2-08	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 139); running total at ceilings 3277.73	-	14.67 ceiling	in progress
 46102153177	k188-s-reported-m168-r2-08	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 142); running total at ceilings 3292.73	-	15.0 ceiling	in progress
+46090667530	k188-s-deciding-l12-r2-05	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	144.0	10.27 (indicative)	exit 0; ok
+46090686801	k188-s-reported-m168-r2-05	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	154.8	10.98 (indicative)	exit 0; ok
+46092956366	k188-s-ba-l64-02	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 154)	160.2	11.35 (indicative)	exit 0; ok
+46096804568	k188-s-deciding-l12-r2-06	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	125.6	9.04 (indicative)	exit 0; ok
+46096806921	k188-s-reported-m168-r2-06	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	89.5	6.63 (indicative)	exit 0; ok
+46096802078	k188-s-ba-l64-03	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 154)	165.0	11.67 (indicative)	exit 0; ok
+46098676347	k188-s-deciding-m168-r2-87	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 93)	87.8	6.52 (indicative)	exit 0; ok
+46098673938	k188-s-deciding-m12-r2-06	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 149)	146.0	10.40 (indicative)	exit 0; ok
+46098669503	k188-s-ba-l64-04	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 154)	161.8	11.45 (indicative)	exit 0; ok
+46098671740	k188-s-deciding-l12-r2-07	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	109.8	7.99 (indicative)	exit 0; ok
+46102151294	k188-s-reported-m168-r2-07	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	104.7	7.65 (indicative)	exit 0; ok
+46102147649	k188-s-l24-l24-02	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 136)	121.1	8.74 (indicative)	exit 0; ok
+46102146011	k188-s-deciding-m168-r2-88	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 93)	83.8	6.25 (indicative)	exit 0; ok
+46102144131	k188-s-deciding-m12-r2-07	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 149)	82.0	6.14 (indicative)	exit 0; ok
+46102149428	k188-s-l24-l24-03	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 136)	89.8	6.66 (indicative)	exit 0; ok
+46102141929	k188-s-deciding-l12-r2-08	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	142.8	10.19 (indicative)	exit 0; ok
+46102153177	k188-s-reported-m168-r2-08	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	102.9	7.53 (indicative)	exit 0; ok
+46321867241	k188-s-l24-l24-04	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 136); running total at ceilings 3307.06	-	14.33 ceiling	in progress
+46321859368	k188-s-deciding-m168-r2-89	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 93); running total at ceilings 3317.06	-	10.0 ceiling	in progress
+46321854422	k188-s-deciding-m12-r2-08	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 149); running total at ceilings 3332.73	-	15.67 ceiling	in progress
+46321869735	k188-s-l24-l24-05	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 136); running total at ceilings 3347.06	-	14.33 ceiling	in progress
+46321849225	k188-s-deciding-l12-r2-09	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 139); running total at ceilings 3361.73	-	14.67 ceiling	in progress
+46321879679	k188-s-reported-m168-r2-09	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 142); running total at ceilings 3376.73	-	15.0 ceiling	in progress
+46321872158	k188-s-l24-l24-06	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 136); running total at ceilings 3391.06	-	14.33 ceiling	in progress
+46321862172	k188-s-deciding-m168-r2-90	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 93); running total at ceilings 3401.06	-	10.0 ceiling	in progress
+46321856925	k188-s-deciding-m12-r2-09	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 149); running total at ceilings 3416.73	-	15.67 ceiling	in progress
+46321874634	k188-s-l24-l24-07	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 136); running total at ceilings 3431.06	-	14.33 ceiling	in progress
+46321851804	k188-s-deciding-l12-r2-10	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 139); running total at ceilings 3445.73	-	14.67 ceiling	in progress
+46321882068	k188-s-reported-m168-r2-10	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 142); running total at ceilings 3460.73	-	15.0 ceiling	in progress
+46321876910	k188-s-l24-l24-08	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 136); running total at ceilings 3475.06	-	14.33 ceiling	in progress
+46321864724	k188-s-deciding-m168-r2-91	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 93); running total at ceilings 3485.06	-	10.0 ceiling	in progress
