@@ -72,5 +72,6 @@ Second (tests only, bf6808898; allowed by the owner, VAL-394 (1)):
 - The `workflow` digest mechanism behind the 12 test-prot-norm-core.R expectations: explained, not re-run.
 - The per-step list of the 93 lane steps beyond the digest comparison of R2.
 - Real data, unequal groups, other percentiles, Windows.
+- Provenance of the wrapped steps (K280-I01): the second-pass wrap covers the filter call but not the step's commit; the three wrapped "QC change" steps therefore record `threshold_values_in_filter = present` although their kept set came from the earlier rule. A third generic reader of the marker's option exists (`R/utils_workflow_analysis_record.R:875`, via `workflowFixedInForce`), beyond the two the re-check named; no test in those three files builds a record, replays one or reads `fixed`.
 - The fallback in the KIT-182/206 helpers is defective when reached (non-automatic row names, no lineage): left as it is; a later ticket may replace it by a stop().
 - Rule slips: one looping `fetch.sh` run in R1 (stopped); one attempted `git stash list` and one `git checkout -- .` in a single command during the second pass (denied by the permission system before running; nothing changed); one polling-loop Monitor denied; the second-pass base worktree was first created with a wrong argument order (no effect).
