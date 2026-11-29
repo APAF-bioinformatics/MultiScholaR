@@ -719,7 +719,7 @@ for (lane_id in c("prot_lfq", "lipid_canonical")) {
             asked <- probe$modals() > before$modals
             if (asked) kit247Confirm(api, probe$lane)
             probe$flush()
-            after <- list(status = probe$status(), notes = probe$notes(),
+            after <- list(history = probe$history(), head = probe$head(), status = probe$status(), notes = probe$notes(),
                 da_reference = !is.null(probe$manager()$.context$snapshot$da_results))
             if (identical(probe$lane$omic_type, "proteomics")) {
                 api$set(stats::setNames(list("da"), api$tabs))
@@ -746,6 +746,8 @@ for (lane_id in c("prot_lfq", "lipid_canonical")) {
         expect_identical(out$after$status[[key]], "pending")
         expect_false(out$after$da_reference)
         expect_true(any(grepl("Formula saved.", out$after$notes, fixed = TRUE)))
+        expect_identical(out$after$history, out$before$history)
+        expect_identical(out$after$head, out$before$head)
         expect_identical(out$ran_formula, "~ 0 + group + replicates")
     })
 }

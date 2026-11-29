@@ -151,3 +151,12 @@ Request: head 174a62db9 (R/ = the correction code; tests identical to the base),
 the former shard 4; shard loads after the move about 84, 95, 93, 99 minutes. File assignment does not change any result (one process per file).
 file_timeouts: 120 for test-kit247-design-resave.R and test-gui-entry-proteomics.R, 90 for the new file; default 45; env
 MULTISCHOLAR_TRX_MANIFEST_NOTE=1 only (no MULTISCHOLAR_KIT277_DIAG, no stage variable); check true.
+
+## I01 repair: W288a's history and head checks restored (2026-11-30, before anything runs; AUDIT-KIT-277-impl-20261130 I01)
+Tests only, `tests/testthat/test-kit247-design-resave.R`: W288a's `after` list gains `history` and `head`, and the two expectations that
+staging holds at lines 723-724 (`out$history` equals `out$before$history`, `out$head` equals `out$before$head`) are put back as
+`out$after$history` / `out$after$head` against `out$before`; they assert the same thing, only the variable names follow the branch's list.
+Prediction: the file passes 190 / 0 on the head. Count: the head was 186 / 0 (cp-r2); W288a runs for two lanes (prot_lfq, lipid_canonical)
+and two expectations are restored per lane, so +4 (the audit's "two lines per lane"): 186 + 4 = 190. Why they hold: proteomics re-commits the
+current state (`commitDIADesignFormula`, R/utils_workflow_dia_da.R:675-684) and lipidomics only publishes the head, so history and head are
+equal to the state before the Save. A failure of either line is a product result: stop. No run by the author of this repair; the merge train runs it.
