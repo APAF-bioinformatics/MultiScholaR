@@ -202,3 +202,15 @@ After the first batch (timings against plan); at each report point (2,640.74 and
 **What changes.** The 23 `las` requests carry `package_commit` **e42a41282600d3d6df2dc69ac37961a84dfe0aba**; every other counted job stays on 5e4fc68236c43d36e2d421e245875f76720f20c1. **The two commits differ only under `docs/qa/workflow-execution/kit/kit-188`: `git diff --stat 5e4fc682 e42a41282` shows no path outside that folder (the whole tree, tests included, not only R, src, inst, DESCRIPTION and NAMESPACE).** `sim-k188.R` is identical at both (SHA-256 b569d1c6...); `sim-k188-las.R` at e42a41282 has SHA-256 64e8e3149cdbbd938f3ec1ef1fb2c161be8ab60f0654db27c28385c1acf4aef3.
 
 **Section 6, the pairing, amended:** a job's provenance must show (job type, `script_sha256`, package commit) as `las` = 64e8e314... at e42a4128; every other job = b569d1c6... at 5e4fc682; any other triple stops.
+
+---
+
+## Addendum 2026-11-30 (VAL-405): the re-planned rows of reported M12 and lp M168
+
+**Authority.** The owner raised the counted ceiling of Part L to **5,446.76 core-hours** (ledger VAL-405 on `origin/v0.9-staging`); report points unchanged (4,498 next). `counted-jobs-r3.tsv` totals exactly 5,446.76 at ceilings (the VAL-403 figure 5,406.76 plus 1.25 x (132.00 - 100.00) of re-planned job ceilings, reserve included); expected 2,967.93. Binding, scripts, package commit 5e4fc682, seeds, arms, estimands and rules are unchanged.
+
+**What changes.** reported M12: the unsent rows 35-67 and 68-100 (two jobs of 33 sets) are replaced by four jobs, data sets 35-54, 55-74, 75-94 (20 sets, plan 148, timeout 225) and 95-100 (6 sets, plan 60, timeout 90); the probe's finished data sets 1 to 32 are kept (`k188-s-reported-m12-01`, timed out at 240 minutes after 32 data sets) and its unfinished 33-34 were run as the continuation `k188-s-reported-m12-01c` (exit 0, 15.0 min), booked on the reported reserve; so data sets 1 to 100 are run exactly once. lp M168: the unsent rows 21-40, 41-60, 61-80 and 81-100 (four jobs of 20) are replaced by five jobs of 16 (21-36, 37-52, 53-68, 69-84, 85-100; plan 149, timeout 225); data sets 1 to 20 stay with the finished probe `k188-s-lp-m168-01` (186.7 min). lp M12 is one job (1-100), finished, nothing replaced. Same data sets, same seeds, same invocation and environment as section 2 (`sim-k188.R`, `K188_JOBS=<type>`, `OMP_NUM_THREADS=1`, no lifecycle, no smoke).
+
+**Measured unit times** (mean `unit_seconds` per data set of the probe jobs, four units on four cores): reported M12 1,775 s (32 units); lp M168 2,231 s (20 units). Rule of the ticket's section 10 as applied before: jobs of at most 170 planned minutes, plan = rounds x unit minutes, timeout 1.5 x plan rounded up to 5 (cap 260), remainder packed into the last job.
+
+**Cautions** as in the VAL-403 addendum (one measured job per type; twofold runner variation); a timeout is handled by the continuation rule.
