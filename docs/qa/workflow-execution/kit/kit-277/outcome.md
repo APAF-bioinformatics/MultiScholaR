@@ -3,12 +3,13 @@
 Branch kit-277: code 53e4c745 (first code stage) and the one correction pass, spent: tests-only b1a67c44, code 174a62db (R/utils_workflow_dia_sessions.R,
 `refreshDIANativeSummaryArchive` only). Base trees: dfffaa0b (tests-only, R/ = staging 38443af8) on branch kit-277-diag-base.
 Core-hours used: about 144.0 of 200.00 (runs.tsv: 86.55 before R2 of the correction pass, 57.46 for it).
+Record repairs of 2026-11-30 follow AUDIT-KIT-277-impl-20261130 (findings I01 to I10); the ticket file KIT-277.md carries the matching revision note.
 
 ## Acceptance criteria with evidence (ticket section 8)
 | # | Result | Evidence |
 |---|---|---|
 | A1 | met | tests-only runs on the old code: R1 45777669520, re-send 45789773919 (0 errors), R1c 45797066259, correction-pass R1 45837030184 (new file 88 passed 164 failed 1 skipped 0 errors; O5's four lines and P4's replaced line fail by value; O4's two lines pass; KIT-247 file 170/16; guards G2, G3, G4 pass). P4's head-rule line is evidence on the label-free lane only (prot_tmt, prot_dia, prot_dia_limpa pass it on the old code: their heads are at the cleanup state) |
-| A2 | met | SG1 45797086832 (S1 rows, G2, globals: held), correction-pass R2 45851275020: F1 to F7 and F2b pass on the head (new file 252 passed 0 failed 1 skipped) |
+| A2 | met | SG1 45797086832 (S1 rows, G2, globals: held), correction-pass R2 45851275020: F1 to F7 and F2b pass on the head (new file 252 passed 0 failed 1 skipped). The reopen clause of A2 (row F2b: the box shows the saved formula after a project reopen) is checked by reading only, no real reopen ran; a coordinator-accepted departure (audit I05) |
 | A3 | met | R2 45851275020: O1, O2, O2b, O3, O4, O5 pass on the head (the first R2 45804909404 had O4 x2 failing: the defect below, repaired) |
 | A4 | met | R2 45851275020: P1 to P9 pass on the head (P4 on four lanes, P5/P6 on two) |
 | A5 | met | R2 45851275020: F5, F6, R1 (C03, C04, C05) pass |
@@ -51,8 +52,11 @@ press is refused by the head rule and writes no record. On the old code it fails
 "<none>"); on the head it passes. The product is as built (the DA is stale after the cut, like KIT-247's design cut).
 
 ## Earlier expectation edits (old and new text)
-W288a (prot_lfq, lipid_canonical), W288b and P8 as listed in "Expectation edits" below (unchanged by the correction pass). No test was removed,
-wrapped or weakened.
+W288a (prot_lfq, lipid_canonical), W288b and P8 as listed in "Expectation edits" below (unchanged by the correction pass). CORRECTED
+2026-11-30 (audit I01): the earlier sentence "No test was removed, wrapped or weakened" was wrong. The edit of W288a deleted two expectations,
+`expect_identical(out$history, out$before$history)` and the matching `head` check (staging lines 723-724); both still hold under the restored
+behaviour. They are put back in the follow-up commit (as `out$after$history` / `out$after$head`; the file is predicted 190 passed / 0 failed on
+the head, 186 + 2 lines x 2 lanes). Nothing else was removed, wrapped or loosened.
 
 ## Departures
 4 shards per side (the 300-minute job limit; the register's 6 was for 80 minutes); instrument repair 1 of 3 used (the first R1's mechanics); the
@@ -63,14 +67,53 @@ first (45851245871) named the request by path and was refused by the plan job in
 run 45851275020 (the one judged); my second manual dispatch (45851825330) was cancelled in its plan stage before any test job (0 job-minutes). No
 result was discarded or re-run.
 
+## Departure added by the audit (I04)
+All three stages landed in ONE code commit, 53e4c745, before SG1 ran; SG1 (45797086832) ran the S1 rows with the stage filter on the complete code.
+Ticket section 4.0 asks for one commit per stage with SG1 after stage 1 and no later stage before it holds. This is a declared departure; the
+outcome is unaffected (SG1 held and R2 judged everything).
+
 ## For the change report
 As in the earlier text below, plus: Save Workflow Arguments after an organism Save no longer fails to refresh the session file and no longer
 blocks the next differential analysis; the session file written after the organism Save holds no annotation and no differential analysis folder.
+**Behaviour change (audit I03).** An Import Existing Design whose new `.fasta` cannot be processed now REFUSES the import with "Error during
+import: The new FASTA file could not be processed: ..." (the bus and files are put back); before, the older FASTA table was used and the
+unapplied file was recorded. It reaches every Import Existing Design into a project that holds a FASTA table, including a non-standard FASTA whose
+mapping needs the network. It is not in the ticket text; it follows Q03 (R/mod_prot_design_import_helpers.R:157-159). Stated in the NEWS entry.
+**Code references at the fix commits (audit I05a; the register lists them).**
+- 53e4c745: `R/mod_prot_design_import_helpers.R:72-164`, `:344-414`, `:424-466`, `:773-962`; `R/utils_workflow_omics_design.R:403-438`,
+  `:586-613`, `:657-800`; `R/utils_workflow_dia_da.R:50-51`, `:675-684`; `R/utils_workflow_dia_enrichment.R:594-641`;
+  `R/mod_prot_da_handlers_run_analysis.R:72`; `R/mod_omic_da.R:136-137`; `R/utils_workflow_omics_declarations.R:2355`.
+- 174a62db: `R/utils_workflow_dia_sessions.R:1830-1842`.
 
 ## Not checked
+Limits added by the audit (2026-11-30):
+- (I02, known limit) A FASTA added to a project that holds no FASTA table is NOT detected on a re-save: the Save says "Design saved; nothing
+  changed." and ignores the file (`R/mod_prot_design_import_helpers.R:785` gives the source "fasta"; `:833` accepts only "fasta_new" and
+  "folder_rds"). Ticket 4.3 says a project with no recorded FASTA and a new one IS a change, so this sub-case is open; no row covers it (P1 to P9
+  all start with a table); it is no regression from the base. A follow-up ticket.
+- (I09a) The differential analysis's fetch of the new organism's annotation holds only within one application session: `uniprot_annotation_removed`
+  is a bus field (`R/utils_workflow_dia_enrichment.R:596`); after a project reopen between the organism Save and the DA run, the DA runs with
+  accessions and no notice until enrichment fetches.
+- (I09b) The enrichment tab has no head-following observer (`R/mod_omic_enrich.R:480-506`): it keeps showing, and offering for download, the
+  earlier organism's results (its download names the earlier run's taxon) until a new Run; the status is pending and the Run is refused. This is
+  KIT-216's behaviour for any table change.
+- (I09c) The refreshed session archive keeps the earlier export's `config_list`, `contrasts_tbl` and `design_matrix`: after a formula Save its
+  metadata states the earlier formula while its staged head holds the new one (KIT-216's refresh design).
 F2b (no real project reopen: the row asserts `omicDaDesignFormula` and the head marker); P5 (the worker path is not drivable under testServer;
 R/utils_workflow_execution.R:2842-2859 read); the Export Session State button press itself (its guard is the shared head rule); lipidomics and
 metabolomics session export with no DA; a session opened from a file cannot see an import's formula change; Windows; real data.
+
+## Notes from the audit (no action for merge)
+- I06 (conventions divergences, recorded): two new `rlang::abort`s have no condition class (`R/utils_workflow_dia_enrichment.R:603`,
+  `R/mod_prot_design_import_helpers.R:158`); `fetchProtDaAnnotations` catches every `error` and recovers with a notice and no `logger` line
+  (`:635-640`); 30 added lines exceed 100 characters (the surrounding KIT-247 code uses 120). Kept to follow the existing idiom.
+- I07: P4 checks the DIA and DIA-with-limpa cut state only as "not the design" (lfq and tmt pin `protein_s4_initial`); by the stored histories the
+  rule gives `protein_s4_created` and `log2_matrix`, as the route table says.
+- I08: about 330 lines of env-gated diagnostic scaffolding stay in `test-kit277-resave-carried-through.R` (`kit277Diag`, `kit277ExportState`, the
+  traced wrappers, the always-skipped "diagnostic 3 (not a row)" test; `dalog` writes a temp file unconditionally). Declared in the correction pass;
+  a later tests-only cleanup.
+- NEWS: the sentence "the next differential analysis or enrichment fetches" is changed to "the next differential analysis in the same application
+  session fetches" (I09a), and a clause states I03. DRAFT for the owner's wording pass (VAL-41), as every text of this ticket.
 
 ## Overlap and candidates
 - kit-228: the integration input is removed at this ticket's organism Save (`carryProtDesignOrganism`).
