@@ -59,3 +59,18 @@ Base = 7649808b (the branch with row T8d and without the one line); head = the b
   export's RUV reference), T8d fails on both sides at that expectation: that is a miss, and I stop and hand back.
 - Every other row of the new file: as in R3 (195/0 on the head). `test-kit216-prot-session-after-enrichment.R`: `same`
   (its refresh rows take the `run$ruv_mode` branch).
+
+## Addendum: the diagnostic row T8e (VAL-397 (b)), committed before its run
+
+Row T8e: export at the RUV head, "Skip RUV", the correlation filter applied again at the same threshold (0.5), then
+`protSummaryRefreshArchive`; the row prints `refresh_text`, `file_back`, `archive_ruv_mode`, `archive_sweep_present` and asserts
+the project file is absent and the newest archive holds no sweep.
+- Result A (no path writes it back): the refresh is refused with "The session file was not updated: the current table is not the
+  one the last session export saved ..." (the guard compares the head's table with the export's RUV state), `file_back` FALSE,
+  the newest archive is the export's own (the unrefreshed one; its `ruv_optimization_result` is then the export's sweep, so the
+  second assertion shows that archive, not a refresh). A would-be miss of the row's own second assertion in this case is why
+  the archive assertion is read together with `refresh_text`: with the refusal text the archive is unchanged by the refresh.
+  Expected on the tests-only tree: the first assertion passes; the second FAILS by value (the export's archive holds the sweep:
+  it was exported at the RUV head). That is the unchanged archive, not a write-back.
+- Result B (a path writes it back): the refresh returns NULL (it ran) and `file_back` TRUE: the finding stands; I stop.
+Decision rule: refusal text shown and `file_back` FALSE = Result A, finding withdrawn; NULL text with `file_back` TRUE = Result B.

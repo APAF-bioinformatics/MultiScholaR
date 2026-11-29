@@ -851,3 +851,25 @@ test_that("KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the
     expect_false(file.exists(planted))
     expect_false(k276StudySection(fixture))
 })
+
+test_that("KIT-276 T8e (diagnostic, VAL-397 (b), AUDIT-KIT-276-impl I01's second path): export at the RUV head, Skip RUV, the correlation filter applied again at the same threshold, the Summary's refresh", {
+    k276Need()
+    fixture <- k276Start("in process")
+    norm <- new.env(parent = emptyenv())
+    k276Journey(fixture, norm, "in process", c("P", "C", "K"))
+    k276Export(fixture, norm, list(norm_method = "quantile", ruv_mode = "covariates"))
+    planted <- file.path(fixture$paths$source_dir, "ruv_optimization_results.RDS")
+    expect_true(file.exists(planted), info = "the export wrote the RUV run's file")
+    k276RuvSkip(fixture, norm)
+    k276Reapply(fixture, norm)
+    expect_identical(fixture$manager$current_state, "correlation_filtered")
+    shown <- k276Quiet(withDIAStateScope(fixture$manager, function() protSummaryRefreshArchive(fixture$workflow,
+        fixture$paths$source_dir)))
+    metadata <- k276NewestArchive(fixture)
+    cat(sprintf("KIT-276 T8e refresh_text=%s file_back=%s archive_ruv_mode=%s archive_sweep_present=%s\n",
+        if (is.null(shown)) "<NULL: refreshed>" else shown, file.exists(planted), format(metadata$ruv_mode),
+        !is.null(metadata$ruv_optimization_result)))
+    # What would show a path that writes the sweep back: the project file returns, or the archive holds a sweep.
+    expect_false(file.exists(planted))
+    expect_null(metadata$ruv_optimization_result)
+})
