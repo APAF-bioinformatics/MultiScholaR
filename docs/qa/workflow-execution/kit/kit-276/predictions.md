@@ -74,3 +74,14 @@ the project file is absent and the newest archive holds no sweep.
   it was exported at the RUV head). That is the unchanged archive, not a write-back.
 - Result B (a path writes it back): the refresh returns NULL (it ran) and `file_back` TRUE: the finding stands; I stop.
 Decision rule: refusal text shown and `file_back` FALSE = Result A, finding withdrawn; NULL text with `file_back` TRUE = Result B.
+
+## Addendum: the comparison run R6 after the withdrawal (VAL-397), committed before the run
+
+Base = 2464cd21 (the branch before the VAL-389 change; the new file without T8d and T8e). Head = the commit that removes the
+VAL-389 line and rewrites T8d and T8e. Files: `test-kit276-ruv-superseded.R` and `test-kit216-prot-session-after-enrichment.R`.
+- `R/` on the head equals the base's, so every row common to both is the same; the base's file has no T8d or T8e.
+- New file: base 195 passed / 0 failed (R3's head), head 195 + the expectations of the rewritten T8d and T8e, 0 failed (verdict
+  count-changed or fixed, no failure on either side). The rewritten rows pass: the refresh is refused with the stated text, the
+  file is absent, the archives and the exported fields are unchanged, no study-parameters section.
+- `test-kit216-prot-session-after-enrichment.R`: same 152/0/1.
+- Any failure on the head, or a failure on the base, is unpredicted: stop and hand back.

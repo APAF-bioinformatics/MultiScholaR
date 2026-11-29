@@ -1,0 +1,54 @@
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the RUV head, Skip RUV and the Summary's refresh, the session file keeps no RUV sweep
+kind: failure
+message:
+  Expected `shown` to be NULL.
+  Differences:
+  `actual` is a character vector ('The session file was not updated: the current table is not the one the last session export saved. The study parameters, the analysis record and the integration input were saved. Press \'Export Filtered Data Session\' in the Normalisation tab, then save again.')
+  `expected` is NULL
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the RUV head, Skip RUV and the Summary's refresh, the session file keeps no RUV sweep
+kind: failure
+message:
+  Expected `metadata$ruv_mode` to be identical to "none".
+  Differences:
+  `actual`:   "covariates"
+  `expected`: "none"      
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the RUV head, Skip RUV and the Summary's refresh, the session file keeps no RUV sweep
+kind: failure
+message:
+  Expected `metadata$ruv_applied` to be identical to FALSE.
+  Differences:
+  `actual`:   TRUE 
+  `expected`: FALSE
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the RUV head, Skip RUV and the Summary's refresh, the session file keeps no RUV sweep
+kind: failure
+message:
+  Expected `metadata$ruv_k` to be NULL.
+  Differences:
+  `actual` is an integer vector (2)
+  `expected` is NULL
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the RUV head, Skip RUV and the Summary's refresh, the session file keeps no RUV sweep
+kind: failure
+message:
+  Expected `metadata$ruv_optimization_result` to be NULL.
+  Differences:
+  `actual` is a list
+  `expected` is NULL
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8e (diagnostic, VAL-397 (b), AUDIT-KIT-276-impl I01's second path): export at the RUV head, Skip RUV, the correlation filter applied again at the same threshold, the Summary's refresh
+kind: failure
+message:
+  Expected `metadata$ruv_optimization_result` to be NULL.
+  Differences:
+  `actual` is a list
+  `expected` is NULL
+

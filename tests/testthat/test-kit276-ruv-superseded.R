@@ -829,47 +829,46 @@ k276NewestArchive <- function(fixture) {
     imported$metadata
 }
 
-test_that("KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389): after an export at the RUV head, Skip RUV and the Summary's refresh, the session file keeps no RUV sweep", {
-    k276Need()
-    fixture <- k276Start("in process")
+k276Archives <- function(fixture) sort(list.files(fixture$paths$source_dir, pattern = "^filtered_session_.*[.]msdia[.]tar$",
+    full.names = TRUE))
+
+#' The sequence of AUDIT-KIT-276-impl I01 (VAL-389, VAL-397): a session export at the RUV head, "Skip RUV", (`reapply`: the
+#' correlation filter applied again at the same threshold,) then the Summary's refresh of the session file. The runs 45863987179
+#' and 46321914271 showed that the existing guard refuses that refresh with the text below, so the RUV sweep is not written back:
+#' the project file stays absent and the newest archive is the export's own, unchanged. The finding was withdrawn (VAL-397).
+k276RefreshAfterSkip <- function(reapply) {
+    fixture <- k276Start("in process", envir = parent.frame())
     norm <- new.env(parent = emptyenv())
     k276Journey(fixture, norm, "in process", c("P", "C", "K"))
     k276Export(fixture, norm, list(norm_method = "quantile", ruv_mode = "covariates"))
     planted <- file.path(fixture$paths$source_dir, "ruv_optimization_results.RDS")
     expect_true(file.exists(planted), info = "the export wrote the RUV run's file")
+    exported <- k276Archives(fixture)
+    before <- k276NewestArchive(fixture)
     k276RuvSkip(fixture, norm)
     expect_false(file.exists(planted), info = "the Skip removed it")
-    # the Summary's refresh of the session file: refreshed (no text shown), not refused
+    if (reapply) {
+        k276Reapply(fixture, norm)
+        expect_identical(fixture$manager$current_state, "correlation_filtered")
+    }
     shown <- k276Quiet(withDIAStateScope(fixture$manager, function() protSummaryRefreshArchive(fixture$workflow,
         fixture$paths$source_dir)))
-    expect_null(shown)
-    metadata <- k276NewestArchive(fixture)
-    expect_identical(metadata$ruv_mode, "none")
-    expect_identical(metadata$ruv_applied, FALSE)
-    expect_null(metadata$ruv_k)
-    expect_null(metadata$ruv_optimization_result)
+    expect_match(shown, "The session file was not updated: the current table is not the one the last session export saved",
+        fixed = TRUE)
+    # no sweep is written back, and the session file is the export's own, unchanged
     expect_false(file.exists(planted))
+    expect_identical(k276Archives(fixture), exported)
+    expect_identical(k276NewestArchive(fixture)[c("ruv_mode", "ruv_applied", "ruv_k", "ruv_optimization_result")],
+        before[c("ruv_mode", "ruv_applied", "ruv_k", "ruv_optimization_result")])
     expect_false(k276StudySection(fixture))
+}
+
+test_that("KIT-276 T8d (AUDIT-KIT-276-impl I01, VAL-389, VAL-397): export at the RUV head, Skip RUV, the Summary's refresh is refused and writes no sweep back", {
+    k276Need()
+    k276RefreshAfterSkip(reapply = FALSE)
 })
 
-test_that("KIT-276 T8e (diagnostic, VAL-397 (b), AUDIT-KIT-276-impl I01's second path): export at the RUV head, Skip RUV, the correlation filter applied again at the same threshold, the Summary's refresh", {
+test_that("KIT-276 T8e (VAL-397 (b)): the same after the correlation filter is applied again at the same threshold", {
     k276Need()
-    fixture <- k276Start("in process")
-    norm <- new.env(parent = emptyenv())
-    k276Journey(fixture, norm, "in process", c("P", "C", "K"))
-    k276Export(fixture, norm, list(norm_method = "quantile", ruv_mode = "covariates"))
-    planted <- file.path(fixture$paths$source_dir, "ruv_optimization_results.RDS")
-    expect_true(file.exists(planted), info = "the export wrote the RUV run's file")
-    k276RuvSkip(fixture, norm)
-    k276Reapply(fixture, norm)
-    expect_identical(fixture$manager$current_state, "correlation_filtered")
-    shown <- k276Quiet(withDIAStateScope(fixture$manager, function() protSummaryRefreshArchive(fixture$workflow,
-        fixture$paths$source_dir)))
-    metadata <- k276NewestArchive(fixture)
-    cat(sprintf("KIT-276 T8e refresh_text=%s file_back=%s archive_ruv_mode=%s archive_sweep_present=%s\n",
-        if (is.null(shown)) "<NULL: refreshed>" else shown, file.exists(planted), format(metadata$ruv_mode),
-        !is.null(metadata$ruv_optimization_result)))
-    # What would show a path that writes the sweep back: the project file returns, or the archive holds a sweep.
-    expect_false(file.exists(planted))
-    expect_null(metadata$ruv_optimization_result)
+    k276RefreshAfterSkip(reapply = TRUE)
 })

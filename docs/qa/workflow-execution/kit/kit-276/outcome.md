@@ -2,7 +2,7 @@
 
 State: done and ready for its implementation audit. Branch tip is the last commit of `kit-276` (fix 79e77621; tests-only
 base for the comparisons: branch `kit-276-tests` e6f83d43 = e77f096c + two mechanics repairs of the new file, no change
-under `R/`). Staging branch point 38443af8. Nothing merged. Running total 87.64 of 172.00 core-hours (83.15 before R4) (restated expected 84.2).
+under `R/`). Staging branch point 38443af8. Nothing merged. Running total 89.10 of 172.00 core-hours (83.15 before R4) before the comparison run R6 (restated expected 84.2).
 
 ## What changed (by file)
 
@@ -116,24 +116,22 @@ the non-native (legacy) export path, which still writes the tab's `input$ruv_mod
 `test-module-ci-trx-qc.R` errors identically on base and head in R2 (`filtered[, design_order]`, subscript out of bounds);
 left untouched.
 
-## Further bounded correction (VAL-389, owner-allowed): R4 45863987179 is a MISS; stopped, no repair
+## The I01 finding is WITHDRAWN (VAL-389 miss, VAL-397 (b), R5 46321914271)
 
-Done as prepared: tests-only commit 7649808b (row T8d), predictions committed before the run, then the one line
-`metadata["ruv_optimization_result"] <- list(NULL)` in the `run$ruv_mode`-is-NULL branch of `refreshDIANativeSummaryArchive`
-(head 3e4cb94d), then one run (new file and `test-kit216-prot-session-after-enrichment.R`, base against head). Result: the
-new file is 202 passed / 5 failed on BOTH sides (verdict `same`), `test-kit216-...` same 152/0/1. T8d fails identically on the
-base and the head at its first non-precondition expectation: `protSummaryRefreshArchive` returns the text "The session file
-was not updated: the current table is not the one the last session export saved ..." instead of NULL. That is the KIT-206
-head guard (`assertProtNormExportHeadCurrent`) refusing the refresh: after the export at the RUV head the export's stored
-correlation reference is the RUV state (the RUV publication sets `correlation_filtered_obj` to it,
-`R/utils_workflow_dia_products.R:1824`), and after the Skip the head is `correlation_filtered`, whose table components (the
-design with its W columns, or the corrected matrix) differ; the guard's exemption for RUV heads does not apply (the head is
-no longer one). So in the sequence AUDIT-KIT-276-impl I01 describes, the refresh is refused (the user is told the session file
-was not updated) and does not write the sweep back; the audit's step that the guard passes did not hold in this run. The
-remaining expectations (archive fields, absent file) then ran on the unrefreshed export and failed on both sides for that
-reason; no result for the line itself was produced. Per the instruction a miss is not repaired: the I01 line stays in the code
-as written (harmless: it only clears a value in the branch that is reached when a refresh happens with no RUV description),
-T8d stays as written and failing on both sides, and the case returns to the owner. A re-apply at the same threshold was not
-examined. Cost R4: 67.3 job-minutes = 4.49 core-hours; total 87.64 of 172.00.
-Note: KIT-277 (branch kit-277, not merged) also edits `refreshDIANativeSummaryArchive` a few lines away (it takes the
-annotation and FASTA tables from the current bus); whichever lands second resolves by hand. I did not merge it.
+AUDIT-KIT-276-impl I01 (found by reading) said the Summary's refresh of the session file keeps the export's RUV sweep after
+"Skip RUV" and writes its project file back. Two runs of the sequence show it does not:
+- R4 45863987179 (VAL-389): export at the RUV head, Skip RUV, `protSummaryRefreshArchive`: the existing guard
+  (`assertProtNormExportHeadCurrent`) refuses the refresh with "The session file was not updated: the current table is not the
+  one the last session export saved ...", identically on base and head of the one-line change; the sweep is not written back.
+- R5 46321914271 (VAL-397 (b), the diagnostic for the audit's second path, the correlation filter applied again at the same
+  threshold after the Skip): the same refusal, `file_back` FALSE, the newest archive is the export's own (`ruv_mode`
+  covariates, sweep present), unchanged. Predicted (Result A) before the run, including the failure of the row's archive
+  assertion by value.
+No path writes the sweep back, so the one line added under VAL-389 (`metadata["ruv_optimization_result"] <- list(NULL)`) is
+REMOVED again (the `R/` tree is as at 2464cd21). T8d and T8e are rewritten to state what the runs showed (refresh refused with
+that text, no sweep file written back, the archive and its fields unchanged); this is the rewrite VAL-397 allows; no other row
+was touched. The user is told that the session file was not updated (the refusal text), which is the truth. Not examined: a
+refresh at a head the guard passes after a Skip (none found). Costs: R4 4.49, R5 1.46; total 89.10 of 172.00 core-hours before
+the comparison run.
+Note: KIT-277 (branch kit-277, not merged) also edits `refreshDIANativeSummaryArchive` a few lines away; whichever lands second
+resolves by hand. I did not merge it.
