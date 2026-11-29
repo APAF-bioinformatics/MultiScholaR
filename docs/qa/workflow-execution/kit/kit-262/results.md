@@ -104,4 +104,4 @@ C1 qualifies under the declared rule (non-inferiority at the declared margins in
 
 ## 10. Draft Methods sentence (VAL-41 wording, for the owner to edit)
 
-"In simulations (12 and 24 samples, two groups; one unwanted factor), judging the automatic RUV search's admissibility test at the number of factors the application will use, instead of at the full curve's elbow, was not worse than the present rule at the declared margins (+10 points of data sets with any false call; +5 points of mean false-discovery proportion; one-sided 0.05 in each of ten designs), with 1 to 12 points less power; the measurement did not include the sample-correlation filter."
+"In simulations (12 and 24 samples, two groups; one unwanted factor), judging the automatic RUV search's admissibility test at the number of factors the application will use, instead of at the full curve's elbow, was not worse than the present rule at the declared margins (+10 points of data sets with any false call; +5 points of mean false-discovery proportion; one-sided 0.05 in each of ten designs), with 8 to 12 points less power; the measurement did not include the sample-correlation filter."
