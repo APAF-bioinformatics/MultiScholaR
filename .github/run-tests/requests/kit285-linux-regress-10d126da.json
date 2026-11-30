@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-285 step 7a (S-5): the port changed package source on Linux; native rollup S3 and S5 and physical sample filter F3 and F5 against M1's committed hashes (eec7adef); measurement of hashes only",
+  "label": "KIT-285 7a: Linux regression, S3 S5 native rollup and F3 F5 physical filter, two reps each, vs M1 hashes",
+  "package_commit": "10d126da4de9daf47647138deca47ddc4225324e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "packaging/verify/k285-memory/regress.R",
+      "args": [
+        "out=k285-regress"
+      ],
+      "env": {},
+      "out": "k285-regress",
+      "out_pattern": "\\.(log|json)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
