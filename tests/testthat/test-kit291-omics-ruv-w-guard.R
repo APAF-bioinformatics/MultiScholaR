@@ -285,8 +285,10 @@ test_that("X3 and X4: each comparison is decided alone, and the union is moderat
     expect_equal(got$fdr_value_bh[valid], stats::p.adjust(got$P.Value[valid], "BH"), tolerance = 1e-10)
     # the moderation was one: the prior of the returned fit is limma's on the union
     returned <- k291Run(one, ruv_w_guard = "residual_df", ruv_w_guard_threshold = 6, omic = "metab")$contrasts_results$pos$fit.eb
-    expect_equal(returned$s2.prior, moderated$s2.prior, tolerance = 1e-10)
-    expect_equal(returned$df.prior, moderated$df.prior, tolerance = 1e-10)
+    at_returned <- match(rownames(moderated$coefficients), rownames(returned$coefficients))
+    per_feature <- function(x) if (length(x) == nrow(returned$coefficients)) x[at_returned] else x
+    expect_equal(per_feature(returned$s2.prior), moderated$s2.prior, tolerance = 1e-10)
+    expect_equal(per_feature(returned$df.prior), moderated$df.prior, tolerance = 1e-10)
     # a failing feature's fold change is the group model's: the difference of the observed means
     observed <- values[failing[[1L]], ]
     group <- design$group[match(colnames(values), design$Sample_ID)]
