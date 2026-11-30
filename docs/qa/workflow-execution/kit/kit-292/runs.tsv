@@ -1,1 +1,2 @@
 kind	run_id	request	commit	purpose	job_minutes	core_hours	result	spent	to_send	next	running_ceiling
+ceiling	-	k292-parse-07d0398d	07d0398dc9f294bcb1e50f4accaf7a7cb2264ca1	parse of sim-k292.R, score-k292.R, parse-check.R, X7 (static) and the scorer self-test X6 (16 cases); no evaluation of the harness; timeout 10; ceiling 1.33	-	-	planned	0.0	42.67 priced at the ceiling (B0 4.83 incl. B3 arms, B1 as b13 8.05, B2 5.26, B3 24.53 after the A0 reuse on data sets 1-20; B0 hard ceiling 6.0 by its timeout)	1.33	44.00
