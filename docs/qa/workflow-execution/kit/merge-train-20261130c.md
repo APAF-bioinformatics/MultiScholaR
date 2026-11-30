@@ -40,3 +40,35 @@ Plan: test minutes 550.1 (head) + 535.1 (base, without the new file) + setup 8 x
 ## Run
 
 **Run id 46342008624** (`run-tests train41-57cb025c`), request `.github/run-tests/requests/train41-57cb025c.json` (pushed as 676c3c91b). Package commit `57cb025c2461743f6cb059c23e4e06e9d9f89ed1` (the merge `8dfb88b4` plus the record and predictions; `docs/` only on top), base `e61a094d5b3f52da3c3b69d21cb526ba8bc1a91e`. One watch. Before any count is read: every shard's `library.tsv` must hold the same package count on both sides (414 with `diffobj`); a job that differs is an instrument fault and its files are re-sent once.
+
+## Result
+
+Run **46342008624**: success (13 jobs; none failed; `scripts` skipped); no timeout, no crash, nothing withheld; one watch; no file re-sent.
+
+**Library check, before any count was read:** the `library.tsv` of all 8 shard jobs (`shard-base-1..4`, `shard-head-1..4`) holds **414 packages with `diffobj`**; no package or version differs between any two of them. No instrument fault.
+
+- Head: 101 files, passed 25,840, failed 741, errors 3, skipped 93; ok 84, failed 17.
+- Base: 101 files (1 absent), passed 25,611, failed 741, errors 3, skipped 93; ok 83, failed 17.
+- Base versus head: **same 99, count-changed 1, only-on-head 1**; new-failure 0, message-changed 0, fixed 0. Clean under the rule.
+- **Every base and head count and every verdict equals the prediction (0 differences in 101 files).**
+
+| File | Predicted | Got (base, head) | Verdict |
+|---|---|---|---|
+| test-kit276-ruv-superseded.R | only-on-head 228/0/0/0 | absent, 228/0/0/0 | only-on-head |
+| test-workflow-integration-input.R | count-changed 240/0 to 241/0 | 240/0, 241/0 | count-changed |
+| test-kit216-prot-session-after-enrichment.R | same 152/0/0/1 | same both sides | same |
+| test-kit206-prot-norm-export-guard.R | same 116/0 | same both sides | same |
+| test-workflow-native-session.R | same 734/0/0/2 | same both sides | same |
+| test-kit277-resave-carried-through.R, test-kit280-prot-threshold-values.R, test-kit247-design-resave.R, test-prot-norm-core.R | as at train 40's head | 252/0/0/1, 149/0, 190/0, 1543/319 on both sides | same |
+| the other 94 files | same | same | same |
+| R CMD check | identical | base and head 0 ERROR, 3 WARNING, 3 NOTE; 6 findings; none only on head, none only on base | identical |
+
+Tables beside this file: `merge-train-20261130c-compare.tsv`, `-check-compare.txt`, `-tests-head.tsv`, `-tests-base.tsv`.
+
+## Cost
+
+**1,187.83 job-minutes = 79.19 core-hours** (core-hours = job-minutes x 4 / 60), summed from the jobs API (skipped `scripts` excluded). Plan 79.5; approved ceiling 99.4: 80 %. Longest shard `tests head 4`, 168 job-minutes of 300.
+
+## Closing
+
+KIT-276 is green on the merged tree against every prediction, including the KIT-277 and KIT-280 files at train 40's values. The train is ready to land. At landing the coordinator fills `VAL-<merge-276>` and `<train-merge-commit>`.
