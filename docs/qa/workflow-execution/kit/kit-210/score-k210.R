@@ -730,28 +730,37 @@ syntheticRows <- function(dir, reps = 400L) {
         "n_tested", "n_true", "n_called", "fdp", "power", "null_rate", "qmethod", "da_warn", "da_failed", "lost",
         "lost_planted", "lost_null", "k_chosen", "n_controls", "percentage", "seconds", "fset", "assay", "kappa_hat",
         "kappa_norm", "kappa_gap", "angle_sin", "guard_targets", "jaccard_S", "mad_S", "ncomp", "nipals_left_out")
-    for (cellname in c(DECIDING, "P0lo", "P0hi")) {
-        masks <- c("none", if (cellname %in% D5_CELLS) D5_MASKS else BASE_MASKS)
-        refs_masked <- c("O", "N", "S0", "O0", "N0")
-        one <- function(mask) {
-            refs <- if (identical(mask, "none")) c("O", "N") else refs_masked
-            b1 <- expand.grid(corr = c("S", "C3", refs), stratum = c("all", "comp", "inc"), fset = "C3", stringsAsFactors = FALSE)
-            d1 <- expand.grid(corr = c("S", CANDIDATES, if (cellname %in% c("L1", "L2", "M1", "M2", "L1b", "M1b")) "C7r5", refs),
-                stratum = c("filt", "rd_lt", "rd_eq", "rd_gt"), fset = "C3", stringsAsFactors = FALSE)
-            bc <- do.call(rbind, lapply(setdiff(CANDIDATES, "C3"), function(c) expand.grid(corr = c("S", c, refs),
-                stratum = c("all", "comp", "inc"), fset = c, stringsAsFactors = FALSE)))
-            mk <- data.frame(corr = c("mask", "assay"), stratum = "all", fset = NA, stringsAsFactors = FALSE)
-            x <- rbind(mk, b1, d1, bc)
-            x$mask <- mask
-            x
-        }
-        template <- do.call(rbind, lapply(masks, one))
+    # part A, S, R and D units: the counted part-A template of a cell and mask
+    unitA <- function(cellname, mask) {
+        refs <- if (identical(mask, "none")) c("O", "N") else c("O", "N", "S0", "O0", "N0")
+        b1 <- expand.grid(corr = c("S", "C3", refs), stratum = c("all", "comp", "inc"), fset = "C3", stringsAsFactors = FALSE)
+        d1 <- expand.grid(corr = c("S", CANDIDATES, if (cellname %in% c("L1", "L2", "M1", "M2", "L1b", "M1b")) "C7r5", refs),
+            stratum = c("filt", "rd_lt", "rd_eq", "rd_gt"), fset = "C3", stringsAsFactors = FALSE)
+        bc <- do.call(rbind, lapply(setdiff(CANDIDATES, "C3"), function(c) expand.grid(corr = c("S", c, refs),
+            stratum = c("all", "comp", "inc"), fset = c, stringsAsFactors = FALSE)))
+        mk <- data.frame(corr = c("mask", "assay"), stratum = "all", fset = NA, stringsAsFactors = FALSE)
+        x <- rbind(mk, b1, d1, bc)
+        x$mask <- mask
+        x
+    }
+    # part B units: the route's state, the comparator and every candidate, per route tag (KIT-185's corr names, with the
+    # candidates' tags as `scoreAll` reads them)
+    unitB <- function(cellname, mask) {
+        corr <- c("O", "N", "O0", "N0", "SBL", "SBL0", "CBL", "SBD", "SBD0", "CBD",
+            paste0(rep(CANDIDATES, each = 2L), c("BL", "BD")))
+        x <- rbind(data.frame(corr = "mask", stratum = "all", fset = NA, stringsAsFactors = FALSE),
+            expand.grid(corr = corr, stratum = c("all", "comp", "inc", "filt"), fset = NA, stringsAsFactors = FALSE))
+        x$mask <- mask
+        x
+    }
+    mkTable <- function(cellname, masks, rep_values, part, variant, unit = unitA) {
+        template <- do.call(rbind, lapply(masks, function(m) unit(cellname, m)))
         n <- nrow(template)
-        table <- template[rep(seq_len(n), reps), , drop = FALSE]
-        table$rep <- rep(seq_len(reps), each = n)
+        table <- template[rep(seq_len(n), length(rep_values)), , drop = FALSE]
+        table$rep <- rep(rep_values, each = n)
         table$cell <- cellname
-        table$part <- "A"
-        table$variant <- "base"
+        table$part <- part
+        table$variant <- variant
         table$status <- "ok"
         table$mech <- sub("[0-9.]+$", "", table$mask)
         table$rate <- suppressWarnings(as.numeric(sub("^[a-z]+", "", table$mask)) / 100)
@@ -759,10 +768,36 @@ syntheticRows <- function(dir, reps = 400L) {
         table$class <- NA
         table$qmethod <- "BH"
         table$assay <- "pos"
-        total <- total + nrow(table)
-        connection <- gzfile(file.path(dir, "rows", sprintf("a-%s-1-%d.tsv.gz", cellname, reps)), "w")
-        utils::write.table(table[, columns], connection, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+        table[, columns]
+    }
+    writeTable <- function(table, name) {
+        connection <- gzfile(file.path(dir, "rows", name), "w")
+        utils::write.table(table, connection, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
         close(connection)
+        nrow(table)
+    }
+    # the counted mix: part A (14 cells x R, P0lo and P0hi), sensitivity (P0, M2; five variants; R 200), run-aligned
+    # (P0, P1, L2, M2; R), part B (seven cells; legacy and declared; R 100) and the determinism rows (P0, M2; reps 1 to 5)
+    for (cellname in c(DECIDING, "P0lo", "P0hi")) {
+        masks <- c("none", if (cellname %in% D5_CELLS) D5_MASKS else BASE_MASKS)
+        table <- mkTable(cellname, masks, seq_len(reps), "A", "base")
+        total <- total + writeTable(table, sprintf("a-%s-1-%d.tsv.gz", cellname, reps))
+        if (cellname %in% c("P0", "M2")) {
+            total <- total + writeTable(table[table$rep <= 5L, , drop = FALSE], sprintf("d-%s-1-5.tsv.gz", cellname))
+        }
+        rm(table)
+    }
+    for (cellname in c("P0", "M2")) for (variant in c("k1", "k4", "s1", "s10", "loess")) {
+        total <- total + writeTable(mkTable(cellname, c("none", "vd2", "vd10", "mcar2"), seq_len(200L), "S", variant),
+            sprintf("s-%s-%s-1-200.tsv.gz", cellname, variant))
+    }
+    for (cellname in c("P0", "P1", "L2", "M2")) {
+        total <- total + writeTable(mkTable(cellname, c("none", "ra2", "ra10"), seq_len(reps), "R", "base"),
+            sprintf("r-%s-1-%d.tsv.gz", cellname, reps))
+    }
+    for (cellname in c("P0", "P1", "L2", "M2", "P4b", "L1b", "M1b")) for (route in c("legacy", "declared")) {
+        total <- total + writeTable(mkTable(cellname, c("none", "vd2", "vd10", "vd50"), seq_len(100L), "B", route, unit = unitB),
+            sprintf("b-%s-%s-1-100.tsv.gz", cellname, route))
     }
     total
 }
