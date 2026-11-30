@@ -90,6 +90,18 @@ T-2 choice: the depth series runs run-major (the likelier order of a DIA-NN repo
 
 **T-1: the M1 minutes are not fixed now.** M1's 72 expected minutes counted set-up and the reference's per-row time only. It omits about 72 measured runs at 20 to 30 s of container-free process start each, about 14 stores to generate (S5, O2, D5 are 4.8 to 5.8M rows) and one 4.8M-row store copy per run. M0 measures (`results.tsv`: `overhead_seconds`; `stores.tsv`: `seconds` and rows per store; generation rate) the per-run overhead and the per-row generation rate; **M1's expected minutes and its 1.5 x ceiling are re-derived from them before M1 is sent**, and M1 is split further (the request drafts already split it into three jobs) if one job's scripts would pass the 280-minute step limit. The `timeout_minutes` in the drafts are placeholders until then.
 
+**T-1 re-derived from M0 (2026-11-30, `m0-record.md`).** Measured: per-run overhead 4.0 s (R start, load, open, identity hashing; plus an untimed copy), store generation 3.7 s fixed plus 25.5 microseconds per row (to 230,400 rows only), a rolled store about 2.7 s plus about 20 microseconds per row more (assumed, one point), reference 20 microseconds per row (+0.6 s), native 8.4 microseconds per row (+2.1 s), library install 11.5 min before the driver starts (every job pays it). Unmeasured and assumed: generation above 230,400 rows is linear (S5, O2, D5, S6 may not be), the copy costs 0.5 microseconds per row, identity hashing 1.3 microseconds per input row, the filter 25 microseconds per row. The ceiling is 1.5 x the expected job minutes (core-hours = job minutes x 4 / 60):
+
+| Request | Script minutes (expected) | Job minutes expected / ceiling | Core-h expected / ceiling | Script `timeout_minutes` |
+|---|---|---|---|---|
+| `m1-sizes` (36 runs, 8 stores) | 29.8 | 41.3 / 62.0 | 2.76 / 4.13 | 45 |
+| `m1-depth` (28 runs, 7 stores) | 26.6 | 38.1 / 57.1 | 2.54 / 3.81 | 40 |
+| `m1-filter` (12 runs, 2 rolled stores) | 22.8 | 34.3 / 51.4 | 2.29 / 3.43 | 35 |
+| **M1 total** | 79.2 | **113.7 / 170.5** | **7.58 / 11.4** | |
+| `m2-s6` (optional, unchanged request) | 23.2 | 34.7 / 52.1 | 2.32 / 3.47 | 120 (unchanged) |
+
+M1 is 113.7 job-minutes in three jobs (the auditor expected 90 to 110 in one job; three jobs pay three installs). One correction of the largest job adds at most 4.1 core-hours. Step one then stands at M0 spent 0.93 + M1 7.6 = about 8.5 core-hours expected (ticket: 6.7), ceiling about 0.93 + 11.4 + 4.1 = 16.4 (ticket: 25.9). No job comes near the 280-minute step limit. Superseded request drafts (never pushed): `requests/kit283-m1-sizes-eec7adef.json`, `kit283-m1-depth-eec7adef.json`, `kit283-m1-filter-eec7adef.json` (timeouts 240, 240, 150); their replacements are `requests/kit283-m1-{sizes,depth,filter}-eec7adef-t1.json`. `kit283-m0-eec7adef.json` was sent and ran; `kit283-m2-s6-eec7adef.json` is unchanged.
+
 ## 7. The conditional journey figure (MJ), rule declared now
 
 MJ (per-step process peaks of one DIA journey at S3 and S5; +2.3 to 4.7 core-hours expected, ceiling 7.0) is measured **if either**: (a) at S3 or S5 the reference rollup's maximum peak above baseline over its repetitions **exceeds** the native rollup's maximum over its repetitions; or (b) Windows will use the sample filter's `legacy` mode (ticket 5.4, second branch) and at S3 or S5 `legacy`'s maximum exceeds `physical`'s maximum. "Exceeds" is on the repetition ranges (maximum against maximum), nothing more. This is a rule for measuring more, not a pass threshold.

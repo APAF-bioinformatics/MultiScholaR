@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-283 step one m1-depth: peak memory of the reference vs native DIA rollup and the sample filter (VAL-422, OD-1); measurement only, no threshold; timeout re-derived from M0 (T-1)",
+  "label": "KIT-283 M1 part 2: depth series D1..D5 run-major, D4 protein-major, DIA-NN-format W3; refusals are results (T-1 timeouts)",
+  "package_commit": "eec7adef8650aa8c254f1a5daae9dd99dd17629b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-283/driver.R",
+      "args": [
+        "series=m1-depth",
+        "out=k283-m1-depth"
+      ],
+      "env": {},
+      "out": "k283-m1-depth",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

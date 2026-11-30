@@ -1,0 +1,9 @@
+CHECK a  (1 GiB in R's heap): planted 1.000 GiB; VmHWM above baseline 1.002 GiB, R heap peak +1029 MiB, cgroup memory.peak 1.349 GiB (own scope): PASS
+CHECK a' (1 GiB in DuckDB, outside R's heap): planted 1.000 GiB; VmHWM above baseline 1.281 GiB, R heap peak +87 MiB, cgroup memory.peak 1.607 GiB (own scope): PASS
+CHECK c'' (a refusal raised inside the reference route's write callback keeps its class): status=refused class=saved_entity_limit > rlang_error > error > condition peak_kind=before_refused: PASS
+CHECK c  (planted refusal recorded as refused, with a peak labelled before refusal): status=refused peak_kind=before_refused class=dia_rollup_unavailable > rlang_error > error > condition: PASS
+CHECK c' (planted failure recorded as failed, not as refused): status=failed class=simpleError > error > condition: PASS
+CHECK b  (the report's identity rule must fail on an altered page hash): untouched TRUE/TRUE, altered FALSE/FALSE: PASS
+CHECK d  (pair identical at S1 and S2): 8 of 8 runs equal to their partner: PASS
+CHECK e  (VmHWM right after baseline, GiB; package load and store open only, no generation): min 0.370 max 0.370 over 10 runs: PASS
+CGROUP: memory.peak per run: own scope

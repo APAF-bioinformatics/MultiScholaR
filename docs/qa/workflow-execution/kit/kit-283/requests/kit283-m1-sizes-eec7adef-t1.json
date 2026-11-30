@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-283 step one m1-sizes: peak memory of the reference vs native DIA rollup and the sample filter (VAL-422, OD-1); measurement only, no threshold; timeout re-derived from M0 (T-1)",
+  "label": "KIT-283 M1 part 1: S1..S5, O2, E1, E2, both rollup routes, 3 counterbalanced reps at S3/S5 (T-1 timeouts)",
+  "package_commit": "eec7adef8650aa8c254f1a5daae9dd99dd17629b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-283/driver.R",
+      "args": [
+        "series=m1-sizes",
+        "out=k283-m1-sizes"
+      ],
+      "env": {},
+      "out": "k283-m1-sizes",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
