@@ -91,3 +91,41 @@ At landing the coordinator fills `VAL-<merge-277>`, `VAL-<merge-280>`, `VAL-<mer
 - Whether the expectations would also fail on the base with `diffobj` present is not known from this run: the head's 313/31 and 60/0 equal the records of train 37, so the files fail as recorded on the head; the base side has no valid result for these two files.
 - I did not re-send. The ruling's condition ("if base and head libraries differ in any package or version, list the differences in full and STOP") is met by this one difference, the full list of which is the single row `diffobj 0.3.8` missing from `tests base 11`. **Decision needed from the coordinator:** re-send the two files once on both sides as an instrument defect (the library of one job lacked a package; with ceiling 4.0 core-hours, total 130.6 of 149.85, as ruled), or accept.
 - Not looked at: the `check-base` and `check-head` jobs' libraries (their artifacts hold no `library.tsv`); the check findings are identical on both sides.
+
+## Shard 11 (coordinator ruling, 2026-11-30): every file that ran in `tests base 11`
+
+The job whose library lacked `diffobj` ran these 27 files (positions 11 + 20 k). Counts are passed/failed/errors/skipped; "recorded" is the latest staging record (trains 37 to 39). "all equal" = base = head = recorded.
+
+| File | Recorded | Base (this run) | Head (this run) | All equal |
+|---|---|---|---|---|
+| test-prot-design-log2.R | 226/0/0/0 | 226/0/0/0 | 226/0/0/0 | yes |
+| test-kit248-correlation-skip-record.R | 206/0/0/0 | 206/0/0/0 | 206/0/0/0 | yes |
+| test-prot-annotation-uniprot-empty.R | 327/0/0/0 | 327/0/0/0 | 327/0/0/0 | yes |
+| test-kit280-prot-threshold-values.R | absent | 0/0/0/0 | 149/0/0/0 | n/a: new file, absent on the base (the base shows 0 because the file does not exist there; head 149/0 as predicted) |
+| test-workflow-trx-declarations.R | 313/31/0/0 | 221/0/2/0 | 313/31/0/0 | NO |
+| test-omics-norm-core.R | 63/0/0/14 | 63/0/0/14 | 63/0/0/14 | yes |
+| test-workflow-figure-paths.R | 181/0/0/0 | 181/0/0/0 | 181/0/0/0 | yes |
+| test-integration-input-matrix.R | 84/0/0/0 | 84/0/0/0 | 84/0/0/0 | yes |
+| test-module-ci-trx-qc.R | 38/0/1/0 | 38/0/1/0 | 38/0/1/0 | yes |
+| test-module-ci-trx-design.R | 66/0/1/0 | 66/0/1/0 | 66/0/1/0 | yes |
+| test-kit236-report-sentences.R | 321/0/0/0 | 321/0/0/0 | 321/0/0/0 | yes |
+| test-prot-04b-design-server-shared.R | 47/0/0/0 | 47/0/0/0 | 47/0/0/0 | yes |
+| test-prot-s4-qc-direct-shared.R | 72/0/0/0 | 72/0/0/0 | 72/0/0/0 | yes |
+| test-prot-01c-import-module-contracts.R | 438/0/0/0 | 438/0/0/0 | 438/0/0/0 | yes |
+| test-metab-02o-da-interactive-volcano-characterization.R | 9/0/0/0 | 9/0/0/0 | 9/0/0/0 | yes |
+| test-kit250-organism-dialog.R | 119/0/0/0 | 119/0/0/0 | 119/0/0/0 | yes |
+| test-perf-003.R | 137/0/0/1 | 137/0/0/1 | 137/0/0/1 | yes |
+| test-general-qc-plotting-direct-shared.R | 9/0/0/0 | 9/0/0/0 | 9/0/0/0 | yes |
+| test-prot-02t-qc-peptide-exclusions.R | 32/0/0/1 | 32/0/0/1 | 32/0/0/1 | yes |
+| test-prot-02s-identification-evidence.R | 17/0/0/0 | 17/0/0/0 | 17/0/0/0 | yes |
+| test-e2e-transcriptomics-screen.R | 0/0/0/1 | 0/0/0/1 | 0/0/0/1 | yes |
+| test-utils-test-mode.R | 60/0/0/0 | 58/0/1/0 | 60/0/0/0 | NO |
+| test-workflow-gui-capacity-verifier.R | 26/0/0/0 | 26/0/0/0 | 26/0/0/0 | yes |
+| test-lipid-01a-qc-update-filtering-characterization.R | 5/0/0/0 | 5/0/0/0 | 5/0/0/0 | yes |
+| test-lipid-06-s4-da-result-accessors.R | 11/0/0/0 | 11/0/0/0 | 11/0/0/0 | yes |
+| test-metab-01o-qc-module-characterization.R | 0/0/0/0 | 0/0/0/0 | 0/0/0/0 | yes |
+| test-workflow-saved-identity.R | 73/0/0/0 | 73/0/0/0 | 73/0/0/0 | yes |
+
+Result: 24 of the 27 files are equal on all three. One is a new file absent on the base by construction. Two differ on the base only: `test-workflow-trx-declarations.R` and `test-utils-test-mode.R`, the two that stopped on the missing `diffobj` (the only three occurrences of that error in `failures-base.txt` are in these two files). No other file in the job was affected. Re-sent: those two only.
+
+**Candidate for the run-tests workflow (not to be done now):** a job should fail at set-up when its library holds a different number of packages from the lockfile, so a missing package stops the job instead of showing as test errors.
