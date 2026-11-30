@@ -1532,7 +1532,17 @@ jobs:
             if ($file.Length -gt 5MB) { $reasons += 'over 5 MB' } else {
               $bytes = [IO.File]::ReadAllBytes($file.FullName)
               if ($bytes.Length -ge 3 -and (($bytes[0] -eq 0x50 -and $bytes[1] -eq 0x4B) -or ($bytes[0] -eq 0x1F -and $bytes[1] -eq 0x8B) -or ($bytes[0] -eq 0x37 -and $bytes[1] -eq 0x7A) -or ($bytes[0] -eq 0x52 -and $bytes[1] -eq 0x61 -and $bytes[2] -eq 0x72))) { $reasons += 'archive' }
-              if ([Text.Encoding]::Latin1.GetString($bytes) -match $forbidden) { $reasons += 'forbidden string or token shape' }
+              # K284-09: the upload check's other content tests, here, so such a file is withheld alone and listed
+              $n = [Math]::Min(8, $bytes.Length)
+              $hex = [Convert]::ToHexString($bytes, 0, $n).ToLower()
+              $ascii = [Text.Encoding]::ASCII.GetString($bytes, 0, $n)
+              $isPng = $hex.StartsWith('89504e470d0a1a0a')
+              $kind = $file.Extension.ToLower()
+              if ($hex -match '^(4d5a|7f454c46)') { $reasons += 'program' }
+              if ($kind -eq '.png' -and -not $isPng) { $reasons += 'png without the PNG header' }
+              if ($kind -ne '.png' -and $isPng) { $reasons += 'PNG under another name' }
+              if (($bytes.Length -ge 2 -and $bytes[0] -in 0x41, 0x42, 0x58 -and $bytes[1] -eq 0x0A) -or $ascii -cmatch '^RD[ABX]') { $reasons += 'R data' }
+              if ([Text.Encoding]::Latin1.GetString($bytes).Replace([string][char]0, '') -match $forbidden) { $reasons += 'forbidden string or token shape' }
             }
             if ($reasons.Count) {
               $sha = (Get-FileHash -Algorithm SHA256 $file.FullName).Hash.ToLower()
@@ -1629,7 +1639,7 @@ jobs:
             if ($ext -eq '.png' -and -not $isPng) { $problems.Add("$rel : a .png without the PNG header") }
             if ($ext -ne '.png' -and $isPng) { $problems.Add("$rel : a PNG under another name") }
             if ($hex -match '^(4d5a|504b|1f8b|377abcaf|526172|7f454c46)') { $problems.Add("$rel : starts like a program or an archive") }
-            if (($bytes.Length -ge 2 -and $bytes[0] -in 0x41, 0x42, 0x58 -and $bytes[1] -eq 0x0A) -or $ascii -match '^RD[ABX]') { $problems.Add("$rel : starts like an R data file") }
+            if (($bytes.Length -ge 2 -and $bytes[0] -in 0x41, 0x42, 0x58 -and $bytes[1] -eq 0x0A) -or $ascii -cmatch '^RD[ABX]') { $problems.Add("$rel : starts like an R data file") }
             # K284-06: NUL bytes removed first (UTF-16 text), and the png files' bytes are matched too
             if ([Text.Encoding]::Latin1.GetString($bytes).Replace([string][char]0, '') -match $forbidden) { $problems.Add("$rel : forbidden string or token shape") }
           }
