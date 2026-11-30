@@ -1,0 +1,23 @@
+{
+  "requested_by": "Merge train 40 re-send (instrument defect: tests base 11 lacked diffobj): 2 files, base 18c9b0e8 vs head 64c81bd2; ceiling 4.0 core-hours (total 130.6 of 149.85)",
+  "label": "train 40 re-send trx-declarations + utils-test-mode 64c81bd2 vs 18c9b0e8",
+  "package_commit": "64c81bd277e8aafd7283f87c39a9ac06dc0b4abf",
+  "base_commit": "18c9b0e85e40735b816321257e9848e1b5fcf951",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-trx-declarations.R",
+    "test-utils-test-mode.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
