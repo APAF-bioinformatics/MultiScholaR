@@ -1,0 +1,19 @@
+file	predicted_verdict	note
+test-kit290-worker-result-write-failure.R	fixed	T1a, T1b, T1c fail on base by value and pass on head; T2 T3 T4 pass on both; head 42 passed 0 failed (an estimate: base count was 34 + 8)
+test-kit252-managed-failure-text.R	same	
+test-kit200-prot-da-no-value-proteins.R	same	
+test-kit243-summary-current-outputs.R	same	
+test-kit249-prot-da-qvalue-fallback.R	same	
+test-perf-003.R	same	
+test-prot-norm-core.R	same	pre-existing failures: the same failure set, messages identical
+test-run-packaged-application.R	same	
+test-workflow-core-harness.R	same	
+test-workflow-dia-products.R	same	
+test-workflow-execution-adapters.R	same	
+test-workflow-execution-process.R	same	
+test-workflow-execution.R	same	
+test-workflow-partitions.R	same	
+test-workflow-prot-declarations.R	same	
+test-workflow-saved-da.R	same	pre-existing failures: the same failure set, messages identical
+check	identical on both sides (findings only on head: none; only on base: none)	
+stop	any other file with a verdict other than same, a changed count, a differing check, or an unpredicted verdict	

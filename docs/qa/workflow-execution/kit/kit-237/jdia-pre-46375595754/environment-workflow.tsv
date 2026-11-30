@@ -1,0 +1,30 @@
+key	value
+planted_commit	d4e4270f413b74a8b3b53ed386b5ee042c0365e5
+planted_commit_check	pass
+commit_under_test	0081d5f9adabf6f9b1b3d7b718ec4acdec7d6978
+package_commit	0081d5f9adabf6f9b1b3d7b718ec4acdec7d6978
+commit_check	pass
+run_branch_head	3631ea3e3e73cbd1f76ca067844b22cd5afab988
+workflow_diff_file	workflow-diff.txt
+workflow_diff_sha256	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+source_k233	76e4b519ba32490fa44cc788683f86dd8c0ac787 docs/qa/workflow-execution/kit/kit-233
+source_k237	6f438d84d6be4e448c014bc2cc8093e26d254c41 docs/qa/workflow-execution/kit/kit-237
+source_fixtures	0081d5f9adabf6f9b1b3d7b718ec4acdec7d6978 tests/testdata/e2e
+journey_R_sha256	3b16610ae0649cf1eb65a2805b35ee73d3aa5eed5fb46b2179e5536ad51e5925
+journey_win_R_sha256	5754c4a8177db7bf53656a4bc135d4873dd0a2e541a14a78d01e2d21ddd95149
+firewall_programs	40
+firewall_rules_added_here	0
+firewall_unruled	0
+outbound_probe	github.com 140.82.114.3 443
+outbound_r_said	failed: 140.82.114.3:443 cannot be opened
+outbound_control_connected	True
+outbound_drop_r	yes
+outbound_log_polled_seconds	25
+outbound_method	Windows Firewall dropped-packet log (C:\Windows\System32\LogFiles\Firewall\pfirewall.log, present); R then the shell to github.com (140.82.114.3) port 443, a handshake only
+LongPathsEnabled_before	1
+LongPathsEnabled_set	0
+runner_image	win25-vs2026 20261123.321.1
+lifecycle_outcome	success
+gui_entry_lanes_outcome	skipped
+e2e_lanes_outcome	skipped
+request	docs/qa/workflow-execution/kit/kit-237/requests/wjdia-pre-20261130.json

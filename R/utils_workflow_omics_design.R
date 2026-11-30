@@ -275,6 +275,15 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
         normalised <- preflight$contrast_validation$contrasts_tbl
         if (isTRUE(importConfig$preflight_contrasts) && !is.null(normalised) && nrow(normalised) > 0L) contrasts <- normalised
     }
+    # KIT-222 (owner's OD-2): a design file carrying technical-replicate marks is refused when a replicate number is
+    # shared by an unmarked run or a key holds runs of two marking actions, before the bus.
+    keyed <- as.data.frame(imported$design_matrix)
+    if (all(c("group", "replicates") %in% names(keyed))) {
+        keyed <- keyed[!is.na(keyed$group) & keyed$group != "", , drop = FALSE]
+        keyed$tech_rep_group <- paste(keyed$group, keyed$replicates, sep = "_")
+        refusal <- omicsDesignSaveRefusal(keyed, unmarkedWithoutColumn = FALSE)
+        if (!is.null(refusal)) omicsDesignRefuse(sprintf("Invalid %s design import: %s", design$label_lower, refusal))
+    }
     workflowData$config_list <- imported$config_list
     workflowData$column_mapping <- imported$column_mapping
     workflowData$design_matrix <- imported$design_matrix
@@ -306,4 +315,485 @@ commitOmicsDesignImport <- function(workflowData, imported, sourceDir, config) {
     })
     logger::log_info(sprintf("Design import complete: '%s'", design$state_name))
     invisible(list(object = object, n_assays = length(imported$assay_list), n_samples = nrow(imported$design_matrix)))
+}
+
+# ------------------------------------------------------------------------------------------------
+# KIT-247 (VAL-239, the owner's OD-1 (D)): a design saved again over later steps.
+# ------------------------------------------------------------------------------------------------
+
+#' KIT-247. A design table in a canonical form, so that two saves of one design compare equal: every column as text,
+#' the columns in name order, the rows in run order, and `tech_rep_group` recomputed from `group` and `replicates` as
+#' the save computes it (`buildProtDesignStateCheckpoint`, `commitOmicsDesignImport`). Every column is kept: RUV's
+#' grouping, the correlation filter and the DA formula can use any of them (factors, batch).
+#' @param design A design table, or NULL.
+#' @return A data frame, or NULL.
+#' @noRd
+omicsDesignCanonicalTable <- function(design) {
+    if (is.null(design)) return(NULL)
+    design <- as.data.frame(design, stringsAsFactors = FALSE)
+    if (all(c("group", "replicates") %in% names(design))) {
+        design$tech_rep_group <- paste(design$group, design$replicates, sep = "_")
+    }
+    design[] <- lapply(design, omicsDesignCanonicalText)
+    design <- design[, sort(names(design)), drop = FALSE]
+    key <- if ("Run" %in% names(design)) "Run" else names(design)[[1L]]
+    design <- design[order(design[[key]]), , drop = FALSE]
+    rownames(design) <- NULL
+    design
+}
+
+#' KIT-247. A column as text, an empty or blank value read as missing (a design file read back gives NA where the saved
+#' design held ""). Kept from the VAL-288 commit at the withdrawal (VAL-331): without it an unchanged proteomics re-import
+#' is judged changed (R1''' and R1'''b, F288b).
+#' @noRd
+omicsDesignCanonicalText <- function(column) {
+    column <- as.character(column)
+    column[!is.na(column) & !nzchar(trimws(column))] <- NA_character_
+    column
+}
+
+#' KIT-247. Whether two of a design save's data inputs (a table, a list of tables, or saved references to them) hold
+#' the same tables: the same saved entity, or the same content once read.
+#' @noRd
+omicsDesignSameData <- function(a, b, manager) {
+    if (is.null(a) || is.null(b)) return(is.null(a) && is.null(b))
+    if (isSavedWorkflowReference(a) && isSavedWorkflowReference(b) && identical(a$entity_id, b$entity_id)) return(TRUE)
+    canonical <- function(value) {
+        value <- resolveWorkflowOwnedValue(value, manager)
+        tables <- if (is.data.frame(value)) list(value) else value
+        lapply(tables, function(table) {
+            if (!is.data.frame(table)) return(table)
+            table <- as.data.frame(table, stringsAsFactors = FALSE)
+            # As text: a table read back from an exported file and the saved one agree when their values do.
+            table[] <- lapply(table, omicsDesignCanonicalText)
+            rownames(table) <- NULL
+            table
+        })
+    }
+    identical(digest::digest(canonical(a), algo = "sha256"), digest::digest(canonical(b), algo = "sha256"))
+}
+
+#' KIT-247 (OD-1 (D); Re-check 1 R1-02, the coordinator's ruling): a pure comparison, made by the GUI frames before the
+#' bus is hydrated, of a design save's result with the design the session holds. The state's side is read from the bus
+#' as the last design commit left it (its design table and data input): the transcriptomics design state holds its
+#' technical replicates summed into units (`trxDesignObject`), so its stored design is not comparable run by run.
+#' @param manager The session owner.
+#' @param results The save's result: `design_matrix` and `data` (the table, list or reference the commit reads).
+#' @param stateName The omic's design state.
+#' @param current The bus before hydration: `design_matrix` and `data`.
+#' @return `"first"` (no design state in the active history: the first save, or no session owner), `"unchanged"` (the
+#'   whole design table and the data equal: only the comparisons or the formula may differ) or `"changed"`.
+#' @noRd
+compareOmicsDesignResult <- function(manager, results, stateName, current) {
+    if (!inherits(manager, "DIAStateAdapter") || !isTRUE(stateName %in% diaStateHistory(manager))) return("first")
+    # A re-save is a design saved over an earlier saved design: with none on the bus there is nothing to compare
+    # (correction pass after R2 45612382879; coordinator's ruling).
+    if (is.null(current$design_matrix)) return("first")
+    if (!identical(omicsDesignCanonicalTable(results$design_matrix), omicsDesignCanonicalTable(current$design_matrix))) {
+        return("changed")
+    }
+    if (!isTRUE(omicsDesignSameData(results$data, current$data, manager))) return("changed")
+    "unchanged"
+}
+
+#' KIT-247 (VAL-277, AUDIT-KIT-247-impl I02): the design and data the last SUCCESSFUL design commit left, recorded on
+#' the session owner, so that a save that failed after replacing the bus cannot make the next save of the same design
+#' look unchanged.
+#' @noRd
+rememberOmicsDesignCommit <- function(manager, design, data, config = NULL) {
+    # KIT-277 (C03): the record also holds the saved formula, so that a later save of the same design is compared with it.
+    if (inherits(manager, "DIAStateAdapter")) {
+        manager$.context$kit247_design_compared <- list(design_matrix = design, data = data,
+            formula = if (!is.null(config)) resolveOmicsDesignFormula(config))
+    }
+    invisible(NULL)
+}
+
+#' KIT-277 (C03). After a limited Save: the remembered record keeps its design and data and takes the saved formula.
+#' @noRd
+rememberOmicsDesignFormula <- function(manager, formulaString) {
+    if (inherits(manager, "DIAStateAdapter")) {
+        remembered <- manager$.context$kit247_design_compared
+        if (!is.null(remembered)) {
+            remembered$formula <- formulaString
+            manager$.context$kit247_design_compared <- remembered
+        }
+    }
+    invisible(NULL)
+}
+
+#' KIT-277. The model formula a design save would change: the saved configuration's formula against the remembered
+#' record's (else the bus's), spaces removed.
+#' @param manager,workflowData The session owner and the bus, before the save hydrates the bus.
+#' @param config The save's configuration.
+#' @return `c(from =, to =)`, or NULL when the formula is the same.
+#' @noRd
+omicsDesignFormulaChange <- function(manager, workflowData, config) {
+    from <- omicsDesignCompared(manager, workflowData)$formula %||% resolveOmicsDesignFormula(workflowData$config_list)
+    to <- resolveOmicsDesignFormula(config)
+    if (identical(gsub("[[:space:]]", "", from), gsub("[[:space:]]", "", to))) return(NULL)
+    c(from = from, to = to)
+}
+
+#' KIT-247 (VAL-277). What a design save is compared with: the last successful commit's record, else the bus (a session
+#' opened from a file, before any commit in it).
+#' @noRd
+omicsDesignCompared <- function(manager, workflowData) {
+    remembered <- if (inherits(manager, "DIAStateAdapter")) manager$.context$kit247_design_compared
+    if (!is.null(remembered)) return(remembered)
+    list(design_matrix = workflowData$design_matrix, data = workflowData$data_cln)
+}
+
+#' KIT-247. The states of the active history after the design state.
+#' @noRd
+omicsDesignLaterStates <- function(manager, stateName) {
+    if (!inherits(manager, "DIAStateAdapter")) return(character())
+    history <- diaStateHistory(manager)
+    at <- match(stateName, history)
+    if (is.na(at)) character() else history[-seq_len(at)]
+}
+
+#' KIT-247 (OD-1 (D)). After a changed design was committed: the active history is cut at the design state, as a
+#' Quality Control Revert to the design would (`selectWorkflowStateReference`; no state record is deleted).
+#' @return TRUE when states were set aside.
+#' @noRd
+cutOmicsDesignHistory <- function(manager, stateName) {
+    if (!length(omicsDesignLaterStates(manager, stateName))) return(FALSE)
+    selectWorkflowStateReference(manager, stateName)
+    TRUE
+}
+
+#' KIT-247 (OD-4 (a), VAL-239): the omic's earlier integration input: its folder (`removeIntegrationInput`, as a
+#' refused Summary Save removes it, VAL-148) and the top-level file the Summary's Save writes beside it
+#' (`<omic>_<label>_final_s4.RDS`; transcriptomics `transcriptomics_normalized_data.tsv`).
+#' @param integrationDir The project's integration directory.
+#' @param omicType The omic.
+#' @return The removed paths, invisibly.
+#' @noRd
+removeOmicIntegrationInput <- function(integrationDir, omicType) {
+    if (is.null(integrationDir) || !dir.exists(integrationDir)) return(invisible(character()))
+    folder <- file.path(integrationDir, omicType)
+    removed <- if (dir.exists(folder)) folder else character()
+    removeIntegrationInput(folder)
+    files <- list.files(integrationDir, pattern = paste0("^", omicType, "_"), full.names = TRUE)
+    files <- files[!dir.exists(files)]
+    if (length(files) && !all(file.remove(files))) {
+        abortIntegrationInput(sprintf("the earlier integration input %s could not be removed", paste(basename(files), collapse = ", ")))
+    }
+    invisible(c(removed, files))
+}
+
+#' KIT-247 (OD-1 (D), items 2 and 5). After the later states were set aside: Quality Control pending, every later tab
+#' disabled, the omic's earlier integration input removed, and one notice (DRAFT wording, VAL-41).
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @param experimentPaths The project paths (`integration_dir`, `base_dir`).
+#' @param notify `shiny::showNotification`'s contract.
+#' @noRd
+completeOmicsDesignCut <- function(workflowData, omicType, experimentPaths, notify = shiny::showNotification,
+                                   cutText = omicsDesignCutText) {
+    status <- workflowData$tab_status
+    names_status <- names(status)
+    at <- match("quality_control", names_status)
+    if (!is.na(at)) {
+        status$quality_control <- "pending"
+        for (name in names_status[seq_along(names_status) > at]) status[[name]] <- "disabled"
+        workflowData$tab_status <- status
+    }
+    integrationDir <- experimentPaths$integration_dir %||%
+        if (!is.null(experimentPaths$base_dir)) file.path(experimentPaths$base_dir, "integration")
+    removed <- tryCatch(length(removeOmicIntegrationInput(integrationDir, omicType)) > 0L, error = function(e) {
+        notify(cli::ansi_strip(conditionMessage(e)), type = "warning", duration = NULL)
+        FALSE
+    })
+    notify(cutText(removed), type = "warning", duration = NULL)
+    invisible(TRUE)
+}
+
+#' KIT-247. The texts (DRAFT wording, VAL-41; `docs/qa/workflow-execution/kit/kit-247/wording.md`).
+#' @noRd
+omicsDesignCutText <- function(removed = FALSE) {
+    paste0("The design was saved again. The Quality Control, normalisation and later results made with the previous ",
+        "design are set aside: apply Quality Control again, then run the normalisation and the later steps.",
+        if (isTRUE(removed)) " The earlier integration input of this omic was removed." else "")
+}
+
+#' @noRd
+omicsDesignResaveUnconfirmedText <- function() {
+    paste0("The design was not saved: it differs from the saved design and later results (Quality Control, ",
+        "normalisation and after) exist, and there is no application session to ask whether to set them aside. ",
+        "Revert the Quality Control to the design state first, or save the design in the application, which asks.")
+}
+
+#' @noRd
+omicsDesignResaveConfirmText <- function() {
+    paste0("This design changes the samples, groups, technical replicates, factors or batch. Saving it sets aside the ",
+        "Quality Control, normalisation and later results made with the previous design; you will apply them again.")
+}
+
+#' @noRd
+omicsDesignUnchangedText <- function(contrastsChanged) {
+    if (isTRUE(contrastsChanged)) {
+        "Comparisons saved. Quality Control and normalisation are kept; run the differential analysis again for the new comparisons."
+    } else {
+        "Design saved; nothing changed."
+    }
+}
+
+#' KIT-247. Whether a save's comparisons differ from the bus's.
+#' @noRd
+omicsDesignContrastsChanged <- function(new, old) {
+    canonical <- function(x) if (is.null(x) || !nrow(as.data.frame(x))) NULL else {
+        x <- as.data.frame(x, stringsAsFactors = FALSE)
+        x[] <- lapply(x, as.character)
+        rownames(x) <- NULL
+        x
+    }
+    !identical(canonical(new), canonical(old))
+}
+
+#' KIT-247 (OD-1 (D)). A design save that changes nothing the steps after it read: the comparisons, the configuration
+#' and (by the caller) the design files are updated; nothing is committed; the DA tab goes back to pending when the
+#' comparisons changed (a prompt only: KIT-212's check compares tables, so the Summary still presents the earlier
+#' analysis until the DA is run again); the pending design provenance, if any, is cleared.
+#' @param daStatusKey The DA tab's status name (`differential_expression`, `differential_analysis`).
+#' @noRd
+applyOmicsDesignUnchanged <- function(workflowData, results, daStatusKey, notify = shiny::showNotification,
+                                      quiet = FALSE) {
+    changed <- omicsDesignContrastsChanged(results$contrasts_tbl, workflowData$contrasts_tbl)
+    workflowData$contrasts_tbl <- results$contrasts_tbl
+    workflowData$config_list <- results$config_list
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter")) manager$.context$pending_provenance <- NULL
+    status <- workflowData$tab_status
+    if (changed && !is.null(status[[daStatusKey]]) && !identical(status[[daStatusKey]], "disabled")) {
+        status[[daStatusKey]] <- "pending"
+        workflowData$tab_status <- status
+    }
+    # KIT-277 (C04): a save that carries a limited change through says what it did, not that nothing changed.
+    if (!isTRUE(quiet)) notify(omicsDesignUnchangedText(changed), type = "message")
+    invisible(changed)
+}
+
+#' KIT-247 (OD-1 (D)). The GUI frames' gate before a design save hydrates the bus. With states after the design state:
+#' `"unchanged"` runs `unchanged()`; `"changed"` asks first (Save runs `commit(cut = TRUE)`; Cancel changes nothing).
+#' `"first"`, or nothing after the design state, runs `commit(cut = FALSE)` as before.
+#' @param session The design tab's session (the confirmation's button is `confirm_design_resave` in its namespace).
+#' @param verdict `compareOmicsDesignResult()`'s value.
+#' @param later Whether the active history holds states after the design state.
+#' @return The verdict, invisibly.
+#' @noRd
+runOmicsDesignResaveGate <- function(session, verdict, later, commit, unchanged,
+                                     showModal = shiny::showModal, limited = character()) {
+    # A first save, or a save with nothing after the design state, is committed as before (G1, G2).
+    if (!isTRUE(later) || !verdict %in% c("unchanged", "changed")) {
+        commit(cut = FALSE)
+        return(invisible(verdict))
+    }
+    if (identical(verdict, "unchanged") && !length(limited)) {
+        unchanged()
+        return(invisible(verdict))
+    }
+    # KIT-277: a save whose design and data are unchanged but which changes the model formula, the organism or the FASTA
+    # file after Accession Cleanup asks once; Save runs `unchanged()`, which carries the change through; Cancel changes
+    # nothing.
+    if (identical(verdict, "unchanged")) {
+        if (is.null(session) || !is.function(session$ns)) {
+            rlang::abort(omicsDesignLimitedUnconfirmedText(),
+                class = c("omics_design_resave_unconfirmed", "omics_design_refused"))
+        }
+        registerOmicsDesignResaveConfirmation(session)
+        assign(omicsDesignResaveKey(session), function() unchanged(), envir = session$userData)
+        showModal(shiny::modalDialog(title = "Save the changed settings?",
+            shiny::p(omicsDesignLimitedText(limited)),
+            footer = shiny::tagList(shiny::modalButton("Cancel"),
+                shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
+            easyClose = FALSE))
+        return(invisible("limited"))
+    }
+    # No session to ask (a scripted call): a changed design over later results cannot be confirmed, so it is refused and
+    # nothing is committed (coordinator's ruling; ticket r1.4 section 19).
+    if (is.null(session) || !is.function(session$ns)) {
+        rlang::abort(omicsDesignResaveUnconfirmedText(), class = c("omics_design_resave_unconfirmed", "omics_design_refused"))
+    }
+    registerOmicsDesignResaveConfirmation(session)
+    assign(omicsDesignResaveKey(session), function() commit(cut = TRUE), envir = session$userData)
+    showModal(shiny::modalDialog(title = "Save the changed design?",
+        shiny::p(omicsDesignResaveConfirmText()),
+        footer = shiny::tagList(shiny::modalButton("Cancel"),
+            shiny::actionButton(session$ns("confirm_design_resave"), "Save", class = "btn-warning")),
+        easyClose = FALSE))
+    invisible(verdict)
+}
+
+#' KIT-247. The pending save's key in the session's user data (the design tab's namespace: one per omic).
+#' @noRd
+omicsDesignResaveKey <- function(session) paste0("kit247_design_resave_", session$ns(""))
+
+#' KIT-247. The confirmation's observer, registered once per design tab session.
+#' @noRd
+registerOmicsDesignResaveConfirmation <- function(session) {
+    key <- omicsDesignResaveKey(session)
+    flag <- paste0(key, "_observer")
+    if (isTRUE(get0(flag, envir = session$userData, inherits = FALSE))) return(invisible(NULL))
+    assign(flag, TRUE, envir = session$userData)
+    shiny::observeEvent(session$input$confirm_design_resave, {
+        pending <- get0(key, envir = session$userData, inherits = FALSE)
+        assign(key, NULL, envir = session$userData)
+        shiny::removeModal()
+        if (is.function(pending)) pending()
+    }, ignoreInit = TRUE)
+    invisible(NULL)
+}
+
+# ------------------------------------------------------------------------------------------------
+# KIT-277 (VAL-331, VAL-345, VAL-353): a design saved again with only the model formula, the organism or the FASTA file
+# changed asks first, and Save carries the change through to every consumer. All texts are DRAFTS (VAL-41).
+# ------------------------------------------------------------------------------------------------
+
+#' KIT-277. The sentence of each kind of limited change, in the order formula, organism, FASTA.
+#' @param limited A named list: `formula = c(from, to)`, `organism = c(from, to)` (labels), `fasta = list(from, to, steps)`.
+#' @noRd
+omicsDesignLimitedText <- function(limited) {
+    kinds <- intersect(c("formula", "organism", "fasta"), names(limited))
+    what <- vapply(kinds, function(kind) switch(kind,
+        formula = sprintf("the model formula (from `%s` to `%s`)", limited$formula[["from"]], limited$formula[["to"]]),
+        organism = sprintf("the organism (from %s to %s)", limited$organism[["from"]], limited$organism[["to"]]),
+        fasta = sprintf("the FASTA file (from `%s` to `%s`)", limited$fasta$from, limited$fasta$to)), "")
+    effects <- vapply(kinds, function(kind) switch(kind,
+        formula = paste("Saving the formula keeps Quality Control and normalisation, replaces the formula on the",
+            "Differential analysis tab (a formula typed there is replaced) and sets the differential analysis back:",
+            "Copy and the Report wait until you run it again."),
+        organism = paste("Saving the organism keeps Quality Control and normalisation, sets the differential analysis",
+            "and enrichment back and removes this omic's earlier integration input. The protein annotation for the new",
+            "organism is fetched when you next run the differential analysis or enrichment."),
+        fasta = paste0("Accession Cleanup used the earlier file, so Accession Cleanup and every later step are set ",
+            "aside: ", paste(limited$fasta$steps, collapse = ", "), ". Saving sets them aside and removes this omic's ",
+            "earlier integration input; you apply them again.")), "")
+    paste("This save changes", paste(what, collapse = ", "), "only.", paste(effects, collapse = " "))
+}
+
+#' @noRd
+omicsDesignLimitedUnconfirmedText <- function() {
+    paste0("The settings were not saved: the model formula, the organism or the FASTA file differs from the saved ",
+        "design and later results exist, and there is no application session to ask whether to set them aside. ",
+        "Save the design in the application, which asks.")
+}
+
+#' KIT-277. The notice of a limited Save, one sentence per kind.
+#' @noRd
+omicsDesignLimitedNotice <- function(kind, omicType = NULL, detail = NULL) {
+    switch(kind,
+        formula = if (identical(omicType, "transcriptomics")) {
+            paste("Formula saved. The transcriptomics differential analysis models the groups and the RUV factors from",
+                "the design, so this formula does not change it.")
+        } else {
+            "Formula saved. Quality Control and normalisation are kept; run the differential analysis again."
+        },
+        organism = "Organism saved. Run the differential analysis, then enrichment, again.",
+        fasta_used = sprintf(paste("FASTA file saved (from `%s` to `%s`). Accession Cleanup will use it."),
+            detail$from, detail$to),
+        fasta_cut = sprintf(paste("FASTA file saved (from `%s` to `%s`). The history went back to the step before",
+            "Accession Cleanup; apply Accession Cleanup and the later steps again."), detail$from, detail$to))
+}
+
+#' KIT-277 (4.5). One set-back for every consumer: the head's DA reference and enrichment marker are cleared and the head
+#' is published once (the earlier entities stay in the store); the DA and enrichment tabs go to pending and the state
+#' trigger runs the tabs' observers. `design_formula` records, for lipidomics and metabolomics, the formula the DA tab's
+#' box takes until the next DA run (R01).
+#' @param workflowData The bus.
+#' @param daStatusKey,enrichmentStatusKey The tabs' status names (`enrichment` NULL when the omic has none).
+#' @param designFormula NULL, or the formula to record on the head.
+#' @noRd
+setOmicsDaBack <- function(workflowData, daStatusKey, enrichmentStatusKey = NULL, designFormula = NULL) {
+    manager <- workflowData$state_manager
+    if (inherits(manager, "DIAStateAdapter")) {
+        withWorkflowStateScope(manager, function() {
+            snapshot <- manager$.context$snapshot
+            snapshot$da_results <- NULL
+            snapshot$enrichment_results <- NULL
+            if (!is.null(designFormula)) snapshot$design_formula <- designFormula
+            publishWorkflowStateHead(manager$.context, snapshot)
+        })
+    }
+    status <- workflowData$tab_status
+    for (key in c(daStatusKey, enrichmentStatusKey)) {
+        if (!is.null(status[[key]]) && !identical(status[[key]], "disabled")) status[[key]] <- "pending"
+    }
+    workflowData$tab_status <- status
+    workflowData$state_update_trigger <- Sys.time()
+    invisible(NULL)
+}
+
+#' KIT-277 (4.1). On Save, a formula-only change carried through: proteomics records the formula on the head's settings
+#' (the DA tab reads them whenever it is opened); lipidomics and metabolomics send the DA tab's box a bus event and keep
+#' the formula on the head until the next DA run; transcriptomics does nothing the DA reads (a notice says so). The DA is
+#' set back for every consumer except transcriptomics. The remembered record takes the formula (C03).
+#' @return The notice's text.
+#' @noRd
+carryOmicsDesignFormula <- function(workflowData, omicType, formulaString, daStatusKey) {
+    manager <- workflowData$state_manager
+    if (!identical(omicType, "transcriptomics")) {
+        if (identical(omicType, "proteomics")) {
+            commitDIADesignFormula(manager, formulaString)
+            setOmicsDaBack(workflowData, daStatusKey, "enrichment_analysis")
+        } else {
+            setOmicsDaBack(workflowData, daStatusKey, designFormula = formulaString)
+            saved <- workflowData$design_formula_saved
+            workflowData$design_formula_saved <- list(formula = formulaString, counter = (saved$counter %||% 0L) + 1L)
+        }
+    }
+    rememberOmicsDesignFormula(manager, formulaString)
+    omicsDesignLimitedNotice("formula", omicType)
+}
+
+#' KIT-277 (R01). The formula a design Save placed for a DA tab whose box is its own (lipidomics, metabolomics): the head's
+#' `design_formula`, only while the store holds no DA (a DA run ends it; after it the box is the user's).
+#' @noRd
+omicDaDesignFormula <- function(workflowData) {
+    manager <- workflowData$state_manager
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
+    snapshot <- manager$.context$snapshot
+    if (!is.null(snapshot$da_results)) return(NULL)
+    snapshot$design_formula
+}
+
+#' KIT-277 (R01). One observer per DA tab: it writes the box with the formula once per Save (the bus event's counter), and
+#' when the tab's server starts (a project reopened before the DA was run); never as a standing rule, so a formula typed
+#' on the tab is not overwritten by a later head change.
+#' @param session The DA tab's session.
+#' @param workflowData The bus.
+#' @noRd
+registerOmicDaDesignFormula <- function(session, workflowData) {
+    applied <- shiny::reactiveVal(NULL)
+    shiny::observe({
+        counter <- workflowData$design_formula_saved$counter
+        formula <- shiny::isolate(omicDaDesignFormula(workflowData))
+        key <- paste(counter %||% 0L, formula)
+        if (is.null(formula) || identical(shiny::isolate(applied()), key)) return(invisible(NULL))
+        applied(key)
+        shiny::updateTextAreaInput(session, "formula_string", value = formula)
+    })
+    invisible(NULL)
+}
+
+#' KIT-277. The shared omic design's `unchanged()`: the comparisons and configuration written as KIT-247 does, and, when the
+#' formula changed, the formula carried through (a failure is shown as a design save error) with its own notice.
+#' @param results `contrasts_tbl` and `config_list`.
+#' @param config The omic's GUI configuration.
+#' @param formula `omicsDesignFormulaChange()`'s value.
+#' @noRd
+runOmicsDesignUnchangedSave <- function(workflowData, results, config, formula = NULL,
+                                        notify = shiny::showNotification) {
+    daKey <- config$da$status_key %||% "differential_analysis"
+    applyOmicsDesignUnchanged(workflowData, results, daKey, notify, quiet = !is.null(formula))
+    if (!is.null(formula)) {
+        tryCatch(notify(carryOmicsDesignFormula(workflowData, config$shell$omic_type, formula[["to"]], daKey),
+            type = "message"), error = function(e) {
+                msg <- paste("Error saving design matrix results:", conditionMessage(e))
+                logger::log_error(msg)
+                notify(msg, type = "error", duration = 15)
+            })
+    }
+    invisible(NULL)
 }

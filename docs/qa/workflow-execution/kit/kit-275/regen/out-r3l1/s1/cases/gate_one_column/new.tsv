@@ -1,0 +1,4 @@
+tier	design	r	version	arm	seconds	warnings	status	n_tested_y	se2_mod_y
+D	D3	2001	V1a	LM2	10.5	9	ok	231	12.2500001
+D	D3	2001	V1a	GK2	10.5	9	ok	231	12.25
+D	D3	2001	VD	LM1	10.5	9	ok	231	12.25

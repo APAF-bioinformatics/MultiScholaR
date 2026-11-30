@@ -82,6 +82,9 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
     if (identical(mode, "skip")) {
       # KIT-129 fourth pass item 3: under the gate the design none is what was done.
       omicNormSetRuvDesignResult(normData, if (identical(choice$ruv_design, "none")) omicNormRuvDesignResult("none", NA, NA, NA, list()))
+      # KIT-276 (VAL-346 Q1): after a covariates or correction run the Skip takes that result out of the analysis.
+      if (protNormLimpaRebuildAtCorrelation(manager)) return(runProtNormRuvSkipAtRuvHead(input, output, workflowData, normData,
+        experimentPaths, omicType, renderTextFn, showNotificationFn, messageFn))
       messageFn("*** RUV covariates skipped by the user (DIA with limpa) ***")
       normData$ruv_covariates_complete <- TRUE
       text <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
@@ -92,17 +95,100 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
     if (!mode %in% c("covariates", "correction")) stop("the RUV mode must be covariates, correction or skip")
     settings <- c(list(ruv_mode = mode, color_variable = input$color_variable, shape_variable = input$shape_variable),
       protNormDiaRuvDesignRules(choice))
-    finish <- function(accepted) finishProtNormRuvCovariates(accepted, mode, output, workflowData, normData, renderTextFn,
-      showNotificationFn, messageFn)
+    # KIT-174 (a), VAL-29: the RUV grouping warning (on this route declared technical replicates
+    # are the replicate sets under every design).
+    omicNormWarnRuvGrouping(workflowData, getRuvGroupingVariableFn(), mode, choice$ruv_design,
+      technical = omicNormRuvHeadTechnicalReplicates(manager),
+      showNotificationFn = showNotificationFn)
+    # KIT-266 (VAL-308): when RUV was applied the DIA with limpa route's combined QC figure is rebuilt with its third column,
+    # in the application here; on a managed session the worker builds it after the stage figures (`composite`).
+    finish <- function(accepted, build = TRUE) {
+      if (build && isTRUE(shiny::isolate(normData$best_k) > 0)) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, mode, manager)
+      finishProtNormRuvCovariates(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn, messageFn)
+    }
     # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
     runner <- workflowOmicsManagedActions("proteomics")
     if (!is.null(runner)) return(dispatchProtNormRuvCovariates(runner, settings, workflowData, normData, experimentPaths,
-      generateRuvCorrectedQcFn, getRuvGroupingVariableFn, finish, function(e) reportProtNormRuvCovariatesError(e, output,
-        renderTextFn, showNotificationFn, messageFn)))
-    accepted <- runDIAReferenceRuvCovariates(settings, workflowData, normData, experimentPaths, omicType, experimentLabel,
-      generateRuvCorrectedQcFn, getRuvGroupingVariableFn)
-    finish(accepted)
+      generateRuvCorrectedQcFn, getRuvGroupingVariableFn, function(accepted) finish(accepted, build = FALSE),
+      function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn),
+      composite = function(failed) dispatchProtNormLimpaComposite(runner, workflowData, normData, experimentPaths, omicType,
+        omicNormPlotAestheticsGetter(settings), failed)))
+    # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I04): after the completion notice, one warning names the
+    # figures that could not be drawn, as after the normalisation.
+    withProtNormFigureNotice({
+      # KIT-266: an earlier run's markers of the RUV figures' placeholders go before the run (the list of replaced panels).
+      removeDiaLimpaRuvMarkers(experimentPaths)
+      accepted <- runDIAReferenceRuvCovariates(settings, workflowData, normData, experimentPaths, omicType, experimentLabel,
+        generateRuvCorrectedQcFn, getRuvGroupingVariableFn)
+      finish(accepted)
+    }, showNotificationFn, step = "RUV-III covariates step")
   }, error = function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn))
+}
+
+#' The texts of the RUV step's Skip and of the correlation filter applied again after a RUV step (KIT-276; drafts for the
+#' owner's wording pass, VAL-41).
+#' @noRd
+protNormRuvSkipTexts <- function() list(
+  skipped = paste0("RUV-III skipped. The earlier RUV-III result is set aside: the differential analysis will use the ",
+    "correlation-filtered table without RUV factors or correction."),
+  run_da = " Run the differential analysis again.",
+  reapplied = paste0("The correlation filter was applied again, so the table no longer carries the RUV-III result. ",
+    "Compute the RUV-III covariates again to use them."),
+  busy = "A step is still running. Press \"Compute RUV-III Covariates\" again when it has finished.")
+
+#' The tab's RUV holders after the table no longer carries a RUV result (KIT-276): k, controls, the sweep and its table, and
+#' the workflow's copy of the sweep. `ruv_covariates_input_reference` stays, so a later RUV run starts from the same table.
+#' @noRd
+clearProtNormRuvHolders <- function(normData, workflowData) {
+  normData$best_k <- NULL
+  normData$control_genes_index <- NULL
+  normData$ruv_optimization_result <- NULL
+  normData$ruv_optimization_table <- NULL
+  workflowData$ruv_optimization_result <- NULL
+  invisible(NULL)
+}
+
+#' "Skip RUV" at a RUV head on DIA with limpa (KIT-276, VAL-346 Q1): refused while the managed runner has a step active;
+#' otherwise the head goes back to `correlation_filtered` (the history is cut there; no commit), the tab's holders point at
+#' it and the RUV holders are cleared, the RUV run's project file goes, Figure 1 is rebuilt with two columns (dispatched to
+#' the worker on a managed session, after the state scope has closed), and a differential analysis or enrichment made on
+#' the RUV table reads as not current.
+#' @return TRUE when the Skip was done, FALSE when refused, invisibly.
+#' @noRd
+runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, experimentPaths, omicType, renderTextFn,
+                                        showNotificationFn, messageFn) {
+  manager <- workflowData$state_manager
+  texts <- protNormRuvSkipTexts()
+  runner <- workflowOmicsManagedActions("proteomics")
+  if (!is.null(runner) && !is.null(shiny::isolate(runner$step$active()))) {
+    showNotificationFn(texts$busy, type = "warning", duration = 10)
+    return(invisible(FALSE))
+  }
+  analysed <- identical(workflowDaResultStatus(manager), "current") ||
+    !is.null(withDIAStateScope(manager, function() diaEnrichmentProduct(manager)))
+  messageFn("*** RUV-III skipped after a RUV run (DIA with limpa): back to the correlation-filtered table ***")
+  accepted <- withDIAStateScope(manager, function() {
+    selectDIAStateReference(manager, "correlation_filtered")
+    getDIAStateReference(manager)
+  })
+  clearProtNormRuvHolders(normData, workflowData)
+  normData$ruv_normalized_obj <- accepted
+  normData$correlation_filtered_obj <- accepted
+  workflowData$ruv_normalised_for_da_analysis_obj <- accepted
+  normData$ruv_covariates_complete <- TRUE
+  removeProtNormLeftoverRuvResults(experimentPaths)
+  workflowData$state_update_trigger <- Sys.time()
+  text <- paste0(texts$skipped, if (analysed) texts$run_da)
+  output$ruv_covariates_summary <- renderTextFn(text)
+  showNotificationFn(text, type = "message", duration = 10)
+  if (is.null(runner)) {
+    buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", manager)
+  } else {
+    dispatchProtNormLimpaComposite(runner, workflowData, normData, experimentPaths, omicType,
+      omicNormPlotAestheticsGetter(list(color_variable = input$color_variable, shape_variable = input$shape_variable)),
+      function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn))
+  }
+  invisible(TRUE)
 }
 
 #' The DIA with limpa RUV mode of the RUV design section's choice (KIT-129 fourth pass item 2): the legacy designs'
@@ -168,7 +254,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
   text <- if (identical(mode, "correction")) paste0("RUV-III correction applied to the quantified matrix: k = ", normData$best_k, "; ", controls,
     ". The corrected matrix and the DPC EList carry Y - W alpha; the DPC standard errors are kept as quantified; no W terms enter the DA model.\n",
     "State saved as: 'ruv_corrected'") else paste0("RUV-III covariates appended to the design: k = ", normData$best_k, " (W", if (normData$best_k > 1) paste0("1..W", normData$best_k) else "1",
-    "); ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-corrected QC plots only.\n",
+    "); ", controls, ". The quantified matrix is unchanged; the adjusted matrix is shown in the RUV-III-adjusted QC figures only.\n",
     "State saved as: 'ruv_covariates'")
   output$ruv_covariates_summary <- renderTextFn(text)
   showNotificationFn(if (identical(mode, "correction")) sprintf("RUV-III correction applied (k = %s). Ready for differential expression analysis.", normData$best_k) else
@@ -179,7 +265,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
 #' The RUV covariates' error on the tab: the summary text and the notice.
 #' @noRd
 reportProtNormRuvCovariatesError <- function(e, output, renderTextFn, showNotificationFn, messageFn) {
-  message <- paste("Error computing the RUV-III covariates:", e$message)
+  message <- paste("Error computing the RUV-III covariates:", cli::ansi_strip(conditionMessage(e)))
   messageFn(message)
   output$ruv_covariates_summary <- renderTextFn(message)
   showNotificationFn(message, type = "error", duration = 10)
@@ -253,18 +339,86 @@ protNormFiguresDispatcher <- function(workflowData, getPlotAestheticsFn) {
 #' designate (`diaLimpaPassThroughSource`), then the pass-through runs in the delivery, as it does in process.
 #' @param settings The run's settings (its aesthetics).
 #' @param passThrough `function()`, the in-process pass-through with its notice; `failed` `function(error)`.
+#' @param experimentPaths The omic's project paths: KIT-257 removes the earlier run's own files when the action starts.
+#' @param preQc KIT-266 (VAL-316 (1)): the tab's pre-normalisation figure generator. On a press that designates the head the
+#'   actions start with the DPC-Quant state's figures, whose delivery draws it (the left column of Figure 1); NULL draws none.
+#' @param composite KIT-266: `function()` giving the combined QC figure's action (`protNormLimpaCompositeAction`), the last of
+#'   this run's actions on a press that designates the head: it follows the pass-through's delivery, which draws the post
+#'   figures and writes the left column's notes, in the same run (no press that waited can come between them).
 #' @return TRUE, invisibly, once dispatched.
 #' @noRd
-dispatchProtNormPassThrough <- function(runner, settings, workflowData, normData, passThrough, failed) {
+dispatchProtNormPassThrough <- function(runner, settings, workflowData, normData, passThrough, failed, experimentPaths = NULL,
+                                        preQc = NULL, composite = NULL) {
   manager <- workflowData$state_manager
+  held <- new.env(parent = emptyenv())
+  stopped <- function(error) failed(protNormTagRemovedFiles(error, held$removed))
   runner$run(function() shiny::isolate({
+    held$designates <- FALSE
+    held$pre <- NULL
     source <- withDIAStateScope(manager, function() {
       assertDIAExportReady(manager, allow_action = "normalization")
-      diaLimpaPassThroughSource(manager, normData)
+      source <- diaLimpaPassThroughSource(manager, normData)
+      # AUDIT-KIT-257-impl I01 (KIT-244 I07): only a press that designates the head makes the earlier files stale.
+      held$designates <- identical(source$entity_id, getDIAStateReference(manager)$entity_id)
+      held$removed <- if (held$designates) removeProtNormOwnFiles(experimentPaths, "normalization")
+      if (held$designates && is.function(preQc) && setDiaLimpaPreNormalisationSource(manager))
+        held$pre <- diaLimpaPreNormalisationSource(manager)
+      source
     })
-    list(protNormFiguresAction(source, omicNormPlotAestheticsGetter(settings)(), deliver = function(result) passThrough()))
+    aesthetics <- omicNormPlotAestheticsGetter(settings)()
+    build <- isTRUE(held$designates) && is.function(composite)
+    actions <- list(protNormFiguresAction(source, aesthetics, deliver = function(result) {
+      passThrough()
+      # KIT-266: the source check of the combined figure's left column, before the worker looks at the project.
+      if (build) withDIAStateScope(manager, function() writeDiaLimpaPreNormalisationNotes(manager, experimentPaths$protein_qc_dir))
+    }))
+    # KIT-266 (S13): a pre figure that cannot be drawn is named now, as the classic route's redrawn one is.
+    if (!is.null(held$pre)) actions <- c(list(protNormFiguresAction(held$pre, aesthetics, deliver = function(result) {
+      withProtNormFigureNotice(preQc(), step = NULL)
+      normData$pre_norm_qc_generated <- TRUE
+    })), actions)
+    if (build) actions <- c(actions, list(composite()))
+    actions
+  }), failed = stopped)
+  invisible(TRUE)
+}
+
+#' The managed DIA_LIMPA route's combined QC figure (KIT-266): one `normalization-qc-figures` action (`limpa_composite`),
+#' built by the worker from the stage images in the project (`saveWorkflowDiaLimpaCompositeFigure`), then the application's
+#' delivery writes its files and KIT-259's list (`deliverDiaLimpaCompositeFigure`). The action is a function resolved when it
+#' starts, so its layout is the head's then (a press that waited behind another reads what the action before it left); the
+#' left column's source check and its labelled notes are written then too, before the worker looks at the project.
+#' Dispatched from a run's `done`, never from inside a delivery (a run issued there queues behind presses that waited).
+#' @param runner The omic's managed runner.
+#' @param workflowData,normData The tab's bus and state.
+#' @param experimentPaths The omic's project paths.
+#' @param omicType The omic, which names the files.
+#' @param aesthetics `function()` giving `list(color_var, shape_var)`.
+#' @param failed `function(error)`.
+#' @return TRUE, invisibly, once dispatched.
+#' @noRd
+dispatchProtNormLimpaComposite <- function(runner, workflowData, normData, experimentPaths, omicType, aesthetics, failed) {
+  manager <- workflowData$state_manager
+  runner$run(function() shiny::isolate({
+    action <- protNormLimpaCompositeAction(manager, normData, experimentPaths, omicType, aesthetics)
+    withDIAStateScope(manager, function() writeDiaLimpaPreNormalisationNotes(manager, experimentPaths$protein_qc_dir))
+    list(action)
   }), failed = failed)
   invisible(TRUE)
+}
+
+#' The combined QC figure's managed action (KIT-266): the layout, the method and the input state are read from the head now.
+#' @param manager,normData,experimentPaths,omicType As `dispatchProtNormLimpaComposite`.
+#' @param aesthetics `function()` giving `list(color_var, shape_var)`.
+#' @param mode The layout; NULL reads it from the head (`diaLimpaCompositeLayout`).
+#' @return The action (`protNormFiguresAction`).
+#' @noRd
+protNormLimpaCompositeAction <- function(manager, normData, experimentPaths, omicType, aesthetics, mode = NULL) {
+  state <- withDIAStateScope(manager, function() list(mode = mode %||% diaLimpaCompositeLayout(manager, normData),
+    method = diaLimpaNormMethod(manager), source = getDIAStateReference(manager)))
+  protNormFiguresAction(state$source, aesthetics(), "limpa_composite", function(result)
+    deliverDiaLimpaCompositeFigure(manager, state, experimentPaths, omicType),
+    list(ruv_mode = state$mode, norm_method = state$method))
 }
 
 #' The managed RUV covariates (DIA_LIMPA, KIT-111 D3): the gate, the source and the parameters as
@@ -273,10 +427,12 @@ dispatchProtNormPassThrough <- function(runner, settings, workflowData, normData
 #' @param settings `ruv_mode`, `color_variable`, `shape_variable`.
 #' @param ruvQc,grouping The module's RUV QC callback and grouping function.
 #' @param finish `function(accepted)`; `failed` `function(error)`.
+#' @param composite KIT-266: `function(failed)`, which dispatches the combined QC figure's action after the stage figures
+#'   (from the run's `done`), when RUV was applied.
 #' @return TRUE, invisibly, once dispatched.
 #' @noRd
 dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normData, experimentPaths, ruvQc, grouping,
-                                          finish, failed) {
+                                          finish, failed, composite = NULL) {
   manager <- workflowData$state_manager
   group <- grouping()
   entry <- proteomicsDiaBinding$norm$ruv_covariates
@@ -286,12 +442,16 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
     prior_plot <- ggplot2::get_last_plot()
     on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
     # Published before the tab's completion reads it (an argument would be a promise).
-    accepted <- withDIAStateScope(manager, function() entry$publish(manager, settings, held$result[c("value", "reference")],
-      workflowData, normData, experimentPaths, ruvQc))
-    finish(accepted)
+    # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I04): one warning names the figures that could not be drawn.
+    withProtNormFigureNotice({
+      accepted <- withDIAStateScope(manager, function() entry$publish(manager, settings, held$result[c("value", "reference")],
+        workflowData, normData, experimentPaths, ruvQc))
+      finish(accepted)
+    }, step = "RUV-III covariates step")
   }
   figures <- function() runner$run(list(protNormFiguresAction(held$result$value$adjusted,
-    omicNormPlotAestheticsGetter(settings)(), deliver = publish)), failed = failed)
+    omicNormPlotAestheticsGetter(settings)(), deliver = publish)),
+    done = function() if (is.function(composite) && isTRUE(shiny::isolate(normData$best_k) > 0)) composite(failed), failed = failed)
   # GUI audit A111-01: the gate and the source are read when the action starts, so a click that waited behind a
   # correlation re-apply runs on that re-apply's result, as in process. The step's observer does not depend on the reads.
   runner$run(function() shiny::isolate({
@@ -300,6 +460,8 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
       list(source = diaRuvCovariatesSource(manager, normData),
         parameters = diaRuvCovariatesRequestParameters(workflowData$config_list, group, settings))
     })
+    # KIT-266: an earlier run's markers of the RUV figures' placeholders go when the action starts (KIT-257 R1-01's reason).
+    removeDiaLimpaRuvMarkers(experimentPaths)
     list(protNormManagedAction(entry$operation, request$parameters, request$source, state,
       function(result) held$result <- result))
   }), done = figures, failed = failed)
@@ -446,7 +608,7 @@ handleProtNormNormalizationError <- function(
 ) {
   messageFn(paste("Error in normalization workflow:", error$message))
   showNotificationFn(
-    paste("Error in normalization:", error$message),
+    paste("Error in normalization:", cli::ansi_strip(conditionMessage(error))),
     type = "error",
     duration = 10
   )
@@ -476,39 +638,81 @@ runProtNormNormalizationWorkflow <- function(
   buildCompletionNotificationFn = buildProtNormCompletionNotification,
   showNotificationFn = shiny::showNotification,
   handleErrorFn = handleProtNormNormalizationError,
-  messageFn = message
+  messageFn = message,
+  generatePreNormalizationQcFn = NULL
 ) {
+  # AUDIT-KIT-257-impl I05: a run that stopped after removing its earlier files says so in its error notice.
+  fail <- function(e) handleErrorFn(error = protNormRemovedFilesNotice(e))
   return(tryCatch({
     settings <- resolveProtNormReferenceSettings(input)
     if (identical(workflowData$state_manager$workflow_type, "DIA_LIMPA")) {
+      # KIT-182 (VAL-91 D1): a table to which quality control was applied after normalisation (a session saved before
+      # the fix) is not designated.
+      withDIAStateScope(workflowData$state_manager, function()
+        assertDIALimpaDesignationNotNormalised(workflowData$state_manager, normData))
       # KIT-041: the route's normalisation ran in the protein QC stage; RUV covariates follow the correlation step.
-      pass_through <- function() {
+      # KIT-259 (B2): after the completion notice, one warning names the figures that could not be drawn.
+      # KIT-266 (VAL-308): in process, a press that designates the head also draws the left column from the DPC-Quant state
+      # (`pre`) and builds the two-column combined figure (`build`); managed, the dispatcher does both as actions of its own.
+      pass_through <- function(pre = FALSE, build = FALSE) withProtNormFigureNotice({
+        manager <- workflowData$state_manager
+        designates <- withDIAStateScope(manager, function()
+          identical(diaLimpaPassThroughSource(manager, normData)$entity_id, getDIAStateReference(manager)$entity_id))
+        if (pre && designates && is.function(generatePreNormalizationQcFn))
+          drawDiaLimpaPreNormalisationFigures(manager, normData, generatePreNormalizationQcFn)
         completed <- runDIAReferenceLimpaNormalisationPassThrough(settings, workflowData, normData, generatePostNormalizationQcFn)
+        if (build && designates) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", manager)
         showNotificationFn(buildCompletionNotificationFn(settings$ruv_mode %||% "covariates"), type = "message", duration = 10)
         completed
-      }
+      }, showNotificationFn)
       # KIT-122: on a managed session the worker saves the source's QC figures before the pass-through draws them.
       runner <- workflowOmicsManagedActions("proteomics")
-      if (is.null(runner)) return(pass_through())
-      return(dispatchProtNormPassThrough(runner, settings, workflowData, normData, pass_through,
-        function(e) handleErrorFn(error = e)))
+      if (is.null(runner)) {
+        # KIT-257 (VAL-250): the earlier run's own files go after the route's refusals, before the pass-through (whose
+        # definition is pinned, test-prot-norm-core.R); managed, the dispatched action removes them when it starts.
+        removed <- withDIAStateScope(workflowData$state_manager, function() {
+          manager <- workflowData$state_manager
+          assertDIAExportReady(manager, allow_action = "normalization")
+          # AUDIT-KIT-257-impl I01 (KIT-244 I07): only a press that designates the head makes the earlier correlation's
+          # table and RUV figures stale; pressed again on the tab's correlation or RUV result, the pass-through keeps the
+          # input it designated before (P-35, KIT-244), so that result and its files stay current.
+          if (identical(diaLimpaPassThroughSource(manager, normData)$entity_id, getDIAStateReference(manager)$entity_id))
+            removeProtNormOwnFiles(experimentPaths, "normalization")
+        })
+        return(withProtNormRemovedFiles(removed, pass_through(pre = TRUE, build = TRUE)))
+      }
+      return(dispatchProtNormPassThrough(runner, settings, workflowData, normData, pass_through, fail, experimentPaths,
+        preQc = generatePreNormalizationQcFn, composite = function() protNormLimpaCompositeAction(workflowData$state_manager,
+          normData, experimentPaths, omicType, omicNormPlotAestheticsGetter(settings), mode = "skip")))
     }
-    # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice (the classic routes' table).
-    settings <- applyProtNormRuvDesign(settings, omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics",
-      workflowData$state_manager$workflow_type)))
-    recordProtNormMethod(workflowData, settings$norm_method)
-    finish <- function(completed) finishProtNormNormalization(completed, settings, workflowData, normData,
-      buildCompletionNotificationFn, showNotificationFn, messageFn)
-    # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
-    runner <- workflowOmicsManagedActions("proteomics")
-    if (!is.null(runner)) return(dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths,
-      omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn,
-      finish, function(e) handleErrorFn(error = e)))
-    completed <- runDIAReferenceNormalization(settings, workflowData, normData, experimentPaths,
-      omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn,
-      getRuvGroupingVariableFn)
-    finish(completed)
-  }, error = function(e) handleErrorFn(error = e)))
+    # KIT-182: the request runs synchronously here on both paths; when the run reads another table than the previous
+    # run, its classed message is shown as the tab's notice.
+    withCallingHandlers({
+      # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice (the classic routes' table).
+      route <- workflowData$state_manager$workflow_type
+      choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", route))
+      settings <- applyProtNormRuvDesign(settings, choice)
+      # KIT-174 (a), VAL-29: the RUV grouping warning, once the mode and the design are known.
+      omicNormWarnRuvGrouping(workflowData, getRuvGroupingVariableFn(), settings$ruv_mode,
+        choice$ruv_design, classic = TRUE, showNotificationFn = showNotificationFn,
+        technical = omicNormRuvHeadTechnicalReplicates(workflowData$state_manager))
+      recordProtNormMethod(workflowData, settings$norm_method)
+      finish <- function(completed) finishProtNormNormalization(completed, settings, workflowData, normData,
+        buildCompletionNotificationFn, showNotificationFn, messageFn)
+      # KIT-111 D3: on a managed session the declaration runs on the worker and the delivery finishes the tab.
+      runner <- workflowOmicsManagedActions("proteomics")
+      if (!is.null(runner)) dispatchProtNormNormalization(runner, settings, workflowData, normData, experimentPaths,
+        omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn, getRuvGroupingVariableFn,
+        finish, fail, preQc = generatePreNormalizationQcFn) else
+        # KIT-259 (B2): after the completion notice, one warning names the figures that could not be drawn.
+        withProtNormFigureNotice(finish(runDIAReferenceNormalization(settings, workflowData, normData, experimentPaths,
+          omicType, experimentLabel, generatePostNormalizationQcFn, generateRuvCorrectedQcFn,
+          getRuvGroupingVariableFn, pre_qc = generatePreNormalizationQcFn)), showNotificationFn)
+    }, prot_norm_input_current = function(condition) {
+      showNotificationFn(conditionMessage(condition), type = "message", duration = 10)
+      invokeRestart("muffleMessage")
+    })
+  }, error = fail))
 }
 
 #' The normalisation's completion on the tab, after the runner or the managed delivery: the RUV audit trail (unless
@@ -530,6 +734,13 @@ finishProtNormNormalization <- function(completed, settings, workflowData, normD
     )
   }
   showNotificationFn(buildCompletionNotificationFn(settings$ruv_mode), type = "message", duration = 10)
+  # KIT-242 Part C (VAL-373 Q-C): a sample with no value was removed from the design; the tab names it.
+  removed <- shiny::isolate(normData$samples_removed)
+  if (isTRUE(completed) && length(removed)) {
+    text <- sprintf("Warning: samples %s have no value and were removed from the design.", paste(removed, collapse = ", "))
+    messageFn(text)
+    showNotificationFn(text, type = "warning", duration = 10)
+  }
   warnProtNormScaleNegativeLogs(completed, settings, workflowData, normData, showNotificationFn, messageFn)
   completed
 }
@@ -565,10 +776,13 @@ warnProtNormScaleNegativeLogs <- function(completed, settings, workflowData, nor
 #' publication half writes (`writeDIACompositeFigureFiles`).
 #' @param postQc,ruvQc,grouping The module's QC callbacks and grouping function.
 #' @param finish `function(completed)`; `failed` `function(error)`.
+#' @param preQc KIT-182 (F-e): the tab's pre-normalisation figure generator. When the request's source differs from the
+#'   table the figures were drawn from (`redraw_pre`), the actions start with the source's figures, whose delivery calls
+#'   it; NULL dispatches no such action, as before.
 #' @return TRUE, invisibly, once dispatched.
 #' @noRd
 dispatchProtNormNormalization <- function(runner, settings, workflowData, normData, experimentPaths, omicType,
-                                          experimentLabel, postQc, ruvQc, grouping, finish, failed) {
+                                          experimentLabel, postQc, ruvQc, grouping, finish, failed, preQc = NULL) {
   manager <- workflowData$state_manager
   request <- withDIAStateScope(manager, function() {
     assertDIAExportReady(manager, allow_action = "normalization")
@@ -577,12 +791,17 @@ dispatchProtNormNormalization <- function(runner, settings, workflowData, normDa
   entry <- proteomicsDiaBinding$norm$run
   state <- if (identical(settings$ruv_mode, "skip")) "normalized" else "ruv_corrected"
   held <- new.env(parent = emptyenv())
+  # AUDIT-KIT-257-impl I05: a failure after the removal carries the removed files, for the tab's notice.
+  stopped <- function(error) failed(protNormTagRemovedFiles(error, held$removed))
   publish <- function(result) {
     prior_plot <- ggplot2::get_last_plot()
     on.exit(ggplot2::set_last_plot(prior_plot), add = TRUE)
-    completed <- withDIAStateScope(manager, function() entry$publish(manager, settings, held$result[c("value", "reference")],
-      workflowData, normData, experimentPaths, omicType, experimentLabel, postQc, ruvQc))
-    finish(completed)
+    # KIT-259 (B2): after the completion notice, one warning names the figures that could not be drawn.
+    withProtNormFigureNotice({
+      completed <- withDIAStateScope(manager, function() entry$publish(manager, settings, held$result[c("value", "reference")],
+        workflowData, normData, experimentPaths, omicType, experimentLabel, postQc, ruvQc))
+      finish(completed)
+    })
   }
   figures <- function() {
     saved <- held$result$value
@@ -591,11 +810,33 @@ dispatchProtNormNormalization <- function(runner, settings, workflowData, normDa
     composite <- protNormFiguresAction(saved$final, aesthetics, "composite", publish,
       list(product = held$result$reference$entity_id, ruv_mode = settings$ruv_mode))
     runner$run(c(protNormFiguresActions(sources, aesthetics, function(result) invisible(NULL)), list(composite)),
-      failed = failed)
+      failed = stopped)
   }
-  runner$run(list(protNormManagedAction(entry$operation, request$parameters, request$source, state,
-    function(result) held$result <- result)), done = figures, failed = failed)
+  actions <- list(protNormManagedAction(entry$operation, request$parameters, request$source, state,
+    function(result) held$result <- result))
+  if (isTRUE(request$redraw_pre) && is.function(preQc)) actions <- c(list(protNormFiguresAction(request$source,
+    # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I04): a redrawn figure that could not be drawn is named now.
+    omicNormPlotAestheticsGetter(settings)(), deliver = function(result) withProtNormFigureNotice(preQc(), step = NULL))), actions)
+  # KIT-257 (VAL-250, R1-01): the earlier run's own files are removed when the actions start, not at the click: a click
+  # that waited behind another action (a correlation still publishing its table) removes what that action wrote.
+  runner$run(function() {
+    held$removed <- removeProtNormOwnFiles(experimentPaths, "normalization")
+    actions
+  }, done = figures, failed = stopped)
   invisible(TRUE)
+}
+
+#' The correlation workflow's completion with KIT-276's flag (the head before the filter was a RUV state): passed only when
+#' TRUE, so a completion that does not know it is called as before; then the RUV run's project file goes.
+#' @param completeFn The completion (`completeProtNormCorrelationWorkflow` or an injected one).
+#' @param ruvRemoved TRUE when the head before the filter was a RUV state.
+#' @param experimentPaths The omic's project paths.
+#' @param arguments The completion's named arguments.
+#' @noRd
+completeProtNormCorrelationAndCleanUp <- function(completeFn, ruvRemoved, experimentPaths, arguments) {
+  value <- do.call(completeFn, c(arguments, if (isTRUE(ruvRemoved)) list(ruvRemoved = TRUE)))
+  if (isTRUE(ruvRemoved)) removeProtNormLeftoverRuvResults(experimentPaths)
+  invisible(value)
 }
 
 runProtNormApplyCorrelationObserver <- function(
@@ -616,14 +857,17 @@ runProtNormApplyCorrelationObserver <- function(
   messageFn = message,
   generateRuvCorrectedQcFn = NULL
 ) {
-  failed <- function(e) handleCorrelationErrorFn(error = e,
+  failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
     logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
   # KIT-111 D3: on a managed session the pairs and the selection run on the worker and the delivery finishes the tab.
   runner <- workflowOmicsManagedActions("proteomics")
   threshold <- input$min_pearson_correlation_threshold
+  # KIT-276: `ruv_removed` is the head read before the filter ran (`held$rebuild` of the dispatcher); the completion gets the
+  # flag only when it is TRUE, so a completion without it is called as before.
   if (!is.null(runner)) return(tryCatch(dispatchProtNormCorrelation(runner, workflowData, normData, experimentPaths,
     threshold, omicType, experimentLabel, getRuvGroupingVariableFn, getPlotAestheticsFn,
-    function(final) completeCorrelationWorkflowFn(
+    function(final, ruv_removed = FALSE) completeProtNormCorrelationAndCleanUp(completeCorrelationWorkflowFn, ruv_removed,
+      experimentPaths, list(
       finalS4ForDe = final,
       workflowData = workflowData,
       output = output,
@@ -633,11 +877,15 @@ runProtNormApplyCorrelationObserver <- function(
       successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
       completionMessage = "Correlation workflow completed",
       messagePrefix = "Correlation"
-    ), failed), error = failed))
+    )), failed, composite = function(composeFailed) dispatchProtNormLimpaComposite(runner, workflowData, normData,
+      experimentPaths, omicType, getPlotAestheticsFn, composeFailed)), error = failed))
   return(tryCatch(withDIAStateScope(getDIAActiveManager(), function() {
+    # KIT-266 (VAL-308): on the DIA with limpa route a filter applied again after a RUV step leaves no RUV result behind it, so
+    # the combined figure is rebuilt with two columns (the head is read before the correlation runs).
+    rebuild <- protNormLimpaRebuildAtCorrelation(workflowData$state_manager)
     final <- runDIAReferenceCorrelation(workflowData, normData, experimentPaths,
       input$min_pearson_correlation_threshold, FALSE, omicType, experimentLabel, getRuvGroupingVariableFn, getPlotAestheticsFn)
-    completeCorrelationWorkflowFn(
+    completeProtNormCorrelationAndCleanUp(completeCorrelationWorkflowFn, rebuild, experimentPaths, list(
       finalS4ForDe = final,
       workflowData = workflowData,
       output = output,
@@ -647,11 +895,12 @@ runProtNormApplyCorrelationObserver <- function(
       successNotification = "Correlation filtering completed! Ready for differential expression analysis.",
       completionMessage = "Correlation workflow completed",
       messagePrefix = "Correlation"
-    )
+    ))
+    if (rebuild) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", workflowData$state_manager)
     # KIT-041/053: on the DIA_LIMPA route the RUV-III covariates are the tab's own action after the filter
     # (`apply_ruv_covariates`), the script's order; nothing runs here.
     final
-  }), error = function(e) handleCorrelationErrorFn(error = e,
+  }), error = function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
       logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")))
 }
 
@@ -660,37 +909,47 @@ runProtNormApplyCorrelationObserver <- function(
 #' selection naming the pairs product; then the publication half and `finish`.
 #' @param threshold The filter's threshold.
 #' @param grouping,aesthetics The module's grouping and aesthetics functions.
-#' @param finish `function(final)`; `failed` `function(error)`.
+#' @param finish `function(final)`; `failed` `function(error)`. KIT-276: `finish(final, ruv_removed = TRUE)` when the head read
+#'   before the pairs started was a RUV state.
+#' @param composite KIT-266: `function(failed)`, which dispatches the DIA with limpa combined QC figure's action; run from
+#'   this run's `done` when the head, read before the pairs start, was a RUV state (the figure is rebuilt with two columns).
 #' @return TRUE, invisibly, once dispatched.
 #' @noRd
 dispatchProtNormCorrelation <- function(runner, workflowData, normData, experimentPaths, threshold, omicType,
-                                        experimentLabel, grouping, aesthetics, finish, failed) {
+                                        experimentLabel, grouping, aesthetics, finish, failed, composite = NULL) {
   manager <- workflowData$state_manager
   group <- grouping()
   entry <- proteomicsDiaBinding$norm$correlation
   held <- new.env(parent = emptyenv())
+  stopped <- function(error) failed(protNormTagRemovedFiles(error, held$removed))
   # KIT-122: after the selection the worker saves the PCA product of its checkpoint, which the publication half draws.
   figures <- function() runner$run(list(protNormFiguresAction(held$final, aesthetics(), "final_pca", function(result) {
     run <- list(pairs = held$pairs$reference, final = held$final)
     final <- withDIAStateScope(manager, function() entry$publish(manager, run, workflowData, normData, experimentPaths,
       threshold, FALSE, omicType, experimentLabel, aesthetics))
-    finish(final)
-  })), failed = failed)
+    # KIT-276: the head read before the pairs started (S06) goes to the completion; a `finish` that does not know it is
+    # called as before.
+    if (isTRUE(held$rebuild)) finish(final, ruv_removed = TRUE) else finish(final)
+  })), done = function() if (isTRUE(held$rebuild) && is.function(composite)) composite(stopped), failed = stopped)
   select <- function() runner$run(list(protNormManagedAction(entry$selection,
     list(pairs = held$pairs$reference$entity_id, threshold = threshold), held$source, "correlation_filtered",
-    function(result) held$final <- result$value)), done = figures, failed = failed)
+    function(result) held$final <- result$value)), done = figures, failed = stopped)
   # GUI audit A111-01: the gate and the source are read when the pairs start, so a click that waited behind a
   # normalisation re-run runs on that re-run's final, as in process. The step's observer does not depend on the reads.
   runner$run(function() shiny::isolate({
     held$source <- withDIAStateScope(manager, function() {
       assertDIAExportReady(manager, allow_action = "correlation")
       source <- diaCorrelationSource(manager, normData)
+      # KIT-257 (VAL-250): the earlier results table (either name) goes before the pairs start.
+      held$removed <- removeProtNormOwnFiles(experimentPaths, "correlation")
+      # KIT-266: the head before the correlation runs decides whether the combined figure is rebuilt (S06).
+      held$rebuild <- protNormLimpaRebuildAtCorrelation(manager)
       readDIAStateMetadata(manager, source)
       source
     })
     list(protNormManagedAction(entry$pairs, diaPearsonPairsParameters(group), held$source, NULL,
       function(result) held$pairs <- result))
-  }), done = select, failed = failed)
+  }), done = select, failed = stopped)
   invisible(TRUE)
 }
 
@@ -712,10 +971,18 @@ runProtNormSkipCorrelationObserver <- function(
   getRuvGroupingVariableFn = NULL,
   generateRuvCorrectedQcFn = NULL
 ) {
-  return(tryCatch(withDIAStateScope(getDIAActiveManager(), function() {
+  # KIT-266 (VAL-308): the DIA with limpa combined figure is rebuilt with two columns when the filter leaves a RUV result
+  # behind it (the head is read before the correlation runs). This observer runs in process even on a managed session, so
+  # with a runner the rebuild is dispatched after the state scope has closed, never inside it (S07).
+  rebuild <- completed <- FALSE
+  runner <- workflowOmicsManagedActions("proteomics")
+  failed <- function(e) handleCorrelationErrorFn(error = protNormRemovedFilesNotice(e),
+    logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")
+  value <- tryCatch(withDIAStateScope(getDIAActiveManager(), function() {
+    rebuild <<- protNormLimpaRebuildAtCorrelation(workflowData$state_manager)
     final <- runDIAReferenceCorrelation(workflowData, normData, experimentPaths,
       0, TRUE, omicType, experimentLabel, function() NULL, getPlotAestheticsFn)
-    completeCorrelationWorkflowFn(
+    completeProtNormCorrelationAndCleanUp(completeCorrelationWorkflowFn, rebuild, experimentPaths, list(
       finalS4ForDe = final,
       workflowData = workflowData,
       output = output,
@@ -725,11 +992,15 @@ runProtNormSkipCorrelationObserver <- function(
       successNotification = "Correlation filtering skipped! Ready for differential expression analysis.",
       completionMessage = "Correlation workflow completed",
       messagePrefix = "Correlation"
-    )
+    ))
+    completed <<- TRUE
+    if (rebuild && is.null(runner)) buildDiaLimpaCombinedQcFigure(experimentPaths, omicType, "skip", workflowData$state_manager)
     # KIT-041/053: the RUV-III covariates follow the (skipped) filter through the tab's own action.
     final
-  }), error = function(e) handleCorrelationErrorFn(error = e,
-      logPrefix = "Error in correlation filtering:", notificationPrefix = "Error in correlation filtering:")))
+  }), error = failed)
+  if (completed && rebuild && !is.null(runner)) tryCatch(dispatchProtNormLimpaComposite(runner, workflowData,
+    normData, experimentPaths, omicType, getPlotAestheticsFn, failed), error = failed)
+  value
 }
 
 notifyProtNormExportSessionPrereqWarning <- function(
@@ -770,6 +1041,10 @@ runProtNormExportObserver <- function(
   }
 
   tryCatch({
+    # KIT-206: refused, before anything is written or left pending, when the current table is not the tab's last
+    # result. Here and not in the workflow: KIT-182's F1 (h) exports a stale head through the workflow on purpose.
+    assertProtNormExportHeadCurrent(if (is.list(workflowData) || is.environment(workflowData))
+      workflowData$state_manager, normData$correlation_filtered_obj)
     source_dir <- resolveExportSourceDirFn(experimentPaths)
 
     export_result <- runExportSessionWorkflowFn(

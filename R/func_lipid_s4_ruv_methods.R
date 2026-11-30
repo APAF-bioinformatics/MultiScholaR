@@ -216,11 +216,13 @@ setMethod(
                     # We need to align the logical vector with the current assay's features if names are present
                     if (!is.null(names(ctrl_assay))) {
                         feature_match <- match(feature_names_in_assay, names(ctrl_assay))
-                        if (anyNA(feature_match)) {
+                        # KIT-242 (VAL-242 Q6.1): under the current rule a feature the control vector does not name is
+                        # not a control; the earlier rule skipped the assay.
+                        if (anyNA(feature_match) && !omicsRuvFallbackCurrent()) {
                             log_warn("Assay '{assay_name}': Some assay features not found in named logical 'ctrl' vector. Skipping.", .logr = TRUE)
                             return(NULL)
                         }
-                        control_indices_assay <- ctrl_assay[feature_match]
+                        control_indices_assay <- if (anyNA(feature_match)) ctrl_assay[feature_match] %in% TRUE else ctrl_assay[feature_match]
                         if (length(control_indices_assay) != length(feature_names_in_assay)) {
                             log_warn("Assay '{assay_name}': Length mismatch after aligning named logical 'ctrl' vector ({length(control_indices_assay)}) with assay features ({length(feature_names_in_assay)}). Skipping.", .logr = TRUE)
                             return(NULL)
@@ -343,6 +345,10 @@ setMethod(
                           ruv_grouping_variable = NULL,
                           ruv_number_k = NULL,
                           ctrl = NULL) {
+
+        # KIT-242 Part B (VAL-242 OD-1 (c), Q6.1, Q6.2 (c)): under the current rule the correction runs by cause
+        # (`omicsRuvCorrectByCause`), which calls this method under the earlier rule for the assays it corrects.
+        if (omicsRuvFallbackCurrent()) return(omicsRuvCorrectByCause(theObject, ruv_grouping_variable, ruv_number_k, ctrl))
 
         assay_list <- methods::slot(theObject, "lipid_data")
         lipid_id_col_name <- methods::slot(theObject, "lipid_id_column")
@@ -709,6 +715,13 @@ setMethod(
             # --- Clean Corrected Matrix ---
             # Transpose result back to Features x Samples for cleaning
             corrected_matrix <- t(cln_mat)
+            # KIT-224 (decision M8): each feature keeps its level, as in proteomics (`restoreRuvFeatureLevels`). The
+            # earlier rule (the replay of a record made before) keeps RUVIII_C_Varying's values as they are.
+            levels_marker <- workflowReplayRuleMarkers$ruv_feature_levels
+            if (!identical(getOption(levels_marker$option), levels_marker$earlier)) {
+                corrected_matrix <- restoreRuvFeatureLevels(corrected_matrix,
+                    t(Y_final)[rownames(corrected_matrix), colnames(corrected_matrix), drop = FALSE])
+            }
 
             # Remove features (rows) with no finite values
             valid_features <- rowSums(is.finite(corrected_matrix), na.rm = TRUE) > 0

@@ -1,0 +1,4 @@
+check	cell	rep	condition	value	threshold	pass	note
+G3_tie	D6	9802	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9802	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9802	LG2	nT_P=234;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	

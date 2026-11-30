@@ -67,6 +67,9 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
               width = "100%"
             ),
             shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+            # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
+            shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
+            shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),
             
             shiny::hr(),
             
@@ -86,11 +89,12 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
           # Intensity cutoff (always shown)
           shiny::h5("Intensity Threshold"),
           shiny::numericInput(ns("proteins_intensity_cutoff_percentile"), 
-            "Protein Intensity Cutoff Percentile (%)", 
+            "Low-intensity marking percentile (%)", 
             value = 1, min = 0.1, max = 10, step = 0.1,
             width = "100%"
           ),
-          shiny::helpText("Intensity threshold percentile (default: 1%)"),
+          shiny::helpText(paste("Values at or below this percentile of all values are marked in the results table;",
+            "marking does not remove proteins. The figure quoted with the flag was measured at 1 %.")),
           
           shiny::hr(),
           shiny::div(
@@ -127,9 +131,11 @@ runProteinIntensityFilterApplyStep <- function(workflowData,
                                                removeRowsWithMissingValuesPercentFn = removeRowsWithMissingValuesPercent,
                                                logInfoFn = logger::log_info,
                                                nowFn = Sys.time) {
+  assertProtQcHeadNotNormalised(workflowData) # KIT-182 (VAL-91 D1)
   pending <- if (identical(workflowData$state_manager$current_state, "protein_intensity_filtered"))
     resumeDIAProteinAction(workflowData, "protein_intensity_filtered") else NULL
   if (!is.null(pending)) return(pending)
+  assertQcStepNotApplied(workflowData, "protein_intensity_filtered") # KIT-279 (VAL-359 (1))
   # KIT-015: an unmanaged launch runs the registered declaration in process with its production variant.
   entry <- workflowActionSpec("protein_intensity_filter")
   parameters <- list(strict_mode = isTRUE(useStrictMode), min_reps_per_group = minRepsPerGroup, min_groups = minGroups,
@@ -297,6 +303,7 @@ mod_prot_qc_protein_intensity_server <- function(id, workflow_data, experiment_p
     # Step 3: Protein Intensity Filter (chunks 20+21 combined)
     shiny::observeEvent(input$apply_protein_intensity_filter, {
       if (!is.null(workflowSessionApplication(session))) {
+        if (!protQcManagedApplyAllowed(workflow_data, "protein intensity filter", "protein_intensity_filtered", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
         managed_step$apply(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
           min_groups = input$min_groups, proteins_intensity_cutoff_percentile = input$proteins_intensity_cutoff_percentile))
         return(invisible(NULL))

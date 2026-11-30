@@ -5729,7 +5729,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -5922,7 +5922,7 @@
       "step": "enrichment",
       "tab": "enrichment",
       "kind": "action",
-      "head": "enrichment_completed",
+      "head": "correlation_filtered",
       "history": [
         "initial",
         "raw_data_s4",
@@ -5939,8 +5939,7 @@
         "duplicates_removed",
         "protein_replicate_filtered",
         "normalized",
-        "correlation_filtered",
-        "enrichment_completed"
+        "correlation_filtered"
       ],
       "tab_status": {
         "setup_import": "complete",
@@ -5968,8 +5967,7 @@
         "duplicates_removed": "986dfd52b07e695f9136bb4dff05aa6cca2de3b7fdb221da37a3d21d37870bce",
         "protein_replicate_filtered": "3561cc108aeb0a2717b57cd7b3f24ad5c9db3db8166c49cfa08c78535db81f6c",
         "normalized": "af98ebabec3237c6258be6903137a07e1c9d686631ec8b910fc5f8665de0f918",
-        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f",
-        "enrichment_completed": "f7aec17c486f39252bdd7370536cdb28292475d8fd7c3be5284301c858443705"
+        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -5989,7 +5987,7 @@
         "proteomics_workflow-differential_expression-cluster_summary": "No clusters defined. Enable clustering and tree cutting on the heatmap.",
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        "proteomics_workflow-differential_expression-da_status": "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
@@ -6003,7 +6001,7 @@
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
         "proteomics_workflow-enrichment_analysis-enrichment_status": "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: KO_vs_WT\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
-        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 86bdcd67360fa73f5cb9cd2636c1a97294f8c85e4065ab1d82da77e3a81df11a",
+        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
         "proteomics_workflow-enrichment_analysis-stringdb_plot": "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
         "proteomics_workflow-enrichment_analysis-stringdb_results_table": "<text> 6102723c1b0109d3cdf60900ead49920407f04abd755b07022ef33f47454c2ac",
@@ -6125,7 +6123,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -6318,7 +6316,7 @@
       "step": "summary_refusal",
       "tab": "session_summary",
       "kind": "refusal",
-      "head": "enrichment_completed",
+      "head": "correlation_filtered",
       "history": [
         "initial",
         "raw_data_s4",
@@ -6335,8 +6333,7 @@
         "duplicates_removed",
         "protein_replicate_filtered",
         "normalized",
-        "correlation_filtered",
-        "enrichment_completed"
+        "correlation_filtered"
       ],
       "tab_status": {
         "setup_import": "complete",
@@ -6364,8 +6361,7 @@
         "duplicates_removed": "986dfd52b07e695f9136bb4dff05aa6cca2de3b7fdb221da37a3d21d37870bce",
         "protein_replicate_filtered": "3561cc108aeb0a2717b57cd7b3f24ad5c9db3db8166c49cfa08c78535db81f6c",
         "normalized": "af98ebabec3237c6258be6903137a07e1c9d686631ec8b910fc5f8665de0f918",
-        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f",
-        "enrichment_completed": "f7aec17c486f39252bdd7370536cdb28292475d8fd7c3be5284301c858443705"
+        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -6385,7 +6381,7 @@
         "proteomics_workflow-differential_expression-cluster_summary": "No clusters defined. Enable clustering and tree cutting on the heatmap.",
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        "proteomics_workflow-differential_expression-da_status": "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
@@ -6399,7 +6395,7 @@
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
         "proteomics_workflow-enrichment_analysis-enrichment_status": "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: KO_vs_WT\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
-        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 86bdcd67360fa73f5cb9cd2636c1a97294f8c85e4065ab1d82da77e3a81df11a",
+        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
         "proteomics_workflow-enrichment_analysis-stringdb_plot": "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
         "proteomics_workflow-enrichment_analysis-stringdb_results_table": "<text> 6102723c1b0109d3cdf60900ead49920407f04abd755b07022ef33f47454c2ac",
@@ -6521,7 +6517,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -6715,7 +6711,7 @@
       "step": "summary_save",
       "tab": "session_summary",
       "kind": "action",
-      "head": "enrichment_completed",
+      "head": "correlation_filtered",
       "history": [
         "initial",
         "raw_data_s4",
@@ -6732,8 +6728,7 @@
         "duplicates_removed",
         "protein_replicate_filtered",
         "normalized",
-        "correlation_filtered",
-        "enrichment_completed"
+        "correlation_filtered"
       ],
       "tab_status": {
         "setup_import": "complete",
@@ -6761,8 +6756,7 @@
         "duplicates_removed": "986dfd52b07e695f9136bb4dff05aa6cca2de3b7fdb221da37a3d21d37870bce",
         "protein_replicate_filtered": "3561cc108aeb0a2717b57cd7b3f24ad5c9db3db8166c49cfa08c78535db81f6c",
         "normalized": "af98ebabec3237c6258be6903137a07e1c9d686631ec8b910fc5f8665de0f918",
-        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f",
-        "enrichment_completed": "f7aec17c486f39252bdd7370536cdb28292475d8fd7c3be5284301c858443705"
+        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -6782,7 +6776,7 @@
         "proteomics_workflow-differential_expression-cluster_summary": "No clusters defined. Enable clustering and tree cutting on the heatmap.",
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        "proteomics_workflow-differential_expression-da_status": "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
@@ -6796,7 +6790,7 @@
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
         "proteomics_workflow-enrichment_analysis-enrichment_status": "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: KO_vs_WT\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
-        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 86bdcd67360fa73f5cb9cd2636c1a97294f8c85e4065ab1d82da77e3a81df11a",
+        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
         "proteomics_workflow-enrichment_analysis-stringdb_plot": "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
         "proteomics_workflow-enrichment_analysis-stringdb_results_table": "<text> 6102723c1b0109d3cdf60900ead49920407f04abd755b07022ef33f47454c2ac",
@@ -6922,7 +6916,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -7117,7 +7111,7 @@
       "step": "summary_copy",
       "tab": "session_summary",
       "kind": "action",
-      "head": "enrichment_completed",
+      "head": "correlation_filtered",
       "history": [
         "initial",
         "raw_data_s4",
@@ -7134,8 +7128,7 @@
         "duplicates_removed",
         "protein_replicate_filtered",
         "normalized",
-        "correlation_filtered",
-        "enrichment_completed"
+        "correlation_filtered"
       ],
       "tab_status": {
         "setup_import": "complete",
@@ -7163,8 +7156,7 @@
         "duplicates_removed": "986dfd52b07e695f9136bb4dff05aa6cca2de3b7fdb221da37a3d21d37870bce",
         "protein_replicate_filtered": "3561cc108aeb0a2717b57cd7b3f24ad5c9db3db8166c49cfa08c78535db81f6c",
         "normalized": "af98ebabec3237c6258be6903137a07e1c9d686631ec8b910fc5f8665de0f918",
-        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f",
-        "enrichment_completed": "f7aec17c486f39252bdd7370536cdb28292475d8fd7c3be5284301c858443705"
+        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -7184,7 +7176,7 @@
         "proteomics_workflow-differential_expression-cluster_summary": "No clusters defined. Enable clustering and tree cutting on the heatmap.",
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        "proteomics_workflow-differential_expression-da_status": "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
@@ -7198,7 +7190,7 @@
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
         "proteomics_workflow-enrichment_analysis-enrichment_status": "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: KO_vs_WT\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
-        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 86bdcd67360fa73f5cb9cd2636c1a97294f8c85e4065ab1d82da77e3a81df11a",
+        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
         "proteomics_workflow-enrichment_analysis-stringdb_plot": "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
         "proteomics_workflow-enrichment_analysis-stringdb_results_table": "<text> 6102723c1b0109d3cdf60900ead49920407f04abd755b07022ef33f47454c2ac",
@@ -7325,7 +7317,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -7491,14 +7483,14 @@
         "results_summary/proteomics/Publication_figures/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.png": "<present>",
         "results_summary/proteomics/Publication_tables/DA_results_proteomics.xlsx": "<present>",
         "results_summary/proteomics/Publication_tables/Pathway_enrichment_results_proteomics.xlsx": "<present>",
-        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results_summary/proteomics/Publication_tables/filtered_session.msdia.tar": "<present>",
         "results_summary/proteomics/Publication_tables/normalised_results.tsv": "213e805d678780d59757bc571d73dc8b428cfa1b9e7542d4a044e164618118ef",
         "results_summary/proteomics/QC_figures/12_correlation_filtered_combined_plots.png": "<present>",
@@ -7537,7 +7529,7 @@
       "step": "summary_report",
       "tab": "session_summary",
       "kind": "action",
-      "head": "enrichment_completed",
+      "head": "correlation_filtered",
       "history": [
         "initial",
         "raw_data_s4",
@@ -7554,8 +7546,7 @@
         "duplicates_removed",
         "protein_replicate_filtered",
         "normalized",
-        "correlation_filtered",
-        "enrichment_completed"
+        "correlation_filtered"
       ],
       "tab_status": {
         "setup_import": "complete",
@@ -7583,8 +7574,7 @@
         "duplicates_removed": "986dfd52b07e695f9136bb4dff05aa6cca2de3b7fdb221da37a3d21d37870bce",
         "protein_replicate_filtered": "3561cc108aeb0a2717b57cd7b3f24ad5c9db3db8166c49cfa08c78535db81f6c",
         "normalized": "af98ebabec3237c6258be6903137a07e1c9d686631ec8b910fc5f8665de0f918",
-        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f",
-        "enrichment_completed": "f7aec17c486f39252bdd7370536cdb28292475d8fd7c3be5284301c858443705"
+        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -7604,7 +7594,7 @@
         "proteomics_workflow-differential_expression-cluster_summary": "No clusters defined. Enable clustering and tree cutting on the heatmap.",
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        "proteomics_workflow-differential_expression-da_status": "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
@@ -7618,7 +7608,7 @@
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
         "proteomics_workflow-enrichment_analysis-enrichment_status": "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: KO_vs_WT\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
-        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 86bdcd67360fa73f5cb9cd2636c1a97294f8c85e4065ab1d82da77e3a81df11a",
+        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
         "proteomics_workflow-enrichment_analysis-stringdb_plot": "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
         "proteomics_workflow-enrichment_analysis-stringdb_results_table": "<text> 6102723c1b0109d3cdf60900ead49920407f04abd755b07022ef33f47454c2ac",
@@ -7746,7 +7736,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -7913,14 +7903,14 @@
         "results_summary/proteomics/Publication_figures/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.png": "<present>",
         "results_summary/proteomics/Publication_tables/DA_results_proteomics.xlsx": "<present>",
         "results_summary/proteomics/Publication_tables/Pathway_enrichment_results_proteomics.xlsx": "<present>",
-        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results_summary/proteomics/Publication_tables/filtered_session.msdia.tar": "<present>",
         "results_summary/proteomics/Publication_tables/normalised_results.tsv": "213e805d678780d59757bc571d73dc8b428cfa1b9e7542d4a044e164618118ef",
         "results_summary/proteomics/QC_figures/12_correlation_filtered_combined_plots.png": "<present>",
@@ -7967,7 +7957,7 @@
       "step": "summary_export",
       "tab": "session_summary",
       "kind": "action",
-      "head": "enrichment_completed",
+      "head": "correlation_filtered",
       "history": [
         "initial",
         "raw_data_s4",
@@ -7984,8 +7974,7 @@
         "duplicates_removed",
         "protein_replicate_filtered",
         "normalized",
-        "correlation_filtered",
-        "enrichment_completed"
+        "correlation_filtered"
       ],
       "tab_status": {
         "setup_import": "complete",
@@ -8013,8 +8002,7 @@
         "duplicates_removed": "986dfd52b07e695f9136bb4dff05aa6cca2de3b7fdb221da37a3d21d37870bce",
         "protein_replicate_filtered": "3561cc108aeb0a2717b57cd7b3f24ad5c9db3db8166c49cfa08c78535db81f6c",
         "normalized": "af98ebabec3237c6258be6903137a07e1c9d686631ec8b910fc5f8665de0f918",
-        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f",
-        "enrichment_completed": "f7aec17c486f39252bdd7370536cdb28292475d8fd7c3be5284301c858443705"
+        "correlation_filtered": "0ced1154a533e6019cfb92f14d4d64dfd4ff0d3fc90ac2f04d359f739664c99f"
       },
       "outputs": {
         "proteomics_workflow-design_matrix-builder-available_factors_display": "<ui> 29a80852c6b8e82a1efa7ea1449b84b95d45399a8769404984a2cfcd14a8bf46",
@@ -8034,7 +8022,7 @@
         "proteomics_workflow-differential_expression-cluster_summary": "No clusters defined. Enable clustering and tree cutting on the heatmap.",
         "proteomics_workflow-differential_expression-contrasts_display": "groupKO-groupWT",
         "proteomics_workflow-differential_expression-da_results_table": "<req>",
-        "proteomics_workflow-differential_expression-da_status": "[WAITING] Waiting for analysis...\nClick 'Run DA Analysis' to start",
+        "proteomics_workflow-differential_expression-da_status": "[OK] Analysis Complete\n Contrasts analyzed: 1\n Results available in all tabs",
         "proteomics_workflow-differential_expression-da_summary_stats": "<req>",
         "proteomics_workflow-differential_expression-download_da_results": "<download>",
         "proteomics_workflow-differential_expression-heatmap_plot": "<req>",
@@ -8048,7 +8036,7 @@
         "proteomics_workflow-enrichment_analysis-download_enrichment_results": "<download>",
         "proteomics_workflow-enrichment_analysis-enrichment_status": "[OK] Analysis Complete\n\nMethod: gprofiler2\n\nContrast: KO_vs_WT\n\nUp log2FC cutoff: 0.0\n\nDown log2FC cutoff: 0.0\n\nQ-value cutoff: 0.050\n\nOrganism: Homo sapiens\n\n\nResults Available:\n* gprofiler2: 10 terms\n* clusterProfileR: 0 terms\n* STRING-DB: 0 networks\n\n[OK] Results saved to workflow state",
         "proteomics_workflow-enrichment_analysis-gprofiler_plot": "<text> d9625c0c8f0d2e2d05bf97481af72158e56fcbcc0cb47a9ac59b41f286e9dd15",
-        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 86bdcd67360fa73f5cb9cd2636c1a97294f8c85e4065ab1d82da77e3a81df11a",
+        "proteomics_workflow-enrichment_analysis-gprofiler_results_table": "<text> 258d7618d36e652109d22e91f0603cfc38c88bf23edde3410223c5e50ed4711f",
         "proteomics_workflow-enrichment_analysis-gprofiler_summary_stats": "Total enrichment terms: 10\nUp-regulated pathways: 5\nDown-regulated pathways: 5\n\nResults displayed in table below.",
         "proteomics_workflow-enrichment_analysis-stringdb_plot": "<text> b54fa6cb6edbb20c608dfc64ede6de6565c6567b1f2102fccf82f81af2280e51",
         "proteomics_workflow-enrichment_analysis-stringdb_results_table": "<text> 6102723c1b0109d3cdf60900ead49920407f04abd755b07022ef33f47454c2ac",
@@ -8176,7 +8164,7 @@
         "results/proteomics/publication_graphs/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results/proteomics/publication_graphs/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results/proteomics/publication_graphs/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
@@ -8343,14 +8331,14 @@
         "results_summary/proteomics/Publication_figures/Interactive_Volcano_Plots/KO_vs_WT.html": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.png": "<present>",
-        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results_summary/proteomics/Publication_figures/NumSigDaMolecules/da_proteins_num_sig_da_molecules.xlsx": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/all_volcano_plots_combined.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.pdf": "<present>",
         "results_summary/proteomics/Publication_figures/Volcano_Plots/groupKO-groupWT.png": "<present>",
         "results_summary/proteomics/Publication_tables/DA_results_proteomics.xlsx": "<present>",
         "results_summary/proteomics/Publication_tables/Pathway_enrichment_results_proteomics.xlsx": "<present>",
-        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "3c7a0cae173b238e2cb80e41440a0382a906e665be36518c4693f58612c87b47",
+        "results_summary/proteomics/Publication_tables/da_proteomics_num_sig_da_molecules.tab": "e088b1a5350c678d01cbdaeaca60165f5e23e10f8cea15cc118b3b41a52df193",
         "results_summary/proteomics/Publication_tables/filtered_session.msdia.tar": "<present>",
         "results_summary/proteomics/Publication_tables/normalised_results.tsv": "213e805d678780d59757bc571d73dc8b428cfa1b9e7542d4a044e164618118ef",
         "results_summary/proteomics/QC_figures/12_correlation_filtered_combined_plots.png": "<present>",

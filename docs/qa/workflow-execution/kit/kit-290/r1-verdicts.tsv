@@ -1,0 +1,8 @@
+file	test	predicted	observed	match
+test-kit290-worker-result-write-failure.R	KIT-290 T1a	fail	fail	yes
+test-kit290-worker-result-write-failure.R	KIT-290 T1b	fail	fail	yes
+test-kit290-worker-result-write-failure.R	KIT-290 T1c	fail	fail	yes
+test-kit290-worker-result-write-failure.R	KIT-290 T2	pass	pass	yes
+test-kit290-worker-result-write-failure.R	KIT-290 T3	pass	pass	yes
+test-kit290-worker-result-write-failure.R	KIT-290 T4	pass	pass	yes
+test-kit290-worker-result-write-failure.R	(file counts)	6 failed 36 passed	8 failed 34 passed	count only: T1b and T1c each fail one more expectation than predicted (the old stopped sentence contains "Press the button again", so the expect_false row fails by value too); per-test verdicts as predicted

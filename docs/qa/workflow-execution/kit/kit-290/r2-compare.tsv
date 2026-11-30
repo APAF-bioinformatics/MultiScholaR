@@ -1,0 +1,17 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-prot-norm-core.R	1483	379	0	0	failed	1483	379	0	0	failed	same		
+test-kit243-summary-current-outputs.R	246	0	0	0	ok	246	0	0	0	ok	same		
+test-workflow-saved-da.R	755	196	0	0	failed	755	196	0	0	failed	same		
+test-workflow-partitions.R	440	0	0	2	ok	440	0	0	2	ok	same		
+test-kit200-prot-da-no-value-proteins.R	538	0	0	0	ok	538	0	0	0	ok	same		
+test-workflow-prot-declarations.R	303	0	0	2	ok	303	0	0	2	ok	same		
+test-workflow-execution-process.R	191	0	0	0	ok	191	0	0	0	ok	same		
+test-kit249-prot-da-qvalue-fallback.R	144	0	0	0	ok	144	0	0	0	ok	same		
+test-kit252-managed-failure-text.R	72	0	0	0	ok	72	0	0	0	ok	same		
+test-workflow-dia-products.R	191	0	0	0	ok	191	0	0	0	ok	same		
+test-workflow-execution.R	114	0	0	10	ok	114	0	0	10	ok	same		
+test-perf-003.R	137	0	0	1	ok	137	0	0	1	ok	same		
+test-workflow-core-harness.R	131	0	0	0	ok	131	0	0	0	ok	same		
+test-run-packaged-application.R	54	0	0	0	ok	54	0	0	0	ok	same		
+test-workflow-execution-adapters.R	0	0	0	6	ok	0	0	0	6	ok	same		
+test-kit290-worker-result-write-failure.R	34	8	0	0	failed	42	0	0	0	ok	fixed	fixed: KIT-290 T1a: a result above the 8 MiB bound leaves a failed handoff with the reason, and the worker still ends in error; fixed: KIT-290 T1b: through the poll (systemd-shaped) the receipt keeps the technical text and the notice is the plain draft; fixed: KIT-290 T1c: through the poll (plain launcher) the receipt keeps the technical text and the notice is the plain draft; counts: KIT-290 T1a: a result above the 8 MiB bound leaves a failed handoff with the reason, and the worker still ends in error (passed 5 -> 7, skipped 0 -> 0); counts: KIT-290 T1b: through the poll (systemd-shaped) the receipt keeps the technical text and the notice is the plain draft (passed 4 -> 7, skipped 0 -> 0); counts: KIT-290 T1c: through the poll (plain launcher) the receipt keeps the technical text and the notice is the plain draft (passed 4 -> 7, skipped 0 -> 0)	

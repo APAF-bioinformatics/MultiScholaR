@@ -91,6 +91,8 @@ startProtImportProcessing <- function(
     , buildProcessingModal = buildProtImportProcessingModal
     , showModal = shiny::showModal
     , showNotification = shiny::showNotification
+    # Outside a Shiny session (the module's function-level tests) there is no notification to remove.
+    , removeNotification = function(id) if (!is.null(shiny::getDefaultReactiveDomain())) shiny::removeNotification(id)
 ) {
   # KIT-101 F-11: a refused import says which file is missing before the gate stops it.
   missing <- c("a search results file", "a FASTA file")[!c(shiny::isTruthy(searchResultsPath), shiny::isTruthy(fastaPath))]
@@ -101,6 +103,10 @@ startProtImportProcessing <- function(
   requireValue(fastaPath)
 
   localData$processing <- TRUE
+  # KIT-250: a new import starts with no organism dialog waiting and no earlier Cancel shown.
+  localData$waiting_for_organism_selection <- FALSE
+  localData$organism_unconfirmed <- FALSE
+  removeNotification(PROT_IMPORT_ORGANISM_CANCELLED_ID)
 
   announceStart(
     searchResultsPath = searchResultsPath
@@ -348,9 +354,21 @@ runProtImportMixedSpeciesAnalysisIfNeeded <- function(
     , analyzeDistribution = analyzeOrganismDistribution
     , buildSelectionModal = buildProtImportOrganismSelectionModal
     , showModal = shiny::showModal
+    , organismName = NULL
+    , taxonId = NULL
 ) {
-  if (!isTRUE(mixedSpeciesFasta) || is.null(workflowData$aa_seq_tbl_final)) {
+  if (!isTRUE(mixedSpeciesFasta)) {
     return(FALSE)
+  }
+
+  # KIT-265: FASTA processing failed (its handler logs and leaves no table): the organisms cannot be counted, so the
+  # import is refused rather than completed on the form's organism, which the form said would be chosen in a window.
+  if (is.null(workflowData$aa_seq_tbl_final)) {
+    abortProtImportOrganismUnavailable(paste0(
+      "The import was stopped: the FASTA file could not be read or processed, so the organisms in it cannot be "
+      , "counted. Nothing was imported. Check that the file is a FASTA file of protein sequences, or "
+      , PROT_IMPORT_UNTICK_ADVICE
+    ))
   }
 
   analyzeMixedSpeciesData(
@@ -368,6 +386,8 @@ runProtImportMixedSpeciesAnalysisIfNeeded <- function(
     , analyzeDistribution = analyzeDistribution
     , buildSelectionModal = buildSelectionModal
     , showModal = showModal
+    , organismName = organismName
+    , taxonId = taxonId
   )
 }
 

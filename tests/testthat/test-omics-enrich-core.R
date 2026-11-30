@@ -158,8 +158,9 @@ for (case in names(omicsEnrichCoreCases)) {
             expect_identical(run$result[["raw_contrast"]], "groupB-groupA")
             expect_identical(run$result[["selected"]], "TRUE")
             # The state commits when it did at the start commit (W1 (b): the live kernel cases' commit fails today and is
-            # reported as a warning; F-16 then leaves no provenance pending).
-            expect_identical(run$result[["saved"]], if (identical(frozen$run$history, "<unchanged>")) "FALSE" else "TRUE",
+            # reported as a warning; F-16 then leaves no provenance pending). KIT-216 (VAL-175; edit allowed by VAL-372 (1)):
+            # read from the case's stored committed state, as the run history no longer names the enrichment.
+            expect_identical(run$result[["saved"]], if (identical(omicEnrichW113Frozen[[case]]$state, "<none>")) "FALSE" else "TRUE",
                 info = paste(case, run$result[["saved_warning"]]))
             # F107-01: the run never replaces the manifest the caller holds.
             expect_identical(run$result[["manifest_unchanged"]], "TRUE")
@@ -262,7 +263,8 @@ test_that("(F-16, D6 test 4) the enrichment state records its provenance, and a 
         out
     }
     failed <- (function() {
-        testthat::local_mocked_bindings(saveDIAOwnerState = function(manager, ...) stop("disk full"))
+        # KIT-216 (VAL-175): a reference-state owner commits the enrichment as a product of its table.
+        testthat::local_mocked_bindings(commitWorkflowEnrichmentProduct = function(manager, ...) stop("disk full"))
         save()
     })()
     expect_identical(failed, list(attempted = TRUE, saved = FALSE, warning = "disk full"))
@@ -273,7 +275,9 @@ test_that("(F-16, D6 test 4) the enrichment state records its provenance, and a 
     saved <- save()
     expect_identical(saved, list(attempted = TRUE, saved = TRUE, warning = NULL))
     expect_null(manager$.context$pending_provenance)
-    expect_identical(manager$current_state, "enrichment_completed")
+    # KIT-216 (VAL-175): the head and the history stay the table; the record is in the states map.
+    expect_identical(manager$current_state, "next_state")
+    expect_false("enrichment_completed" %in% diaStateHistory(manager))
     entry <- manager$.context$snapshot$step_provenance$enrichment_completed
     expect_identical(entry$operation, "enrichment")
     expect_identical(entry$variant, "whole")
@@ -282,7 +286,7 @@ test_that("(F-16, D6 test 4) the enrichment state records its provenance, and a 
     expect_identical(entry$parameter_names, utils::head(diaEnrichmentOperation()$parameters, 9L))
     expect_identical(entry$parameter_names, names(declared))
     expect_identical(entry$values, declared)
-    expect_null(entry$fixed)
+    expect_identical(entry$fixed, list(enrichment_background = "tested")) # KIT-205: the background rule marker
     # The state's config and description as today's save writes them (a result-class state: KIT-101 F-15's read).
     metadata <- readComponentMetadata(manager, manager$.context$snapshot$states$enrichment_completed)
     expect_identical(metadata$config, list(selected_contrast = "B_vs_A", analysis_method = "gprofiler2",
@@ -306,11 +310,13 @@ test_that("(F-16, D6 test 1) after a Run the record's enrichment step carries it
     expect_identical(step$operation, "enrichment")
     expect_identical(step$variant, "whole")
     parameters <- step$parameters
-    # GUI audit R3, P-28: an unfiltered run records its nine (the declaration's first nine names).
-    expect_identical(vapply(parameters, `[[`, "", "name"), utils::head(diaEnrichmentOperation()$parameters, 9L))
-    expect_identical(vapply(parameters, `[[`, "", "source"), rep("provenance", 9L))
+    # GUI audit R3, P-28: an unfiltered run records its nine (the declaration's first nine names). KIT-205: then the
+    # fixed background rule marker.
+    expect_identical(vapply(parameters, `[[`, "", "name"), c(utils::head(diaEnrichmentOperation()$parameters, 9L),
+        "enrichment_background"))
+    expect_identical(vapply(parameters, `[[`, "", "source"), c(rep("provenance", 9L), "fixed"))
     expect_identical(vapply(parameters, `[[`, "", "provenance"), c("input", "no_shipped_default", "no_shipped_default",
-        "no_shipped_default", "no_shipped_default", "no_shipped_default", "input", "input", "input"))
+        "no_shipped_default", "no_shipped_default", "no_shipped_default", "input", "input", "input", "fixed"))
     expect_false(any(grepl("enrichment_completed", seen$record$record$incomplete, fixed = TRUE)))
 })
 

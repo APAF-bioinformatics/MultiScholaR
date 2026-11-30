@@ -4,6 +4,41 @@
 
 ### New features
 
+ * Multi-omics integration (MOFA2) is now part of the application: the Integration tile on the home page opens six tabs
+   (Import, Sample Matching, Model, Results, Enrichment, Record) that combine two or more omics processed in the same
+   project and saved for integration at their Summary tab. The installers include MOFA2 and the Python it uses. From R,
+   the Model tab needs the Bioconductor package MOFA2, the R package reticulate and a Python with the module mofapy2
+   (0.7.3 is the version tested); without them it says which one is missing and how to install it. Without
+   RETICULATE_PYTHON, the first software check lets reticulate download and set up a Python of its own (about 50 MB,
+   observed with reticulate 1.46.0), and a mofapy2 installed into the system Python is then not used. The Results tab
+   now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
+   (the ELBO), how far it is below the highest and the range over the seeds. The test setting
+   `MULTISCHOLAR_TEST_FEATURES=1` now shows only the RUV design choices. `options(MultiScholaR.integration_gui = FALSE)`
+   hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
+   to human and can be changed for other species (KIT-240, KIT-267).
+
+ * Integration: the Results tab and the integration report now state the limitations of the factor model, with this
+   analysis's own numbers: how many biological samples the model has, beside what the package's simulations could and
+   could not find with 20 and 60 samples; how missing values are treated; which data sets averaged several runs per
+   sample, and why such averages can be too high for low-abundance features; that the model treats all samples as one
+   group with normally distributed variation and takes one input per omic; what the check against the original
+   analysis script covered; and which external enrichment services the analysis used, with their releases. The Model
+   tab points to them after training, and its help for per-feature scaling now states the simulated pattern's size in
+   numbers (KIT-239).
+
+ * Reference mapping for individually sequenced strains (KIT-167; the application's panels and enrichment choice are behind the option
+   `MultiScholaR.reference_mapping`, off by default until the tool's validation passes; the two exported functions can
+   be called but are not yet validated): `mapStrainToReference()` maps a
+   strain's proteins to their orthologues in one well-annotated reference of the same species by reciprocal best hits
+   of DIAMOND v2.2.8 searches in both directions (repeat masking off, full extension, 80 % coverage of both sequences,
+   e-value 1e-5, no identity floor by default; every status reported and counted; a strain protein takes a reference
+   accession only when one-to-one). Four UniProt reference proteomes (release 2026_04, CC BY 4.0) ship with the
+   package: E. coli K-12 MG1655, S. aureus NCTC 8325, K. pneumoniae MGH 78578 and S. pyogenes SF370 (STRING
+   unavailable for SF370). `matchStrainGenesToProteins()` matches the strain's genes (locus tags) to its proteins from
+   the GFF3 or GTF annotation without sequence search. Proteomics enrichment can use the orthologues' accessions, with
+   the reference's own GO table, unmapped groups left out of the query lists and the background, and the counts of
+   changed and unchanged features by mapped and unmapped; the integration features gain the mapping columns.
+
  * Integration enrichment (KEGG and Reactome, for metabolite and lipid data sets): besides the correlation-adjusted
    test (the default, unchanged) and the pre-ranked test, two more tests can be chosen: the correlation-adjusted test
    with negative correlations counted as zero, and a permutation test of the factor's values (PCGSE). The tab and every
@@ -15,8 +50,624 @@
    pre-ranked test now draws its random numbers with R's default generator whatever the session's setting; results in
    a session with default settings are unchanged (KIT-191).
 
+ * Integration inputs record the unwanted factors a correction for unwanted variation (RUV) removed: where an omic
+   applied RUV to a data set, saving its Summary writes one more file, `removed_<data set>.parquet`, beside the
+   normalised and the corrected matrix (a basis of the difference between the two over the features measured in every
+   run, checked against the correction's number of factors; contract v2, an addition that earlier versions read as
+   before). An input saved earlier must be saved again at the omic's Summary step before the correlation-adjusted
+   enrichment test can run with the adjustment for removed RUV factors (KIT-184).
+
+ * Integration enrichment, an optional adjustment for removed RUV factors: the setting "Adjust for removed RUV factors"
+   (`adjust_ruv_factors`), in the Enrichment tab and in `integrationEnrichFactor(overrides = )`, off unless chosen.
+   Switched on, the correlation-adjusted tests (the default test and the form with negative correlations counted as
+   zero) put the unwanted factors the RUV correction removed from the data set into their model (intercept, factor,
+   removed factors), so a feature counts for what it shares with the factor beyond those factors; for a model trained
+   on RUV-corrected values and features measured in every run this is identical to fitting that model to the corrected
+   values. In a check on simulated data (12 biological samples, 2 removed factors) the adjusted test called sets with
+   no link to what was tested, of the kinds the check decided on, in at most 5.4 % of cases (95 % interval of that
+   largest figure 4.5 to 6.4 %; sets made only of the most variable features: up to 9.4 %, against 6.8 % without the
+   adjustment; sets in which half the features truly followed the main factor, tested against an unrelated covariate:
+   up to 8.6 %, against up to 7.0 %) and found more true terms than the test without it. In that check it did not
+   protect sets of features that share unwanted variation when that variation follows the groups: such sets were called
+   on the model's main factor in 8.1 to 29.6 % of cases with the adjustment, against 2.0 to 11.2 % without it and 1.6
+   to 2.8 % had the true unwanted factors been known. No
+   result changes unless the setting is switched on: every model, one trained on RUV-corrected values included, is
+   tested as before on the values before RUV without the factors. Every result of a correlation-adjusted test now
+   carries the line "Adjusted for removed RUV factors: yes (n factor(s))." or "... no." in the tab, in
+   `integrationEnrichFactor()`'s summaries and in records. The adjusted test is refused when fewer than max(4, the
+   smallest number of samples per feature) biological samples are left after one per removed factor, when the factor is
+   a combination of the removed factors, and for a data set without usable removed factors. The pre-ranked test, the
+   permutation test and STRING do not use the removed factors. A recorded result replays in the form it was saved in; a
+   result recorded before this version replays without the adjustment (VAL-53, VAL-58, VAL-62, VAL-160, VAL-178;
+   KIT-184).
+
 ### Fixes
 
+ * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
+   GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
+ * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III
+   covariates step fails, the red message now also shows the advice that follows the first line (for example 'choose a
+   smaller k or a larger control set ...'), as it already did when the step ran in the background. For an error that has a
+   cause, the message also gives the cause. (Draft wording; the owner's final wording.)
+ * Summary: 'Copy to Publication Directory' and the report no longer present enrichment results that the current analysis
+   did not make. Before, every enrichment table and plot in the project's pathway_enrichment folder was copied and shown,
+   including those of an earlier enrichment (after the differential analysis was re-run, the table changed, a later
+   enrichment found nothing for a direction, the enrichment was re-run after the last copy, or the project was reopened),
+   next to the current differential-abundance results. Now only the current enrichment's files are copied and put in the
+   enrichment workbook; the others stay on disk and the copy says how many were left out. For lipidomics, metabolomics and
+   transcriptomics, which have no enrichment analysis in the application, no file of that folder is copied. The report asks
+   for a new copy when the publication folder holds older enrichment results. Lipidomics and metabolomics: the report no
+   longer states that a pathway enrichment analysis was performed; neither omic has one in the application, and the
+   enrichment section appears only when the publication folder holds an enrichment file. `copyToResultsSummary()`
+   called directly without its new `enrichment_files` argument (from a script) is unchanged. A project that already generated a report keeps its copy of the report template:
+   delete `scripts/<omic>/<template>` to take the new one. No computed value changes (KIT-219).
+
+ * Saving a design again with only the model formula changed now asks first and carries the change through: the
+   differential analysis tab shows the new formula whenever it is opened, the earlier differential analysis is no
+   longer offered by Copy, the Report or the Summary until it is run again, and the next run fits the new formula
+   (proteomics, lipidomics, metabolomics; the transcriptomics analysis models the groups and the RUV factors from the
+   design and does not use this formula, and says so). On the proteomics Import Existing Design, a change of the
+   organism or its taxonomy id alone asks first, applies the new organism, sets the differential analysis and enrichment
+   back, removes the earlier integration input, and the next differential analysis in the same application session
+   fetches the protein annotation for the new organism; before this, enrichment kept using the earlier organism's annotation. A changed
+   FASTA file is now noticed, whether the folder holds an ordinary FASTA file or a saved FASTA table, and replaces the
+   earlier one (a new FASTA file that cannot be read refuses the import and keeps the earlier one); this also applies to every Import Existing Design into a project that already holds a FASTA table
+   (before, the older table was used while the new file was recorded as the project's input). Where Accession Cleanup
+   had been applied with the earlier file, the Save asks and goes back to the step before it (DIA: the IQ protein
+   rollup; label-free and TMT: the design; DIA with limpa: Log2 Matrix), and the cleanup and the later steps are applied
+   again. (KIT-277)
+
+ * DIA with limpa: what the normalisation tab, the analysis record, the study parameters, the session file and the report
+   say about RUV now agrees with what the differential analysis uses (DRAFT, for the wording pass). Applying the
+   correlation filter again after the RUV step no longer leaves the earlier RUV step in the record and the report, and the
+   RUV tab shows nothing from it; and "Skip RUV" pressed after a RUV covariates or correction run now takes the RUV result
+   out of the analysis, as the tab said it did (before, the next differential analysis still used the factors or the
+   corrected matrix); a differential analysis or enrichment made with it is to be run again. No number any step computes
+   changed; after "Skip RUV" the next differential analysis now reads the table without RUV, as the tab said. The record
+   lists the steps that produced the current table: running one RUV mode after the other removes the first from the record
+   (its saved result stays in the project). (DRAFT) A session file saved after a RUV run and reopened through the Differential Analysis tab's "Load session" no longer brings the earlier RUV run's optimisation results back (into the project folder, the study parameters and the session file) when "Save Workflow Arguments" is pressed after "Skip RUV". A project saved by an earlier build that holds a superseded RUV step keeps it
+   in its record until the correlation filter is applied again, a differential analysis is run with settings other than
+   the last ones used on that table, or the normalisation is reset. The same rule for label-free, TMT and DIA and for
+   Quality Control follows separately. This route is new in 0.9 (tag v0.9.0 and later). (KIT-276)
+ * Label-free, TMT and DIA: the analysis record, the study parameters and the report now list only the steps that produced
+   the table the analysis used (DRAFT, for the wording pass). Pressing 'Run Normalization & RUV' again (in another mode,
+   or after the correlation filter) no longer leaves the earlier run, or a correlation filter that is no longer applied,
+   in the record; the earlier run's result stays in the project and runs again from it when pressed. As a consequence,
+   Quality Control's Revert no longer goes back to an earlier normalisation run in another mode: it goes back to the
+   quality-control table. A Quality Control step that is already applied to the table can no longer be applied a second
+   time on top of its own result: it is refused with a message that says to press Revert until the step before it is
+   current and apply it and the later steps again (before, the second application changed the table while the record
+   showed one application, and a replay of that record differed without saying so); the message at a normalised table
+   says the same. A record that lists two normalisation runs now replays both from the table the first one read (before,
+   the second run was applied to the first run's result). No number any step computes changed. A project saved by an
+   earlier build keeps a superseded step in its record until normalisation or an earlier step is run again, or Reset; a
+   differential analysis run with other settings also removes it, unless the correlation filter is the last step
+   applied. (KIT-279)
+ * Proteomics reports: the description of panels d to f of Figure 1 (QC metrics across normalisation stages) was
+   wrong. The panels are not distributions of protein intensities per sample: they are box plots of the samples' scores
+   on principal components 1 and 2 by group, the same scores that the principal component analysis panels plot as
+   points. The reports of all four routes (DIA, DIA with limpa, label-free, TMT) now say so, and say what the box, the
+   whiskers and the notches show (the notches are a rough guide for comparing medians and are not readable with fewer
+   than about ten samples per group). The PCA bullet now says which proteins the analysis uses. The Methods sentence
+   says "box plots of the principal component scores". The lipidomics and metabolomics reports describe their own box
+   plots (a separate analysis of every lipid or metabolite with at least two values). The figure itself is unchanged.
+   A project that has already generated a report keeps the report template it copied then, with the earlier wording:
+   delete `scripts/<omic>/<template>.rmd` (`proteomics`, `lipidomics` or `metabolomics`) in the project folder to
+   receive the corrected text at the next report. The proteomics wording is new to 0.9 (it replaced a correct
+   paragraph of the earlier version); the lipidomics and metabolomics bullet dates from earlier versions. (KIT-272)
+ * Differential abundance (all omics that compute q-values): when Storey's q-values cannot be computed for a comparison and
+   Benjamini-Hochberg values are used, the notice on the tab (now also for lipidomics and metabolomics, which showed none)
+   names the comparisons, and the report and the analysis record say these values are more conservative than Storey's
+   q-values and not on the same scale as the other comparisons (for lipidomics and metabolomics once their analysis record
+   names the method per comparison, KIT-242) (KIT-268). No q-value, p-value or significance call changes.
+ * Transcriptomics: 'Run RUVIII Export' is refused when no correction for unwanted variation was applied to the analysis
+   (the RUV design none, or a design whose number of factors is 0). Until now the export was accepted with k = 0: the
+   analysis record and the study parameters listed it, and the report said that RUVIII had been applied with the RUVs
+   inferred negative controls, beside its statement that no correction was applied. In that state the integration export
+   is the TMM logCPM, and it still is. Such an export is no longer listed in the record or the report. A project saved
+   by an earlier build that holds one reads as never exported: press Save again so that the record is rewritten (a
+   report that was generated before keeps its older template text). Replaying a record that lists such an export skips
+   it and says so. The differential expression results and the integration files are unchanged. (KIT-274)
+ * Lipidomics, metabolomics and transcriptomics normalisation, installed application: 'Run Normalization Pipeline' is
+   greyed out and says a step is still running while another step of the same analysis runs, for example the
+   quality-control figures drawn when the lipidomics or metabolomics tab opens. Before, a press made while those
+   figures were drawn (often the first press after opening the tab) was refused with "A step is still running..."
+   although the button looked ready. In transcriptomics, a press made while any of its steps ran was refused the same
+   way. This came in with the 0.9 development builds after v0.9.0. No result changes (KIT-261).
+ * Integration: the draft Methods paragraph (report, study parameters, Record tab) now states, for scaling each
+   feature, what the package's simulations showed, in the same words as the Model tab's help: at 20 samples with about
+   a fifth of the values missing, mostly low ones, the pattern was recovered closely in 26 rather than 12 of 30
+   simulated data sets; without missing values the difference could not be told from none (29 rather than 26 of 30),
+   and with 60 samples the pattern was recovered closely in 30 of 30 either way. It no longer calls the pattern weak or
+   says the scaling otherwise made no difference. Reports and study parameters already saved are not changed; saving
+   the record again writes the corrected sentence (KIT-246).
+ * Proteomics: the study-parameters file (`study_parameters.txt`) no longer lists metabolomics or transcriptomics
+   settings. Every proteomics project copies the package's whole configuration file, so the file listed its
+   metabolomics intensity-filter settings although no proteomics step uses them: twice in 0.9.0, once in the
+   earlier releases that carried these settings (since November 2025). Only the printed file changes; analyses,
+   results and stored records do not. `createWorkflowArgsFromConfig()` gains `omic_type`; scripts that do not pass
+   it get the same file as before (KIT-263).
+ * Transcriptomics report and analysis record: a RUVIII integration export made before the normalisation was run again
+   (with another k, or without RUV) is no longer described as part of the analysis. Before, the report still said
+   RUVIII had been applied, gave the earlier export's k and showed its figure, next to the current run's description (a
+   different k, or a caption saying no correction had been applied). The earlier export's figure is now removed when
+   you run the normalisation again, so the results package no longer carries it. In a project whose normalisation was
+   run again with an earlier version, that figure stays, and Copy still delivers it, until the normalisation is run
+   again; a report made from such a project's earlier copy of the report template
+   (`scripts/transcriptomics/transcriptomics_report.rmd`) still shows it until then. A report of an analysis saved
+   with an earlier version keeps the earlier statement until Save Workflow Arguments is pressed again. No result
+   changes: with RUV applied the integration input already refused such an export. This came with the 0.9 development
+   builds and is in 0.9.0 (KIT-264).
+ * Proteomics import with 'Mixed species FASTA' ticked: when no organism window can be shown, the import no longer keeps
+   the organism typed in the form without saying so. If no organism in the FASTA file can be matched to the search
+   results' proteins, a notice now says which organism will be used and how to change it. If the organisms in the
+   FASTA file cannot be counted, the search results have no protein column, or the FASTA file cannot be read or
+   processed, the import is stopped with a message saying what failed and what to do. It is also stopped when none of
+   the proteins in the search results could be found in the FASTA file. Before, these imports finished with the
+   form's organism (Homo sapiens by default), which then set the UniProt annotation, the Taxon ID in the study
+   parameters and the enrichment organism. The organism window now says that only the selected organism is looked up
+   in UniProt and tested for enrichment. No result of an import that completes changes (KIT-265).
+ * Proteomics, DIA with limpa: the table written by the correlation filter, and the results package's copy of it, no
+   longer carry the name of an RUV-normalised table. The table is the protein table before any RUV step (RUV-III
+   factors, when used, are computed after the filter; the Skip mode computes none), but it was stored as
+   `ruv_normalised_results_cln_with_replicates.tsv` and delivered as `Publication_tables/RUV_normalised_results.tsv`; it
+   is now stored as `normalised_results_cln_with_replicates.tsv` and delivered as `normalised_results.tsv`, as on the
+   other proteomics routes when RUV did not correct the table. "Normalised" here means "before RUV": with the default
+   limpa setting (no between-sample normalisation) the table holds the quantified values as they are, and a
+   between-sample normalisation was applied only if one was chosen. The values are unchanged. In the RUV correction
+   mode the delivered `normalised_results.tsv` is the uncorrected table, and the matrix the differential analysis used
+   (RUV-III's corrected matrix) is not delivered in the results package; in the factors-as-covariates mode the
+   factors' design columns are not delivered either; both stay as before. Projects saved by an earlier build need no
+   re-run: Copy delivers the table they hold as `normalised_results.tsv` and the session export works; the old file
+   name stays in their protein QC folder until the normalisation or the correlation filter is run again. This route is
+   new in 0.9 (tag v0.9.0 and later). (KIT-271)
+ * DIA with limpa: the report now has its Figure 1. The Results text of the limpa report described four quality-control
+   views at each stage of processing, but this route never built the combined figure, so the report showed none; Copy to
+   Results Summary said the files were copied, but Figure 1 was not among them (the copy's log listed it as missing). The
+   figure is now built after the normalisation step (two stages), again with two stages when the sample-correlation
+   filter is re-applied after the RUV step, and after the RUV step when RUV was applied (three stages; with no factor
+   found the two-stage figure stays); in the RUV-covariates mode its right-hand column shows the RUV-III-adjusted matrix
+   after the sample-correlation filter and is labelled as drawn for quality control only, because the analysis used the
+   quantified matrix with the RUV-III factors as covariates. On this route the tab's first column of quality-control
+   figures had been drawn from a later table (or not at all); it is now drawn from the DPC-Quant output. A project saved
+   with an earlier version has no Figure 1 until a step that builds it is run again (a normalisation press on the current
+   table, a RUV step that applied RUV, or the correlation filter re-applied after the RUV step); until then its report
+   still describes a figure it does not have. Its first Figure 1 shows a note in the first column unless that step is a
+   normalisation press, which draws the column from the DPC-Quant output. No number or result changes. This was so in the first 0.9 release (v0.9.0). (KIT-266)
+ * Lipidomics and metabolomics with two or more assays (for example positive and negative mode): the sample-correlation
+   filter now judges each sample within each assay. A sample whose correlation with its replicates is below the threshold
+   in one assay only has its values in that assay set to missing; it stays in the analysis of the other assays and leaves
+   the study only when no assay keeps a value for it. Features of that assay that met the minimum number of values per
+   group may then have fewer; they are tested on the values that remain. Before, such a sample left the study but its
+   values stayed in the other assays, so the lipidomics differential analysis stopped with a message naming the other
+   assay, the metabolomics one stopped on Windows, macOS and when the application runs without its background worker, and
+   otherwise ran without the sample in every assay. The version on `main` analysed every assay without the sample;
+   results in the assays where the sample passed now include it. The normalisation tab, the analysis record, the study
+   parameters and the report name each sample set missing, with the assay; the normalisation tab also names each sample
+   removed because no assay kept a value for it. When every sample of a group is set missing in one assay, the same
+   places say that comparisons with that group were not tested in that assay (the differential-analysis tables still
+   list that assay's rows for those comparisons, without a result). Older analysis records replay as they were computed. The
+   differential-analysis heatmaps leave out a sample with no value in the assays shown; in the view that combines assays,
+   the cells of a sample set missing in one assay are drawn at the feature's average. Limits: in an RUV-corrected data
+   set holding a sample set missing in it, the integration's removed RUV factors cannot be determined, so the optional
+   adjustment for them is unavailable there; the integration model still counts such a sample as measured in that data
+   set (in the data set's sample count, and it is kept when the option to keep only samples measured in every data set
+   is chosen). After RUV, the sample-correlation filter rarely fails a single anomalous sample: RUV takes a deviation confined to
+   one sample into one of its factors and moves that sample's corrected values to its group's average, so that it
+   then correlates well with its replicates. The filter can still act when RUV is skipped or removes no factor, or
+   when the deviating samples and the other unwanted variation together need more factors than RUV removes. With the
+   RUV factors in the model (the declared RUV design), such a sample is in effect left out of that assay's test. On
+   the legacy RUV-III-C route it stays in the test as if it were a genuine replicate, and the differential analysis
+   can then report differences that are not there; how often is not yet known (derived, not measured; to be measured
+   before the release, KIT-275; VAL-330). (KIT-255)
+ * The list of additional settings in the study-parameters file (`study_parameters.txt`) was empty, without any message,
+   whenever the file was written without an analysis record, because a setting with several numbers (the shipped
+   `plotRle yaxis_limit = -3,3`, or the RUV control features of lipidomics and metabolomics) could not be listed; the
+   exported `createStudyParametersFile()` stopped on the shipped configuration for the same reason. Settings with
+   several values are now listed as comma-separated values in full (`Yaxis Limit: -3, 3`; a text setting of six or more
+   values is no longer cut after five; a named setting such as the RUV control features is printed as `name=value`, one
+   per feature, as in the analysis record), and a listing that still fails now says so in the file. Inside the application
+   the file is written from the analysis record and was not affected unless the record could not be built. This was so
+   in `main` and the published release 0.3.6.3. Only the printed file changes; analyses and results do not (KIT-269).
+ * Proteomics, DIA with limpa: the results package now holds what the differential analysis used. With RUV-III in the
+   correction mode, the corrected matrix the analysis fitted is delivered as `Publication_tables/ruv_corrected_results.tsv`
+   (until now only the table before correction was delivered, so the package did not hold the analysed matrix as a table).
+   With RUV-III factors as covariates (the default), the design with the factors W1 to Wk that the model contained is
+   delivered as `Study_report/design_matrix_with_ruv_factors.tab`. The matrix that the covariates mode draws for quality
+   control only is not delivered, because the analysis did not use it. The tables are written from the project's current
+   differential analysis when Copy runs, so projects from earlier builds receive them at their next Copy without a re-run,
+   and nothing is delivered when no differential analysis has been run or when it is not current. The quantification's
+   per-protein, per-sample standard errors and which values were imputed are also inputs of the model (in limpa 1.4.2 the
+   standard errors enter as a predictor of the precision trend and the observation counts flag imputed values for the
+   residual degrees-of-freedom correction; a reproduction also needs the technical-replicate block, the contrasts and the
+   eBayes settings); the standard errors and counts are in the session archive delivered with the package
+   (`filtered_session.msdia.tar`, readable by MultiScholaR), not as tables. This route is new in 0.9. (KIT-273)
+ * Proteomics, normalisation QC: the Pearson correlation histogram now shows every within-group sample pair. Before,
+   a bar holding more than 4 pairs was left out of the figure, the composite QC figure, its copy in the results
+   package and the report, without a note. In larger or very consistent studies most pairs could be missing, leaving
+   mainly the lowest correlations visible (since 2024; KIT-259).
+ * Proteomics: when 'Color by' leaves no two samples in one group, the correlation histogram says so instead of
+   stopping with an error (KIT-259).
+ * Lipidomics and metabolomics, normalisation QC: the Pearson correlation histogram now shows within-group
+   correlations below 0; before, they were left out without a note. Its axis labels read as plain numbers when the lowest correlation is
+   negative (a draft build printed them in scientific notation for some ranges). The histogram also says how many sample pairs
+   have no correlation and are not shown (KIT-259).
+ * Proteomics, normalisation: a QC figure that cannot be drawn no longer leaves the normalisation saved but
+   unfinished, with every later step refused. The step completes, a warning names the figure, and the figure is
+   replaced by a note giving the reason in the tab, the composite QC figure and the report. The report names the
+   Figure 1 panels that the normalisation run replaced. The DIA-with-limpa RUV covariates step and, on the installed application, a
+   pre-normalisation figure redrawn because the input changed show the same warning, and the covariates step's
+   canonical-correlation figure is covered too; only tab entry and a 'Color by' or 'Shape by' change show the note
+   without a warning. This came in with the 0.9 development builds. In earlier
+   releases a post-normalisation figure that could not be drawn stopped the step before saving, and an RUV-corrected
+   figure that could not be drawn was skipped, leaving the earlier run's file in place (KIT-259).
+ * Reports (lipidomics, metabolomics; the same corrections in the proteomics reports): the report no longer prints
+   conclusions it did not compute (KIT-236; the owner's decision VAL-245; wording drafts for the owner's pass). The
+   quality-control figure text describes the four views and the stages that were run, without panel letters, and draws
+   no conclusion; Comments and Opinions are fields for the analyst instead of fixed statements such as 'All samples
+   passed initial QC criteria', with, where the analysis record holds them, the features remaining after each step and
+   how many of the samples given to the sample-correlation filter it kept. The Methods no longer describe an integration
+   step or a cross-assay check that do not exist; they describe zeros as they were handled, name the comparisons of the
+   contrast table instead of 'each pair of experimental groups' and any comparison whose test could not be computed,
+   name the matrix and model that were tested (under the declared RUV design, the uncorrected values with each assay's
+   RUV factors in the model), state the Benjamini-Hochberg fallback of the q-values (per comparison where the record
+   names it), say when a fold-change threshold was tested with TREAT, that its p-values are TREAT's, and include it in
+   the definition of a significant feature and in the count and volcano sentences, say when technical replicates were
+   modelled as a block, say 'No between-sample normalisation was applied.' or that the method is not recorded instead
+   of naming a method, and name the MultiScholaR version. The DA settings block the application writes ('Differential
+   Expression UI Parameters', the only name any writer has used) is now read: the report looked for a block under a
+   name that is never written, so the TREAT sentence never printed, and a DIA report (DIA-NN, DIA with limpa) without an
+   analysis record now prints the q-value threshold the user set instead of a fixed 0.05. 'SOP xxx' and the sample-identification
+   placeholders are fields for the analyst. The sample details count the analysed samples and the technical
+   replicates the design declares (before, 'no technical replicates' was printed whatever the design). The report names
+   the results table the application writes (`DA_results_<omic>.xlsx`), and the quality-control, count and volcano
+   figures only when they exist (no 'Warning: ... not found' line for these figures); the count sentence reads the table
+   Copy writes (`da_<omic>_num_sig_de_molecules.tab`) and states the counts per comparison and assay. Proteomics: the
+   technical-replicate sentence, the Benjamini-Hochberg fallback, the TREAT sentence and its p-values, the block clause
+   and 'none' as above; the DIA-with-limpa report no longer says technical replicates were averaged (the application
+   never averages them). Not yet changed (they wait for KIT-242): the sentence naming the between-sample normalisation
+   method applied, the internal-standard sentence and the method named in the Figure 1 caption. A project keeps the
+   copy of the report template made at its first report; projects that generated a report before this version keep the
+   earlier text unless that copy (`scripts/<omic>/<template>.rmd`) is removed.
+ * Lipidomics and metabolomics: 'Skip Filtering & Proceed to DE' pressed after the correlation filter was applied now
+   uses every sample, as the tab says, and applying the filter again filters the table the normalisation produced
+   (RUV-corrected when RUV was applied) instead of the already filtered one. Before, in development builds from 31
+   October 2026, after Apply and then Skip, the differential analysis, the exported normalised session, the
+   integration input, the study parameters and the analysis record used or named the filtered table (with two or more
+   lipidomics assays, when the filter had removed a sample from only some of them, the differential analysis instead
+   stopped with a message), while the tab reported that no sample was removed and the final PCA showed every sample.
+   And applying the filter again could not bring back samples that an earlier, higher threshold had removed, while
+   the analysis record named only the last threshold. With more than one assay, applying it again, even at the same
+   threshold, could remove further samples. A differential analysis run between Apply and Skip must now be run again
+   (the Summary asks for it). In earlier releases the analysis after Skip used every sample, but the tab's summary
+   and final PCA still showed the samples the filter had removed; they now show every sample. Analysis records made
+   by the development builds replay as recorded. When the filter was applied and then skipped, the replay reproduces
+   the analysis that was run and states the samples the filter left out; when it was applied more than once, the
+   replay states that only the last threshold was recorded, so its samples may differ from the analysis that was run.
+   (KIT-254)
+
+ * Proteomics: skipping the correlation filter is now recorded as a skip in the analysis record and in the study
+   parameters ('pearson-skip', skipped = TRUE), and a replay of the record keeps every sample, as the run did. Before, a
+   skip with no filter applied before it made the record impossible to replay, and a skip after an applied filter was
+   recorded, and listed in the study parameters, as the filter at its threshold (a replay then removed the samples the
+   filter had removed, so its differential abundance results differed from the reported ones). Results of the analysis
+   itself did not change. Records made before this version are replayed as the skips they were (KIT-248).
+ * Proteomics, Protein Replicate Filter: one click is handled once. Before, the installed application showed 'A
+   protein replicate filter action is already running' at every Apply although the step ran once, and a refusal was
+   shown twice (KIT-251).
+ * Every omic: when a step run by the application's worker ends without an error of its own (the application's
+   memory limit for one step, the time limit for one step, a process that stopped or could not start, a table that
+   changed while the step ran, a result whose files could not be written, an internal check), the message now says
+   in plain words what happened, whether the step's result was saved, and what to do; before, it showed an
+   internal code such as 'managed action ended: memory_guard'. The wording is a draft for the owner's review
+   (KIT-252).
+ * Every omic: when a step run by the application's worker produced a result larger than the 8 MiB it can hand back to the
+   application, the message now says so, and that running it again on the same data gives the same result. Before, it
+   said the step's process had stopped (for example, the computer ran out of memory) and asked you to press the button
+   again, which could not help. The wording is a draft for the owner's review (KIT-290).
+
+ * Proteomics import with 'Mixed species FASTA': when the 'Select Primary Organism' window appears, the import now
+   finishes only when an organism is confirmed there; Cancel clears the import and says so, and the data must be
+   imported again. Before, the import counted as finished before the
+   choice, and Cancel kept the organism in the (disabled) form, Homo sapiens by default, without a message; protein
+   annotation, the enrichment's organism and the study parameters then used that organism. A second import after Cancel
+   with the option unticked no longer leaves the 'Processing Data' window open (KIT-250).
+
+ * Proteomics, DIA with limpa (chosen at the DIA-NN import; not the default route): after the correlation filter,
+   pressing 'Run Normalization & RUV' again now keeps the table the first press started from, as it already did after
+   the RUV covariates and as the other proteomics routes already do. Before, the correlation filter's result became
+   the starting table: re-applying the filter at a lower threshold could not bring back samples a higher threshold had
+   removed (the analysis record named the lower threshold), skipping the filter kept those samples removed while
+   recording it as skipped, and 'Reset to Pre-Normalization' either changed nothing or, once the filter had been
+   applied again with a different result or skipped, refused with a reason that did not apply. At the same or a higher
+   threshold the samples kept were already the same. Pressing 'Run Normalization & RUV' before DPC Quantification now
+   refuses with a message saying which Quality Control steps to apply first; before, it was accepted and the
+   correlation filter and RUV covariates then failed with messages that did not say why (KIT-244).
+
+ * 'Push to GitHub' (Summary tab, every omic) is no longer offered in the installed application, where it could not
+   work: it needs a git program, which the installed application does not have on Windows, and a
+   `<project id>.Rproj` file, which the application never creates. The Summary tab says what to do instead, and that
+   the project's scripts folder holds copies of the input files and analysis data. In R (outside the installed
+   application) the panel and `pushProjectToGithub()` are unchanged apart from the fix below (KIT-245).
+ * 'Push to GitHub' (`pushProjectToGithub()`): the Project ID is now checked before anything is staged (letters,
+   digits, '.', '-' and '_' only, not ending in '.', not a Windows device name); an ID that climbed out of R's
+   temporary folder (such as `../../../../Documents`) could make it delete that folder.
+   It checks for the git program (2.31 or later) and that no file is over GitHub's 100 MB limit before it creates the
+   repository on GitHub, never writes the token to a file (git receives it only for the push), and removes its
+   temporary copy whatever the outcome. A failure GitHub reports after the creation still leaves the new repository
+   empty, and the message names it. The push sends the omic's scripts folder `scripts/<omic>/` as it is: the design
+   and contrast tables, `study_parameters.txt`, `analysis_record.json` and any exported session state; for
+   lipidomics, metabolomics and transcriptomics `import_sources/` (exact copies of the input files) and the imported
+   tables; for proteomics the session archive (`filtered_session_*.msdia.tar`), its `.RDS` files,
+   `peptide-checkpoints/` and `reference_mapping/inputs/`. The repository is created private in the GitHub
+   organisation you name; private means visible to that organisation's owners and to the members its settings allow
+   (KIT-245).
+ * Design builder, every omic: the technical-replicate list is emptied after each successful 'Assign Technical
+   Replicates'. Before, in every earlier release with the design builder, it kept the runs just marked; adding the
+   next sample's runs and pressing Assign made two biological samples one, with no warning. To add runs to a sample
+   already marked, select all of its runs again together with the new ones; runs selected on their own become a
+   separate sample. A refused Assign keeps the selection. (KIT-256)
+
+ * Normalisation, every omic: each run now first removes the earlier run's files that depend on RUV (and, in
+   proteomics, the earlier normalised table), and writes again those it makes. Before, Copy and the report could
+   deliver files from an earlier, different normalisation:
+   - proteomics' Copy delivered an earlier run's RUV-normalised abundance table as `RUV_normalised_results.tsv` after a
+     later run without RUV (in every earlier release), while the analysis used another table;
+   - transcriptomics' report showed the canonical-correlation panels of an earlier RUV grid after a declared RUV
+     design;
+   - lipidomics' and metabolomics' Copy collected earlier RUV-corrected QC figures.
+
+   A file that cannot be removed (for example, open in another program) stops the run before the normalisation is
+   computed. If a proteomics normalisation or correlation filter stops after it has started (for example, a manual k
+   larger than the data allow), the analysis is unchanged but its RUV figures and normalised table are no longer in
+   the project, and the error notice says so: apply or skip the correlation filter again to write the table, and run
+   the normalisation again for the figures, before Copy. On DIA with limpa, pressing "Run Normalization & RUV" again
+   on the correlation's or the RUV covariates' result keeps that result's files. Projects normalised before this
+   release keep such files until the normalisation is run again. (KIT-257)
+ * Proteomics differential analysis (DIA, label-free and TMT on the default route, the scripted wrappers, and the
+   older `differentialAbundanceAnalysis()` on lipidomics and metabolomics objects): when Storey's q-value cannot be
+   computed for a comparison, the q-value column now holds the Benjamini-Hochberg adjusted p-values, as the warning and
+   the analysis record already said. Before, the column was left empty for every protein of that comparison, so nothing
+   was reported significant, the volcano plot showed no protein and the interactive volcano was replaced by a 'not
+   available' note, and the comparison had no proteins for enrichment. This happens when no p-value in the comparison
+   reaches 0.95. That is likely when only a few tens of proteins or fewer are unchanged, for example in a small protein
+   table or in a comparison in which nearly every protein changes strongly; it can also happen in a larger table when
+   the unchanged proteins' p-values are not spread evenly between 0 and 1 (for example after an uncorrected shift
+   between the groups).
+   Comparisons whose q-values could be computed are unchanged. DIA with limpa, lipidomics and metabolomics in the
+   application, and transcriptomics were not affected. Analyses recorded before this change now replay with the
+   Benjamini-Hochberg values their record names, so for those comparisons a replay differs from the results saved
+   before this change (significant counts, plots, enrichment and report numbers included) (KIT-249).
+ * Every omic: saving the design again (Save Design or Import Existing Design) after Quality Control or normalisation
+   now compares it with the design it replaces. When the design table changes (samples, groups, technical replicates,
+   factors or batch) or the data table the user is asked first; on Save the earlier Quality Control, normalisation and later results are set aside, the omic's earlier
+   integration input (its folder and the file beside it) is removed, and a notice says so. A change of the
+   comparisons only keeps every later step (the differential analysis is to be run again). 'Run Normalization' pressed
+   after that and before Quality Control is applied again still runs, as on a new project, but no longer silently:
+   Quality Control shows as not done, proteomics warns on entering Normalisation and no longer says the run uses the
+   current quality-control result, and the analysis record lists only what was run. Before, saving the design again
+   set nothing aside: 'Run Normalization' pressed after it normalised the new design's table without the Quality
+   Control steps, while the Quality Control tab still showed complete and the analysis record listed the earlier
+   design's steps; and 'Reset to Pre-Normalization' could make the previous design's table current again
+   (proteomics: the previous design's Protein Replicate Filter table, or on DIA with limpa its Peptide Count Filter
+   table; lipidomics, metabolomics, transcriptomics: the table the last normalisation started from), and the next
+   normalisation, correlation filter and differential analysis then ran on the previous design's samples and groups
+   with the new design's comparisons, with no message. Lipidomics, metabolomics and transcriptomics Reset now brings
+   back the starting table only while it is current. The message for a design whose technical replicates collide
+   (KIT-222) now says to apply Quality Control again after saving the corrected design. A refused 'Save Workflow
+   Arguments' now also removes the omic's earlier integration file beside its folder (KIT-247).
+ * Proteomics: a project's session file can be opened again after the enrichment analysis. Before, 'Export Filtered
+   Data Session' refused after enrichment with an untrue message, the session file the Summary wrote after enrichment
+   could not be opened by 'Load Filtered Session', and no session file from a session that had run enrichment could be
+   opened. The enrichment no longer becomes the project's current step: the project stays at the table the analysis
+   ran on, and the enrichment result is kept with it and in the session file (results are unchanged); the differential
+   analysis tab keeps its results after an enrichment run. A session file saved by an earlier version after enrichment
+   opens at that table with a notice. The Summary's save now writes the integration input even when no session was
+   exported since the project was opened, or the last export does not hold the current table (including after a
+   Revert to an earlier normalised table, which was refused before), and says how to save a session file; after a
+   second enrichment run the integration input is written (before, it was removed). The session file states the
+   normalisation method that was run (before, the method selected when exporting; on DIA with limpa, the method of the
+   protein normalisation step) and, on DIA with limpa, the RUV mode of the last RUV covariates run. 'Save Workflow
+   Arguments', 'Generate Report' and 'Export Session State' refuse, as in the other omics, when the current table is
+   not a normalisation result, and the saved parameters name the current normalised table. The enrichment's Run is
+   refused when the differential analysis it would use is no longer current. 'Copy to Publication Directory' still
+   proceeds after a refused save, as in the other omics. To check an earlier session file: the 'Normalization' line of
+   filtered_session_summary.txt was the method selected at export; the normalisation step of analysis_record.json gives
+   the method run. Known limit (DRAFT): a session file saved by an earlier version after the enrichment, then 'Run
+   Normalization & RUV' again without a Revert, now opens, but its analysis record still lists that earlier
+   enrichment as the last step, as if it had been run on the current table (no number changes) (KIT-216).
+
+ * Every omic: when the table changed after the differential analysis (a Reset and a new run, a Revert, the
+   correlation filter applied again, or Quality Control reverted) and the analysis was not run again, the Summary's
+   'Save Workflow Arguments', 'Generate Report' and 'Copy to Publication Directory' now refuse with a message; a
+   refused Save also removes this omic's earlier integration input. 'Generate Report' and 'Copy' also refuse when the
+   results folder holds differential analysis files that no analysis of this session made (from an earlier session,
+   an opened session file, or a contrast the last analysis did not produce), and name them. The differential-analysis
+   tab of lipidomics, metabolomics and transcriptomics now clears its results when the table changes, as proteomics
+   already did, and after a session file is loaded and the table then moves, the next analysis runs on the current
+   table. Before, the saved parameters, the report and the publication folder could combine one table's parameters
+   with another table's differential analysis. 'Generate Report' after
+   the analysis was run again since the last 'Copy' now asks for 'Copy' first. A saved analysis record whose
+   differential analysis was run on another table than its final one no longer replays. To check an earlier save: in
+   analysis_record.json, the differential_abundance entry's source_state should be the last step's state, or, for
+   proteomics with enrichment, the last state before enrichment_completed; if it is empty or names another state, run
+   the differential analysis again and save again (KIT-212).
+ * Every omic: each differential analysis now first removes the files it writes that an earlier analysis left (the
+   heatmaps and the combined heatmap PDF in lipidomics and metabolomics; in proteomics the significance-count barplot
+   and a comparison's interactive volcano page or its not-available note), so a figure the newest analysis did not
+   draw (for example the heatmap of a comparison with nothing significant) is no longer copied or reported as
+   current. Heatmaps saved with 'Save Heatmap' are kept; in proteomics those of the comparisons the latest analysis
+   ran are copied with the results, whatever settings they were saved under; one of another comparison stops Copy, as
+   before. If an earlier file cannot be removed (for example, it is open in another program) or the new files cannot
+   be written, the analysis says so, and 'Copy to Publication Directory' and 'Generate Report' refuse until the
+   analysis is run again (unless the results folder cannot be written to at all, when nothing is removed). They also
+   refuse with a message until 'Save Workflow Arguments' is pressed again when a step or the differential analysis
+   was run, reverted or changed after the last save (or MultiScholaR was updated since); this is checked against the
+   analysis record that save wrote, so a project whose last save wrote none is not checked. Before, they paired the
+   last save's parameters and analysis record with the newer results (KIT-243).
+ * Proteomics enrichment: a list of up- or down-regulated proteins that could not be tested (on g:Profiler none of its
+   proteins has a gene name; on the Gene Ontology route none has a Gene Ontology annotation that the analysis tests) is
+   now shown in the tab, the download and the report as 'Not tested', with the reason, and is recorded in the analysis
+   record; a direction in which no protein passed the cutoffs now says 'no list'. Before, both looked like a list in
+   which no term was enriched. A list that was tested and in which no tested term holds one of its proteins is shown,
+   as before, as tested with no term. On the Gene Ontology route a comparison that has a list but no tested protein
+   with an annotation, or no Gene Ontology term of 10 to 500 tested proteins, is now refused with a message, as is a
+   run in which the test of a list stops with an error (on both routes); records of such runs made before this change
+   no longer replay. On g:Profiler, a list with no significant term cannot be told apart from a list in which the
+   service recognised none of the gene names; the report says so (KIT-215).
+
+ * The help for the RUV grouping variable in proteomics advised selecting 'batch' for TMT. That advice was wrong: with
+   'batch' the correction is built from the differences between your groups and the differences between batches stay.
+   To check an earlier analysis, look for 'RUV grouping variable' in its study_parameters.txt (or the normalisation step
+   of its analysis record); if it is not 'group', run the normalisation again with 'group' and, if you know the batches,
+   add batch to the model formula. The normalisation tab now warns when the chosen column puts samples of different
+   groups together (KIT-174).
+ * Proteomics: 'Reset to Pre-Normalization' now returns to the table the normalisation started from. Before, it
+   returned to the newest of a fixed list of step names. When the normalisation had started before the Protein
+   Replicate Filter, that was, on label-free (MaxQuant, FragPipe, Spectronaut) and TMT data, the design table (so the
+   next normalisation ran without the quality-control filters), and on DIA with iq a peptide table (undoing the protein
+   roll-up and protein Quality Control; the next normalisation then failed). On DIA with limpa every Reset returned the
+   precursor roll-up (undoing Log2 Matrix, Peptide Accession Cleanup, DPC Quantification, Between-Sample Normalisation
+   and the Peptide Count Filter). Reset pressed before any normalisation also undid Quality Control steps; it now leaves
+   Quality Control as it is. When the starting table can no longer be found, Reset now changes nothing and says so
+   (KIT-225).
+
+ * Proteomics and transcriptomics: the published count of significant features, its figure and (proteomics) the report
+   sentence 'there were n upregulated and m downregulated proteins' now use the significance threshold set in the DA tab.
+   Before, they used q (FDR) < 0.05 whatever threshold was set, while the volcano plots and the report's methods sentence
+   used the threshold set, so a report could state one threshold and count at another. The proteomics count table now
+   has a `q_threshold` column, as the lipidomics and metabolomics tables do, and the report's count sentence states its
+   threshold, '(q-value < t)'. In transcriptomics the published volcano plot, the significance bar chart, the list of
+   top genes and the interactive volcano plot used 0.05 in the same way. At the default threshold (0.05) the counts do
+   not change. Lipidomics and metabolomics already counted at the threshold set (see the next item for their up and down
+   columns). A project opened from an earlier
+   version keeps its count table, figures and top-genes list until the differential analysis is run again, and a report
+   made from it before then still prints the counts at 0.05; a transcriptomics report rendered then captions the earlier
+   top-genes list with the threshold set, although the list was made at 0.05 (KIT-220).
+ * Lipidomics and metabolomics: the published table of significant counts (`lipids_num_sig_de_molecules`,
+   `metabolites_num_sig_de_molecules`, `.tab` and `.xlsx`, and the lipidomics copy in Publication_tables) showed 0 in its
+   `up_regulated` and `down_regulated` columns in every analysis; they now give the numbers of features called up and
+   down. Its `significant` column, its bar chart and every other output were right (KIT-220).
+ * Proteomics: the interactive volcano plot now colours proteins by the threshold and fold-change cutoff set; before,
+   it coloured only proteins with an absolute log2 fold change of at least 1, at every setting (KIT-220).
+ * Lipidomics, metabolomics and transcriptomics: the DA tab's summary states the threshold the analysis ran at, which
+   its counts use, and says so when the threshold box has been changed since; proteomics says so when the fold-change
+   box differs from the cutoff the analysis ran at (KIT-220).
+ * Reports: the paragraph on removing unwanted variation (RUV) now states what was run. A manually set RUV is no longer
+   described as an automatic optimisation; a skipped RUV is no longer attributed to 'dataset constraints'; when the
+   analysis did not record whether RUV was applied, or which design column it used, the report says so; a design
+   column other than the experimental groups is described as it was used. A project keeps the copy of the report
+   template made at its first report; projects that generated a report before this version keep the earlier text
+   unless that copy (`scripts/<omic>/<template>.rmd`) is removed (KIT-227).
+ * Reports (lipidomics, metabolomics): the report now reads the study-parameters file the application writes. Since
+   March 2026 the application wrote this file in a form these two reports did not read, so a report generated in the
+   application showed 'Error running Main function: …' in place of its Sample Details and no Methods, Results,
+   Comments or differential-abundance text. The Methods now print again, with the number of assays, the log
+   transformation, the between-sample normalisation and, for each assay, the number of unwanted components removed and
+   of control features, as the study-parameters file records them. Some of the text these two reports now print again
+   is not computed from the data, or can be false for the analysis that was run (for example, internal-standard
+   normalisation is reported as applied when no internal standard matched); that text is corrected in this release
+   (KIT-236). A report generated after a save that failed (the short
+   study-parameters file the application writes on an error) still shows 'Error running Main function: …'; that file
+   records no assays. A project keeps the copy of the report template made at its first report; projects that
+   generated a lipidomics or metabolomics report before this version keep the earlier template unless that copy
+   (`scripts/<omic>/<omic>_report.rmd`) is removed (KIT-235).
+ * `daAnalysisWrapperFunction()`, an older scripted proteomics function not used by the application, no longer stops
+   with 'is.data.frame(df) is not TRUE' after its differential-abundance step. It passed its per-comparison result
+   tables one list level too deep to the step that builds its summary tables, so it stopped on every input and returned
+   nothing. It now returns its tables, plots and counts when the comparisons table has a `full_format` column, as the
+   application writes it, or its first column holds `name=expression` strings. The numbers in its tables are those of
+   its differential-abundance step, unchanged. It still stops when the comparisons table gives only bare expressions,
+   when a group name begins with a digit, and, by our reading (not run), for data quantified with limpa. Its
+   gene-labelled volcano plots are not produced, and its first count table counts at q < 0.05 whatever threshold is
+   set. It stops with a clear message when `contrasts_tbl` is not a data frame, and reads the comparisons as text,
+   so a comparisons column stored as a factor no longer puts one comparison's statistics under another comparison's
+   name (KIT-218). Before this fix every call with such a column stopped with an error first, so the mix-up was never
+   delivered to a user.
+ * Proteomics, scripted differential abundance: `differentialAbundanceAnalysis()` given several comparisons in one call
+   fitted all of them but built its significance table, wide and long tables, count tables and volcano and p-value
+   plots from the first comparison only, without a message; `protein_deAnalysisWrapperFunction()` (and
+   `deAnalysisWrapperFunction()`) given a plain data frame of several comparisons analysed only the first. Both now
+   return every comparison asked for; each comparison's values are the same as a call with that comparison alone (bit
+   for bit in a model without covariates; to floating-point rounding when the model has covariates). No reported
+   value was wrong for comparisons given as text; comparisons were missing. The application asks for one comparison
+   per call and is unchanged. `outputDaResultsAllContrasts()` still expects one comparison per list element.
+   `differentialAbundanceAnalysis()` now also accepts a tibble (it stopped with an error before). With several
+   comparisons the long table's per-sample columns are numbered rather than named by sample. Both functions now stop
+   with a clear message when `contrasts_tbl` is not a data frame (before: an error, 'incorrect number of dimensions', for
+   a vector or a list; a one-column character matrix was read, by every row in `differentialAbundanceAnalysis()` and by
+   its first value in `protein_deAnalysisWrapperFunction()`), and read
+   the comparisons as text: with a comparisons column stored as a factor whose levels were not in row order,
+   `differentialAbundanceAnalysis()` labelled one comparison's results with another's name (KIT-221).
+ * Proteomics: the enrichment tab's 'Download All Results' now writes its archive itself. Before, it needed a separate
+   `zip` program, which the installed Windows application does not have (and which some Linux computers lack), so on
+   those computers the download produced no archive. This change does not alter the files in the archive (KIT-241).
+
+ * study_parameters.txt: in the analysis-record section, a parameter that names an earlier result of the same analysis
+   (the correlation filter's sample pairs; the transcriptomics logCPM and RUV choice; the proteomics enrichment's input
+   tables) now says which earlier result it is (for the correlation pairs and the transcriptomics inputs, the step
+   number that produced it; for the enrichment, each contrast's differential abundance results). Before, it showed an
+   identifier of the session's internal store, which differs between sessions and projects, so two runs of the same
+   analysis gave different files and the value looked like a checksum when it was not. The identifier is still in
+   analysis_record.json. No result changes. Limit: analysis_record.json still names each result by its identifier in the
+   project's internal store, and its identity_sha256 values are computed over those identifiers, so two projects that
+   run the same analysis write different records; a record replays inside a copy of the project that made it. The
+   integration's study parameters likewise print a 'Checksum of the model's identity' that is specific to the project
+   (KIT-213).
+
+ * Proteomics: 'Export Filtered Data Session', and the session archive that 'Save Workflow Arguments' refreshes in the
+   Summary tab, now refuse with a message when the current table is not the normalisation tab's last result, for
+   example after a quality-control step was reverted or applied again following normalisation. Before, the session
+   file named that table as current while carrying the earlier normalisation's results. 'Export S4 compatibility RDS',
+   which runs only in a guarded diagnostic session, refuses in the same case. The session export now takes its results
+   file and its statement of whether RUV was applied from the normalisation that was run, not from the current RUV
+   setting; a missing file is reported plainly and no longer blocks the next steps until the application is restarted.
+   A Summary save refused because the current table is not the normalisation tab's last result also removes the
+   proteomics input that the Integration tab reads from an earlier save, as in the other omics. Exports made at the
+   end of the normalisation tab, and projects reopened from them, are unchanged, except that the session file now
+   states the RUV mode of the run: on DIA with limpa the RUV covariates step's mode, and 'none' where the chosen rule
+   applied no RUV, rather than the RUV setting shown. In a session file exported before this version, the 'RUV Mode'
+   line of filtered_session_summary.txt is the setting shown at export. The RUV the run applied is in the project's
+   analysis_record.json (the normalisation step's ruv_applied) and in the normalisation tab's RUV summary. No result,
+   report or Methods text used that line (KIT-206).
+
+ * Lipidomics and metabolomics: the differential analysis no longer stops with 'prior.weights contain NA values' (or
+   'covariate contains NA or infinite values') when an assay holds a feature with no value in any sample. Examples are a
+   feature below the detection limit everywhere, which the intensity filter keeps, or a feature measured only in samples
+   the correlation filter removed. Such a feature is not tested: it appears in each comparison's table without a fold
+   change or p-value and is counted in the summary's 'Not tested' line, and it no longer affects any other feature's
+   result. Before, the assay's analysis failed, and the whole analysis stopped when every assay failed. A saved analysis
+   that failed this way now completes when it is replayed. With the default settings every result produced before is
+   unchanged, except in an assay of only one or two features, one of them without values, where the B statistic changes;
+   an assay that failed this way while the other assays completed now has results too, also when the saved analysis is
+   replayed. The older S4 method `differentialAbundanceAnalysis()` on lipidomics and metabolomics objects runs the proteomics test and is repaired with it (see the proteomics entry below, KIT-200). With the trend option off (available only when calling the functions directly), on data that contain such
+   features the result tables change: those features move to the end of each table without an average intensity. With
+   the robust option also on, the other features' results change, to those of the same data without them. With RUV
+   factors in the model these features were already left out of the tables and listed separately; that is unchanged. An
+   assay in which no feature has any value is now refused with 'no feature has a value in any sample, so nothing can be
+   tested'. `runLipidsDA()` and `runMetabolitesDA()` return `features_without_values` (per assay, the ids) when there
+   are such features (KIT-196).
+ * Proteomics: the differential analysis no longer stops with 'prior.weights contain NA values' (or 'covariate contains NA
+   or infinite values') when a protein has no value in any of the analysed samples, for example a protein measured only
+   in samples the correlation filter removed. As for lipidomics and metabolomics, such a protein is not tested: it
+   appears in each comparison's table without a fold change or p-value and does not change any other protein's
+   differential-abundance result. Like every row without a p-value, it is left out of that comparison's enrichment
+   background (KIT-205). This applies to every
+   proteomics analysis route except DIA with limpa, which was not affected, and to the older
+   `differentialAbundanceAnalysis()` on lipidomics and metabolomics objects. Results of analyses that completed before
+   with the default settings are unchanged, except for data of only one or two proteins, one of them without values,
+   where the B statistic changes. When the trend option is off (possible only in scripted calls) on data that contain
+   such proteins, their rows move to the end of each table without an average intensity and are no longer in `fit.eb`; with the robust option also on and unequal residual degrees of freedom, the other proteins' results can change slightly, to those of the same data without them. Data in which no protein has any value is
+   refused with 'no feature has a value in any sample, so nothing can be tested'. `runTestsContrasts()` returns
+   `features_without_values` (the ids) when there are such proteins (KIT-200).
+ * Proteomics: proteins that could not be tested in a comparison (no value in a compared group, or none in the
+   analysed samples) are now counted as 'Not tested'. The differential-abundance summary always shows the line
+   'Not tested (no value in a compared group): n' (0 when every protein was tested); before, such proteins were
+   counted only in its total. In the application and the `differentialAbundanceAnalysis()` method, the table of
+   significant counts (`*_num_sig_da_molecules.tab` and `.xlsx`) lists them as 'Not tested' instead of 'Not
+   significant' when there are any, and the bar chart of every status that `outputDaAnalysisResults()` writes shows
+   them as their own bar. This change alters no other result. Analyses saved by an earlier version keep their table of
+   significant counts until the analysis is run again (KIT-204).
  * Lipidomics and metabolomics: after Quality Control was reverted past the normalisation, or after 'Reset to
    Pre-Normalization', 'Apply Correlation Filter', 'Skip Filtering & Proceed to DE', 'Export Normalized Data' and the
    differential analysis could run on data that had not been normalised (no internal-standard step, no log2, no
@@ -30,7 +681,8 @@
    table that carries the name of a normalisation step is treated as normalised even when it was made by a script, or
    loaded from a session file, rather than by the tab: quality control and the normalisation refuse it, and the message
    asks to Revert to the last quality-control step (or, when none is left, to import the data again). Scripts that call
-   the package's step functions directly are not guarded, as in proteomics; a script decides which table it passes. The
+   the package's step functions directly are not guarded (in proteomics the exported quality-control step functions
+   refuse a normalised table, the internal computations do not); a script decides which table it passes. The
    differential analysis no longer runs on a session file named after a design, quality-control, reset,
    internal-standard or log2 state (such a file was exported after Quality Control was reverted past the normalisation).
    Results change only for sessions that took these routes; analysis records are not changed, and replaying one repeats
@@ -48,6 +700,43 @@
    analysis_record.json: the first internal-standard or log2 step's input (input_entity_ids), or a quality-control
    step's input, is the result (result_entity_id) of a normalisation, RUV or correlation step. The data were then
    normalised twice, or filtered after normalisation. Run such analyses again with this version (KIT-194).
+
+ * Lipidomics, metabolomics and transcriptomics: the Summary tab's 'Save Workflow Arguments', 'Generate Report' and
+   'Export Session State' now refuse with a message when the current table is not the result of the last
+   normalisation, for example after Quality Control was reverted or the normalisation was reset after it ran. Before,
+   the saved final object (<omic>_<label>_final_s4.RDS), the study parameters and the analysis record could describe
+   the quality-control table (not normalised), an empty object, or an earlier normalisation, while the differential
+   analysis shown came from the normalised data. A refused save writes nothing and removes the omic's integration
+   input folder (integration/<omic>/), as a save without a final table already did, so the Integration tab does not
+   read an earlier input after a refused save. This includes an input saved earlier in the same session: after a
+   Revert and a refused save, run the normalisation again and save before integrating. 'Generate Report' and 'Export
+   Session State' refuse without removing anything. After a Reset, press Revert once in a Quality Control sub-tab (or
+   run the normalisation again) before saving; after one Revert to the RUV-corrected table that table is saved; a save
+   right after a run, before the correlation step, is allowed; the Summary does not check that the differential
+   analysis shown was run on the table it saves. Transcriptomics no longer writes an earlier normalisation's RUVIII
+   matrix as the integration file: after a second normalisation without a new RUVIII export the save says so. In every
+   omic, proteomics included, a save whose integration input is refused for another reason now names the reason. Saves
+   at the end of the normalisation, after its correlation step or Skip, and after the differential analysis are
+   unchanged. To check an earlier save: open analysis_record.json in the folder of study_parameters.txt (the same save
+   wrote both). If the last step it lists is not a normalisation result (a state ending in _normalized,
+   _ruv_corrected, _correlation_filtered or _norm_complete, or loaded_for_de; for transcriptomics trx_ruvs), for
+   example a quality-control, Reset, internal-standard or log2 state, that save's final object, study parameters and
+   (transcriptomics) integration file do not describe the normalised analysis: save again with this version. A
+   transcriptomics save that showed 'Study parameters saved with warnings' after a second normalisation may have
+   written the earlier RUVIII export as transcriptomics_normalized_data.tsv: run the RUVIII export and save again
+   (KIT-207).
+
+ * Summary, every omic: a Save that does not write a new integration input (refused for any reason, failed, interrupted,
+   or transcriptomics without its RUVIII export) now removes the omic's earlier input (integration/<omic>/) and the file
+   saved beside it (<omic>_<label>_final_s4.RDS; transcriptomics_normalized_data.tsv) and says so, so the integration
+   cannot import an input the last Save did not write. Every Save removes the omic's earlier file of that kind at its
+   start, so a Save under a new experiment label also removes the earlier label's file. Before, only a Save refused for
+   its table, or one with no final table, removed it. An input written by a successful Save stays until the next Save:
+   changes made after it, in the same or a later session, reach the integration only when the Summary is saved again;
+   the 'Saved' column of the integration's input list shows when each input was written. A failed publish of a new
+   input no longer says that a previous input is kept when there was none. A Save pressed again while a background
+   step is finishing a failed publication removes the input too and says so: finishing that publication does not write
+   it again, so save once more before integrating (KIT-228).
 
  * Transcriptomics: the differential analysis now runs after a normalisation without removal of unwanted variation (the
    RUV option 'No removal of unwanted variation', or an RUV design whose rule finds no unwanted factor, k = 0). The
@@ -67,6 +756,24 @@
    Files written by an earlier run of the same project that used the RUV grid search (this summary, the
    canonical-correlation panels and the grid workbook) are not removed, and describe that earlier run. Runs that used
    the RUV grid are unchanged. The RUV design panel is off by default.
+ * Proteomics normalisation run again after changes in Quality Control now uses the current quality-control result.
+   Before, once normalisation had run, every later run reused the protein table the first run had read until Reset was
+   pressed, and in some cases even the first run used a table from before the latest quality-control changes, so
+   filters changed or completed afterwards were silently ignored (DIA, label-free and TMT; DIA with limpa was not
+   affected). Results of such a run change: normalisation, RUV, the correlation filter and the differential analysis are
+   now computed from the filtered table the Quality Control tab shows, the pre-normalisation figures and the
+   pre-normalisation column of the composite QC figure are redrawn from that same table, and a notice says that the
+   table differs from the previous run's. A run with no quality-control change in between gives the same results as
+   before. The protein quality-control steps can no longer be applied to a normalised table; press Revert in the Quality
+   Control tab to change quality control after normalisation. If a project saved earlier already holds quality-control
+   steps applied to a normalised table, normalisation now stops with a message naming the step to go back to, instead
+   of normalising an earlier table or normalising the data twice. "Apply Correlation Filter" and "Skip Filtering &
+   Proceed to DE" now stop with a message when quality control has changed since normalisation, instead of filtering
+   the earlier normalisation's result. Saved projects and analysis records are not changed; in a project saved before this release in which
+   normalisation was run again after a quality-control step was reverted or applied again, that run used the earlier
+   table, and its analysis record names the quality-control result as the step's input; to recompute such a project,
+   press Revert in the Quality Control tab back to the step you changed, apply the steps again and press "Run
+   Normalization & RUV"; replaying a record repeats the steps it recorded (KIT-182).
 
  * Proteomics: when protein annotation from UniProt is empty or incomplete the app now says why, keeps the notice
    until it is closed, writes the fact into the analysis record, and no longer keeps an empty or incomplete answer
@@ -80,8 +787,263 @@
    accession, as the design step already did), so an answer holds exactly the requested entries; a protein UniProt
    has merged into another entry (a secondary accession) still gets no annotation. DA tables written before the
    annotation was retrieved keep their blank gene names until the DA is run again. (KIT-175)
+ * Proteomics: when the protein table built in a script already carries gene names and the protein annotation is
+   also present, the differential analysis tables lost every gene name (the two name columns collided); they now take
+   the annotation's name and fall back to the table's own. In such tables a column that both carry is now named
+   `<name>.input` (the table's) and `<name>` (the annotation's), where it was `<name>.x` and `<name>.y`. On the
+   g:Profiler enrichment route, a run in which a comparison has proteins in its up or down list but none of its
+   proteins has a gene name is now refused with a message instead of being saved as a run with no terms. A direction
+   (up or down) whose proteins all lack gene names is no longer sent empty: it is reported as not tested, by a warning
+   when the run finishes and in the analysis record (`enrichment_lists_not_tested`); the enrichment tab, the download
+   and the report show such a list as 'Not tested' (KIT-215). The analysis record also states,
+   for each comparison, how many of its proteins have no gene name and were therefore left out of the lists and the
+   background (`enrichment_unnamed_proteins`). An analysis record of a run that is now refused, made before this
+   change, no longer replays; it is refused with the same message. The first change does not affect data imported in
+   the application, whose names come from the annotation; the others change only g:Profiler runs in which some
+   protein has no gene name (KIT-208).
+ * Proteomics enrichment, g:Profiler: the results table, its downloads and the tab's 'Download results' archive no
+   longer show g:Profiler's adjusted p-value under the names pvalue and qvalue; p.adjust holds it, a new column
+   p_adjust_method names the correction as g:Profiler reports it (for example g_SCS; 'not recorded' when the answer
+   does not say), and Count is the number of the list's genes in the term (it showed the term's size). The published
+   per-comparison enrichment tables and the enrichment workbook also carry p_adjust_method. The g:Profiler figure's
+   axis and hover text, in the application, the published figures and the report, now say 'adjusted p-value' (the
+   points do not move), and the archive's summary says 'Adjusted p-value cutoff'. No term, flag or order changes.
+   Projects saved before this change show the corrected table when opened; files written or downloaded before it
+   (the published tables, figures and report included) keep the old labels until the enrichment is run again.
+   Present since the legacy pipeline (KIT-226).
 
 ### Scientific changes
+
+ * Proteomics (DIA, label-free, TMT): the protein missing-value filter no longer counts a value at or below the
+   intensity threshold (the 1st percentile of all values, by default) as missing; before, it did while the
+   differential analysis used the value. A value counts as missing only when it is absent. The clean-up after RUV and
+   the strict mode now also count missing values only; neither was measured. Proteins kept with such a value in one of
+   the two groups compared are marked in the results table (column low_intensity_value): in simulated data, unchanged
+   proteins holding one reached p < 0.05 1.9 times as often as other kept proteins (1.83 to 1.96; 1.5 to 3.3 across
+   the simulated settings, about 3 where a quarter of the values are missing; measured at the 1st percentile only).
+   The percentile now only sets which values are marked. On the DIA route the peptide intensity filter runs first,
+   defaults to 2 groups and counts values below its own threshold as missing, so at the defaults this protein-level
+   change removes almost no additional protein; the flag still marks proteins that hold a low value. A session saved
+   before this version has no marks until the filter is applied again, and each step of a saved record keeps its own
+   rule. Records made before replay with the earlier rule; a step made now lists `threshold_values_in_filter =
+   present`. A report made without a saved analysis record says that the rule is not recorded. If you hold a label-free or TMT session whose design was saved before 2026-11-24 with a development build, save the design again before continuing, because such a design can hold a zero for an intensity that was not measured, and the filter now counts a zero as a measured value. (KIT-280, VAL-354,
+   VAL-365, VAL-408)
+
+ * Lipidomics and metabolomics, RUV-III (Automatic and Manual, the default design): the negative-control features are
+   now chosen from a one-way analysis of variance on the RUV grouping column, and the automatic number of factors
+   removed is capped by the number of samples. Before this version the grouping column was removed before that analysis,
+   so no feature was tested and the controls were simply the first rows of each table, in the order the table held them,
+   and the automatic search had no upper limit on the number of factors it removed (up to 10 with 2 groups of 6 samples,
+   the number of samples minus the number of groups). Proteomics was not affected.
+
+   The controls are now the features with a Benjamini-Hochberg q-value above 0.05 that were measured in at least two
+   groups, taken from the highest p-value down; features with equal p-values are taken in the order of their names, so
+   the table's row order no longer decides. A feature measured in only one group is never a control.
+
+   The automatic search is unchanged, but the number of factors it finds is now capped as in proteomics: at most 2 with
+   fewer than 15 samples, 3 below 40, 4 below 80, 5 above. When the cap reduces it, the step says so, naming the assay,
+   the number found and the number removed. In Manual mode the number you choose is kept, with a warning when it is
+   above the cap. The record keeps the number found, the cap and the number removed, and whether each assay was
+   corrected. Because the controls are now the features that differ least between the groups, the automatic search can
+   find, at every percentage it tries, fewer controls measured in every sample than the number of factors it found; an
+   assay can then end with no usable percentage where the earlier row-order controls had one (in a simulated set of 24
+   samples with 5 % of values missing at random, one of two assays). Such an assay is left out of the RUV-corrected data
+   and recorded as 'dropped'; how often this happens is being measured before release.
+
+   Evidence (simulated lipidomics data, KIT-172's generator, 2 groups of 6 samples, one unwanted factor, without
+   internal-standard normalisation: it was requested but did not act on the simulated standards; capped at 2 factors;
+   metabolomics gave identical results on the 100 data sets checked): the new rule was no worse than the earlier repair
+   with the same cap in all eight scenarios tested, by pre-declared margins (0.10 on the share of data sets with any
+   false call, 0.05 on the false discovery proportion; intersection-union test at 5 %), for lipidomics and metabolomics
+   alike. Without the cap the new rule chose 5 to 6 factors on average and made many false calls (in data sets without
+   real differences, 32 to 34 of 50 had at least one); with the cap the false discovery proportion was 0.03 to 0.04
+   where the unwanted factor was not tied to the groups. When the unwanted variation happened to line up with the
+   groups, both rules that compare groups to choose controls still made a false call in about one null data set in five
+   (against about one in twelve for controls chosen blind to the groups). The evidence was produced with the correction
+   as it was before this version's level-keeping change (each feature shifted by a constant). The search's number of
+   factors, its percentage and its controls do not use the correction, so they are as measured; the false-call figures
+   do depend on it, because the differential analysis moderates each feature's variance by its mean abundance; that
+   change, measured separately, moved the average false discovery proportion and power by at most 0.0007. Caps of 3 to 5
+   at larger sample sizes are not yet measured. Below 12 samples the cap of 2 is a larger share of what the test has
+   left: with 2 groups of 3 samples, removing 2 factors leaves 2 of the 4 degrees of freedom the test counts, and with 2
+   groups of 2 it leaves none; this was not measured either (the limit is stated and the cap's rule kept, VAL-289).
+
+   Runs whose design names a group with 'pool' now leave those samples out of the control analysis, as proteomics does.
+   A grouping column missing from the design is now refused with a message instead of the assay being skipped silently;
+   scripts that call `getNegCtrlProtAnovaHelper()`, or the peptide percentage search, with a design lacking the grouping
+   column now get an error instead of row-order controls. Analysis records made before this version replay with the
+   controls and the number of factors they used.
+
+   The simulation figures shown for this design in the RUV design panel (for example 47.0% false discoveries in the
+   reference scenario) were measured with the earlier selection on tables whose rows were in random order; the panel now
+   says so.
+
+ * Lipidomics and metabolomics RUV-III correction (Automatic and Manual, the default): each feature now keeps its mean
+   abundance after the correction, as in proteomics. Before, every feature's corrected values were shifted by a
+   constant that depended on the control features' levels and on the unit the intensities were expressed in. Fold
+   changes are unchanged where the sample-correlation filter keeps the same samples. The moderated p- and q-values of
+   the differential analysis can change, because limma's variance trend is fitted against each feature's mean
+   abundance, and the sample-correlation filter can keep different samples. The abundances in the exported and
+   displayed tables, the sample-correlation plot, the session file and the RUV-corrected matrices offered to the
+   integration change; PCA, RLE and the PC boxplots do not. Analyses recorded before this change replay as they were
+   made. Transcriptomics: the RUVIII export file and the RUV-corrected integration input keep each gene's logCPM
+   level; the differential analysis is not affected (KIT-224).
+ * Lipidomics, metabolomics and proteomics: the TREAT test now uses the same variance moderation as the main test (an
+   intensity trend and robust estimation, as the analysis record and report always stated). Before, it used one prior
+   variance for all features without the robust step, so the stated settings had no effect on TREAT results. This
+   applies to lipidomics and metabolomics when a log fold-change threshold above 0 is set, and to every proteomics
+   analysis of DIA without limpa, label-free and TMT data with the Skip or legacy RUV options (TREAT runs there at
+   the default threshold of 0). Results of those analyses change. In simulations with known truth (18 settings for
+   proteomics and 18 for lipidomics and metabolomics, which received the same simulated data and, running the same
+   code, gave identical results: variance with and without an abundance trend and hypervariable features, with and
+   without 20 % missing values that depend on abundance, 2 to 4 groups of 3 to 6 samples, no RUV), the changed test
+   was no worse on every one of 982 pre-declared checks. Where variance depends on abundance, the earlier test made
+   too many false calls among low-abundance features and too few among high-abundance ones. In proteomics, among
+   unchanged features of the lowest-abundance third, the share with p below 0.05 fell from up to 9.6 % to at most 5.8
+   %; in the highest third it rose from as low as 3.0 % to about 5 %. In lipidomics and metabolomics, among features
+   whose true change equals the threshold, the shares moved from up to 8.1 % to at most 5.2 %, and from as low as 3.4
+   % to about 5 %. Without missing values the changed test gave 4.7 % to 5.2 % in every abundance third. With missing
+   values that depend on abundance, proteomics at the default threshold still made slightly more false calls than the
+   5 % target (up to 5.8 % in the lowest third, false discovery proportion up to 5.7 %, against up to 9.6 % and 6.7 %
+   before). Where variance does not depend on abundance, it made slightly more false calls than the earlier test
+   (false discovery proportion up to 0.7 percentage points higher). Overall the false discovery proportion changed by
+   -1.3 to +0.7 percentage points and power by -1.3 to +3.0. A new analysis with these options no longer reproduces
+   an earlier version's statistics; saved analyses replay as they were made, and in scripts the earlier statistics
+   are obtained with the trend and robust options off. Reports re-rendered from an analysis saved before this change
+   still describe its TREAT step as trended and robust; that step used one prior variance. The RUV panel's "Approach
+   of earlier versions" row for classic proteomics is restated from the measurement of this test: worst cell 0.389
+   (was 0.385), 10.1 % false discoveries in the reference scenario (was 9.8 %). (KIT-201; methods ledger VAL-127,
+   VAL-131)
+
+ * Lipidomics and metabolomics: the intensity filter now counts missing values per group. A feature is kept only if
+   it has a value in at least 2 samples of at least 1 group (all samples, if the group is smaller), and then, as
+   before, if it is below the intensity threshold in fewer than the chosen proportion of samples. Both numbers are
+   settings in the tab and are written to the study parameters; groups named like "pool" are not counted, and a design
+   without a group column, or whose groups are all named like "pool", is refused. A zero read as missing at import is not a value. Before, a missing value was not
+   counted at all: a feature with no value in any sample was always kept, and the filter kept more features the more
+   values were missing. Requiring 2 groups instead of 1 removes features measured in only one group, including strong
+   decreases to below detection. Complete tables give the same results as before. Analyses saved before this change
+   replay as they were made, and show "not applicable: earlier rule" for the two settings. Scripts that call the
+   S4 methods get the new rule; the exported helpers called without groups remove only features with no value, with a
+   warning. Known limit until a follow-up change: a new proteomics project's study parameters also list these two
+   metabolomics settings (proteomics projects copy every omic's default settings, and already list two older
+   metabolomics ones); no proteomics result changes. (KIT-217, VAL-173, VAL-279)
+
+ * Lipidomics and metabolomics normalisation (KIT-242, first part; draft wording): a normalisation that cannot be
+   carried out for an assay is no longer reported as done. When a sample has no value in an assay, that assay is
+   normalised between samples on its other samples and the sample is left empty in that assay only, with a notice
+   naming both; a sample with no value in any assay is removed from the design, with a notice. When internal-standard
+   normalisation is selected and no internal standard is found in an assay, that assay is not normalised to internal
+   standards (it is still normalised between samples); the normalisation tab shows the number of standards used per
+   assay, and the analysis record and the session summary say, per assay, whether it was applied. A sample without
+   internal-standard signal in an assay is set missing in that assay only, and the assay is normalised without it. An
+   error in the normalisation method (for example quantile normalisation of a sample with fewer than two values) or an
+   invalid assay now stops the step with a message naming the assay. Before, the assay was left unnormalised with a
+   warning the application did not show, the tab said 'complete', the record said the step had been applied, and the
+   differential analysis was run on those values. The analysis record now states, for each comparison and assay,
+   whether q-values or Benjamini-Hochberg adjusted p-values were used, as it already did for proteomics. In
+   proteomics, a sample with no value is removed from the protein table and the design before between-sample
+   normalisation; before, Scale normalisation then made every value missing, which made a later step stop with an
+   unrelated message. On the proteomics routes whose normalisation step also applies RUV
+   (DIA without limpa, label-free and TMT), the removed sample is named in a warning on the tab and recorded in the
+   analysis record, as on the DIA-with-limpa route.
+   Analyses recorded before this change replay as they were made.
+
+ * Lipidomics and metabolomics RUV-III (KIT-242, second part; draft wording): no assay is dropped any more. A sample or
+   a feature with no value in an assay is left out of that assay's control search and correction and stays empty
+   there, with a notice naming the samples; the number of samples behind the limit on k counts only the samples with
+   values. A feature that the control list does not name is no longer a reason to skip the assay: it is simply not a
+   control. When an assay has too few control features observed in every sample, or when the automatic search finds
+   no number of unwanted factors supported by the data, that assay keeps its values without RUV, and the tab, the
+   analysis record and the RUV summary say so per assay. An error in the search or the correction, or an invalid k,
+   now stops the step with a message naming the assay. Before, such an assay was removed from the data (or, when every
+   assay failed, the data were returned uncorrected) while the record said RUV had been applied. With RUV factors in
+   the model, a sample with no value in an assay is left out of that assay's factors and its differential analysis.
+   Analyses recorded before this change replay as they were made. When a group is left with fewer than two samples
+   holding values in an assay (for example one sample with no value in a group of two), control features cannot be
+   chosen there: that assay keeps its values without RUV, the tab and the record name the groups, and the other assays
+   are corrected, in Automatic and Manual mode alike; before, the RUV step stopped (Automatic mode) or the assay was
+   left out while the record said RUV had been applied (Manual mode).
+
+ * Lipidomics and metabolomics: the internal-standard pattern proposed at import for every metabolomics file and every
+   lipidomics file except LipidSearch (the MS-DIAL pattern, which was proposed whatever the file's format) no longer
+   contains `w/o MS2:`, `IS-` now matches only at the start of a name, and a deuterium label in parentheses such as
+   '(d7)' is now recognised: the pattern is now `^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)`. MS-DIAL 4 and MS-DIAL 5.0 to
+   5.1 mark with 'w/o MS2:' a feature they annotated from the MS1 spectrum without an accepted MS/MS match; these are
+   ordinary features, not internal standards. (Later MS-DIAL versions write 'no MS2:' or 'low score:', which the
+   pattern never matched.) Before, with 'Apply ITSD normalization' ticked (the default) and no internal standard
+   selected in the ITSD Selection tab, every such feature, and every name containing 'IS-' in capitals, was used as an
+   internal standard to compute each sample's normalisation factor and was then removed from the data, the
+   differential analysis and the reports; the study-parameters file and the report listed them as the standards used.
+   With the default between-sample normalisation (cyclic loess) and no missing values that factor was undone by the
+   next step, so the lasting effect was the removal; with 'None' or 'Scale' the factor also shifted the fold changes.
+   With ITSD unticked they were still left out of the integration model. A new import of the same file now gives
+   results different from 0.9.0: these features are kept and tested, and where no labelled standard remains in an
+   assay, no internal-standard normalisation is applied to it. The normalisation tab now names, per assay, the rows it
+   used as internal standards (annotation and identifier) in its log and a notification, and the analysis record lists
+   them; the import's pattern box says where the pattern is matched, that the match is case-sensitive and that matched
+   rows are removed; the integration's Sample Matching tab and its record name the rows marked as internal standards in
+   each data set. Projects imported before this change keep the pattern they were imported with and replay as they
+   were made; where that pattern matched such features, the report, the analysis record and the integration tab say so
+   in one sentence. Re-import the files to use the new pattern (KIT-260).
+
+ * Lipidomics and metabolomics: the intensity filter now counts only the samples of the design. Before, it took every
+   numeric column of the table as a sample, both when it set the intensity threshold at the chosen percentile and when
+   it counted in how many samples a feature was below it. An MS-DIAL table imported with its default identifier column
+   ('Peak ID' or 'Alignment ID', whichever the export has), whose identifiers are whole numbers, had that column counted
+   as a sample, so the threshold could be set by identifier numbers and whether a feature was removed could depend on
+   its row number. For example, on an MS-DIAL metabolite table of 8 features and 4 samples at the 10th percentile and
+   0.5, the threshold was 4.9 instead of 16,410 and no feature was removed instead of 2. A custom-format table with a
+   numeric identifier or annotation column was affected in the same way, and so were designs imported from a folder
+   whose tables hold MS-DIAL's numeric columns (retention time, m/z, scores). Tables with no such column (for example
+   LipidSearch imports, and custom imports whose
+   identifier and annotation columns are text) give the same results as before. Analyses saved before this change
+   replay as they were made. A design sample that is missing from a table or is not numeric is now refused with a
+   message. The helpers `lipidIntensityFilteringHelper()` and `metaboliteIntensityFilteringHelper()` take a new optional
+   argument `sample_columns`; without it they count every numeric column except the identifier column and warn which
+   columns they counted. (KIT-202, VAL-118)
+
+ * Lipidomics and metabolomics: duplicate resolution now chooses, for an identifier listed more than once, the row with
+   the highest average over the design's samples. Before, it averaged every numeric column of the table. So a numeric
+   identifier or annotation column (for example a retention time or m/z chosen as annotation, or the numeric columns of
+   a design imported from a folder) entered the average and could decide which row was kept. Where the duplicated rows
+   were measured in different numbers of samples, the row whose measured values average highest is now kept, even if it
+   was measured in fewer samples. Not affected: MS-DIAL
+   imports at their default identifier (their identifiers are unique), scripts that call the S4 method
+   `resolveDuplicateFeatures()` (it already averaged the design's samples), and tables without a
+   duplicated identifier or whose only numeric columns are the samples. The Quality Control summary's sample count and
+   missingness, and the internal-standard means and CVs in Quality Control and in the normalisation's selection table,
+   now also count only the design's samples. An MS-DIAL import showed one sample too many, and an identifier of 0 was
+   counted as a missing value. Analyses recorded before this change replay with the earlier rule. A design sample that
+   is missing from a table with a duplicated identifier, or is not numeric, is now refused with a message. (KIT-214,
+   VAL-173)
+
+ * Lipidomics and metabolomics, duplicated identifiers: the row measured in the most of the design's samples is now
+   kept; among rows measured in equally many, the one with the highest average of its measured values; if still tied,
+   the first in the table. A missing value or an intensity of exactly 0 counts as not measured, for the count and for
+   the average, as at import (a zero can reach this step from a design folder read by Import Existing Design, or from an
+   object built in code). Before (from KIT-214), the highest average alone decided, so a row measured in few samples
+   could be kept over a row measured in all (2 of 6 samples averaging 210,000 over 6 of 6 averaging 150,000); in earlier
+   releases the average also included numeric identifier and annotation columns. The kept row brings its own name and
+   annotation. One more measured sample always wins, whatever the intensities: a complete low-level row is kept over a
+   row missing in one sample. The rule applies to a duplicated internal standard as to any feature, and the kept row
+   feeds the internal-standard normalisation; the S4 method `resolveDuplicateFeatures()` still keeps and renames
+   duplicated internal standards. Analyses saved earlier replay their earlier choice. (KIT-258, VAL-254, VAL-284)
+
+ * Proteomics enrichment: the background (universe) of each comparison is now the proteins tested in that comparison,
+   those with a p-value in its differential-abundance table, on both the g:Profiler and the clusterProfiler routes.
+   Before, it also held proteins that could not be tested (no value in a compared group, or none in the analysed
+   samples), which can make a term look more or less enriched than it is (in a worked example, a term of 50 proteins
+   none of which was untested, 300 of 3,000 proteins untested and lists of 150 drawn with no real change, a test at the
+   5 % level called the term on 5.6 % of lists). Comparisons in which every protein was tested give the same results
+   as before. Analyses recorded before this change replay with the earlier background, and their reports describe it
+   (KIT-205).
+
+ * Gene Ontology enrichment for organisms outside g:Profiler's set now calls a term significant by its
+   Benjamini-Hochberg adjusted p-value over every term of 10 to 500 tested proteins, including terms with none of the
+   listed proteins. The earlier flag, Storey's q-value over the terms with at least one listed protein, is still
+   offered; in simulations at a cutoff of 0.05 it called terms on up to 42.9 % of random protein lists without parent
+   terms and up to 22.9 % with them. Analyses recorded before this change replay with the q-value, unchanged (KIT-203).
 
  * Proteomics, MaxQuant, FragPipe, Spectronaut and Proteome Discoverer TMT: protein quantities are now
    log2-transformed without first adding 1. Adding 1 changed each value v by log2(1 + 1/v): 0.00014 at 10,000, 0.0014
@@ -121,9 +1083,7 @@
    were false; a follow-up simulation on new draws, pooled over 2, 4 and 5 groups of 3 and 3 groups of 4, traced this
    higher share to lower power among them (truly changed proteins found 0.61 against 0.80 among the proteins kept under
    both rules), while unchanged proteins among them reached p below 0.05 about as often (5.1 % against 5.0 %, at most
-   3.4 % more often), except the few that hold a value at or below the intensity threshold, which the filter counts as
-   missing but the test uses (2.5 times as often; about 2 % of them, 15 % with four groups of three and 5 % of values
-   missing); it also appears, at about half the size, when the same share of values is missing at random (KIT-197));
+   3.4 % more often), except the few that hold a value at or below the intensity threshold (2.5 times as often; about 2 % of them, 15 % with four groups of three and 5 % of values missing): about a factor of 1.5 of this came from the filter counting those values as missing while the test uses them (since changed, see the bullet on the protein missing-value filter in this section), and the rest appears even without a filter, because holding such a value marks proteins whose spread the test underestimates (KIT-211, simulated; pooled over ten settings; the filter's own factor is 1.4 to 2.2 in the individual settings outside the two-groups-of-three design, where it is not resolved; KIT-280); it also appears, at about half the size, when the same share of values is missing at random (KIT-197));
    these are simulated figures, and the size on real data is not yet measured. Designs with unequal group
    sizes keep the rule of the largest group, as before, so a smaller group can pass with fewer values than 'Min
    Replicates per Group' (for example one of three when the largest group has six). Analysis records made before this
@@ -223,10 +1183,9 @@
    depends on the unit of the table, and on log2 values below 0 the absolute value treats -2 like +2. It stays
    selectable; when it runs on log2 values below 0, the normalisation log and a notification now say so. Cyclic
    Loess and Quantile do not depend on the unit.
- * Lipidomics and metabolomics filtering figures on log2 values (the workbooks draw them after the log step): a value
-   is counted as detected when it is not missing, and the step's missingness counts missing cells only (before, a log2
-   value of 0 or below, that is a measured value of 1 or below, was counted as not detected). On intensities a zero
-   still counts as not detected.
+ * Lipidomics and metabolomics filtering figures on log2 values: a value is counted as detected when it is not
+   missing, and the step's missingness counts missing cells only (before, a log2 value of 0 or below, that is a
+   measured value of 1 or below, was counted as not detected). On intensities a zero still counts as not detected.
  * The interactive volcano draws a sample's missing value at 0 (it cannot draw missing values); it now says so when
    the assay holds missing values.
 
@@ -265,6 +1224,20 @@
  * Help, About names the commit of the analysis code that was installed, beside the commit the installer was built
    from. Reports and analysis records made with the installed application name the same commit; before, they named
    none.
+ * The R Markdown workbooks (five for DIA proteomics, two for metabolomics and the multi-omics integration workbook)
+   are no longer installed with the package, and the application no longer copies them into projects. Each proteomics
+   and metabolomics workbook stopped with an error at one or more steps against this version. Copies already in a
+   project's `scripts` folder are kept and are no longer replaced when the project is opened. The workbooks are kept
+   in the source repository under `archive/workbooks/` for a later version, with the set-up script `project_setup.R`,
+   which downloaded them; that set-up route is withdrawn. The integration functions used by the integration workbook
+   (`integrationFindInputs()` to `integrationReplayProject()`) remain available for scripted use; their limitations
+   are in `?integrationTrainModel` (KIT-234).
+ * 'Push to GitHub' is no longer offered in the installed application (KIT-245). In R, the button and
+   `pushProjectToGithub()` need the git program and the project's `<project id>.Rproj` file and use the one R
+   Markdown file in the project folder; with no R Markdown file they say so, and with several (for example after
+   reports of two omics in one project) they ask in the R console when R runs interactively and otherwise stop with an
+   error. They send the omic's scripts folder, which holds copies of the input files (lipidomics, metabolomics,
+   transcriptomics) or the saved session with its data (proteomics).
 
 
 ### Scientific changes
@@ -418,7 +1391,7 @@ First staging build with every omic in the distributable (Linux and Windows) and
    corrected object given together with the factors, stops. The corrected matrix of this design
    (for figures, export and integration) keeps each feature's mean abundance. Without `ruv_factors` every
    result is as before: `ruvIII_C_Varying()` for lipid and metabolite data is not changed and still shifts
-   each feature by a constant.
+   each feature by a constant (KIT-224 later removed the shift; see the unreleased section).
 
 ### Other changes
 

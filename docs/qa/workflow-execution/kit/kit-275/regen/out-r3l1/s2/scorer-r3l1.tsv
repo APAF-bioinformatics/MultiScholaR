@@ -1,0 +1,15 @@
+item	value	pass
+parse	60 pair rows, 24 columns, 30 files	TRUE
+coverage D D3 GK2	5 pair rows, 5 valid, 0 invalid; |S| between 230 and 230; reasons: valid	TRUE
+coverage D D3 LM2	5 pair rows, 5 valid, 0 invalid; |S| between 230 and 230; reasons: valid	TRUE
+coverage D D3 LX	5 pair rows, 5 valid, 0 invalid; |S| between 230 and 230; reasons: valid	TRUE
+coverage D D4 GK2	5 pair rows, 5 valid, 0 invalid; |S| between 227 and 229; reasons: valid	TRUE
+coverage D D4 LM2	5 pair rows, 5 valid, 0 invalid; |S| between 227 and 229; reasons: valid	TRUE
+coverage D D4 LX	5 pair rows, 5 valid, 0 invalid; |S| between 227 and 229; reasons: valid	TRUE
+coverage D D6 GK2	5 pair rows, 5 valid, 0 invalid; |S| between 226 and 232; reasons: valid	TRUE
+coverage D D6 LM2	5 pair rows, 5 valid, 0 invalid; |S| between 226 and 232; reasons: valid	TRUE
+coverage D D6 LX	5 pair rows, 5 valid, 0 invalid; |S| between 226 and 232; reasons: valid	TRUE
+coverage K D3 LG2	5 pair rows, 5 valid, 0 invalid; |S| between 230 and 230; reasons: valid	TRUE
+coverage K D4 LG2	5 pair rows, 5 valid, 0 invalid; |S| between 227 and 229; reasons: valid	TRUE
+coverage K D6 LG2	5 pair rows, 5 valid, 0 invalid; |S| between 226 and 232; reasons: valid	TRUE
+estimands	none written: every B, B', pi estimand is NA in the blind mode	TRUE

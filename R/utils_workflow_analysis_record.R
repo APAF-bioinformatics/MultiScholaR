@@ -112,6 +112,38 @@ workflowParameterProvenance <- function(mapping, value, shipped_config) {
 workflowRecordProvenanceValues <- c("default", "user_set", "not_set", "no_shipped_default", "fixed", "input", "unknown")
 workflowRecordProvenanceAliases <- c(no_default = "no_shipped_default")
 
+#' The correlation selection step's own outcomes (KIT-255, VAL-283): per assay and sample the best replicate correlation (three
+#' decimals) and the threshold of each sample set missing in one assay while it stayed in the design (`correlation_excluded_per_assay`),
+#' and the samples the step removed from the design, from the design difference (`correlation_removed_from_design`). Added only when a
+#' sample was set missing or removed, so a press that changed nothing records what it recorded before.
+#' @noRd
+workflowRecordCorrelationOutcomes <- function(outcomes, operation, args, record, records, context) {
+    selection <- vapply(omicsDeclarationBindings(), function(binding) identical(operation, paste0(binding$prefix, "_pearson_selection")),
+        logical(1))
+    if (!any(selection)) return(outcomes)
+    runs <- function(entry) {
+        reference <- entry$data$components$design_matrix
+        if (is.null(reference)) return(NULL)
+        as.character(as.data.frame(materializeWorkflowTable(context, reference))[[entry$data$slots$sample_id %||% "Run"]])
+    }
+    previous <- record$previous_state
+    before <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) runs(records[[previous]] %||% list())
+    removed <- if (is.null(before)) character() else setdiff(before, runs(record))
+    excluded <- args$correlation_exclusions
+    if (is.null(excluded) && !length(removed)) return(outcomes)
+    outcomes$correlation_excluded_per_assay <- stats::setNames(lapply(names(excluded$excluded), function(assay) {
+        best <- excluded$excluded[[assay]]
+        stats::setNames(lapply(names(best), function(sample) {
+            list(best_correlation = if (is.na(best[[sample]])) NA_real_ else round(best[[sample]], 3),
+                threshold = omicsCorrelationExclusionThreshold(excluded, assay, sample))
+        }), names(best))
+    }), names(excluded$excluded))
+    # KIT-255 (I01): the groups left without a value in an assay: their comparisons there are recorded as not tested.
+    if (length(excluded$not_tested)) outcomes$correlation_not_tested_per_assay <- lapply(excluded$not_tested, as.list)
+    outcomes$correlation_removed_from_design <- as.list(removed)
+    outcomes
+}
+
 #' Realised outcomes of one step (KIT-038, IM-02): the dimensions every step has, whatever the commit put under
 #' `config$outcomes` or `config$skipped`, and for the normalisation step the realised RUV result.
 #' @noRd
@@ -340,6 +372,28 @@ readWorkflowShippedDefaults <- function(path = system.file("config", "config.ini
     out
 }
 
+#' Whether an export's source is a state of the head's history (KIT-264): compared by the state's entity, never by its name,
+#' because a later run keeps the name `trx_ruvs` for a new entity. An export without a source entity is not current.
+#' @noRd
+workflowRecordExportIsCurrent <- function(snapshot, export) {
+    entity <- export$source$entity_id
+    if (is.null(entity)) return(FALSE)
+    history <- as.character(unlist(snapshot$state_history))
+    any(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, entity), logical(1)))
+}
+
+#' Whether the record being built shows RUV applied (KIT-274, VAL-318): its own last `trx_ruvs` step has `ruv_applied` TRUE
+#' and a k above 0 (the report template's `no_ruv` rule; no state is read). A RUVIII export made when this is FALSE returns
+#' the TMM logCPM unchanged and is not listed.
+#' @param steps The record's steps, as `buildWorkflowAnalysisRecord` built them.
+#' @noRd
+workflowRecordTrxRuvApplied <- function(steps) {
+    ruvs <- Filter(function(step) identical(step$operation, "trx_ruvs"), steps)
+    if (!length(ruvs)) return(FALSE)
+    outcomes <- ruvs[[length(ruvs)]]$outcomes
+    isTRUE(outcomes$ruv_applied) && isTRUE(as.integer(outcomes$k) > 0L)
+}
+
 #' One accepted export of the head as a record analysis (KIT-095): its operation, source, parameters with their provenance,
 #' product and the outcomes its omic binding records.
 #' @noRd
@@ -375,7 +429,7 @@ workflowRecordDaFdrMethod <- function(operation, result) {
     if (!length(result$qvalue_warnings)) return(list(fdr_method = "qvalue"))
     list(fdr_method = "BH", fdr_fallback_reason = paste("qvalue() could not be used for this contrast (it failed, or",
         "fewer than 3 p-values were valid, or every p-value was 0 or 1); fdr_qvalue holds Benjamini-Hochberg adjusted",
-        "p-values"))
+        "p-values.", daQvalueFallbackSentence()))
 }
 
 #' Build the analysis record from head metadata (schema `multischolar.analysis_record.v1`).
@@ -388,6 +442,10 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     context <- manager$.context
     snapshot <- context$snapshot
     history <- unlist(snapshot$state_history)
+    # KIT-216 (VAL-175): the current enrichment product, kept outside the history, is the last step, as when it was the
+    # last history step; its input is the table it was made from. Its build joins the software block's builds.
+    product <- diaEnrichmentProduct(manager)
+    if (!is.null(product) && !product$state %in% history) history <- c(history, product$state)
     shipped <- readWorkflowShippedDefaults()
     defaults_path <- system.file("config", "config.ini", package = "MultiScholaR")
     installed_defaults <- if (nzchar(defaults_path)) digest::digest(file = defaults_path, algo = "sha256") else NA_character_
@@ -435,8 +493,10 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
             for (name in names(args)) parameters[[length(parameters) + 1L]] <- list(name = name, source = "args",
                 value = encodeWorkflowRecordValue(args[[name]]), provenance = "unknown")
         }
+        parameters <- workflowRecordIntensityFilterEarlier(operation, parameters)
         previous <- record$previous_state
         input <- if (is.character(previous) && length(previous) == 1L && !is.na(previous)) snapshot$states[[previous]]$entity_id else NULL
+        if (!is.null(product) && identical(state, product$state)) input <- product$source$entity_id
         products <- lapply(unname(record$data$products %||% list()), function(product) {
             if (!isSavedWorkflowReference(product)) return(NULL)
             list(entity_id = product$entity_id, kind = product$kind,
@@ -474,7 +534,8 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
                 build = provenance$build %||% NA_character_),
             defaults_sha256 = provenance$defaults_sha256 %||% NA_character_,
             dimensions = list(rows = sizes$rows %||% NA_integer_, columns = sizes$columns %||% NA_integer_),
-            outcomes = workflowRecordStepOutcomes(context, state, operation, record, sizes),
+            outcomes = workflowRecordCorrelationOutcomes(workflowRecordStepOutcomes(context, state, operation, record, sizes), operation, args,
+                record, records, context),
             description = record$description %||% NA_character_,
             parameters = parameters, products = Filter(Negate(is.null), products),
             stored_as_object = isTRUE(record$legacy_object))
@@ -514,8 +575,12 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
             # KIT-076: a v2 manifest is keyed by contrast, one entry per contrast and assay; a v1 entry keeps its reading
             # (the omics v1 manifests put the assay names under `contrast`).
             results = if (identical(output$version, 2L)) unlist(lapply(names(manifest$results), function(name) {
-                lapply(manifest$results[[name]]$assays, function(entry) list(contrast = name, assay = entry$assay,
-                    entity_id = entry$tables[[long_table]]$entity_id %||% NA_character_, rows = entry$rows %||% NA_integer_))
+                lapply(manifest$results[[name]]$assays, function(entry) c(list(contrast = name, assay = entry$assay,
+                    entity_id = entry$tables[[long_table]]$entity_id %||% NA_character_, rows = entry$rows %||% NA_integer_),
+                    # KIT-242 (outcome 7): the lipid and metabolite entries name the FDR method per comparison and assay, by
+                    # proteomics' rule (`workflowRecordDaFdrMethod`), from the contrast's q-value fallbacks.
+                    if (da_operation %in% c("lipid_da_contrast", "metab_da_contrast")) workflowRecordDaFdrMethod("DA-contrast-output",
+                        list(qvalue_warnings = manifest$results[[name]]$qvalue_warnings[[entry$assay]]))))
             }), recursive = FALSE, use.names = FALSE) else lapply(names(manifest$results), function(name) c(list(contrast = name,
                 entity_id = manifest$results[[name]]$tables[[long_table]]$entity_id %||% NA_character_,
                 rows = manifest$results[[name]]$rows %||% NA_integer_),
@@ -529,7 +594,15 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     }
     # KIT-095: a product-only export accepted on the head after the DA (the transcriptomics RUVIII matrix) is listed as an
     # analysis with its parameters and the outcomes its binding records.
-    for (name in names(snapshot$exports)) analyses[[name]] <- workflowRecordExportAnalysis(context, snapshot, snapshot$exports[[name]], shipped)
+    # KIT-264 (VAL-286): an omic's export stays in the state head after a later normalisation, so it is listed only while its
+    # source state is a state of the head's history (the test `workflowDaResultStatus` applies to the DA). The integration
+    # model's export has its own inputs state and is listed as before.
+    for (name in names(snapshot$exports)) {
+        if (!identical(name, INTEGRATION_MODEL_OPERATION) && !workflowRecordExportIsCurrent(snapshot, snapshot$exports[[name]])) next
+        # KIT-274 (VAL-318): a RUVIII export made when no RUV was applied (an earlier build accepted it) is not listed.
+        if (identical(name, "trx_ruviii_export") && !workflowRecordTrxRuvApplied(steps)) next
+        analyses[[name]] <- workflowRecordExportAnalysis(context, snapshot, snapshot$exports[[name]], shipped)
+    }
     # KIT-142: an integration store's model analysis carries what the integration adds (inputs, the confirmed match, each
     # setting's status, the model's identity, the saved results, the claim limit); an omic's record is as before.
     if (identical(context$omic_type, "integration") && !is.null(analyses[[INTEGRATION_MODEL_OPERATION]])) {
@@ -640,16 +713,132 @@ validateWorkflowAnalysisRecord <- function(record) {
     list(valid = !length(errors), errors = errors, incomplete = incomplete)
 }
 
-#' Replay rule markers (KIT-187, VAL-71; KIT-190 adds a row): for each marker that a step's declaration may fix, the
-#' option that selects the rule inside the package, its current token (the declaration's fixed value) and its earlier
-#' token. A step lists the marker, with source `fixed`, only when it was computed under the current rule: the record
-#' builder never back-fills it, `setWorkflowStepProvenance` omits it while the option holds the earlier token
-#' (`workflowFixedInForce`), and the replay runs each step whose declaration fixes it with the step's own rule
-#' (`workflowReplayRuleOptions`). The option is internal and set nowhere else.
+#' Replay rule markers (KIT-187, VAL-71; KIT-190 adds two rows, `ruv_control_grouping` and `ruv_k_bound`; KIT-205,
+#' VAL-129 (2), adds `enrichment_background`; KIT-202 adds `intensity_filter_samples`; KIT-214 adds `duplicate_resolution_samples`; KIT-224 adds `ruv_feature_levels`;
+#' KIT-201 adds `treat_moderation`, which no declaration fixes: it is read from the DA model record by the DA's
+#' replay, `workflowDaReplayRuleOptions`; KIT-217 adds `intensity_filter_missing`; KIT-258 adds `duplicate_resolution_rank`; KIT-255 adds `correlation_exclusion`; KIT-242 adds `normalisation_fallback`, `protein_normalisation_fallback`, `itsd_outcome` and `ruv_fallback`; KIT-280 adds `threshold_values_in_filter`): for
+#' each marker that a step's declaration may fix, the option that selects the rule inside the package, its current
+#' token (the declaration's fixed value) and its earlier token. A step lists the marker, with source `fixed`, only when
+#' it was computed under the current rule: the record builder never back-fills it, `setWorkflowStepProvenance` omits it
+#' while the option holds the earlier token (`workflowFixedInForce`), and the replay runs each step whose declaration
+#' fixes it with the step's own rule (`workflowReplayRuleOptions`). The option is internal and set nowhere else.
 #' @noRd
 workflowReplayRuleMarkers <- list(
     missing_value_comparison = list(option = "MultiScholaR.missing_filter_rule", current = "counts",
-        earlier = "rounded_percentage"))
+        earlier = "rounded_percentage"),
+    # KIT-205: the enrichment background is each comparison's tested rows (`enrichmentTestedRows`); earlier, every row.
+    enrichment_background = list(option = "MultiScholaR.enrichment_background", current = "tested",
+        earlier = "all_rows"),
+    # KIT-202 (VAL-118 (1)): the lipid and metabolite intensity filter counts the design's samples ("design"); records
+    # made before counted every numeric column of the assay ("numeric_columns").
+    intensity_filter_samples = list(option = "MultiScholaR.intensity_filter_samples", current = "design",
+        earlier = "numeric_columns"),
+    # KIT-214 (VAL-173 (1)): lipid and metabolite duplicate resolution averages the design's samples ("design"); records
+    # made before averaged every numeric column of the assay ("numeric_columns").
+    duplicate_resolution_samples = list(option = "MultiScholaR.duplicate_resolution_samples", current = "design",
+        earlier = "numeric_columns"),
+    # KIT-224 (decision M8): the lipidomics and metabolomics legacy RUV-III-C correction keeps each feature's level
+    # ("restored"); records made before kept the shift by a constant per feature ("shifted").
+    ruv_feature_levels = list(option = "MultiScholaR.ruv_feature_levels", current = "restored", earlier = "shifted"),
+    # KIT-201 (VAL-131, D3): TREAT takes the moderated test's trend and robust settings ("as_main_test"); a DA made before
+    # used treat()'s own defaults, one prior variance without the robust step ("constant"). The DA is not a record step:
+    # the token is written in the DA manifest's model record (`model$treat_moderation`) and read by the DA's replay.
+    treat_moderation = list(option = "MultiScholaR.treat_moderation_rule", current = "as_main_test", earlier = "constant"),
+    # KIT-190 (VAL-82): lipidomics and metabolomics legacy RUV choose controls by the ANOVA on the grouping column
+    # ("kept"); records made before chose the first rows ("dropped").
+    ruv_control_grouping = list(option = "MultiScholaR.ruv_control_grouping", current = "kept", earlier = "dropped"),
+    # KIT-190 (VAL-182, VAL-235): the legacy lipidomics and metabolomics Automatic k is bounded by the sample-size cap
+    # ("sample_size"); records made before used the sweep's k unbounded ("none").
+    ruv_k_bound = list(option = "MultiScholaR.ruv_k_bound", current = "sample_size", earlier = "none"),
+    # KIT-217 (VAL-173 (2); owner 2026-11-25): the lipid and metabolite intensity filter counts present values per
+    # group (default: 2 values in at least 1 group; pool groups not counted) and so removes a feature with no value
+    # ("group_counts"); records made before did not count missing values ("not_counted").
+    intensity_filter_missing = list(option = "MultiScholaR.intensity_filter_missing", current = "group_counts",
+        earlier = "not_counted"),
+    # KIT-258 (VAL-254, VAL-284): among the rows of one duplicated id, the most measured row (a value neither missing nor
+    # zero), then the highest mean of its measured values ("measured_then_mean"); records made before ranked by the mean
+    # of the non-missing values alone ("mean").
+    duplicate_resolution_rank = list(option = "MultiScholaR.duplicate_resolution_rank", current = "measured_then_mean",
+        earlier = "mean"),
+    # KIT-255 (VAL-283, OD-2): the lipid and metabolomics sample-correlation filter judges each sample within each assay
+    # ("within_assay": a sample below the threshold in one assay is set missing there and stays in the design); records
+    # made before pooled the decision ("design_pooled": the column left only the assay where the sample failed, the design
+    # lost the sample if it failed in any assay).
+    correlation_exclusion = list(option = "MultiScholaR.correlation_exclusion", current = "within_assay",
+        earlier = "design_pooled"),
+    # KIT-242 (VAL-242 OD-1 (c), OD-4 (c)): lipid and metabolite between-sample normalisation leaves a sample with no value
+    # out of the method and keeps it empty in that assay only, and stops on a method failure or a malformed assay
+    # ("exclude"); records made before skipped such an assay with a warning ("warn").
+    normalisation_fallback = list(option = "MultiScholaR.normalisation_fallback", current = "exclude", earlier = "warn"),
+    # KIT-242 Part C: proteomics between-sample normalisation removes a sample with no value from the protein table, the
+    # DPC EList and the design ("remove"); records made before kept it, so scale emptied the whole table ("keep").
+    protein_normalisation_fallback = list(option = "MultiScholaR.protein_normalisation_fallback", current = "remove",
+        earlier = "keep"),
+    # KIT-242 (OD-4 (c)) and KIT-260 (VAL-276): one marker for both tickets' internal-standard fields. A step recorded with
+    # it ("per_assay") writes the per-assay fields (KIT-260: the rows used, their identifier column and the rows matched
+    # through the removed alternatives, in the ITSD product); a record made before replays with the earlier ITSD product
+    # ("applied_flag": none of these fields), so that it replays exactly. Same name, option and tokens as KIT-242's row.
+    itsd_outcome = list(option = "MultiScholaR.itsd_outcome", current = "per_assay", earlier = "applied_flag"),
+    # KIT-242 (VAL-242 OD-1 (c), Q6.1, Q6.2 (c), OD-4 (c); VAL-290): lipid and metabolite RUV (legacy and declared) leaves a
+    # sample or feature with no value out of the search and the correction and puts it back as missing, keeps an assay
+    # with no usable controls or no supported number of factors without RUV, and stops on a failed computation
+    # ("by_cause"); records made before dropped an assay whose correction failed ("drop").
+    ruv_fallback = list(option = "MultiScholaR.ruv_fallback", current = "by_cause", earlier = "drop"),
+    # KIT-280 (VAL-354, VAL-365): the proteomics missing-value filter counts a value at or below the intensity threshold as
+    # present, so that only an absent value is missing, as the differential analysis that follows uses such a value
+    # ("present"), and the filter step marks the proteins kept with one (`low_intensity_groups`); records made before
+    # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
+    threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
+        earlier = "missing"))
+
+#' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
+#' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
+#' @return One logical.
+#' @noRd
+workflowTreatModerationCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$treat_moderation
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The DA model record's marker field (KIT-201): `list(treat_moderation = "as_main_test")` under the current rule, an
+#' empty list under the earlier one (a DA made before the change records none).
+#' @return A list to append to a DA model record.
+#' @noRd
+workflowTreatModerationRecord <- function() {
+    if (workflowTreatModerationCurrent()) list(treat_moderation = workflowReplayRuleMarkers$treat_moderation$current) else list()
+}
+
+#' The option a recorded DA replays under (KIT-201, D3): the current rule when its model record names it, else the earlier.
+#' @param model The record's DA model (`record$analyses$differential_abundance$model`).
+#' @return Named list for `withr::with_options()`.
+#' @noRd
+workflowDaReplayRuleOptions <- function(model) {
+    marker <- workflowReplayRuleMarkers$treat_moderation
+    recorded <- unlist(model$treat_moderation)
+    rule <- if (identical(as.character(recorded), marker$current)) marker$current else marker$earlier
+    stats::setNames(list(rule), marker$option)
+}
+
+#' The settings the lipid and metabolite intensity filter declares for its per-group count (KIT-217, SD-17): a step
+#' made under the earlier rule (no marker `intensity_filter_missing`) lists them with the value "not applicable:
+#' earlier rule" and a note, in place of any value (the earlier rule read neither), so they are neither missing nor
+#' replayed.
+#' @param operation The step's operation.
+#' @param parameters The step's record parameters.
+#' @return The parameters.
+#' @noRd
+workflowRecordIntensityFilterEarlier <- function(operation, parameters) {
+    names <- switch(operation, lipid_intensity_filter = c("lipids_min_values_per_group", "lipids_min_groups"),
+        metab_intensity_filter = c("metabolites_min_values_per_group", "metabolites_min_groups"), NULL)
+    if (is.null(names) || identical(workflowReplayRule(list(parameters = parameters), "intensity_filter_missing"),
+        workflowReplayRuleMarkers$intensity_filter_missing$current)) return(parameters)
+    parameters <- Filter(function(parameter) identical(parameter$source, "fixed") || !isTRUE(parameter$name %in% names),
+        parameters)
+    c(parameters, lapply(names, function(name) list(name = name, source = "not_applicable",
+        value = encodeWorkflowRecordValue("not applicable: earlier rule"), provenance = "unknown",
+        note = paste("This step was run before the filter counted missing values per group. It is replayed with the rule",
+            "it was run under, which had neither setting."))))
+}
 
 #' The rule a recorded step was made with (KIT-187): the marker's current token when the step lists the marker with
 #' source `fixed` and that value; its earlier token otherwise (no entry, or an entry of source `registry`).
@@ -698,10 +887,37 @@ workflowFixedInForce <- function(fixed) {
 workflowReplayParameters <- function(parameters, declared) {
     out <- list()
     for (parameter in parameters) {
-        if (identical(parameter$source, "fixed") || !parameter$name %in% declared) next
+        # KIT-217: a setting shown as not applicable to a step made before (`workflowRecordIntensityFilterEarlier`).
+        if (identical(parameter$source, "fixed") || identical(parameter$source, "not_applicable") ||
+            !parameter$name %in% declared) next
         out[parameter$name] <- list(decodeWorkflowRecordValue(parameter$value))
     }
     out
+}
+
+#' KIT-212 (VAL-172 (3)): a record's DA replays only when it was run on the record's final table: its `source_state` is
+#' the state of one of the record's steps (a precondition state the replay store holds, or a replayed step), and, after
+#' the steps are replayed, that state holds the replayed head's table (`workflowDaTablesDiffer`). Refused otherwise
+#' (`workflow_replay_invalid`): replaying it would test another table than the one recorded.
+#' @param manager The replay's owner, after the steps.
+#' @param da The record's `analyses$differential_abundance`.
+#' @param steps The record's steps.
+#' @noRd
+assertWorkflowReplayDaSource <- function(manager, da, steps) {
+    text <- paste("This record's differential analysis was run on a table other than the record's final table, so a replay",
+        "would test a different table. Open the session, run the differential analysis on the final table, save, and replay",
+        "the new record.")
+    source_state <- da$source_state
+    states <- vapply(steps, function(step) as.character(step$state %||% NA_character_), character(1))
+    if (!is.character(source_state) || length(source_state) != 1L || is.na(source_state) || !source_state %in% states) {
+        rlang::abort(text, class = "workflow_replay_invalid")
+    }
+    differ <- withWorkflowStateScope(manager, function() {
+        source <- getWorkflowStateReference(manager, source_state)
+        is.null(source) || workflowDaTablesDiffer(manager, source, workflowDaTableState(manager))
+    })
+    if (differ) rlang::abort(text, class = "workflow_replay_invalid")
+    invisible(TRUE)
 }
 
 #' Replay an analysis record (KIT-028): the record alone, with hash-checked inputs, re-executes the analysis.
@@ -719,7 +935,8 @@ workflowReplayParameters <- function(parameters, declared) {
 #' @param paths Experiment paths of the prepared project.
 #' @param scratch Directory for request and publication scratch.
 #' @param on_step Optional `function(step, manager)` called after each replayed step.
-#' @return `list(states, project_root)` after closing the owner.
+#' @return `list(states, project_root)` after closing the owner, with `design_statement` (KIT-222) when the record's design
+#'   analysed runs of two biological samples as one.
 #' @noRd
 replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, scratch, worker_cap = 12 * 1024^3,
     on_step = NULL) {
@@ -746,6 +963,11 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             cli::cli_abort("replay input {.val {input$role}} does not match the record's sha256", class = "workflow_replay_inputs")
         }
     }
+    # KIT-222 (owner's OD-4, 2026-11-25): a record whose design analysed runs of two biological samples as one replays
+    # as recorded; the consumers' refusal is replaced, inside this replay only, by a record of the collisions, and the
+    # result states that its numbers are not valid estimates.
+    key_collisions <- new.env(parent = emptyenv())
+    withr::local_options(list(MultiScholaR.replicate_key_collisions = key_collisions))
     identity <- readSavedStoreIdentity(file.path(project_root, ".workflow-entities", "store.json"))
     manager <- newWorkflowStateOwner(newWorkflowEntityStore(project_root, identity$project_id, identity$workflow_id), reopen = TRUE)
     on.exit(closeWorkflowStateOwner(manager), add = TRUE)
@@ -770,9 +992,16 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     directories <- setupDirectories(file.path(scratch, "progress"), omic_type)
     directories[[paste0(omic_type, "_dia_baseline_smoke")]] <- directories[[omic_type]]
     normalization_final <- NULL
+    # KIT-279 (VAL-346, VAL-359): every normalisation reads the table before the first one, as the tab's runs do.
+    normalization_source <- NULL
     for (step in steps[-preconditions]) {
         operation <- step$operation
         if (identical(operation, "enrichment")) next # KIT-107 D5: after the DA, below
+        # KIT-248 (VAL-238, OD-1 (a), (a')): a proteomics correlation step recorded before the Skip recorded itself, as
+        # the Apply it followed (`pearson-selection`) or as `legacy`, whose outcome says skipped (only the Skip writes
+        # that on this state), replays as the skip it was. An earlier `legacy` step has already been refused by then.
+        if (identical(omic_type, "proteomics") && identical(step$state, "correlation_filtered") &&
+            operation %in% c("pearson-selection", "legacy") && isTRUE(unlist(step$outcomes$skipped))) operation <- "pearson-skip"
         entry <- if (operation %in% c("legacy", "import", "design_builder")) NULL else
             tryCatch(workflowOperationEntry(operation), error = function(e) NULL)
         if (is.null(entry)) cli::cli_abort("step {.val {step$state}} cannot be replayed: operation {.val {operation}}",
@@ -813,13 +1042,15 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             } else if (identical(operation, "normalization-ruv") && !is.null(parameters$ruv_design)) {
                 # KIT-129 sixth pass item 5: a new design, as the tab runs and commits it (`computeDIAReferenceNormalization`,
                 # `diaNormalizationCommit`): the saved declaration with the recorded list.
-                run <- computeDIAReferenceNormalization(manager, getWorkflowStateReference(manager), parameters)
+                normalization_source <<- normalization_source %||% getWorkflowStateReference(manager)
+                run <- computeDIAReferenceNormalization(manager, normalization_source, parameters)
                 commit <- diaNormalizationCommit(manager, parameters, run)
                 if (!is.null(commit)) commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
                 normalization_final <<- run$value$final
             } else if (identical(operation, "normalization-ruv")) {
                 # As `runDIAReferenceNormalization` commits: the operation's final checkpoint with its product.
-                run <- runSavedOperation(manager, diaNormalizationOperation(), getWorkflowStateReference(manager), parameters)
+                normalization_source <<- normalization_source %||% getWorkflowStateReference(manager)
+                run <- runSavedOperation(manager, diaNormalizationOperation(), normalization_source, parameters)
                 saved <- run$value
                 skipped <- identical(parameters$ruv_mode, "skip")
                 final <- readWorkflowStateMetadata(manager, saved$final)$data
@@ -846,17 +1077,28 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                 spec <- readWorkflowStateMetadata(manager, selection$value)$data
                 commitWorkflowReferenceState(manager, "correlation_filtered", spec,
                     list(min_pearson_correlation_threshold = parameters$threshold), "Applied final sample correlation filter (chunk 28)")
+            } else if (identical(operation, "pearson-skip")) {
+                # KIT-248 (VAL-238): as the tab's Skip commits: the correlation's source, unfiltered (the normalisation's
+                # final checkpoint; on the DIA_LIMPA route the head state), with the Skip's config, description and step
+                # provenance.
+                correlation_source <- normalization_final %||% getWorkflowStateReference(manager)
+                spec <- readWorkflowStateMetadata(manager, correlation_source)$data
+                clearWorkflowStepProvenance(manager)
+                setWorkflowStepProvenance(manager, "pearson-skip", "whole", character(), fixed = list(skipped = TRUE))
+                commitWorkflowReferenceState(manager, "correlation_filtered", spec,
+                    list(min_pearson_correlation_threshold = 0, skipped = TRUE), "Skipped final sample correlation filter")
             } else if (identical(operation, "protein_ruv_covariates") && !is.null(parameters$ruv_control_rule)) {
                 # KIT-129 sixth pass item 5: declared rules, as the tab runs and commits them (`computeDIAReferenceRuvCovariates`,
                 # `diaRuvCovariatesCommit`).
-                run <- computeDIAReferenceRuvCovariates(manager, getWorkflowStateReference(manager), parameters)
+                # KIT-276 (VAL-346's replay item, its limpa part): both RUV modes read the recorded pre-RUV table, as the tab does.
+                run <- computeDIAReferenceRuvCovariates(manager, getWorkflowStateReference(manager, "correlation_filtered") %||% getWorkflowStateReference(manager), parameters)
                 commit <- diaRuvCovariatesCommit(manager, parameters, run)
                 if (!is.null(commit)) commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
             } else if (identical(operation, "protein_ruv_covariates")) {
                 # KIT-053: as `runDIAReferenceRuvCovariates` commits on the DIA_LIMPA route. KIT-056: the mode is a
                 # declared parameter; records written before it carry none and replay as covariates.
                 parameters$ruv_mode <- parameters$ruv_mode %||% "covariates"
-                run <- runSavedOperation(manager, diaRuvCovariatesOperation(), getWorkflowStateReference(manager), parameters)
+                run <- runSavedOperation(manager, diaRuvCovariatesOperation(), getWorkflowStateReference(manager, "correlation_filtered") %||% getWorkflowStateReference(manager), parameters)
                 saved <- run$value
                 correction <- identical(saved$ruv_mode %||% "covariates", "correction")
                 final <- readWorkflowStateMetadata(manager, saved$final %||% saved$covariates)$data
@@ -887,6 +1129,9 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     da <- record$analyses$differential_abundance
     da_manifest <- NULL
     if (!is.null(da)) {
+        assertWorkflowReplayDaSource(manager, da, steps)
+        # KIT-201 (D3): the DA replays with the TREAT moderation it was made with (the earlier one when its model names none).
+        treat_rule <- workflowDaReplayRuleOptions(da$model)
         settings <- list()
         for (parameter in da$parameters) settings[parameter$name] <- list(decodeWorkflowRecordValue(parameter$value))
         contrasts <- do.call(rbind, lapply(da$contrasts, function(row) as.data.frame(lapply(row, unlist), stringsAsFactors = FALSE)))
@@ -903,11 +1148,12 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-095: a binding that realises its formula from the head checks the record's against it first.
             omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc)
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
-            withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding, manager,
-                getWorkflowStateReference(manager), omics_settings, contrasts))
+            withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
+                manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
         } else {
-            da_manifest <- runDIAReferenceDaAnalysis(list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue,
-                treat_lfc_cutoff = settings$lfc), da_data, da_workflow, paths, contrasts = contrasts, publish = FALSE)
+            da_manifest <- withr::with_options(treat_rule, runDIAReferenceDaAnalysis(list(formula_string = settings$formula,
+                da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc), da_data, da_workflow, paths,
+                contrasts = contrasts, publish = FALSE))
         }
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)
         # KIT-107 D5 (F-16): each recorded enrichment step, on the manifest the DA just produced.
@@ -915,19 +1161,32 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             if (is.null(da_manifest))
                 cli::cli_abort("step {.val {step$state}} cannot be replayed without a proteomics DA manifest", class = "workflow_replay_unsupported")
             parameters <- workflowReplayParameters(step$parameters, workflowOperationEntry("enrichment")$parameters)
-            withWorkflowStateScope(manager, function() replayWorkflowEnrichmentStep(manager, step, parameters, da_manifest,
-                contrasts, paths, scratch, recorded_resources = record$external_resources))
-            if (!identical(manager$current_state, step$state))
-                cli::cli_abort("replayed step {.val {step$state}} committed {.val {manager$current_state}}", class = "workflow_replay_invalid")
+            # KIT-205: the step replays with the background rule it was made with, as the loop's steps do above.
+            withr::with_options(workflowReplayRuleOptions(step, workflowOperationEntry("enrichment")$declaration),
+                withWorkflowStateScope(manager, function() replayWorkflowEnrichmentStep(manager, step, parameters,
+                    da_manifest, contrasts, paths, scratch, recorded_resources = record$external_resources)))
+            # KIT-216 (VAL-175, P01): the enrichment is a product of the DA's table; the head stays that table. A record
+            # saved before (the enrichment its last history step) and one saved after replay through this same check.
+            if (!identical(getDIACurrentReference(manager)$entity_id, da_manifest$source$entity_id) ||
+                is.null(diaEnrichmentProduct(manager)))
+                cli::cli_abort("replayed step {.val {step$state}} left no current enrichment of the DA's table (head {.val {manager$current_state}})",
+                    class = "workflow_replay_invalid")
             if (is.function(on_step)) on_step(step, manager)
         }
     }
     # KIT-095: the exports after the DA, through their binding's replay entry with the recorded parameters.
+    export_skipped <- FALSE
     for (analysis in record$analyses[setdiff(names(record$analyses %||% list()), "differential_abundance")]) {
         # KIT-062: the integration model, on the replayed inputs state with the recorded parameters.
         if (identical(analysis$operation, INTEGRATION_MODEL_OPERATION)) {
             replayIntegrationModel(manager, analysis)
             if (is.function(on_step)) on_step(list(state = manager$current_state, operation = analysis$operation), manager)
+            next
+        }
+        # KIT-274 (VAL-318, VAL-332): a RUVIII export is no longer made when the replayed head applied no RUV; it is skipped.
+        if (identical(analysis$operation, "trx_ruviii_export") &&
+            !is.null(withWorkflowStateScope(manager, function() trxRuvNotApplied(manager)))) {
+            export_skipped <- TRUE
             next
         }
         binding <- Find(function(b) isTRUE(startsWith(analysis$operation, paste0(b$prefix, "_"))), omicsDeclarationBindings())
@@ -938,7 +1197,124 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             list(operation = analysis$operation, state = manager$current_state, description = analysis$operation), parameters))
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = analysis$operation), manager)
     }
-    list(states = unlist(manager$.context$snapshot$state_history), project_root = project_root)
+    replayed <- list(states = unlist(manager$.context$snapshot$state_history), project_root = project_root)
+    # KIT-274 (VAL-332; DRAFT wording, docs/qa/workflow-execution/kit/kit-274/wording.md).
+    if (export_skipped) {
+        replayed$export_statement <- paste("This record lists a RUVIII export made when no correction for unwanted variation had",
+            "been applied (k = 0). The replay does not repeat it: such an export is no longer made, and in this state the",
+            "integration uses the TMM logCPM, which the replay writes as before.")
+        cli::cli_warn("{replayed$export_statement}", class = "workflow_replay_export_skipped")
+    }
+    if (!is.null(key_collisions$collisions) && nrow(key_collisions$collisions) > 0L) {
+        replayed$design_statement <- workflowReplayKeyCollisionStatement(key_collisions$collisions)
+        cli::cli_warn("{replayed$design_statement}", class = "workflow_replay_replicate_key_collision")
+    }
+    # KIT-254 (owner's OD-1 (a), VAL-247): a lipid or metabolomics record whose correlation filter was applied and then
+    # skipped, or applied more than once, replays as recorded, and the result says so.
+    correlation_statement <- workflowReplayCorrelationStatement(record, manager)
+    if (!is.null(correlation_statement)) {
+        replayed$correlation_statement <- correlation_statement
+        cli::cli_warn("{correlation_statement}", class = "workflow_replay_correlation_skip")
+    }
+    replayed
+}
+
+#' KIT-254 (owner's OD-1 (a), VAL-247): the statement a replay of a lipidomics or metabolomics record carries (DRAFT
+#' wording, docs/qa/workflow-execution/kit/kit-254/wording.md). Read from the record's steps, per omic prefix:
+#' - the filter applied more than once: a `<prefix>_pearson_selection` step whose input is not the result of the step
+#'   before it (its own result when pressed again; the skip state after Apply, Skip, Apply). The earlier threshold is
+#'   not recorded, so the replay may differ from what was run: the second statement, and no other for that omic;
+#' - otherwise the skip step (`<prefix>_norm_complete`) directly after the selection: the skip was recorded on the
+#'   filtered table and the replay repeats both, so it names the samples left out of the design (from the replayed states
+#'   before and after the selection) with the assays they failed in, and (KIT-255, a step computed under the current rule) the
+#'   samples set missing in one assay while they stay in the design (from the replayed state's `correlation_exclusions`); none
+#'   when neither happened.
+#' Both patterns describe the record, not a version (a script can still call the wrappers in that order).
+#' @param record The analysis record.
+#' @param manager The replay's owner after the steps were replayed (read only for the first statement).
+#' @return The statement, or NULL.
+#' @noRd
+workflowReplayCorrelationStatement <- function(record, manager) {
+    steps <- record$steps
+    operations <- vapply(steps, function(step) as.character(step$operation %||% ""), character(1))
+    results <- vapply(steps, function(step) as.character(step$result_entity_id %||% NA_character_), character(1))
+    texts <- character()
+    for (binding in omicsDeclarationBindings()) {
+        selections <- which(operations == paste0(binding$prefix, "_pearson_selection"))
+        again <- Filter(function(i) {
+            input <- as.character(unlist(steps[[i]]$input_entity_ids))
+            length(input) == 1L && (i == 1L || !identical(input, results[[i - 1L]]))
+        }, selections)
+        if (length(again)) {
+            texts <- c(texts, paste0("The correlation filter was applied more than once in this record; only the last threshold (",
+                workflowReplayCorrelationThreshold(steps[[again[[length(again)]]]]), ") is recorded, so this replay applies it once ",
+                "to the normalised table, and its samples may differ from the analysis that was run."))
+            next
+        }
+        for (i in selections[selections > 1L & selections < length(steps)]) {
+            if (!identical(operations[[i + 1L]], paste0(binding$prefix, "_norm_complete"))) next
+            before <- workflowReplayDesignSamples(binding, manager, steps[[i - 1L]]$state)
+            after <- workflowReplayDesignSamples(binding, manager, steps[[i]]$state)
+            left_out <- setdiff(before$runs, after$runs)
+            # KIT-255 (VAL-283): under the current rule a sample below the threshold in one assay is set missing there and stays
+            # in the design; the exclusions are read from the replayed state. A record made before (the earlier rule) is
+            # described as KIT-254 wrote it.
+            missing_in <- list()
+            if (identical(workflowReplayRule(steps[[i]], "correlation_exclusion"), workflowReplayRuleMarkers$correlation_exclusion$current)) {
+                record_excluded <- readWorkflowOmicsMetadata(binding, manager, steps[[i]]$state)$slots$args$correlation_exclusions$excluded
+                for (assay in names(record_excluded)) for (sample in names(record_excluded[[assay]]))
+                    missing_in[[sample]] <- c(missing_in[[sample]], assay)
+            }
+            if (!length(left_out) && !length(missing_in)) next
+            failed_in <- Filter(function(assay) any(left_out %in% setdiff(before$columns[[assay]], after$columns[[assay]])),
+                names(before$columns))
+            consequences <- c(
+                if (length(left_out)) paste0("leaves out ", paste(left_out, collapse = ", "),
+                    if (length(failed_in)) paste0(" (below the threshold in ", paste(failed_in, collapse = ", "), ")")),
+                if (length(missing_in)) paste0("sets ", paste(vapply(names(missing_in), function(sample) paste0(sample, " missing in ",
+                    paste(missing_in[[sample]], collapse = ", "), if (length(missing_in[[sample]]) == 1L) " only" else "",
+                    " (below the threshold there)"), ""), collapse = "; "), " and keeps ",
+                    if (length(missing_in) == 1L) "it" else "them", " in the other assays"))
+            texts <- c(texts, paste0("This record applies the correlation filter at threshold ", workflowReplayCorrelationThreshold(steps[[i]]),
+                " and then a step named 'correlation filtering skipped' on the filtered table. The replay repeats both as recorded, ",
+                "so its analysis ", paste(consequences, collapse = " and "),
+                ". To analyse every sample, run the normalisation again and press 'Skip Filtering & Proceed to DE' without ",
+                "applying the filter."))
+        }
+    }
+    if (!length(texts)) return(NULL)
+    paste(texts, collapse = " ")
+}
+
+#' The recorded threshold of a correlation selection step, as text (KIT-254).
+#' @noRd
+workflowReplayCorrelationThreshold <- function(step) {
+    value <- workflowReplayParameters(step$parameters, "min_pearson_correlation_threshold")$min_pearson_correlation_threshold
+    if (is.null(value)) "not recorded" else format(value)
+}
+
+#' A replayed omics state's design samples, and each assay's columns as stored (KIT-254). The columns are not limited to
+#' the state's design: under the earlier correlation rule (`correlation_exclusion`, KIT-255) a sample that failed in one
+#' assay has left the design but keeps its column in the assays where it passed, so the caller can name only the assays
+#' it failed in.
+#' @return `list(runs, columns)`, `columns` a named list per assay.
+#' @noRd
+workflowReplayDesignSamples <- function(binding, manager, state) {
+    meta <- readWorkflowOmicsMetadata(binding, manager, state)
+    runs <- as.character(as.data.frame(meta$design_matrix)[[meta$slots$sample_id %||% "Run"]])
+    object <- readWorkflowOmicsState(binding, manager, state)
+    list(runs = runs, columns = lapply(methods::slot(object, binding$data_slot), colnames))
+}
+
+#' KIT-222 (owner's OD-4): the statement a replay of a record with a merged design carries in its result (DRAFT wording,
+#' docs/qa/workflow-execution/kit/kit-222/wording.md).
+#' @param collisions `findOmicsDesignReplicateKeyCollisions()`'s rows.
+#' @noRd
+workflowReplayKeyCollisionStatement <- function(collisions) {
+    paste0("This record's design analysed runs of two different biological samples as one (",
+        paste(sprintf("'%s': %s", collisions$key, collisions$runs), collapse = "; "), "). The replay repeats that ",
+        "analysis as recorded, so its results are not valid estimates. To obtain valid results, correct the design ",
+        "(mark the runs of each sample together) and run the analysis again.")
 }
 
 #' Text of one encoded record value, in full (KIT-029): atomic values comma-joined, lists as compact JSON,
@@ -1075,6 +1451,11 @@ workflowRecordReportSources <- list(
     proportion_samples_below_cutoff = list(record = list(c("lipid_intensity_filter", "lipids_proportion_of_samples_below_cutoff"),
         c("metab_intensity_filter", "metabolites_proportion_of_samples_below_cutoff")),
         file = c("peptideIntensityFiltering", "peptides_proportion_of_samples_below_cutoff")),
+    # KIT-217: the lipid and metabolite intensity filter's per-group count (values required per group, groups required).
+    intensity_min_values_per_group = list(record = list(c("lipid_intensity_filter", "lipids_min_values_per_group"),
+        c("metab_intensity_filter", "metabolites_min_values_per_group"))),
+    intensity_min_groups = list(record = list(c("lipid_intensity_filter", "lipids_min_groups"),
+        c("metab_intensity_filter", "metabolites_min_groups"))),
     missing_values_cutoff = list(file = c("removeRowsWithMissingValuesPercent", "groupwise_percentage_cutoff")),
     max_groups_percentage_cutoff = list(file = c("removeRowsWithMissingValuesPercent", "max_groups_percentage_cutoff")),
     min_peptidoforms_per_protein = list(record = c("peptide_protein_evidence_filter", "num_peptidoforms_per_protein_thresh"), file = c("filterMinNumPeptidesPerProtein", "peptidoforms_per_protein_cutoff")),
@@ -1155,7 +1536,19 @@ workflowRecordReportSources <- list(
     enrichment_go_pairs_propagated = list(record = c("outcomes", "enrichment", "go_pairs_propagated")),
     enrichment_go_root_only_proteins = list(record = c("outcomes", "enrichment", "go_root_only_proteins")),
     enrichment_go_unreviewed_share = list(record = c("outcomes", "enrichment", "go_unreviewed_share")),
-    enrichment_correction_method = list(record = c("enrichment", "correction_method")))
+    enrichment_correction_method = list(record = c("enrichment", "correction_method")),
+    # KIT-203: the significance rule of a clusterProfiler run: declared (any rule but the q-value), else the rule the
+    # run recorded as applied; a record carrying neither was made with the q-value.
+    enrichment_significance_rule = list(record = list(c("enrichment", "significance_rule"),
+        c("outcomes", "enrichment", "significance_rule"))),
+    # KIT-205: the enrichment background rule, a fixed constant of the step; a record without it was made with every row.
+    enrichment_background = list(record = c("enrichment", "enrichment_background")),
+    # KIT-215 (VAL-170): the lists not tested, on both routes ("<comparison>: <direction>", joined by "; "); a record
+    # without it ("not recorded") was made with every list tested or before KIT-215.
+    enrichment_lists_not_tested = list(record = c("outcomes", "enrichment", "enrichment_lists_not_tested")),
+    # KIT-280: the rule of the protein filter on a value at or below the intensity threshold, a fixed constant of the step; a
+    # record whose filter step lacks it was made with such a value counted as missing.
+    threshold_values_rule = list(record = c("protein_intensity_filter", "threshold_values_in_filter")))
 
 #' Overlay a report's parameters with the analysis record (KIT-033). Without a record the parameters are
 #' returned unchanged. With one, every report variable the record carries takes the record's value, and the

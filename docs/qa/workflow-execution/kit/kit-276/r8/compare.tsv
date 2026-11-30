@@ -1,0 +1,3 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-kit276-ruv-superseded.R	225	3	0	0	failed	228	0	0	0	ok	fixed	fixed: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh; counts: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh (passed 9 -> 12, skipped 0 -> 0)	
+test-kit216-prot-session-after-enrichment.R	152	0	0	1	ok	152	0	0	1	ok	same		

@@ -1,0 +1,8 @@
+file	test	predicted_on_old_code	note
+test-kit290-worker-result-write-failure.R	KIT-290 T1a: a result above the 8 MiB bound leaves a failed handoff with the reason, and the worker still ends in error	fail	by value: no worker-result.rds (file.exists FALSE, reason NULL); the three preconditions pass
+test-kit290-worker-result-write-failure.R	KIT-290 T1b: through the poll (systemd-shaped) the receipt keeps the technical text and the notice is the plain draft	fail	by value: receipt error NULL, notice = the stopped sentence
+test-kit290-worker-result-write-failure.R	KIT-290 T1c: through the poll (plain launcher) the receipt keeps the technical text and the notice is the plain draft	fail	by value: receipt error NULL, notice = the stopped sentence
+test-kit290-worker-result-write-failure.R	KIT-290 T2: a result just under the bound is written complete and read back	pass	
+test-kit290-worker-result-write-failure.R	KIT-290 T3: a compute error still leaves the failed handoff with its own text	pass	
+test-kit290-worker-result-write-failure.R	KIT-290 T4 (A5): another error of the write is not caught: no handoff, no reason, the generic notice	pass	
+test-kit290-worker-result-write-failure.R	(file)	6 failed, 36 passed, 0 errors, 0 skipped (expectation counts: an estimate, not a verdict)	stop rule 1 if T1a, T1b or T1c passes

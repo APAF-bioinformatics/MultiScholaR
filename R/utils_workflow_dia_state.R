@@ -844,9 +844,36 @@ recordDIAStepProvenance <- function(context, snapshot, state_name, timestamp = S
 
 #' @noRd
 truncateDIAStepProvenance <- function(snapshot) {
-    keep <- unlist(snapshot$state_history)
+    # KIT-216 (VAL-175): the entry of a kept enrichment product (outside the history) is kept with it.
+    keep <- c(unlist(snapshot$state_history), snapshot$enrichment_results$state)
     if (!is.null(snapshot$step_provenance)) snapshot$step_provenance <- snapshot$step_provenance[intersect(names(snapshot$step_provenance), keep)]
     snapshot
+}
+
+#' KIT-276, KIT-279 (VAL-334, VAL-346, VAL-359): the history after the on-disk owner commits `state_name`. On DIA with
+#' limpa and on DIA, label-free and TMT the history is the steps that produced the current table: the committed table
+#' state moves to the end (the head is last) and the states it supersedes leave. DIA with limpa: a `correlation_filtered`
+#' commit removes the RUV states, which were computed from the table it replaces, and a commit of one RUV mode removes
+#' the other, both being computed from the same `correlation_filtered`. DIA, label-free and TMT: a commit of one
+#' normalisation mode removes the other mode and `correlation_filtered`, the other mode's run and the filter having
+#' been computed from the table the run replaces. Their state records stay in the store. Every other route and state:
+#' `history` as it is.
+#' @param workflow_type The owner's workflow type.
+#' @param history The history after the legacy commit rule (a name is added only when new).
+#' @param state_name The committed state.
+#' @return `history`, of the same type (list or character).
+#' @noRd
+workflowHistoryAfterCommit <- function(workflow_type, history, state_name) {
+    classic <- list(normalized = c("ruv_corrected", "correlation_filtered"),
+        ruv_corrected = c("normalized", "correlation_filtered"), correlation_filtered = character())
+    supersedes <- list(DIA_LIMPA = list(correlation_filtered = c("ruv_covariates", "ruv_corrected"),
+        ruv_covariates = "ruv_corrected", ruv_corrected = "ruv_covariates"),
+        DIA = classic, LFQ = classic, TMT = classic)
+    removed <- if (is.character(workflow_type) && length(workflow_type) == 1L && workflow_type %in% names(supersedes))
+        supersedes[[workflow_type]][[state_name]]
+    if (is.null(removed)) return(history)
+    kept <- c(setdiff(as.character(unlist(history)), c(removed, state_name)), state_name)
+    if (is.list(history)) as.list(kept) else kept
 }
 
 commitWorkflowReferenceState <- function(manager, state_name, checkpoint, config, description,
@@ -889,6 +916,14 @@ commitWorkflowReferenceState <- function(manager, state_name, checkpoint, config
     if (!is.null(checkpoint$metadata)) snapshot$state_metadata[[state_name]] <- checkpoint$metadata
     snapshot$current_state <- state_name
     snapshot$state_history <- native$state_history
+    # KIT-216 (VAL-175): a new table ends the enrichment product of the earlier one.
+    if (!identical(snapshot$enrichment_results$source$entity_id, reference$entity_id)) snapshot$enrichment_results <- NULL
+    # KIT-276: the history after the commit (limpa: the superseded RUV states leave); the provenance is cut with it.
+    history <- workflowHistoryAfterCommit(tryCatch(manager$workflow_type, error = function(e) NULL), snapshot$state_history, state_name)
+    if (!identical(history, snapshot$state_history)) {
+        snapshot$state_history <- history
+        snapshot <- truncateDIAStepProvenance(snapshot)
+    }
     snapshot$sizes[[state_name]] <- list(rows = checkpoint$dimensions$rows,
         columns = length(checkpoint$dimensions$columns),
         note = "component dimensions; no assay hydration or R heap-size estimate")
@@ -897,6 +932,77 @@ commitWorkflowReferenceState <- function(manager, state_name, checkpoint, config
     if (is.function(context$store$progress)) context$store$progress(
         paste0("commit:", state_name), 1, 1, reference$entity_id, "checkpoint")
     reference
+}
+
+#' KIT-216 (VAL-175, E-1 (ii)): commit an enrichment result as a product of the table it was made from. The record is
+#' built and saved exactly as `commitWorkflowReferenceState` builds a state's (its `previous_state` the head's name) and
+#' is recorded under `state_name` in the states map with its dependency set, sizes and step-provenance entry, outside
+#' the history; the head and the history do not change. The marker `snapshot$enrichment_results` names the record, the
+#' table (`source`, the DA manifest's source) and the DA it was run on (`da_results`, only when the head's DA manifest
+#' has that source). One head publication; a later run replaces the record, its entries and the marker.
+#' @param manager A reference-state session owner, inside its state scope.
+#' @param state_name The enrichment state name (`enrichment_completed`).
+#' @param checkpoint The result's component checkpoint (`checkpointDIAExecutionResult`).
+#' @param config,description The record's config and description.
+#' @param source The DA manifest's source reference.
+#' @return The record's reference.
+#' @noRd
+commitWorkflowEnrichmentProduct <- function(manager, state_name, checkpoint, config, description, source,
+    timestamp = Sys.time()) {
+    assertWorkflowController()
+    checkSavedEntityString(state_name, "state_name")
+    if (!usesDIAReferenceStates(manager) || !isDIAComponentCheckpoint(checkpoint)) {
+        cli::cli_abort("invalid component checkpoint", class = "saved_entity_scope")
+    }
+    context <- manager$.context
+    dependencies <- expandWorkflowTableReferences(context$store, collectDIANativeReferences(list(
+        checkpoint$components, checkpoint$support, checkpoint$products, checkpoint$dependencies)))
+    for (reference in dependencies) validateSavedWorkflowReference(context$store, reference, payload = FALSE)
+    native <- context$native
+    native$current_state <- context$snapshot$current_state
+    native$state_history <- context$snapshot$state_history
+    on.exit({ native$states <- native$audit_records <- list() }, add = TRUE)
+    native$saveState(state_name, NULL, config, description)
+    record <- native$states[[state_name]]
+    record$timestamp <- timestamp
+    record$data <- checkpoint
+    record$s4_class <- checkpoint$class
+    if (as.numeric(object.size(record)) > 8388608) {
+        cli::cli_abort("component checkpoint metadata exceeds limits", class = "saved_entity_limit")
+    }
+    reference <- saveDIAStateValue(context, record, state_name, codec = "rds")
+    snapshot <- context$snapshot
+    snapshot$states[[state_name]] <- reference
+    snapshot$component_dependencies[[state_name]] <- dependencies
+    snapshot$sizes[[state_name]] <- list(rows = checkpoint$dimensions$rows,
+        columns = length(checkpoint$dimensions$columns),
+        note = "component dimensions; no assay hydration or R heap-size estimate")
+    written <- diaStepProvenanceEntry(snapshot, takeDIAStepProvenance(context), timestamp)
+    snapshot <- written$snapshot
+    snapshot$step_provenance[[state_name]] <- written$entry
+    da <- snapshot$da_results
+    same_da <- isSavedWorkflowReference(da) && identical(resolveDIAStateValue(context, da)$source, source)
+    snapshot$enrichment_results <- list(state = state_name, source = source, da_results = if (same_da) da)
+    publishDIAStateHead(context, snapshot)
+    reference
+}
+
+#' KIT-216 (VAL-175): the store's enrichment product when it is current, else NULL. Current while the marker's table
+#' is the head state's (`getDIACurrentReference`, not `context$head`, which changes on every publication) and its DA
+#' is the head's DA manifest; so an enrichment of an earlier table or an earlier DA is never presented, saved or
+#' exported.
+#' @param manager The session's owner.
+#' @return `list(state, source, da_results)` or NULL.
+#' @noRd
+diaEnrichmentProduct <- function(manager) {
+    if (!usesDIAReferenceStates(manager)) return(NULL)
+    snapshot <- manager$.context$snapshot
+    marker <- snapshot$enrichment_results
+    if (is.null(marker) || is.null(marker$da_results) || is.null(snapshot$states[[marker$state]])) return(NULL)
+    if (!identical(marker$da_results, snapshot$da_results)) return(NULL)
+    head <- getDIACurrentReference(manager)
+    if (is.null(head) || !identical(marker$source$entity_id, head$entity_id)) return(NULL)
+    marker
 }
 
 #' DIA name of `commitWorkflowReferenceState` (KIT-045): the alias the proteomics modules, the harness and the tests keep.
@@ -1237,12 +1343,18 @@ buildProtDesignSaveResultsPayload <- function(
     designMatrixFinal <- designMatrix |>
         dplyr::filter(!is.na(group) & group != "") |>
         dplyr::filter(!Run %in% currentRemovedSamples) |>
-        # group + replicates uniquely identifies a biological sample for
-        # downstream technical-replicate grouping.
+        # group + replicates names a biological sample for downstream technical-replicate grouping; KIT-222: the
+        # refusals below make it unique (the builder did not guarantee it before).
         dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
 
     if (nrow(designMatrixFinal) == 0) {
         return(NULL)
+    }
+    # KIT-222 (owner's OD-2, OD-5): a replicate number shared by an unmarked run (KIT-128's rule, as the other omics'
+    # builder save) or a key holding runs of two marking actions is refused; the refusal is its text.
+    refusal <- omicsDesignSaveRefusal(designMatrixFinal, unmarkedWithoutColumn = FALSE)
+    if (!is.null(refusal)) {
+        return(refusal)
     }
 
     assignedRuns <- designMatrixFinal$Run
@@ -1421,6 +1533,12 @@ buildProtDesignStateCheckpoint <- function(
 ) {
   workflowData$design_matrix <- workflowData$design_matrix |>
     dplyr::mutate(tech_rep_group = paste(group, replicates, sep = "_"))
+  # KIT-222 (owner's OD-2, OD-5): the builder's commit and the import refuse a shared number without marks or a key
+  # holding runs of two marking actions (designs with a `tech_reps` column).
+  refusal <- omicsDesignSaveRefusal(as.data.frame(workflowData$design_matrix), unmarkedWithoutColumn = FALSE)
+  if (!is.null(refusal)) {
+    rlang::abort(refusal, class = c("omics_design_replicate_key_collision", "omics_design_refused"))
+  }
   logger::log_info("Created tech_rep_group column for proper technical replicate identification")
 
   if (workflowType %in% c("DIA", "DIA_LIMPA")) { # KIT-046: both DIA-NN routes are peptide-level; KIT-048: the owner is the one path
@@ -1619,6 +1737,8 @@ selectWorkflowStateReference <- function(manager, state_name) {
     if (is.na(index)) cli::cli_abort("state is outside selected history", class = "saved_entity_scope")
     snapshot$state_history <- snapshot$state_history[seq_len(index)]
     snapshot$current_state <- state_name
+    # KIT-216 (VAL-175): the enrichment product is kept only with its own table; decided before the provenance is cut.
+    if (!identical(snapshot$enrichment_results$source$entity_id, reference$entity_id)) snapshot$enrichment_results <- NULL
     snapshot <- truncateDIAStepProvenance(snapshot)
     publishDIAStateHead(manager$.context, snapshot)
     reference
@@ -1842,6 +1962,8 @@ newWorkflowStateOwner <- function(store, native = NULL, reopen = FALSE) {
         index <- which(snapshot$state_history == state_name)
         snapshot$state_history <- snapshot$state_history[1:index]
         snapshot$current_state <- state_name
+        # KIT-216 (VAL-175): as `selectWorkflowStateReference`.
+        if (!identical(snapshot$enrichment_results$source$entity_id, reference$entity_id)) snapshot$enrichment_results <- NULL
         snapshot <- truncateDIAStepProvenance(snapshot)
         publishDIAStateHead(context, snapshot)
         record$data
@@ -2547,6 +2669,7 @@ runDIAReferenceQvalue <- function(workflow, qvalue, global_qvalue, proteotypic,
         workflow$qc_params <- pending$qcParams
         return(pending)
     }
+    assertQcStepNotApplied(workflow, "qvalue_filtered") # KIT-279 (VAL-359 (1))
     entry <- workflowActionSpec("peptide_qvalue_filter")
     parameters <- list(qvalue_threshold = qvalue, global_qvalue_threshold = global_qvalue,
         global_pg_qvalue_threshold = global_pg, proteotypic_only = isTRUE(proteotypic),
