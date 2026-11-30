@@ -30,6 +30,12 @@ name: KIT-134 distributable
 # steps of stage full up to the install and the test tools, then the harness's parity step
 # (val-parity.R), the check of its folder (parity-check) and its one admitted upload
 # (parity-results, val-out/parity/ only); no lifecycle, hosts, lanes or figures.
+# Stage journey (KIT-237 5.4; dispatch only, and only on the ref run-k237-journey, with input journey_request): the
+# steps of stage full up to the install and the test tools, the P3 lifecycle, the GUI-entry lanes and the e2e lanes
+# when the request asks, then one journey step (KIT-233's journey.R under the installed bundle's R, through
+# kit-237/journey-win.R), and the check of its folder (journey-check), whose tables are printed to the job log. The
+# stage uploads nothing: it adds no upload step, and the plan guard below is not changed for it. No hosts, figure
+# paths or D5 container.
 # [dist-linux] or [dist-windows] limits the run to one platform.
 
 on:
@@ -39,7 +45,7 @@ on:
         description: "Stage"
         type: choice
         default: library
-        options: [snapshot, library, full, container, parity, kit167-engine]
+        options: [snapshot, library, full, container, parity, kit167-engine, journey]
       platform:
         description: "Platform"
         type: choice
@@ -47,6 +53,10 @@ on:
         options: [both, linux, windows]
       parity_request:
         description: "Stage parity: docs/qa/workflow-execution/kit/kit-159/parity/requests/<name>.json"
+        type: string
+        default: ""
+      journey_request:
+        description: "Stage journey: docs/qa/workflow-execution/kit/kit-237/requests/<name>.json"
         type: string
         default: ""
       encrypt_windows_installer:
@@ -64,7 +74,9 @@ permissions:
 
 concurrency:
   group: distributable-${{ github.ref }}
-  cancel-in-progress: true
+  # KIT-237: a journey run is never cancelled by a later dispatch on the same ref (it waits); runs on
+  # run-k237-journey are still dispatched one at a time (stop rule 7).
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' || inputs.stage != 'journey' }}
 
 env:
   R_VERSION: "4.6.1"
@@ -92,6 +104,10 @@ jobs:
       kit167_engine: ${{ steps.plan.outputs.kit167_engine }}
       linux_runners: ${{ steps.plan.outputs.linux_runners }}
       parity: ${{ steps.plan.outputs.parity }}
+      journey: ${{ steps.plan.outputs.journey }}
+      journey_e2e: ${{ steps.plan.outputs.journey_e2e }}
+      journey_gui_entry: ${{ steps.plan.outputs.journey_gui_entry }}
+      journey_timeout: ${{ steps.plan.outputs.journey_timeout }}
       encrypt_windows: ${{ steps.plan.outputs.encrypt_windows }}
     steps:
       - uses: actions/checkout@v4
@@ -100,6 +116,7 @@ jobs:
           sparse-checkout: |
             .github/workflows
             docs/qa/workflow-execution/kit/kit-159/parity/requests
+            docs/qa/workflow-execution/kit/kit-237/requests
       - name: No cache and no upload from a build job (decision M20; revision 1.2, IR-B2)
         run: |
           file=.github/workflows/distributable.yml
@@ -145,6 +162,7 @@ jobs:
           INPUT_STAGE: ${{ inputs.stage }}
           INPUT_PLATFORM: ${{ inputs.platform }}
           INPUT_PARITY_REQUEST: ${{ inputs.parity_request }}
+          INPUT_JOURNEY_REQUEST: ${{ inputs.journey_request }}
           INPUT_ENCRYPT_WINDOWS: ${{ inputs.encrypt_windows_installer }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
@@ -155,14 +173,16 @@ jobs:
             platform=both
             case "$MESSAGE" in *'[dist-linux]'*) platform=linux ;; *'[dist-windows]'*) platform=windows ;; esac
           fi
-          case "$stage" in none|snapshot|library|full|container|parity|kit167-engine) ;; *) echo "::error::unknown stage $stage"; exit 1 ;; esac
+          case "$stage" in none|snapshot|library|full|container|parity|kit167-engine|journey) ;; *) echo "::error::unknown stage $stage"; exit 1 ;; esac
           build=false; full=false; container=false; parity=false; kit167_engine=false; linux_runners='["ubuntu-22.04"]'
+          journey=false; journey_e2e=false; journey_gui_entry=false; journey_timeout=160
           case "$stage" in
             kit167-engine) kit167_engine=true; platform=windows ;;
             library) build=true ;;
             full) build=true; full=true; linux_runners='["ubuntu-22.04", "ubuntu-24.04"]' ;;
             container) build=true; container=true; platform=windows ;;
             parity) build=true; full=true; parity=true ;;
+            journey) build=true; full=true; journey=true; platform=windows ;;
           esac
           if [ "$parity" = true ]; then
             # KIT-159 7.9: dispatch only, on run-val-parity, one new request file per run
@@ -180,12 +200,30 @@ jobs:
               || { echo "::error::encrypt_windows_installer is only accepted on refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
             encrypt_windows=true
           fi
+          if [ "$journey" = true ]; then
+            # KIT-237 5.4: dispatch only, on run-k237-journey only, one new request file per run (never reused)
+            req="docs/qa/workflow-execution/kit/kit-237/requests/$INPUT_JOURNEY_REQUEST.json"
+            [ "$EVENT" = workflow_dispatch ] && [ "$GITHUB_REF" = refs/heads/run-k237-journey ] || { echo "::error::stage journey runs only by dispatch on run-k237-journey"; exit 1; }
+            printf '%s' "$INPUT_JOURNEY_REQUEST" | grep -qE '^[a-z0-9][a-z0-9._-]{0,79}$' && [ -f "$req" ] || { echo "::error::no journey request $req"; exit 1; }
+            [ "$(git log --format=%H -- "$req" | wc -l)" = 1 ] || { echo "::error::$req was changed after it was added: write a new request"; exit 1; }
+            journey_e2e="$(jq -r '.e2e' "$req")"; journey_gui_entry="$(jq -r '.gui_entry' "$req")"
+            case "$journey_e2e:$journey_gui_entry" in true:true|true:false|false:true|false:false) ;; *) echo "::error::$req must say e2e and gui_entry true or false"; exit 1 ;; esac
+            [ "$(jq -r '.platforms | join(",")' "$req")" = windows ] || { echo "::error::$req: this stage runs the journey on windows only"; exit 1; }
+            # W11 / DC-2: one whole-value check, so no request value is ever evaluated by the shell. WJprime (KIT-237 r1.8)
+            # also names the deadline of its WL' part; the evidence deadline, that one and 5 minutes to copy must fit.
+            jq -e '(.run == "WL" or .run == "WLprime" or .run == "WJprime") and ([.journey_commit, .route_commit] | all(type == "string" and length == 40 and test("^[0-9a-f]{40}$"))) and (.deadline_minutes | type == "number" and . == floor and . >= 1) and ((.timeout_minutes // 160) | type == "number" and . == floor and . >= 10 and . <= 160) and ((.wlprime_deadline_minutes // 0) | type == "number" and . == floor and . >= 0) and ((.run == "WJprime") == ((.wlprime_deadline_minutes // 0) >= 1)) and (.deadline_minutes + (.wlprime_deadline_minutes // 0) + 5 <= (.timeout_minutes // 160))' "$req" > /dev/null || { echo "::error::$req: run, journey_commit, route_commit, deadline_minutes, wlprime_deadline_minutes or timeout_minutes not valid"; exit 1; }
+            # KIT-237 r1.5: the journey step's timeout from the request (WL' declares its own), 10 to 160 minutes.
+            journey_timeout="$(jq -r '.timeout_minutes // 160' "$req")"
+            printf '%s' "$journey_timeout" | grep -qE '^[0-9]+$' && [ "$journey_timeout" -ge 10 ] && [ "$journey_timeout" -le 160 ] || { echo "::error::$req: timeout_minutes must be 10 to 160"; exit 1; }
+          fi
           linux=false; windows=false
           case "$platform" in both) linux=true; windows=true ;; linux) linux=true ;; windows) windows=true ;; esac
           {
             echo "stage=$stage"; echo "linux=$linux"; echo "windows=$windows"
             echo "build=$build"; echo "full=$full"; echo "container=$container"; echo "kit167_engine=$kit167_engine"
             echo "linux_runners=$linux_runners"; echo "parity=$parity"; echo "encrypt_windows=$encrypt_windows"
+            echo "journey=$journey"; echo "journey_e2e=$journey_e2e"; echo "journey_gui_entry=$journey_gui_entry"
+            echo "journey_timeout=$journey_timeout"
           } | tee -a "$GITHUB_OUTPUT"
           echo "stage **$stage**, platform **$platform**" >> "$GITHUB_STEP_SUMMARY"
 
@@ -794,6 +832,20 @@ jobs:
           echo "package commit $package_commit; on the release line ($RELEASE_LINE): $on_release_line; build commit $GITHUB_SHA"
           { echo "MSR_PACKAGE_COMMIT=$package_commit"; echo "MSR_PACKAGE_ON_RELEASE_LINE=$on_release_line"; } >> "$GITHUB_ENV"
 
+      # KIT-237 SC-03 (b): in stage journey, a package commit other than the request's commit under test stops the job
+      # here, in seconds, before the library is built; the journey step's full check stays. The package commit is
+      # the merge base of this checkout and origin/$RELEASE_LINE (packaging/package-commit.sh), so the request's
+      # commit under test is the last commit of the release line merged into the run branch: the binding is the
+      # request's one field, not a value in this file.
+      - name: "Journey (KIT-237): the package commit is the request's commit under test (early check)"
+        if: needs.plan.outputs.stage == 'journey'
+        env:
+          JOURNEY_REQUEST: docs/qa/workflow-execution/kit/kit-237/requests/${{ inputs.journey_request }}.json
+        run: |
+          $cut = (Get-Content -Raw $env:JOURNEY_REQUEST | ConvertFrom-Json).commit_under_test
+          "package commit $env:MSR_PACKAGE_COMMIT; the request's commit under test $cut"
+          if ($env:MSR_PACKAGE_COMMIT -ne $cut) { throw "val_product_tree_mismatch (early)" }
+
       - name: "Install the library: snapshot binaries, the source builds, the internal packages attempted (read token), MultiScholaR from this commit"
         env:
           MSR_INTERNAL: attempt
@@ -1113,7 +1165,7 @@ jobs:
       # shell's environment; the network is cut for the installed programs by the lifecycle step's rules.
       - name: "Lanes: the GUI-entry lanes without DIA with the installed application's R (reduced environment, network cut)"
         id: lanes
-        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_gui_entry == 'true') }}
         timeout-minutes: 90
         run: |
           New-Item -ItemType Directory -Force "$env:OUT\lanes" | Out-Null
@@ -1140,7 +1192,7 @@ jobs:
 
       - name: "e2e lanes: the four browser lanes without DIA against the installed application's package (reduced environment, network cut)"
         id: e2e
-        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_e2e == 'true') }}
         timeout-minutes: 120
         run: |
           New-Item -ItemType Directory -Force "$env:OUT\e2e" | Out-Null
@@ -1220,7 +1272,7 @@ jobs:
       # figures with its message (RAISED lines).
       - name: "Figure paths (KIT-052), long paths as the runner has them"
         id: figures
-        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' }}
+        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' && needs.plan.outputs.stage != 'journey' }}
         timeout-minutes: 120
         run: |
           $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
@@ -1241,7 +1293,7 @@ jobs:
       # files); the prot_tmt lane in process at about 90 (below the Q-value staged copy's calculated 99) and about 118.
       - name: "Figure paths (KIT-052), long paths turned off (HKLM LongPathsEnabled = 0 for this disposable runner)"
         id: figuresoff
-        if: ${{ !cancelled() && steps.figures.outcome != 'skipped' && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && steps.figures.outcome != 'skipped' && steps.install.outcome == 'success' && needs.plan.outputs.stage != 'journey' }}
         timeout-minutes: 120
         run: |
           $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
@@ -1285,6 +1337,237 @@ jobs:
           retention-days: 30
           path: val-out/parity/
 
+      # KIT-237 5.4 (stage journey only): the commit check before anything is launched (once with a deliberately
+      # wrong commit, which must stop, then the real one: stop rule 2), the firewall rules for every installed
+      # program, Windows' default long-path setting, then KIT-233's journey.R (at the request's journey_commit)
+      # under the installed bundle's R in the shell's environment, through kit-237/journey-win.R (at the request's
+      # route_commit), on the e2e fixtures of the commit under test (git archive, no line-ending conversion).
+      - name: "Journey (KIT-237): a browser drives the installed application through its own entry"
+        id: journey
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'journey' && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && steps.lifecycle.outcome != 'skipped' }}
+        timeout-minutes: ${{ fromJSON(needs.plan.outputs.journey_timeout) }}
+        env:
+          JOURNEY_REQUEST: docs/qa/workflow-execution/kit/kit-237/requests/${{ inputs.journey_request }}.json
+          LIFECYCLE_OUTCOME: ${{ steps.lifecycle.outcome }}
+          LANES_OUTCOME: ${{ steps.lanes.outcome }}
+          E2E_OUTCOME: ${{ steps.e2e.outcome }}
+        run: |
+          $request = Get-Content -Raw $env:JOURNEY_REQUEST | ConvertFrom-Json
+          $cut = $request.commit_under_test
+          $out = Join-Path $env:GITHUB_WORKSPACE 'journey-out'
+          New-Item -ItemType Directory -Force $out | Out-Null
+          $record = [System.Collections.Generic.List[string]]::new()
+          $record.Add("key`tvalue")
+          function Add-Record([string]$key, [string]$value) { $record.Add("$key`t$($value -replace '[\t\r\n]+', ' | ')"); "$key $value" }
+          $check = Join-Path $env:RUNNER_TEMP 'journey-commit-check.ps1'
+          @'
+          param([Parameter(Mandatory)][string]$Cut, [Parameter(Mandatory)][string]$AppFolder)
+          # PKG_PATHS as packaging/package-commit.sh defines it (the line the parity step sources, :1143).
+          $line = Select-String -Path packaging/package-commit.sh -Pattern '^PKG_PATHS="(.*)"$' | Select-Object -First 1
+          $paths = $line.Matches[0].Groups[1].Value -split ' '
+          $stamp = Get-Content -Raw (Join-Path $AppFolder 'resources\VERSION.json') | ConvertFrom-Json
+          $pc = $stamp.package_commit
+          $same = $pc -eq $Cut
+          if (-not $same) { git diff --quiet $pc $Cut -- @paths; $same = $LASTEXITCODE -eq 0 }
+          git diff --quiet $Cut HEAD -- packaging/
+          $packaging = $LASTEXITCODE -eq 0
+          $github = @(git diff --name-only $Cut HEAD -- .github/)
+          $githubOk = ($LASTEXITCODE -eq 0) -and (@($github | Where-Object { $_ -ne '.github/workflows/distributable.yml' }).Count -eq 0)
+          if ($same -and $packaging -and $githubOk) { "val_product_tree_ok package_commit=$pc commit_under_test=$Cut"; exit 0 }
+          "val_product_tree_mismatch package_commit=$pc commit_under_test=$Cut package_source_equal=$same packaging_equal=$packaging github_only_this_workflow=$githubOk"
+          exit 1
+          '@ | Set-Content -Encoding utf8 $check
+          # The planted check first (WL-0): a wrong commit under test must stop with val_product_tree_mismatch.
+          $wrong = git rev-list --max-parents=0 HEAD | Select-Object -First 1
+          $said = & pwsh -NoProfile -File $check -Cut $wrong -AppFolder $env:APP_FOLDER 2>&1
+          $plantedCode = $LASTEXITCODE
+          $said
+          Add-Record planted_commit $wrong
+          Add-Record planted_commit_check $(if ($plantedCode -ne 0 -and ($said -match '^val_product_tree_mismatch')) { 'pass' } else { "fail (exit $plantedCode)" })
+          # The real check (stop rule 2).
+          $said = & pwsh -NoProfile -File $check -Cut $cut -AppFolder $env:APP_FOLDER 2>&1
+          $realCode = $LASTEXITCODE
+          $said
+          Add-Record commit_under_test $cut
+          Add-Record package_commit ((Get-Content -Raw "$env:APP_FOLDER\resources\VERSION.json" | ConvertFrom-Json).package_commit)
+          Add-Record commit_check $(if ($realCode -eq 0) { 'pass' } else { 'fail' })
+          Add-Record run_branch_head (git rev-parse HEAD)
+          git diff $cut HEAD -- .github/workflows/distributable.yml | Set-Content -Encoding utf8 (Join-Path $out 'workflow-diff.txt')
+          Add-Record workflow_diff_file 'workflow-diff.txt'
+          Add-Record workflow_diff_sha256 (Get-FileHash -Algorithm SHA256 (Join-Path $out 'workflow-diff.txt')).Hash.ToLower()
+          if ($realCode -ne 0) {
+            $record | Set-Content -Encoding utf8 (Join-Path $out 'environment-workflow.tsv')
+            throw "val_product_tree_mismatch: the installed build is not the commit under test $cut (stop rule 2)"
+          }
+          # Sources and inputs by git archive at the request's commits, with no line-ending conversion.
+          $src = Join-Path $env:RUNNER_TEMP 'journey-src'
+          $fixtures = Join-Path $env:RUNNER_TEMP 'journey-fixtures'
+          foreach ($part in @(@($request.journey_commit, 'docs/qa/workflow-execution/kit/kit-233', $src, 'k233'),
+                              @($request.route_commit, 'docs/qa/workflow-execution/kit/kit-237', $src, 'k237'),
+                              @($cut, 'tests/testdata/e2e', $fixtures, 'fixtures'))) {
+            $zip = Join-Path $env:RUNNER_TEMP "journey-$($part[3]).zip"
+            git -c core.autocrlf=false -c core.eol=lf archive --format=zip -o $zip $part[0] $part[1]
+            if ($LASTEXITCODE -ne 0) { throw "git archive $($part[0]) $($part[1]) failed" }
+            Expand-Archive -LiteralPath $zip -DestinationPath $part[2] -Force
+            Add-Record "source_$($part[3])" "$($part[0]) $($part[1])"
+          }
+          Add-Record journey_R_sha256 (Get-FileHash -Algorithm SHA256 "$src\docs\qa\workflow-execution\kit\kit-233\journey.R").Hash.ToLower()
+          Add-Record journey_win_R_sha256 (Get-FileHash -Algorithm SHA256 "$src\docs\qa\workflow-execution\kit\kit-237\journey-win.R").Hash.ToLower()
+          # Outbound traffic blocked for every installed program, exactly as the lifecycle step does (5.3).
+          Set-NetFirewallProfile -All -Enabled True
+          $programs = @(Get-ChildItem -LiteralPath $env:APP_FOLDER -Recurse -File -Filter *.exe)
+          $existing = @(Get-NetFirewallRule -DisplayName 'kit-134 block *' -ErrorAction SilentlyContinue | ForEach-Object DisplayName)
+          $added = 0
+          foreach ($program in $programs) {
+            $name = "kit-134 block $($program.FullName)"
+            if ($existing -notcontains $name) { New-NetFirewallRule -DisplayName $name -Direction Outbound -Action Block -Program $program.FullName | Out-Null; $added++ }
+          }
+          $rules = @(Get-NetFirewallRule -DisplayName 'kit-134 block *' -ErrorAction SilentlyContinue | ForEach-Object DisplayName)
+          Add-Record firewall_programs $programs.Count
+          Add-Record firewall_rules_added_here $added
+          Add-Record firewall_unruled @($programs | Where-Object { $rules -notcontains "kit-134 block $($_.FullName)" }).Count
+          # KIT-237 RA-01, probe repaired (r1.7, WR.5): one destination that answers and that the job already uses, the
+          # job's GitHub host (GITHUB_SERVER_URL), its first IPv4 address resolved once here, port 443. The installed R
+          # attempts first (8 s), then this shell, which has no rule (8 s); only a TCP handshake is attempted, no request
+          # is sent, and this step holds no token. The dropped-packet log is polled for a DROP of R's attempt.
+          $fwlog = Join-Path $env:SystemRoot 'System32\LogFiles\Firewall\pfirewall.log'
+          Set-NetFirewallProfile -All -LogBlocked True -LogFileName '%systemroot%\system32\LogFiles\Firewall\pfirewall.log' -LogMaxSizeKilobytes 4096
+          Start-Sleep -Seconds 5
+          $probeHost = ([uri]$env:GITHUB_SERVER_URL).Host
+          $probeIp = try { ([System.Net.Dns]::GetHostAddresses($probeHost) | Where-Object { $_.AddressFamily -eq 'InterNetwork' } | Select-Object -First 1).IPAddressToString } catch { '' }
+          # DC2-1: a failed or empty lookup skips both attempts, so it lands in case 4 for the outbound row only and cannot
+          # stop the journey step.
+          $controlConnected = $false
+          if ([string]::IsNullOrEmpty($probeIp)) {
+            $rSaid = 'not run: the probe address did not resolve'
+          } else {
+            # R first (8 s), then the step's shell (8 s), to the same address and port 443; only a TCP handshake is attempted.
+            $rSaid = (& "$env:APP_FOLDER\resources\runtime\R\bin\Rscript.exe" --vanilla -e "x <- tryCatch({ con <- socketConnection('$probeIp', 443, blocking = TRUE, open = 'r+', timeout = 8); close(con); 'connected' }, error = function(e) paste('failed:', conditionMessage(e)), warning = function(w) paste('failed:', conditionMessage(w))); cat(x)" 2>&1 | Out-String).Trim()
+            $client = [System.Net.Sockets.TcpClient]::new()
+            $controlConnected = $false
+            try { $controlConnected = $client.ConnectAsync($probeIp, 443).Wait(8000) } catch { } finally { $client.Dispose() }
+          }
+          # The log is read every 5 s for up to 60 s until a DROP of R's attempt (that address, port 443) is there, then once more.
+          function Read-FirewallLog {
+            if (-not (Test-Path -LiteralPath $fwlog)) { return '' }
+            $stream = [IO.File]::Open($fwlog, 'Open', 'Read', 'ReadWrite')
+            try { return [IO.StreamReader]::new($stream).ReadToEnd() } finally { $stream.Dispose() }
+          }
+          $dropPattern = 'DROP TCP \S+ ' + [regex]::Escape("$probeIp") + ' \d+ 443 '
+          $logText = ''
+          for ($waited = 0; $waited -le 60; $waited += 5) {
+            Start-Sleep -Seconds 5
+            $logText = Read-FirewallLog
+            if ($logText -match $dropPattern) { break }
+          }
+          Start-Sleep -Seconds 5
+          $logText = Read-FirewallLog
+          $dropR = $logText -match $dropPattern
+          Add-Record outbound_probe "$probeHost $probeIp 443"
+          Add-Record outbound_r_said $rSaid
+          Add-Record outbound_control_connected $controlConnected
+          Add-Record outbound_drop_r $(if ($dropR) { 'yes' } else { 'no' })
+          # outbound_log_polled_seconds: seconds from the attempts to the read the R DROP was first found in (70 when it never was; the final read is 5 s later).
+          Add-Record outbound_log_polled_seconds ($waited + 5)
+          Add-Record outbound_method "Windows Firewall dropped-packet log ($fwlog, $(if (Test-Path -LiteralPath $fwlog) { 'present' } else { 'absent' })); R then the shell to $probeHost ($probeIp) port 443, a handshake only"
+          # Windows' default on a desktop installation (5.3), for the rest of this disposable runner's job.
+          $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'
+          $longPathsBefore = (Get-ItemProperty $key).LongPathsEnabled
+          Add-Record LongPathsEnabled_before $longPathsBefore
+          Set-ItemProperty -Path $key -Name LongPathsEnabled -Value 0 -Type DWord
+          Add-Record LongPathsEnabled_set (Get-ItemProperty $key).LongPathsEnabled
+          Add-Record runner_image "$env:ImageOS $env:ImageVersion"
+          Add-Record lifecycle_outcome $env:LIFECYCLE_OUTCOME
+          Add-Record gui_entry_lanes_outcome $env:LANES_OUTCOME
+          Add-Record e2e_lanes_outcome $env:E2E_OUTCOME
+          Add-Record request $env:JOURNEY_REQUEST
+          $record | Set-Content -Encoding utf8 (Join-Path $out 'environment-workflow.tsv')
+          # The driver last: windows-clean-run.ps1 reduces this shell's environment as the shell does for R.
+          $requestPath = (Resolve-Path $env:JOURNEY_REQUEST).Path
+          try {
+            & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script "$src\docs\qa\workflow-execution\kit\kit-237\journey-win.R" -NoBundleArgument -Arguments $requestPath, $env:APP_FOLDER, $env:TEST_TOOLS, $out, $src, "$fixtures\tests\testdata\e2e", $env:GITHUB_WORKSPACE *> "$env:OUT\journey.log"
+            $status = $LASTEXITCODE
+          } finally {
+            # SC-08: the runner's own value restored for any part that shares this job after the journey.
+            Set-ItemProperty -Path $key -Name LongPathsEnabled -Value ([int]$longPathsBefore) -Type DWord
+            "LongPathsEnabled restored to $((Get-ItemProperty $key).LongPathsEnabled) after the journey"
+          }
+          Get-Content "$env:OUT\journey.log" -Tail 80
+          if ($status -ne 0) { throw "the journey driver exited $status" }
+
+      - name: "Journey check (KIT-237 5.4): only checked records stay in journey-out/"
+        id: journey-check
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'journey' && steps.journey.outcome != 'skipped' }}
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'journey-out'
+          $held = Join-Path $env:GITHUB_WORKSPACE 'journey-withheld'
+          New-Item -ItemType Directory -Force $out, $held | Out-Null
+          foreach ($pair in @(@("$env:OUT\e2e\e2e-summary.tsv", 'e2e-summary.tsv'), @("$env:OUT\lanes\lane-summary.tsv", 'gui-entry-summary.tsv'), @("$env:OUT\journey.log", 'journey-driver.log'))) {
+            if (Test-Path -LiteralPath $pair[0]) { Copy-Item -LiteralPath $pair[0] (Join-Path $out $pair[1]) -Force }
+          }
+          $forbidden = 'fastduckdb|fastlimpadpc|fast_duckdb|fast_limpa_dpc|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}'
+          $withheld = [System.Collections.Generic.List[string]]::new()
+          $withheld.Add("path`tbytes`tsha256`treason")
+          foreach ($file in @(Get-ChildItem -LiteralPath $out -Recurse -File -Force)) {
+            $rel = [IO.Path]::GetRelativePath($out, $file.FullName) -replace '\\', '/'
+            if ($rel -in @('withheld.tsv', 'index.tsv')) { continue }
+            $reasons = @()
+            if ($file.Name -notmatch '\.(png|json|tsv|txt|log|html)$') { $reasons += 'type' }
+            if ($file.Length -gt 5MB) { $reasons += 'over 5 MB' } else {
+              $bytes = [IO.File]::ReadAllBytes($file.FullName)
+              if ($bytes.Length -ge 3 -and (($bytes[0] -eq 0x50 -and $bytes[1] -eq 0x4B) -or ($bytes[0] -eq 0x1F -and $bytes[1] -eq 0x8B) -or ($bytes[0] -eq 0x37 -and $bytes[1] -eq 0x7A) -or ($bytes[0] -eq 0x52 -and $bytes[1] -eq 0x61 -and $bytes[2] -eq 0x72))) { $reasons += 'archive' }
+              if ([Text.Encoding]::Latin1.GetString($bytes) -match $forbidden) { $reasons += 'forbidden string or token shape' }
+            }
+            if ($reasons.Count) {
+              $sha = (Get-FileHash -Algorithm SHA256 $file.FullName).Hash.ToLower()
+              $line = "$rel`t$($file.Length)`t$sha`t$($reasons -join ', ')"
+              $withheld.Add($line)
+              "withheld: $line"
+              $target = Join-Path $held $rel
+              New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+              Move-Item -LiteralPath $file.FullName -Destination $target -Force
+            }
+          }
+          $withheld | Set-Content -Encoding utf8 (Join-Path $out 'withheld.tsv')
+          $index = [System.Collections.Generic.List[string]]::new()
+          $index.Add("path`tbytes`tsha256")
+          foreach ($file in @(Get-ChildItem -LiteralPath $out -Recurse -File -Force | Sort-Object FullName)) {
+            $rel = [IO.Path]::GetRelativePath($out, $file.FullName) -replace '\\', '/'
+            if ($rel -eq 'index.tsv') { continue }
+            $index.Add("$rel`t$($file.Length)`t$((Get-FileHash -Algorithm SHA256 $file.FullName).Hash.ToLower())")
+          }
+          $index | Set-Content -Encoding utf8 (Join-Path $out 'index.tsv')
+          "$($index.Count - 1) files kept, $($withheld.Count - 1) withheld"
+          foreach ($name in 'steps.tsv', 'index.tsv', 'withheld.tsv') { if (-not (Test-Path -LiteralPath (Join-Path $out $name))) { throw "journey-out/$name is missing" } }
+          if (Test-Path -LiteralPath (Join-Path $out 'verdict.txt')) { Get-Content (Join-Path $out 'verdict.txt') }
+
+      # KIT-237 r1.8: the stage uploads nothing (the plan guard admits no further upload and is not changed for it). The
+      # checked tables are printed to this job's log between marker lines, one block per file, so that a record can be cut
+      # out of the log again (fetch-journey-log.sh): "@@@journey-table <name> <bytes> <sha256>", the file's lines, and
+      # "@@@journey-end <name>". Only the files the check above kept, top-level *.tsv and *.txt, and each application
+      # log's MSR- lines; screenshots, notification and console JSON, and the logs themselves stay on the runner.
+      - name: "Journey log (KIT-237): the checked tables, printed to the job log (no upload)"
+        id: journey-log
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'journey' && steps.journey-check.outcome == 'success' }}
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'journey-out'
+          $shown = 0
+          foreach ($file in @(Get-ChildItem -LiteralPath $out -File -Force | Where-Object { $_.Name -match '\.(tsv|txt)$' } | Sort-Object Name)) {
+            if ($file.Length -gt 600KB) { "@@@journey-skipped $($file.Name) $($file.Length) bytes (over 600 KB)"; continue }
+            $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLower()
+            "@@@journey-table $($file.Name) $($file.Length) $sha"
+            Get-Content -LiteralPath $file.FullName
+            "@@@journey-end $($file.Name)"
+            $shown++
+          }
+          foreach ($file in @(Get-ChildItem -LiteralPath $out -File -Force | Where-Object { $_.Name -match '^app-.*\.log$' } | Sort-Object Name)) {
+            "@@@journey-table msr-lines-$($file.Name) 0 -"
+            Select-String -LiteralPath $file.FullName -Pattern '^MSR-' | ForEach-Object { $_.Line }
+            "@@@journey-end msr-lines-$($file.Name)"
+          }
+          "journey tables printed: $shown"
+          if (Test-Path -LiteralPath (Join-Path $out 'verdict.txt')) { Get-Content (Join-Path $out 'verdict.txt') | Out-File -Append $env:GITHUB_STEP_SUMMARY }
+
       - name: Results
         if: ${{ !cancelled() }}
         run: |
@@ -1299,6 +1582,8 @@ jobs:
             "browser e2e lanes without DIA, installed application" = '${{ steps.e2e.outcome }}'
             "figure paths, long paths as the runner has them" = '${{ steps.figures.outcome }}'
             "figure paths, long paths off" = '${{ steps.figuresoff.outcome }}'
+            "journey (KIT-237), installed application, long paths off" = '${{ steps.journey.outcome }}'
+            "journey check and log (KIT-237)" = '${{ steps.journey-check.outcome }} / ${{ steps.journey-log.outcome }}'
           }
           $lines = @('### Results, Windows on windows-2025 (stage ${{ needs.plan.outputs.stage }})', '```')
           $lines += $rows.GetEnumerator() | ForEach-Object { "{0}`t{1}" -f $_.Key, $_.Value }
