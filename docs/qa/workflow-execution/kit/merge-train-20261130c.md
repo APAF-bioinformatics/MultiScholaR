@@ -34,3 +34,9 @@ Base = train 40's head table (the full suite at staging e61a094d, with its re-se
 
 Settings: 4 shards per side, `file_timeout_minutes` 45, `file_timeouts` 120 for `test-kit247-design-resave.R`, 90 for `test-kit266-limpa-combined-qc-figure.R`, 60 for `test-kit277-resave-carried-through.R` and `test-prot-norm-core.R`; env TRX note; check true; blas reference. Files are dealt by position, greedy by the longest committed seconds of trains 39 and 40 (kit247 about 68 min in one shard; every shard about 137 test minutes, about 147 job minutes of 300).
 Plan: test minutes 550.1 (head) + 535.1 (base, without the new file) + setup 8 x 10 + checks about 26 + plan and results 2 = **1,193 job-minutes = 79.5 core-hours**. Ceiling x 1.25 = **99.4 core-hours: over 80, so the request is held for the coordinator** (the sum of the files' own times is 1,085 minutes whatever the shard count; fewer shards cannot bring it under 74).
+
+**Ceiling approved by the coordinator: 99.4 core-hours** (plan 79.5). **Staging commit the train was built on: `e61a094d5b3f52da3c3b69d21cb526ba8bc1a91e`** (since then staging has gained ledger rows only, and a workflow-only fix of KIT-282 is expected; neither changes the package code of the base).
+
+## Run
+
+**Run id 46342008624** (`run-tests train41-57cb025c`), request `.github/run-tests/requests/train41-57cb025c.json` (pushed as 676c3c91b). Package commit `57cb025c2461743f6cb059c23e4e06e9d9f89ed1` (the merge `8dfb88b4` plus the record and predictions; `docs/` only on top), base `e61a094d5b3f52da3c3b69d21cb526ba8bc1a91e`. One watch. Before any count is read: every shard's `library.tsv` must hold the same package count on both sides (414 with `diffobj`); a job that differs is an instrument fault and its files are re-sent once.
