@@ -201,3 +201,23 @@ process, default RUV, publish_da = 1). Rows 8 and 14 stand (not re-run). Predict
 - The managed default-RUV rows: as rows 15 and 16 with the worker correlation composite.
 Product fault at any step = a RESULT: hand back. An instrument fault: hand back with the diagnosis, no further send by me.
 Budget: ceiling 7.6 core-hours; cap 16, about 8.4 used.
+
+## Amendment, send 8 (K286-49, K286-50; written before the code changes; after the merges of staging 12f6b865 and kit-285 58780472)
+
+Tree: kit-286 a5e2524e8 = the K286-48 order (staging 12f6b865, which holds KIT-279 and KIT-290, merged, then origin/kit-285 merged,
+no conflicts in R or src; NEWS and ledger kept both sides). Rows 1 to 6, 9, 10 and 17 stand as read (their paths are not changed
+by KIT-279 or KIT-290 by reading). This send: rows 7, 8 and 11 to 16, on that tree, parse gate first. Ceiling 4.0 core-hours (cap
+16, about 10.9 used). A product fault is a RESULT: hand back; an instrument fault: hand back with the diagnosis, no further send.
+Rows 7 and 8 rewritten for KIT-290 (the worker's oversize abort is caught: a small failed handoff is written with the same technical
+text, then the worker stops; `job$error` keeps the raw text):
+- Row 7 (P0e in process): the handoff file EXISTS with status "failed"; its `error` is "execution handoff must be bounded immutable
+  metadata"; the step is `failed`, attribution `worker_envelope`, head unchanged. The diagnostic re-compute runs (proof series only)
+  and its trace is recorded.
+- Row 8 (P0e managed): `done$error` carries the same text read from the handoff (the worker log is no longer required to hold it; if
+  it does, it is copied as before); attribution `worker_envelope`, head unchanged.
+Rows 11 to 16 as predicted in send 7 (all seven chains of send 7 completed through `da_stage` on the right type): each chain through
+`da_stage`; DIA rows typed DIA, limpa rows DIA_LIMPA; the default-RUV rows commit `ruv_corrected` (DIA) and `ruv_covariates`
+(DIA_LIMPA) and publish at `da_stage` (`output_files_new` > 0). `protein_ruv_covariates` leaves the publish list (it publishes no
+file at the step itself: its figures come from a separate figures action, R/mod_prot_norm_workflow_helpers.R:441-452). The
+diagnostic re-compute of a failed in-process step runs for the `proof*` series only; the step record says whether it ran
+(`extra$diagnostic_recompute`).
