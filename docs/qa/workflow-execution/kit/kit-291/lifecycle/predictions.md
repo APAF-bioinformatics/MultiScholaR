@@ -100,3 +100,14 @@ Written before any send of the fixed scripts. In `k291-l1b-m12-31b4a933` (run 46
 `replay-l1.R` (it selected columns KIT-188's L1 rows do not hold), `score-k291.R calibrate` (it bound the cells' diagnostics tables, whose observed-count columns differ), and the cal request itself (its sim ran data sets 401 to 403, not 404:
 the request's reps were not set). Each is fixed in its own commit (the scripts; the cal request is a new request, `k291-cal2-*`, with data set 404). Predictions of Amendment 2 for the cal units stand, with the sim
 run at data set 404 and `check-cal-structure.R` reading `diag/*-404-404.tsv.gz`. No expected value, edge, rule or comparison changes.
+
+## Reads of L1 send 2 and cal2 (2026-12-01; the coordinator's rulings 1, 2 and 4; the audit's "L1 read")
+
+- **Prediction 11: not met, cheap direction; no action.** L12's mean seconds per extra declared DA call were 4.6 (G1) and 4.65 (G2) against the predicted 5 to 21; M12's 5.4 and 5.5 are inside 5 to 17.
+  G3 covers over-runs only; the correctness of each arm's table is shown by G-B 1 to 3, X1, X2, X5 and X9. Planning uses the measured seconds, sized on KIT-188's counted seconds (runs.tsv).
+- **Prediction 12 (replay), the read.** The right target is KIT-188's L1r (package trees equal e4a6d4ae; 7ec04b43 for `l1r/l` data sets 402-403 and `l1r/m12` 401-403, 6838f5a9 for `l1r/cont` L12 401), not its first L1 (049c51b4, 176 package files apart),
+  with which my local comparison compared (route drift, 18 and 6 crashed KIT-188 rows). The auditor's comparison of G0 (scoreset T) with L1r's GA rows (job deciding, T): L12 108 of 108 rows, M12 162 of 162, 95 shared columns, 0 differences
+  (all statuses ok; k identical in every row). Input SHA-256 prefixes: L12 6f3c6134 against L1r's 76d212c4 and f07705c8; M12 8bdb4867. A reported read with stdlib only, no estimand computed; X6 in the first counted job stays the deciding replay.
+- **`replay-l1.R` is retired** (deleted; `parse-check.R` no longer lists it). Neither calibration nor the counted run uses it.
+- **Unblinded outputs at lifecycle data sets 401 to 403.** Script 3 of run 46515996318 ran the `cal` job without the lifecycle flag at 401-403 (a request defect, not 404) and wrote unblinded G0 rows and `extreme-*` per-feature
+  tables for L12 and M12. They were not read for estimands by me, are not deciding data (1 to 400) nor calibration data (601 to 700), and changed no threshold, grid, edge or margin, all of which were fixed before them. To be repeated in `outcome.md`.

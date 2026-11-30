@@ -1,5 +1,5 @@
 # KIT-291: parse every R file of the harness (no evaluation), so that a syntax error is found before a long request. Exits 1 on any error.
-files <- c("sim-k291.R", "score-k291.R", "replay-l1.R", "check-cal-structure.R")
+files <- c("sim-k291.R", "score-k291.R", "check-cal-structure.R")
 base <- "docs/qa/workflow-execution/kit/kit-291"
 bad <- 0L
 for (f in files) {
