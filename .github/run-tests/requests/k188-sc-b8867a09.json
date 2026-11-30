@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-188 counted scoring job SC (declaration-counted.md section 7 and addendum SC-1; pre-scoring audit SC-2; E16 first, then score-k188.R once over counted/rows; ceiling 8.67 core-hours)",
+  "label": "KIT-188 scoring SC",
+  "package_commit": "b8867a0910c8041f5a15a7d052e251e206506023",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-188/e16/run-e16.R",
+      "args": [],
+      "env": {},
+      "out": "k188-smoke-e16",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-188/score-k188.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-188/counted/rows",
+        "k188-score"
+      ],
+      "env": {},
+      "out": "k188-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 95
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
