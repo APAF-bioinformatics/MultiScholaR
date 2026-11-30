@@ -892,7 +892,9 @@ installWorkflowManagedStep <- function(session, input, workflow_data, operation,
         if (!is.null(action$reservation) && !action$reservation$closed) finishWorkflowGUIAction(action$reservation, status)
         managed_action(NULL)
         shiny::removeNotification(ui$notification)
-        message <- paste(failure_prefix, conditionMessage(error))
+        # KIT-283 P-4: the reference route's limits in the user's terms (DRAFT wording).
+        detail <- if (identical(operation, "precursor_rollup")) diaReferenceLimitMessage(conditionMessage(error)) else NULL
+        message <- paste(failure_prefix, detail %||% conditionMessage(error))
         logger::log_error(message)
         shiny::showNotification(message, type = "error", duration = 15)
         if (is.function(ui$failed)) ui$failed(error)
@@ -2457,11 +2459,11 @@ validateWorkflowActionParameters <- function(operation, parameters, policy, reso
     invisible(NULL)
 }
 
-#' P14 takes no caller-selectable settings; the native artifact must be present.
+#' P14 takes no caller-selectable settings. KIT-283: the native artifact is not required here; where it is
+#' unavailable the handler runs the reference route (`chooseDIAPrecursorRollupRoute`).
 #' @noRd
 validateWorkflowPrecursorRollupParameters <- function(parameters, policy, resolved = TRUE) {
     if (length(parameters)) cli::cli_abort("P14 has no caller-selectable execution settings")
-    diaRollupNativeInfo()
     invisible(NULL)
 }
 
@@ -2787,13 +2789,23 @@ computeWorkflowOmicsAction <- function(request) {
 #' declaration with the dispatched worker cap and the qualification variant.
 #' @noRd
 computeWorkflowPrecursorRollupAction <- function(manager, request, variant) {
-    computeDIAReferencePrecursorRollup(manager, request$input_references$state, worker_cap = request$worker_cap)
+    # KIT-283 P-1: `"p14"` (the variant every production request carries) is the native route where it is available,
+    # else the reference route; the variant that ran travels with the result (`variant_ran`, only when it differs).
+    route <- chooseDIAPrecursorRollupRoute(variant)
+    value <- computeDIAReferencePrecursorRollup(manager, request$input_references$state, route$backend,
+        worker_cap = request$worker_cap)
+    if (identical(route$variant, "reference")) value$description <- diaReferenceRollupDescription
+    if (!identical(route$variant, variant)) value$variant_ran <- route$variant
+    value
 }
 
 #' @noRd
 computeWorkflowSampleFilterAction <- function(manager, request, variant) {
-    computeDIAReferenceSampleFilter(manager, request$input_references$state, request$parameters,
-        worker_cap = request$worker_cap, output_mode = variant)
+    mode <- chooseDIASampleFilterMode(variant)
+    value <- computeDIAReferenceSampleFilter(manager, request$input_references$state, request$parameters,
+        worker_cap = request$worker_cap, output_mode = mode)
+    if (!identical(mode, variant)) value$variant_ran <- mode
+    value
 }
 
 #' The experiment paths of a request's publication context, when the controller wrote one beside the
@@ -3379,7 +3391,9 @@ completeWorkflowAction <- function(owner, operation, value, context = NULL, vari
     if (!is.null(values[["ruv_design", exact = TRUE]]) || !is.null(values[["ruv_control_rule", exact = TRUE]])) {
         recorded <- union(recorded, intersect(RUV_DESIGN_REQUEST_PARAMETERS, names(values)))
     }
-    fixed <- entry$declaration$fixed
+    # KIT-283 Q-1: the variant that RAN (the handler's own decision, carried by the result), not the one dispatched.
+    variant <- value$variant_ran %||% variant
+    fixed <- workflowFixedForVariant(operation, variant %||% entry$default_variant, entry$declaration$fixed)
     # KIT-190: a managed new-design RUV step ran the declared design, which never selects controls by the ANOVA nor
     # bounds the sweep's k, so the legacy declaration's markers are not recorded for it (as in process).
     if (operation %in% c("lipid_ruv", "metab_ruv") && !is.null(values[["ruv_design", exact = TRUE]]) &&

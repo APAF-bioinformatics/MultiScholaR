@@ -1017,7 +1017,10 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                     parameters = parameters, worker_cap = worker_cap, directory = directory)
                 value <- get(entry$handler, mode = "function")(manager, request, variant)
                 value$operation <- operation
-                setWorkflowStepProvenance(manager, operation, variant, entry$parameters, entry$declaration$fixed, values = parameters)
+                # KIT-283 Q-1: the variant that ran (the handler's decision), as the worker's completion records it.
+                ran <- value$variant_ran %||% variant
+                setWorkflowStepProvenance(manager, operation, ran, entry$parameters,
+                    workflowFixedForVariant(operation, ran, entry$declaration$fixed), values = parameters)
                 # The controller's completion (`completeWorkflowAction`) on the replay's one workflow owner.
                 workflow$filtering_progress <- progress$filtering_progress
                 if (entry$completion == "protein") completeDIAProteinAction(workflow, value)

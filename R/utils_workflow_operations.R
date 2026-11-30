@@ -722,7 +722,7 @@ registerBuiltinWorkflowOperations <- function() {
     registerWorkflowOperation(list(name = "precursor_rollup", input = "peptide", input_class = "PeptideQuantitativeData",
         compute = "peptide", handler = "computeWorkflowPrecursorRollupAction", validate = "validateWorkflowPrecursorRollupParameters",
         resolve = NULL, parameter_limit = 65536, parameters = character(), completion = "peptide", publication = "peptide",
-        step_label = "4_precursor_rollup", omic_type = "proteomics", variants = "p14", default_variant = "p14",
+        step_label = "4_precursor_rollup", omic_type = "proteomics", variants = c("p14", "reference"), default_variant = "p14",
         diagnostic_only = FALSE, inclusion_absence = FALSE, declaration = diaPrecursorRollupOperation()))
     # The frozen 4,000-sample filter includes duplicate/whitespace-bearing inclusion arguments: its
     # parameter bytes keep the larger finite cap.
@@ -730,7 +730,7 @@ registerBuiltinWorkflowOperations <- function() {
         compute = "peptide", handler = "computeWorkflowSampleFilterAction", validate = "validateWorkflowSampleFilterParameters",
         resolve = "resolveWorkflowSampleFilterParameters", parameter_limit = 262144,
         parameters = c("peptides_per_sample_cutoff", "inclusion_list"), completion = "peptide", publication = "peptide",
-        step_label = "6_sample_filtered", omic_type = "proteomics", variants = c("native", "physical", "selection"),
+        step_label = "6_sample_filtered", omic_type = "proteomics", variants = c("native", "physical", "selection", "legacy"),
         # KIT-008: production runs the KIT-006 mechanism (adaptive complete-sample batches); the native R
         # control and the selection arm stay reachable through an explicit adapters qualification.
         default_variant = "physical", diagnostic_only = FALSE, inclusion_absence = TRUE,

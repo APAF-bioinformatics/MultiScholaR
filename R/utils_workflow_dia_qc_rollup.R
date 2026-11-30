@@ -242,8 +242,16 @@ runDIAReferencePrecursorRollup <- function(workflow) {
     assertDIAExportReady(manager)
     # KIT-008: the in-process path runs the declaration's own backend (P14, the exact ordered-sum aggregate
     # the worker runs), no longer the legacy row-indexed path; the two were checked page-identical.
-    value <- computeDIAReferencePrecursorRollup(manager, getDIAStateReference(manager), "P14")
+    # KIT-283: where the native route is unavailable the step runs the reference route and records that it did.
+    entry <- workflowActionSpec("precursor_rollup")
+    route <- chooseDIAPrecursorRollupRoute(entry$default_variant)
+    value <- computeDIAReferencePrecursorRollup(manager, getDIAStateReference(manager), route$backend)
     manager$.context$last_rollup_execution <- value$execution
+    if (identical(route$variant, "reference")) value$description <- diaReferenceRollupDescription
+    if (!identical(route$variant, entry$default_variant)) {
+        setDIAStepProvenance(manager, entry$name, route$variant, entry$parameters,
+            workflowFixedForVariant(entry$name, route$variant, entry$declaration$fixed))
+    }
     finishDIAReferencePeptideStep(workflow, value$checkpoint, value$state_name,
         value$description, value$config, value$section, value$counts)
 }
@@ -264,10 +272,72 @@ runDIAReferenceSampleFilter <- function(workflow, parameters) {
     reference <- getDIAStateReference(manager)
     validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
     parameters <- resolveWorkflowSampleFilterParameters(manager, reference, parameters)
-    value <- computeDIAReferenceSampleFilter(manager, reference, parameters, output_mode = entry$default_variant)
+    mode <- chooseDIASampleFilterMode(entry$default_variant)
+    value <- computeDIAReferenceSampleFilter(manager, reference, parameters, output_mode = mode)
+    if (!identical(mode, entry$default_variant))
+        setDIAStepProvenance(manager, entry$name, mode, entry$parameters, entry$declaration$fixed)
     finishDIAReferencePeptideStep(workflow, value$checkpoint, value$state_name, value$description,
         value$config, value$section, value$counts,
         observed_inclusion_absence = value$summary$inclusion_entries_absent_from_data)
+}
+
+#' Description of a rollup step that ran the reference route (KIT-283); the result text names it in plain words.
+#' @noRd
+diaReferenceRollupDescription <- "Applied precursor to peptide rollup (reference implementation)"
+
+#' DRAFT user text (the owner's wording pass): which implementation of the rollup ran, in plain words (KIT-283 5.2).
+#' @noRd
+diaReferenceRollupNotice <- paste0("Precursor rollup applied (reference implementation; the results are identical ",
+    "to the fast implementation's, and it is slower on large studies).")
+
+#' Which implementation of the precursor rollup runs for a requested variant (KIT-283 P-1). `"p14"`, the variant every
+#' production request carries, means the native route where it is available and the R reference route where it is
+#' not; `"reference"` always means the reference route. The decision is the record's source of what ran (Q-1).
+#' @param variant `"p14"` or `"reference"`.
+#' @return List with `backend` (`"P14"` or `"legacy"`, for `computeDIAReferencePrecursorRollup`) and `variant` that ran.
+#' @noRd
+chooseDIAPrecursorRollupRoute <- function(variant = "p14") {
+    if (!is.character(variant) || length(variant) != 1L || is.na(variant) || !variant %in% c("p14", "reference"))
+        cli::cli_abort("unsupported precursor rollup variant", class = "workflow_execution_unsupported")
+    if (identical(variant, "reference")) return(list(backend = "legacy", variant = "reference"))
+    native <- tryCatch({ diaRollupNativeInfo(); TRUE }, dia_rollup_unavailable = function(error) FALSE)
+    if (native) list(backend = "P14", variant = "p14") else list(backend = "legacy", variant = "reference")
+}
+
+#' The sample filter's output mode for a requested variant (KIT-283 Q-2): `"physical"` needs the fast Parquet writer and
+#' runs the `"legacy"` (arrow writer) mode where the writer is unsupported; any other variant is unchanged.
+#' @param variant A registered sample filter variant.
+#' @return The output mode that runs.
+#' @noRd
+chooseDIASampleFilterMode <- function(variant = "physical") {
+    if (!identical(variant, "physical")) return(variant)
+    writer <- tryCatch({ workflowFastWriterInfo(); TRUE }, saved_entity_unsupported = function(error) FALSE)
+    if (writer) "physical" else "legacy"
+}
+
+#' The declaration's fixed constants as the step that ran records them: the reference route states its own backend.
+#' @noRd
+workflowFixedForVariant <- function(operation, variant, fixed) {
+    if (identical(operation, "precursor_rollup") && identical(variant, "reference")) return(list(backend = "legacy"))
+    fixed
+}
+
+#' The reference route's limits in the user's terms (KIT-283 P-4; DRAFT wording for the owner's pass): the sample
+#' group limit and the group-index limit. Any other message returns NULL and is shown as it is.
+#' @param message The refusal's message.
+#' @return A plain sentence, or NULL.
+#' @noRd
+diaReferenceLimitMessage <- function(message) {
+    if (!is.character(message) || length(message) != 1L || is.na(message)) return(NULL)
+    linux <- if (identical(.Platform$OS.type, "windows")) " The same analysis runs on Linux." else ""
+    if (grepl("scientific group exceeds 64 MiB", message, fixed = TRUE))
+        return(paste0("One sample in this run holds more data than this step can process at once. The limit is 64 MiB ",
+            "of data for a single sample, which is roughly 250,000 precursor rows after the earlier filters ",
+            "(the exact number depends on the length of the identifiers). Nothing was changed.", linux))
+    if (grepl("group index workspace exceeds 512 MiB", message, fixed = TRUE))
+        return(paste0("This run has more precursor rows in total than this step can process. The limit is ",
+            "25,165,824 rows. Nothing was changed.", linux))
+    NULL
 }
 
 #' Apply a verified full-population rollup result with the legacy S4 bookkeeping.
@@ -916,6 +986,7 @@ buildDIAReferencePeptideHandoff <- function(checkpoint, section, parameters, pro
         text <- paste("Precursor Rollup Applied Successfully\n", "====================================\n",
             sprintf("Proteins remaining: %d\n", proteins), paste0(.formatPeptideRollupSummary(summary), "\n"),
             "State saved as: 'precursor_rollup'\n")
+        if (identical(description, diaReferenceRollupDescription)) text <- paste0(text, "\n", diaReferenceRollupNotice, "\n")
         name <- "precursor_rollup"
     }
     list(config = config, qc = qc, qc_name = name, text = text, description = description)

@@ -83,6 +83,17 @@
 
 ### Fixes
 
+ * DIA proteomics: where the fast (native) precursor rollup is not available, the precursor rollup step now runs the package's
+   reference implementation of the same rollup instead of refusing, and the sample filter step runs its arrow-writer mode
+   where the fast Parquet writer is unsupported (as on the Windows build). The step's result text says which
+   implementation ran, and the analysis record names it (`reference`; the sample filter's mode `legacy`) rather than the
+   fast one. Nothing changes where the fast route is available (Linux). The reference rollup refuses a sample that holds
+   more than 64 MiB of data (roughly 250,000 precursor rows after the earlier filters) and a run with more than 25,165,824
+   precursor rows in total, with a message in plain words that nothing was changed. Measured on a Linux runner: its
+   process peak was between 0.51 GiB below and 0.23 GiB above the fast route's, and it was 1.1 to 3.5 times slower
+   (docs/qa/workflow-execution/kit/kit-283/m1-record.md). Adoption on Windows waits for the owner's judgement of these
+   figures (KIT-283, VAL-422). The wording of the new messages is a draft for the wording pass.
+
  * Summary: 'Copy to Publication Directory' and the report no longer present enrichment results that the current analysis
    did not make. Before, every enrichment table and plot in the project's pathway_enrichment folder was copied and shown,
    including those of an earlier enrichment (after the differential analysis was re-run, the table changed, a later

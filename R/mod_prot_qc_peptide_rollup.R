@@ -140,7 +140,12 @@ runPeptideRollupApplyObserver <- function(workflowData,
 
     logInfoFn("Precursor rollup applied successfully")
     removeNotificationFn("rollup_working")
-    showNotificationFn("Precursor rollup applied successfully", type = "message")
+    # KIT-283: where the reference implementation ran, the notice says so in plain words (DRAFT wording).
+    showNotificationFn(
+      if (isTRUE(grepl(diaReferenceRollupNotice, rollupResult$resultText, fixed = TRUE))) diaReferenceRollupNotice else
+        "Precursor rollup applied successfully",
+      type = "message"
+    )
 
     list(
       status = "success",
@@ -148,7 +153,8 @@ runPeptideRollupApplyObserver <- function(workflowData,
       plotGrid = plotGrid
     )
   }, error = function(e) {
-    errorMessage <- paste("Error applying precursor rollup:", e$message)
+    # KIT-283 P-4: the reference route's limits in the user's terms (DRAFT wording).
+    errorMessage <- paste("Error applying precursor rollup:", diaReferenceLimitMessage(e$message) %||% e$message)
     logErrorFn(errorMessage)
     showNotificationFn(errorMessage, type = "error", duration = 15)
     removeNotificationFn("rollup_working")
