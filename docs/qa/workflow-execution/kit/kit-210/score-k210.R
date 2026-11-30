@@ -50,10 +50,14 @@ COMPLETE_DATA <- c(S = "none", C3 = "none", C4a = "none", C4b = "a constant per 
     C6 = "a constant per feature before level restoration", C7 = "none", `H-rate` = "none", `H-kappa` = "none")
 
 writeTsv <- function(x, file) utils::write.table(x, file, sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
-readRowsIn <- function(dir, pattern) {
+# `columns`: the columns kept from each file before the rows are bound (NULL: every column, as before)
+readRowsIn <- function(dir, pattern, columns = NULL) {
     files <- list.files(file.path(dir, "rows"), pattern = pattern, full.names = TRUE)
     if (!length(files)) return(NULL)
-    do.call(rbind, lapply(files, function(f) utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA")))
+    do.call(rbind, lapply(files, function(f) {
+        x <- utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA")
+        if (is.null(columns)) x else x[, intersect(columns, names(x)), drop = FALSE]
+    }))
 }
 
 # ---- helpers kept from score-k185.R (the limits passed in; with the defaults they compute what that file computes) --
