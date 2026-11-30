@@ -129,6 +129,20 @@
    in its record until the correlation filter is applied again, a differential analysis is run with settings other than
    the last ones used on that table, or the normalisation is reset. The same rule for label-free, TMT and DIA and for
    Quality Control follows separately. This route is new in 0.9 (tag v0.9.0 and later). (KIT-276)
+ * Label-free, TMT and DIA: the analysis record, the study parameters and the report now list only the steps that produced
+   the table the analysis used (DRAFT, for the wording pass). Pressing 'Run Normalization & RUV' again (in another mode,
+   or after the correlation filter) no longer leaves the earlier run, or a correlation filter that is no longer applied,
+   in the record; the earlier run's result stays in the project and runs again from it when pressed. As a consequence,
+   Quality Control's Revert no longer goes back to an earlier normalisation run in another mode: it goes back to the
+   quality-control table. A Quality Control step that is already applied to the table can no longer be applied a second
+   time on top of its own result: it is refused with a message that says to press Revert until the step before it is
+   current and apply it and the later steps again (before, the second application changed the table while the record
+   showed one application, and a replay of that record differed without saying so); the message at a normalised table
+   says the same. A record that lists two normalisation runs now replays both from the table the first one read (before,
+   the second run was applied to the first run's result). No number any step computes changed. A project saved by an
+   earlier build keeps a superseded step in its record until normalisation or an earlier step is run again, or Reset; a
+   differential analysis run with other settings also removes it, unless the correlation filter is the last step
+   applied. (KIT-279)
  * Proteomics reports: the description of panels d to f of Figure 1 (QC metrics across normalisation stages) was
    wrong. The panels are not distributions of protein intensities per sample: they are box plots of the samples' scores
    on principal components 1 and 2 by group, the same scores that the principal component analysis panels plot as

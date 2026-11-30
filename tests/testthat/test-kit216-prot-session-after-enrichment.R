@@ -748,6 +748,13 @@ test_that("KIT-216 G20 (R1-03): S3, a Revert into an earlier run's `normalized` 
     k216Click(fixture, norm, "skip")
     k216Click(fixture, norm, "manual")
     k216Correlation(fixture, norm, 0.5)
+    # KIT-279 (VAL-359 (2)): the second run removes `normalized` from the history, so the earlier build's history (the
+    # precondition) is planted; the states stay in the store.
+    k216Scope(fixture, function() {
+        snapshot <- fixture$manager$.context$snapshot
+        snapshot$state_history <- append(snapshot$state_history, "normalized", after = match("ruv_corrected", unlist(snapshot$state_history)) - 1L)
+        publishDIAStateHead(fixture$manager$.context, snapshot)
+    })
     exported <- k216Export(fixture, norm, "manual")
     expect_length(exported$errors, 0L)
     k216Revert(fixture, "normalized")

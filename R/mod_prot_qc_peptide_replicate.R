@@ -243,6 +243,7 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
     # Step 6: Replicate Filter (chunk 15)
     shiny::observeEvent(input$apply_replicate_filter, {
       if (!is.null(workflowSessionApplication(session))) {
+        if (!protQcManagedApplyAllowed(workflow_data, "peptide replicate filter", "replicate_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list(replicate_group_column = input$replicate_group_column))
         return(invisible(NULL))
       }

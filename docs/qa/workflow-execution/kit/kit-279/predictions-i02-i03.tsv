@@ -1,0 +1,6 @@
+run	file_or_test	predicted
+head-only	KIT-279 N7 (managed), other-owner row	on the head before the I02 fix it would fail: any non-NULL pending counted as the retry, so the guard was off and `applied` would be 1 with no error (stated by reading, not run); after the fix applied 0 and the refusal text
+head-only	KIT-279 N7 (managed), retry row (pending of this project's manager)	pass: applied 1, no errors
+head-only	KIT-279 N14 (pending resume)	pass: no error, a resumed result, head and history unchanged (a mechanics failure here, e.g. the outputs not pending or the resume's table publication, is an instrument failure under VAL-54)
+head-only	test-kit279-history-superseded.R	207 passed, 0 failed (199 + 2 + 6)
+head-only	test-kit289-failure-notice-hints.R	26 passed, 0 failed (its staging record)
