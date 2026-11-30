@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-292 B0 blind lifecycle, L64 and M168, data sets 401-403 (identities ID-F ID-C ID-I ID-X, X3 X4 X5, B3 arms structure); predictions committed in lifecycle/predictions.md; timeout 80, hard ceiling 6.00 core-hours",
+  "label": "KIT-292 B0 07d0398d",
+  "package_commit": "07d0398dc9f294bcb1e50f4accaf7a7cb2264ca1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/sim-k292.R",
+      "args": [
+        "L",
+        "L64,M168",
+        "401",
+        "403",
+        "k292-b0"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_LIFECYCLE": "1",
+        "K188_JOBS": "b0",
+        "K188_JOB": "b0",
+        "K188_WORKERS": "4"
+      },
+      "out": "k292-b0",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
