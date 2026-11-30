@@ -58,3 +58,13 @@ Any other l1-7 result (an error that is neither of these) is unpredicted: stop a
 - **L1R-02.** Part B writes one G2 row per lifecycle unit (candidate arms crashed 0). Predicted: every part-B G2 row TRUE.
 - **L1R-03 (a).** In `daTable`, with the candidates on and an assay absent from the input, the object is built with the assays present, so the absent assay's features are "not called" (6.3) instead of NA from a stopped call. A constructed check `X_assay` asserts it. Predicted: `X_assay` TRUE in l1-2; `da_errors` stays 0.
 - **Reuse.** The changes touch only `candidateB`, the part-B unit and `daTable`'s candidates-on path; l1-1 and l1-7 at e918ee90 are carried over by the diff argument (no script they run changed in a path they reach), subject to the auditor.
+
+## Amendment 6 (2026-12-01, "L1 read 2" L1R2-C: the scorer's memory; written before the change)
+
+The counted scoring must fit the 16 GB runner with margin. The change (option (a)): `scoreAll` reads parts A, B, S and R with the 26 columns it uses, E5's determinism rows and E5's reference rows in full (the reference read separately, before part A); `readRowsIn(dir, pattern, columns = NULL)` keeps its default, so `--k185` and the other callers are untouched. A proof request on the standard runner runs `--scale` twice (full reading with `K210_SCORE_COLUMNS=all`, then the default) and `--compare-scale`, which md5-hashes every file under both `scored/` directories. Three outcomes are predicted as valid:
+
+1. **Identity passes and the reduced peak is at most 11 GiB** (on the synthetic counted mix of 10.88 million rows): the counted scoring runs on the standard runner with the reduced reading.
+2. **Identity passes and the reduced peak is above 11 GiB:** step 4 follows (read parts B, S and R lazily, just before first use, `rm()` after part B), then a repeat of the proof; if the peak is still above 11 GiB, the larger runner is the remaining route, with the coordinator's word.
+3. **Identity fails** (a file differs or the file sets differ): an instrument defect, mechanics only (VAL-54), to be diagnosed from the two `scored/` directories; no counted scoring runs on the reduced reading until identity passes.
+
+Also predicted: X8 TRUE in both scale runs; both runs complete; the full run's peak is near the first measurement (about 14.7 GiB). Any other result is unpredicted: stop and hand back. Cost about 6 core-hours expected, about 9 at the ceiling.
