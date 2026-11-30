@@ -123,3 +123,28 @@ Possible instrument faults that remain named: the automatic RUV refusing for lac
 tab state; parameters of normalization-ruv and the contrast. A stop at a later step is read against the predictions: the
 product at fault = a RESULT, stop and hand back; an instrument fault = hand back with the diagnosis, no further send by me.
 Budget: ceiling 8.0 core-hours for this send; cap 16, about 5.0 used.
+
+## Amendment, send 6 (written before the fix commit; NOT yet sent; the KIT-286 auditor reads the fix first)
+
+Send 5 (run 46405883142) as read: the FASTA fix held (`cleanup_applied` TRUE at both cleanups, both launches); DIA chains
+completed 12 steps and stopped at `normalization-ruv` (parameter list incomplete), DIA_LIMPA chains completed 7 steps and
+stopped at `correlation` (in process: the controller's acceptance of the product-only pairs; managed: "another heavy action
+is active"). All three were found by the full read of the remaining chain against the GUI (table in the hand-back); fixes in
+one commit: the ten declared normalization fields (NULL where unused), the correlation composite as the GUI sequences it
+(source read once, pairs then selection on that source, the pairs reservation finished "delivered" before the selection
+starts), the in-process finish mock as the test helper's (status returned) and the acceptance receipt checked.
+Predictions for send 6 (rows 11 to 16 and row 8; rows 1 to 7, 9, 10 and 17 stand as read, not re-run):
+- Rows 11 and 12 (DIA, skip RUV, in process and managed): 15 steps complete, `da_stage` last; `normalization-ruv` commits
+  `normalized`; the correlation filter commits `correlation_filtered`; `da_stage` completes (publish_da = 0).
+- Rows 13 and 14 (DIA_LIMPA, skip RUV, both launches): 9 steps complete, `da_stage` last, correlation `correlation_filtered`.
+- Row 15 (DIA, default RUV, publish_da = 1): `normalization-ruv` automatic commits `ruv_corrected` (it may refuse for lack of data
+  on 8 runs and 140 proteins: then the store is enlarged for rows 15 and 16 only, an instrument matter); `da_stage` publishes
+  (`output_files_new` > 0, a new entity file for the volcano display).
+- Row 16 (DIA_LIMPA, default RUV, publish_da = 1): `protein_ruv_covariates` is NOT in the chain as sent in this series for
+  DIA_LIMPA unless `ruv = default`; with it, the state `ruv_covariates` follows the correlation filter and `da_stage` publishes.
+- Row 8 (P0e managed): failed at step 1, attribution `worker_envelope`, the envelope text found in the worker log
+  `<application root>/worker-<unit>.log`, which is copied beside the step's record and uploaded (`*.worker-*.log`).
+- If the managed correlation again meets "another heavy action is active" with the pairs reservation finished, that is a PRODUCT
+  finding (the GUI does the same sequence): stop and hand back. Any other later stop: read against these predictions; the
+  product at fault = a RESULT; an instrument fault = hand back with the diagnosis.
+Budget for send 6: ceiling 8.0 core-hours; cap 16, about 6.8 used.
