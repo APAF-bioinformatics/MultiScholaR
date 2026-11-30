@@ -1,0 +1,86 @@
+session	what	text	utc
+WJ-prot_lfq	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T04:41:06Z
+WJ-prot_lfq	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T04:41:15Z
+WJ-prot_lfq	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T04:41:15Z
+WJ-prot_lfq	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T04:41:18Z
+WJ-prot_lfq	S5 rendered QC groups		2026-11-30T04:41:32Z
+WJ-prot_lfq	S5 rendered sub-tabs	Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter (titles from live omicGuiConfig; expected Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter)	2026-11-30T04:41:36Z
+WJ-prot_lfq	S5.4 KIT-251 check (one click)	outcome complete; head NA; 'already running' warnings 0; working notices 1	2026-11-30T04:42:41Z
+WJ-prot_lfq	S6 rendered defaults	ruv_mode=automatic method=cyclicloess ruv_design_panel_present=FALSE	2026-11-30T04:42:42Z
+WJ-prot_lfq	S6.2 rendered threshold	0.5	2026-11-30T04:44:45Z
+WJ-prot_lfq	S8 rendered defaults	formula=~ 0 + group q=0.05 lfc=0	2026-11-30T04:45:31Z
+k237_wj_prot_lfq	N2 table for KO_vs_WT (RA-03, RA-05)	1 candidate(s) in the da folder by exact two-sided match; read: results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv	2026-11-30T04:46:07Z
+WJ-prot_lfq	S9 rendered settings	contrast=KO_vs_WT taxon=9606 up=0 down=0 q=0.05	2026-11-30T04:46:09Z
+WJ-lipid_canonical	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T04:48:03Z
+WJ-lipid_canonical	S2 chooser assay1_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T04:48:12Z
+WJ-lipid_canonical	S2 chooser assay2_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T04:48:15Z
+WJ-lipid_canonical	S5 rendered QC sub-tabs	Intensity Filter > Duplicate Resolution > Internal Standards > Finalize QC	2026-11-30T04:48:24Z
+WJ-lipid_canonical	S5.4 internal standards (known K12, KIT-242)	Error analyzing internal standards: No internal standards found. Pattern: ^IS_|ISTD|Internal|_IS Columns searched: LipidName, LipidClass Tip: Check if your data has a column with lipid names (e.g., 'Lipid name')	2026-11-30T04:50:01Z
+WJ-lipid_canonical	S6 rendered defaults	apply_itsd=TRUE norm_method=cyclicloess ruv_mode=automatic	2026-11-30T04:50:19Z
+WJ-lipid_canonical	S6.1 Run button before the press (KIT-261 H-1, H-2)	H-1 idle not reached: An error occurred while waiting for Shiny to be stable after 15.0 s; last look: enabled after 0.5 s; seen disabled for 0.5 s	2026-11-30T04:50:35Z
+WJ-lipid_canonical	S8.3 DA results table	significant 4; table rows shown: TRUE	2026-11-30T04:53:33Z
+WJ-metab_lc	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T04:54:21Z
+WJ-metab_lc	S2 chooser assay1_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T04:54:30Z
+WJ-metab_lc	S2 chooser assay2_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T04:54:33Z
+WJ-metab_lc	S5 rendered QC sub-tabs	Intensity Filter > Duplicate Resolution > Internal Standards > Finalize QC	2026-11-30T04:54:42Z
+WJ-metab_lc	S5.4 internal standards (known K12, KIT-242)	Error analyzing internal standards: No internal standards found. Pattern: ^ITSD|_d[0-9]+$ Columns searched: Feature.Name Tip: Check if your data has a column with metabolite names (e.g., 'Metabolite name')	2026-11-30T04:56:19Z
+WJ-metab_lc	S6 rendered defaults	apply_itsd=TRUE norm_method=cyclicloess ruv_mode=automatic	2026-11-30T04:56:38Z
+WJ-metab_lc	S6.1 Run button before the press (KIT-261 H-1, H-2)	H-1 idle reached after 14.8 s; last look: enabled after 0.0 s; seen disabled for 0 (never) s	2026-11-30T04:56:52Z
+WJ-metab_lc	S8.3 DA results table	significant 0; table rows shown: FALSE	2026-11-30T04:59:44Z
+WJ-metab_lc	N2 tables for KO_vs_WT (RA-03, RA-05)	2 file(s), one per assay required; read: results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv + results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv	2026-11-30T04:59:46Z
+WJ-trx_screen	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:00:35Z
+WJ-trx_screen	S2 chooser assay1_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T05:00:41Z
+WJ-trx_screen	S3 technical-replicate assignments (builder summary)	Group: RPMI, Biological Replicate: 1 |   Samples: RPMI_01_r1, RPMI_01_r2 |   Technical Replicates: 1, 2 | Group: RPMI, Biological Replicate: 2 |   Samples: RPMI_02_r2, RPMI_02_r1 |   Technical Replicates: 2, 1 | Group: RPMI, Biological Replicate: 3 |   Samples: RPMI_03_r2, RPMI_03_r1 |   Technical Replicates: 2, 1 | Group: Sera, Biological Replicate: 1 |   Samples: Sera_01_r2, Sera_01_r1 |   Technical Replicates: 2, 1 | Group: Sera, Biological Replicate: 2 |   Samples: Sera_02_r2, Sera_02_r1 |   Technical Replicates: 2, 1 | Group: Sera, Biological Replicate: 3 |   Samples: Sera_03_r1, Sera_03_r2 |   Technical Replicates: 1, 2	2026-11-30T05:00:55Z
+WJ-trx_screen	S5 rendered QC sub-tabs	Expression Filter > Finalize QC	2026-11-30T05:00:59Z
+WJ-trx_screen	S6 rendered defaults	apply_itsd= norm_method= ruv_mode=automatic	2026-11-30T05:01:30Z
+WP1	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:04:36Z
+WP1	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T05:04:42Z
+WP1	S5 rendered QC groups		2026-11-30T05:04:57Z
+WP1	S5 rendered sub-tabs	Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter (titles from live omicGuiConfig; expected Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter)	2026-11-30T05:04:57Z
+WP1	S5.4 KIT-251 check (one click)	outcome complete; head protein_replicate_filtered; 'already running' warnings 0; working notices 1	2026-11-30T05:06:03Z
+WP1	S6 rendered defaults	ruv_mode=automatic method=cyclicloess ruv_design_panel_present=FALSE	2026-11-30T05:06:03Z
+WP1	S6.2 rendered threshold	0.5	2026-11-30T05:08:10Z
+WP1	S8 rendered defaults	formula=~ 0 + group q=0.05 lfc=0	2026-11-30T05:08:59Z
+k237_wlp_lfq	N2 table for KO_vs_WT (RA-03, RA-05)	1 candidate(s) in the da folder by exact two-sided match; read: results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv	2026-11-30T05:09:40Z
+WP2	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:09:50Z
+WP3	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:11:01Z
+WP3	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T05:11:07Z
+WPd	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:11:20Z
+WPd	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T05:11:25Z
+WPm	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:11:36Z
+WP5-lipid_canonical	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:13:51Z
+WP5-lipid_canonical	S5 rendered QC sub-tabs	Intensity Filter > Duplicate Resolution > Internal Standards > Finalize QC	2026-11-30T05:14:07Z
+WP5-lipid_canonical	S5.4 internal standards (known K12, KIT-242)	Error analyzing internal standards: No internal standards found. Pattern: ^IS_|ISTD|Internal|_IS Columns searched: LipidName, LipidClass Tip: Check if your data has a column with lipid names (e.g., 'Lipid name')	2026-11-30T05:15:46Z
+WP5-lipid_canonical	S6 rendered defaults	apply_itsd=TRUE norm_method=cyclicloess ruv_mode=automatic	2026-11-30T05:16:05Z
+WP5-lipid_canonical	S6.1 Run button before the press (KIT-261 H-1, H-2)	H-1 idle not reached: An error occurred while waiting for Shiny to be stable after 15.0 s; last look: enabled after 0.5 s; seen disabled for 0.5 s	2026-11-30T05:16:21Z
+WP5-lipid_canonical	S8.3 DA results table	significant 4; table rows shown: TRUE	2026-11-30T05:19:31Z
+WP5-metab_lc	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:19:41Z
+WP5-metab_lc	S5 rendered QC sub-tabs	Intensity Filter > Duplicate Resolution > Internal Standards > Finalize QC	2026-11-30T05:19:58Z
+WP5-metab_lc	S5.4 internal standards (known K12, KIT-242)	Error analyzing internal standards: No internal standards found. Pattern: ^ITSD|_d[0-9]+$ Columns searched: Feature.Name Tip: Check if your data has a column with metabolite names (e.g., 'Metabolite name')	2026-11-30T05:21:37Z
+WP5-metab_lc	S6 rendered defaults	apply_itsd=TRUE norm_method=cyclicloess ruv_mode=automatic	2026-11-30T05:21:56Z
+WP5-metab_lc	S6.1 Run button before the press (KIT-261 H-1, H-2)	H-1 idle not reached: An error occurred while waiting for Shiny to be stable after 15.0 s; last look: enabled after 0.5 s; seen disabled for 0.5 s	2026-11-30T05:22:12Z
+WP5-metab_lc	S8.3 DA results table	significant 0; table rows shown: FALSE	2026-11-30T05:25:22Z
+WP5-metab_lc	N2 tables for KO_vs_WT (RA-03, RA-05)	2 file(s), one per assay required; read: results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv + results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv	2026-11-30T05:25:24Z
+WP5-trx_screen	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:25:34Z
+WP5-trx_screen	S3 technical-replicate assignments (builder summary)	Group: RPMI, Biological Replicate: 1 |   Samples: RPMI_01_r1, RPMI_01_r2 |   Technical Replicates: 1, 2 | Group: RPMI, Biological Replicate: 2 |   Samples: RPMI_02_r2, RPMI_02_r1 |   Technical Replicates: 2, 1 | Group: RPMI, Biological Replicate: 3 |   Samples: RPMI_03_r2, RPMI_03_r1 |   Technical Replicates: 2, 1 | Group: Sera, Biological Replicate: 1 |   Samples: Sera_01_r2, Sera_01_r1 |   Technical Replicates: 2, 1 | Group: Sera, Biological Replicate: 2 |   Samples: Sera_02_r2, Sera_02_r1 |   Technical Replicates: 2, 1 | Group: Sera, Biological Replicate: 3 |   Samples: Sera_03_r1, Sera_03_r2 |   Technical Replicates: 1, 2	2026-11-30T05:25:53Z
+WP5-trx_screen	S5 rendered QC sub-tabs	Expression Filter > Finalize QC	2026-11-30T05:25:58Z
+WP5-trx_screen	S6 rendered defaults	apply_itsd= norm_method= ruv_mode=automatic	2026-11-30T05:26:23Z
+WPu-lipid_canonical	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:28:34Z
+WPu-lipid_canonical	S2 chooser assay1_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T05:28:43Z
+WPu-lipid_canonical	S2 chooser assay2_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T05:28:47Z
+WPu-metab_lc	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:28:58Z
+WPu-metab_lc	S2 chooser assay1_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T05:29:07Z
+WPu-metab_lc	S2 chooser assay2_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T05:29:10Z
+WPu-trx_screen	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:29:22Z
+WPu-trx_screen	S2 chooser assay1_file_std	clicked through the chooser's folder list (folders and files)	2026-11-30T05:29:30Z
+WPu-prot_lfq	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T05:29:41Z
+WPu-prot_lfq	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T05:29:49Z
+WPu-prot_lfq	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T05:29:49Z
+WPu-prot_lfq	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T05:29:53Z
+WPu-prot_lfq	S5 rendered QC groups		2026-11-30T05:30:09Z
+WPu-prot_lfq	S5 rendered sub-tabs	Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter (titles from live omicGuiConfig; expected Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter)	2026-11-30T05:30:09Z
+WPu-prot_lfq	S5.4 KIT-251 check (one click)	outcome complete; head NA; 'already running' warnings 0; working notices 1	2026-11-30T05:31:12Z
+WPu-prot_lfq	S6 rendered defaults	ruv_mode=automatic method=cyclicloess ruv_design_panel_present=FALSE	2026-11-30T05:31:13Z
+WPu-prot_lfq	S6.2 rendered threshold	0.5	2026-11-30T05:33:13Z
+WPu-prot_lfq	S8 rendered defaults	formula=~ 0 + group q=0.05 lfc=0	2026-11-30T05:33:58Z
+k237_wlpu_prot_lfq	N2 table for KO_vs_WT (RA-03, RA-05)	1 candidate(s) in the da folder by exact two-sided match; read: results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv	2026-11-30T05:34:35Z
