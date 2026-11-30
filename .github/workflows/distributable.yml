@@ -1023,10 +1023,10 @@ jobs:
           Remove-Item -LiteralPath $der -Force
           "KIT282 key SPKI sha256 $fp"
           if ($fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787') { throw "the public key is not the laptop key (SPKI sha256 $fp)" }
-          & $openssl rand -out $pass -hex 32
-          if ($LASTEXITCODE -ne 0) { throw "openssl rand failed" }
-          "KIT282 passphrase file $((Get-Item -LiteralPath $pass).Length) bytes"
           try {
+            & $openssl rand -out $pass -hex 32
+            if ($LASTEXITCODE -ne 0) { throw "openssl rand failed" }
+            "KIT282 passphrase file $((Get-Item -LiteralPath $pass).Length) bytes"
             & $openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in $setup.FullName -out (Join-Path $enc "$($setup.Name).enc")
             if ($LASTEXITCODE -ne 0) { throw "openssl enc failed" }
             & $openssl pkeyutl -encrypt -pubin -inkey $key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 `

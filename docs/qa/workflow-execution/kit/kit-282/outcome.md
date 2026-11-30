@@ -70,3 +70,6 @@ A native Windows openssl may write the passphrase with CRLF, so the decrypted pa
 
 ### A08: the option is accepted only on the release line
 The plan step refuses `encrypt_windows_installer` unless the dispatched ref is `refs/heads/$RELEASE_LINE` (the workflow's existing `RELEASE_LINE` variable, v0.9-staging). The first option-on run therefore happens on v0.9-staging after this branch is merged. Before passing an installer on, the owner checks the run's ref and head SHA (and that the artifact and the `KIT282 SHA256` line come from the same run): the encryption gives confidentiality, not authenticity.
+
+### A07: `openssl rand` inside the `try`
+A partly written passphrase file from a failed `rand` is now overwritten and deleted by the `finally` block like any other.
