@@ -1,0 +1,236 @@
+case	key	kind	expected	tolerance
+fp_basic	nT_P	str	19	1e-9
+fp_basic	nT_Q	str	18	1e-9
+fp_basic	nS	str	17	1e-9
+fp_basic	sigT_P	str	19_4957_1293861	1e-9
+fp_basic	sigT_Q	str	18_4695_1225257	1e-9
+fp_basic	sigS	str	17_4442_1161248	1e-9
+fp_basic	x2_250	num	7.175000000000001	1e-9
+fp_basic	reason	str	valid	1e-9
+fp_basic	valid	str	TRUE	1e-9
+fp_basic	nSse	str	17	1e-9
+fp_basic	N_P	num	239.7570138888889	1e-9
+fp_basic	N_Q	num	31.327533333333335	1e-9
+fp_basic	nSu	str	17	1e-9
+fp_basic	U_P	num	52.92000000000001	1e-9
+fp_basic	U_Q	num	93.09000000000002	1e-9
+fp_basic	dot	num	41.22	1e-9
+fp_basic	x2_S	num	6.870000000000001	1e-9
+fp_basic	dlogfc_mean	num	3.3882352941176466	1e-9
+fp_empty	nT_P	str	5	1e-9
+fp_empty	nT_Q	str	15	1e-9
+fp_empty	nS	str	0	1e-9
+fp_empty	sigT_P	str	5_1265_320055	1e-9
+fp_empty	sigT_Q	str	15_3945_1037815	1e-9
+fp_empty	sigS	str	0_0_0	1e-9
+fp_empty	x2_250	num	7.175000000000001	1e-9
+fp_empty	reason	str	S_empty	1e-9
+fp_empty	valid	str	FALSE	1e-9
+fp_missing_t	nT_P	str	20	1e-9
+fp_missing_t	nT_Q	str	20	1e-9
+fp_missing_t	nS	str	20	1e-9
+fp_missing_t	sigT_P	str	20_5210_1357870	1e-9
+fp_missing_t	sigT_Q	str	20_5210_1357870	1e-9
+fp_missing_t	sigS	str	20_5210_1357870	1e-9
+fp_missing_t	x2_250	num	7.175000000000001	1e-9
+fp_missing_t	reason	str	valid	1e-9
+fp_missing_t	valid	str	TRUE	1e-9
+fp_missing_t	nSse	str	18	1e-9
+fp_missing_t	N_P	num	213.25875000000002	1e-9
+fp_missing_t	N_Q	num	33.65108888888889	1e-9
+fp_missing_t	nSu	str	19	1e-9
+fp_missing_t	U_P	num	58.96	1e-9
+fp_missing_t	U_Q	num	103.67	1e-9
+fp_missing_t	dot	num	43.050000000000004	1e-9
+fp_missing_t	x2_S	num	7.175000000000001	1e-9
+fp_missing_t	dlogfc_mean	num	3.15	1e-9
+fp_notok	nT_P	str	20	1e-9
+fp_notok	nT_Q	str	20	1e-9
+fp_notok	nS	str	20	1e-9
+fp_notok	sigT_P	str	20_5210_1357870	1e-9
+fp_notok	sigT_Q	str	20_5210_1357870	1e-9
+fp_notok	sigS	str	20_5210_1357870	1e-9
+fp_notok	x2_250	num	7.175000000000001	1e-9
+fp_notok	reason	str	journey_not_ok	1e-9
+fp_notok	valid	str	FALSE	1e-9
+fp_nofinite	nT_P	str	20	1e-9
+fp_nofinite	nT_Q	str	20	1e-9
+fp_nofinite	nS	str	20	1e-9
+fp_nofinite	sigT_P	str	20_5210_1357870	1e-9
+fp_nofinite	sigT_Q	str	20_5210_1357870	1e-9
+fp_nofinite	sigS	str	20_5210_1357870	1e-9
+fp_nofinite	x2_250	num	7.175000000000001	1e-9
+fp_nofinite	reason	str	nonfinite_logFC_in_S	1e-9
+fp_nofinite	valid	str	FALSE	1e-9
+fp_nosecond	nT_P	str	19	1e-9
+fp_nosecond	nT_Q	str	19	1e-9
+fp_nosecond	nS	str	19	1e-9
+fp_nosecond	sigT_P	str	19_4959_1294869	1e-9
+fp_nosecond	sigT_Q	str	19_4959_1294869	1e-9
+fp_nosecond	sigS	str	19_4959_1294869	1e-9
+fp_nosecond	x2_250	num	7.175000000000001	1e-9
+fp_nosecond	reason	str	valid	1e-9
+fp_nosecond	valid	str	TRUE	1e-9
+fp_nosecond	nSse	str	19	1e-9
+fp_nosecond	N_P	num	242.19625000000002	1e-9
+fp_nosecond	N_Q	num	34.32343333333334	1e-9
+fp_nosecond	nSu	str	19	1e-9
+fp_nosecond	U_P	num	59.09000000000001	1e-9
+fp_nosecond	U_Q	num	103.93000000000002	1e-9
+fp_nosecond	dot	num	43.035000000000004	1e-9
+fp_nosecond	x2_S	num	7.172500000000001	1e-9
+fp_nosecond	dlogfc_mean	num	3.3000000000000003	1e-9
+gate_equal	gate|D|D3|2001|V1a|LM2	str	equal	1e-9
+gate_equal	gate|D|D3|2001|V1a|GK2	str	equal	1e-9
+gate_equal	gate|D|D3|2001|VD|LM1	str	equal	1e-9
+gate_equal	gate_passes	str	TRUE	1e-9
+gate_one_column	gate|D|D3|2001|V1a|LM2	str	differs	1e-9
+gate_one_column	gate|D|D3|2001|V1a|GK2	str	equal	1e-9
+gate_one_column	gate|D|D3|2001|VD|LM1	str	equal	1e-9
+gate_one_column	gate_passes	str	FALSE	1e-9
+gate_skip	gate|D|D3|2001|V1a|LM2	str	equal	1e-9
+gate_skip	gate|D|D3|2001|V1a|GK2	str	equal	1e-9
+gate_skip	gate|D|D3|2001|VD|LM1	str	equal	1e-9
+gate_skip	gate_passes	str	TRUE	1e-9
+gate_missing	gate|D|D3|2001|V1a|LM2	str	equal	1e-9
+gate_missing	gate|D|D3|2001|V1a|GK2	str	equal	1e-9
+gate_missing	gate|D|D3|2001|VD|LM1	str	missing	1e-9
+gate_missing	gate_passes	str	FALSE	1e-9
+gate_status	gate|D|D3|2001|V1a|LM2	str	differs	1e-9
+gate_status	gate|D|D3|2001|V1a|GK2	str	equal	1e-9
+gate_status	gate|D|D3|2001|VD|LM1	str	equal	1e-9
+gate_status	gate_passes	str	FALSE	1e-9
+dup_journey_none	dup_count	str	0	1e-9
+dup_journey	dup_count	str	1	1e-9
+dup_journey	dup_0	str	D|D3|2001|V1a|LM2	1e-9
+dup_pair_none	dup_count	str	0	1e-9
+dup_pair	dup_count	str	1	1e-9
+dup_pair	dup_0	str	D|D3|2001|LM2	1e-9
+cells_ok	B|D|D3|LM2|estimate	num	0.9	1e-9
+cells_ok	B|D|D3|LM2|label	str	understated	1e-9
+cells_ok	B|D|D3|LM2|n_valid	str	200	1e-9
+cells_ok	B|D|D3|LM2|R	str	200	1e-9
+cells_ok	B|D|D3|GK2|estimate	num	1.0	1e-9
+cells_ok	B|D|D3|GK2|label	str	not understated	1e-9
+cells_ok	B|D|D3|GK2|n_valid	str	200	1e-9
+cells_ok	B|D|D3|GK2|R	str	200	1e-9
+cells_ok	B'|D|D3|LX|estimate	num	0.775	1e-9
+cells_ok	B'|D|D3|LX|label	str	as derived	1e-9
+cells_ok	B'|D|D3|LX|n_valid	str	200	1e-9
+cells_ok	B'|D|D3|LX|R	str	200	1e-9
+cells_ok	pi|D|D3|LM2|estimate	num	0.6	1e-9
+cells_ok	pi|D|D3|LM2|label	str	imprint retained	1e-9
+cells_ok	pi|D|D3|LM2|n_valid	str	200	1e-9
+cells_ok	pi|D|D3|LM2|R	str	200	1e-9
+cells_ok	pi|D|D3|GK2|estimate	num	0.1	1e-9
+cells_ok	pi|D|D3|GK2|label	str	imprint removed	1e-9
+cells_ok	pi|D|D3|GK2|n_valid	str	200	1e-9
+cells_ok	pi|D|D3|GK2|R	str	200	1e-9
+cells_ok	pi|D|D3|LX|estimate	num	0.5	1e-9
+cells_ok	pi|D|D3|LX|label	str	not determined	1e-9
+cells_ok	pi|D|D3|LX|n_valid	str	200	1e-9
+cells_ok	pi|D|D3|LX|R	str	200	1e-9
+cells_ok	pi|K|D3|LG2|estimate	num	0.6	1e-9
+cells_ok	pi|K|D3|LG2|label	str	imprint retained	1e-9
+cells_ok	pi|K|D3|LG2|n_valid	str	100	1e-9
+cells_ok	pi|K|D3|LG2|R	str	100	1e-9
+cells_ok	pi_b|D|D3|LM2|estimate	num	0.48	1e-9
+cells_ok	pi_b|D|D3|LM2|label	str	NA	1e-9
+cells_ok	pi_b|D|D3|LM2|note	str	phi = 0.8	1e-9
+cells_ok	pi_b|K|D3|LG2|estimate	num	0.48	1e-9
+cells_ok	rho_unmod|D|D3|LM2|estimate	num	0.9486832980505138	1e-9
+cells_ok	rho_mod|K|D3|LG2|estimate	num	0.9	1e-9
+cells_ok	B|D|D3|LM2|jk_undefined	str	FALSE	1e-9
+cells_ok	B|D|D4|LM2|estimate	num	0.9	1e-9
+cells_ok	B|D|D4|LM2|label	str	understated	1e-9
+cells_ok	B|D|D4|LM2|n_valid	str	200	1e-9
+cells_ok	B|D|D4|LM2|R	str	200	1e-9
+cells_ok	B|D|D4|GK2|estimate	num	1.0	1e-9
+cells_ok	B|D|D4|GK2|label	str	not understated	1e-9
+cells_ok	B|D|D4|GK2|n_valid	str	200	1e-9
+cells_ok	B|D|D4|GK2|R	str	200	1e-9
+cells_ok	B'|D|D4|LX|estimate	num	0.8	1e-9
+cells_ok	B'|D|D4|LX|label	str	differs from derived (0.8)	1e-9
+cells_ok	B'|D|D4|LX|n_valid	str	200	1e-9
+cells_ok	B'|D|D4|LX|R	str	200	1e-9
+cells_ok	pi|D|D4|LM2|estimate	num	0.6	1e-9
+cells_ok	pi|D|D4|LM2|label	str	imprint retained	1e-9
+cells_ok	pi|D|D4|LM2|n_valid	str	200	1e-9
+cells_ok	pi|D|D4|LM2|R	str	200	1e-9
+cells_ok	pi|D|D4|GK2|estimate	num	0.1	1e-9
+cells_ok	pi|D|D4|GK2|label	str	imprint removed	1e-9
+cells_ok	pi|D|D4|GK2|n_valid	str	200	1e-9
+cells_ok	pi|D|D4|GK2|R	str	200	1e-9
+cells_ok	pi|D|D4|LX|estimate	num	0.5	1e-9
+cells_ok	pi|D|D4|LX|label	str	not determined	1e-9
+cells_ok	pi|D|D4|LX|n_valid	str	200	1e-9
+cells_ok	pi|D|D4|LX|R	str	200	1e-9
+cells_ok	pi|K|D4|LG2|estimate	num	0.6	1e-9
+cells_ok	pi|K|D4|LG2|label	str	imprint retained	1e-9
+cells_ok	pi|K|D4|LG2|n_valid	str	100	1e-9
+cells_ok	pi|K|D4|LG2|R	str	100	1e-9
+cells_ok	pi_b|D|D4|LM2|estimate	num	0.48	1e-9
+cells_ok	pi_b|D|D4|LM2|label	str	NA	1e-9
+cells_ok	pi_b|D|D4|LM2|note	str	phi = 0.8	1e-9
+cells_ok	pi_b|K|D4|LG2|estimate	num	0.48	1e-9
+cells_ok	rho_unmod|D|D4|LM2|estimate	num	0.9486832980505138	1e-9
+cells_ok	rho_mod|K|D4|LG2|estimate	num	0.9	1e-9
+cells_ok	B|D|D4|LM2|jk_undefined	str	FALSE	1e-9
+cells_ok	B|D|D6|LM2|estimate	num	0.9	1e-9
+cells_ok	B|D|D6|LM2|label	str	understated	1e-9
+cells_ok	B|D|D6|LM2|n_valid	str	200	1e-9
+cells_ok	B|D|D6|LM2|R	str	200	1e-9
+cells_ok	B|D|D6|GK2|estimate	num	1.0	1e-9
+cells_ok	B|D|D6|GK2|label	str	not understated	1e-9
+cells_ok	B|D|D6|GK2|n_valid	str	200	1e-9
+cells_ok	B|D|D6|GK2|R	str	200	1e-9
+cells_ok	B'|D|D6|LX|estimate	num	0.9	1e-9
+cells_ok	B'|D|D6|LX|label	str	as derived	1e-9
+cells_ok	B'|D|D6|LX|n_valid	str	200	1e-9
+cells_ok	B'|D|D6|LX|R	str	200	1e-9
+cells_ok	pi|D|D6|LM2|estimate	num	0.6	1e-9
+cells_ok	pi|D|D6|LM2|label	str	imprint retained	1e-9
+cells_ok	pi|D|D6|LM2|n_valid	str	200	1e-9
+cells_ok	pi|D|D6|LM2|R	str	200	1e-9
+cells_ok	pi|D|D6|GK2|estimate	num	0.1	1e-9
+cells_ok	pi|D|D6|GK2|label	str	imprint removed	1e-9
+cells_ok	pi|D|D6|GK2|n_valid	str	200	1e-9
+cells_ok	pi|D|D6|GK2|R	str	200	1e-9
+cells_ok	pi|D|D6|LX|estimate	num	0.5	1e-9
+cells_ok	pi|D|D6|LX|label	str	not determined	1e-9
+cells_ok	pi|D|D6|LX|n_valid	str	200	1e-9
+cells_ok	pi|D|D6|LX|R	str	200	1e-9
+cells_ok	pi|K|D6|LG2|estimate	num	0.6	1e-9
+cells_ok	pi|K|D6|LG2|label	str	imprint retained	1e-9
+cells_ok	pi|K|D6|LG2|n_valid	str	100	1e-9
+cells_ok	pi|K|D6|LG2|R	str	100	1e-9
+cells_ok	pi_b|D|D6|LM2|estimate	num	0.48	1e-9
+cells_ok	pi_b|D|D6|LM2|label	str	NA	1e-9
+cells_ok	pi_b|D|D6|LM2|note	str	phi = 0.8	1e-9
+cells_ok	pi_b|K|D6|LG2|estimate	num	0.48	1e-9
+cells_ok	rho_unmod|D|D6|LM2|estimate	num	0.9486832980505138	1e-9
+cells_ok	rho_mod|K|D6|LG2|estimate	num	0.9	1e-9
+cells_ok	B|D|D6|LM2|jk_undefined	str	FALSE	1e-9
+cells_ok	count	str	45	1e-9
+cells_coverage	B|D|D3|LM2|estimate	num	0.9	1e-9
+cells_coverage	B|D|D3|LM2|label	str	not determined (coverage)	1e-9
+cells_coverage	B|D|D3|LM2|n_valid	str	179	1e-9
+cells_coverage	B|D|D3|LM2|R	str	200	1e-9
+cells_coverage	pi|D|D3|LM2|estimate	num	0.6	1e-9
+cells_coverage	pi|D|D3|LM2|label	str	not determined (coverage)	1e-9
+cells_coverage	pi|D|D3|LM2|n_valid	str	179	1e-9
+cells_coverage	pi|D|D3|LM2|R	str	200	1e-9
+cells_coverage	B|D|D3|GK2|estimate	num	1.0	1e-9
+cells_coverage	B|D|D3|GK2|label	str	not understated	1e-9
+cells_coverage	B|D|D3|GK2|n_valid	str	200	1e-9
+cells_coverage	B|D|D3|GK2|R	str	200	1e-9
+cells_edge180	B|D|D4|GK2|estimate	num	1.0	1e-9
+cells_edge180	B|D|D4|GK2|label	str	not understated	1e-9
+cells_edge180	B|D|D4|GK2|n_valid	str	180	1e-9
+cells_edge180	B|D|D4|GK2|R	str	200	1e-9
+cells_undefined	B|D|D4|LM2|estimate	num	0.7071771348113591	1e-9
+cells_undefined	B|D|D4|LM2|jk_undefined	str	TRUE	1e-9
+cells_undefined	B|D|D4|LM2|jk_lo	str	NA	1e-9
+cells_undefined	B|D|D4|LM2|jk_inner_lo	num	-0.8190278176097474	1e-6
+cells_gate_fail	written	str	NO	1e-9
+cells_ok	written	str	YES	1e-9

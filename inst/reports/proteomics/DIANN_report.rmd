@@ -1655,7 +1655,7 @@ cat("# GO Enrichment Analysis
 ")
 if (enrichment_ran) cat(results_data$content$go_enrichment, "
 
-") else cat("No enrichment analysis was run for this project.
+") else cat("No enrichment result of the current differential analysis is included.
 
 ")
 ```

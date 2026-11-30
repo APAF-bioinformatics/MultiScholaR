@@ -50,10 +50,13 @@ trx K222 6 = 6.
 **Withheld (withheld.tsv).** The four `*-study_parameters.txt` copies (5076, 5067, 23244, 2315 bytes) by name (the label-free one also
 for a forbidden string); `workflow-diff.txt` 0 bytes, sha256 e3b0c442... (the empty workflow diff, J01's empty-diff path ran).
 
-**Public log.** The tables hold no internal-package name, token shape or DEPS_READ_TOKEN. `review-index.tsv` has no rows, so the
-optional "every screenshot in review-index.tsv is in the artifact" has nothing to check; the artifact holds 332 PNG files, all
+**Public log.** The tables hold no internal-package name, token shape or DEPS_READ_TOKEN. `review-index.tsv` has no rows (the defect above: check 10.3 (c) was vacuous); the artifact holds 332 PNG files, all
 listed in index.tsv and matching.
 
-**Unpredicted?** No verdict outside the declaration: every row passed as predicted. Facts the declaration did not state
-numerically: H-1 reached its 15 s timeout on three of the five S6.1 observations (reached at 14.8 s on one); the button was
-seen disabled for 0.5 s on those three and never on the fourth.
+**Unpredicted?** No verdict outside the declaration: every row passed as predicted. One unpredicted OBSERVATION (not a verdict): against 10.3's "H-1 idle reached after <s> s", H-1 reached its 15 s timeout on
+three of the five S6.1 observations (reached at 14.8 s on one); the button was seen disabled for 0.5 s on those three and
+never on the fourth. Reading rule: outcome.md 11.1.
+
+Correction (audit, 2026-11-30): `review-index.tsv` is empty because of a defect in KIT-233's `journey.R` (`k233ReviewIndex`
+matches entries ending in ".png", but every entry is "<file> <sha256>"), not because there was nothing to check; check
+10.3 (c) was therefore vacuous. The index is derived offline by `derive-review-index.py` (outcome.md 11.4).

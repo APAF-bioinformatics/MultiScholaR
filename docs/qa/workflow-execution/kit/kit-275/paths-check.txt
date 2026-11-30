@@ -1,0 +1,5 @@
+(1)+(2) 3966 renamed files: sha256 before = after = the table's, old path gone: 3966 ok, 0 failed
+(3) committed paths under the folder: 4963, over 100 bytes: 0 (longest 99)
+(4) files at the base: 4960; now: 4963; lost 0; added since the base: ['check-paths.py', 'paths-renamed.tsv', 'rename-paths.py']
+(5) old renamed paths named in results.md or outcome.md: 0
+check-paths: ALL MET
