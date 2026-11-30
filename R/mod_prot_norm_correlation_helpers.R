@@ -441,7 +441,7 @@ handleProtNormCorrelationError <- function(
 ) {
   messageFn(paste(logPrefix, error$message))
   showNotificationFn(
-    paste(notificationPrefix, error$message),
+    paste(notificationPrefix, cli::ansi_strip(conditionMessage(error))),
     type = "error",
     duration = 10
   )
