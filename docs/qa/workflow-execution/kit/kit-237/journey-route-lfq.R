@@ -237,13 +237,15 @@ k237DownloadEnrichment <- function(S, R) {
 
 K237_DIA_FILES <- K237_LFQ_FILES
 # S10.3: the DIA-NN report templates (manifest.json report_template); the analysis record bundle is read by WJ-6, not named.
-K237_DIA_FILES$S10.3 <- c("^scripts/proteomics/DIANN_report\\.rmd$", "(^|/)DIANN_report_proteomics_[^/]*\\.(docx|html|pdf)$")
+K237_DIA_FILES$S10.3 <- c("^scripts/proteomics/DIANN_report\\.rmd$", "(^|/)DIANN_report_proteomics_[^/]*\\.(docx|html|pdf)$",
+    "(^|/)analysis_record\\.json$")
 # S4.3 / S4.5 (the rollup and the sample filter's physical output): READ AT KIT-285's MERGE which files they leave; none named.
 K237_DIA_LIMPA_FILES <- K237_DIA_FILES
 # NOT ESTABLISHED for DIA with limpa: the normalisation figures' names (S6.2, unnamed here) and the DA table's folder and name (S8.2,
 # the DIA pattern kept; a miss is a kind-3 finding the rehearsal would show); read from the product at KIT-285's merge.
 K237_DIA_LIMPA_FILES$S6.2 <- NULL
-K237_DIA_LIMPA_FILES$S10.3 <- c("^scripts/proteomics/DIANN_limpa_report\\.rmd$", "(^|/)DIANN_limpa_report_proteomics_[^/]*\\.(docx|html|pdf)$")
+K237_DIA_LIMPA_FILES$S10.3 <- c("^scripts/proteomics/DIANN_limpa_report\\.rmd$", "(^|/)DIANN_limpa_report_proteomics_[^/]*\\.(docx|html|pdf)$",
+    "(^|/)analysis_record\\.json$")
 
 K237_ROUTES$prot_dia <- list(
     id = "DIA",
@@ -280,9 +282,9 @@ K237_ROUTES$prot_dia_limpa <- list(
         list(id = "S2", name = "import (format left at Auto-detect, DIA-NN workflow DIA with limpa)",
             fn = "k237StepImportDia", limpa = TRUE),
         list(id = "S3", name = "design", fn = "k233StepDesign"),
-        list(id = "S4", name = "peptide QC", fn = "k233StepQc", group = "peptide_qc", title = "Peptide QC",
+        list(id = "S4", name = "peptide QC", fn = "k237StepQcLimpa", group = "peptide_qc", title = "Peptide QC",
             tabset = "peptide_qc-peptide_filter_tabs"),
-        list(id = "S5", name = "protein QC", fn = "k233StepQc", group = "protein_qc", title = "Protein QC",
+        list(id = "S5", name = "protein QC", fn = "k237StepQcLimpa", group = "protein_qc", title = "Protein QC",
             tabset = "protein_qc-protein_filter_tabs"),
         list(id = "S6", name = "normalisation (DIA with limpa)", fn = "k237StepNormLimpa"),
         list(id = "S7", name = "export", fn = "k233StepExport"),
@@ -298,21 +300,24 @@ K237_ROUTES$prot_dia_limpa <- list(
         # mod_prot_qc_protein_dpc_quant.R:66-69, ..._normalisation.R:59-62, ..._peptide_count.R:54-57).
         peptide_qc = list(
             list(id = "qvalue_filter", title = "Q-Value Filter", button = "apply_qvalue_filter",
-                state = "qvalue_filtered", outputs = c("qvalue_results", "qvalue_plot")),
+                state = "qvalue_filtered", outputs = c("qvalue_results", "qvalue_plot"),
+                done = "Q-value filter applied successfully"),
             list(id = "rollup", title = "Precursor Rollup", button = "apply_rollup", state = "precursor_rollup",
-                outputs = c("rollup_results", "rollup_plot")),
+                outputs = c("rollup_results", "rollup_plot"), done = "Precursor rollup applied successfully"),
             list(id = "log2_matrix", title = "Log2 Matrix", button = "apply_log2_matrix", state = "log2_matrix",
-                outputs = c("log2_results", "log2_plot")),
+                outputs = c("log2_results", "log2_plot"), done = "Log2 peptide matrix calculated"),
             list(id = "accession_cleanup", title = "Peptide Accession Cleanup", button = "apply_peptide_accession",
-                state = "peptide_accession_cleaned", outputs = c("peptide_accession_results", "peptide_accession_plot"))
+                state = "peptide_accession_cleaned", outputs = c("peptide_accession_results", "peptide_accession_plot"),
+                done = "Peptide accession cleanup completed")
         ),
         protein_qc = list(
             list(id = "dpc_quant", title = "DPC Quantification", button = "apply_dpc_quant", state = "protein_dpc_quant",
-                outputs = c("dpc_quant_results", "dpc_quant_plot")),
+                outputs = c("dpc_quant_results", "dpc_quant_plot"), done = "Limpa DPC quantification completed"),
             list(id = "normalisation", title = "Between-Sample Normalisation", button = "apply_protein_normalisation",
-                state = "protein_normalised", outputs = c("protein_normalisation_results", "protein_normalisation_plot")),
+                state = "protein_normalised", outputs = c("protein_normalisation_results", "protein_normalisation_plot"),
+                done = "Between-sample normalisation step completed"),
             list(id = "peptide_count", title = "Peptide Count Filter", button = "apply_peptide_count",
-                state = "peptide_count_filtered", outputs = c("peptide_count_results", "peptide_count_plot"))
+                state = "peptide_count_filtered", outputs = c("peptide_count_results", "peptide_count_plot"), done = "Peptide count filter completed")
         )
     )
 )
@@ -358,7 +363,13 @@ k237StepImportDia <- function(S, R, step, route) {
         }
         k233Observation(S$G, S$label, "S2 rendered DIA-NN workflow (dia_route)",
             k233Clean(k233InputValue(S, paste0(ns, "dia_route"))))
-        if (isTRUE(step$limpa)) k233Set(S, "S2", paste0(ns, "dia_route"), "DIA_LIMPA")
+        if (isTRUE(step$limpa)) {
+            k233Set(S, "S2", paste0(ns, "dia_route"), "DIA_LIMPA")
+            shown <- k233Clean(k233InputValue(S, paste0(ns, "dia_route")))
+            k233Observation(S$G, S$label, "S2 DIA-NN workflow radio after the set", shown)
+            if (!identical(shown, "DIA_LIMPA")) return(list(refuse = paste0(
+                "the DIA-NN workflow radio did not take DIA_LIMPA (shown: ", shown, ")")))
+        }
         k233Observation(S$G, S$label, "S2 rendered mixed-species box",
             k233Clean(k233InputValue(S, paste0(ns, "mixed_species_fasta"))))
         if (S$test_mode) {
@@ -390,7 +401,7 @@ k237StepImportDia <- function(S, R, step, route) {
 #' R/mod_prot_norm_workflow_helpers.R:471-473, READ), not journey.R's; S6.2 is the correlation filter at the rendered
 #' threshold with the "Proteins remaining" text as its DOM signal (the tab's normalisation status is complete only after
 #' the covariates); S6.3 the RUV-III covariates ("Compute RUV-III Covariates", R/mod_prot_norm_observer_helpers.R:93; the
-#' lane's order, helper-e2e-browser.R:1390-1404), whose DOM signal is its summary text becoming non-empty. NOT ESTABLISHED
+#' lane's order, helper-e2e-browser.R:1390-1404), whose DOM signal is its success notification (the summary text is also written by the error path, D2). NOT ESTABLISHED
 #' without a run: the two DOM signals of S6.1 and S6.3 in user mode (the rehearsal on KIT-285's tree is where they are shown).
 k237StepNormLimpa <- function(S, R, step, route) {
     norm <- function(x) paste0(K233_NS, "normalization-", x)
@@ -427,5 +438,50 @@ k237StepNormLimpa <- function(S, R, step, route) {
     k233Action(S, list(step = "S6.3", name = "RUV-III covariates (DIA with limpa)", target = norm("apply_ruv_covariates"),
         tabs = correlation_tabs, texts = covariates_id,
         digest = function(st) k233DigestHas(st, "ruv_covariates"),
-        dom = function(st) nzchar(trimws(k233Text(st, covariates_id))), outputs = covariates_id))
+        dom = function(st) k233Noted(st, "RUV-III (factors appended as covariates|correction applied)", "message"),
+        outputs = covariates_id))
+}
+
+#' S4 and S5 of DIA with limpa (D1): `k233StepQc`'s loop (journey.R at 76e4b519, `k233StepQc`), unchanged except that each
+#' action's DOM completion signal is that action's own done text (`done` in the route's QC table, each read in its module
+#' file, outcome.md 12.2), a `message` notification, where `k233StepQc` hard-codes "applied successfully", which only the
+#' Q-value filter and the rollup emit. `prot_dia` stays on `k233StepQc`, which four Linux runs proved.
+k237StepQcLimpa <- function(S, R, step, route) {
+    qc <- function(x) paste0(K233_NS, "quality_control-", x)
+    group_tabs <- list(k233Workflow("qc"), list(qc(route$qc_tabset), step$title))
+    for (tb in group_tabs) k233ActivateTab(S, tb[[1L]], tb[[2L]])
+    titles <- character()
+    started <- Sys.time()
+    while (!length(titles) && k233Seconds(started) < 60) {
+        titles <- as.character(unlist(k233Js(S, sprintf(K233_TITLES_JS, k233Json(qc(step$tabset))))))
+        if (!length(titles)) Sys.sleep(1)
+    }
+    tabs <- k233QcTabs(route, step$group)
+    k233Observation(S$G, S$label, paste(step$id, "rendered sub-tabs"), sprintf("%s (titles from %s; expected %s)",
+        paste(titles, collapse = " > "), tabs$source, paste(names(tabs$map), collapse = " > ")))
+    if (!length(titles)) {
+        return(k233Action(S, list(step = paste0(step$id, ".1"), name = step$name, prepare = function(S) list(
+            refuse = paste("not reachable as a user: the", step$title, "sub-tabs were not rendered within 60 s")))))
+    }
+    res <- list(outcome = "complete")
+    for (i in seq_along(titles)) {
+        id <- unname(tabs$map[titles[[i]]])
+        spec_tab <- Filter(function(t) identical(t$id, id), tabs$declared)
+        if (is.na(id) || !length(spec_tab)) {
+            return(k233Action(S, list(step = sprintf("%s.%d", step$id, i), name = titles[[i]], prepare = function(S) list(
+                refuse = paste("driver: rendered sub-tab not in the route table:", titles[[i]])))))
+        }
+        spec_tab <- spec_tab[[1L]]
+        prefix <- qc(paste0(step$group, "-", id, "-"))
+        state <- spec_tab$state
+        done <- spec_tab$done
+        spec <- list(step = sprintf("%s.%d", step$id, i), name = titles[[i]], target = paste0(prefix, spec_tab$button),
+            tabs = c(group_tabs, list(list(qc(step$tabset), titles[[i]]))),
+            digest = function(st) k233DigestHas(st, state), dom = function(st) k233Noted(st, done, "message"),
+            outputs = paste0(prefix, spec_tab$outputs))
+        res <- k233Action(S, spec)
+        # No permissive retry: WJ' presses nothing twice and the instrument run's routes are judged at their defaults.
+        if (!identical(res$outcome, "complete")) return(res)
+    }
+    res
 }

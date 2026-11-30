@@ -908,8 +908,8 @@ k237WJSteps <- function(G, label, id) {
 #' `operation` and `variant` (R/utils_workflow_analysis_record.R:468-528, set at R/utils_workflow_dia_state.R:724 from
 #' R/utils_workflow_operations.R:722-736): `precursor_rollup` variant `p14` (the only rollup variant registered) and
 #' `minimum_peptides_per_sample` variant `physical` (the default). Only these two facts are read and written to the records
-#' (the record's other content names the internal packages and is withheld). If no record is found, (b) is `recorded` as
-#' INFERRED from "no fallback exists": the native rollup refuses with class `dia_rollup_unavailable` and nothing catches it
+#' (the record's other content names the internal packages and is withheld). If no record is found, (b) FAILS (D3); that no
+#' fallback exists is the explanation, not a substitute: the native rollup refuses with class `dia_rollup_unavailable` and nothing catches it
 #' (R/utils_workflow_dia_relational_rollup.R:8, :13, :57, :61, :72, :401; R/utils_workflow_execution.R:2464), and the physical
 #' sample filter's writer refuses with `saved_entity_unsupported` (R/utils_workflow_saved_table_codec.R:205) without a switch
 #' to another writer or mode.
@@ -935,8 +935,9 @@ k237WJ6 <- function(G, S, label, id) {
     } else ""
     steps <- if (nzchar(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE)$steps, error = function(e) NULL)
     if (is.null(steps)) {
-        k237Criterion(G, "WJ-6", sprintf("%s: (b) the routes that ran, read from the product's analysis record", label), NA,
-            sprintf("no readable analysis_record.json under the project folder (%s): INFERRED from no fallback (see k237WJ6)",
+        # D3: the record is written on both DIA routes (outcome.md 12.3), so none after S10.3 is a defect, not an inference.
+        k237Criterion(G, "WJ-6", sprintf("%s: (b) the routes that ran, read from the product's analysis record", label), FALSE,
+            sprintf("no readable analysis_record.json under the project folder (%s)",
                 if (nzchar(path)) "unparseable" else "not found"))
         return(invisible(NULL))
     }
