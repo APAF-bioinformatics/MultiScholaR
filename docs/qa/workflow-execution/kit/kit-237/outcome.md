@@ -364,6 +364,19 @@ guarded change.
 | S9 | `k237StepEnrichmentLfq`: the offline refusal, then S9.d's archive | same (recorded; its download is not judged on this route) |
 | S10 | `k233StepSummary` (N3; N4 from the report sentence); report `DIANN_report.rmd` | same; report `DIANN_limpa_report.rmd` |
 
+**Limpa QC completion (D1, the r1.10 check).** `k233StepQc` hard-codes the DOM signal "applied successfully", which only the
+Q-value filter and the rollup emit. `prot_dia_limpa` therefore uses `k237StepQcLimpa` (the same loop), whose DOM signal for each
+action is that action's own done text, a `message` notification: Q-Value Filter "Q-value filter applied successfully"
+(`R/mod_prot_qc_peptide_qvalue.R:165`); Precursor Rollup "Precursor rollup applied successfully" (`mod_prot_qc_peptide_rollup.R:143`);
+Log2 Matrix "Log2 peptide matrix calculated" (`mod_prot_qc_peptide_log2.R:99`); Peptide Accession Cleanup "Peptide accession cleanup
+completed" (`mod_prot_qc_peptide_accession.R:110`); DPC Quantification "Limpa DPC quantification completed"
+(`mod_prot_qc_protein_dpc_quant.R:109`); Between-Sample Normalisation "Between-sample normalisation step completed"
+(`mod_prot_qc_protein_normalisation.R:102`); Peptide Count Filter "Peptide count filter completed"
+(`mod_prot_qc_protein_peptide_count.R:98`) (each text read in its module file). `prot_dia` stays on `k233StepQc`, proven by KIT-233's
+four Linux runs. S6.3's DOM signal is the success notification ("RUV-III factors appended as covariates" or "RUV-III correction
+applied", `R/mod_prot_norm_workflow_helpers.R:256-257`, type message), not the summary text, which the error path also writes
+(`:268-270`) (D2). After setting the radio, S2 reads it back and refuses if it is not `DIA_LIMPA` (D4).
+
 Fixtures and manifest SHA-256 (`tests/testdata/e2e/manifest.json:41-45`, `:84-88`): `prot_dia`: `report.tsv`
 dd4b01aad6205600a45632811a86ea0eb6e6e8695c1e0c7a5a1c61c1e80bf0e8, `proteins.fasta`
 beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32, `design.tsv`
@@ -394,8 +407,13 @@ KIT-284 check withholds the file). The routes' identity is therefore the record'
 caller catches that class; the physical sample filter's writer refuses with `saved_entity_unsupported`
 (`R/utils_workflow_saved_table_codec.R:205`, `workflowFastWriterInfo`) and does not switch to the arrow writer or another mode;
 `computeDIAReferenceSampleFilter` takes the registered default variant (`R/utils_workflow_dia_qc_rollup.R:267`). The R reference
-rollup of `kit-283` is not merged. If no `analysis_record.json` is found, (b) is `recorded` as INFERRED from "no fallback
-exists" and any claim says so.
+rollup of `kit-283` is not merged. **If no readable `analysis_record.json` is found after S10.3, (b) FAILS (D3)** and, because `analysis_record.json` is a named
+file of S10.3 on both DIA routes, a missing record is also a kind-3 finding (WJ-5). The record is written on both routes (the
+proteomics summary's record class is `DIAStateAdapter`, `R/utils_omic_gui_config.R:2181`, so `workflowSummaryRecords` is TRUE,
+`R/utils_workflow_summary.R:340-342`; Generate Report calls `exportWorkflowAnalysisRecordBundle`, `:790-800`; a failed export is only a
+warning, so Generate Report can still complete): a missing record after a complete S10.3 means the export failed, which is a
+defect. "No automatic fallback exists" is the explanation of why the record's variants are the routes that ran, not a passing
+substitute for the record.
 
 K10 ("DIA routes refuse on Windows by design") is retired from KIT-285's merge: from then on a refusal at the rollup ("native DIA
 rollup requires Linux x86_64 with 80-bit long double", class `dia_rollup_unavailable`) or at the sample filter's writer
@@ -450,3 +468,47 @@ journey (KIT-233's L records list no such file); the DOM signals of S6.1 and S6.
 text of S6.1 is READ, the summary-text signal of S6.3 is not); the normalisation figures' names (S6.2) and the DA table's folder
 and name on `prot_dia_limpa` (the DIA pattern is kept for S8.2; the S6.2 names are not named); whether the S9 offline refusal and
 archive behave on the limpa route as on DIA (the lane omits enrichment); the step times on Windows (estimated from Linux).
+
+## 13. The pre-port instrument run of the DIA routes (K10 in force), declared before its request (the r1.10 check, section 4)
+
+**Purpose.** An instrument run of the DIA routes on today's tree, before KIT-285 exists on it: the first parse of the r1.10 route code
+on a runner; the parts of DIA on Windows that KIT-285 does not touch and that have never run there (the native DIA import of a
+DIA-NN report through the installed application in user mode with the chooser, the radio and the organism dialog; the design on 8
+DIA runs; the QC actions before the rollup on the plain launcher's worker); and the K10 refusal at the rollup, met as declared.
+**Never cited, not evidence; K10 is in force** (the commit under test does not contain KIT-285's merge commit). It cannot show
+anything after the rollup (D1's repair included): that stays for the post-port rehearsal (12.5).
+
+**Request** `wjdia-pre-20261130` (a new name): `run` WJprime, `mode` user, `e2e` false, `gui_entry` false, `test_features` false;
+routes `prot_lfq`, `prot_dia`, `prot_dia_limpa` (`prot_lfq` is needed: `k237WLprime` builds WP1 to WPm on it, and it re-proves
+label-free on the current tree); `deadline_minutes` 30, `wlprime_deadline_minutes` 45, `timeout_minutes` 80 (30 + 45 + 5 = 80
+<= 160); `commit_under_test` 0081d5f9adabf6f9b1b3d7b718ec4acdec7d6978 (origin/v0.9-staging at the time of writing; the run branch
+merges that commit); `route_commit` the commit holding D1 to D4 (named in the request file); `journey_commit` 76e4b519... (tag
+`kit-237-journey-76e4b519`). Inputs, each SHA-256 checked against `tests/testdata/e2e/manifest.json` at that commit and against the
+files' own bytes: label-free as in wjr-20261130; `prot_dia`: `report.tsv` dd4b01aad6205600a45632811a86ea0eb6e6e8695c1e0c7a5a1c61c1e80bf0e8,
+`proteins.fasta` beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32, `design.tsv`
+2736cc543b29705761f215269e4e92acbad5779528d31ea42042ee4e62ee7b58; `prot_dia_limpa`: `report.tsv`
+81f61cc63321d35b5cf6649c4c3537334347b68905281d3287db5467a7027a79, the same fasta and design.
+
+**Expected rows. Every fail below is a declared, expected result of K10, not an instrument fault.**
+
+| Session | Expected |
+|---|---|
+| `WJ-prot_lfq` | WJ-1, WJ-2, WJ-3, WJ-5 pass, as in the rehearsal |
+| `WJ-prot_dia` | S1, S2, S3, S4.1, S4.2 complete; S4.3 (Precursor Rollup) `refused` with "native DIA rollup requires Linux x86_64 with 80-bit long double"; S4.4 to S10 `not_reached`; WJ-1 partly fails (last action not reached, no S9 download, N1 to N3 not computed); WJ-2 fails at S4.3; WJ-3 fails; WJ-5 passes (kind 1 only); WJ-6 (a) fails (the rollup refused); WJ-6 (b) fails (no record, D3) |
+| `WJ-prot_dia_limpa` | S1, S2 (radio read back as DIA_LIMPA, D4), S3, S4.1 complete; S4.2 (Precursor Rollup) refused with the same message; the rest as for DIA; WJ-6 (a) fails |
+| WL' | WL-0, WL-0u (label-free 2 of 2, DIA 2 of 2, limpa 2 of 2), WL-2, WL-3, WL-4, WL-D, WL-M pass ("instrument proven"); WL-5 passes on WP1; WL-5 FAILS on WP5-prot_dia and WP5-prot_dia_limpa ("S8 not reached"), expected, while the agreement strings of their pre-rollup steps must show only agree or dom_only |
+| `verdict.txt` | "WL' ... instrument proven", "WL-5 not passed", "not cited": all expected |
+
+**Instrument criteria** (a miss is an instrument fault, repaired before the post-port rehearsal): no `inner-fatal.txt`; no "driver
+error while judging" row; the two DIA routes reach the rollup and are refused there with the K10 message; the pre-rollup steps
+complete in user mode and agree in test mode (S4.1 and S4.2 of limpa by their own done texts); the limpa radio is read back as
+DIA_LIMPA; WL-0u passes on both DIA routes.
+
+**Reading rule.** A refusal BEFORE the rollup, or a different message at the rollup, is a Windows DIA finding for KIT-285 (VAL-223
+applies at the release commit; here it is reported at once). A driver or selector fault is an instrument fault.
+
+**Budget.** Expected about 37 set-up + about 13 evidence (label-free 7; DIA and limpa about 3 each, to the refusal and its 60-s
+grace) + about 21 WL' (WP1 to WPm about 9; WP5 for DIA and limpa about 3 each; WPu label-free to S8 about 5; DIA and limpa to S2 about
+0.5 each) + 3 = about 74 job-minutes = 4.9 core-hours; ceiling 37 + 80 + 3 + 10 = 130 job-minutes = 8.67 core-hours; VAL-54
+re-sends for instrument faults only. Hold-back: no merge into staging of commits already on the run branch from the dispatch until
+the early-check line; one dispatch at a time.
