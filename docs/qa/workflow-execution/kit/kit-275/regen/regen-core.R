@@ -11,7 +11,7 @@ TOL <- 1e-12
 DESIGNS <- c("D3", "D4", "D6")
 PER <- c(D3 = 3, D4 = 4, D6 = 6)
 CIDX <- c(D3 = 1L, D4 = 2L, D6 = 3L)
-TIER_T <- c(D = 1L, K = 2L, F = 3L, S = 4L, V = 5L, M = 6L, T = 7L, E = 8L)
+TIER_T <- c(D = 1L, K = 2L, F = 3L, S = 4L, V = 5L, M = 6L, T = 7L, E = 8L)  # the bootstrap stream t of each tier (5.3); ID has none (E8 only); G1 uses 10 (R-4)
 BOOT_B <- as.integer(Sys.getenv("K275_BOOT_B", "10000"))
 le <- function(a, b) is.finite(a) && is.finite(b) && a <= b + TOL
 gt <- function(a, b) is.finite(a) && is.finite(b) && a > b + TOL
