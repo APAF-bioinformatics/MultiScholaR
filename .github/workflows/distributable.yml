@@ -1611,13 +1611,15 @@ jobs:
             if ($item.Name -match '^workflow-diff\.txt$|study_parameters') { $problems.Add("$rel : withheld by name") }
             if ($item.Length -gt 5MB) { $problems.Add("$rel : over 5 MB"); continue }
             $bytes = [IO.File]::ReadAllBytes($item.FullName)
-            $head = if ($bytes.Length -ge 8) { $bytes[0..7] } else { $bytes }
-            $hex = ($head | ForEach-Object { $_.ToString('x2') }) -join ''
+            # a zero-byte file of an allowed kind is accepted (an empty log is evidence): the calls below take 0 bytes
+            $n = [Math]::Min(8, $bytes.Length)
+            $hex = [Convert]::ToHexString($bytes, 0, $n).ToLower()
+            $ascii = [Text.Encoding]::ASCII.GetString($bytes, 0, $n)
             $isPng = $hex.StartsWith('89504e470d0a1a0a')
             if ($ext -eq '.png' -and -not $isPng) { $problems.Add("$rel : a .png without the PNG header") }
             if ($ext -ne '.png' -and $isPng) { $problems.Add("$rel : a PNG under another name") }
             if ($hex -match '^(4d5a|504b|1f8b|377abcaf|526172|7f454c46)') { $problems.Add("$rel : starts like a program or an archive") }
-            if (($bytes.Length -ge 2 -and $bytes[0] -eq 0x58 -and $bytes[1] -eq 0x0A) -or [Text.Encoding]::ASCII.GetString($head).StartsWith('RDA')) { $problems.Add("$rel : starts like an R data file") }
+            if (($bytes.Length -ge 2 -and $bytes[0] -eq 0x58 -and $bytes[1] -eq 0x0A) -or $ascii.StartsWith('RDA')) { $problems.Add("$rel : starts like an R data file") }
             if ($ext -ne '.png' -and [Text.Encoding]::Latin1.GetString($bytes) -match $forbidden) { $problems.Add("$rel : forbidden string or token shape") }
           }
           foreach ($name in 'steps.tsv', 'index.tsv', 'withheld.tsv') { if (-not (Test-Path -LiteralPath (Join-Path $out $name))) { $problems.Add("$name is missing") } }

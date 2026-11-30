@@ -29,3 +29,8 @@ Withheld (kept withheld): `workflow-diff.txt`; the study-parameters copies (`*st
 - That the kinds list covers every file the driver writes (kit-233's `journey.R` is fetched at run time and not in this tree): an unlisted kind fails the check.
 - Artifact size limits, and who can download a 30-day artifact on the public repository (anyone who can see the run).
 - The guard is a check against honest edits in this file's own style (KIT-282 A05), not a control against someone with write access.
+
+## Audit repairs (AUDIT-KIT-284-impl-20261130)
+
+### K284-01: a zero-byte file
+`journey-upload-check` read the first bytes with `$bytes[0..7]`, which yields nothing for an empty file and then reached a method call on `$null`; the last WL' run's `journey-out/` held 12 empty logs, so the first run would have failed the check. The step now takes `$n = [Math]::Min(8, $bytes.Length)` and uses `[Convert]::ToHexString($bytes, 0, $n)` and `[Text.Encoding]::ASCII.GetString($bytes, 0, $n)`, which return '' for an empty file. The whole step was re-read for other places where an empty file, an empty folder listing or `$null` reaches a method call under `$ErrorActionPreference = 'Stop'`: `ReadAllBytes` of an empty file returns an empty array (not null); `Latin1.GetString` of it returns ''; `$bytes[0]` is guarded by a length test; `$kinds[$ext]` is cast through `[int]`; an empty folder listing is an empty array and fails on the three required names. A zero-byte file of an allowed kind is ACCEPTED (an empty log is evidence that the log was empty); it is counted in `KIT284 files by kind` and listed in `index.tsv` with the sha256 of the empty content.
