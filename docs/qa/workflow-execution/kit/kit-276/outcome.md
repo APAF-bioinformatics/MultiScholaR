@@ -2,7 +2,7 @@
 
 State: done and ready for its implementation audit. Branch tip is the last commit of `kit-276` (fix 79e77621; tests-only
 base for the comparisons: branch `kit-276-tests` e6f83d43 = e77f096c + two mechanics repairs of the new file, no change
-under `R/`). Staging branch point 38443af8. Nothing merged. Running total 89.10 of 172.00 core-hours (83.15 before R4) before the comparison run R6 (restated expected 84.2).
+under `R/`). Staging branch point 38443af8. Nothing merged. Running total 93.47 of 172.00 core-hours (83.15 before R4) (restated expected 84.2).
 
 ## What changed (by file)
 
@@ -135,3 +135,15 @@ refresh at a head the guard passes after a Skip (none found). Costs: R4 4.49, R5
 the comparison run.
 Note: KIT-277 (branch kit-277, not merged) also edits `refreshDIANativeSummaryArchive` a few lines away; whichever lands second
 resolves by hand. I did not merge it.
+
+## Final state (R6 46324337631, as predicted)
+
+I01 is withdrawn (VAL-397); the `R/` tree equals commit 2464cd21 (before VAL-389). R6, head dd99acab against base 2464cd21:
+`test-kit276-ruv-superseded.R` base 195/0, head 216/0 (`count-changed`: the rewritten T8d and T8e pass); 
+`test-kit216-prot-session-after-enrichment.R` same 152/0/1; no other file was run. T8d and T8e now assert: after a session
+export at the RUV head and "Skip RUV" (T8e: and the correlation filter applied again at the same threshold) the Summary's
+refresh is refused with "The session file was not updated: the current table is not the one the last session export saved ...",
+the project file `ruv_optimization_results.RDS` is not written back, the archive list and the newest archive's `ruv_mode`,
+`ruv_applied`, `ruv_k` and `ruv_optimization_result` are the export's own, and the study parameters print no RUV sweep section.
+Spend: R4 4.49, R5 1.46, R6 4.38; total 93.47 core-hours of 172.00 (1,402.1 job-minutes). Correction budget: the ticket's one
+pass (R3) and the VAL-389 and VAL-397 corrections are all used.
