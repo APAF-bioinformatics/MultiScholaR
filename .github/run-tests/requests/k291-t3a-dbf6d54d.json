@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-291 fix check A (IR1-01, IR1-03): the new tests, head against the tests-only base; ceiling 3 core-hours",
+  "label": "KIT-291 t3a new tests dbf6d54d against 62a0334d",
+  "package_commit": "dbf6d54d8967ab0d67a661edc4d6e5a5d40fdf4a",
+  "base_commit": "62a0334df7bd30de153214262c38bfa46e44311a",
+  "tools_ref": "",
+  "tests": [
+    "test-kit291-omics-ruv-w-guard.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
