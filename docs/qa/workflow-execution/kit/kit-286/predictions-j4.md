@@ -22,3 +22,21 @@ skipped block in it, or a check finding only on head = unpredicted: stop and han
 A mechanics failure with no result judged (a job lost, a library setup failure) may be re-sent, at most three times.
 
 R CMD check: no finding only on head (check-compare.txt empty on the head side).
+
+## Amendment, re-send 1 of 3 (VAL-54: instrument defects of the test file, no product result judged)
+
+Run 46379402041: the 11 dependent files were `same` with identical counts and the R CMD check had no finding only on head;
+they are not run again. The three head errors were in the new test file only (k286Rows built a one-row frame before adding
+a 40,000-value column; T5's read-back used one query_data_fast call, which refuses more than 10,000 rows). Fixed in b90c559a4,
+which touches only that file; no expectation was removed or weakened.
+
+Re-send: the one test file, base b90c559a4 (staging's R code plus the fixed test file), head = the commit carrying this file
+(the code of 5542e6a4 plus the fixed test file plus this file). Ceiling 3 core-hours (expected about 1.3: two test jobs of
+about 8 minutes, plan and results about 1 minute; no check).
+
+Prediction, head: all 8 blocks pass (T1, T2, T3, T4, T5 native, T5 mocked, T6, T7), 0 failed, 0 errors, 0 skipped.
+Prediction, base: the file fails. T2 passes (radix below 2^31). T1, T4 and T6 error at the first push beyond 10,000 entries
+(the accumulator's "summary dictionary exceeds limits"; with the builder fixed they now reach the product); T3 fails on the old
+text and class; T5 native errors with "annotation lookup exceeds key limit"; T5 mocked errors the same way; T7 fails by value.
+The base counts differ from the first run's (16 passed, 4 failed, 6 errors) because T4 and T6 now reach the product; I do not
+predict them exactly. Verdict `fixed` or `message-changed`, either with head all-pass. Anything else = unpredicted: stop.
