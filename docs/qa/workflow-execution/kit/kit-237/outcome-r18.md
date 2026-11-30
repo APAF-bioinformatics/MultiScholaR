@@ -295,3 +295,241 @@ uploaded); the three lines above are examples of it.
 empty `*-trial_trial.log` files, so this case will occur if `upload-artifact` drops empty files); the comparison then treats
 listed 0-byte files as optional and reports them by name.
 (c) Optional, taken: every screenshot named in `review-index.tsv` is in the artifact.
+
+## 11. WJ' declaration addenda (2026-11-30, after the rehearsal 46350747223 and its audit), committed before the WJ' request
+
+### 11.1 The H-1 reading rule
+
+"H-1 'not reached' after 15 s, then 'seen disabled for N > 0 s', then enabled" is the expected pattern when the entry step
+outlasts H-1 (the rehearsal showed it on three of five observations, entry step about 15 s on that runner): the disable is
+observed; neither an instrument fault nor a finding; "seen disabled" measures only the tail after H-1. H-2 (up to 120 s, on the
+button's test id, visible and enabled) is the binding wait; H-1 only has to outlast the dispatch flush. H-1 is not changed.
+K14 (C2) is unchanged: a refusal of the first press is judged by it.
+
+### 11.2 What the WJ' verdict rests on, and what it does not
+
+| Part | Role in the WJ' verdict |
+|---|---|
+| `verdict.txt` | WJ-1 to WJ-5 per route; WL' "instrument proven"; WL-5 on every route; the outbound case 1 or 2; the last line "may be read" |
+| The P3 lifecycle step | success (`lifecycle_outcome` in `environment-workflow.tsv`): the installed application's own launch |
+| The e2e lanes | pass at the expected counts (`e2e-summary.tsv`); required by section 12 and judged outside `verdict.txt` |
+| Record integrity | `KIT284 check ok` with K = index.tsv rows + 1; no `KIT284 problem` line; `compare-journey-artifact.sh` exit 0; `fetch-journey-log.sh` every hashed table matching |
+| The independent screenshot review (KIT-233 7.3) | done on the artifact from the review index derived by `derive-review-index.py` (11.4), differences from the driver recorded, before any citation |
+
+Not resting on: the GUI-entry lanes (reported only, KIT-282 A04; their failures are R1's families and the re-record's, not
+WJ''s); the label-free counts (recorded, cited from WJ' only); the figure-path steps (not run in this stage).
+
+### 11.3 `wlprime_deadline_minutes` 45 confirmed
+
+By the declared rule max(45, ceil(1.4 x the standalone WL' span)): the rehearsal's WL' part took 30.15 minutes (05:04:29Z to
+05:34:38Z) and the standalone WL' 24.98 minutes; ceil(1.4 x 30.15) = 43, so 45 stands. Evidence 105 minutes (the rehearsal's
+four journeys took 23.6), timeout 160.
+
+### 11.4 The review index
+
+`journey.R` at 76e4b519, `k233ReviewIndex` (line 544), keeps the `files` entries that match `\.png$`; every entry is
+"<file> <sha256>", so the index it writes has never held a row (WL rerun 2, WL', the rehearsal). Not changed here. The index
+is derived offline from the fetched tables by `derive-review-index.py <steps.tsv> <sessions.tsv> <artifact folder> [<out>]
+[--sessions WJ-]` (columns screenshot, step, name, seconds, label "refused offline" on S9 of a user-mode session; no outcome or
+message); it stops on a row it cannot parse, on a session missing from sessions.tsv, and on a listed screenshot that is not in
+the artifact or whose SHA-256 differs. Proof on the rehearsal's tables (a test of the script only, never cited,
+`wjr-46350747223/derived-review-index-test.tsv`): 167 step rows, 312 screenshots listed (152 in the four WJ sessions: 45
+label-free, 39 lipid, 39 metab, 29 trx), all present in the artifact with their SHA-256. The artifact holds 332 PNG files; the 20
+not listed are the 6 terminal and 14 chooser screenshots, which no step's `files` lists (the terminal ones are named in the
+`terminal_screenshot` column, the chooser ones in the observations). Five planted bad inputs (a short row, a malformed entry, an
+unknown session, a wrong SHA-256, a missing file) each stop the script with exit 1.
+
+Note for KIT-233 (information; its file is not edited here): `k233ReviewIndex` should match `\.png ` (with the space, as
+`k233Finding` does) or split each entry at its space; its review hand-off has been empty in every run since WL.
+
+### 11.5 Pins before the WJ' request
+
+`journey_commit`: the tag `kit-237-journey-76e4b519` (set). `route_commit`: 228a7af6, now on staging (5528005c). An annotated
+tag on `run-k237-journey` at WJ''s dispatch commit, which the supplement cites. The release tag. Recorded automatically and
+needing no pin: the runner image, Chrome, the shinytest2 version, the fixtures (taken from the commit under test).
+
+## 12. The DIA journey routes (r1.10, 2026-11-30; VAL-429, KIT-285): declared before any request; the route code is WRITTEN, NEVER RUN
+
+### 12.1 What and when
+
+DIA on Windows is made by KIT-285 (VAL-429: the native precursor rollup and the fast Parquet writer are ported before the tag).
+Until it merges, DIA on Windows refuses at the precursor rollup, so these routes cannot run. After it merges, WJ' drives DIA
+and DIA with limpa through the installed application's own entry and the plain launcher's worker, in user mode, like the other
+four journeys. Nothing in this section changes any route or row already declared.
+
+**DIA with limpa is a workflow the user chooses in the interface**, so it has its own route `prot_dia_limpa`: the import page
+carries the radio "DIA-NN workflow (choose before import)" (`R/mod_prot_import_ui.R:63-66`; choices `DIA` and `DIA_LIMPA`,
+default `DIA`, `R/utils_omic_gui_config.R:2388-2390`); the server reads `input$dia_route %||% "DIA"`
+(`R/mod_prot_import_server_helpers.R:294`), and the choice sets the workflow type (`R/utils_workflow_dia_sessions.R:879-884`,
+`R/mod_prot_import_processing_helpers.R:135-140`). The two routes differ in their QC tabs (`R/utils_omic_gui_config.R:2305-2335`),
+their normalisation (covariates), their DA and their report template; so one route does not stand for the other (VAL-429:
+"DIA and DIA with limpa run the same routes" as on Linux, both lanes verified by KIT-285).
+
+No workflow edit: both routes are in `journey-route-lfq.R`, one of the two route files the plan step's request check admits
+(`journey-route-lfq.R`, `journey-route-omics.R`). For KIT-285's step 6b: nothing is needed from the workflow for these
+routes; the fixtures are fetched with `tests/testdata/e2e` already, and the GUI-entry and e2e DIA lanes are KIT-285's one
+guarded change.
+
+### 12.2 The routes, by step (`journey-route-lfq.R`)
+
+| Step | `prot_dia` (DIA, 8 samples WT/KO, contrast KO_vs_WT) | `prot_dia_limpa` |
+|---|---|---|
+| S1 | `k237StepHome` (tile `tile-proteomics`): the rendered default base directory kept | same |
+| S2 | new `k237StepImportDia` (not journey.R's `k233StepImport`, which ticks the mixed-species box and passes raw fixture paths): the chooser in user mode on copies in the kept base directory, upload boxes in test mode; format left at Auto-detect (DIA-NN expected, else a kind-2 finding and DIA-NN chosen); `dia_route` left at its rendered value (recorded); the mixed-species box and the organism dialog at their rendered values (recorded) | the same step with the radio set to `DIA_LIMPA` before the import |
+| S3 | `k233StepDesign`: groups WT, KO, contrast KO_vs_WT | same |
+| S4 | `k233StepQc`, peptide QC, the seven actions in rendered order: Q-Value Filter, Protein Evidence, **Precursor Rollup (S4.3)**, Intensity Filter, **Sample Quality (S4.5)**, Replicate Filter, Imputation | four actions: Q-Value Filter, **Precursor Rollup (S4.2)**, Log2 Matrix, Peptide Accession Cleanup (no Sample Quality on this route) |
+| S5 | protein QC: IQ Protein Rollup, Accession Cleanup, Protein Intensity Filter, Duplicate Removal, Protein Replicate Filter | DPC Quantification, Between-Sample Normalisation, Peptide Count Filter |
+| S6 | `k233StepNormalisation`: S6.1 at the defaults, S6.2 the correlation filter (N1's shown counts) | `k237StepNormLimpa`: S6.1 at the defaults (its completion text is this route's "Normalisation stage ready (DIA with limpa)...", `R/mod_prot_norm_workflow_helpers.R:471-473`), S6.2 the correlation filter, S6.3 "Compute RUV-III Covariates" (the lane's order, `tests/testthat/helper-e2e-browser.R:1390-1404`) |
+| S7 | `k233StepExport` (N1) | same |
+| S8 | `k233StepDa` (N2 through `k237DaFile`) | same |
+| S9 | `k237StepEnrichmentLfq`: the offline refusal, then S9.d's archive | same (recorded; its download is not judged on this route) |
+| S10 | `k233StepSummary` (N3; N4 from the report sentence); report `DIANN_report.rmd` | same; report `DIANN_limpa_report.rmd` |
+
+**Limpa QC completion (D1, the r1.10 check).** `k233StepQc` hard-codes the DOM signal "applied successfully", which only the
+Q-value filter and the rollup emit. `prot_dia_limpa` therefore uses `k237StepQcLimpa` (the same loop), whose DOM signal for each
+action is that action's own done text, a `message` notification: Q-Value Filter "Q-value filter applied successfully"
+(`R/mod_prot_qc_peptide_qvalue.R:165`); Precursor Rollup "Precursor rollup applied successfully" (`mod_prot_qc_peptide_rollup.R:143`);
+Log2 Matrix "Log2 peptide matrix calculated" (`mod_prot_qc_peptide_log2.R:99`); Peptide Accession Cleanup "Peptide accession cleanup
+completed" (`mod_prot_qc_peptide_accession.R:110`); DPC Quantification "Limpa DPC quantification completed"
+(`mod_prot_qc_protein_dpc_quant.R:109`); Between-Sample Normalisation "Between-sample normalisation step completed"
+(`mod_prot_qc_protein_normalisation.R:102`); Peptide Count Filter "Peptide count filter completed"
+(`mod_prot_qc_protein_peptide_count.R:98`) (each text read in its module file). `prot_dia` stays on `k233StepQc`, proven by KIT-233's
+four Linux runs. S6.3's DOM signal is the success notification ("RUV-III factors appended as covariates" or "RUV-III correction
+applied", `R/mod_prot_norm_workflow_helpers.R:256-257`, type message), not the summary text, which the error path also writes
+(`:268-270`) (D2). After setting the radio, S2 reads it back and refuses if it is not `DIA_LIMPA` (D4).
+
+Fixtures and manifest SHA-256 (`tests/testdata/e2e/manifest.json:41-45`, `:84-88`): `prot_dia`: `report.tsv`
+dd4b01aad6205600a45632811a86ea0eb6e6e8695c1e0c7a5a1c61c1e80bf0e8, `proteins.fasta`
+beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32, `design.tsv`
+2736cc543b29705761f215269e4e92acbad5779528d31ea42042ee4e62ee7b58; `prot_dia_limpa`: `report.tsv`
+81f61cc63321d35b5cf6649c4c3537334347b68905281d3287db5467a7027a79, the same `proteins.fasta` and `design.tsv`.
+
+### 12.3 Judged rows for the DIA sessions `WJ-prot_dia` and `WJ-prot_dia_limpa`
+
+WJ-1, WJ-2 (S1 to S8 and S10 complete; S9 excepted; no other exception: there is no internal-standards step), WJ-3
+(`prot_dia` only: the S9 download opens as a zip) and WJ-5 (no finding of kind 2 to 6), exactly as for label-free. New, declared
+here before any request:
+
+**WJ-6 (DIA routes only).**
+(a) The precursor rollup (`Precursor Rollup`) and, on `prot_dia`, the sample filter (`Sample Quality`) each list a worker in
+`steps.tsv`'s `workers` column and not "controller": the rollup and the sample filter ran in a worker process of the plain
+launcher (closes KIT-285's worker gap, its step 5(f), on the installed application's own path). One row per step.
+(b) The routes that ran are the native rollup and the physical sample filter, read from the product's own record. The record is
+`analysis_record.json`, written by "Generate Report" (S10.3) with the study report (`exportWorkflowAnalysisRecordBundle`,
+`R/utils_workflow_analysis_record.R:1426-1432`, called at `R/utils_workflow_summary.R:796`). Its `steps` list each step's
+`operation` and `variant` (`R/utils_workflow_analysis_record.R:468-528`, set by `setWorkflowStepProvenance`,
+`R/utils_workflow_dia_state.R:724`, from the registrations at `R/utils_workflow_operations.R:722-736`): the rollup is operation
+`precursor_rollup`, the only variant `p14`; the sample filter is `minimum_peptides_per_sample` with variant `physical` as default.
+The row passes when the record states variant `p14` for the rollup and, on `prot_dia`, `physical` for the sample filter. Only
+these two values are read and written to the run's tables (the record's `software` part names the internal packages and the
+KIT-284 check withholds the file). The routes' identity is therefore the record's, not inferred from completion.
+**No automatic fallback exists on this tree (READ):** the native rollup refuses with class `dia_rollup_unavailable`
+(`R/utils_workflow_dia_relational_rollup.R:8, 13, 57, 61, 72, 401`; reached from `R/utils_workflow_execution.R:2464`) and no
+caller catches that class; the physical sample filter's writer refuses with `saved_entity_unsupported`
+(`R/utils_workflow_saved_table_codec.R:205`, `workflowFastWriterInfo`) and does not switch to the arrow writer or another mode;
+`computeDIAReferenceSampleFilter` takes the registered default variant (`R/utils_workflow_dia_qc_rollup.R:267`). The R reference
+rollup of `kit-283` is not merged. **If no readable `analysis_record.json` is found after S10.3, (b) FAILS (D3)** and, because `analysis_record.json` is a named
+file of S10.3 on both DIA routes, a missing record is also a kind-3 finding (WJ-5). The record is written on both routes (the
+proteomics summary's record class is `DIAStateAdapter`, `R/utils_omic_gui_config.R:2181`, so `workflowSummaryRecords` is TRUE,
+`R/utils_workflow_summary.R:340-342`; Generate Report calls `exportWorkflowAnalysisRecordBundle`, `:790-800`; a failed export is only a
+warning, so Generate Report can still complete): a missing record after a complete S10.3 means the export failed, which is a
+defect. "No automatic fallback exists" is the explanation of why the record's variants are the routes that ran, not a passing
+substitute for the record.
+
+K10 ("DIA routes refuse on Windows by design") is retired from KIT-285's merge: from then on a refusal at the rollup ("native DIA
+rollup requires Linux x86_64 with 80-bit long double", class `dia_rollup_unavailable`) or at the sample filter's writer
+(`saved_entity_unsupported`), or any refusal from the gate or the manifest look-up, is a finding against KIT-285, fails WJ-2,
+and VAL-223 applies (a real defect moves the release commit). Stop rule 5 is rewritten: DIA is a declared route.
+
+### 12.4 WL' additions
+
+`WP5-prot_dia` and `WP5-prot_dia_limpa` (test mode to S8, with WL-5 and S8 reached) and `WPu-prot_dia`, `WPu-prot_dia_limpa`
+(user mode to S2, WL-0u with 2 of 2 chooser selections), by listing the routes in the request. WL-0u wanted: 2 for every
+route that imports a report and a FASTA (`K237_PROT_FILE_ROUTES`).
+
+### 12.5 Deadlines, by the declared rule, and budgets (x 4 / 60 core-hours)
+
+Estimates (by reading and from KIT-233's Linux L1, 372 s to S10): +7 minutes of WL' per DIA route (test mode to S8, user mode
+to S2) and +8 of evidence per DIA route.
+- WL': 30.15 (rehearsal) + 7 + 7 = 44.15 minutes; rule max(45, ceil(1.4 x 44.15 = 61.8)) = **62**. (DIA without limpa only: 37.15
+  gives 52.01, so 53.)
+- Evidence: 23.6 + 8 + 8 = 39.6 minutes expected. The journey step's cap is 160 (plan check), so evidence + 62 + 5 <= 160 gives
+  at most 93; **90** (2.3 times the expected). (Without limpa: at most 102; 100.)
+- WJ' request: `deadline_minutes` 90, `wlprime_deadline_minutes` 62, `timeout_minutes` 160: 90 + 62 + 5 = 157 <= 160.
+- WJ' expected: 37.2 set-up + about 16 GUI-entry + about 16 e2e (the lane steps grow by KIT-285's DIA lanes; their figures are
+  KIT-285's) + 39.6 + 44.15 + about 3 = about 156 job-minutes = 10.4 core-hours; ceiling 250 job-minutes = 16.67 core-hours (the
+  ticket's, 37 + 16 + 16 + 160 + 3 + margin 18). The 300-minute job limit is reached only if both lane steps stall to their own
+  timeouts (90 and 120 minutes) with the DIA lanes added; low risk, noted.
+- **A DIA rehearsal on KIT-285's merged tree, before the release commit** (never cited): `e2e` and `gui_entry` false, six routes;
+  `deadline_minutes` 60 (1.5 x 39.6), `wlprime_deadline_minutes` 62, `timeout_minutes` 130 (60 + 62 + 5 = 127 <= 130). Expected
+  37.2 + 39.6 + 44.15 + about 3 = about 124 job-minutes = 8.3 core-hours; ceiling 37 + 130 + 3 + margin 10 = 180 job-minutes = 12.0
+  core-hours. It is the cheapest place to find a DIA instrument fault, and the first run of user mode on DIA and of the ported
+  pieces under the installed application's worker.
+
+### 12.6 Ticket text revised (r1.10; section 25 of the ticket carries the replacement text)
+
+Section 2.2's DIA row; section 4's "Not in scope: DIA on Windows (D4)"; section 12's "The DIA proteomics routes run on Linux only";
+OD-1 (b)'s list of journeys (DIA and DIA with limpa added, VAL-414, VAL-429); `known.tsv` K10 and stop rule 5 (12.3). VAL-413's stated
+limit "DIA is verified on Linux only" is lifted only when KIT-285's evidence and the WJ' DIA rows are both recorded.
+
+### 12.7 To be read at KIT-285's merge, and not established
+
+To be read at KIT-285's merge commit (they do not exist on Windows yet):
+1. the files the rollup (S4.3 on `prot_dia`, S4.2 on `prot_dia_limpa`) and the physical sample filter (S4.5) leave in the project
+   (none are named in the route's file list until then);
+2. that the saved `analysis_record.json` from Generate Report carries `precursor_rollup` variant `p14` and
+   `minimum_peptides_per_sample` variant `physical` on Windows as on Linux (the field names are READ at this tree; whether KIT-285
+   changes them is not);
+3. KIT-285's final names of the DIA lanes in the stage-full lane lists (their roles in WJ': e2e judged at expected counts, GUI-entry
+   reported only);
+4. whether KIT-285 changes the two refusal texts above (their classes are what the findings use).
+
+Not established (no run exists): that the "Generate Report" step writes `analysis_record.json` under the DIA routes in the
+journey (KIT-233's L records list no such file); the DOM signals of S6.1 and S6.3 on `prot_dia_limpa` in user mode (the completion
+text of S6.1 is READ, the summary-text signal of S6.3 is not); the normalisation figures' names (S6.2) and the DA table's folder
+and name on `prot_dia_limpa` (the DIA pattern is kept for S8.2; the S6.2 names are not named); whether the S9 offline refusal and
+archive behave on the limpa route as on DIA (the lane omits enrichment); the step times on Windows (estimated from Linux).
+
+## 13. The pre-port instrument run of the DIA routes (K10 in force), declared before its request (the r1.10 check, section 4)
+
+**Purpose.** An instrument run of the DIA routes on today's tree, before KIT-285 exists on it: the first parse of the r1.10 route code
+on a runner; the parts of DIA on Windows that KIT-285 does not touch and that have never run there (the native DIA import of a
+DIA-NN report through the installed application in user mode with the chooser, the radio and the organism dialog; the design on 8
+DIA runs; the QC actions before the rollup on the plain launcher's worker); and the K10 refusal at the rollup, met as declared.
+**Never cited, not evidence; K10 is in force** (the commit under test does not contain KIT-285's merge commit). It cannot show
+anything after the rollup (D1's repair included): that stays for the post-port rehearsal (12.5).
+
+**Request** `wjdia-pre-20261130` (a new name): `run` WJprime, `mode` user, `e2e` false, `gui_entry` false, `test_features` false;
+routes `prot_lfq`, `prot_dia`, `prot_dia_limpa` (`prot_lfq` is needed: `k237WLprime` builds WP1 to WPm on it, and it re-proves
+label-free on the current tree); `deadline_minutes` 30, `wlprime_deadline_minutes` 45, `timeout_minutes` 80 (30 + 45 + 5 = 80
+<= 160); `commit_under_test` 0081d5f9adabf6f9b1b3d7b718ec4acdec7d6978 (origin/v0.9-staging at the time of writing; the run branch
+merges that commit); `route_commit` the commit holding D1 to D4 (named in the request file); `journey_commit` 76e4b519... (tag
+`kit-237-journey-76e4b519`). Inputs, each SHA-256 checked against `tests/testdata/e2e/manifest.json` at that commit and against the
+files' own bytes: label-free as in wjr-20261130; `prot_dia`: `report.tsv` dd4b01aad6205600a45632811a86ea0eb6e6e8695c1e0c7a5a1c61c1e80bf0e8,
+`proteins.fasta` beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32, `design.tsv`
+2736cc543b29705761f215269e4e92acbad5779528d31ea42042ee4e62ee7b58; `prot_dia_limpa`: `report.tsv`
+81f61cc63321d35b5cf6649c4c3537334347b68905281d3287db5467a7027a79, the same fasta and design.
+
+**Expected rows. Every fail below is a declared, expected result of K10, not an instrument fault.**
+
+| Session | Expected |
+|---|---|
+| `WJ-prot_lfq` | WJ-1, WJ-2, WJ-3, WJ-5 pass, as in the rehearsal |
+| `WJ-prot_dia` | S1, S2, S3, S4.1, S4.2 complete; S4.3 (Precursor Rollup) `refused` with "native DIA rollup requires Linux x86_64 with 80-bit long double"; S4.4 to S10 `not_reached`; WJ-1 partly fails (last action not reached, no S9 download, N1 to N3 not computed); WJ-2 fails at S4.3; WJ-3 fails; WJ-5 passes (kind 1 only); WJ-6 (a) fails (the rollup refused); WJ-6 (b) fails (no record, D3) |
+| `WJ-prot_dia_limpa` | S1, S2 (radio read back as DIA_LIMPA, D4), S3, S4.1 complete; S4.2 (Precursor Rollup) refused with the same message; the rest as for DIA; WJ-6 (a) fails |
+| WL' | WL-0, WL-0u (label-free 2 of 2, DIA 2 of 2, limpa 2 of 2), WL-2, WL-3, WL-4, WL-D, WL-M pass ("instrument proven"); WL-5 passes on WP1; WL-5 FAILS on WP5-prot_dia and WP5-prot_dia_limpa ("S8 not reached"), expected, while the agreement strings of their pre-rollup steps must show only agree or dom_only |
+| `verdict.txt` | "WL' ... instrument proven", "WL-5 not passed", "not cited": all expected |
+
+**Instrument criteria** (a miss is an instrument fault, repaired before the post-port rehearsal): no `inner-fatal.txt`; no "driver
+error while judging" row; the two DIA routes reach the rollup and are refused there with the K10 message; the pre-rollup steps
+complete in user mode and agree in test mode (S4.1 and S4.2 of limpa by their own done texts); the limpa radio is read back as
+DIA_LIMPA; WL-0u passes on both DIA routes.
+
+**Reading rule.** A refusal BEFORE the rollup, or a different message at the rollup, is a Windows DIA finding for KIT-285 (VAL-223
+applies at the release commit; here it is reported at once). A driver or selector fault is an instrument fault.
+
+**Budget.** Expected about 37 set-up + about 13 evidence (label-free 7; DIA and limpa about 3 each, to the refusal and its 60-s
+grace) + about 21 WL' (WP1 to WPm about 9; WP5 for DIA and limpa about 3 each; WPu label-free to S8 about 5; DIA and limpa to S2 about
+0.5 each) + 3 = about 74 job-minutes = 4.9 core-hours; ceiling 37 + 80 + 3 + 10 = 130 job-minutes = 8.67 core-hours; VAL-54
+re-sends for instrument faults only. Hold-back: no merge into staging of commits already on the run branch from the dispatch until
+the early-check line; one dispatch at a time.
