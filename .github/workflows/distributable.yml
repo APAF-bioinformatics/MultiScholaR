@@ -49,6 +49,10 @@ on:
         description: "Stage parity: docs/qa/workflow-execution/kit/kit-159/parity/requests/<name>.json"
         type: string
         default: ""
+      encrypt_windows_installer:
+        description: "KIT-282 (VAL-410): stage full on windows only; the installer is uploaded encrypted to the laptop-only key (1 day)"
+        type: boolean
+        default: false
   push:
     branches: [kit-134]
     paths:
@@ -88,6 +92,7 @@ jobs:
       kit167_engine: ${{ steps.plan.outputs.kit167_engine }}
       linux_runners: ${{ steps.plan.outputs.linux_runners }}
       parity: ${{ steps.plan.outputs.parity }}
+      encrypt_windows: ${{ steps.plan.outputs.encrypt_windows }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -101,25 +106,38 @@ jobs:
           if grep -nE 'uses: *actions/cache|^ *cache(-dependency-path)?:|uses: *actions/download-artifact' "$file"; then
             echo "::error::the distributable workflow must not use a cache or pass an artifact between jobs"; exit 1
           fi
-          # uploads: the snapshot job's text scores (no token, nothing built), and in each of the linux and
-          # windows jobs exactly one step parity-results (KIT-159 7.9): stage parity, after parity-check
-          # succeeded, val-out/parity/ only (the comparison tables the harness checked, nothing built)
+          # uploads: the snapshot job's text scores (no token, nothing built); in each of the linux and windows jobs
+          # exactly one step parity-results (KIT-159 7.9): stage parity, after parity-check succeeded, val-out/parity/
+          # only (the comparison tables the harness checked, nothing built); and in the windows job exactly one step
+          # k282-upload (KIT-282, VAL-410): the installer encrypted to the laptop-only key, only after k282-check,
+          # the lifecycle and the e2e lanes passed (the GUI-entry lanes are reported, not required), the folder k282-encrypted only
           uploads="$(grep -cE 'uses: *actions/upload-artifact' "$file")"
           snapshot_uploads="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job == "snapshot:" { n++ } END { print n + 0 }' "$file")"
-          parity_ok="$(awk '
+          rows="$(awk '
             /^  [a-z-]+:$/ { job = $1 }
-            /^      - / { if (up) { print job, name, cond, path }; up = 0; name = ""; cond = ""; path = "" }
+            /^      - / || /^  [a-z-]+:$/ { if (up) { print upjob, name, cond, ret, path }; up = 0; name = ""; cond = ""; ret = ""; path = "" }
+            /^  [a-z-]+:$/ { job = $1 }
             /^      - name: / || /^        name: / { if (name == "") name = $0 }
             /^        if: / { cond = $0 }
+            /^          retention-days: / { ret = $0 }
             /^          path: / { path = $0 }
-            /uses: *actions\/upload-artifact/ { up = 1 }
-            END { if (up) print job, name, cond, path }' "$file" | grep -v '^snapshot:' \
+            /uses: *actions\/upload-artifact/ { up = 1; upjob = job }
+            END { if (up) print upjob, name, cond, ret, path }' "$file" | grep -v '^snapshot:')"
+          parity_ok="$(printf '%s\n' "$rows" \
             | grep -c "name: parity-results.*needs.plan.outputs.stage == 'parity'.*steps.parity-check.outcome == 'success'.*path: val-out/parity/$")"
-          parity_jobs="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job != "snapshot:" { print job }' "$file" | sort | tr '\n' ' ')"
-          if [ "$uploads" != 3 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$parity_jobs" != "linux: windows: " ]; then
-            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results ($parity_jobs)"; exit 1
+          k282_ok="$(printf '%s\n' "$rows" | awk '
+            index($0, "windows: ") == 1 && index($0, "name: k282-upload") && index($0, "needs.plan.outputs.encrypt_windows == '"'"'true'"'"'") \
+              && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
+              && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
+              && substr($0, length($0) - 38) == "path: ${{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
+          k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
+          k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
+          upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
+          if [ "$uploads" != 4 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
+            || [ "$upload_jobs" != "linux: windows: windows: " ]; then
+            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload ($upload_jobs)"; exit 1
           fi
-          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results"
+          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results and the encrypted Windows installer"
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -127,6 +145,7 @@ jobs:
           INPUT_STAGE: ${{ inputs.stage }}
           INPUT_PLATFORM: ${{ inputs.platform }}
           INPUT_PARITY_REQUEST: ${{ inputs.parity_request }}
+          INPUT_ENCRYPT_WINDOWS: ${{ inputs.encrypt_windows_installer }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             stage="$INPUT_STAGE"; platform="$INPUT_PLATFORM"
@@ -152,12 +171,21 @@ jobs:
             printf '%s' "$INPUT_PARITY_REQUEST" | grep -qE '^[a-z0-9][a-z0-9._-]{0,79}$' && [ -f "$req" ] || { echo "::error::no parity request $req"; exit 1; }
             [ "$(git log --format=%H -- "$req" | wc -l)" = 1 ] || { echo "::error::$req was changed after it was added: write a new request"; exit 1; }
           fi
+          # KIT-282 (VAL-410): off unless asked; then dispatch only, stage full, platform windows only
+          encrypt_windows=false
+          if [ "$INPUT_ENCRYPT_WINDOWS" = true ]; then
+            [ "$EVENT" = workflow_dispatch ] && [ "$stage" = full ] && [ "$platform" = windows ] \
+              || { echo "::error::encrypt_windows_installer needs a dispatch with stage full and platform windows"; exit 1; }
+            [ "$GITHUB_REF" = "refs/heads/$RELEASE_LINE" ] \
+              || { echo "::error::encrypt_windows_installer is only accepted on refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
+            encrypt_windows=true
+          fi
           linux=false; windows=false
           case "$platform" in both) linux=true; windows=true ;; linux) linux=true ;; windows) windows=true ;; esac
           {
             echo "stage=$stage"; echo "linux=$linux"; echo "windows=$windows"
             echo "build=$build"; echo "full=$full"; echo "container=$container"; echo "kit167_engine=$kit167_engine"
-            echo "linux_runners=$linux_runners"; echo "parity=$parity"
+            echo "linux_runners=$linux_runners"; echo "parity=$parity"; echo "encrypt_windows=$encrypt_windows"
           } | tee -a "$GITHUB_OUTPUT"
           echo "stage **$stage**, platform **$platform**" >> "$GITHUB_STEP_SUMMARY"
 
@@ -712,7 +740,7 @@ jobs:
 
   # ------------------------------------------------------------------------ Windows
   windows:
-    name: "Windows on windows-2025: build, install, test, discard (one job; nothing uploaded); D5 container"
+    name: "Windows on windows-2025: build, install, test, discard (one job; nothing uploaded unless encrypt_windows_installer is on); D5 container"
     needs: plan
     if: needs.plan.outputs.build == 'true' && needs.plan.outputs.windows == 'true'
     runs-on: windows-2025
@@ -965,6 +993,55 @@ jobs:
           pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action pathlength -Folder packaging\electron\dist\win-unpacked -Limit 170
           if ($LASTEXITCODE -ne 0) { throw "a path is too long" }
 
+      # KIT-282 (VAL-410): the install step deletes the installer, so it is encrypted here, from where electron-builder
+      # wrote it (no plaintext copy is made); uploaded only after the lifecycle and the lanes passed (k282-upload).
+      # Same scheme as the Linux exception (run-k158-install): a random passphrase, AES-256-CBC with PBKDF2, the
+      # passphrase under RSA-OAEP (SHA-256) to .github/k158/install-public.pem, whose private half is only on the laptop.
+      - name: "KIT-282: the installer's sha256; the installer encrypted to the laptop's public key (AES-256 passphrase under RSA-OAEP)"
+        id: k282-encrypt
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.pathlength.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $openssl = @('C:\Program Files\Git\mingw64\bin\openssl.exe', 'C:\Program Files\Git\usr\bin\openssl.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $openssl) { throw "openssl.exe was not found under C:\Program Files\Git (Git for Windows)" }
+          & $openssl version
+          if ($LASTEXITCODE -ne 0) { throw "openssl does not run" }
+          $setup = @(Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe)
+          if ($setup.Count -ne 1) { throw "expected exactly one installer, found $($setup.Count)" }
+          $setup = $setup[0]
+          $key = Join-Path $env:GITHUB_WORKSPACE '.github\k158\install-public.pem'
+          $enc = Join-Path $env:RUNNER_TEMP 'k282-encrypted'
+          $pass = Join-Path $env:RUNNER_TEMP 'k282-passphrase'
+          New-Item -ItemType Directory -Force $enc | Out-Null
+          "KIT282 installer $($setup.Name) $($setup.Length) bytes"
+          "KIT282 SHA256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLower())"
+          # the key is pinned: the SPKI sha256 of the laptop key's public half (the same for LF and CRLF checkouts)
+          $der = Join-Path $env:RUNNER_TEMP 'k282-key.der'
+          & $openssl pkey -pubin -in $key -outform DER -out $der
+          if ($LASTEXITCODE -ne 0) { throw "openssl pkey failed on the public key" }
+          $fp = (Get-FileHash -Algorithm SHA256 -LiteralPath $der).Hash.ToLower()
+          Remove-Item -LiteralPath $der -Force
+          "KIT282 key SPKI sha256 $fp"
+          if ($fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787') { throw "the public key is not the laptop key (SPKI sha256 $fp)" }
+          try {
+            & $openssl rand -out $pass -hex 32
+            if ($LASTEXITCODE -ne 0) { throw "openssl rand failed" }
+            "KIT282 passphrase file $((Get-Item -LiteralPath $pass).Length) bytes"
+            & $openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in $setup.FullName -out (Join-Path $enc "$($setup.Name).enc")
+            if ($LASTEXITCODE -ne 0) { throw "openssl enc failed" }
+            & $openssl pkeyutl -encrypt -pubin -inkey $key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 `
+              -pkeyopt rsa_mgf1_md:sha256 -in $pass -out (Join-Path $enc 'passphrase.rsa')
+            if ($LASTEXITCODE -ne 0) { throw "openssl pkeyutl failed" }
+          } finally {
+            if (Test-Path -LiteralPath $pass) {
+              [IO.File]::WriteAllBytes($pass, (New-Object byte[] 64))
+              Remove-Item -LiteralPath $pass -Force
+            }
+          }
+          if (Test-Path -LiteralPath $pass) { throw "the plaintext passphrase is still there" }
+          "KIT282 encrypted files (the only files uploaded):"
+          Get-ChildItem -LiteralPath $enc | ForEach-Object { "KIT282 {0} {1} bytes sha256 {2}" -f $_.Name, $_.Length, (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() }
+
       - name: Silent per-user install from the installer; the installer and the build's own copies are deleted
         id: install
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.electron.outcome == 'success' }}
@@ -1082,6 +1159,54 @@ jobs:
           $lines | Out-File -Append $env:GITHUB_STEP_SUMMARY
           $lines
           if ($status -ne 0) { throw "the e2e lanes did not pass (exit $status)" }
+
+      # KIT-282 (VAL-410): the one upload from the Windows build besides parity-results: the two encrypted files, after
+      # the lifecycle and the e2e lanes passed (coordinator's ruling: the GUI-entry lanes are printed, not required);
+      # kept 1 day; the owner deletes it after download.
+      - name: "KIT-282: the upload decision, with the GUI-entry lanes' result beside it (not a condition)"
+        id: k282-decision
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' }}
+        run: |
+          $failed = 'n/a'
+          $table = Join-Path $env:OUT 'lanes\lane-failures.tsv'
+          if (Test-Path -LiteralPath $table) { $failed = @(Get-Content -LiteralPath $table | Select-Object -Skip 1 | Sort-Object -Unique).Count }
+          $lanes = if ('${{ steps.lanes.outcome }}' -eq 'success') { 'lanes: passed' } else { "lanes: ${{ steps.lanes.outcome }}: $failed" }
+          $gate = if ('${{ steps.lifecycle.outcome }}' -eq 'success' -and '${{ steps.e2e.outcome }}' -eq 'success') { 'met' } else { 'not met' }
+          $line = "KIT-282 upload gate $gate (lifecycle ${{ steps.lifecycle.outcome }}, e2e ${{ steps.e2e.outcome }}; the folder check follows); $lanes; figure paths not required"
+          $line
+          $line | Out-File -Append $env:GITHUB_STEP_SUMMARY
+
+
+      # The folder to be uploaded holds exactly the encrypted installer and the encrypted passphrase, nothing else.
+      - name: "KIT-282: the folder to upload holds only the encrypted installer and the encrypted passphrase"
+        id: k282-check
+        if: ${{ !cancelled() && steps.k282-encrypt.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $enc = Join-Path $env:RUNNER_TEMP 'k282-encrypted'
+          $items = @(Get-ChildItem -LiteralPath $enc -Force -Recurse)
+          $names = ($items | ForEach-Object { $_.Name } | Sort-Object) -join ' '
+          "KIT282 folder holds: $names"
+          if ($items.Count -ne 2 -or ($items | Where-Object PSIsContainer)) { throw "the folder must hold exactly two files, found: $names" }
+          $installer = @($items | Where-Object { $_.Name -like 'MultiScholaR-Setup-*.exe.enc' })
+          $passfile = @($items | Where-Object { $_.Name -eq 'passphrase.rsa' })
+          if ($installer.Count -ne 1 -or $passfile.Count -ne 1) { throw "the two files are not the encrypted installer and passphrase.rsa: $names" }
+          $stream = [IO.File]::OpenRead($installer[0].FullName)
+          try { $bytes = New-Object byte[] 8; [void]$stream.Read($bytes, 0, 8) } finally { $stream.Dispose() }
+          $head = [Text.Encoding]::ASCII.GetString($bytes)
+          if ($head -ne 'Salted__') { throw "the installer file does not begin with the openssl salt header: it may not be encrypted" }
+          if ($passfile[0].Length -ne 512) { throw "passphrase.rsa is $($passfile[0].Length) bytes, not 512 (RSA-4096)" }
+          "KIT282 check ok"
+
+      - name: k282-upload
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.k282-check.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.e2e.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit282-windows-installer-encrypted
+          path: ${{ runner.temp }}/k282-encrypted
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
 
       # KIT-052 / KIT-134 Windows figure paths, third confirmation (kit-052-win-paths 4b6770fd merged as e7cabee5: the
       # in-process DA, normalisation, RUV covariates and protein QC publications drawn in a short folder and copied with a
