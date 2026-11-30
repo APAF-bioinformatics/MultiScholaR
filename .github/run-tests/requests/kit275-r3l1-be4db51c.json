@@ -1,0 +1,49 @@
+{
+  "requested_by": "KIT-275 R3-L1 (VAL-406): the blind rehearsal of the regeneration of the paired journeys (regen/declaration-r3l1.md on kit-275; 102 job-min = 6.80 core-h; one request; script audit: SEND after items 1, 6, 7)",
+  "label": "KIT-275 R3-L1 be4db51c",
+  "package_commit": "be4db51c03fc4dbbd861f9f1eea5c56784bb59f9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-275/regen/selftest/run-regen-selftest.R",
+      "args": [],
+      "env": {
+        "K275_REGEN_SELFTEST_OUT": "k275-r3l1-selftest"
+      },
+      "out": "k275-r3l1-selftest",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-275/regen/regen-k275.R",
+      "args": [
+        "--rehearsal",
+        "k275-r3l1"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K275_WORKERS": "4",
+        "K275_REGEN_JOB": "r3l1",
+        "K275_REGEN_DECLARATION": "docs/qa/workflow-execution/kit/kit-275/regen/declaration-r3l1.md"
+      },
+      "out": "k275-r3l1",
+      "out_pattern": "\\.(tsv|json|txt)$",
+      "timeout_minutes": 77
+    }
+  ],
+  "fetch_refs": [
+    "kit-188-ruv-default-calibration"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
