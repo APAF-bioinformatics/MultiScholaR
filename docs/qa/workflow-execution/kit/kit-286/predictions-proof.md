@@ -101,3 +101,25 @@ complete steps 1 and 2 and stop at step 3 (the rollup). Every other row is as pr
 not re-judged. Stop rule unchanged: a stop at any later step is read against the predictions; the product at fault = a RESULT,
 stop and hand back; an instrument fault = hand back with the diagnosis, no further send by me.
 Budget: ceiling 8.0 core-hours for this send; programme cap 16, 3.1 used before it.
+
+## Amendment, send 5 (re-send 4 of the VAL-54 count; after send 4, run 46401087092)
+
+Send 4 as read (rows 1 to 10 and 17 stand, not re-run; row 8, the managed P0e attribution, is an unpredicted verdict handled
+separately and is NOT re-sent): the Q-value step completed in every chain; DIA chains stopped at step 9
+(protein_accession_cleanup: the FASTA table has no `database_id`, R/utils_workflow_prot_declarations.R:165) and DIA_LIMPA
+chains at step 4 (peptide_accession_cleanup: no `annotation_score`, R/func_prot_annotation_accession_ranking_helpers.R:115).
+Instrument fault: the synthetic FASTA table's shape. Fix (own commit): the table gets the GUI table's columns.
+Counts at `peptide_replicate_filter` (3 chains of send 4 recorded none; my list predicted them): read in code, by design. The
+peptide-group kernel builds the counts accumulator only when the step changes the table
+(R/utils_workflow_dia_qc_rollup.R:620-633); when the changes are an identity it reuses the source reference and `next`s with
+counts NULL (:620-623). On P0 the replicate filter removes nothing, so no counts. The prediction is amended: counts are
+predicted at peptide_qvalue_filter, precursor_rollup, minimum_peptides_per_sample, and at peptide_protein_evidence_filter,
+peptide_intensity_filter and peptide_imputation (they recorded counts in send 4); NOT at peptide_replicate_filter on P0.
+Rows 11 to 16 (this send runs only these six P0 chains, series `proof-rest`): steps already passed in send 4 pass again
+(same lists); past the accession cleanups every chain is now expected to reach `da_stage` (DIA: 15 steps; DIA_LIMPA: 9 steps;
+default-RUV rows: DIA normalization-ruv `ruv_corrected`, DIA_LIMPA `protein_ruv_covariates` `ruv_covariates` before the DA),
+with `cleanup_applied` TRUE at both accession cleanups and, in rows 15 and 16, `output_files_new` > 0 at the DA stage (published).
+Possible instrument faults that remain named: the automatic RUV refusing for lack of data on 8 runs; the publish = TRUE DA's
+tab state; parameters of normalization-ruv and the contrast. A stop at a later step is read against the predictions: the
+product at fault = a RESULT, stop and hand back; an instrument fault = hand back with the diagnosis, no further send by me.
+Budget: ceiling 8.0 core-hours for this send; cap 16, about 5.0 used.
