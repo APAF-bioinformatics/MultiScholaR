@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-283 step one m0: memory of the reference vs native DIA rollup (VAL-422); no threshold; NOT TO BE SENT before the auditor's read",
+  "label": "KIT-283 M0 lifecycle: S1, S2, filter F1, planted checks a a' b c d e; up to 4 runs (VAL-54)",
+  "package_commit": "e0e75c3c61c66d0aa3be84699e92813d635694a3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-283/driver.R",
+      "args": [
+        "series=m0",
+        "out=k283-m0"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "4"
+      },
+      "out": "k283-m0",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

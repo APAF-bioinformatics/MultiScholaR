@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-283 step one m1-depth: memory of the reference vs native DIA rollup (VAL-422); no threshold; NOT TO BE SENT before M0 passes and T-1 re-derivation",
+  "label": "KIT-283 M1 part 2: depth series D1..D5 run-major, D4 protein-major, DIA-NN-format W3; refusals are results",
+  "package_commit": "e0e75c3c61c66d0aa3be84699e92813d635694a3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-283/driver.R",
+      "args": [
+        "series=m1-depth",
+        "out=k283-m1-depth"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "4"
+      },
+      "out": "k283-m1-depth",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

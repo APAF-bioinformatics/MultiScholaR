@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-283 step one m2-s6: memory of the reference vs native DIA rollup (VAL-422); no threshold; NOT TO BE SENT; owner/coordinator switch OD-2",
+  "label": "KIT-283 M2 optional S6 24M-row probe, one repetition per route; only if S5 completed",
+  "package_commit": "e0e75c3c61c66d0aa3be84699e92813d635694a3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-283/driver.R",
+      "args": [
+        "series=m2-s6",
+        "out=k283-m2-s6"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "4"
+      },
+      "out": "k283-m2-s6",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
