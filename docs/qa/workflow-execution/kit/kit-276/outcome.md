@@ -61,11 +61,7 @@ T18 and T17 assert both mismatch readings (the history's states: empty; the orig
 file is removed at the call sites through one helper (T8c: apply, correlation Skip, RUV Skip; the managed finish in T8m);
 T1 asserts the record's steps and T2 the report; T6 produces an enrichment first (the test-kit213 recipe) and asserts the
 product present before and absent after; a focused recording-runner row (T19) and the managed `finish` row (T8m). Own
-departures: T8b's refresh half is not tested. KNOWN DEFECT awaiting the owner's word (AUDIT-KIT-276-impl I01): after
-"Skip RUV" the Summary's refresh of the session file (`refreshDIANativeSummaryArchive`) keeps the export's
-`ruv_optimization_result`, so `saveProtNormExportMetadataFiles` writes `ruv_optimization_results.RDS` back, the archive lists
-it and a reopen restores the sweep; the refresh branch is reachable after a Skip (my earlier statement that it could not be
-reached was wrong). The fix is prepared below, not applied. Dispatch of the managed Skip is tested with a recording runner (T7b: one composite dispatch, none built in the
+departures: I01: see "The I01 finding is WITHDRAWN" below (R4, R5); the third path of the closure check (a reopened session) is open until T8f (VAL-409). Dispatch of the managed Skip is tested with a recording runner (T7b: one composite dispatch, none built in the
 application).
 
 ## Removed NEWS sentences (A7)
@@ -130,8 +126,7 @@ AUDIT-KIT-276-impl I01 (found by reading) said the Summary's refresh of the sess
 No path writes the sweep back, so the one line added under VAL-389 (`metadata["ruv_optimization_result"] <- list(NULL)`) is
 REMOVED again (the `R/` tree is as at 2464cd21). T8d and T8e are rewritten to state what the runs showed (refresh refused with
 that text, no sweep file written back, the archive and its fields unchanged); this is the rewrite VAL-397 allows; no other row
-was touched. The user is told that the session file was not updated (the refusal text), which is the truth. Not examined: a
-refresh at a head the guard passes after a Skip (none found). Costs: R4 4.49, R5 1.46; total 89.10 of 172.00 core-hours before
+was touched. The user is told that the session file was not updated (the refusal text), which is the truth. Not examined at R5: a refresh at a head the guard passes after a Skip; the closure check names one (a session opened through "Load session"), row T8f (VAL-409). Costs: R4 4.49, R5 1.46; total 89.10 of 172.00 core-hours before
 the comparison run.
 Note: KIT-277 (branch kit-277, not merged) also edits `refreshDIANativeSummaryArchive` a few lines away; whichever lands second
 resolves by hand. I did not merge it.
