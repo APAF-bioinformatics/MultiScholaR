@@ -735,9 +735,13 @@ k237L5 <- function(G, label) {
     rows <- Filter(function(r) identical(r$session, label) && identical(r$outcome, "complete"), G$steps)
     agreement <- vapply(rows, function(r) k233Clean(r$agreement), character(1))
     bad <- vapply(rows, function(r) r$step, character(1))[!agreement %in% c("agree", "dom_only")]
-    k237Criterion(G, "WL-5", sprintf("%s: the digest and the DOM signals agree on completion at every step", label),
-        !length(bad), if (length(bad)) paste("disagree at", paste(bad, collapse = ", ")) else
-            sprintf("%d agree, %d DOM only", sum(agreement == "agree"), sum(agreement == "dom_only")))
+    # J08: a session that stopped before S8 confirms nothing about the later steps.
+    all_rows <- Filter(function(r) identical(r$session, label), G$steps)
+    reached <- any(vapply(all_rows, function(r) grepl("^S8(\\.|$)", r$step) && identical(r$outcome, "complete"), logical(1)))
+    k237Criterion(G, "WL-5", sprintf("%s: the digest and the DOM signals agree on completion at every step, S8 reached", label),
+        !length(bad) && reached, paste0(if (length(bad)) paste("disagree at", paste(bad, collapse = ", ")) else
+            sprintf("%d agree, %d DOM only", sum(agreement == "agree"), sum(agreement == "dom_only")),
+            if (!reached) "; S8 not reached" else ""))
 }
 
 k237WL <- function(G) {
