@@ -872,3 +872,74 @@ test_that("KIT-276 T8e (VAL-397 (b)): the same after the correlation filter is a
     k276Need()
     k276RefreshAfterSkip(reapply = TRUE)
 })
+
+#' The session file opened as the DA tab's "Load session" opens it (`R/mod_prot_da_handlers_load_session.R:44-48`:
+#' `openDIANativeSession`, `adoptDIANativeSession`), then the Normalisation tab's restore (`restoreProtNormTabState`, run by its
+#' `native_session_restored` observer; `R/mod_prot_norm_observer_helpers.R:251` sets the correlation reference to the
+#' correlation state). The handler's ONE further assignment that matters here, the archive's RUV sweep put on the bus
+#' (`workflow_data$ruv_optimization_result <- session_data$ruv_optimization_result`, `:233-234`), is copied below from the
+#' `session_data` that `adoptDIANativeSession` returns: the handler itself needs a Shiny session and inputs and is not run.
+k276LoadSession <- function(archive, envir = parent.frame()) {
+    root <- withr::local_tempdir(.local_envir = envir)
+    paths <- list(source_dir = file.path(root, "scripts", "proteomics"),
+        protein_qc_dir = file.path(root, "results", "proteomics", "protein_qc"),
+        peptide_qc_dir = file.path(root, "results", "proteomics", "peptide_qc"),
+        da_output_dir = file.path(root, "results", "proteomics", "da_proteins"),
+        pathway_dir = file.path(root, "results", "proteomics", "pathway_enrichment"))
+    paths$publication_graphs_dir <- file.path(root, "results", "proteomics", "publication_graphs")
+    paths$time_dir <- file.path(paths$publication_graphs_dir, "filtering_qc")
+    for (path in unlist(paths)) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    session <- new.env(parent = emptyenv())
+    session$userData <- new.env(parent = emptyenv())
+    session$onFlush <- session$onFlushed <- session$onSessionEnded <- function(...) function() invisible(NULL)
+    workflow <- new.env(parent = emptyenv())
+    workflow$state_manager <- WorkflowState$new(audit_enabled = FALSE)
+    workflow$qc_params <- list()
+    workflow$config_list <- list()
+    imported <- k276Quiet(openDIANativeSession(archive, paths$source_dir))
+    session_data <- k276Quiet(adoptDIANativeSession(imported, workflow, session, paths$source_dir, paths))
+    withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = envir)
+    if (!is.null(session_data$ruv_optimization_result)) workflow$ruv_optimization_result <- session_data$ruv_optimization_result
+    norm <- new.env(parent = emptyenv())
+    testthat::local_mocked_bindings(updateSelectInput = function(...) invisible(NULL), .package = "shiny")
+    k276Quiet(restoreProtNormTabState(NULL, workflow, norm))
+    list(root = root, paths = paths, workflow = workflow, manager = workflow$state_manager,
+        da = new.env(parent = emptyenv()), seen = new.env(parent = emptyenv()), norm = norm)
+}
+
+test_that("KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh", {
+    k276Need()
+    fixture <- k276Start("in process")
+    norm <- new.env(parent = emptyenv())
+    k276Journey(fixture, norm, "in process", c("P", "C", "K"))
+    k276Export(fixture, norm, list(norm_method = "quantile", ruv_mode = "covariates"))
+    first <- utils::tail(k276Archives(fixture), 1L)
+    reopened <- k276LoadSession(first)
+    expect_identical(reopened$manager$current_state, "ruv_covariates")
+    expect_identical(reopened$norm$correlation_filtered_obj$entity_id,
+        withDIAStateScope(reopened$manager, function() getDIAStateReference(reopened$manager, "correlation_filtered"))$entity_id)
+    expect_false(is.null(reopened$workflow$ruv_optimization_result), info = "the bus holds the archive's sweep")
+    # the Normalisation tab's export guard passes at the RUV head of a reopened session (the documented exception)
+    expect_identical(k276Error(assertProtNormExportHeadCurrent(reopened$manager, reopened$norm$correlation_filtered_obj)),
+        NA_character_)
+    k276Export(reopened, reopened$norm, list(norm_method = "quantile", ruv_mode = "covariates"))
+    planted <- file.path(reopened$paths$source_dir, "ruv_optimization_results.RDS")
+    exported <- k276Archives(reopened)
+    before <- k276NewestArchive(reopened)
+    k276RuvSkip(reopened, reopened$norm)
+    expect_identical(reopened$manager$current_state, "correlation_filtered")
+    expect_false(file.exists(planted), info = "the Skip removed the RUV run's file")
+    shown <- k276Quiet(withDIAStateScope(reopened$manager, function() protSummaryRefreshArchive(reopened$workflow,
+        reopened$paths$source_dir)))
+    after <- k276Archives(reopened)
+    newest <- k276NewestArchive(reopened)
+    cat(sprintf("KIT-276 T8f refresh_text=%s file_back=%s new_archives=%d archive_ruv_mode=%s archive_sweep_present=%s\n",
+        if (is.null(shown)) "<NULL: refreshed>" else shown, file.exists(planted), length(setdiff(after, exported)),
+        format(newest$ruv_mode), !is.null(newest$ruv_optimization_result)))
+    # no sweep file is written back
+    expect_false(file.exists(planted))
+    # a refresh that wrote a new session file must hold no sweep; a refused one leaves the export's own file unchanged
+    if (length(setdiff(after, exported))) expect_null(newest$ruv_optimization_result) else
+        expect_identical(newest[c("ruv_mode", "ruv_optimization_result")], before[c("ruv_mode", "ruv_optimization_result")])
+    expect_false(k276StudySection(reopened))
+})

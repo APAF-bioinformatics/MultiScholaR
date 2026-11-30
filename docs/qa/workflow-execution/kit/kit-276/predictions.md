@@ -85,3 +85,27 @@ VAL-389 line and rewrites T8d and T8e. Files: `test-kit276-ruv-superseded.R` and
   file is absent, the archives and the exported fields are unchanged, no study-parameters section.
 - `test-kit216-prot-session-after-enrichment.R`: same 152/0/1.
 - Any failure on the head, or a failure on the base, is unpredicted: stop and hand back.
+
+## Addendum: the third path, row T8f (VAL-409, closure check of 2026-11-30), committed before its run
+
+Row T8f drives the path of the auditor's closure check through the package's own functions: an export at the RUV head
+(`k276Export`); the archive opened as the DA tab's "Load session" opens it (`openDIANativeSession`, `adoptDIANativeSession`,
+`R/mod_prot_da_handlers_load_session.R:44-48`) and the Normalisation tab's restore (`restoreProtNormTabState`, which sets
+`correlation_filtered_obj` to the correlation state, `R/mod_prot_norm_observer_helpers.R:251`); export again at the RUV head of the
+reopened session; "Skip RUV"; `protSummaryRefreshArchive`. NOT run through the real handler: the handler needs a Shiny session and
+inputs. The one assignment of it that matters (`workflow_data$ruv_optimization_result <- session_data$ruv_optimization_result`,
+`:233-234`) is copied in the test from the `session_data` that `adoptDIANativeSession` returns, and the row says so. The row prints
+`refresh_text`, `file_back`, `new_archives`, `archive_ruv_mode`, `archive_sweep_present`.
+Asserted: the preconditions (head `ruv_covariates`; the restored correlation reference is the correlation state; the bus holds the
+sweep; the export guard passes; the Skip removed the file); the sweep file is NOT written back; a refresh that wrote a new session
+file holds no sweep, a refused one leaves the export's own file unchanged (the newest archive is then the second export's, which
+holds the sweep by design); no study-parameters section.
+- Result A (the refresh is refused, or it runs and writes a sweep-free file; I01 stays withdrawn): `refresh_text` is the
+  "session file was not updated" text with `file_back` FALSE and `new_archives` 0, or `<NULL: refreshed>` with `file_back` FALSE and
+  `archive_sweep_present` FALSE. The row passes (0 failures in the new file).
+- Result B (the refresh runs and writes the sweep back; the finding stands): `refresh_text` `<NULL: refreshed>`, `file_back` TRUE
+  and/or `archive_sweep_present` TRUE with `new_archives` >= 1; the row fails by value at the file or the archive expectation.
+- Decision rule: `file_back` TRUE, or a new archive holding a sweep = B; everything else with a passing row = A. My reading of the
+  code predicts B (the guard passes on identical entities and the no-RUV branch keeps the export's sweep), as the auditor infers.
+- Anything else (an error in the row's preconditions or in the reopen mechanics before the refresh) is neither: it is judged under
+  the VAL-54 instrument rule if no result was produced, and otherwise I stop.
