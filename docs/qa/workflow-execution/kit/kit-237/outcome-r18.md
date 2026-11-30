@@ -219,3 +219,24 @@ WL' inside WJ' still judges the outbound row (stop rule 8).
 the owner's upload rule; the coordinator puts it to the owner. Until then the stage's results are the tables in the job log.
 (d) A WJ' rehearsal on today's tree is allowed after the repairs (6.4 expected / 9.3 ceiling core-hours), as a separate
 later dispatch on the coordinator's word; its result is never cited.
+
+## 9. Predictions amended for the tree of 58347905 (merge train 40), declared before request wlp3-20261130
+
+Request wlp2-20261130 (commit under test 165004f9) stopped in 6 s at the plan job's guard (VAL-420, run 46336212496): no
+journey ran, nothing was judged and nothing is charged. The guard is fixed on staging (58347905). The same WL' is declared
+again on that tree with the same deadlines (35 / 45) and the same rows as 3.1. What train 40 changed (KIT-277 VAL-417,
+KIT-280 VAL-418) and what may therefore legitimately move, by reading only:
+
+| Row or number | Expected on 58347905 | Why |
+|---|---|---|
+| every WL row (WL-0 to WL-5, WL-D, WL-M, WL-0u) | pass, as in 3.1 | no change touches the launcher, the driver's ids or the message texts the routes read (the changed R files were read by name: protein QC filter helpers, prot and omic design re-save, DA long format, DIA files, reports); the Run button's id and KIT-261 are unchanged |
+| label-free S5.2 protein intensity filter (KIT-280 rule B: a value at or below the percentile now counts as present, only an absent value is missing) | step `complete`; the kept-protein count (N1, 394 at 828dd105) and the downstream label-free DA significant count (17 at 828dd105) may differ | the filter keeps proteins it removed before; recorded, not judged; no label-free count from an earlier tree is comparable or may be cited |
+| label-free DA tables | one more column, `low_intensity_value` (TRUE when the protein is marked in either group of a comparison) | KIT-280 (c); N2 compares the tab with the saved table by exact contrast match, which does not read the column |
+| label wording of the percentile input ("Low-intensity marking percentile (%)", new help texts) | not read by any route (the route uses ids and the tab title "Protein Intensity Filter", unchanged) | KIT-280 drafts |
+| design save (KIT-277: a formula-only re-save asks, an organism-only re-save asks) | no question appears: each WL' session saves a design once, in a new project (a first save is not a re-save) | an unexpected dialog would be classified by the driver as a modal and recorded as a finding |
+| S10.3 report | `complete`; the report's file names unchanged | the proteomics report templates changed text only (KIT-227/280 sentences) |
+| lipidomics, metabolomics, transcriptomics numbers | as at 165004f9 | the changes are proteomics' filter and the shared design re-save, not the omics' filters or normalisation |
+
+The ten input SHA-256 values are all still in `tests/testdata/e2e/manifest.json` (the fixtures are unchanged since
+828dd105). The guard text on the merged file is byte-identical to staging's; the simulation of the runner's expression
+substitution passes it, and no `run:` script of the plan job holds a `${{ }}` expression.
