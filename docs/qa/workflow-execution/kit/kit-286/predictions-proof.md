@@ -148,3 +148,16 @@ Predictions for send 6 (rows 11 to 16 and row 8; rows 1 to 7, 9, 10 and 17 stand
   finding (the GUI does the same sequence): stop and hand back. Any other later stop: read against these predictions; the
   product at fault = a RESULT; an instrument fault = hand back with the diagnosis.
 Budget for send 6: ceiling 8.0 core-hours; cap 16, about 6.8 used.
+
+## Amendment, send 6 as dispatched (after AUDIT-KIT-286-impl section 8; written before the fix commit)
+
+K286-43: the DIA_LIMPA rows ran on a DIA-typed owner; the generator gets `type=DIA_LIMPA` (the type set before the first save, as
+tests/testthat/test-kit276-ruv-superseded.R:62-64 does), a store P0L serves rows 13, 14 and 16, and every step record carries
+`workflow_type`. Predicted: `workflow_type` is DIA_LIMPA at every step of rows 13, 14 and 16 and DIA at every step of rows 11, 12
+and 15 (`type_ok`). K286-44: the clause "a new entity file for the volcano display" of row 15 is DROPPED (not distinguishable in the
+record); row 15 and 16 predict `output_files_new` > 0 at the DA stage only. K286-45: the DA's own gate is `diaDaRequest`
+(a saved reference, R/utils_workflow_dia_da.R:640-641; the citation of :47 in earlier text was wrong); the reservation finish
+is R/utils_workflow_execution.R:901-907; `k276W2Mocks` is tests/testthat/test-kit276-ruv-superseded.R:86-90.
+Send 6 is dispatched once, with every row to be read: rows 8, 11 to 16 (the six P0 chains and the P0e managed chain). Ceiling
+8.0 core-hours; cap 16, about 6.8 used. The stop rule is unchanged: product at fault = a RESULT, hand back; an instrument fault =
+hand back with the diagnosis, no further send by me.
