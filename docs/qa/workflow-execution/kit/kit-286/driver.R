@@ -114,9 +114,11 @@ series <- function(name) {
             ch("V5", "DIA_LIMPA", "inprocess", ruv = "default"),
             ch("V5a", "DIA", "inprocess", iq("DIA")), ch("V5a", "DIA_LIMPA", "inprocess", iq("DIA_LIMPA"))),
         "j2c" = rbind(ch("V5c", "DIA", "inprocess", iq("DIA")), ch("V5c", "DIA_LIMPA", "inprocess", iq("DIA_LIMPA"))),
-        # J3: the managed worker path (the plain launcher) at the top cases (DA in the controller process, not published).
-        "j3" = rbind(ch("V4", "DIA", "managed", ruv = "default"), ch("V5", "DIA", "managed", ruv = "default"),
-            ch("V4", "DIA_LIMPA", "managed", ruv = "default"), ch("V5", "DIA_LIMPA", "managed", ruv = "default")),
+        # J3 (re-targeted, K286-60): the managed worker path (the plain launcher), default RUV, through the DA (in the controller process,
+        # not published): V4 and V5a on both routes. V5 is not run here: V5 DIA_LIMPA would meet the 1,800 s worker deadline and V5 is refused
+        # on the final build (M = 240,000).
+        "j3" = rbind(ch("V4", "DIA", "managed", ruv = "default"), ch("V5a", "DIA", "managed", ruv = "default"),
+            ch("V4", "DIA_LIMPA", "managed", ruv = "default"), ch("V5a", "DIA_LIMPA", "managed", ruv = "default")),
         stop("unknown series"))
 }
 
