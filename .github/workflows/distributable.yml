@@ -1371,10 +1371,13 @@ jobs:
           if (-not $same) { git diff --quiet $pc $Cut -- @paths; $same = $LASTEXITCODE -eq 0 }
           git diff --quiet $Cut HEAD -- packaging/
           $packaging = $LASTEXITCODE -eq 0
+          # J10: the driver sources the checkout's tests/ helper and the lanes run the checkout's tests.
+          git diff --quiet $Cut HEAD -- tests/
+          $tests = $LASTEXITCODE -eq 0
           $github = @(git diff --name-only $Cut HEAD -- .github/)
           $githubOk = ($LASTEXITCODE -eq 0) -and (@($github | Where-Object { $_ -ne '.github/workflows/distributable.yml' }).Count -eq 0)
-          if ($same -and $packaging -and $githubOk) { "val_product_tree_ok package_commit=$pc commit_under_test=$Cut"; exit 0 }
-          "val_product_tree_mismatch package_commit=$pc commit_under_test=$Cut package_source_equal=$same packaging_equal=$packaging github_only_this_workflow=$githubOk"
+          if ($same -and $packaging -and $tests -and $githubOk) { "val_product_tree_ok package_commit=$pc commit_under_test=$Cut"; exit 0 }
+          "val_product_tree_mismatch package_commit=$pc commit_under_test=$Cut package_source_equal=$same packaging_equal=$packaging tests_equal=$tests github_only_this_workflow=$githubOk"
           exit 1
           '@ | Set-Content -Encoding utf8 $check
           # The planted check first (WL-0): a wrong commit under test must stop with val_product_tree_mismatch.
