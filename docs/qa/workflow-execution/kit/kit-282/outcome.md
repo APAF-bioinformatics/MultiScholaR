@@ -83,3 +83,6 @@ The guard catches honest edits written in this file's own style: a changed numbe
 - `Swatinem/rust-cache`;
 - `actions/setup-node@v5`, which caches automatically.
 Quoted or aliased `uses:`, local composite actions and reusable workflows are also outside it, and it runs from the file at the dispatched ref. Most of these gaps pre-date KIT-282 (staging's guard uses the same patterns).
+
+### A10: downloading the artifact
+A download from the web page is a zip of the two files (stored, not compressed): `unzip kit282-windows-installer-encrypted.zip`. `gh run download <run-id> -n kit282-windows-installer-encrypted` unpacks them directly. Then use the decrypt commands above.
