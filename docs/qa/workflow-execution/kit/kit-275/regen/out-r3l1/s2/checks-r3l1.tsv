@@ -1,0 +1,380 @@
+check	cell	rep	condition	value	threshold	pass	note
+E3	lipid	0	defaults	NA	equal to 5.2	TRUE	differ: ; markers off their current token: ; markers absent: ; correlation_exclusion within_assay: TRUE
+E1	D3	9801	determinism	NA	byte-identical	TRUE	
+E1	D3	9801	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D3	9801	V1a's deviation equals 4 z on the planted rows	1.77635683940025e-15	at most 1e-12	TRUE	
+E1	D3	9801	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D3	9801	V1a	0.188513814331669	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D3	9801	V1a	4.1630802598503	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D3	9801	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D3	9801	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D3	9801	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D3	9801	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D3	9801	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D3	9802	determinism	NA	byte-identical	TRUE	
+E1	D3	9802	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D3	9802	V1a's deviation equals 4 z on the planted rows	3.5527136788005e-15	at most 1e-12	TRUE	
+E1	D3	9802	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D3	9802	V1a	0.215410851385487	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D3	9802	V1a	3.86395202520751	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D3	9802	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D3	9802	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D3	9802	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D3	9802	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D3	9802	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D3	9803	determinism	NA	byte-identical	TRUE	
+E1	D3	9803	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D3	9803	V1a's deviation equals 4 z on the planted rows	1.77635683940025e-15	at most 1e-12	TRUE	
+E1	D3	9803	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D3	9803	V1a	0.347528138487967	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D3	9803	V1a	4.08289621225992	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D3	9803	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D3	9803	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D3	9803	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D3	9803	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D3	9803	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D4	9801	determinism	NA	byte-identical	TRUE	
+E1	D4	9801	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D4	9801	V1a's deviation equals 4 z on the planted rows	1.77635683940025e-15	at most 1e-12	TRUE	
+E1	D4	9801	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D4	9801	V1a	-0.399659514571368	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D4	9801	V1a	4.29529438186483	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D4	9801	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D4	9801	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D4	9801	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D4	9801	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D4	9801	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D4	9802	determinism	NA	byte-identical	TRUE	
+E1	D4	9802	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D4	9802	V1a's deviation equals 4 z on the planted rows	1.77635683940025e-15	at most 1e-12	TRUE	
+E1	D4	9802	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D4	9802	V1a	0.268300654793	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D4	9802	V1a	4.10983668034625	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D4	9802	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D4	9802	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D4	9802	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D4	9802	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D4	9802	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D4	9803	determinism	NA	byte-identical	TRUE	
+E1	D4	9803	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D4	9803	V1a's deviation equals 4 z on the planted rows	1.77635683940025e-15	at most 1e-12	TRUE	
+E1	D4	9803	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D4	9803	V1a	0.0403600057392601	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D4	9803	V1a	3.86612976338034	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D4	9803	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D4	9803	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D4	9803	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D4	9803	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D4	9803	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D6	9801	determinism	NA	byte-identical	TRUE	
+E1	D6	9801	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D6	9801	V1a's deviation equals 4 z on the planted rows	3.5527136788005e-15	at most 1e-12	TRUE	
+E1	D6	9801	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D6	9801	V1a	-0.148136488605116	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D6	9801	V1a	3.90867752071602	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D6	9801	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D6	9801	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D6	9801	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D6	9801	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D6	9801	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D6	9802	determinism	NA	byte-identical	TRUE	
+E1	D6	9802	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D6	9802	V1a's deviation equals 4 z on the planted rows	3.5527136788005e-15	at most 1e-12	TRUE	
+E1	D6	9802	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D6	9802	V1a	0.054807916540696	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D6	9802	V1a	4.39710382001704	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D6	9802	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D6	9802	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D6	9802	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D6	9802	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D6	9802	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+E1	D6	9803	determinism	NA	byte-identical	TRUE	
+E1	D6	9803	V1a equals V0 except the planted entries	0	exactly 0	TRUE	
+E1	D6	9803	V1a's deviation equals 4 z on the planted rows	3.5527136788005e-15	at most 1e-12	TRUE	
+E1	D6	9803	V1w's deviation equals r1's formula with c = 0	1.77635683940025e-15	at most 1e-12	TRUE	
+R1_dev_mean	D6	9803	V1a	0.0366489570305929	within 4 SE of 0 (reported, not E1, not F4)	TRUE	
+R1_dev_sd	D6	9803	V1a	4.11087181037466	within 4 SE of s = 4 (SE = s / sqrt(2 (n - 1)); reported, not E1, not F4)	TRUE	
+E1	D6	9803	V1t is V1a on its 25 features and 0 elsewhere	25	25 features; equal to V1a	TRUE	
+E1	D6	9803	V1s is V1a on the features and 0 on the labelled controls	NA	exact	TRUE	
+E1	D6	9803	VD is V0 without a (exact)	NA	exact	TRUE	
+E1	D6	9803	the planted sample's Y values entering the pipeline differ, X's do not	NA	Y differs, X identical	TRUE	
+E2	D6	9803	NO: the DA of X is identical across V0 and V1a	NA	exact	TRUE	
+G3_tie	D3	2001	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	2001	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	2001	LM2	nT_P=234;nT_Q=234;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	2001	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	2001	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	2001	GK2	nT_P=234;nT_Q=234;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	2001	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	2001	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	2001	LX	nT_P=234;nT_Q=234;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D3	2001	D|D3|2001|V1a|LM2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	D|D3|2001|V1a|LM2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D3	2001	D|D3|2001|V1a|GK2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	D|D3|2001|V1a|GK2	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D3	2001	D|D3|2001|VD|LM1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	D|D3|2001|VD|LM1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D3	2001	D|D3|2001|VD|GK1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	D|D3|2001|VD|GK1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D3	2001	D|D3|2001|V1a|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	D|D3|2001|V1a|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_row	D3	2001	D|D3|2001|VD|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	D|D3|2001|VD|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_unit	D3	2001	D	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D3	9801	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	LM2	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9801	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	GK2	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9801	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	LX	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9801	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	LM2	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9801	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	GK2	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9801	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	LX	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9802	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9802	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9802	LM2	nT_P=231;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9802	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9802	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9802	GK2	nT_P=231;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9802	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9802	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9802	LX	nT_P=231;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9803	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9803	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9803	LM2	nT_P=234;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9803	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9803	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9803	GK2	nT_P=234;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9803	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9803	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9803	LX	nT_P=234;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	2001	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2001	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2001	LM2	nT_P=229;nT_Q=230;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	2001	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2001	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2001	GK2	nT_P=229;nT_Q=230;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	2001	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2001	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2001	LX	nT_P=229;nT_Q=230;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2001	D|D4|2001|V1a|LM2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	D|D4|2001|V1a|LM2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	D|D4|2001|V1a|GK2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	D|D4|2001|V1a|GK2	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	D|D4|2001|VD|LM1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	D|D4|2001|VD|LM1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	D|D4|2001|VD|GK1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	D|D4|2001|VD|GK1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	D|D4|2001|V1a|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	D|D4|2001|V1a|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	D|D4|2001|VD|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	D|D4|2001|VD|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_unit	D4	2001	D	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	9801	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	LM2	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9801	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	GK2	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9801	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	LX	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9801	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	LM2	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9801	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	GK2	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9801	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	LX	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9802	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9802	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9802	LM2	nT_P=234;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9802	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9802	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9802	GK2	nT_P=234;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9802	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9802	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9802	LX	nT_P=234;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9803	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9803	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9803	LM2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9803	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9803	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9803	GK2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9803	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9803	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9803	LX	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	2001	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2001	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2001	LM2	nT_P=235;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	2001	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2001	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2001	GK2	nT_P=235;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	2001	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2001	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2001	LX	nT_P=235;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D6	2001	D|D6|2001|V1a|LM2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	D|D6|2001|V1a|LM2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2001	D|D6|2001|V1a|GK2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	D|D6|2001|V1a|GK2	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2001	D|D6|2001|VD|LM1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	D|D6|2001|VD|LM1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2001	D|D6|2001|VD|GK1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	D|D6|2001|VD|GK1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2001	D|D6|2001|V1a|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	D|D6|2001|V1a|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_row	D6	2001	D|D6|2001|VD|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	D|D6|2001|VD|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_unit	D6	2001	D	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D6	9801	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	LM2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9801	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	GK2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9801	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	LX	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9801	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	LM2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9801	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	GK2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9801	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	LX	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9802	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9802	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9802	LM2	nT_P=234;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9802	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9802	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9802	GK2	nT_P=234;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9802	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9802	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9802	LX	nT_P=234;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9803	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	LM2	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9803	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	GK2	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9803	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	LX	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	2001	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	2001	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	2001	LG2	nT_P=234;nT_Q=234;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D3	2001	K|D3|2001|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	K|D3|2001|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D3	2001	K|D3|2001|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2001	K|D3|2001|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D3	2001	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D3	9801	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	LG2	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9801	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9801	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9801	LG2	nT_P=234;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9802	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9802	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9802	LG2	nT_P=231;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D3	9803	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	9803	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	9803	LG2	nT_P=234;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	2001	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2001	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2001	LG2	nT_P=229;nT_Q=230;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2001	K|D4|2001|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	K|D4|2001|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	K|D4|2001|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	K|D4|2001|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2001	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	9801	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	LG2	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9801	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9801	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9801	LG2	nT_P=237;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9802	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9802	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9802	LG2	nT_P=234;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D4	9803	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	9803	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	9803	LG2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	2001	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2001	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2001	LG2	nT_P=235;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D6	2001	K|D6|2001|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	K|D6|2001|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2001	K|D6|2001|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2001	K|D6|2001|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D6	2001	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D6	9801	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	LG2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9801	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9801	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9801	LG2	nT_P=230;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9802	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9802	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9802	LG2	nT_P=234;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9803	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	LG2	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_side	D3	9801	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D3	9801	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D3	9802	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D3	9802	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D3	9803	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D3	9803	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D4	9801	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D4	9801	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D4	9802	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D4	9802	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D4	9803	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D4	9803	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D6	9801	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D6	9801	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D6	9802	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D6	9802	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D6	9803	D		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D6	9803	D	1,0,0,0,0,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D3	9801	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D3	9801	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D3	9802	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D3	9802	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D3	9803	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D3	9803	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D4	9801	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D4	9801	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D4	9802	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D4	9802	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D4	9803	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D4	9803	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D6	9801	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D6	9801	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D6	9802	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D6	9802	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+G3_side	D6	9803	K		common journeys equal except seconds and warnings	TRUE	
+G3_warn_pattern	D6	9803	K	1,0	warnings: +1 on the unit's first legacy journey (0 reported), 0 on the others	TRUE	
+E9	D3	9801	D		the repeated pair unit equals the first except seconds	TRUE	
+E9	D4	9801	D		the repeated pair unit equals the first except seconds	TRUE	
+E9	D6	9801	D		the repeated pair unit equals the first except seconds	TRUE	
+E9	D3	9801	K		the repeated pair unit equals the first except seconds	TRUE	
+E9	D4	9801	K		the repeated pair unit equals the first except seconds	TRUE	
+E9	D6	9801	K		the repeated pair unit equals the first except seconds	TRUE	
+G3_perturb	D3	NA	identical rows pass	NA	gate passes on identical rows	TRUE	
+G3_perturb	D3	NA	one changed column fails	NA	gate fails when one column differs	TRUE	
+G3_perturb	D3	NA	seconds and warnings ignored	NA	gate passes when only seconds and warnings differ	TRUE	

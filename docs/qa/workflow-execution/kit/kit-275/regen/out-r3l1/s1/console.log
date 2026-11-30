@@ -1,0 +1,23 @@
+bound: sim-k275.R d972252dee0bb81a (as declared)
+bound: score-k275.R ee99cbb40e5c621d (as declared)
+bound: fixture-k275.R 407949a9a6c0f90f (as declared)
+parse: regen-core.R parses
+parse: regen-k275.R parses
+parse: score-regen.R parses
+parse: run-regen-selftest.R parses
+insert   old 735-None  new 783-783  K275-nogroup
+replace  old 752-752  new 801-801  K275-guard
+insert   old 754-None  new 803-803  K275-guard
+replace  old 756-756  new 806-809  K275-guard
+replace  old 797-797  new 850-850  K275-prefix
+E0: 41 hunks, 0 unmarked
+COPY indexOf      byte-identical to score-k275.R
+COPY quant        byte-identical to score-k275.R
+COPY ratioStat    byte-identical to score-k275.R
+per-feature copy (R3.2): unmoderatedReading -> unmoderatedVector, 23 diff lines (printed):
+per-feature copy (R3.2): lxRow -> lxTable, 40 diff lines (printed):
+e0-r3: 0 untagged, changed or non-identical item(s)
+R3-L1 rehearsal seeds (r 9801 to 9803; c = 1, 2, 3; s = 2): 18 seeds; shared with every earlier range (r1, diagnostic, pilot, L1-r2, r2.1 counted 2001 to 2200, the bootstrap band): 0
+the ONE declared exception r = 2001 (one counted seed per design; O4): 6 seeds, all of them seeds of r2.1's counted run and of the counted regeneration: True
+make-regen-selftest: 20 cases, 235 predictions
+regen-selftest: 235 predictions, 0 differ

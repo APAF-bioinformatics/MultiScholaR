@@ -1,0 +1,46 @@
+id	tier	design	pair	estimand	n_valid	R	estimate	lo	hi	level	sided	label	jk_lo	jk_hi	jk_inner_lo	jk_inner_hi	jk_undefined	note
+B	D	D3	LM2	rho_mod against VD LM1, over the features tested in both	200	200	0.9	0.9	0.9	0.00416666666666667	one	understated	0.9	0.9	0.81	0.81	FALSE	
+rho_unmod	D	D3	LM2	rho_unmod against VD LM1, over the features tested in both (reported)	200	200	0.948683298050514	0.948683298050514	0.948683298050514	0.05	two	NA	0.948683298050514	0.948683298050514	0.9	0.9	FALSE	
+B	D	D3	GK2	rho_mod against VD GK1, over the features tested in both	200	200	1	1	1	0.00416666666666667	one	not understated	1	1	1	1	FALSE	
+rho_unmod	D	D3	GK2	rho_unmod against VD GK1, over the features tested in both (reported)	200	200	1	1	1	0.05	two	NA	1	1	1	1	FALSE	
+B'	D	D3	LX	rho_unmod of LX against the derived 0.7746	200	200	0.775	0.775	0.775	0.0166666666666667	two	as derived	0.775	0.775	0.600625	0.600625	FALSE	
+pi	D	D3	LM2	pi, the imprint retained (A7), denominator over S	200	200	0.6	0.6	0.6	0.05	two	imprint retained	0.6	0.6	0.6	0.6	FALSE	
+pi_b	D	D3	LM2	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.48	0.48	0.48	0.05	two	NA	0.48	0.48	0.48	0.48	FALSE	phi = 0.8
+pi	D	D3	GK2	pi, the imprint retained (A7), denominator over S	200	200	0.1	0.1	0.1	0.05	two	imprint removed	0.1	0.1	0.1	0.1	FALSE	
+pi_b	D	D3	GK2	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.08	0.08	0.08	0.05	two	NA	0.08	0.08	0.08	0.08	FALSE	phi = 0.8
+pi	D	D3	LX	pi, the imprint retained (A7), denominator over S	200	200	0.5	0.5	0.5	0.05	two	not determined	0.5	0.5	0.5	0.5	FALSE	
+pi_b	D	D3	LX	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.4	0.4	0.4	0.05	two	NA	0.4	0.4	0.4	0.4	FALSE	phi = 0.8
+pi	K	D3	LG2	pi, the imprint retained (A7), denominator over S	100	100	0.6	0.6	0.6	0.05	two	imprint retained	0.6	0.6	0.6	0.6	FALSE	
+pi_b	K	D3	LG2	pi with the denominator over all 250 features (printed beside, never labelled)	100	100	0.48	0.48	0.48	0.05	two	NA	0.48	0.48	0.48	0.48	FALSE	phi = 0.8
+rho_mod	K	D3	LG2	rho_mod LG2 against VD LG1, over the features tested in both (reported)	100	100	0.9	0.9	0.9	0.05	two	NA	0.9	0.9	0.81	0.81	FALSE	
+rho_unmod	K	D3	LG2	rho_unmod LG2 against VD LG1, over the features tested in both (reported)	100	100	0.948683298050514	0.948683298050514	0.948683298050514	0.05	two	NA	0.948683298050514	0.948683298050514	0.9	0.9	FALSE	
+B	D	D4	LM2	rho_mod against VD LM1, over the features tested in both	200	200	0.707177134811357	0.01	1.58116966199077	0.00416666666666667	one	not determined	NA	1.34878716542297	-0.819027817609738	1.81922681760974	TRUE	
+rho_unmod	D	D4	LM2	rho_unmod against VD LM1, over the features tested in both (reported)	200	200	0.948683298050514	0.948683298050514	0.948683298050514	0.05	two	NA	0.948683298050514	0.948683298050514	0.9	0.9	FALSE	
+B	D	D4	GK2	rho_mod against VD GK1, over the features tested in both	200	200	1	1	1	0.00416666666666667	one	not understated	1	1	1	1	FALSE	
+rho_unmod	D	D4	GK2	rho_unmod against VD GK1, over the features tested in both (reported)	200	200	1	1	1	0.05	two	NA	1	1	1	1	FALSE	
+B'	D	D4	LX	rho_unmod of LX against the derived 0.8452	200	200	0.8	0.8	0.8	0.0166666666666667	two	differs from derived (0.8)	0.8	0.8	0.64	0.64	FALSE	
+pi	D	D4	LM2	pi, the imprint retained (A7), denominator over S	200	200	0.6	0.6	0.6	0.05	two	imprint retained	0.6	0.6	0.6	0.6	FALSE	
+pi_b	D	D4	LM2	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.48	0.48	0.48	0.05	two	NA	0.48	0.48	0.48	0.48	FALSE	phi = 0.8
+pi	D	D4	GK2	pi, the imprint retained (A7), denominator over S	200	200	0.1	0.1	0.1	0.05	two	imprint removed	0.1	0.1	0.1	0.1	FALSE	
+pi_b	D	D4	GK2	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.08	0.08	0.08	0.05	two	NA	0.08	0.08	0.08	0.08	FALSE	phi = 0.8
+pi	D	D4	LX	pi, the imprint retained (A7), denominator over S	200	200	0.5	0.5	0.5	0.05	two	not determined	0.5	0.5	0.5	0.5	FALSE	
+pi_b	D	D4	LX	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.4	0.4	0.4	0.05	two	NA	0.4	0.4	0.4	0.4	FALSE	phi = 0.8
+pi	K	D4	LG2	pi, the imprint retained (A7), denominator over S	100	100	0.6	0.6	0.6	0.05	two	imprint retained	0.6	0.6	0.6	0.6	FALSE	
+pi_b	K	D4	LG2	pi with the denominator over all 250 features (printed beside, never labelled)	100	100	0.48	0.48	0.48	0.05	two	NA	0.48	0.48	0.48	0.48	FALSE	phi = 0.8
+rho_mod	K	D4	LG2	rho_mod LG2 against VD LG1, over the features tested in both (reported)	100	100	0.9	0.9	0.9	0.05	two	NA	0.9	0.9	0.81	0.81	FALSE	
+rho_unmod	K	D4	LG2	rho_unmod LG2 against VD LG1, over the features tested in both (reported)	100	100	0.948683298050514	0.948683298050514	0.948683298050514	0.05	two	NA	0.948683298050514	0.948683298050514	0.9	0.9	FALSE	
+B	D	D6	LM2	rho_mod against VD LM1, over the features tested in both	200	200	0.9	0.9	0.9	0.00416666666666667	one	understated	0.9	0.9	0.81	0.81	FALSE	
+rho_unmod	D	D6	LM2	rho_unmod against VD LM1, over the features tested in both (reported)	200	200	0.948683298050514	0.948683298050514	0.948683298050514	0.05	two	NA	0.948683298050514	0.948683298050514	0.9	0.9	FALSE	
+B	D	D6	GK2	rho_mod against VD GK1, over the features tested in both	200	200	1	1	1	0.00416666666666667	one	not understated	1	1	1	1	FALSE	
+rho_unmod	D	D6	GK2	rho_unmod against VD GK1, over the features tested in both (reported)	200	200	1	1	1	0.05	two	NA	1	1	1	1	FALSE	
+B'	D	D6	LX	rho_unmod of LX against the derived 0.9045	200	200	0.9	0.9	0.9	0.0166666666666667	two	as derived	0.9	0.9	0.81	0.81	FALSE	
+pi	D	D6	LM2	pi, the imprint retained (A7), denominator over S	200	200	0.6	0.6	0.6	0.05	two	imprint retained	0.6	0.6	0.6	0.6	FALSE	
+pi_b	D	D6	LM2	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.48	0.48	0.48	0.05	two	NA	0.48	0.48	0.48	0.48	FALSE	phi = 0.8
+pi	D	D6	GK2	pi, the imprint retained (A7), denominator over S	200	200	0.1	0.1	0.1	0.05	two	imprint removed	0.1	0.1	0.1	0.1	FALSE	
+pi_b	D	D6	GK2	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.08	0.08	0.08	0.05	two	NA	0.08	0.08	0.08	0.08	FALSE	phi = 0.8
+pi	D	D6	LX	pi, the imprint retained (A7), denominator over S	200	200	0.5	0.5	0.5	0.05	two	not determined	0.5	0.5	0.5	0.5	FALSE	
+pi_b	D	D6	LX	pi with the denominator over all 250 features (printed beside, never labelled)	200	200	0.4	0.4	0.4	0.05	two	NA	0.4	0.4	0.4	0.4	FALSE	phi = 0.8
+pi	K	D6	LG2	pi, the imprint retained (A7), denominator over S	100	100	0.6	0.6	0.6	0.05	two	imprint retained	0.6	0.6	0.6	0.6	FALSE	
+pi_b	K	D6	LG2	pi with the denominator over all 250 features (printed beside, never labelled)	100	100	0.48	0.48	0.48	0.05	two	NA	0.48	0.48	0.48	0.48	FALSE	phi = 0.8
+rho_mod	K	D6	LG2	rho_mod LG2 against VD LG1, over the features tested in both (reported)	100	100	0.9	0.9	0.9	0.05	two	NA	0.9	0.9	0.81	0.81	FALSE	
+rho_unmod	K	D6	LG2	rho_unmod LG2 against VD LG1, over the features tested in both (reported)	100	100	0.948683298050514	0.948683298050514	0.948683298050514	0.05	two	NA	0.948683298050514	0.948683298050514	0.9	0.9	FALSE	

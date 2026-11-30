@@ -1,0 +1,35 @@
+item	unit	detail	pass
+library	R3-D-D3-2001-2100	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-D-D3-2101-2200	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-D-D4-2001-2100	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-D-D4-2101-2200	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-D-D6-2001-2100	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-D-D6-2101-2200	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-K-D3-2001-2100	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-K-D4-2001-2100	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	R3-K-D6-2001-2100	sha256 2fd05f08978203eb	TRUE
+library	scripts	sha256 2fd05f08978203eb	TRUE
+library	all	18 library.tsv files found	TRUE
+duplicate_keys	regenerated journey rows	0 duplicated keys; first: 	TRUE
+duplicate_keys	r2.1's journey rows	0 duplicated keys; first: 	TRUE
+duplicate_keys	pair rows	0 duplicated keys; first: 	TRUE
+rows	D D3	200 data sets regenerated of 200; 1200 journey rows compared; 0 not equal	TRUE
+rows	D D4	200 data sets regenerated of 200; 1200 journey rows compared; 0 not equal	TRUE
+rows	D D6	200 data sets regenerated of 200; 1200 journey rows compared; 0 not equal	TRUE
+rows	K D3	100 data sets regenerated of 100; 200 journey rows compared; 0 not equal	TRUE
+rows	K D4	100 data sets regenerated of 100; 200 journey rows compared; 0 not equal	TRUE
+rows	K D6	100 data sets regenerated of 100; 200 journey rows compared; 0 not equal	TRUE
+tie_in	LM2	600 pair rows, 0 not tied to the gated rows' n_tested_y and tested_sig_y	TRUE
+tie_in	GK2	600 pair rows, 0 not tied to the gated rows' n_tested_y and tested_sig_y	TRUE
+tie_in	LX	600 pair rows, 0 not tied to the gated rows' n_tested_y and tested_sig_y	TRUE
+tie_in	LG2	300 pair rows, 0 not tied to the gated rows' n_tested_y and tested_sig_y	TRUE
+unit_checks	all	15618 check rows in 18 job files, 0 failing	TRUE
+cell_level	r2.1's scorer on the substituted rows	4200 rows substituted; scorer exit 0; cells.tsv equal TRUE; decision.tsv equal TRUE	TRUE
