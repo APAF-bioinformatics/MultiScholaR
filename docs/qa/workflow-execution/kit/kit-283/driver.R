@@ -9,17 +9,21 @@ KIT283_SCRIPTS <- c(gen = file.path(KIT283_DIR, "gen-store.R"), measure = file.p
     wrapper = file.path(KIT283_DIR, "run-scoped.sh"))
 ROUTES <- c(reference = "legacy", native = "P14")
 
-# Store catalogue: samples x proteins x 8 rows per protein and sample (4 peptides x 2 forms). Row counts are exact.
-STORES <- data.frame(
-    id = c("S1", "S2", "S3", "S4", "S5", "O2", "D1", "D3", "D4", "D5", "D4p", "E2", "W3", "F1", "F3", "F5", "S6"),
-    samples = c(8, 12, 12, 12, 300, 300, 12, 12, 12, 12, 12, 200, 12, 8, 12, 300, 300),
-    proteins = c(140, 2400, 4729, 10000, 2436, 2436, 2500, 20000, 31250, 50000, 31250, 600, 20000, 140, 4729, 2436, 10000),
-    order = c("run", "run", "run", "run", "run", "protein", "run", "run", "run", "run", "protein", "run", "run",
-        "run", "run", "run", "run"),
-    style = c(rep("plain", 12), "diann", rep("plain", 4)),
-    stage = c(rep("input", 13), "rolled", "rolled", "rolled", "input"),
-    stringsAsFactors = FALSE)
-# S4 is also D2 (12 x 80,000) and E1 (12 runs of 80,000): one store serves the three rows.
+# Store catalogue (plan.md section 4). Rows per protein and sample = peptides x 2 forms; proteins stay at or below
+# 5,000 because both routes have 10,000-protein limits (audit B-5). Row counts are exact.
+STORES <- do.call(rbind, lapply(list(
+    list("S1", 8, 140, 4, "run", "plain", "input"), list("S2", 12, 2400, 4, "run", "plain", "input"),
+    list("S3", 12, 4729, 4, "run", "plain", "input"), list("S4", 12, 5000, 8, "run", "plain", "input"),
+    list("S5", 300, 2436, 4, "run", "plain", "input"), list("O2", 300, 2436, 4, "protein", "plain", "input"),
+    list("D1", 12, 5000, 2, "run", "plain", "input"), list("D3", 12, 5000, 16, "run", "plain", "input"),
+    list("D4", 12, 5000, 25, "run", "plain", "input"), list("D5", 12, 5000, 40, "run", "plain", "input"),
+    list("D4p", 12, 5000, 25, "protein", "plain", "input"), list("W3", 12, 5000, 16, "run", "diann", "input"),
+    list("E1", 12, 800, 50, "run", "plain", "input"), list("E2", 200, 800, 3, "run", "plain", "input"),
+    list("F1", 8, 140, 4, "run", "plain", "rolled"), list("F3", 12, 4729, 4, "run", "plain", "rolled"),
+    list("F5", 300, 2436, 4, "run", "plain", "rolled"), list("S6", 300, 5000, 8, "run", "plain", "input")),
+    function(x) data.frame(id = x[[1L]], samples = x[[2L]], proteins = x[[3L]], peptides = x[[4L]], order = x[[5L]],
+        style = x[[6L]], stage = x[[7L]], stringsAsFactors = FALSE)))
+# S4 is also D2 (12 samples x 80,000 rows): one store serves both rows.
 
 stamp <- function(...) cat(format(Sys.time(), "%H:%M:%S"), sprintf(...), "\n", sep = " ")
 rscript <- file.path(R.home("bin"), "Rscript")
@@ -33,7 +37,7 @@ series <- function(name) {
     f <- function(store, reps) rows(store, "filter", reps, c("legacy", "physical"))
     switch(name,
         "m0" = rbind(r("S1", 2), r("S2", 2), f("F1", 1)),
-        "m1-sizes" = rbind(r("S1", 2), r("S2", 2), r("S3", 3), r("S4", 2), r("S5", 3), r("O2", 2), r("E2", 2)),
+        "m1-sizes" = rbind(r("S1", 2), r("S2", 2), r("S3", 3), r("S4", 2), r("S5", 3), r("O2", 2), r("E1", 2), r("E2", 2)),
         "m1-depth" = rbind(r("D1", 2), r("S4", 2), r("D3", 2), r("D4", 2), r("D4p", 2), r("D5", 2), r("W3", 2)),
         "m1-filter" = rbind(f("F3", 3), f("F5", 3)),
         "m2-s6" = r("S6", 1),
@@ -54,11 +58,13 @@ buildStore <- function(spec, work) {
     started <- proc.time()[["elapsed"]]
     log <- paste0(out, ".gen.log")
     status <- system2(rscript, c("--vanilla", KIT283_SCRIPTS[["gen"]], paste0("out=", out), paste0("samples=", spec$samples),
-        paste0("proteins=", spec$proteins), paste0("order=", spec$order), paste0("style=", spec$style),
+        paste0("proteins=", spec$proteins), paste0("peptides=", spec$peptides), paste0("order=", spec$order), paste0("style=", spec$style),
         paste0("stage=", spec$stage)), stdout = log, stderr = log)
     seconds <- proc.time()[["elapsed"]] - started
     cat(utils::tail(readLines(log, warn = FALSE), 3L), sep = "\n")
     stamp("store %s: exit %s in %.0fs", spec$id, status, seconds)
+    # A failed generation is never measured: the directory is renamed away and its rows are `no_store`.
+    if (!identical(status, 0L) && dir.exists(out)) file.rename(out, paste0(out, ".failed"))
     attr(out, "status") <- status
     attr(out, "seconds") <- seconds
     out
@@ -86,36 +92,61 @@ measureOne <- function(row, source_store, out_dir, work, scope) {
 
 cell <- function(x) if (is.null(x) || !length(x)) NA else x[[1L]]
 
+# Within (store, op, rep) the two routes' page hashes must be equal (the report's identity rule; check b proves it).
+markPartners <- function(table) {
+    key <- paste(table$store, table$op)
+    vapply(seq_len(nrow(table)), function(i) {
+        same <- table[key == key[i] & table$rep == table$rep[i] & table$route != table$route[i], ]
+        if (!nrow(same) || is.na(table$page_hash_sha256[i]) || is.na(same$page_hash_sha256[1L])) NA else
+            identical(table$page_hash_sha256[i], same$page_hash_sha256[1L])
+    }, logical(1))
+}
+
 tabulateRuns <- function(done, gens, out_dir) {
     lines <- lapply(done, function(d) {
         m <- d$result
         g <- gens[[d$row$store]]
         data.frame(id = d$id, series = d$row$series, store = d$row$store, op = d$row$op, route = d$row$route,
-            rep = d$row$rep, exit = d$exit, status = cell(m$status), peak_kind = cell(m$peak_kind),
-            condition_class = cell(m$condition$class), condition_message = cell(m$condition$message),
-            rows_in = cell(g$rows), samples = cell(g$samples), rows_per_sample_max = cell(g$rows_per_sample_max),
-            bytes_per_row = cell(g$bytes_per_row_largest_group), rows_out = cell(m$rows_out),
-            seconds = cell(m$seconds), wall_seconds = round(d$wall, 1), overhead_seconds = round(d$wall - cell(m$seconds), 1),
+            rep = d$row$rep, exit = d$exit, status = if (!is.null(d$override)) d$override else cell(m$status),
+            peak_kind = cell(m$peak_kind), condition_class = cell(m$condition$class),
+            condition_message = cell(m$condition$message),
+            rows_in = cell(g$rows), samples = cell(g$samples), proteins = cell(g$proteins),
+            rows_per_sample_max = cell(g$rows_per_sample_max), bytes_per_row = cell(g$bytes_per_row_largest_group),
+            rows_out = cell(m$rows_out), seconds = cell(m$seconds), wall_seconds = round(d$wall, 1),
+            overhead_seconds = round(d$wall - cell(m$seconds), 1),
             vmhwm_gib = cell(m$vmhwm_bytes) / GiB, baseline_vmrss_gib = cell(m$baseline_vmrss_bytes) / GiB,
             peak_above_baseline_gib = cell(m$peak_above_baseline_bytes) / GiB,
             end_rss_anon_gib = cell(m$end_of_run_rss_anon_bytes) / GiB, end_rss_file_gib = cell(m$end_of_run_rss_file_bytes) / GiB,
             r_heap_peak_above_baseline_gib = cell(m$r_heap_peak_above_baseline_mib) / 1024,
             cgroup_memory_peak_gib = cell(m$cgroup_memory_peak_bytes) / GiB, cgroup_reason = cell(m$cgroup_reason),
+            sample_cursor_path = cell(m$sample_cursor_path), protein_cursor_path = cell(m$protein_cursor_path),
+            sample_cursor_view_null = cell(m$sample_cursor_view_null),
             events = paste(m$events, collapse = " "), pages = cell(m$pages),
             page_hash_sha256 = if (is.null(m$page_hashes)) NA else digest::digest(m$page_hashes, algo = "sha256"),
             summary_sha256 = cell(m$summary_sha256), stringsAsFactors = FALSE)
     })
     table <- do.call(rbind, lines)
     table$status[is.na(table$status)] <- "no_result"
-    # Identity: within (store, op, rep), the two routes' page hashes must be equal; across repetitions too.
-    key <- paste(table$store, table$op)
-    table$identical_to_partner <- vapply(seq_len(nrow(table)), function(i) {
-        same <- table[key == key[i] & table$rep == table$rep[i] & table$route != table$route[i], ]
-        if (!nrow(same) || is.na(table$page_hash_sha256[i]) || is.na(same$page_hash_sha256[1L])) NA else
-            identical(table$page_hash_sha256[i], same$page_hash_sha256[1L])
-    }, logical(1))
+    table$identical_to_partner <- markPartners(table)
+    # B-8: a refused or failed run's peak is the peak BEFORE it stopped: its own columns, never the route columns.
+    stopped <- table$status %in% c("refused", "failed")
+    table$peak_before_stop_gib <- ifelse(stopped, table$peak_above_baseline_gib, NA_real_)
+    table$vmhwm_before_stop_gib <- ifelse(stopped, table$vmhwm_gib, NA_real_)
+    table$peak_above_baseline_gib[stopped] <- NA_real_
+    table$vmhwm_gib[stopped] <- NA_real_
     utils::write.table(table, file.path(out_dir, "results.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     table
+}
+
+# The SHA only: the upload scan withholds any file that names the internal repositories.
+remoteSha <- function(package) tryCatch(as.character(utils::packageDescription(package)$RemoteSha %||% NA), error = function(e) NA)
+
+# Environment gate (audit B-3, E-1): a native rollup or fast writer refused by the environment is an instrument failure.
+environmentGate <- function() {
+    ns <- asNamespace("MultiScholaR")
+    for (f in c("diaRollupNativeInfo", "workflowFastWriterInfo")) tryCatch(get(f, ns)(), error = function(e)
+        stop(sprintf("INSTRUMENT FAILURE (environment gate): %s() refused: %s", f, conditionMessage(e)), call. = FALSE))
+    invisible(TRUE)
 }
 
 hostFacts <- function(out_dir) {
@@ -126,6 +157,8 @@ hostFacts <- function(out_dir) {
         paste("MultiScholaR", as.character(utils::packageVersion("MultiScholaR"))),
         paste("arrow", as.character(utils::packageVersion("arrow"))), paste("duckdb", as.character(utils::packageVersion("duckdb"))),
         paste("fastduckdb", as.character(utils::packageVersion("fastduckdb"))),
+        paste("fastduckdb RemoteSha", remoteSha("fastduckdb")), paste("fastlimpadpc RemoteSha", remoteSha("fastlimpadpc")),
+        paste("glibc", system2("ldd", "--version", stdout = TRUE)[1L]),
         paste("blas", paste(La_library(), extSoftVersion()[["BLAS"]])),
         paste("disk free (work, GiB)", system2("df", c("-BG", "--output=avail", shQuote(Sys.getenv("RUNNER_TEMP", tempdir()))), stdout = TRUE)[2L]),
         paste("git", system2("git", c("rev-parse", "HEAD"), stdout = TRUE)))
@@ -175,20 +208,25 @@ planted <- function(out_dir, work, scope, table, done) {
     s1 <- file.path(work, "S1")
     refusal <- runPlant("rollup", c("backend=P14", "plant=refusal"), s1)
     failure <- runPlant("rollup", c("backend=legacy", "plant=failure"), s1)
+    deep <- runPlant("rollup", c("backend=legacy", "plant=group_refusal"), s1)
+    if (!is.null(deep)) say("CHECK c'' (a refusal raised inside the reference route's write callback keeps its class): status=%s class=%s peak_kind=%s: %s",
+        deep$status, deep$condition$class, deep$peak_kind,
+        if (identical(deep$status, "refused") && grepl("saved_entity_limit", deep$condition$class) && identical(deep$peak_kind, "before_refused")) "PASS" else "FAIL")
     if (!is.null(refusal)) say("CHECK c  (planted refusal recorded as refused, with a peak labelled before refusal): status=%s peak_kind=%s class=%s: %s",
         refusal$status, refusal$peak_kind, refusal$condition$class, if (identical(refusal$status, "refused") && identical(refusal$peak_kind, "before_refused")) "PASS" else "FAIL")
     if (!is.null(failure)) say("CHECK c' (planted failure recorded as failed, not as refused): status=%s class=%s: %s",
         failure$status, failure$condition$class, if (identical(failure$status, "failed")) "PASS" else "FAIL")
-    # (b): alter one page hash of a reference output; the comparison must report a difference.
+    # (b): alter one page hash of a reference output and run it through the report's own partner rule.
+    pair <- table[table$store == "S1" & table$op == "rollup" & table$rep == 1L, ]
     ref <- Filter(function(d) d$row$store == "S1" && d$row$op == "rollup" && d$row$route == "reference" && d$row$rep == 1L, done)
-    nat <- Filter(function(d) d$row$store == "S1" && d$row$op == "rollup" && d$row$route == "native" && d$row$rep == 1L, done)
-    if (length(ref) && length(nat) && !is.null(ref[[1L]]$result$page_hashes)) {
-        a <- ref[[1L]]$result$page_hashes
-        b <- nat[[1L]]$result$page_hashes
-        altered <- a
+    if (nrow(pair) == 2L && length(ref) && !is.null(ref[[1L]]$result$page_hashes)) {
+        before <- markPartners(pair)
+        altered <- ref[[1L]]$result$page_hashes
         substr(altered[[1L]], 1L, 1L) <- if (substr(altered[[1L]], 1L, 1L) == "0") "1" else "0"
-        say("CHECK b  (identity comparison must fail on an altered page hash): untouched equal=%s, altered equal=%s: %s",
-            identical(a, b), identical(altered, b), if (identical(a, b) && !identical(altered, b)) "PASS" else "FAIL")
+        pair$page_hash_sha256[pair$route == "reference"] <- digest::digest(altered, algo = "sha256")
+        after <- markPartners(pair)
+        say("CHECK b  (the report's identity rule must fail on an altered page hash): untouched %s, altered %s: %s",
+            paste(before, collapse = "/"), paste(after, collapse = "/"), if (all(before %in% TRUE) && all(after %in% FALSE)) "PASS" else "FAIL")
     } else say("CHECK b: FAIL (S1 reference and native outputs missing)")
     # (d) the pair at S1 and S2 is identical; (e) no generation in the measuring process.
     pairs <- table[table$op == "rollup" & table$store %in% c("S1", "S2"), ]
@@ -208,7 +246,9 @@ main <- function() {
     dir.create(file.path(out_dir, "runs"), recursive = TRUE)
     work <- file.path(Sys.getenv("RUNNER_TEMP", tempdir()), paste0("kit283-", name))
     dir.create(work, recursive = TRUE, showWarnings = FALSE)
+    environmentGate()
     hostFacts(out_dir)
+    dir.create(file.path(out_dir, "stores"))
     scope <- scopeProbe()
     plan <- orderRows(series(name))
     needed <- unique(plan$store)
@@ -222,6 +262,7 @@ main <- function() {
         # Disk: only the stores of one series are kept; a run's copy is deleted after the run.
         path <- buildStore(spec, work)
         gens[[id]] <- if (file.exists(paste0(path, ".gen.json"))) jsonlite::read_json(paste0(path, ".gen.json"), simplifyVector = TRUE) else list()
+        if (file.exists(paste0(path, ".gen.json"))) file.copy(paste0(path, ".gen.json"), file.path(out_dir, "stores", paste0(id, ".gen.json")))
         store_log <- rbind(store_log, data.frame(store = id, exit = attr(path, "status") %||% 0L, seconds = attr(path, "seconds") %||% NA,
             rows = gens[[id]]$rows %||% NA, rows_after_rollup = gens[[id]]$rows_after_rollup %||% NA, input_sha256 = gens[[id]]$input_sha256 %||% NA))
         utils::write.table(store_log, file.path(out_dir, "stores.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
@@ -229,7 +270,13 @@ main <- function() {
     for (i in seq_len(nrow(plan))) {
         row <- plan[i, ]
         source_store <- file.path(work, row$store)
-        if (!dir.exists(source_store)) { stamp("skip %s: store missing (generation failed; recorded in stores.tsv)", row$store); next }
+        if (!dir.exists(source_store)) {
+            stamp("%s: no_store (generation failed; recorded in stores.tsv)", row$store)
+            done[[length(done) + 1L]] <- list(id = sprintf("%s_%s_%s_%s%d", row$series, row$store, row$op, row$route, row$rep),
+                row = row, exit = NA_integer_, wall = 0, result = NULL, override = "no_store")
+            table <- tabulateRuns(done, gens, out_dir)
+            next
+        }
         stamp("run %d of %d: %s %s %s rep %d", i, nrow(plan), row$store, row$op, row$route, row$rep)
         done[[length(done) + 1L]] <- measureOne(row, source_store, out_dir, work, scope)
         table <- tabulateRuns(done, gens, out_dir)

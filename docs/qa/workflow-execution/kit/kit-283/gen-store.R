@@ -3,7 +3,8 @@
 # makeWorkflowPrecursorChunk); the store is saved through the state manager as state "input", exactly as the
 # package's own tests do (tests/testthat/test-workflow-execution-adapters.R: makeWFXAdapterManager).
 # Usage: Rscript docs/qa/workflow-execution/kit/kit-283/gen-store.R out=<dir> samples=<n> proteins=<n>
-#   [order=run|protein] [style=plain|diann] [stage=input|rolled] [seed=<int>]
+#   [peptides=<n, default 4>] [forms=2] [order=run|protein] [style=plain|diann] [stage=input|rolled] [seed=<int>]
+#   Rows per protein and sample = peptides x forms. Keep proteins at 9,000 or fewer: both routes have 10,000-protein limits.
 #   order=run writes the rows run by run (as DIA-NN writes its reports: INFERRED); protein = the generator's order.
 #   style=diann lengthens and tags the strings (UniMod tags, charge in the precursor id, ';'-joined accessions).
 #   stage=rolled also applies the precursor rollup in process (P14, the GUI path) so the store holds the
@@ -14,17 +15,19 @@ main <- function() {
     out <- a[["out"]]
     samples <- as.integer(a[["samples"]])
     proteins <- as.integer(a[["proteins"]])
+    peptides <- if (is.na(a["peptides"])) 4L else as.integer(a[["peptides"]])
+    forms <- if (is.na(a["forms"])) 2L else as.integer(a[["forms"]])
     order <- if (is.na(a["order"])) "run" else a[["order"]]
     style <- if (is.na(a["style"])) "plain" else a[["style"]]
     stage <- if (is.na(a["stage"])) "input" else a[["stage"]]
     seed <- if (is.na(a["seed"])) 283000L else as.integer(a[["seed"]])
-    stopifnot(is.character(out), !dir.exists(out), samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
+    stopifnot(is.character(out), !dir.exists(out), proteins <= 9000L, forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
         order %in% c("run", "protein"), style %in% c("plain", "diann"), stage %in% c("input", "rolled"))
     started <- proc.time()[["elapsed"]]
     helpers <- environment()
     sys.source("tests/testthat/helper-workflow-checkpoint-fixtures.R", helpers)
-    recipe <- list(id = "kit283", n_proteins = proteins, n_samples = samples, peptides_per_protein = 4L,
-        forms_per_peptide = 2L, seed = seed)
+    recipe <- list(id = "kit283", n_proteins = proteins, n_samples = samples, peptides_per_protein = peptides,
+        forms_per_peptide = forms, seed = seed)
     per_protein <- samples * recipe$peptides_per_protein * recipe$forms_per_peptide
     step <- max(1L, floor(200000 / per_protein))
     parts <- vector("list", ceiling(proteins / step))
@@ -63,7 +66,8 @@ main <- function() {
         "Modified.Sequence", "Precursor.Id", "Precursor.Quantity", "Precursor.Normalised",
         "identification_peptide_count", "identification_peptidoform_count", "peptides_for_protein_count",
         "peptidoforms_for_protein_count", "Protein.Ids"), drop = FALSE]
-    receipt <- list(schema = "kit283.store.v1", out = out, samples = samples, proteins = proteins, order = order,
+    receipt <- list(schema = "kit283.store.v1", out = out, samples = samples, proteins = proteins, peptides = peptides,
+        forms = forms, order = order,
         style = style, stage = stage, seed = seed, rows = nrow(table), rows_per_sample_min = min(per_run),
         rows_per_sample_max = max(per_run), run_blocks = length(rle(as.character(table$Run))$lengths),
         bytes_per_row_largest_group = as.numeric(object.size(first)) / nrow(first),
@@ -81,7 +85,9 @@ main <- function() {
     if (stage == "rolled") {
         workflow <- list2env(list(state_manager = manager, qc_params = list(peptide_qc = list())))
         runDIAReferencePrecursorRollup(workflow)
-        scope <- newWorkflowTableReadScope(manager$.context$store, getDIAStateReference(manager))
+        # The state reference is an rds checkpoint; the scope needs the Parquet descriptor of the table component.
+        rolled <- readDIAStateMetadata(manager)$data$components$peptide_data
+        scope <- newWorkflowTableReadScope(manager$.context$store, rolled)
         receipt$rows_after_rollup <- scope$metadata$rows
         releaseWorkflowTableReadScope(scope)
     }

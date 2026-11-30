@@ -2,7 +2,7 @@
 # cgroup scope by run-scoped.sh). It opens a prepared store copy, takes a baseline, runs one operation, reads the
 # process peak, and only afterwards fingerprints the output (so identity checking is not in the peak).
 # Usage: Rscript docs/qa/workflow-execution/kit/kit-283/measure.R op=<op> store=<dir> out=<json> [backend=legacy|P14]
-#   [mode=legacy|physical] [plant=none|refusal|failure]
+#   [mode=legacy|physical] [plant=none|refusal|failure|group_refusal]
 # op: rollup   computeDIAReferencePrecursorRollup(manager, reference, backend)   (R/utils_workflow_dia_qc_rollup.R:1327)
 #     filter   computeDIAReferenceSampleFilter(manager, reference, parameters, output_mode = mode)  (:1819)
 #     plant_heap    allocate and release 1 GiB in R's heap (planted check a)
@@ -16,12 +16,13 @@ main <- function() {
     op <- a[["op"]]
     out <- a[["out"]]
     plant <- arg("plant") %||% "none"
-    stopifnot(op %in% c("rollup", "filter", "plant_heap", "plant_extern"), plant %in% c("none", "refusal", "failure"))
+    stopifnot(op %in% c("rollup", "filter", "plant_heap", "plant_extern"), plant %in% c("none", "refusal", "failure", "group_refusal"))
     ns <- asNamespace("MultiScholaR")
     api <- function(name) get(name, ns)
     harness <- new.env(parent = ns)
     sys.source("tools/profiling/workflow_kit.R", harness)
     assign("kit283_events", character(), globalenv())
+    assign("kit283_group", NA_character_, globalenv())
     # --- open the prepared store copy (as KIT-008's check does) ---
     manager <- reference <- NULL
     if (op %in% c("rollup", "filter")) {
@@ -33,14 +34,22 @@ main <- function() {
         manager$.context$reference_states <- TRUE
         reference <- getDIAStateReference(manager)
         # Which cursor path ran, and whether the input is a view (saved_table_codec.R:1888), per call.
-        trace("openWorkflowTableGroups", print = FALSE, where = ns, tracer = quote(assign("kit283_events",
-            c(get("kit283_events", globalenv()), paste0("groups:", group, ":view_null=", is.null(scope$view))), globalenv())))
+        # Every event carries the group column of the cursor that opened it: a rollup opens a protein cursor and a
+        # sample cursor (evidence and annotation columns are present), and the two take different paths.
+        trace("openWorkflowTableGroups", print = FALSE, where = ns, tracer = quote({
+            assign("kit283_group", group, globalenv())
+            assign("kit283_events", c(get("kit283_events", globalenv()),
+                paste0("groups:", group, ":view_null=", is.null(scope$view))), globalenv())
+        }))
         trace("openWorkflowContiguousGroups", print = FALSE, where = ns, tracer = quote(assign("kit283_events",
-            c(get("kit283_events", globalenv()), "contiguous_path"), globalenv())))
+            c(get("kit283_events", globalenv()), paste0("contiguous_path:", get("kit283_group", globalenv()))), globalenv())))
         trace("readWorkflowGroupCohortBlocks", print = FALSE, where = ns, tracer = quote(assign("kit283_events",
-            c(get("kit283_events", globalenv()), "cohort_read"), globalenv())))
+            c(get("kit283_events", globalenv()), paste0("cohort_read:", get("kit283_group", globalenv()))), globalenv())))
         if (plant == "refusal") trace("computeDIARelationalRollup", print = FALSE, where = ns,
             tracer = quote(cli::cli_abort("planted refusal", class = "dia_rollup_unavailable")))
+        if (plant == "group_refusal") trace("rollUpPrecursorToPeptideHelper", print = FALSE, where = ns,
+            tracer = quote(if (nrow(input_table) > 0L) cli::cli_abort("planted group refusal", class = "saved_entity_limit")))
+        # (only a delivered group aborts: the zero-row template call before the cursor opens is unaffected)
         if (plant == "failure") trace("computeSavedWorkflowPrecursorRollup", print = FALSE, where = ns,
             tracer = quote(stop("planted failure")))
     }
@@ -100,6 +109,16 @@ main <- function() {
         cgroup_memory_peak_bytes = as.numeric(cgroup), cgroup_reason = attr(cgroup, "reason"),
         cgroup_scoped = identical(Sys.getenv("KIT283_SCOPED"), "1"), peak_reset_ok = reset_ok,
         events = get("kit283_events", globalenv()), planted = planted)
+    events <- get("kit283_events", globalenv())
+    pathOf <- function(column) {
+        if (paste0("contiguous_path:", column) %in% events) "contiguous" else
+            if (paste0("cohort_read:", column) %in% events) "cohort" else "none_seen"
+    }
+    sample_column <- "Run"
+    protein_column <- "Protein.Group"
+    record$sample_cursor_path <- pathOf(sample_column)
+    record$protein_cursor_path <- pathOf(protein_column)
+    record$sample_cursor_view_null <- paste0("groups:", sample_column, ":view_null=TRUE") %in% events
     # --- identity of the output, after the peak was recorded ---
     if (status == "completed" && op %in% c("rollup", "filter")) {
         store <- manager$.context$store
