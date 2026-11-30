@@ -146,3 +146,53 @@ PowerShell of the stage and R of the driver were not parsed or run. That the `@@
 removes the first-press refusal on a Windows runner (the prediction above). Whether the runner's firewall log gives case 1
 or case 2 for the repaired probe. That `origin/kit-233-journey` stays published (the job fetches `journey.R` from it by
 commit).
+
+## 6. What is built (r1.8) and the dispatch, not made
+
+Built on this branch, by commit: the journey files of `run-k237-journey` b31421bb unchanged (aa263480; copied, not
+cherry-picked, because the run branch's history is merges and run records); this file (ba37ab7b); the stage on staging's
+workflow (26dec463); the driver (73f8790a: `run: "WJprime"`, `k237WJprime`, `k237VerdictWJ`; `k237WaitRunEnabled` for
+H-1/H-2; the second "still running" press switched off by `G$no_repress`; K1 and K14 re-read); `fetch-journey-log.sh`.
+
+Checked locally (no R): the workflow is valid YAML; the plan job's guard step, run as written against this file, passes
+and its text is identical to staging's; the plan step's bash parses; the request check accepts a valid WL, WLprime and
+WJprime request and refuses the nine planted bad ones (a missing `wlprime_deadline_minutes` on WJprime, one on WL, a
+total over the timeout, a bad run name, a command in a commit field); brackets balance in both edited R files.
+
+**Dispatch, after the audit** (the coordinator merges staging's head, then this branch, into `run-k237-journey`; commits a
+new request file with a name never used; the plan job refuses a reused name):
+
+```
+gh workflow run distributable.yml --ref run-k237-journey -f stage=journey -f platform=windows -f journey_request=<name>
+gh run watch <id> --interval 60          # background
+fetch-journey-log.sh <id> <empty folder>  # after the run
+```
+
+Standalone WL' on today's tree: request as `requests/wlp-20261126.json` on the run branch with `run` "WLprime",
+`commit_under_test` = the staging head merged, `route_commit` = this branch's head merged, `journey_commit`
+76e4b519ba32490fa44cc788683f86dd8c0ac787, `mode` "test", `e2e` false, `gui_entry` false, `deadline_minutes` 35,
+`timeout_minutes` 45, `test_features` false, the same `routes` and `inputs` (all ten SHA-256 are still in
+`tests/testdata/e2e/manifest.json` at staging's head; the fixtures did not change since 828dd105).
+Expected 68 job-minutes (4.53 core-hours), ceiling 90 (6.00), the ticket's WL' line; the last WL' took 69.
+
+WJ' at the release commit: `run` "WJprime", `commit_under_test` = the release commit merged, `mode` "user", `e2e` true,
+`gui_entry` true, `deadline_minutes` 120, `wlprime_deadline_minutes` 25, `timeout_minutes` 160, the four routes and the same
+inputs. Expected 128 job-minutes (8.53 core-hours), ceiling 250 (16.67), the ticket's WJ' line (37 set-up + 16 + 16 + 160 + 3
++ 18 margin at the ceiling).
+
+## 7. Open points for the coordinator
+
+1. **Budget of a standalone WL' now.** The ticket's WL' line was one send (45653739806, spent, "not re-sent"). This send is
+   changed code on a new tree (H-1/H-2, the WJ' entry), not a re-send of that run; it is not an instrument rerun of a
+   defect either. It needs a ruling: a new line of 4.53 expected / 6.00 ceiling core-hours, or drop it and let the first
+   proof of H-1/H-2 be WJ' itself (then a first-press refusal ends a route at the release commit, stop rule 4).
+2. **Results without an upload.** The stage returns tables in the job log, not screenshots and not the per-step JSON. If the
+   owner wants the screenshots for the blind review, a `journey-results` upload and a fifth entry in KIT-282's guard are
+   needed (a guard edit, not made).
+3. **Merge to staging or keep on the run branch** (section 4; recommendation: staging).
+4. **trx S6.1** has no H-1/H-2 wait (the hand-off names lipidomics and metabolomics; transcriptomics has no entry figures,
+   KIT-261 section 2). It follows the ticket; a refusal there would be a finding.
+5. **`origin/kit-233-journey`** must stay published: `journey_commit` 76e4b519 is fetched from it by the job.
+6. **The release commit's two Windows runs** (stage full with the encrypted upload on the release line; this stage on
+   `run-k237-journey`) build the installer by the same steps, so with the stage on staging they run one workflow file.
+7. Not mine, recorded: the ticket's R1 to R3 status and `AUDIT-KIT-237` closure of r1.7 were not re-read for this work.
