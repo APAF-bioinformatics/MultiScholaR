@@ -2,7 +2,7 @@
 
 State: done and ready for its implementation audit. Branch tip is the last commit of `kit-276` (fix 79e77621; tests-only
 base for the comparisons: branch `kit-276-tests` e6f83d43 = e77f096c + two mechanics repairs of the new file, no change
-under `R/`). Staging branch point 38443af8. Nothing merged. Running total 93.47 of 172.00 core-hours (83.15 before R4) (restated expected 84.2).
+under `R/`). Staging branch point 38443af8. Nothing merged. Running total 101.62 of 172.00 core-hours (83.15 before R4) (restated expected 84.2).
 
 ## What changed (by file)
 
@@ -211,3 +211,24 @@ in this path and writes the RUV sweep back (AUDIT-KIT-276-impl I01 holds for a r
 live-session paths of R4 and R5). Per the committed rule the one VAL-389 line
 `metadata["ruv_optimization_result"] <- list(NULL)` is restored (as at 3e4cb94d) with T8f as its failing-first row; the comparison
 run R8 is prepared (predictions committed before the line). Cost R7c 1.45; total 97.73 of 172.00.
+
+## FINAL STATE after R8 (46337235554, as predicted)
+
+R8, head a7b18efd against base fcd825d5: `test-kit276-ruv-superseded.R` base 225/3, head 228/0 (`fixed`); T8d and T8e pass on both
+sides; `test-kit216-prot-session-after-enrichment.R` same 152/0/1. Total spend 101.62 of 172.00 core-hours (1,524.3 job-minutes).
+
+The I01 finding (AUDIT-KIT-276-impl I01: the Summary's refresh of the session file keeps the export's RUV sweep after "Skip RUV" and
+writes its project file back) is:
+- **withdrawn for the live-session paths**, shown by R4 (45863987179; export at the RUV head, Skip, refresh) and R5 (46321914271;
+  the correlation filter applied again at the same threshold): the existing guard refuses the refresh ("The session file was not
+  updated ..."), nothing is written back, the archive stays the export's own (rows T8d and T8e assert exactly that);
+- **confirmed and fixed for a reopened DIA-with-limpa session**, shown by R7c (46334647435; T8f fails by value: refresh ran, file
+  back, sweep in the new archive, study parameters print the section) and R8 (T8f passes with the fix). The fix is one line in
+  `refreshDIANativeSummaryArchive`'s `run$ruv_mode`-is-NULL branch: `metadata["ruv_optimization_result"] <- list(NULL)`.
+T8f copies the Load-session handler's assignments (`contrasts_tbl`, `design_matrix`, `config_list`, `fasta_metadata`,
+`accession_cleanup_results`, `ruv_optimization_result`, `qc_params`) from the adopted session's metadata, because the handler needs a
+Shiny session and was not run; the open, adopt and restore calls and the export guard are the package's own. Candidate outside
+this ticket: the test-only limpa owners (store "DIA", live type "DIA_LIMPA") cannot be reopened faithfully, so KIT-206's and
+KIT-216's limpa reopen rows ran on "DIA"-typed owners.
+Instrument re-sends used for T8f: 2 of 3 (R7b, R7c); R1b for T8b and T14; the ticket's correction pass R3; the owner-allowed
+corrections of VAL-389 (R4, a miss) and VAL-397/VAL-409 (R5, R7c diagnostics, R8).
