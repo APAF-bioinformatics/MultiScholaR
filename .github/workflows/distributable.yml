@@ -1604,6 +1604,7 @@ jobs:
           $kinds = @{}
           foreach ($item in $files) {
             $rel = [IO.Path]::GetRelativePath($out, $item.FullName) -replace '\\', '/'
+            if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { $problems.Add("$rel : a link or junction"); continue }
             if ($item.PSIsContainer) { continue }
             $ext = $item.Extension.ToLower()
             if ($ext -notin @('.png', '.json', '.tsv', '.txt', '.log')) { $problems.Add("$rel : kind $ext is not declared"); continue }

@@ -40,3 +40,6 @@ Merging kit-284 into staging (with kit-237) conflicts in `distributable.yml`, ne
 
 ### K284-03: the artifact list
 The paragraph above is corrected: the screenshot kinds and the `*-outputs.json` records are named, and `k237-libpaths.txt` is removed from the list because it stays in the run folder (only `*.log` files are copied from there into `journey-out/`).
+
+### K284-05: links
+`journey-upload-check` fails on any reparse point (symbolic link, junction) inside `journey-out/`, before the container skip, because upload-artifact follows links and would upload what they point at unchecked. Nothing known creates one.
