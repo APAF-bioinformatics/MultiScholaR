@@ -604,3 +604,7 @@ running_total_after_batch_1	counted batch 1	-	lifecycle spend 64.43 + batch 1 ac
 46338266179	k188-s-reported-m12-r3-03	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 148); running total at ceilings 3747.07	-	15.67 ceiling	in progress
 46338272153	k188-s-reported-m168-r2-14	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 142); running total at ceilings 3762.07	-	15.0 ceiling	in progress
 46338325818	k188-s-ba-m168-05	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 144); running total at ceilings 3777.40	-	15.33 ceiling	in progress
+46329509696	k188-s-reported-m12-r3-01	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 148)	159.2	11.28 (indicative)	exit 0; ok
+46332023017	k188-s-lp-l12-02	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 135)	135.0	9.67 (indicative)	exit 0; ok
+46347202040	k188-s-deciding-m168-r2-94	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 93); running total at ceilings 3787.40	-	10.0 ceiling	in progress
+46347199254	k188-s-deciding-m12-r2-12	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 149); running total at ceilings 3803.07	-	15.67 ceiling	in progress
