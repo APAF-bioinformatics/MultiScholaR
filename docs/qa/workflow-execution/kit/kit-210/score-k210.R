@@ -863,6 +863,7 @@ if (identical(mode, "--scale")) {
         scoreAll(private, file.path(private, "scored"), k185_safe_rate)
         "completed"
     }, error = function(e) paste("error:", substr(gsub("[\r\n\t]+", " ", conditionMessage(e)), 1L, 300L)))
+    writeTsv(selfTestX8(), file.path(check_dir, "check-x8.tsv"))
     writeTsv(data.frame(check = "scorer scale test", rows = rows, generate_seconds = t1 - t0, score_seconds = proc.time()[[3L]] - t1,
         peak_gib = peakMemory(), result = result, stringsAsFactors = FALSE), file.path(check_dir, "check-scale.tsv"))
     quit(save = "no")
