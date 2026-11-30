@@ -289,6 +289,10 @@ test_that("T7: the annotation step's detail is built from the ceiling and the 64
             " distinct protein groups, the most the annotation step reads"))
     expect_identical(detail_of(function(...) abortDIASizeLimit("annotation_bytes")),
         "the protein identifiers of the data are too large for the annotation step to read (more than 64 MiB)")
+    # K286-29: any other saved_entity_limit (here a codec read limit) is not called "more than N protein groups".
+    other <- detail_of(function(...) cli::cli_abort("table scratch inventory exceeds limits", class = "saved_entity_limit"))
+    expect_false(grepl("protein groups", other, fixed = TRUE))
+    expect_match(other, "exceeds limits", fixed = TRUE)
     # The reader itself: more than the ceiling is refused by count, an oversize table by bytes.
     testthat::local_mocked_bindings(
         newWorkflowTableReadScope = function(...) list(metadata = list(columns = "Protein.Group",
