@@ -1,0 +1,231 @@
+sim-k275.R: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+score-k275.R: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+fixture-k275.R: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+crosscheck-k275.R: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+e0-diff.py: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+e0-r2.py: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+selftest/make-selftest.py: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+selftest/check-selftest.py: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+selftest/run-selftest.R: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+pilot/seeds-disjoint.py: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
+====================================================================================================
+regen/regen-core.R: new file, 236 lines
+  line 8  M_RHO                  [R3.4 (COPY: r2.1's margin)]
+  line 9  M_MATCH                [R3.4 (COPY)]
+  line 10  TOL                    [R3.4 (COPY)]
+  line 11  DESIGNS                [R3.4 (COPY)]
+  line 12  PER                    [R3.4 (COPY)]
+  line 13  CIDX                   [R3.4 (COPY)]
+  line 14  TIER_T                 [R3.4 (COPY)]
+  line 15  BOOT_B                 [R3.4 (COPY)]
+  line 16  le                     [R3.4 (COPY)]
+  line 17  gt                     [R3.4 (COPY)]
+  line 18  ge                     [R3.4 (COPY)]
+  line 19  lt                     [R3.4 (COPY)]
+  line 20  num                    [R3.4 (COPY)]
+  line 21  covered                [R3.4 (COPY)]
+  line 22  labelB                 [R3.4 (COPY)]
+  line 23  labelBp                [R3.4 (COPY)]
+  line 25  labelPi                [R3.4 (COPY)]
+  line 26  bootIndex              [R3.4 (COPY: r2.1's index streams)]
+  line 30  idx_cache              [R3.4 (COPY)]
+  line 31  indexOf                [R3.4 (COPY)]
+  line 36  quant                  [R3.4 (COPY)]
+  line 37  ratioStat              [R3.4 (COPY)]
+  line 53  ratioStatR3            [R3.4 (undefined jackknife limit printed as undefined)]
+  line 74  featIndex              [R3.2 (pair)]
+  line 76  setSig                 [R3.2 (pair; the journeys' signature)]
+  line 82  journeyTotals          [R3.3 (tie-in, Q3-2)]
+  line 88  PAIR_FIELDS            [R3.2 (pair row)]
+  line 93  formPair               [R3.2 (pair, S, sums)]
+  line 139  GATE_SKIP              [R3.3 (Q3-1)]
+  line 140  ROW_KEY                [R3.3]
+  line 144  gateCompare            [R3.3 (the identity gate)]
+  line 162  gatePasses             [R3.3]
+  line 165  PAIR_NUMERIC           [R3.2]
+  line 168  pairVec                [R3.4]
+  line 176  cellRow                [R3.4]
+  line 182  regenCells             [R3.4 (B, B', pi, reported rho; no cell unless the gate passed)]
+  line 231  duplicateKeys          [R3.3 (audit item 1: duplicate keys refused)]
+====================================================================================================
+regen/regen-k275.R: new file, 380 lines
+  line 16  regen_file             [R3.2]
+  line 17  regen_dir              [R3.2]
+  line 18  kit_dir                [R3.2]
+  line 19  sim_file               [R3.2 (sources the counted sim unchanged)]
+  line 20  SIM_SHA16              [R3.2]
+  line 21  sim_sha                [R3.2]
+  line 26  R21_DIR                [R3.3]
+  line 27  REGEN_PLAN             [R3.1 (exactly these journeys)]
+  line 28  REGEN_PAIRS            [R3.1]
+  line 29  EXPECTED_KEYS          [R3.3 (the two LX rows named)]
+  line 30  PAIR_COLUMNS           [R3.2]
+  line 34  unmoderatedVector      [R3.2 (per-feature copy of unmoderatedReading)]
+  line 60  journeyTable           [R3.2]
+  line 66  journeyVariances       [R3.2]
+  line 75  lxTable                [R3.2 (copy of lxRow's fit, O6)]
+  line 90  committed_cache        [R3.3]
+  line 92  committedRows          [R3.3]
+  line 100  rowKeys                [R3.3]
+  line 103  pairFrame              [R3.2]
+  line 108  regenPairUnit          [R3.1, R3.2, R3.3 (the unit)]
+  line 189  regenChildMain         [R3.2]
+  line 211  regenUnitPlan          [R3.5 (the rehearsal's units)]
+  line 217  regenParentMain        [R3.2, R3.5]
+  line 333  regenRehearsalChecks   [R3.5 (ii), E9, (iii)]
+====================================================================================================
+regen/score-regen.R: new file, 187 lines
+  line 15  args                   [R3.3]
+  line 16  score_file             [R3.3]
+  line 17  regen_dir_scripts      [R3.3]
+  line 18  kit_dir                [R3.3]
+  line 20  readText               [R3.3]
+  line 21  writeTsv               [R3.3]
+  line 22  sha256                 [R3.3 (Q3-3)]
+  line 23  readGz                 [R3.3]
+  line 24  PAIR_ROWS              [R3.3]
+  line 25  TIER_OF_PAIR           [R3.3]
+  line 26  EXPECTED_KEYS          [R3.3]
+  line 27  DATA_SETS              [R3.4]
+  line 28  rowKeys                [R3.3]
+  line 55  r21_dir                [R3.3]
+  line 56  regen_dir              [R3.3]
+  line 57  out_dir                [R3.5]
+  line 59  gate                   [R3.3]
+  line 60  addGate                [R3.3]
+  line 61  oneLine0               [R3.3]
+  line 62  finish                 [R3.3 (no cell unless the gate passed)]
+  line 71  lib_ref                [R3.3 (Q3-3)]
+  line 72  libs                   [R3.3 (Q3-3)]
+  line 81  r21_rows_files         [R3.3]
+  line 82  r21_rows_files         [R3.3]
+  line 83  new_rows_files         [R3.3]
+  line 84  new_rows_files         [R3.3]
+  line 85  pair_files             [R3.2]
+  line 86  pair_files             [R3.2]
+  line 87  old_all                [R3.3]
+  line 88  new_all                [R3.3]
+  line 89  pairs                  [R3.4]
+  line 91  new_all                [R3.3]
+  line 93  dup_new                [R3.3 (audit item 1)]
+  line 94  dup_old                [R3.3 (audit item 1)]
+  line 95  dup_pair               [R3.3 (audit item 1)]
+  line 100  warn_rows              [R3.3 (Q3-1)]
+  line 133  chk_files              [R3.3]
+  line 134  chk_files              [R3.3]
+  line 135  chk                    [R3.3]
+  line 136  failing                [R3.3]
+  line 141  hyb                    [R3.3 (cell-level gate)]
+  line 143  keep                   [R3.3]
+  line 145  keep                   [R3.3]
+  line 146  rel                    [R3.3]
+  line 147  substituted            [R3.3]
+  line 148  new_key                [R3.3]
+  line 166  hyb_out                [R3.3]
+  line 167  run                    [R3.3]
+  line 168  r21_cells              [R3.3]
+  line 169  r21_decision           [R3.3]
+  line 170  same                   [R3.3]
+  line 176  gate_ok                [R3.3]
+  line 179  cells                  [R3.4]
+  line 181  counts                 [R3.5]
+====================================================================================================
+regen/selftest/make-regen-selftest.py: new file, 192 lines
+  tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
+====================================================================================================
+regen/selftest/check-regen-selftest.py: new file, 50 lines
+  tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
+====================================================================================================
+regen/selftest/run-regen-selftest.R: new file, 77 lines
+  tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
+====================================================================================================
+regen/seeds-disjoint.py: new file, 34 lines
+  tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
+COPY M_RHO        byte-identical to score-k275.R
+COPY M_MATCH      byte-identical to score-k275.R
+COPY TOL          byte-identical to score-k275.R
+COPY DESIGNS      byte-identical to score-k275.R
+COPY PER          byte-identical to score-k275.R
+COPY CIDX         byte-identical to score-k275.R
+COPY TIER_T       byte-identical to score-k275.R
+COPY BOOT_B       byte-identical to score-k275.R
+COPY le           byte-identical to score-k275.R
+COPY gt           byte-identical to score-k275.R
+COPY ge           byte-identical to score-k275.R
+COPY lt           byte-identical to score-k275.R
+COPY num          byte-identical to score-k275.R
+COPY covered      byte-identical to score-k275.R
+COPY labelB       byte-identical to score-k275.R
+COPY labelBp      byte-identical to score-k275.R
+COPY labelPi      byte-identical to score-k275.R
+COPY bootIndex    byte-identical to score-k275.R
+COPY idx_cache    byte-identical to score-k275.R
+COPY indexOf      byte-identical to score-k275.R
+COPY quant        byte-identical to score-k275.R
+COPY ratioStat    byte-identical to score-k275.R
+per-feature copy (R3.2): unmoderatedReading -> unmoderatedVector, 23 diff lines (printed):
+    --- sim-k275.R unmoderatedReading
+    +++ regen-k275.R unmoderatedVector
+    @@ -1,4 +1,3 @@
+    -unmoderatedReading <- function(M, design, features, W = NULL) {
+    -    out <- list(sum = NA_real_, n = 0L, df = NA_real_)
+    -    if (is.null(M)) return(out)
+    +unmoderatedVector <- function(M, design, features, W = NULL) {
+    +    if (is.null(M)) return(stats::setNames(numeric(), character()))
+         samples <- intersect(colnames(M), design$Run)
+    @@ -14,3 +13,2 @@
+         v <- rep(NA_real_, length(features))
+    -    df <- rep(NA_real_, length(features))
+         for (i in seq_along(features)) {
+    @@ -22,6 +20,6 @@
+             if (fit$rank < ncol(Xo)) next
+    -        df[[i]] <- sum(ok) - fit$rank
+    -        v[[i]] <- sum(fit$residuals^2) / df[[i]] * drop(crossprod(cc, solve(crossprod(Xo), cc)))
+    +        df <- sum(ok) - fit$rank
+    +        v[[i]] <- sum(fit$residuals^2) / df * drop(crossprod(cc, solve(crossprod(Xo), cc)))
+         }
+    -    list(sum = sum(v, na.rm = TRUE), n = sum(is.finite(v)), df = if (any(is.finite(df))) stats::median(df, na.rm = TRUE) else NA_real_)
+    +    stats::setNames(v, features)
+     }
+per-feature copy (R3.2): lxRow -> lxTable, 40 diff lines (printed):
+    --- sim-k275.R lxRow
+    +++ regen-k275.R lxTable
+    @@ -1,5 +1,4 @@
+    -lxRow <- function(ctx, j, sim, version) {
+    +lxTable <- function(j, sim) {
+         m <- j[["m_out"]][[Y_ASSAY]]
+    -    row <- newRow(tier = ctx$tier, design = ctx$design, cell = ctx$cell, omic = ctx$omic, r = ctx$r, version = version, arm = "LX",
+    -        smoke = ctx$smoke, status = "ok", class = NA_character_, step = NA_character_, n_runs = length(sim$runs))
+    +    if (is.null(m)) return(NULL)
+         result <- tryCatch({
+    @@ -7,25 +6,8 @@
+             tab <- quiet(applyLipidDaContrasts(fit, "groupB-groupA", NA, TRUE, TRUE))$results[["groupB-groupA"]]
+    -        data.frame(assay = Y_ASSAY, feature = rownames(tab), logFC = tab$logFC, t = tab$t, p = tab$P.Value, q = tab$fdr_qvalue,
+    -            stringsAsFactors = FALSE)
+    +        data.frame(assay = Y_ASSAY, feature = rownames(tab), logFC = tab$logFC, t = tab$t, p = tab$P.Value, q = tab$fdr_qvalue, stringsAsFactors = FALSE)
+         }, error = function(e) e)
+    -    if (inherits(result, "error") || is.null(m)) {
+    -        row[["status"]] <- "crashed"
+    -        row[["class"]] <- if (inherits(result, "error")) oneLine(conditionMessage(result)) else "no corrected matrix"
+    -        return(row)
+    -    }
+    +    if (inherits(result, "error")) return(NULL)
+         dy <- result[startsWith(result$feature, "F"), , drop = FALSE]
+    -    num <- daNumbers(dy, ctx$shares)
+    -    row[["n_tested_y"]] <- num$n
+    -    row[["tested_sig_y"]] <- num$sig
+    -    row[["any_call_y"]] <- num$any
+    -    row[["null_p05_y"]] <- num$p05
+    -    row[["se2_mod_y"]] <- num$se2
+    -    row[["n_se_y"]] <- num$nse
+    -    for (k in names(num$dots)) row[[paste0("dot_", k)]] <- num$dots[[k]]
+    -    un <- unmoderatedReading(m, sim$design, dy$feature[is.finite(dy$p)], NULL)
+    -    row[["se2_unmod_y"]] <- un$sum
+    -    row[["n_unmod_y"]] <- un$n
+    -    row[["df_y"]] <- un$df
+    -    for (k in c("g", "p", "t", "two")) row[[paste0("den_", k)]] <- sum(ctx$shares[[k]][["x"]]^2)
+    -    row
+    +    list(table = data.frame(feature = as.character(dy$feature), logFC = dy$logFC, t = dy$t, p = dy$p, stringsAsFactors = FALSE),
+    +        v = unmoderatedVector(m, sim$design, dy$feature[is.finite(dy$p)], NULL))
+     }
+e0-r3: 0 untagged, changed or non-identical item(s)

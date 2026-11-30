@@ -1,0 +1,4 @@
+key	status	differing	warn_new	warn_old
+D|D3|2001|V1a|LM2	differs	se2_mod_y	9	9
+D|D3|2001|V1a|GK2	equal		9	9
+D|D3|2001|VD|LM1	equal		9	9
