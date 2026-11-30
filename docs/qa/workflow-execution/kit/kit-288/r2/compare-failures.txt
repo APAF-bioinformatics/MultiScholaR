@@ -1,0 +1,2509 @@
+== test-trx-publication.R | message-changed | KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars
+-- base:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+  Expected `glimma$display_columns` to be identical to `c("GeneName", "DisplaySymbol")`.
+  Differences:
+  `actual`:   "GeneID" "GeneName" "DisplaySymbol"
+  `expected`:          "GeneName" "DisplaySymbol"
+-- head:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+
+== test-trx-publication.R | fixed | KIT-288 N1: the display columns are the two annotation columns, without GeneID
+-- base:
+  Expected `k288Inputs()$inputs$display_columns` to be identical to `c("GeneName", "DisplaySymbol")`.
+  Differences:
+  `actual`:   "GeneID" "GeneName" "DisplaySymbol"
+  `expected`:          "GeneName" "DisplaySymbol"
+-- head:
+  <passes>
+
+== test-trx-publication.R | fixed | KIT-288 N2: every display column is a column of the annotation
+-- base:
+  Expected `setdiff(x$inputs$display_columns, colnames(x$inputs$anno))` to be identical to `character(0)`.
+  Differences:
+  `actual`:   "GeneID"
+  `expected`:         
+-- head:
+  <passes>
+
+== test-trx-publication.R | fixed | KIT-288 N4: the widget's own column list names only columns of its table
+-- base:
+  Expected `cols` to be identical to `c("gene", "GeneName", "DisplaySymbol", "logFC", "negLog10PValue")`.
+  Differences:
+  `actual[1:5]`:   "gene" "GeneID" "GeneName" "DisplaySymbol" "logFC"
+  `expected[1:4]`: "gene"          "GeneName" "DisplaySymbol" "logFC"
+  Expected `setdiff(cols, names(widget$x$data$table))` to be identical to `character(0)`.
+  Differences:
+  `actual`:   "GeneID"
+  `expected`:         
+-- head:
+  <passes>
+
+== test-kit289-failure-notice-hints.R | fixed | KIT-289 N1: the normalisation notice shows the hint lines
+-- base:
+  Expected `shown$notice$message` to be identical to `paste("Error in normalization:", conditionMessage(error))`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+  Expected `shown$notice$message` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+-- head:
+  <passes>
+
+== test-kit289-failure-notice-hints.R | fixed | KIT-289 N2: the correlation notice shows the hint lines
+-- base:
+  Expected `shown$notice$message` to be identical to `paste("Error in correlation filtering:", conditionMessage(error))`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error in correlation filtering: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+  Expected `shown$notice$message` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | Error in correlation filtering: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+-- head:
+  <passes>
+
+== test-kit289-failure-notice-hints.R | fixed | KIT-289 N3: the covariates notice and its summary box show the hint lines
+-- base:
+  Expected `shown$logs` to be identical to `expected`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+  Expected `shown$notice$message` to be identical to `expected`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+  Expected `shown$summary` to be identical to `expected`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+  Expected `shown$summary` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+-- head:
+  <passes>
+
+== test-kit289-failure-notice-hints.R | fixed | KIT-289 N4: the removed-files sentence stays on the first line and the hint lines follow
+-- base:
+  Expected `length(lines) > 1L` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+  Expected `paste(lines[-1L], collapse = "\n")` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | 
+-- head:
+  <passes>
+
+== test-kit289-failure-notice-hints.R | fixed | KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does
+-- base:
+  Expected `shown$notice$message` to be identical to `paste("Error in normalization:", conditionMessage(error))`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "Caused by error:"
+  + "! the cause"
+  Expected `shown$notice$message` to match string "Caused by".
+  Actual text:
+  x | Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+  Expected `shown$notice$message` to match string "the cause".
+  Actual text:
+  x | Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+-- head:
+  <passes>
+
+== test-kit289-failure-notice-hints.R | fixed | KIT-289 N7: colour codes are stripped from the notice
+-- base:
+  Expected `k289Correlation(coloured)$notice$message` to be identical to "Error in correlation filtering: bold first line".
+  Differences:
+  `actual`:   "Error in correlation filtering: \033[1mbold\033[22m first line"
+  `expected`: "Error in correlation filtering: bold first line"               
+  Expected `k289Covariates(coloured)$notice$message` to be identical to "Error computing the RUV-III covariates: bold first line".
+  Differences:
+  actual vs expected
+  - "Error computing the RUV-III covariates: \033[1mbold\033[22m first line"
+  + "Error computing the RUV-III covariates: bold first line"
+  Expected `k289Normalisation(coloured)$notice$message` to be identical to "Error in normalization: bold first line".
+  Differences:
+  `actual`:   "Error in normalization: \033[1mbold\033[22m first line"
+  `expected`: "Error in normalization: bold first line"               
+-- head:
+  <passes>
+
+== test-gui-entry-transcriptomics.R | message-changed | KIT-101 entry lane trx_screen: the KIT-040 count corpus, 12 samples, 300 genes
+-- base:
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  `actual$notifications` is length 9
+  `expected$notifications` is length 8
+  
+  `actual$notifications[[9]]` is a list
+  `expected$notifications[[9]]` is absent
+  
+  trx_screen at step 'design' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'da' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'summary_refusal' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 42
+  `expected$artifacts` is length 36
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'summary_save' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 61
+  `expected$artifacts` is length 55
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  trx_screen at step 'summary_copy' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 66
+  `expected$artifacts` is length 60
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  trx_screen at step 'summary_report' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 67
+  `expected$artifacts` is length 61
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  trx_screen at step 'summary_export' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 4de4ced2ef2a81fa937da781a91587249e9646bc6d9711ebe411a994c8f4a14a"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'summary_ruviii' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'norm' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log) vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$notifications[[1]]$message vs expected$notifications[[1]]$message
+  - "Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+  
+  trx_screen at step 'norm_refusal' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$notifications[[1]]$message vs expected$notifications[[1]]$message
+  - "Run the normalisation first: the differential analysis runs on the normalised data."
+  + "Run the normalisation first: the DA runs on the normalised (RUVs) state."
+  
+  trx_screen at step 'da_refusal' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  trx_screen at step 'qc_finalize' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$notifications[[1]]$message vs expected$notifications[[1]]$message
+  - "Expression filter applied: 206 genes retained"
+  + "Expression filter applied: 187 genes retained"
+  
+  trx_screen at step 'qc_filter' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+-- head:
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  `actual$notifications` is length 9
+  `expected$notifications` is length 8
+  
+  `actual$notifications[[9]]` is a list
+  `expected$notifications[[9]]` is absent
+  
+  trx_screen at step 'design' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'da' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'summary_refusal' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 42
+  `expected$artifacts` is length 36
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'summary_save' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 61
+  `expected$artifacts` is length 55
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  trx_screen at step 'summary_copy' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 66
+  `expected$artifacts` is length 60
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  trx_screen at step 'summary_report' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  `actual$artifacts` is length 67
+  `expected$artifacts` is length 61
+  
+  names(actual$artifacts)[1:10] vs names(expected$artifacts)[1:4]
+    "<store entries>"
+  - "integration/transcriptomics/corrected_transcriptomics.parquet"
+  - "integration/transcriptomics/features_transcriptomics.parquet"
+  - "integration/transcriptomics/integration_input.json"
+  - "integration/transcriptomics/matrix_transcriptomics.parquet"
+  - "integration/transcriptomics/removed_transcriptomics.parquet"
+  - "integration/transcriptomics/samples.parquet"
+    "integration/transcriptomics_normalized_data.tsv"
+    "results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv"
+    "results/transcriptomics/da_genes/ruv_optimization_summary.txt"
+  
+  `actual$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/corrected_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/features_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/integration_input.json` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/integration_input.json` is absent
+  
+  `actual$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/matrix_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/removed_transcriptomics.parquet` is absent
+  
+  `actual$artifacts$integration/transcriptomics/samples.parquet` is a character vector ('<present>')
+  `expected$artifacts$integration/transcriptomics/samples.parquet` is absent
+  
+  actual$artifacts$integration/transcriptomics_normalized_data.tsv vs expected$artifacts$integration/transcriptomics_normalized_data.tsv
+  - "7b1698df754bced58ad964816f80a8862e983b0b88259f3f9e5275b4cadb5483"
+  + "0f500346cc4d785e371b025ee80488a7bb403b303f326fe82331fbd638d2fd57"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  actual$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv vs expected$artifacts$results_summary/transcriptomics/Publication_tables/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  trx_screen at step 'summary_export' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  actual$outputs$transcriptomics_workflow-de-da_results_table vs expected$outputs$transcriptomics_workflow-de-da_results_table
+  - "<text> 67586b8637b7b3a1cdb853c89328c57b16356cef7fd3edeb00ed124422f9d2c2"
+  + "<text> 5f7c2b7dc125a9b9d579fe8f2f20aef07b3767effca4ecaa5c10ab2be6ece1f8"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_status) vs lines(expected$outputs$transcriptomics_workflow-de-da_status)
+    "Analysis Complete"
+    ""
+    "counts:"
+  - "  Up: 8 | Down: 15 | NS: 183"
+  + "  Up: 9 | Down: 14 | NS: 164"
+  
+  lines(actual$outputs$transcriptomics_workflow-de-da_summary_stats) vs lines(expected$outputs$transcriptomics_workflow-de-da_summary_stats)
+  - "Total genes: 206"
+  + "Total genes: 187"
+  - "Significant (FDR (BH) < 0.050): 23 (11.2%)"
+  + "Significant (FDR (BH) < 0.050): 23 (12.3%)"
+  - "  Up-regulated: 8"
+  + "  Up-regulated: 9"
+  - "  Down-regulated: 15"
+  + "  Down-regulated: 14"
+  
+  actual$outputs$transcriptomics_workflow-de-volcano_glimma vs expected$outputs$transcriptomics_workflow-de-volcano_glimma
+  - "<ui> 512fa45c4612721ed046cc936ca2c829f3683883782e2e018c0a7ec673c1fe94"
+  + "<ui> 1c783a3d7c9f512ee5d91f96edaad798d372bee601fa991bbde048ca6b529169"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  lines(actual$outputs$transcriptomics_workflow-summary-ruviii_status) vs lines(expected$outputs$transcriptomics_workflow-summary-ruviii_status)
+    "RUVIII export complete (integration only; DA results unchanged)."
+    "M = group"
+  - "k = 2, 20 inferred negative controls"
+  + "k = 2, 18 inferred negative controls"
+  
+  actual$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv vs expected$artifacts$results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv
+  - "31393c32dd9d9534d95de28da4d6d2542b4ffb4398dd1ddc834547d59039c91d"
+  + "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b"
+  
+  actual$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv vs expected$artifacts$results/transcriptomics/da_genes/top_de_genes.tsv
+  - "6ff4681dbeb0f92ea6d481f9e2cc23636f3292252af8b70849facc7ca719a3a6"
+  + "605111e573e3ed7348992ef2169e7b787f5d5528fc7777d8d1ac9270995e5a27"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'summary_ruviii' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_ruvs vs expected$states$trx_ruvs
+  - "f34ecaf97d397499aa71fc2c13d0e8eb7f09a2038db1b3c4bd3660c4504a542e"
+  + "ca2e8d21ee5e874a9931aa57571dfa4b620ce8046e4e4ff603dcd9f080a253f1"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log)[1:5] vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)[1:5]
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+    "[<TIME>] Running TMM, the RUV grid (automatic) and RUVs"
+    "[<TIME>] RUVs applied: W_1..W_2 added to the design (state 'trx_ruvs')"
+    "[<TIME>] PCA and RLE (raw) generated"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-ruv_summary_counts) vs lines(expected$outputs$transcriptomics_workflow-norm-ruv_summary_counts)
+    "Best k: 2"
+    "Best %: 10"
+    "Separation: 0.9892"
+  - "Controls: 20"
+  + "Controls: 18"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv vs expected$artifacts$results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv
+  - "fcc4cd9d7c92946400a3643d805843a4dabe3a6ff69a006d9489a7f48d1ad170"
+  + "4d4118f8b42e85345f078d1b8a452d4f207ba1fcda16d3a10e2aa339c50b0acf"
+  
+  trx_screen at step 'norm' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-norm-norm_log) vs lines(expected$outputs$transcriptomics_workflow-norm-norm_log)
+    "[<TIME>] Running TMM, the RUV grid (manual) and RUVs"
+  - "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "[<TIME>] Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$notifications[[1]]$message vs expected$notifications[[1]]$message
+  - "Normalization error: manual k 50 is above the cap of 3 for 6 samples (trx_ruv_k_above_cap)"
+  + "Normalization error: manual k 50 is above the cap of 3 for 12 samples (trx_ruv_k_above_cap)"
+  
+  trx_screen at step 'norm_refusal' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$notifications[[1]]$message vs expected$notifications[[1]]$message
+  - "Run the normalisation first: the differential analysis runs on the normalised data."
+  + "Run the normalisation first: the DA runs on the normalised (RUVs) state."
+  
+  trx_screen at step 'da_refusal' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  actual$states$trx_qc_complete vs expected$states$trx_qc_complete
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7] vs lines(expected$outputs$transcriptomics_workflow-qc-s4_finalize-finalize_results)[1:7]
+    "QC Finalization Complete"
+    "========================"
+    ""
+  - "Total genes retained: 206"
+  + "Total genes retained: 187"
+    "Processing steps completed: 4"
+    ""
+    "Processing History:"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  trx_screen at step 'qc_finalize' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+  Expected `steps[[id]]` to be identical to `oracle$steps[[id]]`.
+  Differences:
+  actual$states$trx_raw_data_s4 vs expected$states$trx_raw_data_s4
+  - "0d193cecbe21dcba78c3fb4785a7ef8313bb8519f5e1e53ca772ed5b4fc864ae"
+  + "2670d741af3140c9509c3294b1989ebf4d7c6ca5d9207aa7e900fbfd07ba4ef0"
+  
+  actual$states$trx_expression_filtered vs expected$states$trx_expression_filtered
+  - "75b3dd5bf2b1bedd90f531b065485a92bb14413688ffcffa7a4748ca4761bf5d"
+  + "eac24f08a9130ca8cb0a1c08b6f4576a5b3ec1c95d0db04e77884ece3eaec43d"
+  
+  lines(actual$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9] vs lines(expected$outputs$transcriptomics_workflow-qc-filter-filter_results)[3:9]
+    "filterByExpr on TMM-scaled library sizes, then zero-variance genes removed"
+    ""
+    "Genes before filtering: 300"
+  - "After filterByExpr: 207"
+  + "After filterByExpr: 188"
+  - "After the Zero-variance step: 206"
+  + "After the Zero-variance step: 187"
+    ""
+    "State saved as: 'trx_expression_filtered'"
+  
+  actual$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary vs expected$outputs$transcriptomics_workflow-qc-s4_finalize-data_summary
+  - "<ui> 012a2d05bc7a22950dbcb051f6e5e89c368994e275b42b476494befc31e81bb7"
+  + "<ui> ca0f0a6c006794a82e7df9f08906b2b5349dfd07b62521dcd3c72e145685157a"
+  
+  actual$outputs$transcriptomics_workflow-summary-ruviii_m_ui vs expected$outputs$transcriptomics_workflow-summary-ruviii_m_ui
+  - "<ui> 321c8c871566c5e88ad535fab5890d08df9d2a3695c12d12a9d470b0ddf8e7fb"
+  + "<ui> 445a66a2095d1353a263b4763ad11a8fd4fec113f5b6f2ef137710185024d848"
+  
+  actual$notifications[[1]]$message vs expected$notifications[[1]]$message
+  - "Expression filter applied: 206 genes retained"
+  + "Expression filter applied: 187 genes retained"
+  
+  trx_screen at step 'qc_filter' (oracle 79d6bc726fe1361264ef12a15ca8cbc490e07d52)
+
