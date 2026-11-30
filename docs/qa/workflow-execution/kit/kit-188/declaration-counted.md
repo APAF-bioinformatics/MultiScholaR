@@ -214,3 +214,15 @@ After the first batch (timings against plan); at each report point (2,640.74 and
 **Measured unit times** (mean `unit_seconds` per data set of the probe jobs, four units on four cores): reported M12 1,775 s (32 units); lp M168 2,231 s (20 units). Rule of the ticket's section 10 as applied before: jobs of at most 170 planned minutes, plan = rounds x unit minutes, timeout 1.5 x plan rounded up to 5 (cap 260), remainder packed into the last job.
 
 **Cautions** as in the VAL-403 addendum (one measured job per type; twofold runner variation); a timeout is handled by the continuation rule.
+
+---
+
+## Addendum 2026-11-30 (SC-1): the rows of S, committed under one declared path, and the section 6 manifest
+
+**Authority.** The pre-scoring audit (AUDIT-KIT-188-r116-20261125.md, "Pre-scoring audit before SC (2026-11-30)": FIX FIRST SC-1, SC-2) and the coordinator's rulings. Nothing in the scripts, the plan or the rules changes. Row files were handled as opaque files: hashed, compressed and copied only; no estimand column was opened, printed or summarised.
+
+**Declared rows path (SC's `<rows dir>`):** `docs/qa/workflow-execution/kit/kit-188/counted/rows/`, one subdirectory per S request (330), named by the request. Each holds exactly that request's successful run's `rows/*.tsv.gz` (the run id is in the manifest). For the two timed-out originals (`k188-s-deciding-m168-01`, run 45875339450, data sets 1 to 8; `k188-s-reported-m12-01`, run 45924829216, data sets 1 to 32) each finished unit's `part-*.tsv` is compressed unchanged with `gzip -n` into its subdirectory; the SHA-256 before compression is recorded in the manifest and equals the SHA-256 of the decompressed file. Excluded: job D (`k188-s-d`), the two failed `k188-s-las-l64-01` runs (45875346789, 45936473956), the rehearsal, all lifecycle and L1r rows, and the files of a request's other runs.
+
+**Manifest:** `counted/manifest-rows.tsv`, one row per S request (330), built from the downloaded provenance, timing and status files only: run id, request, job type, package commit, `script_sha256`, units, units with error, rows, row files with SHA-256, status counts, the pairing and instrument check. It is the section 6 record and SC's inclusion list. **Pairing rule applied:** `las` = 64e8e314... at e42a4128; every other job type = b569d1c6... at 5e4fc682; any other triple, any instrument row, any unit error, smoke or lifecycle flag would have stopped. **Result:** 330 of 330 pair correctly (202 deciding, 65 reported, 23 las, 14 lp, 9 BA, 9 L24, 8 munit), 0 instrument status rows, `units_with_error` 0 in every complete job, 3,300 units, 423,832 rows; the union of data sets per (cell, job type) is exactly 1 to R in all 21 blocks, with no duplicate and no data set outside the range (checked from file names and part file names). Committed size of the rows directory: 27 MB.
+
+**Bookkeeping, same commit:** `runs.tsv` now shows package commit e42a4128 for the 23 `las` results; a note reconciles the 320 completed entries of the driver's state with the 331 request files (330 S requests plus job D).
