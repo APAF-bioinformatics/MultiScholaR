@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-286 J4: unit tests T1 to T7 plus 11 dependent files and R CMD check, base = tests-only commit versus head; not the size series; expected 7.5 core-hours, ceiling 12",
+  "label": "KIT-286 J4 unit tests and regression scope, head 2db485a3, base 9a6205f2 (tests only), check both sides",
+  "package_commit": "2db485a31e0a6a76ed111ea9efd3cb7ac043b0b7",
+  "base_commit": "9a6205f28c564463090f8e7454b2fe48d489295b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-dia-size-ceiling.R",
+    "test-perf-103.R",
+    "test-perf-105.R",
+    "test-perf-106.R",
+    "test-perf106-repair-v2.R",
+    "test-workflow-checkpoint-dia-state.R",
+    "test-workflow-memory-mechanism-member.R",
+    "test-workflow-saved-qc-rollup.R",
+    "test-workflow-bulk-relational.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-design-core.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
