@@ -222,3 +222,210 @@ k237DownloadEnrichment <- function(S, R) {
     if (!opens) k233Finding(S, "S9.d", 3L, paste("the enrichment results download is not a zip that opens:", note))
     list(outcome = "complete", message = "", dom_t = NA, dig_t = NA, agreement = "dom_only", note = note)
 }
+
+# =====================================================================================================================
+# The DIA routes (KIT-237 r1.10; WRITTEN, NEVER RUN: they need KIT-285's merge, VAL-429). They live in this file, one of the
+# two route files the plan step's request check allows, so no workflow edit is needed. DIA and DIA with limpa are two
+# workflows the user chooses on the import page (the radio `dia_route`, "DIA-NN workflow (choose before import)",
+# R/mod_prot_import_ui.R:63-66, choices R/utils_omic_gui_config.R:2388-2390, default "DIA"; the server reads
+# `input$dia_route %||% "DIA"`, R/mod_prot_import_server_helpers.R:294): two routes, `prot_dia` and `prot_dia_limpa`.
+# Fixtures tests/testdata/e2e/prot_dia and prot_dia_limpa (8 samples WT/KO, 400 proteins; manifest.json:1-89). The QC tables
+# are the live configuration's (R/utils_omic_gui_config.R:2305-2335); ids and states as tests/testthat/helper-e2e-browser.R
+# :1357-1388 (limpa) and journey.R's K233_ROUTE_DIA (DIA). Everything marked "READ AT KIT-285's MERGE" below cannot be known
+# before that merge and is listed in outcome.md 12.7.
+# =====================================================================================================================
+
+K237_DIA_FILES <- K237_LFQ_FILES
+# S10.3: the DIA-NN report templates (manifest.json report_template); the analysis record bundle is read by WJ-6, not named.
+K237_DIA_FILES$S10.3 <- c("^scripts/proteomics/DIANN_report\\.rmd$", "(^|/)DIANN_report_proteomics_[^/]*\\.(docx|html|pdf)$")
+# S4.3 / S4.5 (the rollup and the sample filter's physical output): READ AT KIT-285's MERGE which files they leave; none named.
+K237_DIA_LIMPA_FILES <- K237_DIA_FILES
+# NOT ESTABLISHED for DIA with limpa: the normalisation figures' names (S6.2, unnamed here) and the DA table's folder and name (S8.2,
+# the DIA pattern kept; a miss is a kind-3 finding the rehearsal would show); read from the product at KIT-285's merge.
+K237_DIA_LIMPA_FILES$S6.2 <- NULL
+K237_DIA_LIMPA_FILES$S10.3 <- c("^scripts/proteomics/DIANN_limpa_report\\.rmd$", "(^|/)DIANN_limpa_report_proteomics_[^/]*\\.(docx|html|pdf)$")
+
+K237_ROUTES$prot_dia <- list(
+    id = "DIA",
+    omic = "proteomics",
+    tabs_id = "proteomics_workflow-workflow_tabs",
+    steps = list(
+        list(id = "S1", name = "home and project (the rendered default base directory kept)", fn = "k237StepHome",
+            tile = "tile-proteomics", omic = "proteomics", tab_testid = "prot-tab-setup"),
+        list(id = "S2", name = "import (format left at Auto-detect, DIA-NN workflow DIA)", fn = "k237StepImportDia",
+            limpa = FALSE),
+        list(id = "S3", name = "design", fn = "k233StepDesign"),
+        list(id = "S4", name = "peptide QC", fn = "k233StepQc", group = "peptide_qc", title = "Peptide QC",
+            tabset = "peptide_qc-peptide_filter_tabs"),
+        list(id = "S5", name = "protein QC", fn = "k233StepQc", group = "protein_qc", title = "Protein QC",
+            tabset = "protein_qc-protein_filter_tabs"),
+        list(id = "S6", name = "normalisation", fn = "k233StepNormalisation"),
+        list(id = "S7", name = "export", fn = "k233StepExport"),
+        list(id = "S8", name = "differential abundance", fn = "k233StepDa"),
+        list(id = "S9", name = "enrichment, then the results download", fn = "k237StepEnrichmentLfq",
+            continue_on_refusal = TRUE),
+        list(id = "S10", name = "summary", fn = "k233StepSummary")
+    ),
+    qc_tabset = K233_ROUTE_DIA$qc_tabset,
+    qc = K233_ROUTE_DIA$qc
+)
+
+K237_ROUTES$prot_dia_limpa <- list(
+    id = "DIA_LIMPA",
+    omic = "proteomics",
+    tabs_id = "proteomics_workflow-workflow_tabs",
+    steps = list(
+        list(id = "S1", name = "home and project (the rendered default base directory kept)", fn = "k237StepHome",
+            tile = "tile-proteomics", omic = "proteomics", tab_testid = "prot-tab-setup"),
+        list(id = "S2", name = "import (format left at Auto-detect, DIA-NN workflow DIA with limpa)",
+            fn = "k237StepImportDia", limpa = TRUE),
+        list(id = "S3", name = "design", fn = "k233StepDesign"),
+        list(id = "S4", name = "peptide QC", fn = "k233StepQc", group = "peptide_qc", title = "Peptide QC",
+            tabset = "peptide_qc-peptide_filter_tabs"),
+        list(id = "S5", name = "protein QC", fn = "k233StepQc", group = "protein_qc", title = "Protein QC",
+            tabset = "protein_qc-protein_filter_tabs"),
+        list(id = "S6", name = "normalisation (DIA with limpa)", fn = "k237StepNormLimpa"),
+        list(id = "S7", name = "export", fn = "k233StepExport"),
+        list(id = "S8", name = "differential abundance", fn = "k233StepDa"),
+        list(id = "S9", name = "enrichment, then the results download", fn = "k237StepEnrichmentLfq",
+            continue_on_refusal = TRUE),
+        list(id = "S10", name = "summary", fn = "k233StepSummary")
+    ),
+    qc_tabset = "qc_tabs_lfq",
+    qc = list(
+        # The DIA_LIMPA tabs (R/utils_omic_gui_config.R:2310-2331); buttons, outputs and states as helper-e2e-browser.R
+        # :1357-1388 and the modules' own outputs (R/mod_prot_qc_peptide_log2.R:50-53, ..._accession.R:56-59,
+        # mod_prot_qc_protein_dpc_quant.R:66-69, ..._normalisation.R:59-62, ..._peptide_count.R:54-57).
+        peptide_qc = list(
+            list(id = "qvalue_filter", title = "Q-Value Filter", button = "apply_qvalue_filter",
+                state = "qvalue_filtered", outputs = c("qvalue_results", "qvalue_plot")),
+            list(id = "rollup", title = "Precursor Rollup", button = "apply_rollup", state = "precursor_rollup",
+                outputs = c("rollup_results", "rollup_plot")),
+            list(id = "log2_matrix", title = "Log2 Matrix", button = "apply_log2_matrix", state = "log2_matrix",
+                outputs = c("log2_results", "log2_plot")),
+            list(id = "accession_cleanup", title = "Peptide Accession Cleanup", button = "apply_peptide_accession",
+                state = "peptide_accession_cleaned", outputs = c("peptide_accession_results", "peptide_accession_plot"))
+        ),
+        protein_qc = list(
+            list(id = "dpc_quant", title = "DPC Quantification", button = "apply_dpc_quant", state = "protein_dpc_quant",
+                outputs = c("dpc_quant_results", "dpc_quant_plot")),
+            list(id = "normalisation", title = "Between-Sample Normalisation", button = "apply_protein_normalisation",
+                state = "protein_normalised", outputs = c("protein_normalisation_results", "protein_normalisation_plot")),
+            list(id = "peptide_count", title = "Peptide Count Filter", button = "apply_peptide_count",
+                state = "peptide_count_filtered", outputs = c("peptide_count_results", "peptide_count_plot"))
+        )
+    )
+)
+
+k237DiaRun <- function(dataset, files, description) function(G, dir, label) {
+    design <- utils::read.delim(file.path(dir, "design.tsv"), stringsAsFactors = FALSE)
+    groups <- unique(design$group)
+    list(dataset = dataset, omic = "proteomics", report = file.path(dir, "report.tsv"),
+        fasta = file.path(dir, "proteins.fasta"), groups = groups,
+        members = lapply(stats::setNames(groups, groups), function(g) design$sample[design$group == g]),
+        contrasts = list(c("KO", "WT")), label = label, description = description, permissive = TRUE,
+        project_dir = NULL, files = files, last_step = "S10.5", summary_step = "S10", fixture_dir = dir)
+}
+K237_RUNS$prot_dia <- k237DiaRun("prot_dia", K237_DIA_FILES, "KIT-237 DIA journey on prot_dia")
+K237_RUNS$prot_dia_limpa <- k237DiaRun("prot_dia_limpa", K237_DIA_LIMPA_FILES, "KIT-237 DIA with limpa journey on prot_dia_limpa")
+
+#' S2 of the DIA routes, modelled on `k237StepImportLfq` (not journey.R's `k233StepImport`, which ticks the mixed-species box
+#' for KIT-233's three-species data and passes the raw fixture path to the chooser): test mode the upload boxes, user mode
+#' the shinyFiles chooser on copies in the kept base directory; the format left at Auto-detect (DIA-NN expected; otherwise a
+#' kind-2 finding and DIA-NN chosen); the DIA-NN workflow radio `dia_route` left at its rendered value on `prot_dia` and
+#' set to "DIA_LIMPA" on `prot_dia_limpa` (a user's choice before the import); the mixed-species box and the organism
+#' dialog left at their rendered values, which are recorded.
+k237StepImportDia <- function(S, R, step, route) {
+    ns <- paste0(K233_NS, "setup_import-")
+    prepare <- function(S) {
+        if (S$test_mode) {
+            up <- k233Upload(S, "S2", paste0(ns, "search_results_standard"), R$report)
+            if (!up$ok) return(list(refuse = paste("search results upload:", up$text)))
+        } else {
+            chosen <- k233ChooseFile(S, "S2", paste0(ns, "search_results"), k237UserInput(R, R$report))
+            S$chooser <- c(S$chooser, isTRUE(chosen$ok))
+            k233Observation(S$G, S$label, "S2 search results chooser", chosen$how)
+            if (!chosen$ok) return(list(refuse = paste("not reachable as a user: search results chooser:", chosen$how)))
+        }
+        k233WaitFor(S, sprintf("(document.getElementById(%s)||{innerText:''}).innerText.trim().length > 0",
+            k233Json(paste0(ns, "format_detection"))), 60)
+        detected <- as.character(k233Js(S, sprintf("(document.getElementById(%s)||{innerText:''}).innerText.trim()",
+            k233Json(paste0(ns, "format_detection")))) %||% "")
+        k233Observation(S$G, S$label, "S2 detected format", detected)
+        if (!grepl("DIA-?NN", detected, ignore.case = TRUE)) {
+            k233Finding(S, "S2", 2L, paste("detected format is not DIA-NN; DIA-NN chosen by hand. Shown:", detected))
+            k233Set(S, "S2", paste0(ns, "format_override"), "diann")
+        }
+        k233Observation(S$G, S$label, "S2 rendered DIA-NN workflow (dia_route)",
+            k233Clean(k233InputValue(S, paste0(ns, "dia_route"))))
+        if (isTRUE(step$limpa)) k233Set(S, "S2", paste0(ns, "dia_route"), "DIA_LIMPA")
+        k233Observation(S$G, S$label, "S2 rendered mixed-species box",
+            k233Clean(k233InputValue(S, paste0(ns, "mixed_species_fasta"))))
+        if (S$test_mode) {
+            up <- k233Upload(S, "S2", paste0(ns, "fasta_file_standard"), R$fasta)
+            if (!up$ok) return(list(refuse = paste("FASTA upload:", up$text)))
+        } else {
+            chosen <- k233ChooseFile(S, "S2", paste0(ns, "fasta_file"), k237UserInput(R, R$fasta))
+            S$chooser <- c(S$chooser, isTRUE(chosen$ok))
+            k233Observation(S$G, S$label, "S2 FASTA chooser", chosen$how)
+            if (!chosen$ok) return(list(refuse = paste("not reachable as a user: FASTA chooser:", chosen$how)))
+        }
+        NULL
+    }
+    on_modal <- function(S, modal) {
+        values <- list(selected_organism = k233InputValue(S, paste0(ns, "selected_organism")),
+            filter_to_organism = k233InputValue(S, paste0(ns, "filter_to_organism")))
+        p <- k233Press(S, "S2", paste0(ns, "confirm_organism"))
+        k233Observation(S$G, S$label, "S2 organism modal", sprintf("%s | rendered values: %s | answered: %s", modal$text,
+            k233Clean(paste(names(values), values, sep = "=")), isTRUE(p$ok)))
+    }
+    k233Action(S, list(step = "S2", name = step$name, target = "prot-import-process", by = "testid",
+        tabs = list(k233Workflow("setup")), prepare = prepare,
+        digest = function(st) identical(k233DigestStatus(st, "setup_import"), "complete"),
+        dom = function(st) k233Stepper(st, 1L), modals = "Select Primary Organism", on_modal = on_modal,
+        outputs = paste0(ns, c("format_detection", "import_status", "data_summary"))))
+}
+
+#' S6 of DIA with limpa. The completion text of S6.1 is this route's own ("Normalisation stage ready (DIA with limpa)...",
+#' R/mod_prot_norm_workflow_helpers.R:471-473, READ), not journey.R's; S6.2 is the correlation filter at the rendered
+#' threshold with the "Proteins remaining" text as its DOM signal (the tab's normalisation status is complete only after
+#' the covariates); S6.3 the RUV-III covariates ("Compute RUV-III Covariates", R/mod_prot_norm_observer_helpers.R:93; the
+#' lane's order, helper-e2e-browser.R:1390-1404), whose DOM signal is its summary text becoming non-empty. NOT ESTABLISHED
+#' without a run: the two DOM signals of S6.1 and S6.3 in user mode (the rehearsal on KIT-285's tree is where they are shown).
+k237StepNormLimpa <- function(S, R, step, route) {
+    norm <- function(x) paste0(K233_NS, "normalization-", x)
+    tabs <- list(k233Workflow("normalization"))
+    first <- k233Action(S, list(step = "S6.1", name = "normalisation at the defaults (RUV mode covariates)",
+        target = "prot-norm-run", by = "testid", tabs = tabs,
+        prepare = function(S) {
+            k233Observation(S$G, S$label, "S6 rendered defaults", sprintf("ruv_mode=%s method=%s",
+                k233Clean(k233InputValue(S, norm("ruv_mode"))), k233Clean(k233InputValue(S, norm("norm_method")))))
+            NULL
+        },
+        dom = function(st) k233Noted(st, "Normalisation stage ready \\(DIA with limpa\\)", "message")))
+    if (!identical(first$outcome, "complete")) return(first)
+    correlation_tabs <- c(tabs, list(list(norm("norm_qc_tabs"), "Correlation Filtering")))
+    summary_id <- norm("correlation_filter_summary")
+    second <- k233Action(S, list(step = "S6.2", name = "correlation filter at the rendered threshold",
+        target = norm("apply_correlation_filter"), tabs = correlation_tabs,
+        prepare = function(S) {
+            k233Observation(S$G, S$label, "S6.2 rendered threshold",
+                k233Clean(k233InputValue(S, norm("min_pearson_correlation_threshold"))))
+            NULL
+        },
+        digest = function(st) k233DigestHas(st, "correlation_filtered"),
+        dom = function(st) grepl("Proteins remaining", k233Text(st, summary_id), fixed = TRUE),
+        texts = summary_id, outputs = norm(c("correlation_filter_summary", "final_qc_plot")),
+        after = function(S, res, cap) {
+            text <- k233Text(res$st, summary_id)
+            S$n1_shown <- list(text = text,
+                proteins = suppressWarnings(as.integer(sub("(?s).*Proteins remaining: ([0-9]+).*", "\\1", text, perl = TRUE))),
+                samples = suppressWarnings(as.integer(sub("(?s).*Samples remaining: ([0-9]+).*", "\\1", text, perl = TRUE))))
+        }))
+    if (!identical(second$outcome, "complete")) return(second)
+    covariates_id <- norm("ruv_covariates_summary")
+    k233Action(S, list(step = "S6.3", name = "RUV-III covariates (DIA with limpa)", target = norm("apply_ruv_covariates"),
+        tabs = correlation_tabs, texts = covariates_id,
+        digest = function(st) k233DigestHas(st, "ruv_covariates"),
+        dom = function(st) nzchar(trimws(k233Text(st, covariates_id))), outputs = covariates_id))
+}
