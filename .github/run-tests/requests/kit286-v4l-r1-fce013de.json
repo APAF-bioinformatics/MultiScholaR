@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-286 V4L repair R1: the new test file on the tests-only commit fce013de (failing first: T1 by value); 1 shard, no check; ceiling 15 job-min (1.0 core-h); running ceiling 572.7 of 700",
+  "label": "KIT-286 V4L repair R1 tests-only fce013de",
+  "package_commit": "fce013deb9dede32070c70b62b82c8b87ec3c211",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-qvalue-result.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 20,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
