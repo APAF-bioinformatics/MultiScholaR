@@ -183,3 +183,18 @@ state, the bus holds the sweep: those preconditions passed). Then:
    export, unlike the tab, found no results table there).
 No refresh was reached, so neither Result A nor Result B was produced. Cost R7b 1.62; total 96.28 of 172.00. Stopped: both
 points are outside my rule (the first is a guard result about the audit's step 2, the second a fixture gap). Evidence only.
+
+### R7c repair (instrument re-send 2 of 3 for T8f; coordinator's ruling, the auditor's reading)
+
+Cause of R7b's two failures, in the auditor's words: the refusal "comes from how the test built the reopened owner, not from what a
+real DIA with limpa session does". The reopened owner takes its type from the archive's STORE identity
+(`R/utils_workflow_dia_sessions.R:855-858`); `k276Owner` created the store as "DIA" and only set the live manager's type to
+"DIA_LIMPA", so the reopened owner was "DIA", the limpa-only exception of the export guard (`R/mod_prot_norm_session_helpers.R:49-52`)
+could not apply, and the classic table name was asked for (the missing `ruv_normalised_results_cln_with_replicates.tsv`). Repair
+(T8f only): `k276Owner` and `k276Start` take `store_type` (default "DIA", so no other row changes); T8f passes "DIA_LIMPA". The
+precondition assertions stay; the guard is asserted for real just before the export, and the export itself calls the native
+export functions as the tab's observer does after the guard (as `k271Export` does): nothing is bypassed. No expectation,
+prediction or decision rule changed.
+Candidate outside this ticket (recorded, not changed): the test-only limpa owners (`protNormW1LimpaOwner`, `k276Owner`'s old form)
+cannot be reopened faithfully (store "DIA", live type "DIA_LIMPA"), so KIT-206's and KIT-216's limpa reopen rows ran on "DIA"-typed
+owners.

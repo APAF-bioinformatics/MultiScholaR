@@ -45,7 +45,7 @@ k276Quantified <- function() {
 k276HeadRef <- function(fixture) withDIAStateScope(fixture$manager, function() getDIAStateReference(fixture$manager))
 
 #' A DIA with limpa owner (protNormW1LimpaOwner's commits), with the DA's and the enrichment's folders and the tab's DA state.
-k276Owner <- function(envir = parent.frame()) {
+k276Owner <- function(envir = parent.frame(), store_type = "DIA") {
     withr::local_options(multischolar.dia_native_sessions = TRUE, multischolar.capture_test_checkpoints = FALSE,
         .local_envir = envir)
     root <- withr::local_tempdir(.local_envir = envir)
@@ -57,7 +57,7 @@ k276Owner <- function(envir = parent.frame()) {
     paths$publication_graphs_dir <- file.path(root, "results", "proteomics", "publication_graphs")
     paths$time_dir <- file.path(paths$publication_graphs_dir, "filtering_qc")
     for (path in unlist(paths)) dir.create(path, recursive = TRUE, showWarnings = FALSE)
-    manager <- newDIAStateAdapter(newWorkflowEntityStore(paths$source_dir, "k276-limpa", "DIA"),
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(paths$source_dir, "k276-limpa", store_type),
         WorkflowState$new(audit_enabled = FALSE))
     withr::defer(closeDIAStateAdapter(manager), envir = envir)
     manager$.context$reference_states <- TRUE
@@ -90,8 +90,8 @@ k276W2Mocks <- function(env = parent.frame()) {
 }
 
 #' The limpa owner on a path; on the worker path the W2 mocks in the test's frame and a controller.
-k276Start <- function(path, envir = parent.frame()) {
-    fixture <- k276Owner(envir = envir)
+k276Start <- function(path, envir = parent.frame(), store_type = "DIA") {
+    fixture <- k276Owner(envir = envir, store_type = store_type)
     if (identical(path, "worker")) {
         k276W2Mocks(env = envir)
         fixture$seen$controller <- omicsWorkerController(list(owner = fixture$manager))
@@ -916,7 +916,10 @@ k276LoadSession <- function(archive, envir = parent.frame()) {
 
 test_that("KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh", {
     k276Need()
-    fixture <- k276Start("in process")
+    # The store identity is DIA_LIMPA, as a real DIA with limpa project's store is: a reopened owner takes its route from the
+    # archive's store identity (`R/utils_workflow_dia_sessions.R:855-858`), and the export guard's RUV-head exception and the
+    # limpa table names apply to that route only. (Every other row keeps the store type "DIA" its fixture always had.)
+    fixture <- k276Start("in process", store_type = "DIA_LIMPA")
     norm <- new.env(parent = emptyenv())
     k276Journey(fixture, norm, "in process", c("P", "C", "K"))
     # a real session's workflow holds its design and contrasts when it exports (the archive's metadata carries them)
@@ -932,6 +935,8 @@ test_that("KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at th
     # the Normalisation tab's export guard passes at the RUV head of a reopened session (the documented exception)
     expect_identical(k276Error(assertProtNormExportHeadCurrent(reopened$manager, reopened$norm$correlation_filtered_obj)),
         NA_character_)
+    # The tab's Export button runs the guard asserted just above, then the native export; the export's own functions are called
+    # here (as test-kit271-limpa-table-name.R's k271Export calls them) after that real guard assertion; nothing is bypassed.
     k276Export(reopened, reopened$norm, list(norm_method = "quantile", ruv_mode = "covariates"))
     planted <- file.path(reopened$paths$source_dir, "ruv_optimization_results.RDS")
     exported <- k276Archives(reopened)
