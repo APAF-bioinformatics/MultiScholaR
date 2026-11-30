@@ -622,6 +622,16 @@ qMethod <- function(p) {
 daTable <- function(sim, mat = NULL, object = NULL, ruv_factors = NULL) {
     omic <- sim$p$omic
     before <- warning_count$n
+    # K210 L1 diagnosis (the owner's reading of C4a's empty output): an input with no row (every target left NA by a guard)
+    # is an empty table, tested 0, without calling the package; `lost` stays 1 (daMetrics: power 0, FDP 0)
+    if (candidates_on && is.null(object) && !is.null(mat) && !nrow(mat)) {
+        out <- data.frame(id = character(), p = numeric(), q = numeric(), stringsAsFactors = FALSE)
+        if (!identical(omic, "prot")) out$assay <- character()
+        attr(out, "qmethod") <- NA_character_
+        attr(out, "failed") <- 0L
+        attr(out, "warnings") <- 0L
+        return(out)
+    }
     if (identical(omic, "prot")) {
         object <- object %||% protObject(mat, sim$design)
         value <- quiet(differentialAbundanceAnalysis(object, contrasts_tbl = data.frame(contrasts = paste0("treated_vs_control=", CONTRAST),
