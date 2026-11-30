@@ -98,6 +98,11 @@ before the WJ' request to max(45, ceil(1.4 x the new standalone WL' session span
 Per-step bounds (J06, ticket section 7): finding bound 10 minutes (a step over it is a kind-5 finding), hard wait 35 minutes
 (2100 s, above the worker deadline of 1,800 s) in WJ'; WL and WL' keep a hard wait of 600 s.
 
+Verdict rules (J03): the verdict file names the outbound case (1 to 6 of the six-case table; case 6 is classified by hand from
+`environment-workflow.tsv`). Case 3 (the installed R reached the network) is a result, reported before any citation, never an
+instrument fault. A failed WL-5 makes WJ' not citable until the coordinator rules (stop rule 1: user mode relies on DOM
+signals). WL' not proven for any other reason is an instrument fault (stop rule 8).
+
 Rules fixed here, as the ticket says: nothing is pressed twice (no "still running" re-press, no permissive value; a refused
 step ends the route and is recorded; S9 is excepted); a failed step that is a real defect moves the release commit, a
 failure from the run's conditions is named in the paper (VAL-223); WL' not proven makes WJ' an instrument fault (stop rule

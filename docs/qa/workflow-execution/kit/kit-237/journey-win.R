@@ -944,6 +944,11 @@ k237VerdictWJ <- function(G) {
     present <- all(c("WL-0", "WL-2", "WL-3", "WL-4", "WL-D", "WL-M") %in% names) && sum(names == "WL-0u") >= length(G$routes)
     proven <- present && !any(results[instrument] == "fail")
     l5 <- sum(names == "WL-5") >= length(G$routes) && !any(results[names == "WL-5"] == "fail")
+    wf <- G$workflow
+    ctl <- identical(wf$outbound_control_connected, "True")
+    rs <- wf$outbound_r_said %||% ""
+    ocase <- if (startsWith(rs, "not run") || !ctl) 4L else if (identical(rs, "connected")) 3L else
+        if (!grepl("cannot be opened|cannot open the connection", rs)) 5L else if (identical(wf$outbound_drop_r, "yes")) 1L else 2L
     evidence <- grepl("^WJ-", names)
     failed <- Filter(function(c) grepl("^WJ-", c$criterion) && identical(c$result, "fail"), G$criteria)
     writeLines(c(
@@ -955,7 +960,11 @@ k237VerdictWJ <- function(G) {
             sum(results[instrument] == "pass"), sum(results[instrument] == "fail"), sum(results[instrument] == "recorded"),
             if (present) "" else "; a class of WL' rows is missing"),
         sprintf("WL-5 %s", if (l5) "passed on every route" else "not passed: the DOM signals may not be relied on"),
-        if (!proven) "WJ' is an instrument fault (stop rule 8), not cited" else "WJ' may be read: its steps are results (VAL-223)"),
+        sprintf("outbound row: case %d of the six-case table", ocase),
+        if (ocase == 3L) "WL' outbound case 3: a RESULT (the installed R reached the network); reported before any citation; not an instrument fault" else
+        if (!proven) "WJ' is an instrument fault (stop rule 8), not cited" else
+        if (!l5) "WL-5 not passed at this commit: WJ' relies on DOM signals WL-5 did not confirm (stop rule 1); not cited until the coordinator rules" else
+        "WJ' may be read: its steps are results (VAL-223)"),
         file.path(G$out, "verdict.txt"))
     k233WriteAll(G)
 }
