@@ -1392,6 +1392,8 @@ jobs:
           Add-Record package_commit ((Get-Content -Raw "$env:APP_FOLDER\resources\VERSION.json" | ConvertFrom-Json).package_commit)
           Add-Record commit_check $(if ($realCode -eq 0) { 'pass' } else { 'fail' })
           Add-Record run_branch_head (git rev-parse HEAD)
+          # J01: an empty diff writes nothing, so the file is made first (empty when the stage is on the release line).
+          New-Item -ItemType File -Force -Path (Join-Path $out 'workflow-diff.txt') | Out-Null
           git diff $cut HEAD -- .github/workflows/distributable.yml | Set-Content -Encoding utf8 (Join-Path $out 'workflow-diff.txt')
           Add-Record workflow_diff_file 'workflow-diff.txt'
           Add-Record workflow_diff_sha256 (Get-FileHash -Algorithm SHA256 (Join-Path $out 'workflow-diff.txt')).Hash.ToLower()
