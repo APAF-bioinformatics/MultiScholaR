@@ -121,3 +121,14 @@ One row per route (reference, native) per size, then the ratio reference / nativ
 - **Environment gate (B-3, E-1):** if `diaRollupNativeInfo()` or `workflowFastWriterInfo()` is refused by the environment, the driver stops with an instrument failure before any run; it is never a refusal row.
 - **Failed store (B-2):** a failed generation is renamed `<id>.failed`; its rows are `no_store` (instrument), not results.
 - No run is sent before the auditor's read of these files.
+
+**T-1 restated after the auditor's re-read (2026-11-30; coordinator; AUDIT-KIT-283-impl-20261130, "re-read before M1": AFTER, timeouts only).** The `-t1` timeouts extrapolated M0's rates far beyond the 230,400 rows it measured. Conservative factors for the terms outside the measured range: store generation x2 above 230,400 rows, operations x1.3 above 960,000 rows, the sample filter at 50 microseconds per row. The requests sent are the `-t2` files (same `package_commit` eec7adef, scripts unchanged, so no new lifecycle run); the `-t1` and the first three M1 files are superseded and were never pushed.
+
+| Request | Script expected (min) | Script timeout (min) | Job minutes expected / ceiling |
+|---|---|---|---|
+| `kit283-m1-sizes-eec7adef-t2` | about 40.5 | 61 | 52 / 78 |
+| `kit283-m1-depth-eec7adef-t2` | about 36 | 54 | 47.5 / 71 |
+| `kit283-m1-filter-eec7adef-t2` | about 43 | 65 | 54.7 / 82 |
+| **M1 total** | | | **about 154 / 231 (10.3 / 15.4 core-hours)** |
+
+With M0's 0.93 core-hours this stays inside the ticket's step-one ceiling of 25.9. A script that reaches its timeout is an instrument event (no figure judged): VAL-54 applies.
