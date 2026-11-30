@@ -194,3 +194,26 @@ carries only each script's index, path, exit status and seconds (`.github/run-te
 - E1's bound commit; the rebase of this branch onto it; the scripts' final hashes.
 - The auditor's check of this draft and of L1's outputs.
 - Poulos et al. 2020 not read: a limit (KIT-210 14).
+
+## 11. Refresh against the staging head, 2026-12-01 (KIT-210 revision 1.6; text only, no run)
+
+The staging head 6b062394 was merged into this branch (merge da28214b; `git diff --stat origin/v0.9-staging HEAD` lists
+only files under `kit-210/`). E1's prerequisites KIT-190, 196, 200, 201, 202 and 217 are all merged; the VAL-142 alignment
+is KIT-280 (VAL-354, VAL-418, merged 2026-11-30). Nothing under `src/` changed since c03cb02a; the lock pins (RUVIIIC
+c534151f, ruv, limma) are unchanged. This section supersedes sections 1 and 9 where they differ. Every `package_commit` of
+section 8 is the 40-digit head of this branch recorded in KIT-210 r1.6 (the merge plus the commit that adds this section);
+the drafts on `lane-k210-l1` keep the placeholder until the send.
+
+Rows added to the merge-sensitive table (section 9):
+
+| Wrapper in `sim-k210.R` | Package call | Change at the head | What L1 / E10 shows |
+|---|---|---|---|
+| `postProcess`, `fitReference` (lipid/metab), part B `comparator` | `restoreRuvFeatureLevels` | KIT-224 (VAL-206, VAL-260): the legacy lipid/metab `ruvIII_C_Varying` S4 methods now restore each feature's level (`R/func_lipid_s4_ruv_methods.R:718-723`, metabolomics the same), so S is restored on R3. The script's `postProcess(restore = identical(omic, "prot"))` and the part B legacy comparator restore nothing for lipid/metab: **the candidates and S would differ by a constant per feature on R3**. Needs a script repair before L1 (decision for the coordinator; not made here) | E2', E3', E4'' (constants), and every S-against-candidate DA contrast on R3 |
+| `fitShipped`, `fitC6`, `fitCompiledRaw` | `ruvIII_C_Varying` (lipid, metab) | KIT-242 Part B: under the current rule the method returns through `omicsRuvCorrectByCause` (`R/func_metab_norm.R:395`), which calls the earlier-rule method on what remains (samples and features with no value left out and put back; an uncorrectable assay stops with `omics_ruv_failed`). For a replicate with nothing empty the compiled call and its values are as before | G2; E1 |
+| `filterArm` (lipid/metab) | `lipidIntensityFiltering`, `metaboliteIntensityFiltering` | KIT-217 (VAL-173 (2)): a per-group count rule (`min_values_per_group = 2`, `min_groups = 1`: the metabolomics keys `inst/config/config.ini:110-113`, the lipidomics defaults in `R/func_lipid_s4_normalization_methods.R:1016-1017`) is applied beside the percentile rule; KIT-202 counts only the design's samples. Filter counts differ from KIT-185's wherever a feature has fewer than two values in every group | E10 (expected to differ at high missingness; lipid/metab DA columns are deciding in E10 and will differ with the levels change above) |
+| `filterArm` (proteomics) | `removeRowsWithMissingValuesPercent` | KIT-280 (VAL-418): rule B, a value at or below the threshold counts as present (marker `threshold_values_in_filter`, current `present`; `R/func_prot_qc_filtering_helpers.R:244-247`) | E10 (filter counts, B, C*, A1 and the proteomics DA differ by design) |
+| `daTable` | `differentialAbundanceAnalysis`, `runLipidsDA`, `runMetabolitesDA` | KIT-196, 200, 201, 204: signatures as called here are unchanged; KIT-201 supplies trend and robust at cutoff 0; rows without a p-value are "Not tested" | G2 |
+| `routeB` (part B) | `omicsRuvOperation`, `diaNormalizationOperation` | KIT-190: lipid/metab control rule (d) and a sample-size bound on the automatic k; KIT-242: the search's outcome by cause (a kept assay without RUV is `omics_ruv_not_applied`, not a drop) | part B status (reported) |
+| `declaredW` | `runOmicsRuvFactors` | KIT-224 / KIT-242: the declared kernel runs the S4 method under the earlier levels rule and restores once; a sample with no value in an assay is left out of W and the DA | E4' |
+
+Line moves of every package citation in the ticket, this draft and the scripts are in KIT-210 section 24.
