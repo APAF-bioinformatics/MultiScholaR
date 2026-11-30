@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-279 R1: tests-only commit, new file only, failing first on the old code (no base); expected 1.67 core-hours, ceiling 4.00",
+  "label": "KIT-279 R1 tests first 977431b4",
+  "package_commit": "977431b462fb7eb26f91bda88788e94b3ad00aab",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit279-history-superseded.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
