@@ -1,0 +1,802 @@
+check	cell	rep	condition	value	threshold	pass	note
+E3	lipid	0	defaults	NA	equal to 5.2	TRUE	differ: ; markers off their current token: ; markers absent: ; correlation_exclusion within_assay: TRUE
+G3_tie	D4	2001	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2001	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2001	LG2	nT_P=229;nT_Q=230;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2001	K|D4|2001|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	K|D4|2001|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2001	K|D4|2001|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2001	K|D4|2001|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2001	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2002	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2002	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2002	LG2	nT_P=234;nT_Q=233;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2002	K|D4|2002|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2002	K|D4|2002|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2002	K|D4|2002|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2002	K|D4|2002|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2002	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2003	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2003	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2003	LG2	nT_P=228;nT_Q=231;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2003	K|D4|2003|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2003	K|D4|2003|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2003	K|D4|2003|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2003	K|D4|2003|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2003	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2004	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2004	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2004	LG2	nT_P=235;nT_Q=235;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2004	K|D4|2004|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2004	K|D4|2004|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2004	K|D4|2004|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2004	K|D4|2004|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2004	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2005	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2005	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2005	LG2	nT_P=229;nT_Q=235;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2005	K|D4|2005|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2005	K|D4|2005|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2005	K|D4|2005|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2005	K|D4|2005|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2005	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2006	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2006	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2006	LG2	nT_P=238;nT_Q=236;nS=235;nSse=235;nSu=235;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2006	K|D4|2006|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2006	K|D4|2006|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2006	K|D4|2006|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2006	K|D4|2006|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2006	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2007	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2007	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2007	LG2	nT_P=237;nT_Q=234;nS=234;nSse=234;nSu=234;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2007	K|D4|2007|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2007	K|D4|2007|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2007	K|D4|2007|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2007	K|D4|2007|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2007	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2008	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2008	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2008	LG2	nT_P=235;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2008	K|D4|2008|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2008	K|D4|2008|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2008	K|D4|2008|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2008	K|D4|2008|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2008	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2009	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2009	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2009	LG2	nT_P=234;nT_Q=233;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2009	K|D4|2009|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2009	K|D4|2009|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2009	K|D4|2009|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2009	K|D4|2009|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2009	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2010	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2010	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2010	LG2	nT_P=230;nT_Q=227;nS=224;nSse=224;nSu=224;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2010	K|D4|2010|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2010	K|D4|2010|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2010	K|D4|2010|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2010	K|D4|2010|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2010	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2011	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2011	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2011	LG2	nT_P=231;nT_Q=230;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2011	K|D4|2011|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2011	K|D4|2011|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2011	K|D4|2011|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2011	K|D4|2011|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2011	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2012	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2012	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2012	LG2	nT_P=233;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2012	K|D4|2012|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2012	K|D4|2012|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2012	K|D4|2012|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2012	K|D4|2012|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2012	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2013	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2013	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2013	LG2	nT_P=229;nT_Q=227;nS=225;nSse=225;nSu=225;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2013	K|D4|2013|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2013	K|D4|2013|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2013	K|D4|2013|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2013	K|D4|2013|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2013	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2014	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2014	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2014	LG2	nT_P=232;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2014	K|D4|2014|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2014	K|D4|2014|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2014	K|D4|2014|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2014	K|D4|2014|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2014	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2015	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2015	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2015	LG2	nT_P=235;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2015	K|D4|2015|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2015	K|D4|2015|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2015	K|D4|2015|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2015	K|D4|2015|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2015	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2016	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2016	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2016	LG2	nT_P=228;nT_Q=229;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2016	K|D4|2016|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2016	K|D4|2016|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2016	K|D4|2016|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2016	K|D4|2016|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2016	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2017	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2017	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2017	LG2	nT_P=232;nT_Q=229;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2017	K|D4|2017|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2017	K|D4|2017|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2017	K|D4|2017|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2017	K|D4|2017|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2017	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2018	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2018	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2018	LG2	nT_P=235;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2018	K|D4|2018|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2018	K|D4|2018|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2018	K|D4|2018|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2018	K|D4|2018|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2018	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2019	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2019	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2019	LG2	nT_P=235;nT_Q=237;nS=234;nSse=234;nSu=234;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2019	K|D4|2019|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2019	K|D4|2019|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2019	K|D4|2019|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2019	K|D4|2019|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2019	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2020	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2020	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2020	LG2	nT_P=234;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2020	K|D4|2020|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2020	K|D4|2020|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2020	K|D4|2020|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2020	K|D4|2020|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2020	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2021	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2021	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2021	LG2	nT_P=236;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2021	K|D4|2021|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2021	K|D4|2021|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2021	K|D4|2021|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2021	K|D4|2021|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2021	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2022	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2022	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2022	LG2	nT_P=230;nT_Q=229;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2022	K|D4|2022|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2022	K|D4|2022|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2022	K|D4|2022|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2022	K|D4|2022|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2022	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2023	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2023	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2023	LG2	nT_P=236;nT_Q=234;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2023	K|D4|2023|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2023	K|D4|2023|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2023	K|D4|2023|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2023	K|D4|2023|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2023	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2024	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2024	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2024	LG2	nT_P=227;nT_Q=231;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2024	K|D4|2024|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2024	K|D4|2024|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2024	K|D4|2024|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2024	K|D4|2024|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2024	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2025	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2025	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2025	LG2	nT_P=239;nT_Q=234;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2025	K|D4|2025|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2025	K|D4|2025|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2025	K|D4|2025|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2025	K|D4|2025|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2025	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2026	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2026	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2026	LG2	nT_P=232;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2026	K|D4|2026|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2026	K|D4|2026|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2026	K|D4|2026|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2026	K|D4|2026|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2026	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2027	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2027	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2027	LG2	nT_P=235;nT_Q=234;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2027	K|D4|2027|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2027	K|D4|2027|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2027	K|D4|2027|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2027	K|D4|2027|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2027	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2028	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2028	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2028	LG2	nT_P=233;nT_Q=230;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2028	K|D4|2028|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2028	K|D4|2028|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2028	K|D4|2028|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2028	K|D4|2028|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2028	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2029	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2029	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2029	LG2	nT_P=233;nT_Q=233;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2029	K|D4|2029|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2029	K|D4|2029|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2029	K|D4|2029|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2029	K|D4|2029|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2029	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2030	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2030	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2030	LG2	nT_P=236;nT_Q=235;nS=234;nSse=234;nSu=234;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2030	K|D4|2030|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2030	K|D4|2030|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2030	K|D4|2030|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2030	K|D4|2030|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2030	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2031	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2031	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2031	LG2	nT_P=234;nT_Q=235;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2031	K|D4|2031|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2031	K|D4|2031|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2031	K|D4|2031|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2031	K|D4|2031|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2031	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2032	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2032	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2032	LG2	nT_P=232;nT_Q=230;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2032	K|D4|2032|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2032	K|D4|2032|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2032	K|D4|2032|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2032	K|D4|2032|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2032	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2033	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2033	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2033	LG2	nT_P=236;nT_Q=237;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2033	K|D4|2033|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2033	K|D4|2033|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2033	K|D4|2033|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2033	K|D4|2033|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2033	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2034	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2034	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2034	LG2	nT_P=227;nT_Q=229;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2034	K|D4|2034|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2034	K|D4|2034|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2034	K|D4|2034|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2034	K|D4|2034|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2034	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2035	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2035	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2035	LG2	nT_P=230;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2035	K|D4|2035|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2035	K|D4|2035|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2035	K|D4|2035|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2035	K|D4|2035|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2035	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2036	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2036	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2036	LG2	nT_P=230;nT_Q=229;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2036	K|D4|2036|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2036	K|D4|2036|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2036	K|D4|2036|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2036	K|D4|2036|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2036	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2037	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2037	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2037	LG2	nT_P=232;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2037	K|D4|2037|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2037	K|D4|2037|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2037	K|D4|2037|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2037	K|D4|2037|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2037	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2038	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2038	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2038	LG2	nT_P=233;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2038	K|D4|2038|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2038	K|D4|2038|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2038	K|D4|2038|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2038	K|D4|2038|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2038	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2039	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2039	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2039	LG2	nT_P=235;nT_Q=234;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2039	K|D4|2039|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2039	K|D4|2039|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2039	K|D4|2039|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2039	K|D4|2039|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2039	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2040	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2040	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2040	LG2	nT_P=232;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2040	K|D4|2040|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2040	K|D4|2040|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2040	K|D4|2040|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2040	K|D4|2040|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2040	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2041	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2041	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2041	LG2	nT_P=236;nT_Q=235;nS=235;nSse=235;nSu=235;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2041	K|D4|2041|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2041	K|D4|2041|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2041	K|D4|2041|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2041	K|D4|2041|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2041	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2042	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2042	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2042	LG2	nT_P=232;nT_Q=233;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2042	K|D4|2042|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2042	K|D4|2042|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2042	K|D4|2042|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2042	K|D4|2042|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2042	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2043	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2043	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2043	LG2	nT_P=232;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2043	K|D4|2043|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2043	K|D4|2043|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2043	K|D4|2043|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2043	K|D4|2043|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2043	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2044	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2044	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2044	LG2	nT_P=235;nT_Q=231;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2044	K|D4|2044|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2044	K|D4|2044|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2044	K|D4|2044|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2044	K|D4|2044|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2044	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2045	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2045	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2045	LG2	nT_P=234;nT_Q=234;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2045	K|D4|2045|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2045	K|D4|2045|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2045	K|D4|2045|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2045	K|D4|2045|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2045	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2046	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2046	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2046	LG2	nT_P=236;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2046	K|D4|2046|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2046	K|D4|2046|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2046	K|D4|2046|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2046	K|D4|2046|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2046	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2047	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2047	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2047	LG2	nT_P=234;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2047	K|D4|2047|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2047	K|D4|2047|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2047	K|D4|2047|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2047	K|D4|2047|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2047	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2048	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2048	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2048	LG2	nT_P=231;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2048	K|D4|2048|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2048	K|D4|2048|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2048	K|D4|2048|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2048	K|D4|2048|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2048	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2049	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2049	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2049	LG2	nT_P=229;nT_Q=231;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2049	K|D4|2049|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2049	K|D4|2049|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2049	K|D4|2049|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2049	K|D4|2049|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2049	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2050	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2050	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2050	LG2	nT_P=232;nT_Q=230;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2050	K|D4|2050|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2050	K|D4|2050|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2050	K|D4|2050|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2050	K|D4|2050|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2050	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2051	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2051	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2051	LG2	nT_P=233;nT_Q=235;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2051	K|D4|2051|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2051	K|D4|2051|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2051	K|D4|2051|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2051	K|D4|2051|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2051	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2052	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2052	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2052	LG2	nT_P=235;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2052	K|D4|2052|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2052	K|D4|2052|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2052	K|D4|2052|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2052	K|D4|2052|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2052	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2053	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2053	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2053	LG2	nT_P=237;nT_Q=232;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2053	K|D4|2053|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2053	K|D4|2053|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2053	K|D4|2053|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2053	K|D4|2053|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2053	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2054	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2054	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2054	LG2	nT_P=233;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2054	K|D4|2054|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2054	K|D4|2054|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2054	K|D4|2054|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2054	K|D4|2054|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2054	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2055	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2055	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2055	LG2	nT_P=235;nT_Q=234;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2055	K|D4|2055|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2055	K|D4|2055|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2055	K|D4|2055|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2055	K|D4|2055|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2055	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2056	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2056	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2056	LG2	nT_P=235;nT_Q=230;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2056	K|D4|2056|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2056	K|D4|2056|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2056	K|D4|2056|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2056	K|D4|2056|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2056	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2057	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2057	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2057	LG2	nT_P=233;nT_Q=233;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2057	K|D4|2057|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2057	K|D4|2057|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2057	K|D4|2057|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2057	K|D4|2057|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2057	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2058	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2058	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2058	LG2	nT_P=237;nT_Q=233;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2058	K|D4|2058|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2058	K|D4|2058|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2058	K|D4|2058|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2058	K|D4|2058|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2058	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2059	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2059	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2059	LG2	nT_P=235;nT_Q=235;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2059	K|D4|2059|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2059	K|D4|2059|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2059	K|D4|2059|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2059	K|D4|2059|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2059	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2060	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2060	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2060	LG2	nT_P=233;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2060	K|D4|2060|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2060	K|D4|2060|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2060	K|D4|2060|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2060	K|D4|2060|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2060	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2061	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2061	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2061	LG2	nT_P=229;nT_Q=229;nS=225;nSse=225;nSu=225;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2061	K|D4|2061|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2061	K|D4|2061|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2061	K|D4|2061|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2061	K|D4|2061|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2061	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2062	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2062	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2062	LG2	nT_P=239;nT_Q=233;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2062	K|D4|2062|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2062	K|D4|2062|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2062	K|D4|2062|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2062	K|D4|2062|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2062	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2063	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2063	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2063	LG2	nT_P=234;nT_Q=231;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2063	K|D4|2063|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2063	K|D4|2063|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2063	K|D4|2063|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2063	K|D4|2063|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2063	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2064	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2064	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2064	LG2	nT_P=230;nT_Q=227;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2064	K|D4|2064|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2064	K|D4|2064|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2064	K|D4|2064|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2064	K|D4|2064|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2064	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2065	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2065	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2065	LG2	nT_P=235;nT_Q=234;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2065	K|D4|2065|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2065	K|D4|2065|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2065	K|D4|2065|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2065	K|D4|2065|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2065	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2066	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2066	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2066	LG2	nT_P=229;nT_Q=229;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2066	K|D4|2066|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2066	K|D4|2066|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2066	K|D4|2066|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2066	K|D4|2066|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2066	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2067	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2067	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2067	LG2	nT_P=234;nT_Q=233;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2067	K|D4|2067|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2067	K|D4|2067|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2067	K|D4|2067|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2067	K|D4|2067|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2067	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2068	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2068	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2068	LG2	nT_P=227;nT_Q=226;nS=224;nSse=224;nSu=224;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2068	K|D4|2068|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2068	K|D4|2068|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2068	K|D4|2068|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2068	K|D4|2068|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2068	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2069	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2069	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2069	LG2	nT_P=233;nT_Q=229;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2069	K|D4|2069|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2069	K|D4|2069|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2069	K|D4|2069|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2069	K|D4|2069|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2069	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2070	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2070	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2070	LG2	nT_P=230;nT_Q=233;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2070	K|D4|2070|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2070	K|D4|2070|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2070	K|D4|2070|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2070	K|D4|2070|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2070	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2071	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2071	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2071	LG2	nT_P=233;nT_Q=234;nS=232;nSse=232;nSu=232;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2071	K|D4|2071|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2071	K|D4|2071|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2071	K|D4|2071|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2071	K|D4|2071|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2071	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2072	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2072	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2072	LG2	nT_P=236;nT_Q=234;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2072	K|D4|2072|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2072	K|D4|2072|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2072	K|D4|2072|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2072	K|D4|2072|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2072	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2073	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2073	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2073	LG2	nT_P=233;nT_Q=229;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2073	K|D4|2073|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2073	K|D4|2073|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2073	K|D4|2073|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2073	K|D4|2073|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2073	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2074	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2074	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2074	LG2	nT_P=227;nT_Q=226;nS=224;nSse=224;nSu=224;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2074	K|D4|2074|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2074	K|D4|2074|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2074	K|D4|2074|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2074	K|D4|2074|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2074	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2075	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2075	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2075	LG2	nT_P=229;nT_Q=228;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2075	K|D4|2075|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2075	K|D4|2075|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2075	K|D4|2075|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2075	K|D4|2075|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2075	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2076	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2076	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2076	LG2	nT_P=236;nT_Q=233;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2076	K|D4|2076|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2076	K|D4|2076|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2076	K|D4|2076|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2076	K|D4|2076|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2076	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2077	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2077	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2077	LG2	nT_P=230;nT_Q=228;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2077	K|D4|2077|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2077	K|D4|2077|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2077	K|D4|2077|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2077	K|D4|2077|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2077	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2078	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2078	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2078	LG2	nT_P=229;nT_Q=228;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2078	K|D4|2078|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2078	K|D4|2078|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2078	K|D4|2078|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2078	K|D4|2078|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2078	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2079	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2079	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2079	LG2	nT_P=229;nT_Q=229;nS=225;nSse=225;nSu=225;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2079	K|D4|2079|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2079	K|D4|2079|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2079	K|D4|2079|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2079	K|D4|2079|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2079	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2080	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2080	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2080	LG2	nT_P=234;nT_Q=234;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2080	K|D4|2080|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2080	K|D4|2080|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2080	K|D4|2080|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2080	K|D4|2080|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2080	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2081	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2081	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2081	LG2	nT_P=234;nT_Q=234;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2081	K|D4|2081|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2081	K|D4|2081|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2081	K|D4|2081|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2081	K|D4|2081|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2081	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2082	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2082	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2082	LG2	nT_P=229;nT_Q=228;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2082	K|D4|2082|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2082	K|D4|2082|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2082	K|D4|2082|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2082	K|D4|2082|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2082	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2083	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2083	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2083	LG2	nT_P=229;nT_Q=225;nS=224;nSse=224;nSu=224;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2083	K|D4|2083|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2083	K|D4|2083|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2083	K|D4|2083|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2083	K|D4|2083|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2083	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2084	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2084	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2084	LG2	nT_P=228;nT_Q=226;nS=224;nSse=224;nSu=224;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2084	K|D4|2084|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2084	K|D4|2084|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2084	K|D4|2084|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2084	K|D4|2084|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2084	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2085	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2085	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2085	LG2	nT_P=235;nT_Q=234;nS=234;nSse=234;nSu=234;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2085	K|D4|2085|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2085	K|D4|2085|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2085	K|D4|2085|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2085	K|D4|2085|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2085	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2086	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2086	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2086	LG2	nT_P=231;nT_Q=232;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2086	K|D4|2086|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2086	K|D4|2086|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2086	K|D4|2086|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2086	K|D4|2086|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2086	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2087	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2087	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2087	LG2	nT_P=233;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2087	K|D4|2087|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2087	K|D4|2087|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2087	K|D4|2087|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2087	K|D4|2087|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2087	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2088	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2088	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2088	LG2	nT_P=231;nT_Q=231;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2088	K|D4|2088|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2088	K|D4|2088|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2088	K|D4|2088|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2088	K|D4|2088|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2088	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2089	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2089	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2089	LG2	nT_P=235;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2089	K|D4|2089|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2089	K|D4|2089|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2089	K|D4|2089|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2089	K|D4|2089|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2089	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2090	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2090	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2090	LG2	nT_P=231;nT_Q=229;nS=227;nSse=227;nSu=227;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2090	K|D4|2090|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2090	K|D4|2090|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2090	K|D4|2090|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2090	K|D4|2090|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2090	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2091	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2091	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2091	LG2	nT_P=237;nT_Q=233;nS=233;nSse=233;nSu=233;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2091	K|D4|2091|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2091	K|D4|2091|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2091	K|D4|2091|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2091	K|D4|2091|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2091	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2092	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2092	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2092	LG2	nT_P=230;nT_Q=229;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2092	K|D4|2092|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2092	K|D4|2092|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2092	K|D4|2092|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2092	K|D4|2092|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2092	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2093	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2093	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2093	LG2	nT_P=232;nT_Q=232;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2093	K|D4|2093|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2093	K|D4|2093|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2093	K|D4|2093|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2093	K|D4|2093|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2093	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2094	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2094	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2094	LG2	nT_P=230;nT_Q=227;nS=225;nSse=225;nSu=225;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2094	K|D4|2094|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2094	K|D4|2094|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2094	K|D4|2094|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2094	K|D4|2094|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2094	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2095	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2095	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2095	LG2	nT_P=234;nT_Q=235;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2095	K|D4|2095|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2095	K|D4|2095|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2095	K|D4|2095|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2095	K|D4|2095|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2095	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2096	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2096	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2096	LG2	nT_P=234;nT_Q=229;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2096	K|D4|2096|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2096	K|D4|2096|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2096	K|D4|2096|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2096	K|D4|2096|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2096	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2097	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2097	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2097	LG2	nT_P=231;nT_Q=233;nS=228;nSse=228;nSu=228;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2097	K|D4|2097|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2097	K|D4|2097|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2097	K|D4|2097|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2097	K|D4|2097|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2097	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2098	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2098	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2098	LG2	nT_P=234;nT_Q=231;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2098	K|D4|2098|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2098	K|D4|2098|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2098	K|D4|2098|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2098	K|D4|2098|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2098	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2099	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2099	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2099	LG2	nT_P=234;nT_Q=231;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2099	K|D4|2099|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2099	K|D4|2099|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2099	K|D4|2099|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2099	K|D4|2099|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2099	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
+G3_tie	D4	2100	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D4	2100	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D4	2100	LG2	nT_P=236;nT_Q=232;nS=231;nSse=231;nSu=231;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D4	2100	K|D4|2100|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2100	K|D4|2100|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D4	2100	K|D4|2100|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D4	2100	K|D4|2100|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D4	2100	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	

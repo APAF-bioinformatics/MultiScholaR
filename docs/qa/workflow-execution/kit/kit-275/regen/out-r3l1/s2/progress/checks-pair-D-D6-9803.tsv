@@ -1,0 +1,10 @@
+check	cell	rep	condition	value	threshold	pass	note
+G3_tie	D6	9803	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	LM2	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9803	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	GK2	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	9803	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	9803	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	9803	LX	nT_P=227;nT_Q=226;nS=226;nSse=226;nSu=226;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
