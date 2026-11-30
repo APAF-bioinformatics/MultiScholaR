@@ -86,3 +86,8 @@ Quoted or aliased `uses:`, local composite actions and reusable workflows are al
 
 ### A10: downloading the artifact
 A download from the web page is a zip of the two files (stored, not compressed): `unzip kit282-windows-installer-encrypted.zip`. `gh run download <run-id> -n kit282-windows-installer-encrypted` unpacks them directly. Then use the decrypt commands above.
+
+## For the owner
+- The read token (`DEPS_READ_TOKEN`) is a repository secret with no environment, so anyone with write access can already read it from any branch's workflow. Moving it to an environment with a deployment-branch policy and a required reviewer is the real hardening. It is the owner's decision and not part of this ticket; none of the guards here is a control against a writer.
+- Actions are pinned by major tag (`upload-artifact@v4`), not by SHA. This pre-dates KIT-282.
+- The decision of VAL-410 stands: the installer is uploaded only encrypted to the laptop key, for one day; delete the artifact after download.
