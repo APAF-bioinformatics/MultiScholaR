@@ -63,8 +63,7 @@
 #     grouping "group", committed as `ruv_corrected` (mod_prot_norm_workflow_helpers.R:792); on DIA_LIMPA the RUV covariates
 #     step (protein_ruv_covariates, ruv_mode covariates, the script's method and the default,
 #     R/utils_workflow_dia_products.R:1375-1377; parameters from resolveDIARuvCovariatesParameters, shipped [ruvCovariates]
-#     defaults) after the correlation filter, committed as `ruv_covariates` (dia_products.R diaRuvCovariatesCommit); the DA
-#     source `ruv_covariates` is accepted (R/utils_workflow_dia_da.R:47). The proof keeps skip mode (commits `normalized`,
+#     defaults) after the correlation filter, committed as `ruv_covariates` (dia_products.R diaRuvCovariatesCommit); the DA's own gate is diaDaRequest (a saved reference, R/utils_workflow_dia_da.R:640-641). The proof keeps skip mode (commits `normalized`,
 #     mod_prot_norm_workflow_helpers.R:792) and has one small row per route with the default RUV and publish = TRUE.
 #   - da_stage with publish_da=1 runs runDIAReferenceDaAnalysis(publish = TRUE) in process (the unmanaged GUI's path): the
 #     result files, the figures and the volcano display product (64 MiB, R/utils_workflow_dia_da.R:1173) are written and
@@ -255,7 +254,7 @@ stepMain <- function() {
     publication <- list(experiment_label = "kit286", experiment_paths = paths, omic_type = "proteomics")
     controller <- NULL
     if (launch == "inprocess") {
-        # As tests/testthat/helper-prot-norm-core.R:k276W2Mocks does (owner$job cleared, the status returned): a swallowed
+        # As tests/testthat/test-kit276-ruv-superseded.R:86-90 (k276W2Mocks) does (owner$job cleared, the status returned): a swallowed
         # "stale" or "invalid_result" then shows in the receipt instead of vanishing (send 5: "request has no accepted result").
         testthat::local_mocked_bindings(finishWorkflowExecutionJob = function(owner, status) {
             state$finish_mock_called <- TRUE
@@ -365,7 +364,7 @@ stepMain <- function() {
             handoff <- readRDS(file.path(paths_$request_dir, "worker-result.rds"))
             state$last$handoff <- handoff
             accepted <- resumeWorkflowAction(owner, id)
-            # The GUI's delivery with no acknowledgement (R/utils_workflow_execution.R:922-927, the omics runner): the
+            # The GUI's delivery with no acknowledgement (R/utils_workflow_execution.R:901-907, the omics runner): the
             # reservation is finished "delivered" before the next action of a sequence starts.
             finishWorkflowGUIAction(reservation, "delivered")
         }
@@ -432,6 +431,7 @@ stepMain <- function() {
         envelope_bound_bytes = KIT286_WORKER_ENVELOPE_BYTES, product_bound_bytes = KIT286_PRODUCT_BYTES,
         head_before = head_before, head_after = tryCatch(getDIAStateReference(manager)$entity_id, error = function(e) NA_character_),
         state_name = tryCatch(manager$current_state, error = function(e) NA_character_),
+        workflow_type = tryCatch(manager$workflow_type, error = function(e) NA_character_),
         state_name_expected = guiExpectedState(op, parameters), finish_mock_called = state$finish_mock_called,
         output_files_new = length(setdiff(outputs, outputs_before)), envelope_text = condition_envelope,
         expect_table = op %in% TABLE_STEPS, expect_counts = op %in% COUNTS_STEPS,

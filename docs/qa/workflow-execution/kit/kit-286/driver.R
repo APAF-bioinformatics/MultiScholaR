@@ -20,17 +20,23 @@ ROUTES <- c(reference = "legacy", native = "P14")
 # steps). P0r is the planted refusal store: 40,001 groups (one more than the ceiling), 8 runs, 1 peptide, 640,016 rows.
 # V4L: V4 with Protein.Ids entries of about 40 characters (K286-28).
 STORES <- do.call(rbind, lapply(list(
-    list("P0", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 0L), list("P0r", 8, 40001, 1, "run", "plain", "input", 0L, 0L, 0L, 0L),
-    list("P0d", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 1L), list("P0e", 8, 140, 1, "run", "plain", "input", 0L, 40000L, 0L, 0L),
-    list("V0", 12, 5000, 8, "run", "plain", "input", 0L, 0L, 1L, 0L),
-    list("V1", 12, 10000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L), list("V2", 12, 12000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L),
-    list("V3", 12, 20000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L), list("V4", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L),
-    list("V4L", 12, 40000, 4, "run", "plain", "input", 0L, 40L, 1L, 0L),
-    list("V5", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L, 0L), list("V6", 100, 12000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L),
-    list("V7", 12, 12000, 4, "run", "plain", "input", 1L, 0L, 1L, 0L), list("V5a", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L),
-    list("V5c", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L, 0L)),
+    list("P0", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"), list("P0r", 8, 40001, 1, "run", "plain", "input", 0L, 0L, 0L, 0L, "DIA"),
+    list("P0d", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 1L, "DIA"), list("P0e", 8, 140, 1, "run", "plain", "input", 0L, 40000L, 0L, 0L, "DIA"),
+    list("V0", 12, 5000, 8, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"),
+    list("V1", 12, 10000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"), list("V2", 12, 12000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"),
+    list("V3", 12, 20000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"), list("V4", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"),
+    list("V4L", 12, 40000, 4, "run", "plain", "input", 0L, 40L, 1L, 0L, "DIA"),
+    list("V5", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA"), list("V6", 100, 12000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA"),
+    list("V7", 12, 12000, 4, "run", "plain", "input", 1L, 0L, 1L, 0L, "DIA"), list("V5a", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA"),
+    list("V5c", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA"),
+    # The DIA with limpa copies (K286-43): the same recipes, the owner typed DIA_LIMPA before the first save.
+    list("P0L", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
+    list("V4DL", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
+    list("V5DL", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
+    list("V5aDL", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
+    list("V5cDL", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA")),
     function(x) data.frame(id = x[[1L]], samples = x[[2L]], proteins = x[[3L]], peptides = x[[4L]], order = x[[5L]],
-        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], dupprecursor = x[[11L]], stringsAsFactors = FALSE)))
+        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], dupprecursor = x[[11L]], type = x[[12L]], stringsAsFactors = FALSE)))
 
 stamp <- function(...) cat(format(Sys.time(), "%H:%M:%S"), sprintf(...), "\n", sep = " ")
 rscript <- file.path(R.home("bin"), "Rscript")
@@ -45,8 +51,11 @@ series <- function(name) {
     r <- function(store, reps) rows(store, "rollup", reps, names(ROUTES))
     rn <- function(store, reps) rows(store, "rollup", reps, "native")
     # ruv = "default": the GUI's default RUV (chain.R header); publish_da = 1: the DA with publish = TRUE in process.
+    # A DIA_LIMPA chain runs on the limpa-typed copy of its store (K286-43): P0 becomes P0L, V4 V4DL, and so on.
+    limpa_store <- function(store) if (store == "P0") "P0L" else paste0(store, "DL")
     ch <- function(store, route, launch, stop_after = NA_character_, plant = "none", ruv = "skip", publish_da = 0L)
-        rows(store, "chain", 1L, route, launch, stop_after = stop_after, plant = plant, ruv = ruv, publish_da = publish_da)
+        rows(if (route == "DIA_LIMPA") limpa_store(store) else store, "chain", 1L, route, launch, stop_after = stop_after,
+            plant = plant, ruv = ruv, publish_da = publish_da)
     # The ladder rungs stop at the protein rollup: nothing after it grows with distinct peptides (chain.R header).
     iq <- function(route) if (route == "DIA") "protein_iq_rollup" else "protein_dpc_quant"
     plant_op <- function(op) rows("P0", op, 1L, NA_character_)
@@ -112,7 +121,7 @@ buildStore <- function(spec, work) {
     log <- paste0(out, ".gen.log")
     status <- system2(rscript, c("--vanilla", KIT286_SCRIPTS[["gen"]], paste0("out=", out), paste0("samples=", spec$samples),
         paste0("proteins=", spec$proteins), paste0("peptides=", spec$peptides), paste0("order=", spec$order), paste0("style=", spec$style),
-        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta), paste0("dupprecursor=", spec$dupprecursor)), stdout = log, stderr = log)
+        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta), paste0("dupprecursor=", spec$dupprecursor), paste0("type=", spec$type)), stdout = log, stderr = log)
     seconds <- proc.time()[["elapsed"]] - started
     cat(utils::tail(readLines(log, warn = FALSE), 3L), sep = "\n")
     stamp("store %s: exit %s in %.0fs", spec$id, status, seconds)

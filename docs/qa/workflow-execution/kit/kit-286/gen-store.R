@@ -7,10 +7,13 @@
 # makeWorkflowPrecursorChunk); the store is saved through the state manager as state "input".
 # Usage: Rscript docs/qa/workflow-execution/kit/kit-286/gen-store.R out=<dir> samples=<n> proteins=<n>
 #   [peptides=<n, default 4>] [forms=2] [order=run|protein] [style=plain|diann] [stage=input|rolled] [seed=<int>]
-#   [varyids=0|1] [entrylen=<n>] [fasta=0|1] [dupprecursor=0|1]
+#   [varyids=0|1] [entrylen=<n>] [fasta=0|1] [dupprecursor=0|1] [type=DIA|DIA_LIMPA]
 #   Rows per protein and sample = peptides x forms. Distinct peptides = proteins x peptides (generator recipe).
 #   style=diann lengthens and tags the strings (UniMod tags, charge in the precursor id, ';'-joined accessions).
 #   entrylen=<n>: pads every Protein.Ids entry with a group-specific suffix to about n characters (V4L: 40; K286-28).
+#   type=DIA_LIMPA: the owner's workflow type is set to DIA_LIMPA before the first save, as the app's design step does for that
+#   route and tests/testthat/test-kit276-ruv-superseded.R:62-64 does (K286-43; the type decides the route of the DA, the history
+#   rule, the correlation source and the covariates step).
 #   dupprecursor=1: the first precursor row is repeated once (P0d: the native rollup stops with "duplicate precursor
 #   identities" in the worker, R/utils_workflow_dia_relational_rollup.R:126-128; a planted unclassed worker failure).
 #   fasta=1: also writes <out>.fasta.RDS, a small aa_seq_tbl_final in the GUI table's shape (database_id and the ranking columns; one row per accession token of
@@ -34,8 +37,9 @@ main <- function() {
     entrylen <- if (is.na(a["entrylen"])) 0L else as.integer(a[["entrylen"]])
     fasta <- if (is.na(a["fasta"])) 0L else as.integer(a[["fasta"]])
     dupprecursor <- if (is.na(a["dupprecursor"])) 0L else as.integer(a[["dupprecursor"]])
+    type <- if (is.na(a["type"])) "DIA" else a[["type"]]
     seed <- if (is.na(a["seed"])) 283000L else as.integer(a[["seed"]])
-    stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), entrylen >= 0L, fasta %in% c(0L, 1L), dupprecursor %in% c(0L, 1L), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
+    stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), entrylen >= 0L, fasta %in% c(0L, 1L), dupprecursor %in% c(0L, 1L), type %in% c("DIA", "DIA_LIMPA"), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
         order %in% c("run", "protein"), style %in% c("plain", "diann"), stage %in% c("input", "rolled"))
     started <- proc.time()[["elapsed"]]
     helpers <- environment()
@@ -101,7 +105,7 @@ main <- function() {
     # falls back to a column list without Run, R/func_prot_qc_peptide_methods.R:726; DIAG-KIT-286-qvalue-prototype).
     # readConfigFile with create_workers = FALSE only reads the file and records a worker spec; it starts no cluster.
     args <- readConfigFile(system.file("config", "config.ini", package = "MultiScholaR"), create_workers = FALSE)
-    args$globalParameters$workflow_type <- "DIA"
+    args$globalParameters$workflow_type <- type
     args$fixture <- list(recipe = "kit286", seed = seed, synthetic = TRUE)
     object <- MultiScholaR::PeptideQuantitativeDataDiann(peptide_data = table,
         design_matrix = makeWorkflowCheckpointDesign(samples), technical_replicate_id = "tech_rep_group",
@@ -114,7 +118,7 @@ main <- function() {
         "peptidoforms_for_protein_count", "Protein.Ids"), drop = FALSE]
     receipt <- list(schema = "kit286.store.v1", out = out, samples = samples, proteins = proteins, peptides = peptides,
         forms = forms, order = order,
-        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, dupprecursor = dupprecursor, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
+        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, dupprecursor = dupprecursor, type = type, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
         rows = nrow(table),
         protein_groups = length(unique(table$Protein.Group)), protein_ids_entries = length(unique(table$Protein.Ids)),
         distinct_peptides = length(unique(table$Stripped.Sequence)), rows_per_sample_min = min(per_run),
@@ -129,6 +133,7 @@ main <- function() {
     manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
     on.exit(closeDIAStateAdapter(manager), add = TRUE)
     manager$.context$reference_states <- TRUE
+    if (type == "DIA_LIMPA") manager$setWorkflowType("DIA_LIMPA")
     manager$saveState("input", object, list(), "input")
     object <- NULL
     if (stage == "rolled") {
