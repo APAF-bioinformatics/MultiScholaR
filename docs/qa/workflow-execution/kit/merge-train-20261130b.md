@@ -44,3 +44,7 @@ Head bound by the run: `64c81bd277e8aafd7283f87c39a9ac06dc0b4abf` (the second me
 
 Not derivable from committed tables: the two tickets together (no run had both). `R/utils_workflow_dia_da.R` is changed by both; the numbers above are each ticket's own, and KIT-277's audit finds no effect on the KIT-280 files. A difference there is a RESULT: reported, not repaired.
 Totals expected: 542 files; same 534, only-on-head 2, count-changed 3, message-changed 2, new-failure 1; no `fixed`. Any difference outside this declaration is a RESULT.
+
+## Run
+
+**Run id 46330558817** (`run-tests train40-64c81bd2`), request `.github/run-tests/requests/train40-64c81bd2.json` on `run-tests` (pushed as 5b22d0be9). Package commit `64c81bd277e8aafd7283f87c39a9ac06dc0b4abf`, base `18c9b0e85e40735b816321257e9848e1b5fcf951`. One watch.
