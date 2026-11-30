@@ -107,7 +107,6 @@ dia_required <- required || is_windows
             paste(names(plain$ok)[!plain$ok], collapse = ", "))
         check("D1 the comparison separates the 53-bit values from the 64-bit ones (it can fail)",
             !identical(rep(2^53, 4L), vapply(c(2, 4, 6, 8), function(n) sum(c(2^53, rep(1, n), rep(0, 9 - n))), numeric(1))))
-        if (is_windows) {
         # Observation, recorded as note lines with every word read: R's main thread is forced to 53 bits (early: before the scope is opened; late:
         # immediately before the query) with DuckDB on one thread. Outcome B (run 46392734665): opening the scope and the query path re-establish
         # 64-bit precision on the calling thread, so the provider's guard cannot be exercised from R. Counted, true under B and able to fail: every word
