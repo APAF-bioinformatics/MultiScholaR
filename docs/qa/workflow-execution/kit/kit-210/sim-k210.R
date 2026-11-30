@@ -1493,7 +1493,7 @@ candidateB <- function(sim, arm, name, res, sets, route) {
         sub_arm$ids <- ids
         sub_arm$Y <- arm$Y[ids, , drop = FALSE]
         sub_arm$obs <- arm$obs[ids, , drop = FALSE]
-        sub_arm$object <- omicObject(sim$p$omic, sub_arm$Y, sim$assay, sim$design)
+        sub_arm$object <- omicObject(sim$p$omic, sub_arm$Y, sim$assay[ids], sim$design)
         ctl <- intersect(controls, ids)
         out <- if (identical(name, "C6")) fitC6(sim, sub_arm, res$k[[a]], ctrl = ctl) else
             fitCandidate(sim, sub_arm, name, res$k[[a]], sets, controls = ctl)
