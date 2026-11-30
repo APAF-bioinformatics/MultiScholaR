@@ -80,3 +80,32 @@ features kept by the filter (only that it is the same across arms); the seconds 
 `parse-check.R` and `score-k292.R selftest <dir>` on the package commit. Predictions: every file parses (3 of 3 `ok`); X7 prints `TRUE`; the
 self-test prints `KIT-292 X6: 16 of 16 cases pass` and writes `x6.tsv` with 16 rows all `pass`; both scripts exit 0. A failure with no judged
 result is a mechanics defect (VAL-54: fixed in its own commit with this file amended first, at most three re-sends).
+
+## Amendment 1 (2026-12-01, after B0 run 46515595266): X4's wording (VAL-54: a check-wording defect, no result judged, nothing re-sent)
+
+B0 showed that predictions 2 and 8, and the ticket's X4 clause "`lost` = 0", are false wherever the mask leaves a T feature untestable: at E0 VD 20 %
+`lost` is 1 to 3 summed over the families of a data set in every arm (A0, A0f, A0c, I, X, OR), the DA family still equals T, and KIT-188's own NO and
+OR rows have `lost` > 0 in 328 of 800 families at L64 and 766 of 1,200 at M168 (0 at mask none). B0's 33 FALSE X4 rows (all at E0 VD 20 %) are recorded
+as this wording defect, decided before the declaration (Implementation review 1, IR1-01; coordinator's ruling).
+
+X4 is now the set form, in force for B1, B2 and B3 (and as the reading of B0's rows): **for each (assay, contrast) family, the set of T features with
+a finite p equals A0's, and the analysed feature set (the DA family) equals T.** In B2, where OR comes from KIT-188's rows, the scorer checks OR's
+per-family `lost` against A0's. At mask none `lost` is still 0 in every family (predicted for B1, which runs at mask none: 0 failing X4 rows). The
+change is check-only (`runConditionK292` and the scorer); `generate()` is untouched (X7 holds). The B0 rows are not re-run and not re-judged under
+the new form (its p columns are blinded, so the sets cannot be read there; the per-family counts were equal across arms in all 15 VD 20 % families).
+
+Blindness (IR1-02): at E0 VD 20 % B0's ID-I row also wrote the largest |dlogFC| (0.0197, 0.0232, 0.0207) and "same calls" (FALSE for data set 401),
+beyond the enumerated "both arms reach the DA" of ticket 11.3. The written figures were not an estimand of any decision (B2's contrast, level and
+classes were fixed in r1.3 before B0; data sets 401 to 403 are never scored). Disclosed; no re-run.
+
+X3 (IR1-03): for B3's arms (Qn, Sc, IT, MC) X3 is reported, not a stop: a sample removed by the correlation filter under an alternative normalisation
+is part of that alternative's behaviour. For every other arm X3 remains a stop.
+
+## Predictions for B1 (jobs b13, E0 none, data sets 1 to 20, both cells; sent after the declaration)
+
+One request: the parse check (`parse-check.R`) first, then `sim-k292.R L L64,M168 1 20` with `K188_JOBS=b13`, not a lifecycle run. Journeys: L64 140
+(20 x A0, I, X, OR, Qn, Sc, IT), M168 120 (20 x A0, X, OR, Qn, Sc, MC); rows L64 280, M168 360 (2 assays; 3 contrasts). Predictions: parse 3 of 3 ok and
+X7 TRUE; 40 units, 0 errors; ID-F and ID-C not run; **ID-I (L64, 20 rows), ID-X (40 rows) all pass** with largest |dlogFC| below 1e-6; **X4 in the set
+form passes in every journey** (mask none: `lost` 0); X3 passes in every journey (B3's arms reported); X5 and DA_reached pass; no `T_same`; the mechanism
+tables are written for A0, I (L64), X and OR with logFC, t and p; X1 (the replay of A0 against KIT-188's NO rows and OR against its OR rows, data sets
+1 to 20, E0 none) passes in both cells, scored later by `score-k292.R`.
