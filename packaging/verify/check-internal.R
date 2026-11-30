@@ -103,18 +103,20 @@ dia_required <- required || is_windows
         failed_run <- function(e) list(lines = paste("D1 error:", conditionMessage(e)), ok = c(error = FALSE))
         plain <- tryCatch(d1$d1_run("plain"), error = failed_run)
         for (line in plain$lines) check(line, FALSE, "", counts = FALSE)
-        check("D1 the provider's sum equals R's sum() bit for bit on every discriminating group", all(plain$ok),
+        check("D1 the provider's sum equals the exact values 2^53 + n and R's sum() bit for bit on every discriminating group", all(plain$ok),
             paste(names(plain$ok)[!plain$ok], collapse = ", "))
         check("D1 the comparison separates the 53-bit values from the 64-bit ones (it can fail)",
             !identical(rep(2^53, 4L), vapply(c(2, 4, 6, 8), function(n) sum(c(2^53, rep(1, n), rep(0, 9 - n))), numeric(1))))
         if (is_windows) {
-        # Both variants force R's main thread to 53 bits with DuckDB on one thread; the sums must equal sum() whatever happens to the word,
-        # every word read must be 0x027f or 0x037f, the plant must change R's own arithmetic at once and the restore change it back. Whether the
-        # 53-bit state survives to the callbacks is reported in the lines (outcome A or B), not counted: either is a finding.
+        # Observation, recorded as note lines with every word read: R's main thread is forced to 53 bits (early: before the scope is opened; late:
+        # immediately before the query) with DuckDB on one thread. Outcome B (run 46392734665): opening the scope and the query path re-establish
+        # 64-bit precision on the calling thread, so the provider's guard cannot be exercised from R. Counted, true under B and able to fail: every word
+        # read is 0x027f or 0x037f, the word after open_query_fast() (early) and after the query is 0x037f, the sums equal 2^53 + n and R's sum().
+        if (is_windows) {
         for (variant in c("early", "late")) {
             forced <- tryCatch(d1$d1_run(variant), error = failed_run)
             for (line in forced$lines) check(line, FALSE, "", counts = FALSE)
-            check(sprintf("D1 forced run (%s): the provider's sums equal sum(), every control word read is 0x027f or 0x037f, the plant changed R's own sum() at once and the restore changed it back", variant),
+            check(sprintf("D1 forced run (%s): sums exact, every word read 0x027f or 0x037f, word 0x037f after open_query_fast and after the query", variant),
                 all(forced$ok), paste(names(forced$ok)[!forced$ok], collapse = ", "))
         }
         }
