@@ -745,14 +745,16 @@ summarizeDIAFilteringQuery <- function(connection, relation) {
         class = "DIAFilteringSummary")
 }
 
-#' The DIA size limits (KIT-286). One protein ceiling is the pair-key radix and the count
+#' The DIA size limits (KIT-286; the owner's limits, VAL-456: 40,000 proteins and 240,000 distinct peptides; with DIA with limpa and
+#' the default RUV the covariates step takes about 13 minutes in process and about 19 to 20 minutes in a managed session at these
+#' sizes, against the 30-minute limit per step; times depend on the processor). One protein ceiling is the pair-key radix and the count
 #' limit of the protein dictionaries, annotation lookup and annotation identifiers; its
 #' final value is the largest size verified on the managed worker path. The peptide limit is
 #' an exact count of distinct Stripped.Sequence values. The run limit is unchanged. The
 #' protein ceiling is double so the pair key never uses integer arithmetic.
 #' @noRd
 DIA_PROTEIN_CEILING <- 40000
-DIA_PEPTIDE_CEILING <- 720000
+DIA_PEPTIDE_CEILING <- 240000
 DIA_RUN_CEILING <- 10000
 
 #' Refuse a DIA study above a size limit with one plain classed sentence (draft wording, VAL-41).

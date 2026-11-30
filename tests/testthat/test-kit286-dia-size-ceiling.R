@@ -1,6 +1,6 @@
 # KIT-286: the DIA size limits (option A of VAL-432). Tests T1 to T7 of the ticket (section 6.1).
 # The ceilings are read from the package when it has them and fall back to the provisional values (40,000 protein
-# groups, 720,000 peptide sequences), so that on the base commit each test fails by its value, not by a missing name.
+# groups, 240,000 peptide sequences), so that on the base commit each test fails by its value, not by a missing name.
 # Failing on the base: T1, T3, T4, T5, T6, T7. T2 pins the radix; on the base it passes (its peptides times 10,000 stay
 # below 2^31) and it is kept so that a later change of the radix is caught.
 
@@ -8,7 +8,7 @@ library(testthat)
 
 k286Ceilings <- function() {
     list(proteins = get0("DIA_PROTEIN_CEILING", ifnotfound = 40000),
-        peptides = get0("DIA_PEPTIDE_CEILING", ifnotfound = 720000))
+        peptides = get0("DIA_PEPTIDE_CEILING", ifnotfound = 240000))
 }
 
 k286Number <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
@@ -121,10 +121,12 @@ test_that("T2: the pair key stays exact when distinct peptides times the radix e
 })
 
 k286RefuseWorkspace <- function() {
-    # About 600 rows per run: every page of 10,000 rows holds all 520 runs and 10,000 new peptides.
-    row <- seq_len(312000L)
-    data <- k286Rows(sprintf("RUN%03d", (row - 1L) %% 520L + 1L), sprintf("PROT%04d", row %% 1000L + 1L),
-        sprintf("PEPTIDE%06d", pmin(row, 300000L)))
+    # 1,030 runs: every page of 10,000 rows holds all of them and 10,000 new peptides. With the peptide ceiling at 240,000 the
+    # peptide dictionary's capacity stops at 262,144, so the memory guard needs this many runs: from page 14 (140,000
+    # distinct peptides) (1,032 x (1,024 + 262,144)) is above 268,435,456 bytes; page 13 (130,000, capacity 131,072) is not.
+    row <- seq_len(150000L)
+    data <- k286Rows(sprintf("RUN%04d", (row - 1L) %% 1030L + 1L), sprintf("PROT%04d", row %% 1000L + 1L),
+        sprintf("PEPTIDE%06d", row))
     accumulator <- newDIAFilteringAccumulator(k286Prototype(), "Protein.Ids")
     tryCatch({
         k286Push(accumulator, data)
@@ -132,12 +134,12 @@ k286RefuseWorkspace <- function() {
     }, error = identity)
 }
 
-test_that("T3: 520 runs and about 300,000 peptides are refused by the memory guard with a plain sentence", {
-    expect_lte(300000, k286Ceilings()$peptides)
+test_that("T3: 1,030 runs and 140,000 peptides are refused by the memory guard with a plain sentence", {
+    expect_lte(140000, k286Ceilings()$peptides)
     condition <- k286Memo("workspace", k286RefuseWorkspace)
     expect_false(is.null(condition))
-    # The guard fires on the page that takes the peptide dictionary past 262,144 values.
-    k286ExpectRefusal(condition, "workspace", paste("This data set has 520 runs and 270,000 different peptide",
+    # The guard fires on the page that takes the peptide dictionary past 131,072 values (capacity 262,144).
+    k286ExpectRefusal(condition, "workspace", paste("This data set has 1,030 runs and 140,000 different peptide",
         "sequences, which together need more memory for the peptide counts than this step allows.",
         "Nothing from this step was saved."))
 })
@@ -313,4 +315,12 @@ test_that("T7: the annotation step's detail is built from the ceiling and the 64
         consume(data.frame(Protein.Group = strrep("a", 70000000L), stringsAsFactors = FALSE), 0L, NULL),
         .package = "MultiScholaR")
     expect_error(readDIAAnnotationIdentifiers(manager, NULL, "Protein.Group"), class = "dia_limit_annotation_bytes")
+})
+
+test_that("T8: the peptide ceiling is the owner's 240,000 (VAL-456): 240,000 distinct peptides are accepted, 240,001 refused", {
+    expect_identical(get0("DIA_PEPTIDE_CEILING", ifnotfound = NA), 240000)
+    # T4's builder pushes exactly the ceiling (an error there fails the test) and then one more.
+    condition <- k286Memo("peptides", k286RefusePeptides)
+    k286ExpectRefusal(condition, "peptides", paste("This data set has more than 240,000 different peptide sequences;",
+        "this version handles at most 240,000. Nothing from this step was saved."))
 })
