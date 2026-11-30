@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-210 blind lifecycle k210-l1-6: E1 on the D5 cells and the run-aligned masks; enumerated outputs only (declaration-draft 6); script timeouts 175 min",
-  "label": "KIT-210 k210-l1-6 BOUND_COMMIT",
-  "package_commit": "BOUND_COMMIT",
+  "label": "KIT-210 k210-l1-6 ad88a713",
+  "package_commit": "ad88a713cb04bef48e0420545be1073eec48d042",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
