@@ -84,6 +84,20 @@ gate_case("gate_skip", [row(2001, "V1a", "LM2", seconds="999", warnings="10")] +
 gate_case("gate_missing", base[:2], base, {"D|D3|2001|V1a|LM2": "equal", "D|D3|2001|V1a|GK2": "equal", "D|D3|2001|VD|LM1": "missing"})
 gate_case("gate_status", [row(2001, "V1a", "LM2", status="crashed")] + base[1:], base, {"D|D3|2001|V1a|LM2": "differs", "D|D3|2001|V1a|GK2": "equal", "D|D3|2001|VD|LM1": "equal"})
 
+# ---- the duplicate keys (audit item 1): a named stop in the scorer; duplicateKeys finds them -----------------------------------------------------------------------------
+def dup_case(name, header, rows, kind, keys):
+    folder = os.path.join(OUT, "cases", name)
+    w(os.path.join(folder, "table.tsv"), header, rows)
+    index.append((name, "dup_" + kind))
+    E(name, "dup_count", "str", len(keys))
+    for i, k in enumerate(keys): E(name, "dup_%d" % i, "str", k)
+JH = ["tier", "design", "r", "version", "arm", "seconds"]
+dup_case("dup_journey_none", JH, [["D", "D3", "2001", "V1a", "LM2", "1"], ["D", "D3", "2001", "V1a", "GK2", "1"], ["D", "D3", "2002", "V1a", "LM2", "1"]], "journey", [])
+dup_case("dup_journey", JH, [["D", "D3", "2001", "V1a", "LM2", "1"], ["D", "D3", "2001", "V1a", "GK2", "1"], ["D", "D3", "2001", "V1a", "LM2", "2"]], "journey", ["D|D3|2001|V1a|LM2"])   # a second copy of a data set: the same key, other seconds
+PH = ["tier", "design", "r", "pair", "valid"]
+dup_case("dup_pair_none", PH, [["D", "D3", "2001", "LM2", "TRUE"], ["D", "D3", "2001", "GK2", "TRUE"], ["K", "D3", "2001", "LG2", "TRUE"]], "pair", [])
+dup_case("dup_pair", PH, [["D", "D3", "2001", "LM2", "TRUE"], ["D", "D3", "2001", "LM2", "FALSE"], ["K", "D3", "2001", "LG2", "TRUE"]], "pair", ["D|D3|2001|LM2"])
+
 # ---- the cells (regenCells) ---------------------------------------------------------------------------------------------------------------------------------
 PER = {"D3": 3, "D4": 4, "D6": 6}
 PAIR_COLS = ["tier", "design", "r", "pair", "valid", "reason", "status_p", "status_q", "nT_P", "nT_Q", "nS", "nSse", "nSu", "sigT_P", "sigT_Q", "sigS", "N_P", "N_Q", "U_P", "U_Q", "dot", "x2_S", "x2_250", "dlogfc_mean"]

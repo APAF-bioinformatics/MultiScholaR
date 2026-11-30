@@ -58,6 +58,10 @@ for (i in seq_len(nrow(index))) {
         g <- gateCompare(readText(file.path(folder, "new.tsv")), readText(file.path(folder, "old.tsv")))
         writeTsv(g, file.path(out, "gate.tsv"))
         writeLines(if (gatePasses(g)) "TRUE" else "FALSE", file.path(out, "gate_passes.txt"))
+    } else if (identical(mode, "dup_journey") || identical(mode, "dup_pair")) {
+        x <- readText(file.path(folder, "table.tsv"))
+        d <- duplicateKeys(x, if (identical(mode, "dup_journey")) ROW_KEY else c("tier", "design", "r", "pair"))
+        writeTsv(data.frame(key = d, stringsAsFactors = FALSE), file.path(out, "dups.tsv"))
     } else if (identical(mode, "cells")) {
         pairs <- readText(file.path(folder, "pairs.tsv"))
         pairs$r <- as.character(as.integer(pairs$r) - 2000L)

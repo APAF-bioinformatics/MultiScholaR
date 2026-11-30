@@ -16,6 +16,10 @@ def lookup(case, key):
         for r in rows:
             if r["key"] == key[5:]: return r["status"]
         return None
+    if key == "dup_count":
+        rows = table(os.path.join(out, "dups.tsv")); return None if rows is None else str(len(rows))
+    if key.startswith("dup_"):
+        rows = table(os.path.join(out, "dups.tsv")); i = int(key[4:]); return None if rows is None or i >= len(rows) else rows[i]["key"]
     if key == "count":
         rows = table(os.path.join(out, "cells.tsv")); return None if rows is None else str(len(rows))
     parts = key.split("|")

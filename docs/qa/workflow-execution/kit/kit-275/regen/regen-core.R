@@ -224,3 +224,12 @@ regenCells <- function(pairs, gate_ok, R_of = c(D = 200L, K = 100L)) {
     }
     do.call(rbind, cells)
 }
+
+#' A named stop of the scorer (audit item 1): the keys that appear more than once. `x`: a data frame read as text; `cols`: the columns that make the key (journey rows: tier,
+#' design, r, version, arm; pair rows: tier, design, r, pair). Returns the duplicated keys (character(0) when none); the scorer refuses any (a second copy of a data set from
+#' another job would otherwise be scored: the gate takes the first match and `pairVec` the last).
+duplicateKeys <- function(x, cols) {
+    if (is.null(x) || !nrow(x)) return(character())
+    key <- do.call(paste, c(lapply(cols, function(k) as.character(x[[k]])), sep = "|"))
+    unique(key[duplicated(key)])
+}

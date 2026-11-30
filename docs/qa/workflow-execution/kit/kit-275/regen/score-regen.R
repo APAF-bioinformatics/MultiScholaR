@@ -89,6 +89,14 @@ new_all <- readGz(new_rows_files)
 pairs <- readGz(pair_files)
 if (is.null(old_all) || is.null(new_all) || is.null(pairs)) { addGate("inputs", "all", "r2.1's rows, the regenerated rows or the pair rows are missing", FALSE); finish(FALSE, NULL) }
 new_all <- new_all[new_all$arm != "unit", , drop = FALSE]
+# audit item 1: a duplicate journey key (in either set of rows) or a duplicate pair key is a named stop, before anything is compared
+dup_new <- duplicateKeys(new_all, ROW_KEY)
+dup_old <- duplicateKeys(old_all, ROW_KEY)
+dup_pair <- duplicateKeys(pairs, c("tier", "design", "r", "pair"))
+addGate("duplicate_keys", "regenerated journey rows", sprintf("%d duplicated keys; first: %s", length(dup_new), paste(utils::head(dup_new, 3L), collapse = " ; ")), !length(dup_new))
+addGate("duplicate_keys", "r2.1's journey rows", sprintf("%d duplicated keys; first: %s", length(dup_old), paste(utils::head(dup_old, 3L), collapse = " ; ")), !length(dup_old))
+addGate("duplicate_keys", "pair rows", sprintf("%d duplicated keys; first: %s", length(dup_pair), paste(utils::head(dup_pair, 3L), collapse = " ; ")), !length(dup_pair))
+if (length(dup_new) || length(dup_old) || length(dup_pair)) finish(FALSE, NULL)
 warn_rows <- list()
 for (tier in c("D", "K")) for (design in DESIGNS) {
     rs <- 2000L + seq_len(DATA_SETS[[tier]])
