@@ -1,0 +1,9 @@
+short	chain
+L_ip_def	proof-send8_P0L_DIA_LIMPA_inprocess_none_default1
+L_ip_skip	proof-send8_P0L_DIA_LIMPA_inprocess_none_skip0
+L_mg_skip	proof-send8_P0L_DIA_LIMPA_managed_none_skip0
+D_ip_def	proof-send8_P0_DIA_inprocess_none_default1
+D_ip_skip	proof-send8_P0_DIA_inprocess_none_skip0
+D_mg_skip	proof-send8_P0_DIA_managed_none_skip0
+E_ip_skip	proof-send8_P0e_DIA_inprocess_none_skip0
+E_mg_skip	proof-send8_P0e_DIA_managed_none_skip0
