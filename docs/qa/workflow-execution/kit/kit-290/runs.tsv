@@ -1,0 +1,2 @@
+run	purpose	binding_commit	base_commit	expected_core_hours	ceiling_core_hours	state
+R1	tests-only commit, new file only, head-only, failing first on the old code (predictions-r1.tsv)	c8d8e48653c8f4d4c7437c4fabb165bd4e02c181	none	1.0	2.0	requested
