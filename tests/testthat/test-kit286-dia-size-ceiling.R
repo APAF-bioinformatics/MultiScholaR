@@ -20,7 +20,9 @@ k286Prototype <- function(extra = character()) {
 }
 
 k286Rows <- function(run, protein, peptide, group = NULL) {
-    rows <- data.frame(Run = run, Protein.Ids = protein, Stripped.Sequence = peptide, stringsAsFactors = FALSE)
+    n <- max(length(run), length(protein), length(peptide), length(group))
+    rows <- data.frame(Run = rep_len(run, n), Protein.Ids = rep_len(protein, n),
+        Stripped.Sequence = rep_len(peptide, n), stringsAsFactors = FALSE)
     if (!is.null(group)) rows$Protein.Group <- group
     rows
 }
@@ -199,8 +201,14 @@ test_that("T5: the native lookup writer and the annotation reader take more than
         stringsAsFactors = FALSE)
     expect_identical(k286Plain(lookup), expected)
     expect_true(workflowQueryWriteLookup(con, "qc_annotations", lookup, temporary = TRUE))
-    stored <- workflowQueryCollect(con,
-        'SELECT "Protein.Group", "Protein.Ids" FROM qc_annotations ORDER BY "Protein.Group"')
+    # query_data_fast collects at most 10,000 rows: read the stored lookup back in ordered pages of 10,000.
+    totals <- workflowQueryCollect(con,
+        'SELECT count(*) AS n, count(DISTINCT "Protein.Group") AS d FROM qc_annotations')
+    expect_identical(as.numeric(totals$n), as.numeric(groups))
+    expect_identical(as.numeric(totals$d), as.numeric(groups))
+    stored <- do.call(rbind, lapply(seq(0L, groups - 1L, by = 10000L), function(offset) workflowQueryCollect(con,
+        paste0('SELECT "Protein.Group", "Protein.Ids" FROM qc_annotations ORDER BY "Protein.Group" LIMIT 10000 OFFSET ',
+            offset))))
     expect_identical(nrow(stored), groups)
     expect_identical(k286Plain(stored), expected)
 })
