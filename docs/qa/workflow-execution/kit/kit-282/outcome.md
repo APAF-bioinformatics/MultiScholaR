@@ -43,3 +43,8 @@ Compare the hash with the log line `KIT282 SHA256 <hash>` of step "KIT-282: the 
 - The PowerShell steps have not run on a windows-2025 runner: the openssl locations under Git for Windows (`mingw64\bin`, then `usr\bin`), how that build handles Windows paths, and the `k282-check` size (512 bytes) and header tests are untested there.
 - The upload and the decrypt of a real runner-built installer on the laptop.
 - That the installer stays under the artifact size limits.
+
+## Audit repairs (AUDIT-KIT-282-impl-20261130)
+
+### A01: the guard checks the retention
+The rows awk now reads `retention-days:` and the k282 test requires `retention-days: 1 ` (path stays the last field). Run on the file: it passes as written and fails when the retention is removed, set to 14 or 90, with a second plaintext upload step, with the step path `packaging/electron/dist`, and with the whole `${{ runner.temp }}`.

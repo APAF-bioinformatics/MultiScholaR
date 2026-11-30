@@ -115,19 +115,20 @@ jobs:
           snapshot_uploads="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job == "snapshot:" { n++ } END { print n + 0 }' "$file")"
           rows="$(awk '
             /^  [a-z-]+:$/ { job = $1 }
-            /^      - / || /^  [a-z-]+:$/ { if (up) { print upjob, name, cond, path }; up = 0; name = ""; cond = ""; path = "" }
+            /^      - / || /^  [a-z-]+:$/ { if (up) { print upjob, name, cond, ret, path }; up = 0; name = ""; cond = ""; ret = ""; path = "" }
             /^  [a-z-]+:$/ { job = $1 }
             /^      - name: / || /^        name: / { if (name == "") name = $0 }
             /^        if: / { cond = $0 }
+            /^          retention-days: / { ret = $0 }
             /^          path: / { path = $0 }
             /uses: *actions\/upload-artifact/ { up = 1; upjob = job }
-            END { if (up) print upjob, name, cond, path }' "$file" | grep -v '^snapshot:')"
+            END { if (up) print upjob, name, cond, ret, path }' "$file" | grep -v '^snapshot:')"
           parity_ok="$(printf '%s\n' "$rows" \
             | grep -c "name: parity-results.*needs.plan.outputs.stage == 'parity'.*steps.parity-check.outcome == 'success'.*path: val-out/parity/$")"
           k282_ok="$(printf '%s\n' "$rows" | awk '
             index($0, "windows: ") == 1 && index($0, "name: k282-upload") && index($0, "needs.plan.outputs.encrypt_windows == '"'"'true'"'"'") \
               && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
-              && index($0, "steps.lanes.outcome == '"'"'success'"'"'") && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") \
+              && index($0, "steps.lanes.outcome == '"'"'success'"'"'") && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
               && substr($0, length($0) - 38) == "path: ${{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
           k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
           upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
