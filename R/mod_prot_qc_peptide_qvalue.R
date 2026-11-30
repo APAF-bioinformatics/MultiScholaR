@@ -252,7 +252,6 @@ mod_prot_qc_peptide_qvalue_server <- function(id, workflow_data, omic_type, expe
     # Step 1: Q-Value Filter (chunk 10)
     shiny::observeEvent(input$apply_qvalue_filter, {
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "Q-value filter", "qvalue_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list(qvalue_threshold = .diaNnIdentificationQvalueCutoff,
           global_qvalue_threshold = .diaNnIdentificationQvalueCutoff,
           global_pg_qvalue_threshold = .diaNnIdentificationQvalueCutoff,

@@ -75,7 +75,6 @@ runProteinIqRollupApplyStep <- function(workflowData,
   shiny::req(workflowData$state_manager)
   pending <- resumeDIAProteinAction(workflowData, "protein_s4_created")
   if (!is.null(pending)) return(pending)
-  assertQcStepNotApplied(workflowData, "protein_s4_created") # KIT-279 (VAL-359 (1))
   assertDIAExportReady(workflowData$state_manager)
   science_request <- workflowExportPaths(experimentPaths$source_dir, basename(tempfile("iq-science-")))
   experimentPaths$peptide_qc_dir <- file.path(science_request$request_dir, "peptide")
@@ -261,7 +260,6 @@ mod_prot_qc_protein_rollup_server <- function(id, workflow_data, experiment_path
     shiny::observeEvent(input$apply_iq_rollup, {
       applyStepFn <- runProteinIqRollupApplyStep
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "IQ protein rollup", "protein_s4_created", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list())
         return(invisible(NULL))
       }

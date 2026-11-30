@@ -151,7 +151,6 @@ mod_prot_qc_peptide_log2_server <- function(id, workflow_data, omic_type, experi
 
     shiny::observeEvent(input$apply_log2_matrix, {
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "log2 peptide matrix", "log2_matrix", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list())
         return(invisible(NULL))
       }

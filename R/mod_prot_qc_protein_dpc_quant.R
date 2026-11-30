@@ -158,7 +158,6 @@ mod_prot_qc_protein_dpc_quant_server <- function(id, workflow_data, experiment_p
     shiny::observeEvent(input$apply_dpc_quant, {
       parameters <- list(engine = input$engine, dpc_slope = as.numeric(input$dpc_slope), chunk = as.numeric(input$chunk))
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "DPC quantification", "protein_dpc_quant", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(parameters)
         return(invisible(NULL))
       }

@@ -258,7 +258,6 @@ mod_prot_qc_peptide_impute_server <- function(id, workflow_data, omic_type, expe
     shiny::observeEvent(input$apply_imputation, {
       shiny::req(workflow_data$state_manager)
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "missing value imputation", "imputed", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         parameters <- list(proportion_missing_values = input$proportion_missing_values)
         exclusion <- input$exclusion_column
         if (!is.null(exclusion) && length(exclusion) > 0L && !is.na(exclusion[[1L]]) &&

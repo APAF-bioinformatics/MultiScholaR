@@ -38,14 +38,6 @@ k206Owner <- function(envir = parent.frame()) {
     fixture
 }
 
-#' KIT-279: the history an earlier build left after a skip run and a RUV run, `normalized` before `ruv_corrected`, planted
-#' (the states stay in the store; the head is unchanged).
-k206PlantEarlierRun <- function(fixture) k206Scope(fixture, function() {
-    snapshot <- fixture$manager$.context$snapshot
-    snapshot$state_history <- append(snapshot$state_history, "normalized", after = match("ruv_corrected", unlist(snapshot$state_history)) - 1L)
-    publishDIAStateHead(fixture$manager$.context, snapshot)
-})
-
 #' The tab's in-process normalisation click.
 k206Click <- function(fixture, norm, mode = "skip") {
     protNormCoreQuiet(k206Call(runDIAReferenceNormalization, list(settings = k206Settings(mode),
@@ -295,9 +287,6 @@ test_that("KIT-206 E3: after RUV and two Reverts (head `normalized`, before RUV)
     k206Click(fixture, norm, "skip")
     k206Click(fixture, norm, "manual")
     k206Correlation(fixture, norm, 0.5)
-    # KIT-279 (VAL-359 (2)): the second run removes `normalized` from the history, so the earlier build's history (the
-    # precondition) is planted; the states stay in the store.
-    k206PlantEarlierRun(fixture)
     expect_identical(utils::tail(diaStateHistory(fixture$manager), 3L),
         c("normalized", "ruv_corrected", "correlation_filtered"))
     k206Revert(fixture, "normalized")
@@ -521,9 +510,6 @@ test_that("KIT-206 E12: S3, the DA, then an enrichment result on the head: the e
     k206Click(fixture, norm, "skip")
     k206Click(fixture, norm, "manual")
     k206Correlation(fixture, norm, 0.5)
-    # KIT-279 (VAL-359 (2)): the second run removes `normalized` from the history, so the earlier build's history (the
-    # precondition) is planted; the states stay in the store.
-    k206PlantEarlierRun(fixture)
     expect_identical(utils::tail(diaStateHistory(fixture$manager), 3L),
         c("normalized", "ruv_corrected", "correlation_filtered"))
     k206Revert(fixture, "normalized")

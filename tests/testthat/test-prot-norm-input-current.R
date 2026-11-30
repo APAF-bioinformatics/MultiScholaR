@@ -159,12 +159,12 @@ k182RuvCovariates <- function(fixture, norm, mode) protNormCoreQuiet(runDIARefer
 #' The texts proposed in the ticket's 7.4 (VAL-41), for the expectations.
 k182RunText <- function(step) paste0("this normalisation would start from a table that has already been normalised ",
     "(quality-control steps were applied after normalisation, or the project recorded a normalised table as its ",
-    "starting table), so it cannot be normalised again. In the Quality Control tab press Revert until the step before ",
-    "the one you want to change is current, apply that step and the later steps again, then press ",
-    "\"Run Normalization & RUV\" again.")
+    "starting table), so it cannot be normalised again. In the Quality Control tab press Revert until the current ",
+    "step is \"", step, "\", the last quality-control result before normalisation, apply again from there any ",
+    "quality-control steps you want, then press \"Run Normalization & RUV\".")
 k182QcText <- function(step) paste0("quality-control steps cannot be applied to a table that has already been ",
-    "normalised. To change quality control, press Revert in this tab until the step before the one you want to change ",
-    "is current, then apply that step and the later steps again, and press \"Run Normalization & RUV\" again.")
+    "normalised. To change quality control, press Revert in this tab until the current step is \"", step, "\", the last ",
+    "quality-control result before normalisation, then apply the steps again and press \"Run Normalization & RUV\" again.")
 k182CorrelationText <- paste0("the table in the Quality Control tab has changed since normalisation was last run (a ",
     "step was applied or reverted), so the correlation filter would use a table that does not match it. Press \"Run ",
     "Normalization & RUV\" again, then apply or skip the correlation filter.")
@@ -917,13 +917,6 @@ test_that("KIT-182 T10 (g) (VAL-99 (4)): after two runs and a Revert to the firs
     k182Click(fixture, norm, "skip")
     k182Click(fixture, norm, "manual")
     manual_final <- norm$ruv_normalized_obj
-    # KIT-279 (VAL-359 (2)): the second run removes `normalized` from the history, so the earlier build's history
-    # (the precondition: `normalized` before `ruv_corrected`) is planted; the states stay in the store.
-    k182Scope(fixture, function() {
-        snapshot <- fixture$manager$.context$snapshot
-        snapshot$state_history <- append(snapshot$state_history, "normalized", after = match("ruv_corrected", unlist(snapshot$state_history)) - 1L)
-        publishDIAStateHead(fixture$manager$.context, snapshot)
-    })
     protNormCoreQuiet(k182Scope(fixture, function() runProteinIntensityFilterRevertStep(fixture$workflow)))
     expect_identical(fixture$manager$current_state, "normalized")
     head <- k182Head(fixture)

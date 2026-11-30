@@ -15,7 +15,7 @@ k279Quiet <- function(code) {
 }
 k279Noop <- function(...) invisible(NULL)
 k279Aesthetics <- function() list(color_var = "group", shape_var = NULL)
-k279Settings <- function(mode) list(norm_method = "quantile", ruv_mode = mode, auto_percentage_min = NULL,
+k279Settings <- function(mode, norm_method = "quantile") list(norm_method = norm_method, ruv_mode = mode, auto_percentage_min = NULL,
     auto_percentage_max = NULL, separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL,
     ruv_percentage = 50, ruv_k = 1, color_variable = "group", shape_variable = NULL)
 k279Error <- function(code) tryCatch({
@@ -81,7 +81,7 @@ k279Owner <- function(route, envir = parent.frame()) {
     fixture
 }
 
-k279Click <- function(fixture, norm, mode) k279Quiet(runDIAReferenceNormalization(k279Settings(mode), fixture$workflow, norm,
+k279Click <- function(fixture, norm, mode, norm_method = "quantile") k279Quiet(runDIAReferenceNormalization(k279Settings(mode, norm_method), fixture$workflow, norm,
     fixture$paths, "proteomics", "core", k279Noop, k279Noop, function() "group"))
 k279Correlation <- function(fixture, norm, threshold = 0.5) k279Quiet(runDIAReferenceCorrelation(fixture$workflow, norm,
     fixture$paths, threshold, FALSE, "proteomics", "core", function() "group", k279Aesthetics))
@@ -93,10 +93,12 @@ k279Revert <- function(fixture, state) k279Scope(fixture, function() selectDIASt
 k279Head <- function(fixture) k279Scope(fixture, function() getDIAStateReference(fixture$manager))
 
 #' The history planted as an earlier build wrote it (the states stay in the store); the head optionally moved.
-k279Plant <- function(fixture, history, current = NULL) {
+k279Plant <- function(fixture, history, current = NULL, provenance = NULL) {
     context <- fixture$manager$.context
     snapshot <- context$snapshot
     snapshot$state_history <- as.list(history)
+    # the step-provenance entry a commit cut with the history, restored (else the record lists the state as `legacy`)
+    for (state in names(provenance)) snapshot$step_provenance[[state]] <- provenance[[state]]
     if (!is.null(current)) snapshot$current_state <- current
     withDIAStateScope(fixture$manager, function() publishDIAStateHead(context, snapshot))
     invisible(NULL)
@@ -307,8 +309,12 @@ k279Table <- function(manager, state) withWorkflowStateScope(manager, function()
 test_that("KIT-279 N9: a record of one run, and an older in-order two-run record, replay to the live table", {
     fixture <- k279Owner("DIA")
     norm <- new.env(parent = emptyenv())
-    k279Click(fixture, norm, "skip")
-    k279Click(fixture, norm, "manual")
+    k279Click(fixture, norm, "skip", "quantile")
+    # the entry of the skip run, kept before the RUV run's commit cuts it (VAL-54 correction of the test's construction)
+    skip_provenance <- list(normalized = fixture$manager$.context$snapshot$step_provenance$normalized)
+    expect_false(is.null(skip_provenance$normalized))
+    # a second method, so that a replay of the RUV run on the skip run's output differs from the live table
+    k279Click(fixture, norm, "manual", "cyclicloess")
     one <- k279Replay(fixture, k279Record(fixture))
     expect_null(one$error)
     if (is.null(one$error)) expect_equal(k279Table(one$manager, "ruv_corrected"), k279Table(fixture$manager, "ruv_corrected"),
@@ -317,7 +323,8 @@ test_that("KIT-279 N9: a record of one run, and an older in-order two-run record
     k279Correlation(fixture, norm)
     history <- k279History(fixture)
     expect_false("normalized" %in% history)
-    k279Plant(fixture, append(history, "normalized", after = match("ruv_corrected", history) - 1L))
+    k279Plant(fixture, append(history, "normalized", after = match("ruv_corrected", history) - 1L),
+        provenance = skip_provenance)
     older <- k279Record(fixture)
     expect_identical(intersect(k279RecordStates(older), c("normalized", "ruv_corrected")), c("normalized", "ruv_corrected"))
     two <- k279Replay(fixture, older)

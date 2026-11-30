@@ -239,7 +239,6 @@ runDIAReferencePrecursorRollup <- function(workflow) {
     before <- readDIAStateMetadata(manager)
     pending <- if (manager$current_state == "precursor_rollup") resumeDIAQvalueOutput(manager, before) else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "precursor_rollup") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     # KIT-008: the in-process path runs the declaration's own backend (P14, the exact ordered-sum aggregate
     # the worker runs), no longer the legacy row-indexed path; the two were checked page-identical.
@@ -260,7 +259,6 @@ runDIAReferenceSampleFilter <- function(workflow, parameters) {
     before <- readDIAStateMetadata(manager)
     pending <- if (identical(manager$current_state, "sample_filtered")) resumeDIAQvalueOutput(manager, before) else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "sample_filtered") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     entry <- workflowActionSpec("minimum_peptides_per_sample")
     reference <- getDIAStateReference(manager)
@@ -329,7 +327,6 @@ runDIAReferencePeptideGroups <- function(workflow, section, parameters, state_na
     before <- readDIAStateMetadata(manager)
     pending <- if (identical(manager$current_state, state_name)) resumeDIAQvalueOutput(manager, before) else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, state_name) # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     if (!is.character(section) || length(section) != 1L || !section %in% names(diaPeptideGroupOperations))
         cli::cli_abort("unsupported peptide-group section", class = "workflow_execution_unsupported")

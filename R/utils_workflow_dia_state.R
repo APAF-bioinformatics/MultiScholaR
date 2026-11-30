@@ -850,25 +850,19 @@ truncateDIAStepProvenance <- function(snapshot) {
     snapshot
 }
 
-#' KIT-276, KIT-279 (VAL-334, VAL-346, VAL-359): the history after the on-disk owner commits `state_name`. On DIA with
-#' limpa and on DIA, label-free and TMT the history is the steps that produced the current table: the committed table
-#' state moves to the end (the head is last) and the states it supersedes leave. DIA with limpa: a `correlation_filtered`
-#' commit removes the RUV states, which were computed from the table it replaces, and a commit of one RUV mode removes
-#' the other, both being computed from the same `correlation_filtered`. DIA, label-free and TMT: a commit of one
-#' normalisation mode removes the other mode and `correlation_filtered`, the other mode's run and the filter having
-#' been computed from the table the run replaces. Their state records stay in the store. Every other route and state:
-#' `history` as it is.
+#' KIT-276 (VAL-334, VAL-346, VAL-359): the history after the on-disk owner commits `state_name`. On DIA with limpa the
+#' history is the steps that produced the current table: the committed table state moves to the end (the head is last)
+#' and the states it supersedes leave (a `correlation_filtered` commit removes the RUV states, which were computed from
+#' the table it replaces; a commit of one RUV mode removes the other, both being computed from the same
+#' `correlation_filtered`). Their state records stay in the store. Every other route and state: `history` as it is.
 #' @param workflow_type The owner's workflow type.
 #' @param history The history after the legacy commit rule (a name is added only when new).
 #' @param state_name The committed state.
 #' @return `history`, of the same type (list or character).
 #' @noRd
 workflowHistoryAfterCommit <- function(workflow_type, history, state_name) {
-    classic <- list(normalized = c("ruv_corrected", "correlation_filtered"),
-        ruv_corrected = c("normalized", "correlation_filtered"), correlation_filtered = character())
     supersedes <- list(DIA_LIMPA = list(correlation_filtered = c("ruv_covariates", "ruv_corrected"),
-        ruv_covariates = "ruv_corrected", ruv_corrected = "ruv_covariates"),
-        DIA = classic, LFQ = classic, TMT = classic)
+        ruv_covariates = "ruv_corrected", ruv_corrected = "ruv_covariates"))
     removed <- if (is.character(workflow_type) && length(workflow_type) == 1L && workflow_type %in% names(supersedes))
         supersedes[[workflow_type]][[state_name]]
     if (is.null(removed)) return(history)
@@ -2669,7 +2663,6 @@ runDIAReferenceQvalue <- function(workflow, qvalue, global_qvalue, proteotypic,
         workflow$qc_params <- pending$qcParams
         return(pending)
     }
-    assertQcStepNotApplied(workflow, "qvalue_filtered") # KIT-279 (VAL-359 (1))
     entry <- workflowActionSpec("peptide_qvalue_filter")
     parameters <- list(qvalue_threshold = qvalue, global_qvalue_threshold = global_qvalue,
         global_pg_qvalue_threshold = global_pg, proteotypic_only = isTRUE(proteotypic),

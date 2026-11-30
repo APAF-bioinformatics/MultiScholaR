@@ -992,8 +992,6 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
     directories <- setupDirectories(file.path(scratch, "progress"), omic_type)
     directories[[paste0(omic_type, "_dia_baseline_smoke")]] <- directories[[omic_type]]
     normalization_final <- NULL
-    # KIT-279 (VAL-346, VAL-359): every normalisation reads the table before the first one, as the tab's runs do.
-    normalization_source <- NULL
     for (step in steps[-preconditions]) {
         operation <- step$operation
         if (identical(operation, "enrichment")) next # KIT-107 D5: after the DA, below
@@ -1042,15 +1040,13 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             } else if (identical(operation, "normalization-ruv") && !is.null(parameters$ruv_design)) {
                 # KIT-129 sixth pass item 5: a new design, as the tab runs and commits it (`computeDIAReferenceNormalization`,
                 # `diaNormalizationCommit`): the saved declaration with the recorded list.
-                normalization_source <<- normalization_source %||% getWorkflowStateReference(manager)
-                run <- computeDIAReferenceNormalization(manager, normalization_source, parameters)
+                run <- computeDIAReferenceNormalization(manager, getWorkflowStateReference(manager), parameters)
                 commit <- diaNormalizationCommit(manager, parameters, run)
                 if (!is.null(commit)) commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
                 normalization_final <<- run$value$final
             } else if (identical(operation, "normalization-ruv")) {
                 # As `runDIAReferenceNormalization` commits: the operation's final checkpoint with its product.
-                normalization_source <<- normalization_source %||% getWorkflowStateReference(manager)
-                run <- runSavedOperation(manager, diaNormalizationOperation(), normalization_source, parameters)
+                run <- runSavedOperation(manager, diaNormalizationOperation(), getWorkflowStateReference(manager), parameters)
                 saved <- run$value
                 skipped <- identical(parameters$ruv_mode, "skip")
                 final <- readWorkflowStateMetadata(manager, saved$final)$data

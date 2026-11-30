@@ -149,7 +149,7 @@ mod_prot_qc_protein_peptide_count_server <- function(id, workflow_data, experime
       parameters <- list(num_peptides_per_protein_thresh = as.numeric(input$num_peptides_per_protein_thresh),
         num_peptidoforms_per_protein_thresh = as.numeric(input$num_peptidoforms_per_protein_thresh))
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "peptide count filter", "peptide_count_filtered", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
+        if (!protQcManagedApplyAllowed(workflow_data, "peptide count filter")) return(invisible(NULL)) # KIT-182
         managed_step$apply(parameters)
         return(invisible(NULL))
       }

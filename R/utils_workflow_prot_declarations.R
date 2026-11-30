@@ -1161,7 +1161,6 @@ runDIAReferencePeptideLog2Matrix <- function(workflow) {
     before <- readWorkflowStateMetadata(manager)
     pending <- if (identical(manager$current_state, "log2_matrix")) resumeDIAQvalueOutput(manager, before) else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "log2_matrix") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     entry <- workflowActionSpec("peptide_log2_matrix")
     value <- computeDIAReferencePeptideLog2Matrix(manager, getWorkflowStateReference(manager), list(), variant = entry$default_variant)
@@ -1176,7 +1175,6 @@ runDIAReferencePeptideAccessionCleanup <- function(workflow, parameters) {
     before <- readWorkflowStateMetadata(manager)
     pending <- if (identical(manager$current_state, "peptide_accession_cleaned")) resumeDIAQvalueOutput(manager, before) else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "peptide_accession_cleaned") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     entry <- workflowActionSpec("peptide_accession_cleanup")
     validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
@@ -1195,7 +1193,6 @@ runDIAReferenceProteinDpcQuant <- function(workflow, parameters) {
     manager <- workflow$state_manager
     pending <- if (identical(manager$current_state, "protein_dpc_quant")) resumeDIAProteinAction(workflow, "protein_dpc_quant") else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "protein_dpc_quant") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     entry <- workflowActionSpec("protein_dpc_quant")
     validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
@@ -1348,7 +1345,6 @@ runDIAReferenceProteinNormalisation <- function(workflow, parameters) {
     manager <- workflow$state_manager
     pending <- if (identical(manager$current_state, "protein_normalised")) resumeDIAProteinAction(workflow, "protein_normalised") else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "protein_normalised") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     entry <- workflowActionSpec("protein_between_sample_normalisation")
     validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
@@ -1363,7 +1359,6 @@ runDIAReferenceProteinPeptideCountFilter <- function(workflow, parameters) {
     manager <- workflow$state_manager
     pending <- if (identical(manager$current_state, "peptide_count_filtered")) resumeDIAProteinAction(workflow, "peptide_count_filtered") else NULL
     if (!is.null(pending)) return(pending)
-    assertQcStepNotApplied(workflow, "peptide_count_filtered") # KIT-279 (VAL-359 (1))
     assertDIAExportReady(manager)
     entry <- workflowActionSpec("protein_peptide_count_filter")
     validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)

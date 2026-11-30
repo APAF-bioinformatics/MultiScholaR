@@ -283,7 +283,6 @@ mod_prot_qc_peptide_sample_server <- function(id, workflow_data, omic_type, expe
     # Step 5: Sample Quality Filter (chunk 14)
     shiny::observeEvent(input$apply_sample_filter, {
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "sample quality filter", "sample_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list(peptides_per_sample_cutoff = input$min_peptides_per_sample))
         return(invisible(NULL))
       }

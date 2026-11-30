@@ -105,7 +105,6 @@ runProteinAccessionCleanupStep <- function(workflowData,
   pending <- if (identical(workflowData$state_manager$current_state, "protein_accession_cleaned"))
     resumeDIAProteinAction(workflowData, "protein_accession_cleaned") else NULL
   if (!is.null(pending)) return(pending)
-  assertQcStepNotApplied(workflowData, "protein_accession_cleaned") # KIT-279 (VAL-359 (1))
   # KIT-015: an unmanaged launch runs the registered declaration in process with its production variant.
   entry <- workflowActionSpec("protein_accession_cleanup")
   parameters <- list(delimiter = delimiter, aggregation_method = aggregationMethod)
@@ -269,7 +268,7 @@ mod_prot_qc_protein_cleanup_server <- function(id, workflow_data, experiment_pat
     # Step 2: Protein Accession Cleanup (chunk 19)
     shiny::observeEvent(input$apply_accession_cleanup, {
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "protein accession cleanup", "protein_accession_cleaned", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
+        if (!protQcManagedApplyAllowed(workflow_data, "protein accession cleanup")) return(invisible(NULL)) # KIT-182
         managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
         return(invisible(NULL))
       }
