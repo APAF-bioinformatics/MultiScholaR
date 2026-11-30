@@ -133,3 +133,24 @@ Result: 24 of the 27 files are equal on all three. One is a new file absent on t
 ## Re-send of the two files (instrument defect, once)
 
 **Run id 46339654835** (`run-tests train40-resend-64c81bd2`), request `.github/run-tests/requests/train40-resend-64c81bd2.json` (pushed as 21372aeb0): `test-workflow-trx-declarations.R` and `test-utils-test-mode.R`, base `18c9b0e8`, head `64c81bd2`, 1 shard per side, no check, `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`, default timeouts. Ceiling 4.0 core-hours (total 130.6 of 149.85). Library check before reading counts: both `library.tsv` must hold 414 packages with `diffobj`.
+
+### Re-send result (run 46339654835: success)
+
+- Library check, before reading counts: `shard-base-1/library.tsv` and `shard-head-1/library.tsv` each hold **414 packages, with `diffobj`**.
+- `test-workflow-trx-declarations.R`: base 313/31/0/0, head 313/31/0/0 (= the record of train 37), **same**. `test-utils-test-mode.R`: base 60/0/0/0, head 60/0/0/0 (= the record), **same**. Compare: same 2, nothing else. Tables: `merge-train-20261130b-resend-compare.tsv`, `-resend-tests-base.tsv`, `-resend-tests-head.tsv`.
+- **Both files are recorded `same`.** The first base results of run 46330558817 (221/0/2 and 58/0/1) are kept above as an **instrument miss**: cause, the install fault of the job `tests base 11` (library without `diffobj` 0.3.8); the file's own failing expectations needed `diffobj` to print their diffs. No file result was changed to make this pass.
+- **Final base-versus-head of the checkpoint, after the re-send:** 542 files; same 533, count-changed 3, message-changed 3 (`test-prot-norm-core.R`, `test-gui-entry-proteomics.R`, `test-workflow-omics-binding-steps.R`), new-failure 1, only-on-head 2, fixed 0. Every non-same row is declared, WAIT or accepted (below).
+
+### The unpredicted verdict `test-workflow-omics-binding-steps.R`, as accepted by the coordinator on the auditor's ruling
+
+Train 40's full suite showed `tests/testthat/test-workflow-omics-binding-steps.R` message-changed at an unchanged count (57 passed, 2 failed on both sides). The KIT-094 snapshot `tests/testthat/fixtures/kit094-characterisation.rds` stores `workflowRecordReportSources`, and KIT-280 adds its declared report variable `threshold_values_rule` there (ticket 4.3). The compared list therefore holds 54 entries, where staging held 53 (KIT-217's two) and the snapshot 51. This stored reference was missing from KIT-280's section 6 and is declared late. It is not edited and waits for the end-of-project re-record (VAL-181, VAL-189; precedents VAL-259, VAL-320, VAL-338, VAL-363).
+
+The file's second standing failing expectation (the records part): its message is **identical on base and head** (the two failure entries in `failures-base.txt` and `failures.txt`; the first differs only by the added `threshold_values_rule` lines and `actual` length 53 to 54; the second is byte-identical, 14,246 characters on both sides).
+
+### Cost, final
+
+First run 1,899.18 job-minutes = 126.61 core-hours; re-send 25.08 job-minutes = 1.67 core-hours (ceiling 4.0). **Total 128.28 core-hours** of 149.85 (the train's 145.85 plus 4.0). Of the 130.6 stated, 98 %.
+
+### Closing (replaces the one above)
+
+Run 46330558817 is the full-suite checkpoint (KIT-228 closes on it, with the re-send 46339654835 for the two files of the instrument miss). KIT-277 and KIT-280 match their predictions. The train is ready to land when the coordinator has no further item. At landing fill `VAL-<merge-277>`, `VAL-<merge-280>`, `VAL-<merge-280b>` and `<train-merge-commit>`.
