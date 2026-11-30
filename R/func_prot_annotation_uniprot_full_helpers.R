@@ -414,7 +414,7 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
             if (inherits(e, "prot_annotation_uniprot_recorded")) stop(e)
             detail <- if (inherits(e, "dia_limit_annotation_bytes")) {
                 "the protein identifiers of the data are too large for the annotation step to read (more than 64 MiB)"
-            } else if (inherits(e, "saved_entity_limit")) {
+            } else if (inherits(e, "dia_limit_groups")) {
                 paste0("the data have more than ", format(DIA_PROTEIN_CEILING, big.mark = ",", scientific = FALSE),
                     " distinct protein groups, the most the annotation step reads")
             } else if (identical(conditionMessage(e), "data_tbl cannot be empty")) {
