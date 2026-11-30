@@ -27,6 +27,10 @@
 K237_RECORDS <- "docs/qa/workflow-execution/kit/kit-237"
 K237_PROBE <- '{"launcher":"process","reason":"win32: no systemd"}'
 K237_WORKER_LOG <- "(^|/)worker-[^/]*\\.log$"
+# The routes that import proteinGroups/report.tsv and a FASTA (two chooser selections in user mode): label-free, DIA, DIA with limpa.
+K237_PROT_FILE_ROUTES <- c("prot_lfq", "prot_dia", "prot_dia_limpa")
+# The routes whose S9 download is judged (WJ-3) and the DIA routes (WJ-6).
+K237_DIA_ROUTES <- c("prot_dia", "prot_dia_limpa")
 
 # ---------------------------------------------------------------------------------------------------------------
 # Small utilities (Windows forms).
@@ -668,7 +672,7 @@ k237WLprime <- function(G) {
             upto = if (identical(id, "prot_lfq")) "S8" else "S2")
         k237StopSession(Su)
         s2u <- Filter(function(r) identical(r$session, label) && identical(r$step, "S2"), G$steps)
-        wanted <- if (identical(id, "prot_lfq")) 2L else sum(vapply(Su$R$import %||% list(),
+        wanted <- if (id %in% K237_PROT_FILE_ROUTES) 2L else sum(vapply(Su$R$import %||% list(),
             function(a) identical(a$kind, "upload"), logical(1)))
         k237Criterion(G, "WL-0u", sprintf("the chooser selects every input file in user mode on %s", id),
             length(s2u) == 1L && identical(s2u[[1L]]$outcome, "complete") && length(Su$chooser) == wanted &&
@@ -819,7 +823,7 @@ k237WL <- function(G) {
             upto = "S2")
         k237StopSession(Su)
         s2u <- Filter(function(r) identical(r$session, label) && identical(r$step, "S2"), G$steps)
-        wanted <- if (identical(id, "prot_lfq")) 2L else sum(vapply(Su$R$import %||% list(),
+        wanted <- if (id %in% K237_PROT_FILE_ROUTES) 2L else sum(vapply(Su$R$import %||% list(),
             function(a) identical(a$kind, "upload"), logical(1)))
         k237Criterion(G, "WL-0u", sprintf("the chooser selects every input file in user mode on %s", id),
             length(s2u) == 1L && identical(s2u[[1L]]$outcome, "complete") && length(Su$chooser) == wanted &&
@@ -895,6 +899,60 @@ k237WJSteps <- function(G, label, id) {
             if (any(not_complete)) paste(step[not_complete], outcome[not_complete], collapse = "; ") else "none"))
 }
 
+#' WJ-6 (KIT-237 r1.10, declared in outcome.md 12.3 before any request; DIA routes only; WRITTEN, NEVER RUN):
+#' (a) the precursor rollup and, on DIA, the sample filter each ran in a worker process, not the controller (the `workers`
+#' column of steps.tsv: the worker logs that appeared in the run folder during the step, else "controller");
+#' (b) the routes that ran are the native rollup and the physical sample filter, read from the product's own record:
+#' `analysis_record.json`, which "Generate Report" (S10.3) writes with the study report (`exportWorkflowAnalysisRecordBundle`,
+#' R/utils_workflow_analysis_record.R:1426-1432, called at R/utils_workflow_summary.R:796); its `steps` carry each step's
+#' `operation` and `variant` (R/utils_workflow_analysis_record.R:468-528, set at R/utils_workflow_dia_state.R:724 from
+#' R/utils_workflow_operations.R:722-736): `precursor_rollup` variant `p14` (the only rollup variant registered) and
+#' `minimum_peptides_per_sample` variant `physical` (the default). Only these two facts are read and written to the records
+#' (the record's other content names the internal packages and is withheld). If no record is found, (b) FAILS (D3); that no
+#' fallback exists is the explanation, not a substitute: the native rollup refuses with class `dia_rollup_unavailable` and nothing catches it
+#' (R/utils_workflow_dia_relational_rollup.R:8, :13, :57, :61, :72, :401; R/utils_workflow_execution.R:2464), and the physical
+#' sample filter's writer refuses with `saved_entity_unsupported` (R/utils_workflow_saved_table_codec.R:205) without a switch
+#' to another writer or mode.
+k237WJ6 <- function(G, S, label, id) {
+    rows <- Filter(function(r) identical(r$session, label), G$steps)
+    named <- function(name) {
+        hit <- Filter(function(r) identical(k233Clean(r$name), name), rows)
+        if (length(hit)) hit[[1L]] else NULL
+    }
+    wanted <- if (identical(id, "prot_dia_limpa")) list(rollup = "Precursor Rollup") else
+        list(rollup = "Precursor Rollup", sample_filter = "Sample Quality")
+    for (kind in names(wanted)) {
+        r <- named(wanted[[kind]])
+        workers <- if (is.null(r)) "" else k233Clean(r$workers)
+        k237Criterion(G, "WJ-6", sprintf("%s: (a) %s ran in a worker process, not the controller", label, wanted[[kind]]),
+            !is.null(r) && identical(r$outcome, "complete") && nzchar(workers) && !identical(workers, "controller"),
+            sprintf("%s: %s, workers: %s", wanted[[kind]], if (is.null(r)) "no such step row" else r$outcome, workers))
+    }
+    base <- k237Base(S)
+    path <- if (!is.null(base) && dir.exists(base)) {
+        found <- list.files(base, pattern = "^analysis_record\\.json$", recursive = TRUE, full.names = TRUE)
+        if (length(found)) found[[1L]] else ""
+    } else ""
+    steps <- if (nzchar(path)) tryCatch(jsonlite::read_json(path, simplifyVector = FALSE)$steps, error = function(e) NULL)
+    if (is.null(steps)) {
+        # D3: the record is written on both DIA routes (outcome.md 12.3), so none after S10.3 is a defect, not an inference.
+        k237Criterion(G, "WJ-6", sprintf("%s: (b) the routes that ran, read from the product's analysis record", label), FALSE,
+            sprintf("no readable analysis_record.json under the project folder (%s)",
+                if (nzchar(path)) "unparseable" else "not found"))
+        return(invisible(NULL))
+    }
+    variant <- function(operation) {
+        hit <- Filter(function(st) identical(st$operation, operation), steps)
+        if (length(hit)) k233Clean(hit[[1L]]$variant) else "(no such step in the record)"
+    }
+    rollup <- variant("precursor_rollup")
+    filter <- if (identical(id, "prot_dia_limpa")) "(not on this route)" else variant("minimum_peptides_per_sample")
+    k237Criterion(G, "WJ-6", sprintf("%s: (b) the record states the rollup variant p14%s", label,
+        if (identical(id, "prot_dia_limpa")) "" else " and the sample filter variant physical"),
+        identical(rollup, "p14") && (identical(id, "prot_dia_limpa") || identical(filter, "physical")),
+        sprintf("analysis_record.json steps: precursor_rollup variant %s; minimum_peptides_per_sample variant %s", rollup, filter))
+}
+
 k237WJprime <- function(G, request) {
     guard <- function(criterion, code) tryCatch(code, error = function(e) k237Criterion(G, criterion,
         "driver error while judging", FALSE, conditionMessage(e)))
@@ -904,7 +962,7 @@ k237WJprime <- function(G, request) {
         R$permissive <- FALSE
         S <- k237RunSession(G, G$routes[[id]], R, label, test_mode = FALSE)
         k237StopSession(S)
-        guard("WJ-1", k237WL1Criteria(G, label, "WJ-1", proteomics = identical(id, "prot_lfq")))
+        guard("WJ-1", k237WL1Criteria(G, label, "WJ-1", proteomics = id %in% K237_PROT_FILE_ROUTES))
         guard("WJ-2", k237WJSteps(G, label, id))
         guard("WJ-5", {
             fs <- Filter(function(f) identical(f$session, label) && !isTRUE(f$planted) &&
@@ -913,11 +971,11 @@ k237WJprime <- function(G, request) {
                 paste(vapply(fs, function(f) paste(f$step, f$kind, f$message), character(1)), collapse = " || "))
         })
         rows <- Filter(function(r) identical(r$session, label), G$steps)
-        if (identical(id, "prot_lfq")) {
+        if (id %in% c("prot_lfq", "prot_dia")) {
             d <- S$enrich_download
             guard("WJ-3", k237Criterion(G, "WJ-3", sprintf("%s: the S9 results download is a zip that opens", label),
                 isTRUE(d$opens), if (is.null(d)) "no S9 download recorded" else d$note))
-        } else if (!G$routes[[id]]$trx) {
+        } else if (id %in% c("lipid_canonical", "metab_lc")) {
             s61 <- Filter(function(r) identical(r$step, "S6.1"), rows)
             again <- Filter(function(r) identical(r$step, "S6.1w"), rows)
             guard("WJ-4", k237Criterion(G, "WJ-4", sprintf("%s: S6.1 complete at its first press, with no second press", label),
@@ -925,6 +983,7 @@ k237WJprime <- function(G, request) {
                 sprintf("S6.1 %s after %s s; second-press rows: %d", if (length(s61)) s61[[1L]]$outcome else "-",
                     if (length(s61)) s61[[1L]]$seconds else "-", length(again))))
         }
+        if (id %in% K237_DIA_ROUTES) guard("WJ-6", k237WJ6(G, S, label, id))
         k233WriteAll(G)
     }
     # WL' on the same installed build, in fresh starts, with its own deadline (the evidence deadline is not used up by it).
@@ -952,7 +1011,7 @@ k237VerdictWJ <- function(G) {
     evidence <- grepl("^WJ-", names)
     failed <- Filter(function(c) grepl("^WJ-", c$criterion) && identical(c$result, "fail"), G$criteria)
     writeLines(c(
-        sprintf("WJ' evidence: %d pass, %d fail, %d recorded (WJ-1 to WJ-5)%s", sum(results[evidence] == "pass"),
+        sprintf("WJ' evidence: %d pass, %d fail, %d recorded (WJ-1 to WJ-6)%s", sum(results[evidence] == "pass"),
             sum(results[evidence] == "fail"), sum(results[evidence] == "recorded"),
             if (length(failed)) paste0("; failed: ", paste(vapply(failed, function(c) paste0(c$criterion, " ", c$item,
                 " [", c$evidence, "]"), character(1)), collapse = " || ")) else ""),

@@ -10,7 +10,8 @@ Usage: python3 -I derive-review-index.py <steps.tsv> <sessions.tsv> <artifact fo
 Rows: every `files` entry of every step that is "<name>.png <64 hex>"; columns: screenshot, step, name, seconds, label.
 The label is "refused offline" on S9 of a user-mode session (the declared offline refusal), else empty. No outcome, message or
 other column is written (the review is blind to them, KIT-233 7.3). Stops with exit 1 and a message on the first row it cannot
-parse, on a step whose session is not in sessions.tsv, on a listed screenshot that is not in the artifact folder or whose
+parse, on a path-like screenshot name (R1), on a `.png` entry in any letter case or an entry with a space that is not
+in the strict form (R2), on a step whose session is not in sessions.tsv, on a listed screenshot that is not in the artifact folder or whose
 SHA-256 differs from the listed one. Prints the counts.
 """
 import csv, hashlib, os, re, sys
@@ -87,13 +88,18 @@ def main(argv):
                 fail("steps.tsv line %d: an empty files entry" % n)
             match = ENTRY.match(entry)
             if match is None:
-                if entry.endswith((".json", ".tsv", ".txt", ".log")) is False and " " not in entry:
-                    fail("steps.tsv line %d: files entry %r is not '<file> <sha256>'" % (n, entry))
                 parts = entry.rsplit(" ", 1)
                 if len(parts) != 2 or not re.fullmatch(r"[0-9a-f]{64}", parts[1]):
                     fail("steps.tsv line %d: files entry %r is not '<file> <sha256>'" % (n, entry))
+                # R2: a screenshot entry that is not in the strict form is never skipped silently
+                if parts[0].lower().endswith(".png") or " " in parts[0]:
+                    fail("steps.tsv line %d: a screenshot entry not in the strict form (a name ending .png in any letter "
+                         "case, or holding a space): %r" % (n, entry))
                 continue  # a well-formed entry that is not a screenshot
             shot, listed = match.groups()
+            # R1: a screenshot name is a plain file name, never a path
+            if os.path.basename(shot) != shot or shot.startswith(".") or "\\" in shot:
+                fail("steps.tsv line %d: screenshot name %r is path-like" % (n, shot))
             path = os.path.join(artifact, shot)
             if not os.path.isfile(path):
                 fail("steps.tsv line %d: screenshot %s is not in the artifact folder" % (n, shot))

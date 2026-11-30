@@ -1,0 +1,78 @@
+session	what	text	utc
+WJ-prot_lfq	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:19:34Z
+WJ-prot_lfq	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:19:42Z
+WJ-prot_lfq	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T08:19:42Z
+WJ-prot_lfq	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:19:45Z
+WJ-prot_lfq	S5 rendered QC groups		2026-11-30T08:20:00Z
+WJ-prot_lfq	S5 rendered sub-tabs	Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter (titles from live omicGuiConfig; expected Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter)	2026-11-30T08:20:04Z
+WJ-prot_lfq	S5.4 KIT-251 check (one click)	outcome complete; head NA; 'already running' warnings 0; working notices 1	2026-11-30T08:21:08Z
+WJ-prot_lfq	S6 rendered defaults	ruv_mode=automatic method=cyclicloess ruv_design_panel_present=FALSE	2026-11-30T08:21:08Z
+WJ-prot_lfq	S6.2 rendered threshold	0.5	2026-11-30T08:23:08Z
+WJ-prot_lfq	S8 rendered defaults	formula=~ 0 + group q=0.05 lfc=0	2026-11-30T08:23:53Z
+k237_wj_prot_lfq	N2 table for KO_vs_WT (RA-03, RA-05)	1 candidate(s) in the da folder by exact two-sided match; read: results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv	2026-11-30T08:24:29Z
+WJ-prot_lfq	S9 rendered settings	contrast=KO_vs_WT taxon=9606 up=0 down=0 q=0.05	2026-11-30T08:24:31Z
+WJ-prot_dia	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:26:23Z
+WJ-prot_dia	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:26:31Z
+WJ-prot_dia	S2 detected format	Detected format: DIA-NN | Confidence: 100%	2026-11-30T08:26:31Z
+WJ-prot_dia	S2 rendered DIA-NN workflow (dia_route)	DIA	2026-11-30T08:26:31Z
+WJ-prot_dia	S2 rendered mixed-species box	FALSE	2026-11-30T08:26:31Z
+WJ-prot_dia	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:26:34Z
+WJ-prot_dia	S4 rendered sub-tabs	Q-Value Filter > Protein Evidence > Precursor Rollup > Intensity Filter > Sample Quality > Replicate Filter > Imputation (titles from live omicGuiConfig; expected Q-Value Filter > Protein Evidence > Precursor Rollup > Intensity Filter > Sample Quality > Replicate Filter > Imputation)	2026-11-30T08:26:49Z
+WJ-prot_dia_limpa	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:28:34Z
+WJ-prot_dia_limpa	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:28:43Z
+WJ-prot_dia_limpa	S2 detected format	Detected format: DIA-NN | Confidence: 100%	2026-11-30T08:28:43Z
+WJ-prot_dia_limpa	S2 rendered DIA-NN workflow (dia_route)	DIA	2026-11-30T08:28:43Z
+WJ-prot_dia_limpa	S2 DIA-NN workflow radio after the set	DIA_LIMPA	2026-11-30T08:28:43Z
+WJ-prot_dia_limpa	S2 rendered mixed-species box	FALSE	2026-11-30T08:28:43Z
+WJ-prot_dia_limpa	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:28:46Z
+WJ-prot_dia_limpa	S4 rendered sub-tabs	Q-Value Filter > Precursor Rollup > Log2 Matrix > Peptide Accession Cleanup (titles from live omicGuiConfig; expected Q-Value Filter > Precursor Rollup > Log2 Matrix > Peptide Accession Cleanup)	2026-11-30T08:28:59Z
+WP1	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:30:27Z
+WP1	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T08:30:32Z
+WP1	S5 rendered QC groups		2026-11-30T08:30:47Z
+WP1	S5 rendered sub-tabs	Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter (titles from live omicGuiConfig; expected Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter)	2026-11-30T08:30:48Z
+WP1	S5.4 KIT-251 check (one click)	outcome complete; head protein_replicate_filtered; 'already running' warnings 0; working notices 1	2026-11-30T08:31:51Z
+WP1	S6 rendered defaults	ruv_mode=automatic method=cyclicloess ruv_design_panel_present=FALSE	2026-11-30T08:31:51Z
+WP1	S6.2 rendered threshold	0.5	2026-11-30T08:33:54Z
+WP1	S8 rendered defaults	formula=~ 0 + group q=0.05 lfc=0	2026-11-30T08:34:44Z
+k237_wlp_lfq	N2 table for KO_vs_WT (RA-03, RA-05)	1 candidate(s) in the da folder by exact two-sided match; read: results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv	2026-11-30T08:35:23Z
+WP2	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:35:33Z
+WP3	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:36:44Z
+WP3	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T08:36:50Z
+WPd	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:37:04Z
+WPd	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T08:37:11Z
+WPm	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:37:23Z
+WP5-prot_dia	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:39:38Z
+WP5-prot_dia	S2 detected format	Detected format: DIA-NN | Confidence: 100%	2026-11-30T08:39:43Z
+WP5-prot_dia	S2 rendered DIA-NN workflow (dia_route)	DIA	2026-11-30T08:39:43Z
+WP5-prot_dia	S2 rendered mixed-species box	FALSE	2026-11-30T08:39:43Z
+WP5-prot_dia	S4 rendered sub-tabs	Q-Value Filter > Protein Evidence > Precursor Rollup > Intensity Filter > Sample Quality > Replicate Filter > Imputation (titles from live omicGuiConfig; expected Q-Value Filter > Protein Evidence > Precursor Rollup > Intensity Filter > Sample Quality > Replicate Filter > Imputation)	2026-11-30T08:39:59Z
+WP5-prot_dia_limpa	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:41:45Z
+WP5-prot_dia_limpa	S2 detected format	Detected format: DIA-NN | Confidence: 100%	2026-11-30T08:41:50Z
+WP5-prot_dia_limpa	S2 rendered DIA-NN workflow (dia_route)	DIA	2026-11-30T08:41:50Z
+WP5-prot_dia_limpa	S2 DIA-NN workflow radio after the set	DIA_LIMPA	2026-11-30T08:41:50Z
+WP5-prot_dia_limpa	S2 rendered mixed-species box	FALSE	2026-11-30T08:41:50Z
+WP5-prot_dia_limpa	S4 rendered sub-tabs	Q-Value Filter > Precursor Rollup > Log2 Matrix > Peptide Accession Cleanup (titles from live omicGuiConfig; expected Q-Value Filter > Precursor Rollup > Log2 Matrix > Peptide Accession Cleanup)	2026-11-30T08:42:07Z
+WPu-prot_dia	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:43:35Z
+WPu-prot_dia	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:43:44Z
+WPu-prot_dia	S2 detected format	Detected format: DIA-NN | Confidence: 100%	2026-11-30T08:43:44Z
+WPu-prot_dia	S2 rendered DIA-NN workflow (dia_route)	DIA	2026-11-30T08:43:44Z
+WPu-prot_dia	S2 rendered mixed-species box	FALSE	2026-11-30T08:43:44Z
+WPu-prot_dia	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:43:47Z
+WPu-prot_dia_limpa	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:43:59Z
+WPu-prot_dia_limpa	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:44:07Z
+WPu-prot_dia_limpa	S2 detected format	Detected format: DIA-NN | Confidence: 100%	2026-11-30T08:44:07Z
+WPu-prot_dia_limpa	S2 rendered DIA-NN workflow (dia_route)	DIA	2026-11-30T08:44:07Z
+WPu-prot_dia_limpa	S2 DIA-NN workflow radio after the set	DIA_LIMPA	2026-11-30T08:44:07Z
+WPu-prot_dia_limpa	S2 rendered mixed-species box	FALSE	2026-11-30T08:44:07Z
+WPu-prot_dia_limpa	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:44:11Z
+WPu-prot_lfq	S1 rendered base directory	C:/Users/runneradmin/Documents (30 characters)	2026-11-30T08:44:23Z
+WPu-prot_lfq	S2 search results chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:44:31Z
+WPu-prot_lfq	S2 detected format	Detected format: MaxQuant LFQ | Confidence: 63%	2026-11-30T08:44:31Z
+WPu-prot_lfq	S2 FASTA chooser	clicked through the chooser's folder list (folders and files)	2026-11-30T08:44:34Z
+WPu-prot_lfq	S5 rendered QC groups		2026-11-30T08:44:48Z
+WPu-prot_lfq	S5 rendered sub-tabs	Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter (titles from live omicGuiConfig; expected Accession Cleanup > Protein Intensity Filter > Duplicate Removal > Protein Replicate Filter)	2026-11-30T08:44:49Z
+WPu-prot_lfq	S5.4 KIT-251 check (one click)	outcome complete; head NA; 'already running' warnings 0; working notices 1	2026-11-30T08:45:50Z
+WPu-prot_lfq	S6 rendered defaults	ruv_mode=automatic method=cyclicloess ruv_design_panel_present=FALSE	2026-11-30T08:45:50Z
+WPu-prot_lfq	S6.2 rendered threshold	0.5	2026-11-30T08:47:50Z
+WPu-prot_lfq	S8 rendered defaults	formula=~ 0 + group q=0.05 lfc=0	2026-11-30T08:48:34Z
+k237_wlpu_prot_lfq	N2 table for KO_vs_WT (RA-03, RA-05)	1 candidate(s) in the da folder by exact two-sided match; read: results/proteomics/da_proteins/da_proteins_groupKO-groupWT_long_annot.tsv	2026-11-30T08:49:09Z
