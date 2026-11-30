@@ -381,12 +381,12 @@ test_that("T6: strict mode and the clean-up after RUV keep P_low1 (only an absen
 
 # ---- T7: routes and the tab's defaults -------------------------------------------------------------------------------
 
-test_that("T7: the routes that hold the protein filter, and the tab's defaults (groups required stays 2)", {
+test_that("T7: the routes that hold the protein filter, and the tab's defaults (groups required starts at 1, KIT-281)", {
     ids <- function(route) vapply(getProtQcProteinModuleSpecs(route), \(spec) spec$id, "")
     for (route in c("DIA", "LFQ", "TMT")) expect_true("intensity_filter" %in% ids(route), info = route)
     expect_false("intensity_filter" %in% ids("DIA_LIMPA"))
     html <- as.character(mod_prot_qc_protein_intensity_ui("k280"))
-    expect_true(grepl("id=\"k280-min_groups\"[^>]*value=\"2\"", html))
+    expect_true(grepl("id=\"k280-min_groups\"[^>]*value=\"1\"", html))
     expect_true(grepl("id=\"k280-min_reps_per_group\"[^>]*value=\"2\"", html))
 })
 
