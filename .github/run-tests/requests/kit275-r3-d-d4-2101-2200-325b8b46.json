@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-275 R3 counted regeneration job R3-D-D4-2101-2200 (regen/declaration-r3.md; ceiling 111 job-min; VAL-406, VAL-402); package paths = bfbcb34d",
+  "label": "KIT-275 R3 R3-D-D4-2101-2200 325b8b46",
+  "package_commit": "325b8b469389c665cfc3cf10ce2d9d147a2765ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-275/regen/regen-k275.R",
+      "args": [
+        "D",
+        "D4",
+        "2101",
+        "2200",
+        "k275-R3-D-D4-2101-2200"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K275_WORKERS": "4",
+        "K275_REGEN_JOB": "R3-D-D4-2101-2200",
+        "K275_REGEN_DECLARATION": "docs/qa/workflow-execution/kit/kit-275/regen/declaration-r3.md"
+      },
+      "out": "k275-R3-D-D4-2101-2200",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 101
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
