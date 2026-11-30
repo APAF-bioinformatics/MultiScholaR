@@ -25,8 +25,10 @@ for (cell in c("L12", "M12")) {
     mine <- mine[mine$arm == "G0" & mine$scoreset == "T" & mine$mask != "none", , drop = FALSE]
     kit <- kit[kit$arm == "GA" & kit$job == "deciding" & kit$scoreset == "T" & kit$mask != "none", , drop = FALSE]
     key <- c("scenario", "mask", "rep", "assay", "contrast")
-    both <- merge(mine[c(key, columns)], kit[c(key, columns)], by = key, suffixes = c(".k291", ".k188"))
-    for (column in columns) {
+    # send 1 of the replay (L1 send 2): KIT-188's L1 rows lack some of these columns; only the columns both tables hold are compared
+    shared <- intersect(columns, intersect(names(mine), names(kit)))
+    both <- merge(mine[c(key, shared)], kit[c(key, shared)], by = key, suffixes = c(".k291", ".k188"))
+    for (column in shared) {
         a <- both[[paste0(column, ".k291")]]
         b <- both[[paste0(column, ".k188")]]
         differ <- sum(is.na(a) != is.na(b) | (!is.na(a) & !is.na(b) & a != b))
