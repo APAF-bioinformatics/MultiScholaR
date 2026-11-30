@@ -1,0 +1,4 @@
+id	purpose	job_minutes	core_hours	ceiling_core_hours	status	note
+run-46379402041	J4 unit tests, dependents, check	111.1	7.41	12	within	
+run-46382359134	J4 re-send 1, the new test file	20.8	1.39	3	within	
+run-46388451140	K286-29 detail mapping, 2 files	47.7	3.18	2.0	OVERRUN of the ceiling	the dependent test-prot-annotation-uniprot-empty.R runs about 232 s and two shards double the library setup; estimate (1.2) did not count either; verdicts as predicted, nothing to redo (coordinator, 2026-11-30)

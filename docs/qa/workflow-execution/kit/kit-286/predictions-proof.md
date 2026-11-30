@@ -5,7 +5,7 @@ Bindings: head = the commit that carries this file; store recipes in `driver.R` 
 fasta table; P0d: P0 with one precursor row duplicated; P0e: 8 runs, 140 groups, 1 peptide, Protein.Ids entries of 40,000
 characters; P0r: 8 runs, 40,001 groups, 1 peptide); the generator's seed 283000; the fastduckdb pin of the tree; runner
 ubuntu-22.04, reference BLAS, R 4.6.1. The proof runs on the tree as it is (before KIT-285 merges: it states no size).
-Budget: expected 80 job-minutes (5.3 core-hours); ceiling 120 (8.0). Attempts: at most three instrument re-sends (VAL-54);
+Budget (recorded by the coordinator before any timing of the series exists, dispatch log 2026-11-30): expected 80 job-minutes (5.3 core-hours); ceiling 120 job-minutes (8.0 core-hours) PER SEND; total cap 16 core-hours for the proof. The size series J0 to J4 has its own ceiling, 700 job-minutes (46.7 core-hours), not started by this request. Attempts: at most three instrument re-sends (VAL-54);
 a product defect found = stop and report, no re-send. Decision: "instrument proven" only if EVERY row holds. A row that does
 not hold is an instrument defect (named; fixed and re-sent) or a product defect (stop); the report says which.
 
