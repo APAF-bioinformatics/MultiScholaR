@@ -43,3 +43,6 @@ The paragraph above is corrected: the screenshot kinds and the `*-outputs.json` 
 
 ### K284-05: links
 `journey-upload-check` fails on any reparse point (symbolic link, junction) inside `journey-out/`, before the container skip, because upload-artifact follows links and would upload what they point at unchecked. Nothing known creates one.
+
+### K284-04: the upload is bound to index.tsv
+The application's R process writes its output straight into `journey-out/app-<label>.log`, and after an abnormal end (a step timeout) a surviving process could write after `journey-check` scanned the file. `journey-upload-check` now reads `index.tsv` (written by `journey-check` after it withheld and scanned) and fails the job for any file that is not listed there or whose sha256 differs. The only exempt file is `index.tsv` itself, because it cannot hold its own hash; `steps.tsv` and `withheld.tsv` are listed in `index.tsv` (as in the recorded WL' folder) and are checked like every other file, so they are not exempt.
