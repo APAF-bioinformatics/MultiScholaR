@@ -247,6 +247,7 @@ stepMain <- function() {
     state$finish_mock_called <- FALSE
     state$trace <- NULL
     state$trace2 <- NULL
+    state$heads <- list()
     state$last <- NULL
     head_before <- getDIAStateReference(manager)$entity_id
     files_before <- storeFiles(store$directory)
@@ -294,6 +295,7 @@ stepMain <- function() {
                 config = list(mode = "adapters"), worker_cap = 12 * 1024^3)
             request_file <- file.path(paths_$request_dir, "request.rds")
             writeWorkflowExecutionMessage(request_file, request)
+            heads <- c(operation = operation, token = token$expected_head)
             worker_error <- NULL
             withr::with_envvar(c(MULTISCHOLAR_WORKFLOW_WORKER = "1"), suppressWarnings(suppressMessages(
                 utils::capture.output(tryCatch(withCallingHandlers(workflowWorkerMain(c(request_file,
@@ -303,6 +305,8 @@ stepMain <- function() {
                         if (is.null(state$trace)) state$trace <- utils::tail(vapply(sys.calls(), function(x)
                             substr(paste(deparse(x), collapse = " "), 1L, 140L), ""), 30L)
                     }), error = function(e) worker_error <<- conditionMessage(e))))))
+            heads[["after_worker"]] <- workflowExecutionHead(store)$entity_id
+            state$heads[[length(state$heads) + 1L]] <- heads
             handoff_file <- file.path(paths_$request_dir, "worker-result.rds")
             state$last <- list(paths = paths_)
             # A value above the 8 MiB result limit writes no handoff (R/utils_workflow_execution.R:1620): the worker's own
@@ -377,11 +381,26 @@ stepMain <- function() {
     output <- NULL
     extra <- list()
     result <- tryCatch({
-        if (op == "correlation") {
+        if (op == "correlation" && launch == "inprocess") {
+            # K286-46: an unmanaged session runs the correlation filter through the app's own entry, in one owner scope, with no
+            # worker request or acceptance (R/utils_workflow_dia_products.R:1932-1960; the call as
+            # tests/testthat/test-kit276-ruv-superseded.R:147-149 makes it). `norm` holds what the tab's normalisation leaves for
+            # diaCorrelationSource (R/utils_workflow_dia_products.R:1969-1974).
+            workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list()), config_list = list(),
+                tab_status = list()))
+            norm <- new.env(parent = emptyenv())
+            if (identical(manager$workflow_type, "DIA_LIMPA")) norm$normalization_input_reference <- getDIAStateReference(manager) else
+                norm$ruv_normalized_obj <- getDIAStateReference(manager)
+            extra$inprocess_entry <- TRUE
+            extra$head_before_entry <- workflowExecutionHead(store)$entity_id
+            runDIAReferenceCorrelation(workflow, norm, paths, parameters$threshold, FALSE, "proteomics", "kit286",
+                function() "group", function() list(color_var = "group", shape_var = NULL))
+            extra$head_after_entry <- workflowExecutionHead(store)$entity_id
+        } else if (op == "correlation") {
             # dispatchProtNormCorrelation (R/mod_prot_norm_workflow_helpers.R:957-993): the source is read once; pairs
             # (diaPearsonPairsParameters(group), no state, a product) and then selection (pairs entity id and threshold, state
             # correlation_filtered) both run on THAT source, one after the other (the first delivered and its reservation
-            # finished before the second starts).
+            # finished before the second starts). The managed launch only: the worker composite.
             source <- getDIAStateReference(manager)
             pairs <- dispatch("pearson-pairs", diaPearsonPairsParameters("group"), NULL, source)
             output <- dispatch("pearson-selection", list(pairs = pairs$handoff$result$reference$entity_id,
@@ -437,7 +456,7 @@ stepMain <- function() {
         expect_table = op %in% TABLE_STEPS, expect_counts = op %in% COUNTS_STEPS,
         expect_publish = op %in% PUBLISH_STEPS || (op == "da_stage" && isTRUE(parameters$publish)),
         cleanup_applied = tryCatch(naOr(readDIAStateMetadata(manager)$config$cleanup_applied, NA), error = function(e) NA),
-        worker_trace = state$trace2, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
+        worker_trace = state$trace2, heads = state$heads, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
         store_growth_bytes = sum(new_files), extra = extra)
     if (!is.null(output$accepted)) record$accepted_object_bytes <- as.numeric(utils::object.size(output$accepted))
     if (!is.null(handoff) && !is.null(state$last$paths)) {
