@@ -48,3 +48,36 @@ Totals expected: 542 files; same 534, only-on-head 2, count-changed 3, message-c
 ## Run
 
 **Run id 46330558817** (`run-tests train40-64c81bd2`), request `.github/run-tests/requests/train40-64c81bd2.json` on `run-tests` (pushed as 5b22d0be9). Package commit `64c81bd277e8aafd7283f87c39a9ac06dc0b4abf`, base `18c9b0e85e40735b816321257e9848e1b5fcf951`. One watch.
+
+## Result
+
+Run **46330558817**: success (45 jobs; none failed; `scripts` skipped); no timeout, no crash, nothing withheld; one watch; no file re-sent.
+
+- Head: 542 files, passed 57,709, failed 1,278, errors 13, skipped 587; ok 504, failed 38.
+- Base: 542 files (2 absent), passed 57,235, failed 1,219, errors 16, skipped 586; ok 501, failed 39.
+- Base versus head: same 531, only-on-head 2, count-changed 3, message-changed 4, new-failure 1, fixed 1.
+- **Eight non-same verdicts match the declaration exactly** (counts and verdicts): the two new files (252/0/0/1 and 149/0/0/0), `test-kit247-design-resave.R` 188 to 190/0, `test-prot-norm-core.R` 1555/307 to 1543/319, `test-gui-entry-proteomics.R` 92/101 to 79/114, `test-omic-qc-module.R` 156/4 to 153/7 (new-failure, declared WAIT), `test-workflow-analysis-record.R` 351 to 353, `test-kit227-report-ruv-sentences.R` 186 to 189. The 12 files of KIT-277's I10 and the 8 of KIT-280's I07 are `same`.
+- **Every head count equals its prediction (542 of 542).** Three verdicts differ from the declaration (below). Per the rule, nothing was changed or re-run.
+- R CMD check: identical on both sides (0 ERROR, 3 WARNING, 3 NOTE; 6 findings; none only on head, none only on base): HELD.
+
+### Unpredicted verdicts (a RESULT, reported, not repaired)
+
+| File | Base (recorded) | Base (this run) | Head (predicted = got) | Verdict (predicted) | Reading |
+|---|---|---|---|---|---|
+| test-workflow-omics-binding-steps.R | 57/2 | 57/2 | 57/2 | message-changed (same) | A real head effect: the failing expectation (the characterisation of the lists the bindings own against the stored snapshot) already failed on staging with 53 parameters in `actual` against 51 expected; on the head `actual` has 54. KIT-280 adds one declared parameter. KIT-280's audit does not list this file (it says the binding steps are not in scope): the file was not run with KIT-280's code before. Count unchanged; two failures on both sides with different messages (also the lipidomics step description and input digests). |
+| test-workflow-trx-declarations.R | 313/31 (train 37) | 221/0/2 errors | 313/31 | message-changed (same) | The base side does not equal its record: the file stopped at an error, `there is no package called 'diffobj'` (needed to print the diff of a failing expectation), after 221 passes. Head (313/31) equals the record. Looks like an instrument or library difference in the base job (the same message appears in 3 base failures and none on head), not an effect of the two tickets: the head is as recorded. Not re-sent (a verdict that differs from the prediction is not an infrastructure crash with no result). |
+| test-utils-test-mode.R | 60/0 (train 37) | 58/0/1 error | 60/0 | fixed (same) | The same: base error `no package called 'diffobj'` at `collect_state_digest() returns md5 hash for existing report files` (`:282`); the head passes (60/0, as recorded). |
+
+Decision for the coordinator: the head is clean against every prediction; the three rows are base-side (two with a missing `diffobj` in the base job) or a KIT-280 message change on a file that already failed (binding-steps). Whether the two base-side rows are re-sent once as an instrument defect, or accepted, is your call.
+
+Tables beside this file: `merge-train-20261130b-compare.tsv`, `-check-compare.txt`, `-tests-head.tsv`, `-tests-base.tsv`.
+
+## Cost
+
+**1,899.18 job-minutes = 126.61 core-hours** (core-hours = job-minutes x 4 / 60), summed from the jobs API (skipped `scripts` job excluded). Ceiling 145.85 (2,187 job-minutes): 87 %. Expected about 1,875: 1.3 % above. Longest shard 82 job-minutes (`tests base 1`), 27 % of 300; check head 11.08, base 10.27.
+
+## Closing
+
+This is the full-suite checkpoint (542 files per side). **KIT-228 closes on this run's id, 46330558817**, subject to the coordinator's decision on the three rows above (none involves a KIT-228 file: `test-kit228-integration-input-refused-save.R` is 179/0 on both sides, `same`). KIT-277 and KIT-280 are green against their declared predictions.
+
+At landing the coordinator fills `VAL-<merge-277>`, `VAL-<merge-280>`, `VAL-<merge-280b>` (numbers, dates, statuses) and `<train-merge-commit>`.
