@@ -181,7 +181,13 @@ testedCheck <- function(dataset) {
 calibrate <- function(diag_dir, out_dir) {
     read <- function(kind) {
         files <- list.files(diag_dir, pattern = sprintf("^%s-.*\\.tsv\\.gz$", kind), full.names = TRUE, recursive = TRUE)
-        do.call(rbind, lapply(files, function(f) utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA", colClasses = "character")))
+        tables <- lapply(files, function(f) utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA", colClasses = "character"))
+        # the cells' tables differ in their observed-count columns (obs_A to obs_E): the union of columns, missing ones NA
+        every <- unique(unlist(lapply(tables, names)))
+        do.call(rbind, lapply(tables, function(x) {
+            for (missing in setdiff(every, names(x))) x[[missing]] <- NA_character_
+            x[every]
+        }))
     }
     extreme <- read("extreme")
     grid <- read("grid")
