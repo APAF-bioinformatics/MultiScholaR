@@ -283,7 +283,8 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
         Sv <- readRowsIn(records, "^s-.*[0-9]\\.tsv\\.gz$")
         R <- readRowsIn(records, "^r-.*[0-9]\\.tsv\\.gz$")
         E5rows <- readRowsIn(records, "^d-.*[0-9]\\.tsv\\.gz$")
-        base <- A[A$variant == "base", , drop = FALSE]
+        # value-identical alias when every part-A row is the shipped filter (one full copy of the largest table saved)
+        base <- if (isTRUE(all(A$variant == "base"))) A else A[A$variant == "base", , drop = FALSE]
 
         # status per unit and correction: S from its "all" row (fset C3), the candidates from their DA rows (fset C3)
         statusOf <- function(rows, corr, stratum) {
