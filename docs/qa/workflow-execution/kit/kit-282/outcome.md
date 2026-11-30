@@ -23,7 +23,7 @@ Download the artifact `kit282-windows-installer-encrypted` (two files), then:
 ```
 K=~/.config/multischolar-install/k158-private.pem
 openssl pkeyutl -decrypt -inkey "$K" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
-  -pkeyopt rsa_mgf1_md:sha256 -in passphrase.rsa -out passphrase.txt
+  -pkeyopt rsa_mgf1_md:sha256 -in passphrase.rsa | tr -d '\r\n' > passphrase.txt
 openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:passphrase.txt \
   -in MultiScholaR-Setup-<version>.exe.enc -out MultiScholaR-Setup-<version>.exe
 shred -u passphrase.txt
@@ -58,3 +58,6 @@ openssl pkey -pubin -in .github/k158/install-public.pem -outform DER | sha256sum
 openssl pkey -in ~/.config/multischolar-install/k158-private.pem -pubout -outform DER | sha256sum
 ```
 Both must print `c8b2e9c6...4787`. The PEM file's own sha256 (`4a2d0278...`) is for the LF file; a Windows checkout with CRLF line endings has another file hash, but the same SPKI fingerprint, which is why the pin is on the SPKI.
+
+### A03: the passphrase's line ending
+A native Windows openssl may write the passphrase with CRLF, so the decrypted passphrase can end in a carriage return, which makes `enc -d` fail with "bad decrypt". The decrypt command above therefore pipes the passphrase through `tr -d '\r\n'` (it works for LF, CRLF and no line end). The step logs `KIT282 passphrase file N bytes` (65 = LF, 66 = CRLF) and nothing else about it.
