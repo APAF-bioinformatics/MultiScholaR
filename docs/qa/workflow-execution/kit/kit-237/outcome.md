@@ -274,3 +274,55 @@ uploaded); the three lines above are examples of it.
 empty `*-trial_trial.log` files, so this case will occur if `upload-artifact` drops empty files); the comparison then treats
 listed 0-byte files as optional and reports them by name.
 (c) Optional, taken: every screenshot named in `review-index.tsv` is in the artifact.
+
+## 11. WJ' declaration addenda (2026-11-30, after the rehearsal 46350747223 and its audit), committed before the WJ' request
+
+### 11.1 The H-1 reading rule
+
+"H-1 'not reached' after 15 s, then 'seen disabled for N > 0 s', then enabled" is the expected pattern when the entry step
+outlasts H-1 (the rehearsal showed it on three of five observations, entry step about 15 s on that runner): the disable is
+observed; neither an instrument fault nor a finding; "seen disabled" measures only the tail after H-1. H-2 (up to 120 s, on the
+button's test id, visible and enabled) is the binding wait; H-1 only has to outlast the dispatch flush. H-1 is not changed.
+K14 (C2) is unchanged: a refusal of the first press is judged by it.
+
+### 11.2 What the WJ' verdict rests on, and what it does not
+
+| Part | Role in the WJ' verdict |
+|---|---|
+| `verdict.txt` | WJ-1 to WJ-5 per route; WL' "instrument proven"; WL-5 on every route; the outbound case 1 or 2; the last line "may be read" |
+| The P3 lifecycle step | success (`lifecycle_outcome` in `environment-workflow.tsv`): the installed application's own launch |
+| The e2e lanes | pass at the expected counts (`e2e-summary.tsv`); required by section 12 and judged outside `verdict.txt` |
+| Record integrity | `KIT284 check ok` with K = index.tsv rows + 1; no `KIT284 problem` line; `compare-journey-artifact.sh` exit 0; `fetch-journey-log.sh` every hashed table matching |
+| The independent screenshot review (KIT-233 7.3) | done on the artifact from the review index derived by `derive-review-index.py` (11.4), differences from the driver recorded, before any citation |
+
+Not resting on: the GUI-entry lanes (reported only, KIT-282 A04; their failures are R1's families and the re-record's, not
+WJ''s); the label-free counts (recorded, cited from WJ' only); the figure-path steps (not run in this stage).
+
+### 11.3 `wlprime_deadline_minutes` 45 confirmed
+
+By the declared rule max(45, ceil(1.4 x the standalone WL' span)): the rehearsal's WL' part took 30.15 minutes (05:04:29Z to
+05:34:38Z) and the standalone WL' 24.98 minutes; ceil(1.4 x 30.15) = 43, so 45 stands. Evidence 105 minutes (the rehearsal's
+four journeys took 23.6), timeout 160.
+
+### 11.4 The review index
+
+`journey.R` at 76e4b519, `k233ReviewIndex` (line 544), keeps the `files` entries that match `\.png$`; every entry is
+"<file> <sha256>", so the index it writes has never held a row (WL rerun 2, WL', the rehearsal). Not changed here. The index
+is derived offline from the fetched tables by `derive-review-index.py <steps.tsv> <sessions.tsv> <artifact folder> [<out>]
+[--sessions WJ-]` (columns screenshot, step, name, seconds, label "refused offline" on S9 of a user-mode session; no outcome or
+message); it stops on a row it cannot parse, on a session missing from sessions.tsv, and on a listed screenshot that is not in
+the artifact or whose SHA-256 differs. Proof on the rehearsal's tables (a test of the script only, never cited,
+`wjr-46350747223/derived-review-index-test.tsv`): 167 step rows, 312 screenshots listed (152 in the four WJ sessions: 45
+label-free, 39 lipid, 39 metab, 29 trx), all present in the artifact with their SHA-256. The artifact holds 332 PNG files; the 20
+not listed are the 6 terminal and 14 chooser screenshots, which no step's `files` lists (the terminal ones are named in the
+`terminal_screenshot` column, the chooser ones in the observations). Five planted bad inputs (a short row, a malformed entry, an
+unknown session, a wrong SHA-256, a missing file) each stop the script with exit 1.
+
+Note for KIT-233 (information; its file is not edited here): `k233ReviewIndex` should match `\.png ` (with the space, as
+`k233Finding` does) or split each entry at its space; its review hand-off has been empty in every run since WL.
+
+### 11.5 Pins before the WJ' request
+
+`journey_commit`: the tag `kit-237-journey-76e4b519` (set). `route_commit`: 228a7af6, now on staging (5528005c). An annotated
+tag on `run-k237-journey` at WJ''s dispatch commit, which the supplement cites. The release tag. Recorded automatically and
+needing no pin: the runner image, Chrome, the shinytest2 version, the fixtures (taken from the commit under test).
