@@ -711,10 +711,13 @@ omicsRuvContrastVariance <- function(x, contrast) {
 #' @param x The assay's model matrix with W (samples by coefficients); `x0` the same without W's columns.
 #' @param seen Logical features by samples: the values present, in `x`'s sample order.
 #' @param contrast The comparison, a vector over `x`'s columns.
+#' @param var_with_w NULL (the default): v(X_j, c) from the singular values of the feature's rows. Or a vector by feature, in `seen`'s
+#'   order: the variance the fit formed (`stdev.unscaled^2` of the exact contrast step), NA where the fit gives no coefficient and
+#'   Inf where it gives one with no finite variance. The comparison is then estimable exactly where this is not NA.
 #' @return A data frame by feature: `n_observed`, `resid_df`, `vif_plain`, `vif_relative`, `var_unscaled` (v(X_j, c) itself),
 #'   `estimable` (the comparison is estimable on the feature's observed samples with W).
 #' @noRd
-omicsRuvWGuardDiagnostics <- function(x, x0, seen, contrast) {
+omicsRuvWGuardDiagnostics <- function(x, x0, seen, contrast, var_with_w = NULL) {
     contrast0 <- contrast[colnames(x0)]
     complete <- omicsRuvContrastVariance(x, contrast) / omicsRuvContrastVariance(x0, contrast0)
     pattern <- apply(seen, 1L, function(row) paste(which(row), collapse = ","))
@@ -722,15 +725,18 @@ omicsRuvWGuardDiagnostics <- function(x, x0, seen, contrast) {
     per_pattern <- vapply(patterns, function(key) {
         rows <- seen[match(key, pattern), ]
         n <- sum(rows)
-        if (!n) return(c(n = 0, df = NA_real_, plain = NA_real_, with_w = NA_real_))
+        if (!n) return(c(n = 0, df = NA_real_, with_w = NA_real_, without_w = NA_real_))
         x_j <- x[rows, , drop = FALSE]
-        with_w <- omicsRuvContrastVariance(x_j, contrast)
-        c(n = n, df = n - qr(x_j)$rank, plain = with_w / omicsRuvContrastVariance(x0[rows, , drop = FALSE], contrast0), with_w = with_w)
+        c(n = n, df = n - qr(x_j)$rank, with_w = omicsRuvContrastVariance(x_j, contrast),
+            without_w = omicsRuvContrastVariance(x0[rows, , drop = FALSE], contrast0))
     }, numeric(4L))
     at <- match(pattern, patterns)
+    # KIT-291 IR1-01: the variance and the estimability are the fit's own when given (the exact contrast step's stdev.unscaled^2, NA where limma
+    # gives no coefficient); the SVD test above would call the most singular fits not estimable and so leave them out of the guard
+    with_w <- if (is.null(var_with_w)) unname(per_pattern["with_w", at]) else as.numeric(var_with_w)
+    plain <- with_w / unname(per_pattern["without_w", at])
     data.frame(n_observed = as.integer(per_pattern["n", at]), resid_df = as.integer(per_pattern["df", at]),
-        vif_plain = unname(per_pattern["plain", at]), vif_relative = unname(per_pattern["plain", at]) / complete,
-        var_unscaled = unname(per_pattern["with_w", at]), estimable = !is.na(per_pattern["with_w", at]), row.names = rownames(seen))
+        vif_plain = plain, vif_relative = plain / complete, var_unscaled = with_w, estimable = !is.na(with_w), row.names = rownames(seen))
 }
 
 #' Which features a guard moves off W (KIT-291): a feature fails when its comparison is estimable with W and the rule's
@@ -780,7 +786,11 @@ omicsRuvGuardedContrastsFitFn <- function(fit, data, design_matrix, sample_id_co
         w_terms <- intersect(spec$w_terms, colnames(x))
         x0 <- x[, setdiff(colnames(x), w_terms), drop = FALSE]
         values <- data[rownames(contrasted$coefficients), rownames(x), drop = FALSE]
-        decision <- omicsRuvWGuardDecision(omicsRuvWGuardDiagnostics(x, x0, is.finite(values), contrasts[, 1L]), spec)
+        # IR1-01: the fit's own coefficient says whether the comparison is estimable, and its own variance is the inflation's numerator
+        coefficient <- contrasted$coefficients[, 1L]
+        variance <- ifelse(is.finite(coefficient), contrasted$stdev.unscaled[, 1L]^2, NA_real_)
+        variance[is.finite(coefficient) & is.na(variance)] <- Inf
+        decision <- omicsRuvWGuardDecision(omicsRuvWGuardDiagnostics(x, x0, is.finite(values), contrasts[, 1L], var_with_w = unname(variance)), spec)
         failing <- which(decision$fails)
         if (length(failing)) {
             values_0 <- values[failing, , drop = FALSE]
@@ -791,7 +801,7 @@ omicsRuvGuardedContrastsFitFn <- function(fit, data, design_matrix, sample_id_co
             contrasted$stdev.unscaled[failing, 1L] <- contrasted_0$stdev.unscaled[, 1L]
             contrasted$sigma[failing] <- fit_0$sigma
             contrasted$df.residual[failing] <- fit_0$df.residual
-            rlang::warn(sprintf(paste("assay '%s', comparison '%s': %d of %d tested feature(s) failed the guard on the unwanted",
+            rlang::warn(sprintf(paste("assay '%s', comparison '%s': %d of %d feature(s) failed the guard on the unwanted",
                 "factors (%s, bound %s) and were tested without them"), assay, comparison, length(failing), nrow(decision),
                 spec$rule, format(spec$threshold)), class = "omics_ruv_w_guard_features")
         }
@@ -804,9 +814,11 @@ omicsRuvGuardedContrastsFitFn <- function(fit, data, design_matrix, sample_id_co
     }
 }
 
-#' The merged value of a guarded kernel's per-comparison calls (KIT-291): the apply half's list for all comparisons. The
-#' fit's per-feature fields (`sigma`, `df.residual`, the prior) are the first comparison's: the guard can give another
-#' comparison another set. `ruv_w_guard` holds `diagnostics` and `counts` by comparison.
+#' The merged value of a guarded kernel's per-comparison calls (KIT-291): the apply half's list for all comparisons. The merged
+#' `fit.eb` binds the per-comparison matrices (coefficients, standard deviations, t, p, lods); its per-feature fields (`sigma`,
+#' `df.residual`, the prior) are the first comparison's, because the guard can give another comparison another set, and it has no
+#' joint `F`, `F.p.value` or `cov.coefficients`. `ruv_w_guard` holds `diagnostics`, `counts` and each comparison's own
+#' `moderation` fields, by comparison.
 #' @param parts List of `list(applied, state)`, one per comparison.
 #' @noRd
 omicsRuvMergeGuardedApplied <- function(parts) {
@@ -820,9 +832,14 @@ omicsRuvMergeGuardedApplied <- function(parts) {
         for (name in intersect(c("coefficients", "stdev.unscaled", "t", "p.value", "lods", "contrasts"), names(fits[[1L]]))) {
             merged$fit.eb[[name]] <- do.call(cbind, lapply(fits, `[[`, name))
         }
+        # IR1-03: there is no joint model, so no joint F test or coefficient covariance
+        for (name in c("F", "F.p.value", "cov.coefficients")) merged$fit.eb[[name]] <- NULL
     }
+    moderation <- lapply(applied, function(one) one$fit.eb[intersect(c("sigma", "df.residual", "s2.prior", "df.prior", "s2.post", "df.total",
+        "var.prior"), names(one$fit.eb))])
+    names(moderation) <- vapply(applied, function(one) names(one$results)[[1L]], "")
     merged$ruv_w_guard <- list(diagnostics = do.call(c, unname(lapply(parts, function(part) part$state$diagnostics))),
-        counts = do.call(c, unname(lapply(parts, function(part) part$state$counts))))
+        counts = do.call(c, unname(lapply(parts, function(part) part$state$counts))), moderation = moderation)
     merged
 }
 
