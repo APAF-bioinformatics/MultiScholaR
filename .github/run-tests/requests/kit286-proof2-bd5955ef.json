@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-286 proof series send 2 of at most 4 (instrument; diagnostic trace of the Q-value worker error); expected 80 job-minutes, ceiling 120, cap 16 core-hours",
+  "label": "KIT-286 proof, head bd5955ef, send 2",
+  "package_commit": "bd5955ef6ddd53c9c79df21c73bd6aec97431564",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=proof",
+        "out=k286-proof"
+      ],
+      "env": {},
+      "out": "k286-proof",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 105
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
