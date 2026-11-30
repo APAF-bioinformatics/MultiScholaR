@@ -89,8 +89,10 @@ returned, section 4); wording changes of KIT-258/363 (not read by any criterion 
 
 Order in one job: lifecycle, GUI-entry lanes (`gui_entry` true), e2e lanes (`e2e` true), then one journey step: the four
 evidence journeys in user mode (label-free, lipidomics, metabolomics, transcriptomics; one session each, the whole route),
-then WL' in fresh starts on the same installed build with its own deadline. Request: `deadline_minutes` 120 (evidence),
-`wlprime_deadline_minutes` 25, `timeout_minutes` 160; the plan step checks 120 + 25 + 5 <= 160. Ceiling 250 job-minutes
+then WL' in fresh starts on the same installed build with its own deadline. Request: `deadline_minutes` 105 (evidence),
+`wlprime_deadline_minutes` 45, `timeout_minutes` 160; the plan step checks 105 + 45 + 5 = 155 <= 160 (J02: WL' measured 31.2
+minutes at 828dd105, so 25 was too short; the four evidence journeys measured 19 minutes in total). 45 is to be adjusted
+before the WJ' request to max(45, ceil(1.4 x the new standalone WL' session span)), and the figure recorded before the request. Ceiling 250 job-minutes
 (16.67 core-hours), expected 128 (8.53), the ticket's WJ' line.
 
 Rules fixed here, as the ticket says: nothing is pressed twice (no "still running" re-press, no permissive value; a refused
