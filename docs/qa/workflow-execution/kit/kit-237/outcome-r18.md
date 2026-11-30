@@ -286,3 +286,12 @@ What KIT-284's first upload must show (log lines, then the artifact): `KIT284 fi
 (`index.tsv` lists every file but itself); no line containing "a link", "not listed in index.tsv" or "changed since index.tsv
 listed it"; the uploaded artifact `journey-windows` compared with `index.tsv` (every listed file present with the listed
 SHA-256, no other file) by `compare-journey-artifact.sh`.
+
+Added before the dispatch (the audit's rehearsal check, 2026-11-30, later):
+(a) The upload-check prediction reads "no `KIT284 problem` line at all" (any such line fails the job and nothing is
+uploaded); the three lines above are examples of it.
+(b) A file of 0 bytes listed in `index.tsv` but absent from the artifact, with nothing else wrong, is read in advance as how
+`upload-artifact` handles empty files: an instrument note for the comparison, not a KIT-284 failure (the WL' index lists 12
+empty `*-trial_trial.log` files, so this case will occur if `upload-artifact` drops empty files); the comparison then treats
+listed 0-byte files as optional and reports them by name.
+(c) Optional, taken: every screenshot named in `review-index.tsv` is in the artifact.
