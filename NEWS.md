@@ -805,6 +805,23 @@
    present`. A report made without a saved analysis record says that the rule is not recorded. If you hold a label-free or TMT session whose design was saved before 2026-11-24 with a development build, save the design again before continuing, because such a design can hold a zero for an intensity that was not measured, and the filter now counts a zero as a measured value. (KIT-280, VAL-354,
    VAL-365, VAL-408)
 
+ * Proteomics (DIA, label-free, TMT): "Min Groups Required" now starts at 1 on the Protein Intensity Filter tab (it was
+   2), as for lipidomics and metabolomics. With 1, a protein measured in one group and missing from most or all samples
+   of another is kept; it is tested if the other group has a value and otherwise listed as not tested. A group named like
+   "pool" (pooled quality control) counts as a group there, so a protein measured only in pooled samples is kept but
+   never tested in a biological comparison. In simulated data (KIT-281: 315 data sets in each of four designs, each
+   with 5, 10 and 25 % of values missing depending on their value, twelve settings in all), the proteins that 1 group
+   adds reached p < 0.05 1.05 times as often as the proteins kept at 2 groups, among unchanged proteins, pooled over the
+   twelve settings (one-sided 97.5 % upper limit 1.07; margin 1.10); per design the ratio was 1.02 to 1.07. The false
+   discovery proportion after Benjamini-Hochberg changed by +0.00006 (upper limit 0.00013) and the power over the
+   changed proteins was 0.695 at 1 group against 0.690 at 2. The excess sits in proteins holding a value at or below the
+   intensity threshold, which are marked in the results. Simulated data only; not measured at other percentiles, with
+   random missingness, unequal groups or normalisation or RUV between the filter and the test. On the DIA route the
+   peptide filter runs first with 2 groups, so this setting has no effect there at the defaults. The tab starts at 1
+   group; `updateMissingValueParameters()` keeps 2; the shipped configuration read by a script that calls the filter
+   directly (cutoffs 60 % and 60 %) means 1 group with two groups and 2 with three to five groups. (KIT-281, VAL-354,
+   VAL-365, VAL-378, VAL-<merge-281c>)
+
  * Lipidomics and metabolomics, RUV-III (Automatic and Manual, the default design): the negative-control features are
    now chosen from a one-way analysis of variance on the RUV grouping column, and the automatic number of factors
    removed is capped by the number of samples. Before this version the grouping column was removed before that analysis,

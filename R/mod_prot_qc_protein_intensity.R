@@ -63,10 +63,18 @@ mod_prot_qc_protein_intensity_ui <- function(id) {
             
             shiny::numericInput(ns("min_groups"), 
               "Min Groups Required", 
-              value = 2, min = 1, max = 10, step = 1,
+              value = 1, min = 1, max = 10, step = 1,
               width = "100%"
             ),
-            shiny::helpText("Minimum groups that must meet the replicate threshold (default: 2)"),
+            # KIT-281 (VAL-378, VAL-365 Q8): draft for the owner's wording pass.
+            shiny::helpText(paste(
+              "Minimum groups that must meet the replicate threshold (default: 1).",
+              "With 1, a protein measured in one group and missing from most or all samples of another is kept: it is",
+              "tested if the other group has a value, and otherwise listed as not tested.",
+              "A group named like \"pool\" (pooled quality control) counts as a group here, so a protein measured only in",
+              "pooled samples is kept but never tested in a biological comparison; lipidomics and metabolomics do not",
+              "count pool groups."
+            )),
             # KIT-280 (VAL-354, VAL-365): drafts for the owner's wording pass.
             shiny::helpText("A value at or below the percentile below counts as present: only an absent value counts as missing."),
             shiny::helpText(PROTEIN_DIA_PEPTIDE_FILTER_SENTENCE),

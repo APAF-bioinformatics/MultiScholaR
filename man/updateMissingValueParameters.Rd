@@ -21,7 +21,7 @@ updateMissingValueParameters(
 If a group has fewer total replicates than this value, the minimum is adjusted.}
 
 \item{min_groups}{Integer specifying the minimum number of groups required to have sufficient
-quantifiable values. Default is 2.}
+quantifiable values. Default is 2. The Protein Intensity Filter tab starts at 1 group; this function keeps 2; the shipped configuration read by a script that calls the filter directly (cutoffs 60 \% and 60 \%) means 1 group with two groups and 2 with three to five groups.}
 
 \item{function_name, grouping_variable}{Runtime inputs used by this function; see the usage section for accepted values.}
 
