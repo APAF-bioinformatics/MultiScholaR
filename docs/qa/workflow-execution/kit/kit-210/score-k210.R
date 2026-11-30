@@ -279,6 +279,12 @@ moreSevere <- function(safe_tab) {
 }
 isDecidingUnit <- function(cell, mask) cell %in% DECIDING & ifelse(cell %in% D5_CELLS, mask %in% D5_MASKS, mask %in% BASE_MASKS)
 
+# The 26 columns `scoreAll` and its helpers read from the row files (L1R2-C); the other 36 are never read. Set the
+# environment variable K210_SCORE_COLUMNS=all to read every column (the identity proof of the reduction).
+SCORE_COLUMNS <- c("cell", "part", "variant", "rep", "mask", "mech", "rate", "corr", "stratum", "status", "fset", "assay",
+    "miss_share", "A1", "L", "B", "Cstar", "fdp", "power", "null_rate", "lost", "seconds", "kappa_hat", "guard_targets",
+    "jaccard_S", "mad_S")
+
 # ---- VAL-454: units where C4a loses every feature are `unusable`, never better or trade-off ------------------------------
 UNUSABLE_CANDIDATES <- "C4a"
 # per candidate and unit: the replicates scored, mean features lost, mean FDP and power, the share of replicates with
@@ -325,11 +331,22 @@ selfTestX8 <- function() {
 if (identical(mode, "score") || identical(mode, "--scale")) {
     scoreAll <- function(records, out_dir, safe_rate_file) {
         dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-        A <- readRowsIn(records, "^a-.*[0-9]\\.tsv\\.gz$")
-        B <- readRowsIn(records, "^b-.*[0-9]\\.tsv\\.gz$")
-        Sv <- readRowsIn(records, "^s-.*[0-9]\\.tsv\\.gz$")
-        R <- readRowsIn(records, "^r-.*[0-9]\\.tsv\\.gz$")
+        score_columns <- if (identical(Sys.getenv("K210_SCORE_COLUMNS"), "all")) NULL else SCORE_COLUMNS
+        # E5 compares the determinism rows with the part-A rows of the same cells and replicates on every column: both are
+        # read in full, the reference first, and only its subset is kept (before part A is read with the reduced columns)
         E5rows <- readRowsIn(records, "^d-.*[0-9]\\.tsv\\.gz$")
+        E5ref <- NULL
+        if (!is.null(score_columns) && !is.null(E5rows)) {
+            e5_files <- list.files(file.path(records, "rows"), pattern = "^a-.*[0-9]\\.tsv\\.gz$", full.names = TRUE)
+            E5ref <- do.call(rbind, lapply(e5_files, function(f) {
+                x <- utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA")
+                x[x$cell %in% unique(E5rows$cell) & x$rep %in% unique(E5rows$rep) & x$variant == "base", , drop = FALSE]
+            }))
+        }
+        A <- readRowsIn(records, "^a-.*[0-9]\\.tsv\\.gz$", score_columns)
+        B <- readRowsIn(records, "^b-.*[0-9]\\.tsv\\.gz$", score_columns)
+        Sv <- readRowsIn(records, "^s-.*[0-9]\\.tsv\\.gz$", score_columns)
+        R <- readRowsIn(records, "^r-.*[0-9]\\.tsv\\.gz$", score_columns)
         # value-identical alias when every part-A row is the shipped filter (one full copy of the largest table saved)
         base <- if (isTRUE(all(A$variant == "base"))) A else A[A$variant == "base", , drop = FALSE]
 
@@ -762,7 +779,8 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
                 rownames(x) <- NULL
                 x
             }
-            ref <- A[A$cell %in% unique(E5rows$cell) & A$rep %in% unique(E5rows$rep) & A$variant == "base", , drop = FALSE]
+            ref <- if (!is.null(E5ref)) E5ref else
+                A[A$cell %in% unique(E5rows$cell) & A$rep %in% unique(E5rows$rep) & A$variant == "base", , drop = FALSE]
             e5 <- data.frame(check = "E5", cell = paste(unique(E5rows$cell), collapse = ","), rep = paste(range(E5rows$rep), collapse = "-"),
                 mask = "all", value = NA, threshold = "identical without seconds", pass = identical(comparable(E5rows), comparable(ref)),
                 note = sprintf("%d rows", nrow(E5rows)), source = "score", stringsAsFactors = FALSE)
