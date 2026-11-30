@@ -81,7 +81,7 @@ As KIT-210 r1.4 sections 6.3 to 6.5, implemented as follows:
   empty table: tested 0, power 0, FDP 0 by KIT-185's no-call convention) C4a is classed `unusable`, never `better` or
   `trade-off`: that unit gives no evidence to rule 2 (c). The decision tables show features lost beside C4a's FDP and
   power (`unusable.tsv`: mean lost, mean FDP, mean power, share of replicates empty; `unusable_units` in `rules.tsv` and
-  the decision table). A partly empty unit is not classed unusable; `share_empty` shows it. The finding is a limitation of
+  the decision table). A partly empty unit is not classed unusable, and gives no FDP evidence of 'materially better' (VAL-455: an empty data set scores FDP 0, which would count in C4a's favour by the shipped correction's whole FDP); its other estimands still count, and `share_empty` shows it. Not adopted (VAL-455): a general guard for every candidate that tests very few features. The finding is a limitation of
   the candidate, stated from arithmetic (MCAR 2 % on 180 runs: about 4 of 150 features observed in every run, against a
   guard of 20). The replica tally over counted seeds was not used to decide.
 - **Across-candidate adjustment (6.5; R1-08):** J, the safe rates and the more severe mechanism are built twice, at
