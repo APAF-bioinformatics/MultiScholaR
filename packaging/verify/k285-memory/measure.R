@@ -133,8 +133,10 @@ main <- function() {
                 rows <- input[input$Run == first_run & input$Protein.Group == target$Protein.Group[[i]] &
                     input$Stripped.Sequence == target$Stripped.Sequence[[i]], , drop = FALSE]
                 if (".multischolar_order" %in% names(rows)) rows <- rows[order(rows$.multischolar_order), , drop = FALSE]
-                raw_bad <- raw_bad + !identical(sum(rows$Precursor.Quantity), target$Peptide.RawQuantity[[i]])
-                norm_bad <- norm_bad + !identical(sum(rows$Precursor.Normalised), target$Peptide.Normalised[[i]])
+                # The rollup sums the OBSERVED precursors (the generator makes 2 to 12 percent of the quantities missing); none observed gives a missing value.
+                observed <- function(x) if (all(is.na(x))) NA_real_ else sum(x, na.rm = TRUE)
+                raw_bad <- raw_bad + !identical(observed(rows$Precursor.Quantity), target$Peptide.RawQuantity[[i]])
+                norm_bad <- norm_bad + !identical(observed(rows$Precursor.Normalised), target$Peptide.Normalised[[i]])
             }
             list(groups = nrow(target), raw_mismatches = raw_bad, normalised_mismatches = norm_bad)
         }, error = function(e) list(unavailable = substr(conditionMessage(e), 1L, 300L)))

@@ -130,13 +130,13 @@ main <- function() {
             tmp_left <- length(list.files(copy, pattern = "[.]tmp-", recursive = TRUE, all.files = TRUE, include.dirs = TRUE))
             unlink(copy, recursive = TRUE)
             show(log, "^(measure|baseline|condition|page_hash|sum_check)")
+            sum_line <- sub("^sum_check: *", "", grep("^sum_check:", read_lines(log), value = TRUE)[1L])
             m <- if (file.exists(json)) jsonlite::read_json(json, simplifyVector = TRUE) else NULL
             rows[[length(rows) + 1L]] <- data.frame(store = spec$id, op = op, rep = rep, exit = status,
                 status = m$status %||% "no_result", seconds = m$seconds %||% NA, wall = round(wall, 1),
                 peak_wset_gib = (m$peak_wset_above_baseline_bytes %||% NA) / GiB, peak_commit_gib = (m$peak_pagefile_above_baseline_bytes %||% NA) / GiB,
                 hidden = m$peak_hidden %||% NA, tmp_left = tmp_left,
-                sum_check = if (is.null(m$sum_check)) NA_character_ else if (!is.null(m$sum_check$unavailable)) "unavailable" else
-                    sprintf("%d/%d/%d", m$sum_check$groups, m$sum_check$raw_mismatches, m$sum_check$normalised_mismatches), page_hash = if (is.null(m$page_hashes)) NA_character_ else digest::digest(m$page_hashes, algo = "sha256"),
+                sum_check = if (is.na(sum_line)) NA_character_ else substr(sum_line, 1L, 90L), page_hash = if (is.null(m$page_hashes)) NA_character_ else digest::digest(m$page_hashes, algo = "sha256"),
                 stringsAsFactors = FALSE)
         }
         unlink(out, recursive = TRUE)
