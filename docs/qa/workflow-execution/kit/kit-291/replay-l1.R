@@ -13,7 +13,8 @@ columns <- c("status", "class", "step", "k", "pct", "n_controls", "complete_cont
 out <- list()
 for (cell in c("L12", "M12")) {
     mine_file <- list.files(mine_dir, pattern = sprintf("^l-%s-401-403-l1\\.tsv\\.gz$", cell), full.names = TRUE, recursive = TRUE)
-    kit_file <- list.files(base, pattern = sprintf("^l-%s-401-403-l1\\.tsv\\.gz$", cell), full.names = TRUE, recursive = TRUE)
+    # KIT-188's first L1 of each cell (its L12 was re-run in l1/l12r on a later tree; the first run is the comparison)
+    kit_file <- list.files(file.path(base, if (identical(cell, "L12")) "l" else "m"), pattern = sprintf("^l-%s-401-403-l1\\.tsv\\.gz$", cell), full.names = TRUE, recursive = TRUE)
     # a request holds one cell: the other cell's rows are in its own request
     if (!length(mine_file)) next
     if (length(mine_file) != 1L || length(kit_file) != 1L) {
