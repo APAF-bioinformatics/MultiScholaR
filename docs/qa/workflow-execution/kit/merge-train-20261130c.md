@@ -1,0 +1,36 @@
+# Merge train 41 of 2026-11-30: KIT-276 (the limpa route's analysis record and Skip RUV)
+
+**Not stacked.** Branched from `origin/v0.9-staging` at `e61a094d5b3f52da3c3b69d21cb526ba8bc1a91e` (train 40 landed: KIT-277 = VAL-417, KIT-280 = VAL-418 and VAL-419). Branch `merge-train-20261130c`, worktree `/home/doktersmol/Projects/APAF/MultiScholaR-train41`.
+
+## Train
+
+| Order | Ticket | Branch head | Merge commit | Ledger row | Audit |
+|---|---|---|---|---|---|
+| 1 | KIT-276 | `origin/kit-276` 6e0e3bb5 | `<train-merge-commit>` | `VAL-<merge-276>` | AUDIT-KIT-276-impl-20261126, "Final closure check (2026-11-30)": MERGE (its point 6 is the specification) |
+
+### Conflicts
+
+`git merge --no-ff origin/kit-276` conflicted in `NEWS.md` and `docs/methods-decision-ledger.md` only; `R/utils_workflow_dia_sessions.R`, `R/mod_prot_norm_workflow_helpers.R` and `R/utils_workflow_analysis_record.R` auto-merged. NEWS: staging's bullets kept, KIT-276's bullet added after KIT-277's under the one unreleased heading. Ledger: staging's rows kept whole (to VAL-419); the branch's row added after VAL-419 as `VAL-<merge-276>`; the ledger diff against staging is one added line.
+
+### The merged `refreshDIANativeSummaryArchive` (read at `R/utils_workflow_dia_sessions.R:1802` on the train branch)
+
+All four pieces are present, in this order:
+1. KIT-216's run branch (`:1816-1819`): `run <- resolveDIARuvRunDescription(manager)`; `if (!is.null(run$ruv_mode)) { metadata$ruv_mode <- run$ruv_mode; metadata$ruv_applied <- !run$ruv_mode %in% c("skip", "none") }`.
+2. KIT-276's no-RUV branch (`:1820-1827`): `else if (!is.null(diaLimpaNoRuvMode(manager))) { metadata$ruv_mode <- "none"; metadata$ruv_applied <- FALSE; metadata["ruv_k"] <- list(NULL); metadata["ruv_optimization_result"] <- list(NULL) }` (both `list(NULL)` lines).
+3. The method, history, DA-parameter, timestamp and template lines, then KIT-277's loop (`:1839`): `for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) metadata[field] <- list(workflow[[field]])`, before `runDIANativeSessionExport(manager, metadata, source_dir, ...)`.
+4. In its `prepare_outputs`, after `saveProtNormExportMetadataFiles(metadata, source_dir, strict = TRUE)`: KIT-277's `for (field in c("aa_seq_tbl_final", "uniprot_dat_cln")) { value <- metadata[[field]]; if (is.data.frame(value) && nrow(value) > 0L) saveRDS(value, file.path(source_dir, paste0(field, ".RDS"))) }`, then the summary text.
+
+Nothing is missing or reordered.
+
+## Scope (101 files) and how it was derived
+
+The ticket's 21-name grep (KIT-276.md, "Regression scope (R2)"), run as `git grep -lE "<the 21 names>" <tree> -- tests/testthat ':!tests/testthat/helper-*' ':!data/benchmark'`: **100 files at staging e61a094d** (the auditor's count at train 40's head) and **101 on the train head** (plus `test-kit276-ruv-superseded.R`, the only new match). The list is the head's output; it includes the ten transcriptomics files (so `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`), `test-kit247-design-resave.R`, `test-kit266-limpa-combined-qc-figure.R`, `test-kit277-resave-carried-through.R`, `test-kit280-prot-threshold-values.R` and `test-prot-norm-core.R`; no GUI-entry file. `test-omics-module-globals.R` is not required (no changed file matches the omics pattern).
+
+## Predictions (`merge-train-20261130c-predictions.tsv`, every file)
+
+Base = train 40's head table (the full suite at staging e61a094d, with its re-send for the two files). Head `same` except: `test-kit276-ruv-superseded.R` only-on-head 228/0/0/0; `test-workflow-integration-input.R` count-changed 240/0 to 241/0 (train 40's base count is 240/0/0/0, as the audit says). `test-kit216-prot-session-after-enrichment.R` 152/0/0/1, `test-kit206-prot-norm-export-guard.R` 116/0, `test-workflow-native-session.R` 734/0/0/2 `same`; KIT-277's and KIT-280's files as at train 40's head (252/0/0/1; 149/0; `test-kit247-design-resave.R` 190/0; `test-prot-norm-core.R` 1543/319); R CMD check identical.
+
+## Plan and ceiling (stated before sending)
+
+Settings: 4 shards per side, `file_timeout_minutes` 45, `file_timeouts` 120 for `test-kit247-design-resave.R`, 90 for `test-kit266-limpa-combined-qc-figure.R`, 60 for `test-kit277-resave-carried-through.R` and `test-prot-norm-core.R`; env TRX note; check true; blas reference. Files are dealt by position, greedy by the longest committed seconds of trains 39 and 40 (kit247 about 68 min in one shard; every shard about 137 test minutes, about 147 job minutes of 300).
+Plan: test minutes 550.1 (head) + 535.1 (base, without the new file) + setup 8 x 10 + checks about 26 + plan and results 2 = **1,193 job-minutes = 79.5 core-hours**. Ceiling x 1.25 = **99.4 core-hours: over 80, so the request is held for the coordinator** (the sum of the files' own times is 1,085 minutes whatever the shard count; fewer shards cannot bring it under 74).
