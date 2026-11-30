@@ -134,7 +134,9 @@ PUBLISH_STEPS <- c("peptide_qvalue_filter", "peptide_protein_evidence_filter", "
     "minimum_peptides_per_sample", "peptide_replicate_filter", "peptide_imputation", "protein_iq_rollup",
     "protein_accession_cleanup", "protein_intensity_filter", "protein_duplicate_removal", "protein_replicate_filter",
     "peptide_log2_matrix", "peptide_accession_cleanup", "protein_dpc_quant",
-    "protein_between_sample_normalisation", "protein_peptide_count_filter", "protein_ruv_covariates")
+    "protein_between_sample_normalisation", "protein_peptide_count_filter")
+# protein_ruv_covariates is NOT listed either: its figures come from a separate figures action after the step
+# (R/mod_prot_norm_workflow_helpers.R:441-452; send 7 saw no new file at the step, in process and managed).
 
 # A worker-side refusal arrives as text only. Anchored at both ends: one of the four openings of abortDIASizeLimit's
 # sentences AND the exact closing sentence (no other product message ends with it).
@@ -248,6 +250,7 @@ stepMain <- function() {
     state$trace <- NULL
     state$trace2 <- NULL
     state$heads <- list()
+    state$diagnostic_recompute <- FALSE
     state$last <- NULL
     head_before <- getDIAStateReference(manager)$entity_id
     files_before <- storeFiles(store$directory)
@@ -315,7 +318,8 @@ stepMain <- function() {
                 list(message = naOr(worker_error, "the worker wrote no handoff"), call = NULL, status = "no_handoff")))
             handoff <- readRDS(handoff_file)
             state$last$handoff <- handoff
-            if (!identical(handoff$status, "complete")) {
+            if (!identical(handoff$status, "complete") && identical(a[["diag"]], "1")) {
+                state$diagnostic_recompute <- TRUE
                 # Diagnostic only (sends 1 and 2: the worker's own handler hides where its error arose): re-run the compute
                 # half here, under a calling handler, and keep the frames where the first error is signalled.
                 entry <- workflowActionSpec(operation)
@@ -456,7 +460,7 @@ stepMain <- function() {
         expect_table = op %in% TABLE_STEPS, expect_counts = op %in% COUNTS_STEPS,
         expect_publish = op %in% PUBLISH_STEPS || (op == "da_stage" && isTRUE(parameters$publish)),
         cleanup_applied = tryCatch(naOr(readDIAStateMetadata(manager)$config$cleanup_applied, NA), error = function(e) NA),
-        worker_trace = state$trace2, heads = state$heads, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
+        worker_trace = state$trace2, heads = state$heads, diagnostic_recompute = state$diagnostic_recompute, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
         store_growth_bytes = sum(new_files), extra = extra)
     if (!is.null(output$accepted)) record$accepted_object_bytes <- as.numeric(utils::object.size(output$accepted))
     if (!is.null(handoff) && !is.null(state$last$paths)) {
@@ -520,6 +524,7 @@ driverMain <- function() {
     stop_after <- if ("stop_after" %in% names(a)) a[["stop_after"]] else NULL
     ruv <- if ("ruv" %in% names(a)) a[["ruv"]] else "skip"
     publish_da <- identical(a[["publish_da"]], "1")
+    diag <- if ("diag" %in% names(a)) a[["diag"]] else "0"
     copy <- file.path(work, paste0("chain-", route, "-", launch, "-", plant, "-", ruv, publish_da, "-", basename(a[["store"]])))
     dir.create(file.path(out_dir, "steps"), recursive = TRUE)
     dir.create(work, recursive = TRUE, showWarnings = FALSE)
@@ -539,7 +544,8 @@ driverMain <- function() {
         log <- file.path(out_dir, "steps", paste0(id, ".log"))
         started <- proc.time()[["elapsed"]]
         exit <- system2("bash", c(WRAPPER, rscript, "--vanilla", CHAIN_SCRIPT, "role=step", paste0("op=", step$operation),
-            paste0("store=", copy), paste0("params=", params), paste0("out=", json), paste0("launch=", launch)),
+            paste0("store=", copy), paste0("params=", params), paste0("out=", json), paste0("launch=", launch),
+            paste0("diag=", diag)),
             stdout = log, stderr = log, env = paste0("KIT286_SCOPE=", scope))
         wall <- proc.time()[["elapsed"]] - started
         cat(grep("^(chain-step|condition)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")

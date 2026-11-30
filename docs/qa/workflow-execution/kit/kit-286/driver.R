@@ -89,6 +89,13 @@ series <- function(name) {
             ch("P0", "DIA", "managed", ruv = "default", publish_da = 1L),
             ch("P0", "DIA_LIMPA", "managed", ruv = "default", publish_da = 1L),
             ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L)),
+        # Send 8 (K286-50): rows 7 and 8 (P0e on both launches, for KIT-290's changed path) and rows 11 to 16 (the six P0 chains), on
+        # the tree with staging 12f6b865 and kit-285 58780472 merged.
+        "proof-send8" = rbind(ch("P0e", "DIA", "inprocess"), ch("P0e", "DIA", "managed"),
+            ch("P0", "DIA", "inprocess"), ch("P0", "DIA", "managed"),
+            ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"),
+            ch("P0", "DIA", "inprocess", ruv = "default", publish_da = 1L),
+            ch("P0", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L)),
         # J0: the base control (run on the base build): V0 to V2 direct rollups (V2 refuses on both routes, the native
         # one unclassed at L2) and the chain from the Q-value step (V2 refuses at the Q-value step, classed).
         "j0" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"),
@@ -268,6 +275,7 @@ chainOne <- function(row, source_store, out_dir, work, scope) {
     log <- file.path(out_dir, "runs", paste0(id, ".log"))
     status <- system2(rscript, c("--vanilla", file.path(KIT286_DIR, "chain.R"), "role=driver", paste0("route=", row$route),
         paste0("launch=", row$launch), paste0("store=", source_store), paste0("out=", out), paste0("work=", work), paste0("plant=", row$plant), paste0("ruv=", row$ruv), paste0("publish_da=", row$publish_da),
+        paste0("diag=", if (grepl("^proof", row$series)) "1" else "0"),
         if (!is.na(row$stop_after)) paste0("stop_after=", row$stop_after)),
         stdout = log, stderr = log, env = paste0("KIT286_SCOPE=", scope))
     cat(grep("^(chain-step|condition)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")
