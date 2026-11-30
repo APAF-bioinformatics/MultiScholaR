@@ -1,0 +1,57 @@
+# KIT-291 L1: the blind lifecycle, predictions and enumerated outputs (11.3), committed before any request
+
+Written 2026-12-01 before L1 was sent. The run is blind (`K188_LIFECYCLE=1`): every estimand column of the rows is written NA (`BLIND`, with
+`s5w`), the rows' SHA-256 is recorded, and the per-feature extreme-error table is not written. The predictions are structural: they name checks
+and counts that do not depend on a blinded estimand. A prediction not met is an unpredicted verdict: stop, hand back.
+
+## What runs
+
+- Package commit: the bound commit named in `runs.tsv` (the guard code, KIT-188's scripts and rows, `sim-k291.R`, `score-k291.R`).
+- Data sets 401, 402, 403 of L12 and of M12; all six scenarios; masks none, VD 5 %, VD 20 % (18 conditions per data set and cell). One request per
+  cell: `K188_JOBS=k291`, `K188_LIFECYCLE=1`, `K188_WORKERS=4`, `OMP_NUM_THREADS=1`; `K291_D_MIN=3`, `K291_C_MAX=2` (the lifecycle's own thresholds:
+  the grid's middle values; the calibration sets the declared ones). No `K291_RUNSET`: every condition runs.
+- Per condition: one design B journey (GA's route once, then the declared DA three times: G0 `"report"`, G1 `"residual_df"` at 3, G2
+  `"variance_inflation"` at 2), the oracle journey, a single-DA journey with no guard (G-B 1, X1), the reversed-order journey G1, G2, G0 (G-B 2),
+  and on data set 401 a single-DA journey per guard arm (G-B 3).
+- Then `replay-l1.R`: G0's non-estimand columns against KIT-188's L1 rows (the early replay of 11.3).
+
+## Enumerated outputs (under the request's `out` directory)
+
+| File | Content |
+|---|---|
+| `rows/l-<cell>-401-403-l1.tsv.gz` | the rows: arms G0, G1, G2 and OR, scoring set T, one per family; L12 432 rows, M12 648 rows if no journey fails (3 data sets x 18 conditions x 4 arms x 2 or 3 families) |
+| `diag/grid-<cell>-401-403-l1.tsv.gz` | the grid counts over all features per condition and family (L12 108 rows, M12 162); the columns that depend on an error are absent; no `extreme-*` file |
+| `checks-<job>.tsv`, `checks-<job>-start.tsv` | the checks X1, X2, X2_k0, X5, X9, G-B1, G-B2, G-B3 (data set 401), G-B4, G-B5, G-B6, G-B7, P_columns, P_g0_zero, G-B_journey, and the KIT-188 route checks E3, E4, E12 |
+| `timing-<job>.tsv`, `status-<job>.tsv`, `provenance-<job>.json` | per unit seconds and error; statuses; the run's provenance and the tables' SHA-256 |
+| `replay-l1r.tsv` | G0 against KIT-188's L1 GA rows, per column |
+| `console.txt` | the console |
+
+## Predictions
+
+1. **Completion.** Every unit completes with no `unit_completed` failure; six units per request pair (three per cell); the parent exits 0.
+2. **X1.** Passes in every condition whose journey reached its DA calls: the single-DA journey's table equals G0's on assay, comparison, feature,
+   logFC, t, p, q and bh, byte for byte; its model record names no `ruv_w_guard`; G0's does.
+3. **X2.** Passes wherever it applies: a guard arm that moved no feature gives G0's table; an assay with k = 0 gives equal tables across G0, G1 and G2
+   (`X2_k0`); a condition with k = 0 in every assay gives three equal tables (`G-B6`).
+4. **X5.** Passes in every condition at the none mask: G1 and G2 move no feature. The rows' `w_off_df` and `w_off_vif` are 0 for G1 and G2 at none.
+5. **X9.** Passes everywhere: the tested set of G1 and of G2 equals G0's in every assay and comparison.
+6. **G-B 1 to 5 and 7.** G-B 1 (the first call equals a single-DA journey's table), G-B 2 (the reversed order gives each arm's table), G-B 3 (data set
+   401: each guard arm equals a single-call journey's table), G-B 4 (the source state's hash is unchanged after each call) and G-B 5 (a call's warning
+   classes name `omics_ruv_w_guard_features` exactly when it moved a feature; G0's never) pass in every condition; G-B 7 records the seconds of each
+   call in every condition. **Design B is then confirmed; any failure of G-B 1 to 5 sends the counted run to design A.**
+7. **Structural.** `P_columns` passes (the residual df and both inflation columns exist and are finite for every tested feature of an assay with
+   k above 0); `P_g0_zero` passes (G0 moves no feature; its `w_off_df` and `w_off_vif` are 0 in every row).
+8. **No failed journey.** No `G-B_journey` check row; a refusal at the factor or an earlier step would be a gate event (KIT-188's), listed and read, not
+   an instrument failure.
+9. **Blindness.** Every BLIND column of the rows is NA, including `s5w`; the counts `w_features`, `w_with`, `w_off_df`, `w_off_vif` and the hashes are
+   written. No file named `extreme-*` is written.
+10. **Row counts.** L12 432 rows and M12 648 rows (prediction 8 holding); grid rows 108 and 162.
+11. **Seconds (G3).** Written per call. The mean seconds of one extra declared DA call at the masked conditions lie between 5 and 21 for L12 and between
+    5 and 17 for M12 (the ticket's 5 s to 13 s expected and OR's time as the ceiling); a cell above 40 % over its estimate is re-split at the same R.
+12. **Replay.** `replay-l1r.tsv` shows every compared column equal for both cells **if** KIT-188's L1 ran on the tree this request is bound to; that run
+    was bound to 049c51b4 (its own `runs.tsv`), which is not this tree, so a difference is read, not predicted away. (The condition of 11.3, not verified.)
+13. **Cost.** Each request's job is under its ceiling in `runs.tsv`.
+
+## What is not predicted
+
+Any estimand: S5w, the margins, the number or share of features moved at the masked conditions, k.
