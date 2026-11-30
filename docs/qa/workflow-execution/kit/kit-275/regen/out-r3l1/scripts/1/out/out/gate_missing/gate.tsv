@@ -1,0 +1,4 @@
+key	status	differing	warn_new	warn_old
+D|D3|2001|V1a|LM2	equal		9	9
+D|D3|2001|V1a|GK2	equal		9	9
+D|D3|2001|VD|LM1	missing	no regenerated row	NA	NA
