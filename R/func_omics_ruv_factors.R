@@ -835,8 +835,12 @@ omicsRuvMergeGuardedApplied <- function(parts) {
         # IR1-03: there is no joint model, so no joint F test or coefficient covariance
         for (name in c("F", "F.p.value", "cov.coefficients")) merged$fit.eb[[name]] <- NULL
     }
-    moderation <- lapply(applied, function(one) one$fit.eb[intersect(c("sigma", "df.residual", "s2.prior", "df.prior", "s2.post", "df.total",
-        "var.prior"), names(one$fit.eb))])
+    # not `fit.eb[names]`: limma's `[` method for a fit takes rows and columns
+    fields <- c("sigma", "df.residual", "s2.prior", "df.prior", "s2.post", "df.total", "var.prior")
+    moderation <- lapply(applied, function(one) {
+        kept <- intersect(fields, names(one$fit.eb))
+        stats::setNames(lapply(kept, function(field) one$fit.eb[[field]]), kept)
+    })
     names(moderation) <- vapply(applied, function(one) names(one$results)[[1L]], "")
     merged$ruv_w_guard <- list(diagnostics = do.call(c, unname(lapply(parts, function(part) part$state$diagnostics))),
         counts = do.call(c, unname(lapply(parts, function(part) part$state$counts))), moderation = moderation)
