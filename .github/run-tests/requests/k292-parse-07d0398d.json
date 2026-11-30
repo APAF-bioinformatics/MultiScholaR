@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-292: parse check of the derived harness, X7 and the scorer self-test X6; predictions in lifecycle/predictions.md; ceiling 1.33 core-hours",
+  "label": "KIT-292 parse check and X6 07d0398d",
+  "package_commit": "07d0398dc9f294bcb1e50f4accaf7a7cb2264ca1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "k292-parse",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/score-k292.R",
+      "args": [
+        "selftest",
+        "k292-x6"
+      ],
+      "env": {},
+      "out": "k292-x6",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
