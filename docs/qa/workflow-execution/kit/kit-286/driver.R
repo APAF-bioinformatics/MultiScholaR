@@ -20,31 +20,33 @@ ROUTES <- c(reference = "legacy", native = "P14")
 # steps). P0r is the planted refusal store: 40,001 groups (one more than the ceiling), 8 runs, 1 peptide, 640,016 rows.
 # V4L: V4 with Protein.Ids entries of about 40 characters (K286-28).
 STORES <- do.call(rbind, lapply(list(
-    list("P0", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L), list("P0r", 8, 40001, 1, "run", "plain", "input", 0L, 0L, 0L),
-    list("V0", 12, 5000, 8, "run", "plain", "input", 0L, 0L, 1L),
-    list("V1", 12, 10000, 4, "run", "plain", "input", 0L, 0L, 1L), list("V2", 12, 12000, 4, "run", "plain", "input", 0L, 0L, 1L),
-    list("V3", 12, 20000, 4, "run", "plain", "input", 0L, 0L, 1L), list("V4", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L),
-    list("V4L", 12, 40000, 4, "run", "plain", "input", 0L, 40L, 1L),
-    list("V5", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L), list("V6", 100, 12000, 4, "run", "plain", "input", 0L, 0L, 1L),
-    list("V7", 12, 12000, 4, "run", "plain", "input", 1L, 0L, 1L), list("V5a", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L),
-    list("V5c", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L)),
+    list("P0", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 0L), list("P0r", 8, 40001, 1, "run", "plain", "input", 0L, 0L, 0L, 0L),
+    list("P0d", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L, 1L), list("P0e", 8, 140, 1, "run", "plain", "input", 0L, 40000L, 0L, 0L),
+    list("V0", 12, 5000, 8, "run", "plain", "input", 0L, 0L, 1L, 0L),
+    list("V1", 12, 10000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L), list("V2", 12, 12000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L),
+    list("V3", 12, 20000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L), list("V4", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L),
+    list("V4L", 12, 40000, 4, "run", "plain", "input", 0L, 40L, 1L, 0L),
+    list("V5", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L, 0L), list("V6", 100, 12000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L),
+    list("V7", 12, 12000, 4, "run", "plain", "input", 1L, 0L, 1L, 0L), list("V5a", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L),
+    list("V5c", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L, 0L)),
     function(x) data.frame(id = x[[1L]], samples = x[[2L]], proteins = x[[3L]], peptides = x[[4L]], order = x[[5L]],
-        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], stringsAsFactors = FALSE)))
+        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], dupprecursor = x[[11L]], stringsAsFactors = FALSE)))
 
 stamp <- function(...) cat(format(Sys.time(), "%H:%M:%S"), sprintf(...), "\n", sep = " ")
 rscript <- file.path(R.home("bin"), "Rscript")
 
 series <- function(name) {
     rows <- function(store, op, reps, route = NULL, launch = NA_character_, label = name, stop_after = NA_character_,
-        plant = "none") {
+        plant = "none", ruv = "skip", publish_da = 0L) {
         grid <- expand.grid(rep = seq_len(reps), route = route, launch = launch, stringsAsFactors = FALSE)
         data.frame(series = label, store = store, op = op, rep = grid$rep, route = grid$route, launch = grid$launch,
-            stop_after = stop_after, plant = plant, stringsAsFactors = FALSE)
+            stop_after = stop_after, plant = plant, ruv = ruv, publish_da = publish_da, stringsAsFactors = FALSE)
     }
     r <- function(store, reps) rows(store, "rollup", reps, names(ROUTES))
     rn <- function(store, reps) rows(store, "rollup", reps, "native")
-    ch <- function(store, route, launch, stop_after = NA_character_, plant = "none")
-        rows(store, "chain", 1L, route, launch, stop_after = stop_after, plant = plant)
+    # ruv = "default": the GUI's default RUV (chain.R header); publish_da = 1: the DA with publish = TRUE in process.
+    ch <- function(store, route, launch, stop_after = NA_character_, plant = "none", ruv = "skip", publish_da = 0L)
+        rows(store, "chain", 1L, route, launch, stop_after = stop_after, plant = plant, ruv = ruv, publish_da = publish_da)
     # The ladder rungs stop at the protein rollup: nothing after it grows with distinct peptides (chain.R header).
     iq <- function(route) if (route == "DIA") "protein_iq_rollup" else "protein_dpc_quant"
     plant_op <- function(op) rows("P0", op, 1L, NA_character_)
@@ -53,28 +55,34 @@ series <- function(name) {
         # store on both launches and both routes. Predictions: predictions-proof.md, committed before the request.
         "proof" = rbind(plant_op("plant_heap"), plant_op("plant_extern"),
             ch("P0", "DIA", "inprocess", plant = "failure"), ch("P0", "DIA", "managed", plant = "failure"),
+            ch("P0d", "DIA", "inprocess"), ch("P0d", "DIA", "managed"),
+            ch("P0e", "DIA", "inprocess"), ch("P0e", "DIA", "managed"),
             ch("P0r", "DIA", "inprocess"), ch("P0r", "DIA", "managed"),
             ch("P0", "DIA", "inprocess"), ch("P0", "DIA", "managed"),
-            ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"), r("P0", 1)),
+            ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"),
+            ch("P0", "DIA", "inprocess", ruv = "default", publish_da = 1L),
+            ch("P0", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L), r("P0", 1)),
         # J0: the base control (run on the base build): V0 to V2 direct rollups (V2 refuses on both routes, the native
         # one unclassed at L2) and the chain from the Q-value step (V2 refuses at the Q-value step, classed).
         "j0" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"),
             ch("V2", "DIA", "inprocess")),
         # J1: the changed build in process: V0 to V3, V6, V7; the reference route at V0 to V3 and V7 only; V1's chain
-        # (its identity is compared with j0's along the whole chain); a V4 DIA chain, the anchor of the re-cost gate,
-        # which is evaluated AFTER j1 and before j2 and j3.
+        # (its identity is compared with j0's along the whole chain); a V4 DIA chain with the default RUV and the DA
+        # published, the anchor of the re-cost gate, which is evaluated AFTER j1 and before j2 and j3.
         "j1" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), r("V3", 1), rn("V6", 1), r("V7", 1),
             ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"), ch("V2", "DIA", "inprocess"), ch("V3", "DIA", "inprocess"),
-            ch("V6", "DIA", "inprocess"), ch("V7", "DIA", "inprocess"), ch("V4", "DIA", "inprocess"),
-            ch("V4", "DIA_LIMPA", "inprocess")),
-        # J2: the top cases (through differential analysis) and the ladder (to IQ / DPC) in process; V4L is the realistic
-        # entry length case (K286-28). V5c is its own series, only after V5 passes.
-        "j2" = rbind(ch("V4L", "DIA", "inprocess"), ch("V5", "DIA", "inprocess"), ch("V5", "DIA_LIMPA", "inprocess"),
+            ch("V6", "DIA", "inprocess"), ch("V7", "DIA", "inprocess"),
+            ch("V4", "DIA", "inprocess", ruv = "default", publish_da = 1L),
+            ch("V4", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L)),
+        # J2: the top cases (through differential analysis, default RUV) and the ladder (to IQ / DPC) in process; V4L is
+        # the realistic entry length case (K286-28). V5c is its own series, only after V5 passes and the gate allows.
+        "j2" = rbind(ch("V4L", "DIA", "inprocess", ruv = "default"), ch("V5", "DIA", "inprocess", ruv = "default"),
+            ch("V5", "DIA_LIMPA", "inprocess", ruv = "default"),
             ch("V5a", "DIA", "inprocess", iq("DIA")), ch("V5a", "DIA_LIMPA", "inprocess", iq("DIA_LIMPA"))),
         "j2c" = rbind(ch("V5c", "DIA", "inprocess", iq("DIA")), ch("V5c", "DIA_LIMPA", "inprocess", iq("DIA_LIMPA"))),
-        # J3: the managed worker path (the plain launcher) at the top cases.
-        "j3" = rbind(ch("V4", "DIA", "managed"), ch("V5", "DIA", "managed"), ch("V4", "DIA_LIMPA", "managed"),
-            ch("V5", "DIA_LIMPA", "managed")),
+        # J3: the managed worker path (the plain launcher) at the top cases (DA in the controller process, not published).
+        "j3" = rbind(ch("V4", "DIA", "managed", ruv = "default"), ch("V5", "DIA", "managed", ruv = "default"),
+            ch("V4", "DIA_LIMPA", "managed", ruv = "default"), ch("V5", "DIA_LIMPA", "managed", ruv = "default")),
         stop("unknown series"))
 }
 
@@ -93,7 +101,7 @@ buildStore <- function(spec, work) {
     log <- paste0(out, ".gen.log")
     status <- system2(rscript, c("--vanilla", KIT286_SCRIPTS[["gen"]], paste0("out=", out), paste0("samples=", spec$samples),
         paste0("proteins=", spec$proteins), paste0("peptides=", spec$peptides), paste0("order=", spec$order), paste0("style=", spec$style),
-        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta)), stdout = log, stderr = log)
+        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta), paste0("dupprecursor=", spec$dupprecursor)), stdout = log, stderr = log)
     seconds <- proc.time()[["elapsed"]] - started
     cat(utils::tail(readLines(log, warn = FALSE), 3L), sep = "\n")
     stamp("store %s: exit %s in %.0fs", spec$id, status, seconds)
@@ -228,11 +236,11 @@ scopeProbe <- function() {
 
 # One chain (chain.R, role=driver) on a store; the chain keeps its own per-step table under <out>/chain/<id>/.
 chainOne <- function(row, source_store, out_dir, work, scope) {
-    id <- sprintf("%s_%s_%s_%s_%s", row$series, row$store, row$route, row$launch, row$plant)
+    id <- sprintf("%s_%s_%s_%s_%s_%s%d", row$series, row$store, row$route, row$launch, row$plant, row$ruv, row$publish_da)
     out <- file.path(out_dir, "chain", id)
     log <- file.path(out_dir, "runs", paste0(id, ".log"))
     status <- system2(rscript, c("--vanilla", file.path(KIT286_DIR, "chain.R"), "role=driver", paste0("route=", row$route),
-        paste0("launch=", row$launch), paste0("store=", source_store), paste0("out=", out), paste0("work=", work), paste0("plant=", row$plant),
+        paste0("launch=", row$launch), paste0("store=", source_store), paste0("out=", out), paste0("work=", work), paste0("plant=", row$plant), paste0("ruv=", row$ruv), paste0("publish_da=", row$publish_da),
         if (!is.na(row$stop_after)) paste0("stop_after=", row$stop_after)),
         stdout = log, stderr = log, env = paste0("KIT286_SCOPE=", scope))
     cat(grep("^(chain-step|condition)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")

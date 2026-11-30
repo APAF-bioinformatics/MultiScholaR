@@ -7,10 +7,12 @@
 # makeWorkflowPrecursorChunk); the store is saved through the state manager as state "input".
 # Usage: Rscript docs/qa/workflow-execution/kit/kit-286/gen-store.R out=<dir> samples=<n> proteins=<n>
 #   [peptides=<n, default 4>] [forms=2] [order=run|protein] [style=plain|diann] [stage=input|rolled] [seed=<int>]
-#   [varyids=0|1] [entrylen=<n>] [fasta=0|1]
+#   [varyids=0|1] [entrylen=<n>] [fasta=0|1] [dupprecursor=0|1]
 #   Rows per protein and sample = peptides x forms. Distinct peptides = proteins x peptides (generator recipe).
 #   style=diann lengthens and tags the strings (UniMod tags, charge in the precursor id, ';'-joined accessions).
 #   entrylen=<n>: pads every Protein.Ids entry with a group-specific suffix to about n characters (V4L: 40; K286-28).
+#   dupprecursor=1: the first precursor row is repeated once (P0d: the native rollup stops with "duplicate precursor
+#   identities" in the worker, R/utils_workflow_dia_relational_rollup.R:126-128; a planted unclassed worker failure).
 #   fasta=1: also writes <out>.fasta.RDS, a small aa_seq_tbl_final (uniprot_acc, length: one row per accession token of
 #   Protein.Group) so the accession cleanup steps really run (K286-35); the chain passes it as the step's fasta_table.
 #   varyids=1: the group's Protein.Ids is its accession on every second precursor row and 'accession;second accession'
@@ -31,8 +33,9 @@ main <- function() {
     varyids <- if (is.na(a["varyids"])) 0L else as.integer(a[["varyids"]])
     entrylen <- if (is.na(a["entrylen"])) 0L else as.integer(a[["entrylen"]])
     fasta <- if (is.na(a["fasta"])) 0L else as.integer(a[["fasta"]])
+    dupprecursor <- if (is.na(a["dupprecursor"])) 0L else as.integer(a[["dupprecursor"]])
     seed <- if (is.na(a["seed"])) 283000L else as.integer(a[["seed"]])
-    stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), entrylen >= 0L, fasta %in% c(0L, 1L), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
+    stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), entrylen >= 0L, fasta %in% c(0L, 1L), dupprecursor %in% c(0L, 1L), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
         order %in% c("run", "protein"), style %in% c("plain", "diann"), stage %in% c("input", "rolled"))
     started <- proc.time()[["elapsed"]]
     helpers <- environment()
@@ -67,12 +70,13 @@ main <- function() {
     }
     if (entrylen > 0L) {
         pad <- sprintf("%08d", as.integer(substring(gsub("[^0-9]", "", as.character(table$Protein.Group)), 1L, 8L)))
-        table$Protein.Ids <- substr(paste0(table$Protein.Ids, "-", strrep(pad, 8L)), 1L, pmax(entrylen, nchar(table$Protein.Ids) + 1L))
+        table$Protein.Ids <- substr(paste0(table$Protein.Ids, "-", strrep(pad, ceiling(entrylen / 8))), 1L, pmax(entrylen, nchar(table$Protein.Ids) + 1L))
     }
     if (fasta == 1L) {
         tokens <- unique(unlist(strsplit(as.character(unique(table$Protein.Group)), ";", fixed = TRUE)))
         aa_seq <- data.frame(uniprot_acc = tokens, length = 100L + seq_along(tokens) %% 50L, stringsAsFactors = FALSE)
     }
+    if (dupprecursor == 1L) table <- rbind(table, table[1L, , drop = FALSE])
     if (order == "run") table <- table[order(table$Run, method = "radix"), , drop = FALSE]
     rownames(table) <- NULL
     table$identification_peptide_count <- 3L
@@ -92,7 +96,7 @@ main <- function() {
         "peptidoforms_for_protein_count", "Protein.Ids"), drop = FALSE]
     receipt <- list(schema = "kit286.store.v1", out = out, samples = samples, proteins = proteins, peptides = peptides,
         forms = forms, order = order,
-        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
+        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, dupprecursor = dupprecursor, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
         rows = nrow(table),
         protein_groups = length(unique(table$Protein.Group)), protein_ids_entries = length(unique(table$Protein.Ids)),
         distinct_peptides = length(unique(table$Stripped.Sequence)), rows_per_sample_min = min(per_run),
