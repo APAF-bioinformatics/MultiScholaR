@@ -1,0 +1,15 @@
+# KIT-280 second pass: log lines behind VAL-394 (2). Verbatim, taken by grep from the per-test-file logs in each run's artifact (job 'tests head 1', artifact shard-head-1, path logs/<test file>.log). The job logs of 'gh run view --log' do not contain them (test stdout is not echoed there; searched for both patterns: 0 hits).
+
+## run 45864584883 (head bf680889), job 'tests head 1', file tests/testthat/test-prot-ruv-factors-in-model.R (log lines 31 and 35)
+KIT-280 H2 k=2 uncorrected_only=0
+KIT-280 H2 k=3 uncorrected_only=22
+
+## run 45864580490 (base, e4a6d4ae plus the edited ruv test), job 'tests head 1', file tests/testthat/test-prot-ruv-factors-in-model.R (log lines 31 and 35)
+KIT-280 H2 k=2 uncorrected_only=2
+KIT-280 H2 k=3 uncorrected_only=24
+
+## run 45864584883 (head), job 'tests head 1', file tests/testthat/test-prot-norm-input-current.R: the line occurs 30 times, all identical; first occurrence (log line 1, preceded by the reporter's file header and a progress dot) and as it appears on log line 4:
+prot-norm-input-current: .KIT-182 F2 before=64 after=58 removed=6
+.KIT-182 F2 before=64 after=58 removed=6
+
+## not found: no run in runs.tsv shows 22 and 24 other than the two above; the F2 line is in the head run only (the base run did not run test-prot-norm-input-current.R).
