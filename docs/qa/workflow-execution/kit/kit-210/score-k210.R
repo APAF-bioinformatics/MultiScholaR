@@ -856,6 +856,10 @@ if (identical(mode, "--scale")) {
     private <- args[[2L]]
     check_dir <- args[[3L]]
     dir.create(check_dir, recursive = TRUE, showWarnings = FALSE)
+    # RC3-03: the X8 check is written first, so that a failure of the scale scoring cannot lose it
+    writeTsv(tryCatch(selfTestX8(), error = function(e) data.frame(check = "X8", pass = FALSE,
+        note = paste("error:", substr(gsub("[\r\n\t]+", " ", conditionMessage(e)), 1L, 200L)), stringsAsFactors = FALSE)),
+        file.path(check_dir, "check-x8.tsv"))
     t0 <- proc.time()[[3L]]
     rows <- syntheticRows(private)
     t1 <- proc.time()[[3L]]
@@ -863,7 +867,6 @@ if (identical(mode, "--scale")) {
         scoreAll(private, file.path(private, "scored"), k185_safe_rate)
         "completed"
     }, error = function(e) paste("error:", substr(gsub("[\r\n\t]+", " ", conditionMessage(e)), 1L, 300L)))
-    writeTsv(selfTestX8(), file.path(check_dir, "check-x8.tsv"))
     writeTsv(data.frame(check = "scorer scale test", rows = rows, generate_seconds = t1 - t0, score_seconds = proc.time()[[3L]] - t1,
         peak_gib = peakMemory(), result = result, stringsAsFactors = FALSE), file.path(check_dir, "check-scale.tsv"))
     quit(save = "no")
