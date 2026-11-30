@@ -1,0 +1,27 @@
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh
+kind: failure
+message:
+  Expected `file.exists(planted)` to be FALSE.
+  Differences:
+  `actual`:   TRUE 
+  `expected`: FALSE
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh
+kind: failure
+message:
+  Expected `newest$ruv_optimization_result` to be NULL.
+  Differences:
+  `actual` is a list
+  `expected` is NULL
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh
+kind: failure
+message:
+  Expected `k276StudySection(reopened)` to be FALSE.
+  Differences:
+  `actual`:   TRUE 
+  `expected`: FALSE
+

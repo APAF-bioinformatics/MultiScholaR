@@ -109,3 +109,14 @@ holds the sweep by design); no study-parameters section.
   code predicts B (the guard passes on identical entities and the no-RUV branch keeps the export's sweep), as the auditor infers.
 - Anything else (an error in the row's preconditions or in the reopen mechanics before the refresh) is neither: it is judged under
   the VAL-54 instrument rule if no result was produced, and otherwise I stop.
+
+## Addendum: R8, the VAL-409 comparison after Result B (committed before the line is restored)
+
+Base = fcd825d5 (tests with T8f, without the line); head = the commit that restores
+`metadata["ruv_optimization_result"] <- list(NULL)` in the `run$ruv_mode`-is-NULL branch of `refreshDIANativeSummaryArchive`.
+Files: `test-kit276-ruv-superseded.R`, `test-kit216-prot-session-after-enrichment.R`; ceiling 4.4 core-hours.
+- New file: base 225 passed / 3 failed (T8f at the file, the archive sweep and the study-parameters section, as R7c);
+  head 228 passed / 0 failed (the line clears the exported sweep, so the file is not written, the archive holds none and the
+  section is absent); verdict `fixed`. T8d and T8e (refused refresh) pass on both sides.
+- `test-kit216-prot-session-after-enrichment.R`: same 152/0/1 (its refresh rows take the `run$ruv_mode` branch).
+- Any other verdict: stop and hand back.

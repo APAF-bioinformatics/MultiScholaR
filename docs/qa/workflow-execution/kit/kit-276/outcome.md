@@ -198,3 +198,16 @@ prediction or decision rule changed.
 Candidate outside this ticket (recorded, not changed): the test-only limpa owners (`protNormW1LimpaOwner`, `k276Owner`'s old form)
 cannot be reopened faithfully (store "DIA", live type "DIA_LIMPA"), so KIT-206's and KIT-216's limpa reopen rows ran on "DIA"-typed
 owners.
+
+## R7c 46334647435 (T8f): RESULT B, the finding stands for the reopened-session path (VAL-409)
+
+With the owner typed DIA_LIMPA, T8f drove the auditor's path: export at the RUV head; the session file opened as the DA tab's
+Load session opens it (`openDIANativeSession`, `adoptDIANativeSession`, `restoreProtNormTabState`; the handler's assignments are
+copied from the adopted session, the handler itself needs a Shiny session and was not run); the guard asserted for real and
+passing at the RUV head; export again; "Skip RUV"; the Summary's refresh. Printed: `refresh_text` <NULL: refreshed>,
+`file_back` TRUE, `new_archives` 1, `archive_ruv_mode` none, `archive_sweep_present` TRUE. T8f fails by value at the three
+expectations (file back, sweep in the new archive, the study parameters print the section): 225 passed / 3 failed. So the refresh runs
+in this path and writes the RUV sweep back (AUDIT-KIT-276-impl I01 holds for a reopened session; it was withdrawn only for the
+live-session paths of R4 and R5). Per the committed rule the one VAL-389 line
+`metadata["ruv_optimization_result"] <- list(NULL)` is restored (as at 3e4cb94d) with T8f as its failing-first row; the comparison
+run R8 is prepared (predictions committed before the line). Cost R7c 1.45; total 97.73 of 172.00.
