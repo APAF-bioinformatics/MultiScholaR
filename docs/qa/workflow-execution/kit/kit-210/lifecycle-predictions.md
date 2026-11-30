@@ -49,4 +49,4 @@ Any other l1-7 result (an error that is neither of these) is unpredicted: stop a
 
 - **RC3-03.** In l1-7 the X8 self-test is written to `check-x8.tsv` first, inside a `tryCatch` and before `scoreAll`, so that a memory kill or an error of the scale scoring cannot lose it. Predicted: `check-x8.tsv` is present with `pass` TRUE in every outcome of l1-7 (including the "cannot allocate" and exit 137 outcomes of amendment 2); a FALSE or an error row there is unpredicted.
 - **RC3-01.** At send time l1-7's `out_pattern` is `^check-(scale|x8)\.tsv$`, set with its `package_commit` and `label`.
-- RC3-02 (a partly empty unit giving FDP evidence) is held for the owner; nothing is written for it.
+- RC3-02 (a partly empty unit giving FDP evidence) is held for the owner; nothing is written for it. Superseded by VAL-455, see Amendment 3 (0d169842).
