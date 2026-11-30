@@ -1006,7 +1006,9 @@ protQcManagedApplyAllowed <- function(workflowData, label, state_name = NULL, ma
     tryCatch({
         withDIAStateScope(workflowData$state_manager, function() {
             if (isTRUE(head)) assertProtQcHeadNotNormalised(workflowData)
-            waiting <- is.function(managed_step$pending) && !is.null(shiny::isolate(managed_step$pending()))
+            # A waiting publication is the retry only when it is this project's: `apply` drops one left by a replaced project.
+            waiting <- is.function(managed_step$pending) &&
+                identical(shiny::isolate(managed_step$pending())$owner$manager, workflowData$state_manager)
             if (!is.null(state_name) && !waiting) assertQcStepNotApplied(workflowData, state_name)
         })
         TRUE

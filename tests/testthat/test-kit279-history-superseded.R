@@ -462,9 +462,15 @@ test_that("KIT-279 N7 (managed): a step already applied is refused before apply;
     expect_identical(refused$applied, 0L)
     expect_identical(refused$errors, paste0("Error applying protein intensity filter: ", k279TextApplied("Protein Intensity Filter")))
     retry <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter",
-        pending = list(waiting = TRUE))
+        pending = list(owner = list(manager = fixture$manager)))
     expect_identical(retry$applied, 1L)
     expect_length(retry$errors, 0L)
+    # A publication left by another project (a replaced owner) is not this project's retry: `apply` would drop it and
+    # apply the step again (audit K279-I02).
+    other <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter",
+        pending = list(owner = list(manager = new.env())))
+    expect_identical(other$applied, 0L)
+    expect_identical(other$errors, paste0("Error applying protein intensity filter: ", k279TextApplied("Protein Intensity Filter")))
     k279Revert(fixture, "protein_replicate_filtered")
     allowed <- k279ManagedServer(fixture, mod_prot_qc_protein_intensity_server, "apply_protein_intensity_filter")
     expect_identical(allowed$applied, 1L)
