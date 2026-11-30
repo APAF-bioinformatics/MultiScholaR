@@ -49,3 +49,9 @@ The application's R process writes its output straight into `journey-out/app-<la
 
 ### K284-06: the content tests
 The forbidden-pattern match now removes NUL bytes first (so UTF-16 text cannot hide a name) and is applied to the png files' bytes too, decoded as Latin-1 (compressed image data will not match by chance; text appended to a png would). R data headers refused: `RDA`, `RDB`, `RDX` (uncompressed `save()`), and `A` or `B` or `X` followed by a line feed (ASCII and binary RDS/xdr), besides the gzip header already refused.
+
+### K284-08: the ledger row draft
+Corrected: VAL-412's own words are quoted ("exactly this one upload path besides the snapshot scores and the parity results"; four is the guard's count), the basis for "nothing built with the read token is in it" is stated (the token only in the two library-install steps' environment; nothing copied from the bundle into `journey-out/`), and the residual is stated (logs can quote a call from inside an internal package without naming it; the public job log already carries that class).
+
+## After the repairs
+The simulation was re-run on this file (`simulate-runner-guard.output.txt`): the guard passes and all 23 tampered variants fail, plus the 2026-11-30 contiguous-expression case reported as an error. The simulation covers the guard only; the PowerShell steps are still unrun and unparsed (no pwsh here).
