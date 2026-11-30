@@ -1,0 +1,148 @@
+# KIT-237 on branch kit-237: the WJ' driver, the hand-off H-1/H-2 and the re-binding (r1.8 work; nothing has run)
+
+Status: declared, built, not run. No R was run (none on this machine). Nothing here is evidence of any Windows result;
+the earlier records (WL 45637098269, WL' 45653739806, and the others) are on `origin/run-k237-journey` and are not copied.
+
+## 1. STEP 0 (the implementer brief)
+
+**Work item.** The journey code that the ticket says is owed before WJ' (ticket r1.7, "Owed before WJ'"), so that WJ' at the
+release commit and a standalone WL' on today's staging are dispatched from the same code by a request file alone:
+
+1. a WJ' entry point (`run: "WJprime"` in `journey-win.R`; `k237Main` ran only WL or WLprime);
+2. KIT-261's H-1/H-2 hand-off in `k237StepNormOmic` (lipidomics and metabolomics), and "WJ' re-presses nothing";
+3. the binding to the release commit as a parameter (section 2), and the journey stage on current staging's workflow.
+
+**Files.** `docs/qa/workflow-execution/kit/kit-237/` (`journey-win.R`, `journey-route-omics.R`, `known.tsv`, this file,
+`fetch-journey-log.sh`); `.github/workflows/distributable.yml` (stage `journey` only). Nothing under `R/`, `tests/`, `inst/`,
+`packaging/`; no new dependency.
+
+**Checks (no R).** The workflow parses as YAML; its upload guard region is byte-identical to staging's and the file still has
+exactly the four upload steps; the request check (`jq`) is run on a valid and on invalid requests; the driver's new code is
+read against `journey.R` at 76e4b519. PowerShell and R were not parsed (no `pwsh`, no R here): the audit reads them; the
+first run is the parse.
+
+**Exit.** Branch pushed, independent audit reads it, then the coordinator dispatches. This hand-back dispatches nothing.
+
+**What the ticket (r1.7) says that is stale against staging today (2efeaa8a).** The ticket wins where it is still true; these
+are the places where it is not.
+
+| Ticket text | Today |
+|---|---|
+| 5.4: one admitted upload `journey-results`, guard count 4 uploads (snapshot, 2 parity, journey) | staging's guard (KIT-282, 082b8abe) allows exactly four uploads: snapshot, 2 parity-results, `k282-upload`. A fifth upload fails the plan job. The stage here has no upload; its checked tables are printed to the job log between marker lines (section 4). The ticket's E-2 alternative, with its stated loss: no screenshots for the blind review. |
+| 5.4, E-1: the stage lives on the run branch only, never on staging | the stage is built on staging's workflow and works from either place; whether it is merged to staging is the coordinator's ruling (recommendation in section 4) |
+| K1 (known.tsv): the enrichment download writes no archive on Windows, "KIT-241 not merged" | KIT-241 merged (VAL-258): at today's tree a kind-3 finding on S9.d is a finding, not a known defect; WJ' requires the archive to open (row WJ-3) |
+| K14: the first press of "Run Normalization Pipeline" is refused "A step is still running" | KIT-261 merged (VAL-326, train 16): a refusal at S6.1 on first press is now a finding against the fix, unless the press met the residual race that H-1 closes |
+| K13 (trx design keys): KIT-222 merged | unchanged (finding if seen) |
+| OD-2 and section 12: Windows 11 named "only after KIT-052's manual install passes" | VAL-413: the runner evidence qualifies the installer; a tester's desktop install is an observation, not a gate. The paper's wording is the owner's (VAL-41); noted, not applied here |
+| section 7/8: WL' is "sent once before the release commit" (the line spent on 45653739806) | a standalone WL' on today's tree is a new send of changed code (H-1/H-2, the WJ' entry): it needs the coordinator's budget ruling (open point 1) |
+| the release commit "does not exist yet" | unchanged; the binding is a request field (section 2) |
+
+## 2. The binding to the release commit is one request field
+
+`commit_under_test` in the request file. The workflow computes the package commit as the merge base of the run branch's
+head and `origin/v0.9-staging` (`packaging/package-commit.sh`, `package_commit_rule`), which is the last commit of the
+release line merged into the run branch whenever the package source equals it. So:
+
+1. Merge the commit to test (today staging's head; later the release commit) into `run-k237-journey`, with no change to
+   `R/`, `inst/`, `src/`, `man/`, `data/`, `DESCRIPTION`, `NAMESPACE`, `packaging/` and `.github/` besides this branch's
+   workflow.
+2. Write a new request file under `docs/qa/workflow-execution/kit/kit-237/requests/` with `commit_under_test` = that
+   commit, `journey_commit` = 76e4b519 (KIT-233's `journey.R`, on `origin/kit-233-journey`), `route_commit` = the commit
+   of this branch (or its merge) that holds the route files, and the inputs' SHA-256 (as in the earlier requests).
+3. The early check (the step after "The package commit") and the journey step's full check (commit under test against the
+   installed `VERSION.json`, `packaging/` unchanged, `.github/` differing only in `distributable.yml`) stop the job before
+   anything is launched if the request names another commit. The planted wrong commit still runs first (WL-0).
+
+No commit hash is written in any R file or in the workflow (read at the head of this branch).
+
+## 3. Declared before any run
+
+### 3.1 The standalone WL' on today's staging (run `WLprime`, test mode, `e2e` false, `gui_entry` false)
+
+Purpose: prove the instrument on the build the release will be cut from, with the repaired outbound probe (r1.7), H-1/H-2
+in the lipid/metab S6.1 and the WJ' code present but not used. Decides: "instrument proven" for the route and driver files at
+`route_commit`, on the tree merged. Bounds as declared for WL' (journey step 45 minutes, internal deadline 35). Ceiling 90
+job-minutes (6.00 core-hours), expected 68 (4.53), as the ticket's WL' line (section 8); the last WL' took 69.
+
+Expected, row by row (all as in 45653739806 unless said; "22 rows" are its passing rows):
+
+| Row | Expected | May differ from 828dd105, and why |
+|---|---|---|
+| WL-0: commit check, planted wrong commit, test tools, Chrome, entry answers, launcher `process`, attach, firewall rules (40 programs, 0 unruled), `LongPathsEnabled` 0, `.libPaths()` bundle only, no `MSR-TEST-FEATURES` | pass | Chrome and the runner image may be newer (recorded); the installer is built from a newer tree |
+| WL-0 outbound (probe repaired, r1.7): shell connected True; R's message "failed: ... cannot be opened"; case 1 (a DROP for R logged) or case 2 (no DROP in 60 s) | pass (cases 1 or 2); the DROP row `recorded` | first run of the repaired probe. Case 3 (R connected) is a result, reported before any citation. Cases 4 and 5 (no address, the shell did not connect, R's message not a connection failure) are instrument faults of the row (stop rule 8 in WJ'; here a re-send under VAL-54 with the three-run limit) |
+| WL-2 refusal on a missing base directory, with `-terminal.png` | pass | none expected |
+| WL-3 tree kill, S2 `crashed`, port refuses | pass | none expected |
+| WL-4 (a), (b), (c) planted wrong outputs | pass | none expected |
+| WL-5 digest and DOM signals agree, four routes | pass | a signal read by a text or stepper that a later ticket changed would show as `disagree`; the ids and message texts the routes read were found in `R/` with the same counts as at 828dd105 (checked by reading) |
+| WL-D planted deadline; WL-M planted dialog 75 s | pass | none expected |
+| WL-0u chooser, four routes (LFQ to S8, recorded not judged) | pass | none expected |
+| Label-free S8 significant count | recorded (not judged); N2 tab equals file | 17 at 828dd105 (KIT-201); later trains (KIT-280/281 flags, KIT-211, others) may move it; a different count is not a defect and no label-free count from before train 8 may be cited |
+| lipid/metab S6.1 | **complete on the first press, no `S6.1w` row**; a new observation "Run Normalization Pipeline disabled for N s" | at 828dd105 the first press was refused and the second (30 s later) completed. This is the H-1/H-2 prediction. If S6.1 is `refused` at the first press, the refusal is a finding against KIT-261 (K14) and, in WJ', ends the record |
+| lipid/metab S5.4 "Analyze Internal Standards" | `refused` (known K12: no standards in the fixtures; the stop at `R/func_omics_qc_shared.R:335` is still there) and S5.5 completes | KIT-242 changed how an assay without standards is handled in the normalisation, not this stop |
+| S5.1 intensity filter, S6.2 correlation filter | complete | KIT-217 adds two inputs (values per group 2, groups 1 at their defaults) and KIT-255 a notice when a sample is set missing; step counts and seconds may change; a warning in the `warnings` column is not a refusal |
+| step seconds | within the earlier ranges (S6.1 lipid/metab 80 s at 828dd105) | tree and image changes |
+
+Not predicted (named so they are not mistaken for results): the screenshot-level look of any page (no screenshots are
+returned, section 4); wording changes of KIT-258/363 (not read by any criterion by reading).
+
+### 3.2 WJ' (run `WJprime`, user mode, at the release commit)
+
+Order in one job: lifecycle, GUI-entry lanes (`gui_entry` true), e2e lanes (`e2e` true), then one journey step: the four
+evidence journeys in user mode (label-free, lipidomics, metabolomics, transcriptomics; one session each, the whole route),
+then WL' in fresh starts on the same installed build with its own deadline. Request: `deadline_minutes` 120 (evidence),
+`wlprime_deadline_minutes` 25, `timeout_minutes` 160; the plan step checks 120 + 25 + 5 <= 160. Ceiling 250 job-minutes
+(16.67 core-hours), expected 128 (8.53), the ticket's WJ' line.
+
+Rules fixed here, as the ticket says: nothing is pressed twice (no "still running" re-press, no permissive value; a refused
+step ends the route and is recorded; S9 is excepted); a failed step that is a real defect moves the release commit, a
+failure from the run's conditions is named in the paper (VAL-223); WL' not proven makes WJ' an instrument fault (stop rule
+8), not a result.
+
+Rows judged per route, session `WJ-<route>` (declared now, not changed after the run):
+
+| Row | Judged |
+|---|---|
+| WJ-1 | the record-quality rows of WL-1 for that session (every step has an outcome and seconds; the last action reached; at least one step ran in a worker process; every screenshot and JSON exists; the named files listed; N3 (and N1, N2 on label-free) computed; the S9 download recorded (label-free); the tab check; no progress modal read as terminal; the R log present) |
+| WJ-2 | every step S1 to S8 and S10 is `complete`, except S9 and, on lipidomics and metabolomics, S5.4 (K12) |
+| WJ-3 | label-free only: the S9 download is a zip that opens (KIT-241 merged) |
+| WJ-4 | lipidomics and metabolomics: S6.1 is `complete` at its first press, with no `S6.1w` row; the seconds the button was disabled are recorded |
+
+The verdict file states both parts: the evidence rows (pass or fail, with the steps that were not complete) and the WL'
+result at this commit.
+
+Expected (prediction): all four routes complete S1 to S8 and S10; S9 on label-free refuses offline ("Enrichment needs protein
+annotation and this project has none...") and its download opens as a zip holding only `enrichment_analysis_summary.txt`;
+lipid/metab S5.4 refuses (K12); the label-free significant count is whatever the release tree gives (cited from this run
+only).
+
+## 4. How the stage is carried (the smallest change) and where
+
+- Staging's workflow plus the stage `journey` only: a stage choice and a `journey_request` input, the plan step's request
+  check, the early package-commit check, the changed `if:` of the GUI-entry, e2e and both figure steps, the journey step,
+  the journey check step (it moves any file that fails its check out of `journey-out/`), and the journey log step. No upload
+  step is added and no line of the plan guard is changed (`git diff` of that region against staging is empty; the file has
+  the same four `upload-artifact` steps).
+- Results: the journey log step prints each top-level `*.tsv` and `*.txt` of `journey-out/` and each application log's
+  `MSR-` lines to the job log, between `@@@journey-table <name> <bytes> <sha256>` and `@@@journey-end <name>`;
+  `fetch-journey-log.sh <run id>` cuts them out again. Screenshots and the notification and console JSON stay on the runner
+  and are lost with it. The alternative that keeps them, a `journey-results` upload, needs a fifth guarded upload in the
+  plan guard (an edit of the guard that KIT-282 just set); it is not made here.
+- Recommendation (the coordinator rules): merge this branch's workflow to staging. The stage runs only by dispatch on the ref
+  `run-k237-journey` with a committed request, so on staging it is inert; then the release commit's workflow is the tested
+  workflow (the diff the ticket asks the paper to cite is empty, and a "stage full" build and the journey build use
+  byte-identical build steps, which matters for VAL-413's "the installer is qualified by the runner evidence"), and each later
+  merge of staging into the run branch stops conflicting on this file. If it is kept on the run branch instead, the run branch
+  takes this branch's workflow (merging `kit-237` into `run-k237-journey` and resolving the file to this version) and the
+  recorded workflow diff cites the difference.
+- To dispatch on the run branch: merge staging's head and then this branch into `run-k237-journey` (the run branch's older
+  copy of the workflow, with its own upload and guard, is replaced by this version);
+  commit the request; `gh workflow run distributable.yml --ref run-k237-journey -f stage=journey -f platform=windows
+  -f journey_request=<request name>`; one dispatch at a time (stop rule 7).
+
+## 5. Not checked
+
+PowerShell of the stage and R of the driver were not parsed or run. That the `@@@` markers survive Windows log timestamps in
+`fetch-journey-log.sh` (written for the log format `gh run view --log` gives; first use will show). That the H-1/H-2 wait
+removes the first-press refusal on a Windows runner (the prediction above). Whether the runner's firewall log gives case 1
+or case 2 for the repaired probe. That `origin/kit-233-journey` stays published (the job fetches `journey.R` from it by
+commit).
