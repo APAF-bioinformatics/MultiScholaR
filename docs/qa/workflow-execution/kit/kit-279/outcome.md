@@ -106,3 +106,5 @@ publication as the retry only when its `owner$manager` is the current owner (`ap
 (managed) retry mock now carries the owner, and a row with another owner is refused with text 1. Predictions: `predictions-i02-i03.tsv`.
 Before the fix that row would fail (any non-NULL pending turned the guard off: `applied` 1, no error): stated by reading, not run
 (one head-only run only). Run results: see runs.tsv.
+
+Run 46401569330 (package 18ce4933, head only): test-kit279-history-superseded.R 207 passed 0 failed; test-kit289-failure-notice-hints.R 26/0; both as predicted. Total 93.46 core-hours of 172.00.
