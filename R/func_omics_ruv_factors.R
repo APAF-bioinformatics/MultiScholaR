@@ -657,7 +657,7 @@ omicsRuvExactContrastsFitFn <- function(fit, data, design_matrix, sample_id_col,
 
 OMICS_RUV_W_GUARD_RULES <- c("none", "report", "residual_df", "variance_inflation")
 OMICS_RUV_W_GUARD_COLUMNS <- c("ruv_w_in_model", "ruv_guard_reason", "ruv_guard_value", "ruv_n_observed", "ruv_resid_df",
-    "ruv_vif_plain", "ruv_vif_relative")
+    "ruv_vif_plain", "ruv_vif_relative", "ruv_var_unscaled")
 
 #' The spec of a guard (KIT-291)
 #' @param rule `"none"` (no guard), `"report"` (today's test and the diagnostics), `"residual_df"` (a feature with fewer
@@ -711,8 +711,8 @@ omicsRuvContrastVariance <- function(x, contrast) {
 #' @param x The assay's model matrix with W (samples by coefficients); `x0` the same without W's columns.
 #' @param seen Logical features by samples: the values present, in `x`'s sample order.
 #' @param contrast The comparison, a vector over `x`'s columns.
-#' @return A data frame by feature: `n_observed`, `resid_df`, `vif_plain`, `vif_relative`, `estimable` (the comparison is
-#'   estimable on the feature's observed samples with W).
+#' @return A data frame by feature: `n_observed`, `resid_df`, `vif_plain`, `vif_relative`, `var_unscaled` (v(X_j, c) itself),
+#'   `estimable` (the comparison is estimable on the feature's observed samples with W).
 #' @noRd
 omicsRuvWGuardDiagnostics <- function(x, x0, seen, contrast) {
     contrast0 <- contrast[colnames(x0)]
@@ -730,7 +730,7 @@ omicsRuvWGuardDiagnostics <- function(x, x0, seen, contrast) {
     at <- match(pattern, patterns)
     data.frame(n_observed = as.integer(per_pattern["n", at]), resid_df = as.integer(per_pattern["df", at]),
         vif_plain = unname(per_pattern["plain", at]), vif_relative = unname(per_pattern["plain", at]) / complete,
-        estimable = !is.na(per_pattern["with_w", at]), row.names = rownames(seen))
+        var_unscaled = unname(per_pattern["with_w", at]), estimable = !is.na(per_pattern["with_w", at]), row.names = rownames(seen))
 }
 
 #' Which features a guard moves off W (KIT-291): a feature fails when its comparison is estimable with W and the rule's
@@ -827,7 +827,7 @@ omicsRuvMergeGuardedApplied <- function(parts) {
 }
 
 #' A contrast table's guard columns (KIT-291), by feature: `ruv_w_in_model`, `ruv_guard_reason`, `ruv_guard_value` and the
-#' diagnostics (`ruv_n_observed`, `ruv_resid_df`, `ruv_vif_plain`, `ruv_vif_relative`). A row without a diagnostic (a
+#' diagnostics (`ruv_n_observed`, `ruv_resid_df`, `ruv_vif_plain`, `ruv_vif_relative`, `ruv_var_unscaled`). A row without a diagnostic (a
 #' feature with no value, not tested) is missing in each.
 #' @param da_tbl One comparison's table of the apply half (features as row names).
 #' @param diagnostics The comparison's entry of `ruv_w_guard$diagnostics`, or NULL (the table is returned as it is).
@@ -842,5 +842,6 @@ addOmicsRuvWGuardColumns <- function(da_tbl, diagnostics) {
     da_tbl$ruv_resid_df <- diagnostics$resid_df[at]
     da_tbl$ruv_vif_plain <- diagnostics$vif_plain[at]
     da_tbl$ruv_vif_relative <- diagnostics$vif_relative[at]
+    da_tbl$ruv_var_unscaled <- diagnostics$var_unscaled[at]
     da_tbl
 }

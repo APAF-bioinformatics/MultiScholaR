@@ -46,7 +46,7 @@ reproduce them exactly.}
 \item{ruv_w_guard}{\code{"none"} (the default): the factors enter every tested feature's model, as before (KIT-291).
 \code{"report"}: the same test, and each feature's observed values, residual degrees of freedom after the factors and
 variance inflation of each comparison are added to the tables (\code{ruv_n_observed}, \code{ruv_resid_df}, \code{ruv_vif_plain},
-\code{ruv_vif_relative}, \code{ruv_w_in_model}, \code{ruv_guard_reason}, \code{ruv_guard_value}). \code{"residual_df"} and \code{"variance_inflation"}:
+\code{ruv_vif_relative}, \code{ruv_var_unscaled}, \code{ruv_w_in_model}, \code{ruv_guard_reason}, \code{ruv_guard_value}). \code{"residual_df"} and \code{"variance_inflation"}:
 a feature whose comparison fails the rule (fewer than \code{ruv_w_guard_threshold} residual degrees of freedom, or a variance
 inflation relative to the assay's complete design above it) is tested without the factors, comparison by comparison,
 and the result says so; one empirical-Bayes prior is estimated over all of the features and a warning of class

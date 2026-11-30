@@ -77,7 +77,7 @@ k291Run <- function(fixture, ..., omic = "lipid") {
 k291Long <- function(da, omic = "lipid") if (identical(omic, "lipid")) da$da_lipids_long else da$da_metabolites_long
 k291IdOf <- function(omic = "lipid") if (identical(omic, "lipid")) "lipid_id" else "metabolite_id"
 K291_NEW_COLUMNS <- c("ruv_w_in_model", "ruv_guard_reason", "ruv_guard_value", "ruv_n_observed", "ruv_resid_df", "ruv_vif_plain",
-    "ruv_vif_relative")
+    "ruv_vif_relative", "ruv_var_unscaled")
 
 # The unscaled variance of a comparison by hand, from the inverse of X'X on the columns that have an observed row.
 k291HandVariance <- function(x, rows, contrast) {

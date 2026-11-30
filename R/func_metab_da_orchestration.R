@@ -145,7 +145,7 @@ countMetabDaSignificant <- function(df) {
 #' @param ruv_w_guard `"none"` (the default): the factors enter every tested feature's model, as before (KIT-291).
 #'   `"report"`: the same test, and each feature's observed values, residual degrees of freedom after the factors and
 #'   variance inflation of each comparison are added to the tables (`ruv_n_observed`, `ruv_resid_df`, `ruv_vif_plain`,
-#'   `ruv_vif_relative`, `ruv_w_in_model`, `ruv_guard_reason`, `ruv_guard_value`). `"residual_df"` and `"variance_inflation"`:
+#'   `ruv_vif_relative`, `ruv_var_unscaled`, `ruv_w_in_model`, `ruv_guard_reason`, `ruv_guard_value`). `"residual_df"` and `"variance_inflation"`:
 #'   a feature whose comparison fails the rule (fewer than `ruv_w_guard_threshold` residual degrees of freedom, or a variance
 #'   inflation relative to the assay's complete design above it) is tested without the factors, comparison by comparison,
 #'   and the result says so; one empirical-Bayes prior is estimated over all of the features and a warning of class
