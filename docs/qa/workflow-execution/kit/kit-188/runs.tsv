@@ -697,3 +697,22 @@ running_total_after_batch_1	counted batch 1	-	lifecycle spend 64.43 + batch 1 ac
 46373089980	k188-s-reported-m168-r2-22	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	83.2	6.21 (indicative)	exit 0; ok
 46386984874	k188-s-deciding-l12-r2-31	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 139); running total at ceilings 4438.84	-	14.67 ceiling	in progress
 46386989585	k188-s-deciding-l12-r2-32	5e4fc68236c43d36e2d421e245875f76720f20c1	counted rolling send (plan 93); running total at ceilings 4448.84	-	10.0 ceiling	in progress
+46368311427	k188-s-reported-m168-r2-20	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	144.3	10.29 (indicative)	exit 0; ok
+46368303764	k188-s-deciding-m12-r2-18	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 149)	149.3	10.62 (indicative)	exit 0; ok
+46368300424	k188-s-deciding-l12-r2-20	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	137.1	9.81 (indicative)	exit 0; ok
+46370679639	k188-s-reported-m168-r2-21	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	158.4	11.23 (indicative)	exit 0; ok
+46373086520	k188-s-deciding-m12-r2-19	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 119)	103.3	7.56 (indicative)	exit 0; ok
+46373079359	k188-s-deciding-l12-r2-21	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	139.4	9.96 (indicative)	exit 0; ok
+46373083012	k188-s-deciding-l12-r2-22	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	115.4	8.36 (indicative)	exit 0; ok
+46373632458	k188-s-reported-m168-r2-23	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	148.9	10.59 (indicative)	exit 0; ok
+46373628932	k188-s-deciding-l12-r2-23	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	143.2	10.21 (indicative)	exit 0; ok
+46375729733	k188-s-reported-m168-r2-24	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 142)	150.0	10.67 (indicative)	exit 0; ok
+46375726361	k188-s-deciding-l12-r2-24	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	122.6	8.84 (indicative)	exit 0; ok
+46376634020	k188-s-deciding-l12-r2-25	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	89.5	6.63 (indicative)	exit 0; ok
+46381292007	k188-s-deciding-l12-r2-26	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	141.0	10.07 (indicative)	exit 0; ok
+46381295958	k188-s-deciding-l12-r2-27	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	144.1	10.27 (indicative)	exit 0; ok
+46385363880	k188-s-deciding-l12-r2-28	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	153.5	10.90 (indicative)	exit 0; ok
+46385368178	k188-s-deciding-l12-r2-29	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	90.7	6.71 (indicative)	exit 0; ok
+46385502153	k188-s-deciding-l12-r2-30	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	139.3	9.96 (indicative)	exit 0; ok
+46386984874	k188-s-deciding-l12-r2-31	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 139)	136.6	9.77 (indicative)	exit 0; ok
+46386989585	k188-s-deciding-l12-r2-32	5e4fc68236c43d36e2d421e245875f76720f20c1	counted result (plan 93)	56.9	4.46 (indicative)	exit 0; ok
