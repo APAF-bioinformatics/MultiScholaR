@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-288 + KIT-289 R1 (combined, plan audit AUDIT-KIT-288-289): tests-only commit 2ae8f214 alone (old code), new trx volcano and failure-notice tests must fail by value; predictions committed at 642ed4f5",
+  "label": "KIT-288/289 R1 tests-only 2ae8f214, failing first",
+  "package_commit": "2ae8f2142434b72ecd60d807e5d6407744aed34f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-trx-publication.R",
+    "test-kit289-failure-notice-hints.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
