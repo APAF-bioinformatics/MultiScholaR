@@ -248,7 +248,7 @@ regenParentMain <- function() {
         tables <- if (final) list.files(out_dir, recursive = TRUE, full.names = TRUE, pattern = "\\.(tsv|gz|json)$") else character()
         list(job = job_name, rehearsal = rehearsal, tier = tier, design = design, data_sets = c(first_r, last_r), workers = workers, units = nrow(units), final = final, counted = !rehearsal,
             commit = tryCatch(system2("git", c("rev-parse", "HEAD"), stdout = TRUE), error = function(e) NA), bound_commit = BOUND_COMMIT, package_tree_vs_bound = treeVsBound(),
-            package_paths_vs_bound = tryCatch({ o <- suppressWarnings(system2("git", c("diff", "--stat", BOUND_COMMIT, "HEAD", "--", "R/", "src/", "DESCRIPTION", "NAMESPACE", "inst/", "packaging/", ".github/actions/"), stdout = TRUE, stderr = FALSE))
+            package_paths_vs_bound = tryCatch({ o <- suppressWarnings(system2("git", c("diff", "--stat", BOUND_COMMIT, "HEAD", "--", "R/", "src/", "DESCRIPTION", "NAMESPACE", "inst/", "packaging/", ".github/actions/", "tests/"), stdout = TRUE, stderr = FALSE))
                 list(git_status = if (is.null(attr(o, "status"))) 0L else as.integer(attr(o, "status")), diff_stat = paste(o, collapse = " | ")) }, error = function(e) list(git_status = 127L, diff_stat = "")),
             r_version = R.version.string, blas = extSoftVersion()[["BLAS"]], lapack = La_library(), omp_threads = Sys.getenv("OMP_NUM_THREADS"),
             runner_image = paste(Sys.getenv("ImageOS"), Sys.getenv("ImageVersion")),
