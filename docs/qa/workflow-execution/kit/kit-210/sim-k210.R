@@ -619,6 +619,11 @@ qMethod <- function(p) {
     if (!length(p) || all(p == 0) || all(p == 1) || length(p) < 3L) return("BH")
     if (inherits(tryCatch(qvalue::qvalue(p), error = function(e) e), "error")) "BH" else "qvalue"
 }
+# L1R-03 (a): with the candidates on and an assay absent from the input (a candidate that corrected nothing in it), the
+# object is built with the assays present, so the absent assay's features are "not called" (6.3), not NA from a stopped call
+daAssays <- function(sim, mat) {
+    if (candidates_on && length(unique(sim$assay[rownames(mat)])) < length(unique(sim$assay))) sim$assay[rownames(mat)] else sim$assay
+}
 daTable <- function(sim, mat = NULL, object = NULL, ruv_factors = NULL) {
     omic <- sim$p$omic
     before <- warning_count$n
@@ -644,7 +649,7 @@ daTable <- function(sim, mat = NULL, object = NULL, ruv_factors = NULL) {
         attr(out, "qmethod") <- qMethod(out$p)
         attr(out, "failed") <- 0L
     } else {
-        object <- object %||% omicObject(omic, mat, sim$assay, sim$design)
+        object <- object %||% omicObject(omic, mat, daAssays(sim, mat), sim$design)
         contrasts <- data.frame(contrasts = CONTRAST, friendly_names = "treated_vs_control", stringsAsFactors = FALSE)
         value <- quiet(if (identical(omic, "lipid")) {
             runLipidsDA(object, contrasts, "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = ruv_factors)
