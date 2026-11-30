@@ -133,7 +133,9 @@ main <- function() {
     manager <- newDIAStateAdapter(store, WorkflowState$new(audit_enabled = FALSE))
     on.exit(closeDIAStateAdapter(manager), add = TRUE)
     manager$.context$reference_states <- TRUE
-    if (type == "DIA_LIMPA") manager$setWorkflowType("DIA_LIMPA")
+    # The app types the owner by route (a DIA project "DIA", a limpa project "DIA_LIMPA"); an untyped owner is "LFQ" (send 6
+    # recorded workflow_type LFQ at every step of the DIA rows).
+    manager$setWorkflowType(type)
     manager$saveState("input", object, list(), "input")
     object <- NULL
     if (stage == "rolled") {

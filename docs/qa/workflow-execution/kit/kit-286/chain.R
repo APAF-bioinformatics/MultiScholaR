@@ -133,7 +133,7 @@ COUNTS_STEPS <- c("peptide_qvalue_filter", "peptide_protein_evidence_filter", "p
 PUBLISH_STEPS <- c("peptide_qvalue_filter", "peptide_protein_evidence_filter", "precursor_rollup", "peptide_intensity_filter",
     "minimum_peptides_per_sample", "peptide_replicate_filter", "peptide_imputation", "protein_iq_rollup",
     "protein_accession_cleanup", "protein_intensity_filter", "protein_duplicate_removal", "protein_replicate_filter",
-    "normalization-ruv", "correlation", "peptide_log2_matrix", "peptide_accession_cleanup", "protein_dpc_quant",
+    "peptide_log2_matrix", "peptide_accession_cleanup", "protein_dpc_quant",
     "protein_between_sample_normalisation", "protein_peptide_count_filter", "protein_ruv_covariates")
 
 # A worker-side refusal arrives as text only. Anchored at both ends: one of the four openings of abortDIASizeLimit's

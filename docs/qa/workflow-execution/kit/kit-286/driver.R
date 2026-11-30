@@ -82,6 +82,12 @@ series <- function(name) {
             ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"),
             ch("P0", "DIA", "inprocess", ruv = "default", publish_da = 1L),
             ch("P0", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L), ch("P0e", "DIA", "managed")),
+        # Send 7 (prepared, NOT sent; waits for the auditor's ruling on the in-process correlation): rows 11, 12, 15 on a DIA-typed
+        # owner, and the default RUV with the DA published on the managed launch (both routes). Rows 8 and 14 stand.
+        "proof-send7" = rbind(ch("P0", "DIA", "inprocess"), ch("P0", "DIA", "managed"),
+            ch("P0", "DIA", "inprocess", ruv = "default", publish_da = 1L),
+            ch("P0", "DIA", "managed", ruv = "default", publish_da = 1L),
+            ch("P0", "DIA_LIMPA", "managed", ruv = "default", publish_da = 1L)),
         # J0: the base control (run on the base build): V0 to V2 direct rollups (V2 refuses on both routes, the native
         # one unclassed at L2) and the chain from the Q-value step (V2 refuses at the Q-value step, classed).
         "j0" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"),
