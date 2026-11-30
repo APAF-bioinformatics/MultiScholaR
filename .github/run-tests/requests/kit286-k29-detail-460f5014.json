@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-286 K286-29: annotation step maps only dia_limit_groups to the protein-group detail; the test file plus its direct dependent, base e8bc259a (failing test) vs head; expected 1.2 core-hours, ceiling 2",
+  "label": "KIT-286 K286-29 detail mapping, head 446c3757, base e8bc259a, plus uniprot-empty",
+  "package_commit": "446c3757dfe9e96f48884df59d70b6f9897a8267",
+  "base_commit": "e8bc259a5729b95fd834f136fb5d18c9edb9123d",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-dia-size-ceiling.R",
+    "test-prot-annotation-uniprot-empty.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
