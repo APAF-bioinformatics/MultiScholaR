@@ -91,7 +91,7 @@
    corrected matrix); a differential analysis or enrichment made with it is to be run again. No number any step computes
    changed; after "Skip RUV" the next differential analysis now reads the table without RUV, as the tab said. The record
    lists the steps that produced the current table: running one RUV mode after the other removes the first from the record
-   (its saved result stays in the project). A session file saved after a RUV run and reopened through the Differential Analysis tab's "Load session" no longer brings the RUV run's results back into the project after "Skip RUV". A project saved by an earlier build that holds a superseded RUV step keeps it
+   (its saved result stays in the project). (DRAFT) A session file saved after a RUV run and reopened through the Differential Analysis tab's "Load session" no longer brings the earlier RUV run's optimisation results back (into the project folder, the study parameters and the session file) when "Save Workflow Arguments" is pressed after "Skip RUV". A project saved by an earlier build that holds a superseded RUV step keeps it
    in its record until the correlation filter is applied again, a differential analysis is run with settings other than
    the last ones used on that table, or the normalisation is reset. The same rule for label-free, TMT and DIA and for
    Quality Control follows separately. This route is new in 0.9 (tag v0.9.0 and later). (KIT-276)

@@ -61,7 +61,7 @@ T18 and T17 assert both mismatch readings (the history's states: empty; the orig
 file is removed at the call sites through one helper (T8c: apply, correlation Skip, RUV Skip; the managed finish in T8m);
 T1 asserts the record's steps and T2 the report; T6 produces an enrichment first (the test-kit213 recipe) and asserts the
 product present before and absent after; a focused recording-runner row (T19) and the managed `finish` row (T8m). Own
-departures: I01: see "The I01 finding is WITHDRAWN" below (R4, R5); the third path of the closure check (a reopened session) is open until T8f (VAL-409). Dispatch of the managed Skip is tested with a recording runner (T7b: one composite dispatch, none built in the
+departures: I01: see "The I01 finding is WITHDRAWN" below (R4, R5); the third path of the closure check (a reopened session) was confirmed by R7c and fixed (R8): see FINAL STATE after R8. Dispatch of the managed Skip is tested with a recording runner (T7b: one composite dispatch, none built in the
 application).
 
 ## Removed NEWS sentences (A7)
@@ -123,7 +123,7 @@ AUDIT-KIT-276-impl I01 (found by reading) said the Summary's refresh of the sess
   threshold after the Skip): the same refusal, `file_back` FALSE, the newest archive is the export's own (`ruv_mode`
   covariates, sweep present), unchanged. Predicted (Result A) before the run, including the failure of the row's archive
   assertion by value.
-No path writes the sweep back, so the one line added under VAL-389 (`metadata["ruv_optimization_result"] <- list(NULL)`) is
+No path writes the sweep back (live-session paths only; see FINAL STATE after R8), so the one line added under VAL-389 (`metadata["ruv_optimization_result"] <- list(NULL)`) is
 REMOVED again (the `R/` tree is as at 2464cd21). T8d and T8e are rewritten to state what the runs showed (refresh refused with
 that text, no sweep file written back, the archive and its fields unchanged); this is the rewrite VAL-397 allows; no other row
 was touched. The user is told that the session file was not updated (the refusal text), which is the truth. Not examined at R5: a refresh at a head the guard passes after a Skip; the closure check names one (a session opened through "Load session"), row T8f (VAL-409). Costs: R4 4.49, R5 1.46; total 89.10 of 172.00 core-hours before
@@ -232,3 +232,10 @@ this ticket: the test-only limpa owners (store "DIA", live type "DIA_LIMPA") can
 KIT-216's limpa reopen rows ran on "DIA"-typed owners.
 Instrument re-sends used for T8f: 2 of 3 (R7b, R7c); R1b for T8b and T14; the ticket's correction pass R3; the owner-allowed
 corrections of VAL-389 (R4, a miss) and VAL-397/VAL-409 (R5, R7c diagnostics, R8).
+
+## Candidates outside this ticket (recorded, not changed)
+
+1. The test-only limpa owners (store "DIA", live type "DIA_LIMPA") cannot be reopened faithfully (see the R7c repair and FINAL STATE).
+2. (Closure check, read only, pre-existing.) A refresh at a RUV head after an export made before that RUV run (the refresh's `run`
+   branch) keeps the export-time `ruv_optimization_result`, NULL then; that archive lacks the current sweep and a reopen shows none on
+   the RUV tab. The general remedy would take the field from the bus, as KIT-277 does for its two tables. Not this ticket's defect.
