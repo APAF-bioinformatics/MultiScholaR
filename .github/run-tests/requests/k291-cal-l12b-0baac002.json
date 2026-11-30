@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-291 calibration L12 seeds 651-700 (4.4: G0 report, VD 20 %, no oracle); pairing rule in runs.tsv (sim ae0df559, score 494fc4ae, R/ = 97276856); ceiling 6.0 core-hours",
+  "label": "KIT-291 calibration L12 651-700 0baac002",
+  "package_commit": "0baac0029a7bbb0f94b4fd57906bed8b755e73e8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/sim-k291.R",
+      "args": [
+        "L",
+        "L12",
+        "651",
+        "700",
+        "k291-cal-l12b"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "cal",
+        "K188_JOB": "cal-l12b",
+        "K188_WORKERS": "4"
+      },
+      "out": "k291-cal-l12b",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
