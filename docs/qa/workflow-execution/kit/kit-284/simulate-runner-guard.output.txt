@@ -1,0 +1,25 @@
+GUARD ON THE GIVEN FILE: pass: no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results, the encrypted Windows installer and the journ
+journey retention removed                  expected fail, got fail
+journey retention 14                       expected fail, got fail
+journey retention 90                       expected fail, got fail
+journey path the workspace                 expected fail, got fail
+journey path runner.temp                   expected fail, got fail
+journey path the app folder                expected fail, got fail
+journey path journey-out (no slash)        expected fail, got fail
+journey path dot                           expected fail, got fail
+journey stage condition dropped            expected fail, got fail
+journey-check clause dropped               expected fail, got fail
+journey-upload-check clause dropped        expected fail, got fail
+journey || true                            expected fail, got fail
+a sixth upload                             expected fail, got fail
+journey upload moved to the linux job      expected fail, got fail
+journey step renamed                       expected fail, got fail
+k282 retention removed                     expected fail, got fail
+k282 retention 14                          expected fail, got fail
+k282 retention 90                          expected fail, got fail
+k282 path packaging/electron/dist          expected fail, got fail
+k282 path runner.temp                      expected fail, got fail
+k282 key pin changed                       expected fail, got fail
+k282 || true on the condition              expected fail, got fail
+k282 lifecycle clause dropped              expected fail, got fail
+the old contiguous expression put back     expected error, got error

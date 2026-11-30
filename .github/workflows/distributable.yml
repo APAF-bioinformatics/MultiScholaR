@@ -127,7 +127,10 @@ jobs:
           # exactly one step parity-results (KIT-159 7.9): stage parity, after parity-check succeeded, val-out/parity/
           # only (the comparison tables the harness checked, nothing built); and in the windows job exactly one step
           # k282-upload (KIT-282, VAL-410): the installer encrypted to the laptop-only key, only after k282-check,
-          # the lifecycle and the e2e lanes passed (the GUI-entry lanes are reported, not required), the folder k282-encrypted only
+          # the lifecycle and the e2e lanes passed (the GUI-entry lanes are reported, not required), the folder k282-encrypted only;
+          # and in the windows job exactly one step journey-results (KIT-284, VAL-421): stage journey only, after journey-check
+          # and journey-upload-check succeeded, the folder journey-out/ only (screenshots, step records, the application's
+          # logs; 30 days). No text here may contain the opening of an expression: GitHub replaces it before the shell runs.
           uploads="$(grep -cE 'uses: *actions/upload-artifact' "$file")"
           snapshot_uploads="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job == "snapshot:" { n++ } END { print n + 0 }' "$file")"
           rows="$(awk '
@@ -147,14 +150,20 @@ jobs:
               && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
               && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
               && substr($0, length($0) - 38) == "path: $" "{{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
+          journey_ok="$(printf '%s\n' "$rows" | awk '
+            index($0, "windows: ") == 1 && index($0, "name: journey-results") && index($0, "needs.plan.outputs.stage == '"'"'journey'"'"'") \
+              && index($0, "steps.journey-check.outcome == '"'"'success'"'"'") \
+              && index($0, "steps.journey-upload-check.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 30 ") \
+              && substr($0, length($0) - 17) == "path: journey-out/" { n++ } END { print n + 0 }')"
+          journey_path="$(grep -cE '^ +path: journey-out/$' "$file")"
           k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
           k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
           upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
-          if [ "$uploads" != 4 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
-            || [ "$upload_jobs" != "linux: windows: windows: " ]; then
-            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload ($upload_jobs)"; exit 1
+          if [ "$uploads" != 5 ] || [ "$journey_ok" != 1 ] || [ "$journey_path" != 1 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
+            || [ "$upload_jobs" != "linux: windows: windows: windows: " ]; then
+            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload, $journey_ok guarded journey-results ($upload_jobs)"; exit 1
           fi
-          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results and the encrypted Windows installer"
+          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results, the encrypted Windows installer and the journey results"
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -1517,7 +1526,9 @@ jobs:
             $rel = [IO.Path]::GetRelativePath($out, $file.FullName) -replace '\\', '/'
             if ($rel -in @('withheld.tsv', 'index.tsv')) { continue }
             $reasons = @()
-            if ($file.Name -notmatch '\.(png|json|tsv|txt|log|html)$') { $reasons += 'type' }
+            if ($file.Name -notmatch '\.(png|json|tsv|txt|log)$') { $reasons += 'type' }
+            # KIT-284: withheld by name, whatever they hold (the workflow diff; the study-parameters copies name the internal packages)
+            if ($file.Name -match '^workflow-diff\.txt$|study_parameters') { $reasons += 'withheld by name' }
             if ($file.Length -gt 5MB) { $reasons += 'over 5 MB' } else {
               $bytes = [IO.File]::ReadAllBytes($file.FullName)
               if ($bytes.Length -ge 3 -and (($bytes[0] -eq 0x50 -and $bytes[1] -eq 0x4B) -or ($bytes[0] -eq 0x1F -and $bytes[1] -eq 0x8B) -or ($bytes[0] -eq 0x37 -and $bytes[1] -eq 0x7A) -or ($bytes[0] -eq 0x52 -and $bytes[1] -eq 0x61 -and $bytes[2] -eq 0x72))) { $reasons += 'archive' }
@@ -1577,6 +1588,55 @@ jobs:
           "journey tables printed: $shown"
           if (Test-Path -LiteralPath (Join-Path $out 'verdict.txt')) { Get-Content (Join-Path $out 'verdict.txt') | Out-File -Append $env:GITHUB_STEP_SUMMARY }
 
+      # KIT-284 (VAL-421): what may be uploaded. The folder is read again, after the journey check and the log step: the job
+      # fails if any file is not a png screenshot, a json or tsv record, or a txt or log text; is over 5 MB; starts like a
+      # program, an archive, an R data file or a PNG that is not one; is one of the two names withheld; or holds the internal
+      # packages' names or a token's shape (the journey check's own pattern). Nothing is printed of any file's content.
+      - name: "Journey upload check (KIT-284): the folder holds only the declared kinds, and no forbidden string"
+        id: journey-upload-check
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'journey' && steps.journey-check.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = Join-Path $env:GITHUB_WORKSPACE 'journey-out'
+          $forbidden = 'fastduckdb|fastlimpadpc|fast_duckdb|fast_limpa_dpc|gh[pousr]_[A-Za-z0-9]{36}|github_pat_[A-Za-z0-9_]{22,}'
+          $problems = [System.Collections.Generic.List[string]]::new()
+          $files = @(Get-ChildItem -LiteralPath $out -Recurse -Force)
+          $kinds = @{}
+          foreach ($item in $files) {
+            $rel = [IO.Path]::GetRelativePath($out, $item.FullName) -replace '\\', '/'
+            if ($item.PSIsContainer) { continue }
+            $ext = $item.Extension.ToLower()
+            if ($ext -notin @('.png', '.json', '.tsv', '.txt', '.log')) { $problems.Add("$rel : kind $ext is not declared"); continue }
+            $kinds[$ext] = 1 + [int]$kinds[$ext]
+            if ($item.Name -match '^workflow-diff\.txt$|study_parameters') { $problems.Add("$rel : withheld by name") }
+            if ($item.Length -gt 5MB) { $problems.Add("$rel : over 5 MB"); continue }
+            $bytes = [IO.File]::ReadAllBytes($item.FullName)
+            $head = if ($bytes.Length -ge 8) { $bytes[0..7] } else { $bytes }
+            $hex = ($head | ForEach-Object { $_.ToString('x2') }) -join ''
+            $isPng = $hex.StartsWith('89504e470d0a1a0a')
+            if ($ext -eq '.png' -and -not $isPng) { $problems.Add("$rel : a .png without the PNG header") }
+            if ($ext -ne '.png' -and $isPng) { $problems.Add("$rel : a PNG under another name") }
+            if ($hex -match '^(4d5a|504b|1f8b|377abcaf|526172|7f454c46)') { $problems.Add("$rel : starts like a program or an archive") }
+            if (($bytes.Length -ge 2 -and $bytes[0] -eq 0x58 -and $bytes[1] -eq 0x0A) -or [Text.Encoding]::ASCII.GetString($head).StartsWith('RDA')) { $problems.Add("$rel : starts like an R data file") }
+            if ($ext -ne '.png' -and [Text.Encoding]::Latin1.GetString($bytes) -match $forbidden) { $problems.Add("$rel : forbidden string or token shape") }
+          }
+          foreach ($name in 'steps.tsv', 'index.tsv', 'withheld.tsv') { if (-not (Test-Path -LiteralPath (Join-Path $out $name))) { $problems.Add("$name is missing") } }
+          "KIT284 files by kind: $(($kinds.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0} {1}' -f $_.Name, $_.Value }) -join ', ')"
+          foreach ($p in $problems) { "KIT284 problem: $p" }
+          if ($problems.Count) { throw "the journey folder holds $($problems.Count) file(s) that may not be uploaded" }
+          "KIT284 check ok: $(@($files | Where-Object { -not $_.PSIsContainer }).Count) files, all of the declared kinds"
+
+      # KIT-284 (VAL-421): the one upload of the journey stage (VAL-412's "exactly four" is five by VAL-421): the
+      # checked folder, after the journey check and the upload check passed; 30 days.
+      - name: journey-results
+        if: ${{ !cancelled() && needs.plan.outputs.stage == 'journey' && steps.journey-check.outcome == 'success' && steps.journey-upload-check.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: journey-windows
+          retention-days: 30
+          if-no-files-found: error
+          path: journey-out/
+
       - name: Results
         if: ${{ !cancelled() }}
         run: |
@@ -1593,6 +1653,7 @@ jobs:
             "figure paths, long paths off" = '${{ steps.figuresoff.outcome }}'
             "journey (KIT-237), installed application, long paths off" = '${{ steps.journey.outcome }}'
             "journey check and log (KIT-237)" = '${{ steps.journey-check.outcome }} / ${{ steps.journey-log.outcome }}'
+            "journey upload check (KIT-284)" = '${{ steps.journey-upload-check.outcome }}'
           }
           $lines = @('### Results, Windows on windows-2025 (stage ${{ needs.plan.outputs.stage }})', '```')
           $lines += $rows.GetEnumerator() | ForEach-Object { "{0}`t{1}" -f $_.Key, $_.Value }
