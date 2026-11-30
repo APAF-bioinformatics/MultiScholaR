@@ -1,7 +1,7 @@
 {
-  "requested_by": "KIT-283 step one m2-s6: memory of the reference vs native DIA rollup (VAL-422); no threshold; NOT TO BE SENT; owner/coordinator switch OD-2",
-  "label": "KIT-283 M2 optional S6 24M-row probe, one repetition per route; only if S5 completed",
-  "package_commit": "e0e75c3c61c66d0aa3be84699e92813d635694a3",
+  "requested_by": "KIT-283 step one m2-s6: peak memory of the reference vs native DIA rollup and the sample filter (VAL-422, OD-1); measurement only, no threshold",
+  "label": "KIT-283 M2 optional S6 24M-row probe, one repetition per route",
+  "package_commit": "eec7adef8650aa8c254f1a5daae9dd99dd17629b",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -18,9 +18,7 @@
         "series=m2-s6",
         "out=k283-m2-s6"
       ],
-      "env": {
-        "OMP_NUM_THREADS": "4"
-      },
+      "env": {},
       "out": "k283-m2-s6",
       "out_pattern": "\\.(tsv|json|txt|log)$",
       "timeout_minutes": 120

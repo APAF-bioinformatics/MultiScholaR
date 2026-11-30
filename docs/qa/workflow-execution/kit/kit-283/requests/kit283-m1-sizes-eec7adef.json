@@ -1,7 +1,7 @@
 {
-  "requested_by": "KIT-283 step one m1-sizes: memory of the reference vs native DIA rollup (VAL-422); no threshold; NOT TO BE SENT before M0 passes and T-1 re-derivation",
-  "label": "KIT-283 M1 part 1: S1..S5, O2, E2, both rollup routes, 3 counterbalanced reps at S3/S5; minutes to be re-derived from M0 (T-1)",
-  "package_commit": "e0e75c3c61c66d0aa3be84699e92813d635694a3",
+  "requested_by": "KIT-283 step one m1-sizes: peak memory of the reference vs native DIA rollup and the sample filter (VAL-422, OD-1); measurement only, no threshold",
+  "label": "KIT-283 M1 part 1: S1..S5, O2, E1, E2, both rollup routes, 3 counterbalanced reps at S3/S5",
+  "package_commit": "eec7adef8650aa8c254f1a5daae9dd99dd17629b",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -18,9 +18,7 @@
         "series=m1-sizes",
         "out=k283-m1-sizes"
       ],
-      "env": {
-        "OMP_NUM_THREADS": "4"
-      },
+      "env": {},
       "out": "k283-m1-sizes",
       "out_pattern": "\\.(tsv|json|txt|log)$",
       "timeout_minutes": 240

@@ -9,7 +9,7 @@ Written before any run. Status: scripts written, nothing run, audit pending. Tic
 | Orchestrator, one series per run-tests script | `driver.R` | Linux runner (run-tests, ubuntu-22.04, 4 cores, 16 GB) |
 | One input store, own process | `gen-store.R` | same |
 | One measured run, own R process | `measure.R`, started by `run-scoped.sh` | same |
-| Windows survey line W0 | `survey-w0.R` | Windows and Linux `library` stage of the distributable workflow (needs a workflow step: not done here) |
+| Windows survey line W0 | notes in the Windows branch of `packaging/verify/check-internal.R` (and `survey-w0.R` stand-alone) | the existing Windows `library` step "Check: the internal packages"; one dispatch `stage: library, platform: windows` on `kit-283`, no workflow change |
 | Request drafts, not sent | `requests/*.json` | to go to `.github/run-tests/requests/` of branch `run-tests` after the audit |
 
 Deviation from ticket 4.1 ("Where": the `library` stage of the distributable workflow, containers of `linux-bare-container.sh`): the measurement runs through run-tests scripts, the only mechanism that may be used without a workflow change. R is run-tests' R 4.6.1 with the snapshot library and `R CMD INSTALL` of the commit, not the bundle's R; the native rollup is built there (`run-tests.yml` builds the DIA manifest). The per-container `memory.peak` is replaced by a per-run **transient cgroup scope** (`sudo systemd-run --scope`, `run-scoped.sh`): the same kernel counter, read inside the scope at the end of each run, so it belongs to that run alone. M0 proves the scope works (`scopeProbe`, checks a and a'); if it does not, every run prints "shared job cgroup (not per run)" and the figure is not used. The audit should decide whether this substitution is acceptable or M0/M1 must go through the workflow.
@@ -84,7 +84,7 @@ T-2 choice: the depth series runs run-major (the likelier order of a DIA-NN repo
 | M0 (lifecycle; S1, S2, F1; planted checks) | `driver.R series=m0` | 1.87 | 11.2 (up to four runs, VAL-54) |
 | M1 (step one, split in three jobs: `m1-sizes`, `m1-depth`, `m1-filter`) | `driver.R` | 4.8 | 14.7 (one correction) |
 | **Step one** | | **6.7** | **25.9** |
-| W0 (survey line, Windows and Linux in ONE dispatch with `platform: both`, with M0's date; `survey-w0.R` needs a workflow step) | | 1.5 | 8.8 |
+| W0 (survey line: one dispatch `stage: library, platform: windows`; may follow the figures, must precede the product change) | | 1.5 | 8.8 |
 | M2 optional (S6) | `series=m2-s6` | +2.0 | +6.0 |
 | MJ conditional (section 7) | | +2.3 to 4.7 | 7.0 |
 
