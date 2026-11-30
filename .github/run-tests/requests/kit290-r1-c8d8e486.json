@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-290 R1: tests-only commit c8d8e486, new file only, head-only, failing first; predictions in docs/qa/workflow-execution/kit/kit-290/predictions-r1.tsv; expected 1.0 core-hours, ceiling 2.0",
+  "label": "KIT-290 R1 tests-only c8d8e486 head-only",
+  "package_commit": "c8d8e48653c8f4d4c7437c4fabb165bd4e02c181",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit290-worker-result-write-failure.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
