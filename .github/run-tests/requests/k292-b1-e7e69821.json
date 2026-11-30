@@ -1,0 +1,48 @@
+{
+  "requested_by": "KIT-292 B1 as b13 (data sets 1-20, E0 none, L64 and M168, with B3's arms): parse check first, then the replay, identities, X4 set form and mechanism tables; declaration.md committed; running ceiling 41.91",
+  "label": "KIT-292 B1 b13 e7e69821",
+  "package_commit": "e7e69821de1997a94db7dbf27b483077e23b9b61",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "k292-parse",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/sim-k292.R",
+      "args": [
+        "L",
+        "L64,M168",
+        "1",
+        "20",
+        "k292-b1"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "b13",
+        "K188_JOB": "b1",
+        "K188_WORKERS": "4"
+      },
+      "out": "k292-b1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 155
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
