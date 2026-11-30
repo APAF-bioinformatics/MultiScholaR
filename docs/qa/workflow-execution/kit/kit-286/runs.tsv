@@ -2,3 +2,10 @@ id	purpose	job_minutes	core_hours	ceiling_core_hours	status	note
 run-46379402041	J4 unit tests, dependents, check	111.1	7.41	12	within	
 run-46382359134	J4 re-send 1, the new test file	20.8	1.39	3	within	
 run-46388451140	K286-29 detail mapping, 2 files	47.7	3.18	2.0	OVERRUN of the ceiling	the dependent test-prot-annotation-uniprot-empty.R runs about 232 s and two shards double the library setup; estimate (1.2) did not count either; verdicts as predicted, nothing to redo (coordinator, 2026-11-30)
+run-46391143303	proof send 1 (Q-value args missing: instrument)	16.3	1.09	8.0	within	
+run-46394078529	proof send 2 (diagnostic trace)	15.5	1.03	8.0	within	
+run-46396705218	proof send 3 (compute half re-run under a handler)	14.0	0.94	8.0	within	
+run-46401087092	proof send 4 (generator args from the shipped config)	28.2	1.88	8.0	within	
+run-46405883142	proof send 5 (FASTA shape)	26.5	1.77	8.0	within	
+run-46412291548	proof send 6 (chain as the GUI sends it; DIA_LIMPA typed)	23.8	1.59	8.0	within	DIA rows ran LFQ-typed: re-run in send 7
+run-46417038956	proof send 7 (in-process correlation through the app's entry; DIA typed)	38.1	2.54	7.6	within	all seven chains through da_stage
