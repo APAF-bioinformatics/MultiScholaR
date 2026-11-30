@@ -23,3 +23,10 @@ Not the final outcome (no lanes, no memory run, no comparison yet). This file ho
 `tests/testthat/test-kit285-windows-dia-gate.R`: tests 1, 2 and 5 are behaviour tests (pure functions; `native_platform` parsed from `src/build_dia_rsum.R`); tests 3 and 4 are mock
 control-flow tests. On the old tree tests 1 to 4 fail because the functions `diaNativePlatform` and `diaQueryLibsFolder` are absent, test 5 fails by value (no `native_platform`
 definition in the script). The per-platform manifest look-ups themselves are shown by Windows runs only (dispatch (a): admitted). No test of this ticket has been run locally.
+
+## Stated limit of dispatch (d) (accepted by the coordinator, 2026-11-30)
+The GUI-entry DIA lanes (`prot_dia`, `prot_dia_limpa`) print their record leaves (`FPRINT ... LEAF` lines) and are compared across platforms by `packaging/verify/compare-platforms.py`. The three e2e DIA
+lanes (`proteomics-dia`, `proteomics-dia-limpa`, `proteomics-enrichment`) print no per-value lines (that would need a third guarded workflow change, not made): they are compared by their pass counts only.
+
+## fast_duckdb CI
+CI run 46389700860 on `d4e7c4e0` (the README commit): build and tests passed on ubuntu-24.04 and windows-2025.
