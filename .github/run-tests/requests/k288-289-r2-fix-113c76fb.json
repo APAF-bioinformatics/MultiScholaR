@@ -1,0 +1,52 @@
+{
+  "requested_by": "KIT-288 + KIT-289 R2 (combined): both fixes 113c76fb against the tests-only commit 2ae8f214, 29 files, 3 shards per side, R CMD check both sides; predictions.tsv at 642ed4f5; ceiling 73.3 core-hours for both, expected 27.3",
+  "label": "KIT-288/289 R2 fixes 113c76fb vs tests-only 2ae8f214",
+  "package_commit": "113c76fb2b6d3d87569c0c53403b68b6abea9f27",
+  "base_commit": "2ae8f2142434b72ecd60d807e5d6407744aed34f",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R",
+    "test-prot-norm-input-current.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit257-norm-own-files.R",
+    "test-omic-da-module.R",
+    "test-prot-design-log2.R",
+    "test-workflow-trx-declarations.R",
+    "test-kit244-limpa-pass-through.R",
+    "test-workflow-omics-application-reads.R",
+    "test-kit252-managed-failure-text.R",
+    "test-kit271-limpa-table-name.R",
+    "test-kit273-limpa-ruv-delivery.R",
+    "test-trx-publication.R",
+    "test-kit289-failure-notice-hints.R",
+    "test-kit259-pearson-histogram-figure-failure.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-module-ci-trx-da.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit174-ruv-grouping.R",
+    "test-workflow-saved-qc.R",
+    "test-trx-kernels.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-omic-norm-ruv-design.R",
+    "test-module-ci-trx-app.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-workflow-kit-harness.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-omics-module-globals.R",
+    "test-module-ci-prot-dia-limpa.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 60
+  },
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
