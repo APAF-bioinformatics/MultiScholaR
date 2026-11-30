@@ -71,3 +71,25 @@ For the one-unit check on the fixed commit (L12 and M12, data set 401, all 18 co
 4. G-B 6 (k = 0 in every assay, three equal tables) and `P_g0_zero` pass.
 5. The per-group observed counts (`obs_<group>`) are written in the diagnostics of a counted run, not in a lifecycle's.
 6. Cost: each request under its ceiling in `runs.tsv`.
+
+## Amendment 2 (2026-12-01): L1 send 1 (VAL-54 mechanics defect), the re-send, and the calibration units' structure
+
+**L1 send 1** (`k291-l1-l12-cef8b60f`, `k291-l1-m12-cef8b60f`, runs 46506984752 and 46506989790): `sim-k291.R` stopped in 3 s at a parse error, `all(moved > 0 == flagged)` (a chained
+comparison, `sim-k291.R:2001`); no journey ran and no result was produced or judged. The scorer's X8 self-test in the same request ran and passed 21 of 21 cases.
+This is a mechanics defect with no result: fixed in its own commit (one parenthesis), and the item is re-sent once (send 2 of at most 3 per item, VAL-54). No expected value, edge, rule or comparison changes.
+
+**Binding of the re-send.** The re-send is bound to the head that holds the implementation-review fixes (IR1-01, IR1-03 to IR1-06) in addition to that fix, because the fixed commit is the commit calibration will bind to
+(the coordinator's ruling, conditions 1 and 2). Predictions 1 to 13 and Amendment 1 apply to it unchanged, with Amendment 1's `P_columns` and the following:
+- Amendment 1 item 3 (G0 equals the L1 run's G0 tables) cannot be tested (no L1 run exists); it is replaced by G-B 1, which compares G0 with a no-guard journey on the same commit.
+- Prediction 12 (replay against KIT-188's L1 rows) is as stated: read, not predicted.
+- The diagnostics' per-group observed counts (`obs_<group>`) are written in a counted or calibration run, not in a lifecycle.
+
+## Calibration units' structure (IR1-RC1-01), not judged for event counts
+
+One `cal` unit per cell: data set 404, VD 20 %, all six scenarios, no lifecycle flag, `K188_JOBS=cal`; then `score-k291.R calibrate` on its `diag/`.
+1. `diag/extreme-<cell>-404-404.tsv.gz` and `diag/grid-<cell>-404-404.tsv.gz` exist for L12 and for M12.
+2. `calibration-grid.tsv` has 13 rows (4 for G1, 9 for G2); `share_moved` and `share_planted_moved` are finite in every row; `calibration-thresholds.tsv` exists with one row per guard.
+3. The `obs_<group>` columns are present in the extreme files (L12 `obs_A`, `obs_B`; M12 `obs_A` to `obs_D`), and for every row with a recorded `n_obs`, `sum(obs_*) == n_obs`
+   (the counts are taken over the samples the DA fitted).
+4. The event counts of the grid are not judged.
+5. Cost about 0.8 core-h with set-up.
