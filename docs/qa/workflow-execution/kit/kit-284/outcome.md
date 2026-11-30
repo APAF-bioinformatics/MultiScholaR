@@ -46,3 +46,6 @@ The paragraph above is corrected: the screenshot kinds and the `*-outputs.json` 
 
 ### K284-04: the upload is bound to index.tsv
 The application's R process writes its output straight into `journey-out/app-<label>.log`, and after an abnormal end (a step timeout) a surviving process could write after `journey-check` scanned the file. `journey-upload-check` now reads `index.tsv` (written by `journey-check` after it withheld and scanned) and fails the job for any file that is not listed there or whose sha256 differs. The only exempt file is `index.tsv` itself, because it cannot hold its own hash; `steps.tsv` and `withheld.tsv` are listed in `index.tsv` (as in the recorded WL' folder) and are checked like every other file, so they are not exempt.
+
+### K284-06: the content tests
+The forbidden-pattern match now removes NUL bytes first (so UTF-16 text cannot hide a name) and is applied to the png files' bytes too, decoded as Latin-1 (compressed image data will not match by chance; text appended to a png would). R data headers refused: `RDA`, `RDB`, `RDX` (uncompressed `save()`), and `A` or `B` or `X` followed by a line feed (ASCII and binary RDS/xdr), besides the gzip header already refused.

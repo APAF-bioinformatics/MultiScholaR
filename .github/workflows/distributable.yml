@@ -1629,8 +1629,9 @@ jobs:
             if ($ext -eq '.png' -and -not $isPng) { $problems.Add("$rel : a .png without the PNG header") }
             if ($ext -ne '.png' -and $isPng) { $problems.Add("$rel : a PNG under another name") }
             if ($hex -match '^(4d5a|504b|1f8b|377abcaf|526172|7f454c46)') { $problems.Add("$rel : starts like a program or an archive") }
-            if (($bytes.Length -ge 2 -and $bytes[0] -eq 0x58 -and $bytes[1] -eq 0x0A) -or $ascii.StartsWith('RDA')) { $problems.Add("$rel : starts like an R data file") }
-            if ($ext -ne '.png' -and [Text.Encoding]::Latin1.GetString($bytes) -match $forbidden) { $problems.Add("$rel : forbidden string or token shape") }
+            if (($bytes.Length -ge 2 -and $bytes[0] -in 0x41, 0x42, 0x58 -and $bytes[1] -eq 0x0A) -or $ascii -match '^RD[ABX]') { $problems.Add("$rel : starts like an R data file") }
+            # K284-06: NUL bytes removed first (UTF-16 text), and the png files' bytes are matched too
+            if ([Text.Encoding]::Latin1.GetString($bytes).Replace([string][char]0, '') -match $forbidden) { $problems.Add("$rel : forbidden string or token shape") }
           }
           foreach ($name in 'steps.tsv', 'index.tsv', 'withheld.tsv') { if (-not (Test-Path -LiteralPath (Join-Path $out $name))) { $problems.Add("$name is missing") } }
           "KIT284 files by kind: $(($kinds.GetEnumerator() | Sort-Object Name | ForEach-Object { '{0} {1}' -f $_.Name, $_.Value }) -join ', ')"
