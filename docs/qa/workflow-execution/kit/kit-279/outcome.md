@@ -47,7 +47,10 @@ runner. No frozen digest or test data file was edited.
 
 No R was run on the laptop; every behaviour above is the runners'. The older two-run replay (N9, second part), the managed
 path of the guard for the nine peptide tabs (no test presses them; the code is the same call), LFQ and TMT for the Quality
-Control guard (the guard is route-free; tested on DIA), Windows, real data.
+Control guard (the guard is route-free; tested on DIA), Windows, real data. Also not asserted by any test (audit K279-I04): the older out-of-order record "stays refused" check; the report
+parameters (`workflowRecordReportParameters`: `ruv_applied`, `best_k`) and the record step's `ruv_applied` after N1 to N3; "an older
+history replays as before" (N10); LFQ and TMT for the guard (N7); the peptide own-head, outputs-complete case (N8 presses at a later
+head on a planted history); the managed press with saved but unpublished outputs and no waiting publication.
 
 ## For the change report
 
@@ -65,7 +68,7 @@ rule), `assertQcStepNotApplied` and its call sites, the replay's `normalization_
   RUV) so that a replay of the RUV run on the skip run's output differs from the live table. No product code changed.
 - **R1b** (run 46390841650, package e45aef133 = staging code plus the corrected test): N9 fails by value on both replay equalities
   and on the history precondition; 15 of 16 tests fail, N14 passes: as predicted (`r1b-tests.tsv`).
-- **R2b** (run 46390846182, package 720d60b5, base 2ec492a1): new file 199 passed, 0 failed (A5 holds as the ticket states it);
+- **R2b** (run 46390846182, package 720d60b5, base 2ec492a1): new file 199 passed, 0 failed (N9 replays row 16 (skip, then RUV, a one-run record) and an older in-order record `normalized, ruv_corrected, correlation_filtered` to the live table; rows 11 and 12 are not replayed: they hold by reading only, as one-run records like row 16);
   KIT-276 228 to 229, KIT-216 152/0/0/1 (`r2b-compare.tsv`). The other 121 files and the R CMD check of run 46364001149 stand: the
   package code is the same on both sides, the correction touches only the new test file.
 - Cost: R1 1.58 + R2 83.75 + R1b 1.48 + R2b 4.77 = 91.58 core-hours of 172.00.
@@ -88,3 +91,18 @@ before): `dia_normalization_manual`, `dia_correlation_apply`, `dia_correlation_r
 `dia_normalization_refused`, `dia_normalization_retry`: in W1 (a) and in W2 `history`, `head_history`, `outputs` (6 captures x 3 fields x
 2 blocks = 36); in W3 unmanaged and managed `history`, `head_history` (6 x 2 x 2 = 24). `states`, `provenance` and `record` already failed
 on the runner and change their messages only.
+
+## Seventh stored value (audit K279-I01)
+
+KIT-105's frozen digest `protNormCoreOutputDigests$normalization_manual` (`tests/testthat/test-prot-norm-core.R:57`, compared at `:200`)
+also moves: the block "the normalisation action and the correlation action give the recorded output through the moved functions"
+presses skip, then manual, and its digest includes the history, which no longer holds `normalized`. The block already fails on runners
+on this digest; counts unchanged (`message-changed`). It waits for the end-of-project re-record like the six captures; not re-recorded.
+
+## Audit repairs (K279-I02, I03; commits a6c94fc31, 60d884304)
+
+I03: N14 row, a step with pending outputs pressed again resumes (no code change). I02: `protQcManagedApplyAllowed` counts a waiting
+publication as the retry only when its `owner$manager` is the current owner (`apply` drops one left by a replaced project); the N7
+(managed) retry mock now carries the owner, and a row with another owner is refused with text 1. Predictions: `predictions-i02-i03.tsv`.
+Before the fix that row would fail (any non-NULL pending turned the guard off: `applied` 1, no error): stated by reading, not run
+(one head-only run only). Run results: see runs.tsv.
