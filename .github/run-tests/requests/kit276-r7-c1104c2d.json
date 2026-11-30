@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-276 R7: VAL-409 diagnostic row T8f (Load-session path) on the tests-only tree c1104c2d, new file only, no base; ceiling 2.0 core-hours; total before 93.47 of 172.00",
+  "label": "KIT-276 R7 diagnostic T8f c1104c2d",
+  "package_commit": "c1104c2dd7e3d8ffd9adcc82a7f822ef4843a2c0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-kit276-ruv-superseded.R"],
+  "shards": 1,
+  "file_timeout_minutes": 28,
+  "file_timeouts": {},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
