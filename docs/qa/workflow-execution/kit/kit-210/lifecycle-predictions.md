@@ -44,3 +44,9 @@ Any other l1-7 result (an error that is neither of these) is unpredicted: stop a
 
 - **The rule (VAL-454).** C4a is kept in the measurement. A unit in which C4a loses every feature (features lost = 1 in every scored replicate of the unit, the guard leaving no target corrected) is classed `unusable` for C4a, never `better` or `trade-off`: such a unit adds no evidence to rule 2 (c) (materially better). The decision tables show features lost beside C4a's FDP and power; a table `unusable.tsv` lists each such unit with its mean lost, FDP and power, and the share of replicates in which the table was empty. A unit where C4a is empty in only some replicates is not classed unusable (it is shown through `share_empty`).
 - **Predictions.** A constructed case (X8: C4a with lost 1, FDP 0 and power 0 against an elevated S) classifies as unusable and contributes nothing to `better`: pass. It runs inside l1-7 (`--scale`), written to `check-x8.tsv`. The re-send set stays l1-1, l1-2, l1-7; E1 and E10 are untouched (the change is in `score-k210.R`'s `scoreAll` and the scale mode, plus the declaration).
+
+## Amendment 4 (2026-12-01, RC3-03 and RC3-01; written before the change)
+
+- **RC3-03.** In l1-7 the X8 self-test is written to `check-x8.tsv` first, inside a `tryCatch` and before `scoreAll`, so that a memory kill or an error of the scale scoring cannot lose it. Predicted: `check-x8.tsv` is present with `pass` TRUE in every outcome of l1-7 (including the "cannot allocate" and exit 137 outcomes of amendment 2); a FALSE or an error row there is unpredicted.
+- **RC3-01.** At send time l1-7's `out_pattern` is `^check-(scale|x8)\.tsv$`, set with its `package_commit` and `label`.
+- RC3-02 (a partly empty unit giving FDP evidence) is held for the owner; nothing is written for it.
