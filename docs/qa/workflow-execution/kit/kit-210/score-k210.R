@@ -282,7 +282,7 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
         B <- readRowsIn(records, "^b-.*[0-9]\\.tsv\\.gz$")
         Sv <- readRowsIn(records, "^s-.*[0-9]\\.tsv\\.gz$")
         R <- readRowsIn(records, "^r-.*[0-9]\\.tsv\\.gz$")
-        D <- readRowsIn(records, "^d-.*[0-9]\\.tsv\\.gz$")
+        E5rows <- readRowsIn(records, "^d-.*[0-9]\\.tsv\\.gz$")
         base <- A[A$variant == "base", , drop = FALSE]
 
         # status per unit and correction: S from its "all" row (fset C3), the candidates from their DA rows (fset C3)
@@ -698,7 +698,7 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
         check_files <- list.files(file.path(records, "checks"), pattern = "\\.tsv$", full.names = TRUE)
         checks <- if (length(check_files)) do.call(rbind, lapply(check_files, function(f) cbind(utils::read.delim(f, stringsAsFactors = FALSE,
             colClasses = "character"), source = basename(f))))
-        if (!is.null(D)) {
+        if (!is.null(E5rows)) {
             keys <- c("cell", "variant", "rep", "mask", "corr", "stratum", "fset")
             comparable <- function(x) {
                 x <- x[, setdiff(names(x), c("seconds", "part")), drop = FALSE]
@@ -707,10 +707,10 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
                 rownames(x) <- NULL
                 x
             }
-            ref <- A[A$cell %in% unique(D$cell) & A$rep %in% unique(D$rep) & A$variant == "base", , drop = FALSE]
-            e5 <- data.frame(check = "E5", cell = paste(unique(D$cell), collapse = ","), rep = paste(range(D$rep), collapse = "-"),
-                mask = "all", value = NA, threshold = "identical without seconds", pass = identical(comparable(D), comparable(ref)),
-                note = sprintf("%d rows", nrow(D)), source = "score", stringsAsFactors = FALSE)
+            ref <- A[A$cell %in% unique(E5rows$cell) & A$rep %in% unique(E5rows$rep) & A$variant == "base", , drop = FALSE]
+            e5 <- data.frame(check = "E5", cell = paste(unique(E5rows$cell), collapse = ","), rep = paste(range(E5rows$rep), collapse = "-"),
+                mask = "all", value = NA, threshold = "identical without seconds", pass = identical(comparable(E5rows), comparable(ref)),
+                note = sprintf("%d rows", nrow(E5rows)), source = "score", stringsAsFactors = FALSE)
             checks <- rbind(checks, e5[, names(checks) %||% names(e5)])
         }
         if (!is.null(checks)) writeTsv(checks, file.path(out_dir, "checks.tsv"))
