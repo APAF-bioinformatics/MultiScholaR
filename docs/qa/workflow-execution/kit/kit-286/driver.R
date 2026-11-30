@@ -16,42 +16,62 @@ ROUTES <- c(reference = "legacy", native = "P14")
 # Store catalogue (ticket section 6.3). Rows per protein and sample = peptides x 2 forms. Columns: id, samples,
 # proteins (groups), peptides per group, order, style, stage, varyids. V5 and the ladder use style=diann (DIA-NN-length
 # strings). "P0" is a small store for the instrument proof (8 samples, 140 groups: KIT-283's S1 shape).
+# Columns after stage: varyids, entrylen (0 = the generator's own), fasta (1 = write <store>.fasta.RDS for the accession
+# steps). P0r is the planted refusal store: 40,001 groups (one more than the ceiling), 8 runs, 1 peptide, 640,016 rows.
+# V4L: V4 with Protein.Ids entries of about 40 characters (K286-28).
 STORES <- do.call(rbind, lapply(list(
-    list("P0", 8, 140, 4, "run", "plain", "input", 0L), list("V0", 12, 5000, 8, "run", "plain", "input", 0L),
-    list("V1", 12, 10000, 4, "run", "plain", "input", 0L), list("V2", 12, 12000, 4, "run", "plain", "input", 0L),
-    list("V3", 12, 20000, 4, "run", "plain", "input", 0L), list("V4", 12, 40000, 4, "run", "plain", "input", 0L),
-    list("V5", 12, 40000, 12, "run", "diann", "input", 0L), list("V6", 100, 12000, 4, "run", "plain", "input", 0L),
-    list("V7", 12, 12000, 4, "run", "plain", "input", 1L), list("V5a", 12, 40000, 6, "run", "diann", "input", 0L),
-    list("V5c", 12, 40000, 18, "run", "diann", "input", 0L)),
+    list("P0", 8, 140, 4, "run", "plain", "input", 0L, 0L, 1L), list("P0r", 8, 40001, 1, "run", "plain", "input", 0L, 0L, 0L),
+    list("V0", 12, 5000, 8, "run", "plain", "input", 0L, 0L, 1L),
+    list("V1", 12, 10000, 4, "run", "plain", "input", 0L, 0L, 1L), list("V2", 12, 12000, 4, "run", "plain", "input", 0L, 0L, 1L),
+    list("V3", 12, 20000, 4, "run", "plain", "input", 0L, 0L, 1L), list("V4", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L),
+    list("V4L", 12, 40000, 4, "run", "plain", "input", 0L, 40L, 1L),
+    list("V5", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L), list("V6", 100, 12000, 4, "run", "plain", "input", 0L, 0L, 1L),
+    list("V7", 12, 12000, 4, "run", "plain", "input", 1L, 0L, 1L), list("V5a", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L),
+    list("V5c", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L)),
     function(x) data.frame(id = x[[1L]], samples = x[[2L]], proteins = x[[3L]], peptides = x[[4L]], order = x[[5L]],
-        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], stringsAsFactors = FALSE)))
+        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], stringsAsFactors = FALSE)))
 
 stamp <- function(...) cat(format(Sys.time(), "%H:%M:%S"), sprintf(...), "\n", sep = " ")
 rscript <- file.path(R.home("bin"), "Rscript")
 
 series <- function(name) {
-    rows <- function(store, op, reps, route = NULL, launch = NA_character_, label = name) {
+    rows <- function(store, op, reps, route = NULL, launch = NA_character_, label = name, stop_after = NA_character_,
+        plant = "none") {
         grid <- expand.grid(rep = seq_len(reps), route = route, launch = launch, stringsAsFactors = FALSE)
         data.frame(series = label, store = store, op = op, rep = grid$rep, route = grid$route, launch = grid$launch,
-            stringsAsFactors = FALSE)
+            stop_after = stop_after, plant = plant, stringsAsFactors = FALSE)
     }
     r <- function(store, reps) rows(store, "rollup", reps, names(ROUTES))
     rn <- function(store, reps) rows(store, "rollup", reps, "native")
-    ch <- function(store, route, launch) rows(store, "chain", 1L, route, launch)
+    ch <- function(store, route, launch, stop_after = NA_character_, plant = "none")
+        rows(store, "chain", 1L, route, launch, stop_after = stop_after, plant = plant)
+    # The ladder rungs stop at the protein rollup: nothing after it grows with distinct peptides (chain.R header).
+    iq <- function(route) if (route == "DIA") "protein_iq_rollup" else "protein_dpc_quant"
+    plant_op <- function(op) rows("P0", op, 1L, NA_character_)
     switch(name,
-        # The instrument proof: a small store, both launches and both routes, one build.
-        "proof" = rbind(r("P0", 1), ch("P0", "DIA", "inprocess"), ch("P0", "DIA", "managed"), ch("P0", "DIA_LIMPA", "inprocess")),
+        # The proof (instrument only; it states no size): planted checks that can fail, then the whole chain on a small
+        # store on both launches and both routes. Predictions: predictions-proof.md, committed before the request.
+        "proof" = rbind(plant_op("plant_heap"), plant_op("plant_extern"),
+            ch("P0", "DIA", "inprocess", plant = "failure"), ch("P0", "DIA", "managed", plant = "failure"),
+            ch("P0r", "DIA", "inprocess"), ch("P0r", "DIA", "managed"),
+            ch("P0", "DIA", "inprocess"), ch("P0", "DIA", "managed"),
+            ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"), r("P0", 1)),
         # J0: the base control (run on the base build): V0 to V2 direct rollups (V2 refuses on both routes, the native
         # one unclassed at L2) and the chain from the Q-value step (V2 refuses at the Q-value step, classed).
-        "j0" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), ch("V0", "DIA", "inprocess"), ch("V2", "DIA", "inprocess")),
-        # J1: the changed build in process: V0 to V3, V6, V7; the reference route at V0 to V3 and V7 only.
+        "j0" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"),
+            ch("V2", "DIA", "inprocess")),
+        # J1: the changed build in process: V0 to V3, V6, V7; the reference route at V0 to V3 and V7 only; V1's chain
+        # (its identity is compared with j0's along the whole chain); a V4 DIA chain, the anchor of the re-cost gate,
+        # which is evaluated AFTER j1 and before j2 and j3.
         "j1" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), r("V3", 1), rn("V6", 1), r("V7", 1),
             ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"), ch("V2", "DIA", "inprocess"), ch("V3", "DIA", "inprocess"),
-            ch("V6", "DIA", "inprocess"), ch("V7", "DIA", "inprocess"), ch("V4", "DIA_LIMPA", "inprocess")),
-        # J2: the top cases and the ladder in process (V5c is its own series, only after V5 passes).
-        "j2" = rbind(ch("V4", "DIA", "inprocess"), ch("V5", "DIA", "inprocess"), ch("V5a", "DIA", "inprocess"),
-            ch("V5", "DIA_LIMPA", "inprocess"), ch("V5a", "DIA_LIMPA", "inprocess")),
-        "j2c" = rbind(ch("V5c", "DIA", "inprocess"), ch("V5c", "DIA_LIMPA", "inprocess")),
+            ch("V6", "DIA", "inprocess"), ch("V7", "DIA", "inprocess"), ch("V4", "DIA", "inprocess"),
+            ch("V4", "DIA_LIMPA", "inprocess")),
+        # J2: the top cases (through differential analysis) and the ladder (to IQ / DPC) in process; V4L is the realistic
+        # entry length case (K286-28). V5c is its own series, only after V5 passes.
+        "j2" = rbind(ch("V4L", "DIA", "inprocess"), ch("V5", "DIA", "inprocess"), ch("V5", "DIA_LIMPA", "inprocess"),
+            ch("V5a", "DIA", "inprocess", iq("DIA")), ch("V5a", "DIA_LIMPA", "inprocess", iq("DIA_LIMPA"))),
+        "j2c" = rbind(ch("V5c", "DIA", "inprocess", iq("DIA")), ch("V5c", "DIA_LIMPA", "inprocess", iq("DIA_LIMPA"))),
         # J3: the managed worker path (the plain launcher) at the top cases.
         "j3" = rbind(ch("V4", "DIA", "managed"), ch("V5", "DIA", "managed"), ch("V4", "DIA_LIMPA", "managed"),
             ch("V5", "DIA_LIMPA", "managed")),
@@ -73,7 +93,7 @@ buildStore <- function(spec, work) {
     log <- paste0(out, ".gen.log")
     status <- system2(rscript, c("--vanilla", KIT286_SCRIPTS[["gen"]], paste0("out=", out), paste0("samples=", spec$samples),
         paste0("proteins=", spec$proteins), paste0("peptides=", spec$peptides), paste0("order=", spec$order), paste0("style=", spec$style),
-        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids)), stdout = log, stderr = log)
+        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta)), stdout = log, stderr = log)
     seconds <- proc.time()[["elapsed"]] - started
     cat(utils::tail(readLines(log, warn = FALSE), 3L), sep = "\n")
     stamp("store %s: exit %s in %.0fs", spec$id, status, seconds)
@@ -102,6 +122,20 @@ measureOne <- function(row, source_store, out_dir, work, scope) {
     cat(grep("^(measure|baseline|events|condition)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")
     result <- if (file.exists(json)) jsonlite::read_json(json, simplifyVector = TRUE) else NULL
     list(id = id, row = row, exit = status, wall = wall, result = result)
+}
+
+# A planted memory check: measure.R op=plant_heap / plant_extern (1 GiB) in a fresh process in its own scope. The 6 GiB
+# criterion rests on this reading; the proof expects at least 0.9 GiB above baseline (and, for the external plant, an
+# R heap peak below 100 MiB).
+plantOne <- function(row, out_dir, scope) {
+    id <- sprintf("%s_%s", row$series, row$op)
+    json <- file.path(out_dir, "runs", paste0(id, ".json"))
+    log <- file.path(out_dir, "runs", paste0(id, ".log"))
+    status <- system2("bash", c(KIT286_SCRIPTS[["wrapper"]], rscript, "--vanilla", KIT286_SCRIPTS[["measure"]],
+        paste0("op=", row$op), paste0("out=", json)), stdout = log, stderr = log, env = paste0("KIT286_SCOPE=", scope))
+    cat(grep("^(measure|baseline)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")
+    m <- if (file.exists(json)) jsonlite::read_json(json, simplifyVector = TRUE) else NULL
+    list(id = id, row = row, exit = status, plant = m)
 }
 
 cell <- function(x) if (is.null(x) || !length(x)) NA else x[[1L]]
@@ -194,11 +228,12 @@ scopeProbe <- function() {
 
 # One chain (chain.R, role=driver) on a store; the chain keeps its own per-step table under <out>/chain/<id>/.
 chainOne <- function(row, source_store, out_dir, work, scope) {
-    id <- sprintf("%s_%s_%s_%s", row$series, row$store, row$route, row$launch)
+    id <- sprintf("%s_%s_%s_%s_%s", row$series, row$store, row$route, row$launch, row$plant)
     out <- file.path(out_dir, "chain", id)
     log <- file.path(out_dir, "runs", paste0(id, ".log"))
     status <- system2(rscript, c("--vanilla", file.path(KIT286_DIR, "chain.R"), "role=driver", paste0("route=", row$route),
-        paste0("launch=", row$launch), paste0("store=", source_store), paste0("out=", out), paste0("work=", work)),
+        paste0("launch=", row$launch), paste0("store=", source_store), paste0("out=", out), paste0("work=", work), paste0("plant=", row$plant),
+        if (!is.na(row$stop_after)) paste0("stop_after=", row$stop_after)),
         stdout = log, stderr = log, env = paste0("KIT286_SCOPE=", scope))
     cat(grep("^(chain-step|condition)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")
     steps <- file.path(out, "steps.tsv")
@@ -223,6 +258,7 @@ main <- function() {
     store_log <- data.frame()
     done <- list()
     chains <- list()
+    plants <- list()
     table <- NULL
     for (id in needed) {
         spec <- STORES[STORES$id == id, ]
@@ -246,6 +282,16 @@ main <- function() {
             next
         }
         stamp("run %d of %d: %s %s %s rep %d %s", i, nrow(plan), row$store, row$op, row$route, row$rep, row$launch)
+        if (row$op %in% c("plant_heap", "plant_extern")) {
+            plants[[length(plants) + 1L]] <- plantOne(row, out_dir, scope)
+            utils::write.table(do.call(rbind, lapply(plants, function(p) data.frame(id = p$id, exit = p$exit,
+                peak_above_baseline_gib = cell(p$plant$peak_above_baseline_bytes) / GiB,
+                r_heap_peak_above_baseline_mib = cell(p$plant$r_heap_peak_above_baseline_mib),
+                cgroup_memory_peak_gib = cell(p$plant$cgroup_memory_peak_bytes) / GiB,
+                cgroup_reason = cell(p$plant$cgroup_reason), planted_bytes = cell(p$plant$planted$allocated_bytes)))),
+                file.path(out_dir, "plants.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+            next
+        }
         if (row$op == "chain") {
             chains[[length(chains) + 1L]] <- chainOne(row, source_store, out_dir, work, scope)
             all_steps <- do.call(rbind, lapply(chains, function(c) if (is.null(c$steps)) NULL else

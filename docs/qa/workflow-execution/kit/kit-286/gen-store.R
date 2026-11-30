@@ -7,9 +7,12 @@
 # makeWorkflowPrecursorChunk); the store is saved through the state manager as state "input".
 # Usage: Rscript docs/qa/workflow-execution/kit/kit-286/gen-store.R out=<dir> samples=<n> proteins=<n>
 #   [peptides=<n, default 4>] [forms=2] [order=run|protein] [style=plain|diann] [stage=input|rolled] [seed=<int>]
-#   [varyids=0|1]
+#   [varyids=0|1] [entrylen=<n>] [fasta=0|1]
 #   Rows per protein and sample = peptides x forms. Distinct peptides = proteins x peptides (generator recipe).
 #   style=diann lengthens and tags the strings (UniMod tags, charge in the precursor id, ';'-joined accessions).
+#   entrylen=<n>: pads every Protein.Ids entry with a group-specific suffix to about n characters (V4L: 40; K286-28).
+#   fasta=1: also writes <out>.fasta.RDS, a small aa_seq_tbl_final (uniprot_acc, length: one row per accession token of
+#   Protein.Group) so the accession cleanup steps really run (K286-35); the chain passes it as the step's fasta_table.
 #   varyids=1: the group's Protein.Ids is its accession on every second precursor row and 'accession;second accession'
 #   on the rest, so the distinct entries are about twice the groups (V7).
 #   Generation is in R in one piece (about 1.5 to 3 GB at 11.5 million rows, INFERRED); a failure on a 16 GB runner
@@ -26,8 +29,10 @@ main <- function() {
     style <- if (is.na(a["style"])) "plain" else a[["style"]]
     stage <- if (is.na(a["stage"])) "input" else a[["stage"]]
     varyids <- if (is.na(a["varyids"])) 0L else as.integer(a[["varyids"]])
+    entrylen <- if (is.na(a["entrylen"])) 0L else as.integer(a[["entrylen"]])
+    fasta <- if (is.na(a["fasta"])) 0L else as.integer(a[["fasta"]])
     seed <- if (is.na(a["seed"])) 283000L else as.integer(a[["seed"]])
-    stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
+    stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), entrylen >= 0L, fasta %in% c(0L, 1L), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
         order %in% c("run", "protein"), style %in% c("plain", "diann"), stage %in% c("input", "rolled"))
     started <- proc.time()[["elapsed"]]
     helpers <- environment()
@@ -60,6 +65,14 @@ main <- function() {
         every_other <- seq_len(nrow(table)) %% 2L == 0L
         table$Protein.Ids <- ifelse(every_other, paste0(table$Protein.Ids, ";", second), table$Protein.Ids)
     }
+    if (entrylen > 0L) {
+        pad <- sprintf("%08d", as.integer(substring(gsub("[^0-9]", "", as.character(table$Protein.Group)), 1L, 8L)))
+        table$Protein.Ids <- substr(paste0(table$Protein.Ids, "-", strrep(pad, 8L)), 1L, pmax(entrylen, nchar(table$Protein.Ids) + 1L))
+    }
+    if (fasta == 1L) {
+        tokens <- unique(unlist(strsplit(as.character(unique(table$Protein.Group)), ";", fixed = TRUE)))
+        aa_seq <- data.frame(uniprot_acc = tokens, length = 100L + seq_along(tokens) %% 50L, stringsAsFactors = FALSE)
+    }
     if (order == "run") table <- table[order(table$Run, method = "radix"), , drop = FALSE]
     rownames(table) <- NULL
     table$identification_peptide_count <- 3L
@@ -79,7 +92,8 @@ main <- function() {
         "peptidoforms_for_protein_count", "Protein.Ids"), drop = FALSE]
     receipt <- list(schema = "kit286.store.v1", out = out, samples = samples, proteins = proteins, peptides = peptides,
         forms = forms, order = order,
-        style = style, stage = stage, seed = seed, varyids = varyids, rows = nrow(table),
+        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
+        rows = nrow(table),
         protein_groups = length(unique(table$Protein.Group)), protein_ids_entries = length(unique(table$Protein.Ids)),
         distinct_peptides = length(unique(table$Stripped.Sequence)), rows_per_sample_min = min(per_run),
         rows_per_sample_max = max(per_run), run_blocks = length(rle(as.character(table$Run))$lengths),
@@ -104,6 +118,7 @@ main <- function() {
         receipt$rows_after_rollup <- scope$metadata$rows
         releaseWorkflowTableReadScope(scope)
     }
+    if (fasta == 1L) saveRDS(aa_seq, paste0(out, ".fasta.RDS"))
     receipt$seconds <- round(proc.time()[["elapsed"]] - started, 1)
     jsonlite::write_json(receipt, paste0(out, ".gen.json"), auto_unbox = TRUE, pretty = TRUE, digits = NA)
     cat(sprintf("gen-store %s: rows=%d groups=%d entries=%d peptides=%d samples=%d rows/sample=%d..%d run_blocks=%d bytes/row=%.0f %.1fs sha256=%s\n",

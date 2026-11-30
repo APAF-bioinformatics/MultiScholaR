@@ -1,63 +1,104 @@
-# KIT-286 section 6.2 item 3: the chain of DIA steps from the Q-value step, one step per fresh R process.
-# WRITTEN, NOT RUN (the size series J0 to J3 is sent after ticket r1.2 and the auditor's word). Every assumption that
-# the first small lifecycle run must prove is listed at the end of this header.
+# KIT-286 section 6.2 item 3, r1.3: the chain of DIA steps from the Q-value step through differential analysis, one step
+# per fresh R process. WRITTEN, NOT RUN (the proof series is sent first; J0 to J3 after it).
 #
 # Usage (driver, one chain on a prepared store):
 #   Rscript docs/qa/workflow-execution/kit/kit-286/chain.R role=driver route=DIA|DIA_LIMPA store=<store dir>
-#       out=<dir> launch=inprocess|managed [work=<dir>] [stop_after=<operation>]
-#   (the driver copies the store to <work>, runs the steps in order on that one copy, each step in its own process
-#   inside its own cgroup scope (run-scoped.sh), and writes <out>/steps.tsv after every step.)
-# The step role is started by the driver: role=step op=<operation> store=<dir> params=<rds> out=<json> launch=...
+#       out=<dir> launch=inprocess|managed [work=<dir>] [stop_after=<operation>] [plant=none|failure]
+#   The driver copies the store to <work>, runs the steps in order on that one copy, each in its own process inside its
+#   own cgroup scope (run-scoped.sh), and writes <out>/steps.tsv after every step. A step that is refused or fails ends
+#   the chain. The step role is started by the driver: role=step op=<name> store=<dir> params=<rds> out=<json> launch=...
 #
-# Steps (the GUI's order, tests/testdata/gui-entry/prot_dia.json and prot_dia_limpa.json):
-#   DIA:        peptide_qvalue_filter, peptide_protein_evidence_filter, precursor_rollup, peptide_intensity_filter,
-#               minimum_peptides_per_sample, peptide_replicate_filter, peptide_imputation, protein_iq_rollup
-#   DIA_LIMPA:  peptide_qvalue_filter, precursor_rollup, peptide_log2_matrix, peptide_accession_cleanup,
-#               protein_dpc_quant
-# The chain stops at the IQ rollup (DIA) or the DPC quantification (DIA_LIMPA); the steps after it (normalisation,
-# differential analysis) are NOT in this script (the ticket's "reaches differential analysis" is open, see the hand-back).
+# STEPS (the GUI's order; tests/testdata/gui-entry/prot_dia.json and prot_dia_limpa.json; state names from
+# tools/profiling/workflow_kit.R:63-110, checked per step against `state_name_expected`):
+#   DIA:       peptide_qvalue_filter, peptide_protein_evidence_filter, precursor_rollup, peptide_intensity_filter,
+#              minimum_peptides_per_sample, peptide_replicate_filter, peptide_imputation, protein_iq_rollup,
+#              [then, unless stopped] protein_accession_cleanup, protein_intensity_filter, protein_duplicate_removal,
+#              protein_replicate_filter, normalization-ruv (ruv_mode skip), correlation (pearson-pairs, then
+#              pearson-selection at 0.5), da_stage (the DA contrast in process).
+#   DIA_LIMPA: peptide_qvalue_filter, precursor_rollup, peptide_log2_matrix, peptide_accession_cleanup, protein_dpc_quant,
+#              [then, unless stopped] protein_between_sample_normalisation, protein_peptide_count_filter, correlation,
+#              da_stage.
+#   NOT APPLICABLE on DIA_LIMPA: normalization-ruv (the route has its own between-sample step; tests/testthat/
+#   helper-gui-entry.R:714 sets it only on the other route), the protein accession, intensity, duplicate and replicate
+#   filters (the route's protein stage is the two steps above). NOT RUN on DIA_LIMPA: the RUV covariates step (a covariate
+#   plot, skip mode; nothing in it grows with groups) and the session export; the DA is run on the correlation-filtered
+#   state, the GUI's own source for it only when the covariates step was not run (UNESTABLISHED; the proof shows whether
+#   dpcDE accepts that source).
+#   The peptide ladder rungs (V5a, V5c) stop at IQ / DPC (stop_after): nothing after the protein rollup grows with the
+#   number of distinct peptides (the later tables are protein-level), so they add no information on M.
 #
-# launch=inprocess: the frozen request goes through workflowWorkerMain in this process, then acceptWorkflowActionResult
-#   and resumeWorkflowAction on a controller without an application (tests/testthat/helper-workflow-omics-worker.R:10-73).
-#   It exercises the worker code and the 8 MiB envelope; the process peak and seconds are the step's own.
-# launch=managed: the plain launcher of hosted runners (audit K286-19 (2)): WorkflowExecutionApplication with
-#   workflowProcessApplicationConfig(dir, diagnostic = FALSE, port = 0L), newWorkflowExecutionController,
-#   beginWorkflowGUIAction, runWorkflowAction, a pollWorkflowAction loop and resumeWorkflowAction
-#   (tests/testthat/test-workflow-execution-process.R:366-440). The worker is a separate process with the product's
-#   policy (1,800 s deadline, 16 GiB memory_max as a number handed to the step). The plain launcher records NO memory
-#   (R/utils_workflow_execution.R:1851-1852), so this process's peak is the controller's only; the cgroup scope of
-#   run-scoped.sh (controller plus worker) is the memory reading, as in KIT-283. The systemd worker (its cgroup cap,
-#   early stop, RuntimeMaxSec) is laptop-only and is NOT exercised.
+# LAUNCHES:
+#   inprocess: the frozen request goes through workflowWorkerMain in this process, then acceptWorkflowActionResult and
+#     resumeWorkflowAction on a controller without an application (tests/testthat/helper-workflow-omics-worker.R:10-73).
+#     It exercises the worker code and the 8 MiB envelope write (R/utils_workflow_execution.R:1619-1621, :1824).
+#   managed: the plain launcher of hosted runners (audit K286-19 (2)): WorkflowExecutionApplication,
+#     workflowProcessApplicationConfig(dir, diagnostic = FALSE, port = 0L), newWorkflowExecutionController,
+#     beginWorkflowGUIAction, runWorkflowAction, a pollWorkflowAction loop and resumeWorkflowAction
+#     (tests/testthat/test-workflow-execution-process.R:366-440). The worker is a separate process with the product's
+#     policy. The plain launcher records NO memory (R/utils_workflow_execution.R:1851-1852): the cgroup scope of
+#     run-scoped.sh (controller plus worker) is the memory reading. The systemd worker is laptop-only and NOT exercised.
+#     A refusal raised in the worker reaches the controller as status worker_failed with the worker's sentence as its
+#     error; its class does not travel. The record therefore classes a managed step "refused" when the error text is one
+#     of the refusal sentences of R/func_prot_qc_filtering_progress_helpers.R (abortDIASizeLimit), and says so.
+#   The da_stage and the correlation composite run in this process on both launches (the controller-side helpers
+#   runDIAReferenceDaAnalysis with publish = FALSE, and two dispatches): the managed DA (the GUI's da_publication on the
+#   worker) is NOT covered. This is stated in the claim.
 #
-# Per step it records: seconds, peak above baseline (VmHWM minus the baseline VmRSS, peak reset after open), the
-# handoff file's bytes and every top-level element of the worker's result by name against 8,388,608 (the envelope) and
-# 64 MiB, the output table's rows against the group index bounds (25,165,824 rows; 20 * rows + 33,554,432 > 536,870,912),
-# the counts hash (summary, runs, proteins, rows; not dependencies), the page hashes of the output table and, for a
-# refused or failed step, the condition's class and its text.
+# PER STEP it records: seconds; peak above baseline (VmHWM minus the baseline VmRSS, peak reset after open); the handoff
+# file bytes and every top-level element of the worker's result by name against 8,388,608; the largest NEW entity file the
+# step wrote into the store and the store's total growth against the 64 MiB limits of the products (display handoff,
+# progress products, volcano display); the accepted result's object.size; the output table's rows against the group-index
+# bounds (25,165,824 rows; 20 * rows + 33,554,432 > 536,870,912); the counts hash and the page hashes; the head entity
+# before and after (a refused step leaves it unchanged); and the observables of the five assumptions below.
 #
-# ASSUMPTIONS the lifecycle proof must show (an instrument defect, not a result, if one fails; VAL-54):
-#   1. The parameters below are accepted by the validators (R/utils_workflow_execution.R:2487-2660) and the synthetic
-#      design carries the columns "group" and "replicates".
-#   2. A DIA step accepted with no completion_context commits as the GUI's does (omicsWorkerAction passes one for
-#      omics steps only).
-#   3. testthat::local_mocked_bindings works outside a test for finishWorkflowExecutionJob (the in-process launch).
-#   4. For the managed launch, experiment_paths = list(source_dir = <dir>) is enough for the peptide and protein steps'
-#      publication (the fixture's context); a step that publishes figures may need the project's output directories.
-#   5. IQ needs no working-directory parameter in the managed launch (peptide_qc_dir, protein_qc_dir are optional).
+# ASSUMPTIONS and their observables (a failure of one in the proof is an instrument defect, VAL-54):
+#   1. parameters accepted by the validators           -> status is not a validator error (`param_error`).
+#   2. a DIA step accepted with no completion_context commits as the GUI's does  -> `state_name` equals `state_name_expected`.
+#   3. testthat::local_mocked_bindings works outside a test -> `finish_mock_called` TRUE (the mock replaced the real
+#      finishWorkflowExecutionJob; the proof also states the real one was not called).
+#   4. figures are published where the project's output folders are -> `output_files` (files under results/ after the step).
+#   5. IQ completes on the managed launch              -> the IQ row's status on managed.
+#   6. counts and page hashes non-NA where a step has a table -> `table_observed`.
 source("docs/qa/workflow-execution/kit/kit-286/common.R")
 
 CHAIN_SCRIPT <- file.path(KIT286_DIR, "chain.R")
 WRAPPER <- file.path(KIT286_DIR, "run-scoped.sh")
 
-chainSteps <- function(route) {
+# The state each step commits in the GUI (tools/profiling/workflow_kit.R:63-110).
+STATE_EXPECTED <- c(peptide_qvalue_filter = "qvalue_filtered", peptide_protein_evidence_filter = "protein_peptide_filtered",
+    precursor_rollup = "precursor_rollup", peptide_intensity_filter = "intensity_filtered",
+    minimum_peptides_per_sample = "sample_filtered", peptide_replicate_filter = "replicate_filtered",
+    peptide_imputation = "imputed", protein_iq_rollup = "protein_s4_created",
+    protein_accession_cleanup = "protein_accession_cleaned", protein_intensity_filter = "protein_intensity_filtered",
+    protein_duplicate_removal = "duplicates_removed", protein_replicate_filter = "protein_replicate_filtered",
+    `normalization-ruv` = "ruv_corrected", correlation = "correlation_filtered",
+    peptide_log2_matrix = "log2_matrix", peptide_accession_cleanup = "peptide_accession_cleaned",
+    protein_dpc_quant = "protein_dpc_quant", protein_between_sample_normalisation = "protein_normalised",
+    protein_peptide_count_filter = "peptide_count_filtered", da_stage = NA_character_)
+
+# The sentences of abortDIASizeLimit start like these (a refusal on the managed launch arrives as text only).
+REFUSAL_TEXT <- "^(This data set has|The DIA-NN report has more than|One protein group lists|The protein annotation of this data set)"
+
+chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none") {
+    fasta_parameter <- if (!is.null(fasta)) list(fasta_table = fasta) else list()
     qvalue <- list(operation = "peptide_qvalue_filter", parameters = list(qvalue_threshold = 0.01,
         global_qvalue_threshold = 0.01, global_pg_qvalue_threshold = 0.01, proteotypic_only = TRUE,
         confidence_provenance_mode = "diann_main_report"))
+    # A planted plain failure: a parameter the validator does not know is refused before any work (not a size refusal).
+    if (identical(plant, "failure")) qvalue$parameters$kit286_planted <- 1
     rollup <- list(operation = "precursor_rollup", parameters = list())
-    if (route == "DIA_LIMPA") return(list(qvalue, rollup,
+    omics <- function(op, parameters, state) list(operation = op, parameters = parameters,
+        context = list(state_name = state, config = list(), description = paste("KIT-286 chain:", op)))
+    steps <- if (route == "DIA_LIMPA") list(qvalue, rollup,
         list(operation = "peptide_log2_matrix", parameters = list()),
-        list(operation = "peptide_accession_cleanup", parameters = list(delimiter = ";", aggregation_method = "sum")),
-        list(operation = "protein_dpc_quant", parameters = list(engine = "fastlimpadpc", dpc_slope = 0.8, chunk = 1000))))
+        list(operation = "peptide_accession_cleanup", parameters = c(list(delimiter = ";", aggregation_method = "sum"),
+            fasta_parameter)),
+        list(operation = "protein_dpc_quant", parameters = list(engine = "fastlimpadpc", dpc_slope = 0.8, chunk = 1000)),
+        list(operation = "protein_between_sample_normalisation", parameters = list(norm_method = "none")),
+        list(operation = "protein_peptide_count_filter", parameters = list(num_peptides_per_protein_thresh = 1,
+            num_peptidoforms_per_protein_thresh = 2)),
+        list(operation = "correlation", parameters = list(threshold = 0.5)),
+        list(operation = "da_stage", parameters = list())) else
     list(qvalue,
         list(operation = "peptide_protein_evidence_filter", parameters = list(num_peptides_per_protein_thresh = 1,
             num_peptidoforms_per_protein_thresh = 2)),
@@ -68,12 +109,40 @@ chainSteps <- function(route) {
             inclusion_list = character())),
         list(operation = "peptide_replicate_filter", parameters = list(replicate_group_column = "replicates")),
         list(operation = "peptide_imputation", parameters = list(proportion_missing_values = 0.5, skip = FALSE)),
-        list(operation = "protein_iq_rollup", parameters = list()))
+        list(operation = "protein_iq_rollup", parameters = list()),
+        list(operation = "protein_accession_cleanup", parameters = c(list(delimiter = ";", aggregation_method = "sum"),
+            fasta_parameter)),
+        list(operation = "protein_intensity_filter", parameters = list(strict_mode = FALSE, min_reps_per_group = 2,
+            min_groups = 2, proteins_intensity_cutoff_percentile = 1)),
+        list(operation = "protein_duplicate_removal", parameters = list(aggregation_method = "mean")),
+        list(operation = "protein_replicate_filter", parameters = list(grouping_variable = "group")),
+        omics("normalization-ruv", list(norm_method = "cyclicloess", ruv_mode = "skip", grouping = "group"), "ruv_corrected"),
+        list(operation = "correlation", parameters = list(threshold = 0.5)),
+        list(operation = "da_stage", parameters = list()))
+    if (!is.null(stop_after)) steps <- steps[seq_len(match(stop_after, vapply(steps, `[[`, "", "operation")))]
+    steps
 }
 
-#' The condition's class and text, or NULL.
 conditionRecord <- function(error) list(class = paste(class(error), collapse = " > "),
     message = substr(conditionMessage(error), 1L, 800L))
+
+# The project folders the publication halves write into (tests/testthat/test-kit276-ruv-superseded.R:k276Owner).
+chainPaths <- function(root) {
+    paths <- list(source_dir = file.path(root, "scripts", "proteomics"),
+        protein_qc_dir = file.path(root, "results", "proteomics", "protein_qc"),
+        peptide_qc_dir = file.path(root, "results", "proteomics", "peptide_qc"),
+        da_output_dir = file.path(root, "results", "proteomics", "da_proteins"),
+        pathway_dir = file.path(root, "results", "proteomics", "pathway_enrichment"))
+    paths$publication_graphs_dir <- file.path(root, "results", "proteomics", "publication_graphs")
+    paths$time_dir <- file.path(paths$publication_graphs_dir, "filtering_qc")
+    for (path in unlist(paths)) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    paths
+}
+
+storeFiles <- function(directory) {
+    files <- list.files(directory, recursive = TRUE, full.names = TRUE, all.files = TRUE)
+    stats::setNames(file.size(files), files)
+}
 
 # --- one step, in this fresh process -------------------------------------------------------------------------------
 stepMain <- function() {
@@ -81,7 +150,8 @@ stepMain <- function() {
     op <- a[["op"]]
     launch <- a[["launch"]]
     stopifnot(launch %in% c("inprocess", "managed"))
-    parameters <- readRDS(a[["params"]])
+    spec <- readRDS(a[["params"]])
+    parameters <- spec$parameters
     ns <- asNamespace("MultiScholaR")
     harness <- new.env(parent = ns)
     sys.source("tools/profiling/workflow_kit.R", harness)
@@ -91,71 +161,110 @@ stepMain <- function() {
     manager <- newDIAStateAdapter(store, reopen = TRUE)
     manager$.context$reference_states <- TRUE
     on.exit(closeDIAStateAdapter(manager), add = TRUE)
-    base_heap <- kitHeapMiB(gc(full = TRUE, reset = TRUE))
-    reset_ok <- kitResetPeak()
-    base <- kitProcStatus()
-    started <- proc.time()[["elapsed"]]
-    handoff <- NULL
-    accepted <- NULL
-    paths <- NULL
-    result <- tryCatch({
+    paths <- chainPaths(dirname(store$directory))
+    manager$.context$experiment_paths <- paths
+    state <- new.env(parent = emptyenv())
+    state$finish_mock_called <- FALSE
+    state$last <- NULL
+    head_before <- getDIAStateReference(manager)$entity_id
+    files_before <- storeFiles(store$directory)
+    publication <- list(experiment_label = "kit286", experiment_paths = paths, omic_type = "proteomics")
+    controller <- NULL
+    if (launch == "inprocess") {
+        testthat::local_mocked_bindings(finishWorkflowExecutionJob = function(...) {
+            state$finish_mock_called <- TRUE
+            invisible(NULL)
+        }, .package = "MultiScholaR")
+        controller <- WorkflowExecutionController$new()
+        controller$manager <- manager
+        controller$pid <- Sys.getpid()
+        controller$lease <- filelock::lock(tempfile(fileext = ".lock"))
+        controller$control <- list(schema = 1L, incarnation = store$identity$incarnation, generation = 1L,
+            controller_id = "kit286-chain")
+        store$execution_owner <- controller
+    } else {
+        directory <- tempfile("application-", tmpdir = dirname(store$directory))
+        dir.create(directory)
+        application <- WorkflowExecutionApplication$new()
+        application$config <- workflowProcessApplicationConfig(directory, diagnostic = FALSE, port = 0L)
+        application$pid <- Sys.getpid()
+        stopifnot(checkWorkflowApplication(application))
+        owner <- newWorkflowExecutionController(manager, application)
+        on.exit(closeWorkflowExecutionController(owner), add = TRUE)
+    }
+    # One registered action, on either launch: returns the worker's handoff and the accepted result.
+    dispatch <- function(operation, parameters, context = NULL) {
         if (launch == "inprocess") {
-            testthat::local_mocked_bindings(finishWorkflowExecutionJob = function(...) invisible(NULL), .package = "MultiScholaR")
-            controller <- WorkflowExecutionController$new()
-            controller$manager <- manager
-            controller$pid <- Sys.getpid()
-            controller$lease <- filelock::lock(tempfile(fileext = ".lock"))
-            controller$control <- list(schema = 1L, incarnation = store$identity$incarnation, generation = 1L,
-                controller_id = "kit286-chain")
-            store$execution_owner <- controller
-            id <- paste0("wfx-", substr(digest::digest(list(tempfile(), op), algo = "sha256"), 1L, 32L))
-            paths <- workflowExportPaths(store$directory, id)
+            id <- paste0("wfx-", substr(digest::digest(list(tempfile(), operation), algo = "sha256"), 1L, 32L))
+            paths_ <- workflowExportPaths(store$directory, id)
             token <- list(request_id = id, incarnation = store$identity$incarnation,
                 expected_head = workflowExecutionHead(store)$entity_id, generation = 1L, controller_id = "kit286-chain")
-            writeWorkflowExecutionMessage(file.path(paths$request_dir, "publication-context.rds"),
-                list(experiment_label = "kit286", experiment_paths = list(source_dir = dirname(store$directory)),
-                    omic_type = "proteomics"))
-            writeWorkflowExportJournal(paths, list(schema = "multischolar.workflow_action.v1", request_id = id,
+            writeWorkflowExecutionMessage(file.path(paths_$request_dir, "publication-context.rds"), publication)
+            writeWorkflowExportJournal(paths_, list(schema = "multischolar.workflow_action.v1", request_id = id,
                 status = "admitting", expected_head = token$expected_head, token_hash = digest::digest(token, algo = "sha256")))
-            request <- list(schema = 1L, build = workflowExecutionBuildIdentity(), operation = op,
+            request <- list(schema = 1L, build = workflowExecutionBuildIdentity(), operation = operation,
                 input_references = list(state = getDIAStateReference(manager)), parameters = parameters, token = token,
-                owner = store$identity, project_root = dirname(store$directory), directory = paths$request_dir,
+                owner = store$identity, project_root = dirname(store$directory), directory = paths_$request_dir,
                 config = list(mode = "adapters"), worker_cap = 12 * 1024^3)
-            request_file <- file.path(paths$request_dir, "request.rds")
+            request_file <- file.path(paths_$request_dir, "request.rds")
             writeWorkflowExecutionMessage(request_file, request)
             withr::with_envvar(c(MULTISCHOLAR_WORKFLOW_WORKER = "1"), suppressWarnings(suppressMessages(
                 utils::capture.output(try(workflowWorkerMain(c(request_file, digest::digest(file = request_file,
                     algo = "sha256"))), silent = TRUE)))))
-            handoff <- readRDS(file.path(paths$request_dir, "worker-result.rds"))
+            handoff <- readRDS(file.path(paths_$request_dir, "worker-result.rds"))
+            state$last <- list(handoff = handoff, paths = paths_)
             if (!identical(handoff$status, "complete")) stop(handoff$error %||% "the worker did not complete")
-            controller$job <- list(request = list(token = token, operation = op, config = list(mode = "adapters"),
-                parameters = parameters), paths = paths)
+            controller$job <- list(request = list(token = token, operation = operation, config = list(mode = "adapters"),
+                parameters = parameters), paths = paths_,
+                completion_context = if (!is.null(context)) validateWorkflowOmicsCompletionContext(operation, context))
             acceptWorkflowActionResult(controller, handoff[c("schema", "status", "token", "result")])
             accepted <- resumeWorkflowAction(controller, id)
         } else {
-            directory <- tempfile("application-", tmpdir = dirname(store$directory))
-            dir.create(directory)
-            application <- WorkflowExecutionApplication$new()
-            application$config <- workflowProcessApplicationConfig(directory, diagnostic = FALSE, port = 0L)
-            application$pid <- Sys.getpid()
-            stopifnot(checkWorkflowApplication(application))
-            owner <- newWorkflowExecutionController(manager, application)
-            on.exit(closeWorkflowExecutionController(owner), add = TRUE)
-            reservation <- beginWorkflowGUIAction(application, manager, op, list(experiment_label = "kit286",
-                experiment_paths = list(source_dir = dirname(store$directory)), omic_type = "proteomics"))
-            id <- runWorkflowAction(op, list(state = getDIAStateReference(manager)), parameters, owner,
-                reservation = reservation)
-            paths <- owner$job$paths
+            reservation <- beginWorkflowGUIAction(application, manager, operation, publication)
+            id <- runWorkflowAction(operation, list(state = getDIAStateReference(manager)), parameters, owner,
+                reservation = reservation,
+                completion_context = if (!is.null(context)) validateWorkflowOmicsCompletionContext(operation, context))
+            paths_ <- owner$job$paths
             repeat {
                 done <- pollWorkflowAction(owner)
                 if (!done$status %in% c("admitting", "running")) break
                 Sys.sleep(1)
             }
+            state$last <- list(paths = paths_, done = done)
             if (!identical(done$status, "complete")) stop(structure(class = c("kit286_step_status", "error", "condition"),
-                list(message = paste0("managed step ended ", done$status, ": ", done$error %||% ""), call = NULL)))
-            handoff <- readRDS(file.path(paths$request_dir, "worker-result.rds"))
+                list(message = done$error %||% paste("managed step ended", done$status), call = NULL,
+                    status = done$status)))
+            handoff <- readRDS(file.path(paths_$request_dir, "worker-result.rds"))
+            state$last$handoff <- handoff
             accepted <- resumeWorkflowAction(owner, id)
         }
+        list(handoff = handoff, accepted = accepted)
+    }
+    base_heap <- kitHeapMiB(gc(full = TRUE, reset = TRUE))
+    reset_ok <- kitResetPeak()
+    base <- kitProcStatus()
+    started <- proc.time()[["elapsed"]]
+    output <- NULL
+    extra <- list()
+    result <- tryCatch({
+        if (op == "correlation") {
+            pairs <- dispatch("pearson-pairs", diaPearsonPairsParameters("group"))
+            output <- dispatch("pearson-selection", list(pairs = pairs$handoff$result$reference$entity_id,
+                threshold = parameters$threshold), list(state_name = "correlation_filtered", config = list(),
+                    description = "KIT-286 chain: correlation filter"))
+        } else if (op == "da_stage") {
+            workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list()), config_list = list(),
+                tab_status = list()))
+            da_data <- new.env(parent = emptyenv())
+            da_data$current_s4_object <- getDIAStateReference(manager)
+            da_data$contrasts_available <- "grouptreated-groupcontrol"
+            settings <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
+            manifest <- runDIAReferenceDaAnalysis(settings, da_data, workflow, paths,
+                contrasts = data.frame(contrasts = "grouptreated-groupcontrol", stringsAsFactors = FALSE),
+                annotations = data.frame(), publish = FALSE)
+            extra$da_manifest_bytes <- as.list(kitValueBytes(manifest))
+            extra$da_results <- length(manifest$results)
+        } else output <- dispatch(op, parameters, spec$context)
         NULL
     }, error = function(e) e)
     seconds <- proc.time()[["elapsed"]] - started
@@ -165,45 +274,76 @@ stepMain <- function() {
     status <- "completed"
     condition <- NULL
     if (inherits(result, "error")) {
-        status <- if (inherits(result, KIT286_REFUSAL_CLASSES)) "refused" else "failed"
+        text <- conditionMessage(result)
+        refused <- inherits(result, KIT286_REFUSAL_CLASSES) || (inherits(result, "kit286_step_status") && grepl(REFUSAL_TEXT, text))
+        status <- if (refused) "refused" else "failed"
         condition <- conditionRecord(result)
+        if (inherits(result, "kit286_step_status")) condition$managed_status <- result$status
     }
-    record <- list(schema = "kit286.chain-step.v1", operation = op, launch = launch, status = status, condition = condition,
+    handoff <- state$last$handoff
+    files_after <- storeFiles(store$directory)
+    new_files <- files_after[setdiff(names(files_after), names(files_before))]
+    outputs <- list.files(file.path(dirname(store$directory), "results"), recursive = TRUE)
+    record <- list(schema = "kit286.chain-step.v2", operation = op, launch = launch, status = status, condition = condition,
+        param_error = identical(status, "failed") && grepl("parameters required or unknown|must be", condition$message %||% ""),
         seconds = round(seconds, 2), peak_reset_ok = reset_ok,
         baseline_vmrss_bytes = base[["VmRSS"]], vmhwm_bytes = end[["VmHWM"]],
         peak_above_baseline_bytes = end[["VmHWM"]] - base[["VmRSS"]],
         r_heap_peak_above_baseline_mib = heap[["max_used"]] - base_heap[["used"]],
         cgroup_memory_peak_bytes = as.numeric(cgroup), cgroup_reason = attr(cgroup, "reason"),
-        envelope_bound_bytes = KIT286_WORKER_ENVELOPE_BYTES, product_bound_bytes = KIT286_PRODUCT_BYTES)
-    if (!is.null(handoff) && !is.null(paths)) {
-        file <- file.path(paths$request_dir, "worker-result.rds")
-        record$handoff_file_bytes <- file.size(file)
-        record$worker_value_bytes <- as.list(kitValueBytes(handoff$result))
-        record$worker_value_max_element_bytes <- max(unlist(record$worker_value_bytes[setdiff(names(record$worker_value_bytes), "TOTAL")]))
+        envelope_bound_bytes = KIT286_WORKER_ENVELOPE_BYTES, product_bound_bytes = KIT286_PRODUCT_BYTES,
+        head_before = head_before, head_after = tryCatch(getDIAStateReference(manager)$entity_id, error = function(e) NA_character_),
+        state_name = tryCatch(manager$current_state, error = function(e) NA_character_),
+        state_name_expected = unname(STATE_EXPECTED[op]), finish_mock_called = state$finish_mock_called,
+        output_files = length(outputs),
+        new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
+        store_growth_bytes = sum(new_files), extra = extra)
+    if (!is.null(output$accepted)) record$accepted_object_bytes <- as.numeric(utils::object.size(output$accepted))
+    if (!is.null(handoff) && !is.null(state$last$paths)) {
+        file <- file.path(state$last$paths$request_dir, "worker-result.rds")
+        record$handoff_file_bytes <- if (file.exists(file)) file.size(file) else NA_real_
+        if (!is.null(handoff$result)) {
+            record$worker_value_bytes <- as.list(kitValueBytes(handoff$result))
+            record$worker_value_max_element_bytes <- max(unlist(record$worker_value_bytes[setdiff(names(record$worker_value_bytes), "TOTAL")]))
+        }
     }
     # --- identity and sizes of the output, after the peak was recorded ---
-    if (status == "completed" && !is.null(handoff$result$reference)) {
-        output <- handoff$result$reference
-        scope <- newWorkflowTableReadScope(store, output)
-        record$rows_out <- scope$metadata$rows
-        record$group_index_rows_bound <- 25165824
-        record$group_index_bytes_term <- 20 * scope$metadata$rows + 33554432
-        releaseWorkflowTableReadScope(scope)
-        record$page_hash_sha256 <- digest::digest(unname(harness$kitFingerprintTablePages(store, output,
-            function(name) get(name, ns))), algo = "sha256")
-        record$counts_sha256 <- tryCatch(kitCountsHash(store, output, handoff$result$counts, "Protein.Group"),
-            error = function(e) NA_character_)
+    table_reference <- handoff$result$reference
+    record$table_observed <- FALSE
+    if (status == "completed" && !is.null(table_reference) && isSavedWorkflowReference(table_reference)) {
+        scope <- tryCatch(newWorkflowTableReadScope(store, table_reference), error = function(e) NULL)
+        if (!is.null(scope)) {
+            record$rows_out <- scope$metadata$rows
+            record$group_index_bytes_term <- 20 * scope$metadata$rows + 33554432
+            releaseWorkflowTableReadScope(scope)
+            record$page_hash_sha256 <- digest::digest(unname(harness$kitFingerprintTablePages(store, table_reference,
+                function(name) get(name, ns))), algo = "sha256")
+            record$counts_sha256 <- tryCatch(kitCountsHash(store, table_reference, handoff$result$counts, "Protein.Group"),
+                error = function(e) NA_character_)
+            record$table_observed <- !is.na(record$page_hash_sha256)
+        }
     }
     jsonlite::write_json(record, a[["out"]], auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
-    cat(sprintf("chain-step %s [%s]: %s, %.1fs, VmHWM above baseline %.3f GiB, worker value max element %s bytes\n",
+    cat(sprintf("chain-step %s [%s]: %s, %.1fs, VmHWM above baseline %.3f GiB, worker value max element %s bytes, state %s\n",
         op, launch, status, seconds, record$peak_above_baseline_bytes / GiB,
-        format(record$worker_value_max_element_bytes %||% NA)))
+        format(record$worker_value_max_element_bytes %||% NA), format(record$state_name)))
     if (!is.null(condition)) cat("condition:", condition$class, "|", condition$message, "\n")
     invisible(record)
 }
 
 # --- the chain, in the driver --------------------------------------------------------------------------------------
 cell <- function(x) if (is.null(x) || !length(x)) NA else x[[1L]]
+
+# Which limit caused a stop (K286-28): attributed before any constant moves.
+attribute <- function(status, class, message, max_element) {
+    if (identical(status, "completed")) return("none")
+    if (grepl("dia_limit_(peptides|workspace)", class %||% "") ||
+        grepl("different peptide sequences", message %||% "")) return("peptide")
+    if (grepl("dia_limit_(entries|groups|runs|group_entries|annotation_bytes)", class %||% "") ||
+        grepl("Protein.Ids column|protein groups|more than 10,000 runs", message %||% "")) return("protein_or_run")
+    if (!is.na(max_element) && max_element >= 0.9 * KIT286_WORKER_ENVELOPE_BYTES) return("worker_envelope")
+    "unattributed"
+}
 
 driverMain <- function() {
     a <- kitArgs()
@@ -212,20 +352,23 @@ driverMain <- function() {
     out_dir <- a[["out"]]
     stopifnot(route %in% c("DIA", "DIA_LIMPA"), launch %in% c("inprocess", "managed"), dir.exists(a[["store"]]))
     work <- if ("work" %in% names(a)) a[["work"]] else file.path(Sys.getenv("RUNNER_TEMP", tempdir()), "kit286-chain")
-    copy <- file.path(work, paste0("chain-", route, "-", launch))
+    plant <- if ("plant" %in% names(a)) a[["plant"]] else "none"
+    stop_after <- if ("stop_after" %in% names(a)) a[["stop_after"]] else NULL
+    copy <- file.path(work, paste0("chain-", route, "-", launch, "-", plant, "-", basename(a[["store"]])))
     dir.create(file.path(out_dir, "steps"), recursive = TRUE)
     dir.create(work, recursive = TRUE, showWarnings = FALSE)
     stopifnot(!dir.exists(copy), identical(system2("cp", c("-a", "--reflink=auto", shQuote(a[["store"]]), shQuote(copy))), 0L))
+    fasta <- paste0(a[["store"]], ".fasta.RDS")
+    fasta_copy <- if (file.exists(fasta)) { file.copy(fasta, paste0(copy, ".fasta.RDS")); paste0(copy, ".fasta.RDS") } else NULL
     rscript <- file.path(R.home("bin"), "Rscript")
     scope <- if (identical(Sys.getenv("KIT286_SCOPE"), "1")) "1" else "0"
-    steps <- chainSteps(route)
-    if ("stop_after" %in% names(a)) steps <- steps[seq_len(match(a[["stop_after"]], vapply(steps, `[[`, "", "operation")))]
+    steps <- chainSteps(route, fasta_copy, stop_after, plant)
     rows <- list()
     for (i in seq_along(steps)) {
         step <- steps[[i]]
         id <- sprintf("%s_%s_%02d_%s", route, launch, i, step$operation)
-        params <- file.path(work, paste0(id, ".params.rds"))
-        saveRDS(step$parameters, params)
+        params <- file.path(work, paste0(basename(copy), "-", i, ".params.rds"))
+        saveRDS(step, params)
         json <- file.path(out_dir, "steps", paste0(id, ".json"))
         log <- file.path(out_dir, "steps", paste0(id, ".log"))
         started <- proc.time()[["elapsed"]]
@@ -235,19 +378,27 @@ driverMain <- function() {
         wall <- proc.time()[["elapsed"]] - started
         cat(grep("^(chain-step|condition)", readLines(log, warn = FALSE), value = TRUE), sep = "\n")
         m <- if (file.exists(json)) jsonlite::read_json(json, simplifyVector = TRUE) else NULL
-        rows[[i]] <- data.frame(step = i, operation = step$operation, route = route, launch = launch, exit = exit,
-            status = cell(m$status) %||% "no_result", seconds = cell(m$seconds), wall_seconds = round(wall, 1),
+        status <- cell(m$status) %||% "no_result"
+        rows[[i]] <- data.frame(step = i, operation = step$operation, route = route, launch = launch, plant = plant,
+            exit = exit, status = status, seconds = cell(m$seconds), wall_seconds = round(wall, 1),
             peak_above_baseline_gib = cell(m$peak_above_baseline_bytes) / GiB,
             cgroup_memory_peak_gib = cell(m$cgroup_memory_peak_bytes) / GiB, cgroup_reason = cell(m$cgroup_reason),
             handoff_file_bytes = cell(m$handoff_file_bytes), worker_value_max_element_bytes = cell(m$worker_value_max_element_bytes),
             worker_value_total_bytes = cell(m$worker_value_bytes$TOTAL), envelope_bound_bytes = KIT286_WORKER_ENVELOPE_BYTES,
+            largest_new_entity_bytes = cell(m$largest_new_entity_bytes), store_growth_bytes = cell(m$store_growth_bytes),
+            product_bound_bytes = KIT286_PRODUCT_BYTES, accepted_object_bytes = cell(m$accepted_object_bytes),
             rows_out = cell(m$rows_out), group_index_bytes_term = cell(m$group_index_bytes_term),
             counts_sha256 = cell(m$counts_sha256), page_hash_sha256 = cell(m$page_hash_sha256),
+            table_observed = cell(m$table_observed), param_error = cell(m$param_error),
+            state_name = cell(m$state_name), state_name_expected = cell(m$state_name_expected),
+            finish_mock_called = cell(m$finish_mock_called), output_files = cell(m$output_files),
+            head_unchanged = identical(cell(m$head_before), cell(m$head_after)),
             condition_class = cell(m$condition$class), condition_message = cell(m$condition$message),
-            stringsAsFactors = FALSE)
+            attribution = attribute(status, cell(m$condition$class), cell(m$condition$message),
+                cell(m$worker_value_max_element_bytes)), stringsAsFactors = FALSE)
         utils::write.table(do.call(rbind, rows), file.path(out_dir, "steps.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
         # A refused or failed step ends the chain: the next step has no accepted input.
-        if (!identical(rows[[i]]$status, "completed")) break
+        if (!identical(status, "completed")) break
     }
     unlink(copy, recursive = TRUE)
     invisible(rows)
