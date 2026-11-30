@@ -1,0 +1,65 @@
+{
+  "requested_by": "KIT-291 L1 blind lifecycle M12, data sets 401-403 (design B, G-B, X1 X2 X5 X9); predictions committed in lifecycle/predictions.md; ceiling 6.67 core-hours",
+  "label": "KIT-291 L1 M12 cef8b60f",
+  "package_commit": "cef8b60f533b7d0e0e92b6ed457c7c2b0bf0f6c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/sim-k291.R",
+      "args": [
+        "L",
+        "M12",
+        "401",
+        "403",
+        "k291-l1-m12"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_LIFECYCLE": "1",
+        "K188_JOBS": "k291",
+        "K188_JOB": "l1-m12",
+        "K188_WORKERS": "4",
+        "K291_D_MIN": "3",
+        "K291_C_MAX": "2"
+      },
+      "out": "k291-l1-m12",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/replay-l1.R",
+      "args": [
+        "k291-l1-m12",
+        "k291-l1-m12-replay"
+      ],
+      "env": {},
+      "out": "k291-l1-m12-replay",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "selftest",
+        "k291-x8"
+      ],
+      "env": {},
+      "out": "k291-x8",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
