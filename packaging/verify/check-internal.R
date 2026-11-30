@@ -90,29 +90,6 @@ dia_required <- required || is_windows
         sprintf("r_arch '%s', folder %s", .Platform$r_arch, MultiScholaR:::diaQueryLibsFolder()), counts = dia_required)
 }
 
-if (is_windows) {
-    # KIT-285 step 1 (P1), notes only (counts = FALSE: nothing here can fail the check): the DuckDB C-API names the DIA
-    # rollup resolves, tested in this process by GetProcAddress, and the x87 precision a long double sum runs at on
-    # DuckDB's worker threads and on R's main thread (the test-only C entry src/kit285_probe_win.c, removed after step 1).
-    # The discriminating values: 2^53 followed by ones sums to 2^53 at 53 bits and to 2^53 + n at 64 bits.
-    two53 <- 2^53
-    check("P1 R sum() on R's main thread, c(2^53, 1, 1) and c(2^53, 1, 1, 1, 1, 1, 1)", FALSE,
-        sprintf("%.0f and %.0f (64-bit values 9007199254740994 and 9007199254740998; 53-bit value 9007199254740992 for both); longdouble.digits %d",
-            sum(c(two53, 1, 1)), sum(c(two53, rep(1, 6L))), .Machine$longdouble.digits), counts = FALSE)
-    # Stage 0 prints the build, main-thread and export lines before stage 1 (the threaded precision run) starts.
-    for (stage in 0:1) {
-        probe_lines <- tryCatch({
-            loadNamespace("duckdb")
-            engine <- normalizePath(getLoadedDLLs()[["duckdb"]][["path"]], winslash = "\\", mustWork = TRUE)
-            routine <- get0("C_kit285_probe", envir = asNamespace("MultiScholaR"), inherits = FALSE)
-            if (is.null(routine)) "P1 the probe entry C_kit285_probe is not in the installed MultiScholaR" else
-                .Call(routine, engine, as.integer(stage))
-        }, error = function(e) paste("P1 probe error:", conditionMessage(e)))
-        for (line in probe_lines) check(line, FALSE, "", counts = FALSE)
-        flush.console()
-    }
-}
-
 if (length(failures)) {
     cat(sprintf("KIT-134 CHECK FAILED: %s\n", paste(failures, collapse = "; ")))
     quit(save = "no", status = 1L)
