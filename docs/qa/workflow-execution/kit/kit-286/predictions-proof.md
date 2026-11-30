@@ -161,3 +161,20 @@ is R/utils_workflow_execution.R:901-907; `k276W2Mocks` is tests/testthat/test-ki
 Send 6 is dispatched once, with every row to be read: rows 8, 11 to 16 (the six P0 chains and the P0e managed chain). Ceiling
 8.0 core-hours; cap 16, about 6.8 used. The stop rule is unchanged: product at fault = a RESULT, hand back; an instrument fault =
 hand back with the diagnosis, no further send by me.
+
+## Amendment, send 7 (prepared, NOT sent; written before the fix commit; after send 6, run 46412291548)
+
+Send 6 as read: rows 8 and 14 hold and stand (not re-run). Rows 11, 12 and 15 ran on an LFQ-typed owner (the generator never typed
+a DIA store; `workflow_type` recorded "LFQ"): no valid result, re-run as instrument. Fix: `setWorkflowType("DIA")` before the
+first save for `type=DIA`. Prediction error corrected: `normalization-ruv` and `correlation` publish no figures at the step itself
+(`output_files_new` 0 in send 6, in process and managed): the GUI publishes those figures through separate figures actions
+that run after the step (normalization: `figures` at R/mod_prot_norm_workflow_helpers.R:806-812 with `protNormFiguresActions` and
+the composite; correlation: `figures` at :926, the `final_pca` action), so they leave the publish list.
+Send 7 (series `proof-send7`, held until the auditor rules on the in-process correlation "stale"): rows 11, 12 and 15 on a DIA-typed
+owner, plus two managed rows with the default RUV and the DA published (DIA, DIA_LIMPA), which reach the DA on the launch that
+works. Predicted: `workflow_type` DIA at every step of the DIA rows, DIA_LIMPA of the limpa row (`type_ok`). Row 12 (managed):
+15 steps through `da_stage`, as in send 6. Rows 11 and 15 (in process): they reach the correlation filter; if the auditor's ruling
+changes the in-process composite they are predicted through `da_stage`, otherwise they stop at the correlation filter exactly as in
+send 6 (a known instrument matter, not re-judged). The managed default-RUV rows: `normalization-ruv` automatic commits
+`ruv_corrected` (DIA), the covariates step commits `ruv_covariates` (DIA_LIMPA), and `da_stage` with publish = TRUE writes result
+files and figures (`output_files_new` > 0 at `da_stage`). Product at fault = a RESULT, hand back.
