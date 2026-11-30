@@ -13,6 +13,10 @@
 # it (k233Action, k233StopSession, k233ProjectPaths, K233_MARK_PANE_JS per session). Each rebinding is listed in
 # k237Rebind().
 #
+# r1.8 (KIT-237, this branch): the request's `run` is WL, WLprime or WJprime (the evidence run at the release commit: four
+# user-mode journeys, then WL' with its own deadline `wlprime_deadline_minutes`); nothing in this file names a commit:
+# the commit under test is the request's `commit_under_test` (outcome.md 2).
+#
 # Usage (distributable.yml, stage journey, under the installed bundle's R through packaging/verify/windows-clean-run.ps1,
 # so this R and the application have the environment the shell gives R):
 #   Rscript --vanilla journey-win.R <request.json> <application folder> <test tools library> <out folder>
@@ -731,9 +735,13 @@ k237L5 <- function(G, label) {
     rows <- Filter(function(r) identical(r$session, label) && identical(r$outcome, "complete"), G$steps)
     agreement <- vapply(rows, function(r) k233Clean(r$agreement), character(1))
     bad <- vapply(rows, function(r) r$step, character(1))[!agreement %in% c("agree", "dom_only")]
-    k237Criterion(G, "WL-5", sprintf("%s: the digest and the DOM signals agree on completion at every step", label),
-        !length(bad), if (length(bad)) paste("disagree at", paste(bad, collapse = ", ")) else
-            sprintf("%d agree, %d DOM only", sum(agreement == "agree"), sum(agreement == "dom_only")))
+    # J08: a session that stopped before S8 confirms nothing about the later steps.
+    all_rows <- Filter(function(r) identical(r$session, label), G$steps)
+    reached <- any(vapply(all_rows, function(r) grepl("^S8(\\.|$)", r$step) && identical(r$outcome, "complete"), logical(1)))
+    k237Criterion(G, "WL-5", sprintf("%s: the digest and the DOM signals agree on completion at every step, S8 reached", label),
+        !length(bad) && reached, paste0(if (length(bad)) paste("disagree at", paste(bad, collapse = ", ")) else
+            sprintf("%d agree, %d DOM only", sum(agreement == "agree"), sum(agreement == "dom_only")),
+            if (!reached) "; S8 not reached" else ""))
 }
 
 k237WL <- function(G) {
@@ -866,6 +874,101 @@ k237WL <- function(G) {
     k237Verdict(G)
 }
 
+# ---------------------------------------------------------------------------------------------------------------
+# WJ' (KIT-237 r1.8; ticket 7): the evidence journeys at the release commit, in user mode (VAL-216), one session per route
+# and the whole route; then WL' in fresh application starts on the same installed build, with its own deadline.
+# Nothing is pressed twice (`G$no_repress`, `R$permissive` FALSE): a refused step ends the route and is recorded.
+# The rows (declared in outcome.md 3.2 before any run): WJ-1 (the record-quality rows of WL-1), WJ-2 (every step S1 to S8
+# and S10 complete; S9 and, on lipidomics and metabolomics, S5.4 (K12) excepted), WJ-3 (label-free: the S9 download opens
+# as a zip), WJ-4 (lipidomics and metabolomics: S6.1 complete at its first press, no S6.1w row), WJ-5 (J04: no finding
+# of kind 2 to 6).
+# ---------------------------------------------------------------------------------------------------------------
+k237WJSteps <- function(G, label, id) {
+    rows <- Filter(function(r) identical(r$session, label), G$steps)
+    step <- vapply(rows, function(r) k233Clean(r$step), character(1))
+    outcome <- vapply(rows, function(r) k233Clean(r$outcome), character(1))
+    counted <- grepl("^S(1|2|3|5|6|7|8|10)(\\.[0-9A-Za-z]+)?$", step)
+    if (id %in% c("lipid_canonical", "metab_lc")) counted <- counted & step != "S5.4"
+    not_complete <- counted & outcome != "complete"
+    k237Criterion(G, "WJ-2", sprintf("%s: every step S1 to S8 and S10 is complete (S9 and the K12 refusal excepted)", label),
+        any(counted) && !any(not_complete), sprintf("%d steps counted; not complete: %s", sum(counted),
+            if (any(not_complete)) paste(step[not_complete], outcome[not_complete], collapse = "; ") else "none"))
+}
+
+k237WJprime <- function(G, request) {
+    guard <- function(criterion, code) tryCatch(code, error = function(e) k237Criterion(G, criterion,
+        "driver error while judging", FALSE, conditionMessage(e)))
+    for (id in names(G$routes)) {
+        label <- paste0("WJ-", id)
+        R <- G$runs[[id]](paste0("k237_wj_", id))
+        R$permissive <- FALSE
+        S <- k237RunSession(G, G$routes[[id]], R, label, test_mode = FALSE)
+        k237StopSession(S)
+        guard("WJ-1", k237WL1Criteria(G, label, "WJ-1", proteomics = identical(id, "prot_lfq")))
+        guard("WJ-2", k237WJSteps(G, label, id))
+        guard("WJ-5", {
+            fs <- Filter(function(f) identical(f$session, label) && !isTRUE(f$planted) &&
+                (f$kind %in% c(2L, 3L, 4L, 5L, 6L) || identical(f$kind, "D-1")), G$findings)
+            k237Criterion(G, "WJ-5", sprintf("%s: no finding of kind 2 to 6", label), !length(fs),
+                paste(vapply(fs, function(f) paste(f$step, f$kind, f$message), character(1)), collapse = " || "))
+        })
+        rows <- Filter(function(r) identical(r$session, label), G$steps)
+        if (identical(id, "prot_lfq")) {
+            d <- S$enrich_download
+            guard("WJ-3", k237Criterion(G, "WJ-3", sprintf("%s: the S9 results download is a zip that opens", label),
+                isTRUE(d$opens), if (is.null(d)) "no S9 download recorded" else d$note))
+        } else if (!G$routes[[id]]$trx) {
+            s61 <- Filter(function(r) identical(r$step, "S6.1"), rows)
+            again <- Filter(function(r) identical(r$step, "S6.1w"), rows)
+            guard("WJ-4", k237Criterion(G, "WJ-4", sprintf("%s: S6.1 complete at its first press, with no second press", label),
+                length(s61) == 1L && identical(s61[[1L]]$outcome, "complete") && length(again) == 0L,
+                sprintf("S6.1 %s after %s s; second-press rows: %d", if (length(s61)) s61[[1L]]$outcome else "-",
+                    if (length(s61)) s61[[1L]]$seconds else "-", length(again))))
+        }
+        k233WriteAll(G)
+    }
+    # WL' on the same installed build, in fresh starts, with its own deadline (the evidence deadline is not used up by it).
+    G$deadline_at <- as.numeric(Sys.time()) + 60 * as.numeric(request$wlprime_deadline_minutes)
+    k237WLprime(G)
+    k237VerdictWJ(G)
+}
+
+#' The verdict of WJ': the evidence rows and the WL' result at this commit, in one file. WL' is proven only when every one
+#' of its classes has its rows and none failed (WL-0u once per route); if it is not, WJ' is an instrument fault (stop
+#' rule 8) and is not cited, whatever the evidence rows say.
+k237VerdictWJ <- function(G) {
+    for (i in seq_along(G$criteria)) G$criteria[[i]]$criterion <- sub("^L-", "WL-", G$criteria[[i]]$criterion)
+    results <- vapply(G$criteria, function(c) c$result, character(1))
+    names <- vapply(G$criteria, function(c) c$criterion, character(1))
+    instrument <- names %in% c("WL-0", "WL-0u", "WL-2", "WL-3", "WL-4", "WL-D", "WL-M")
+    present <- all(c("WL-0", "WL-2", "WL-3", "WL-4", "WL-D", "WL-M") %in% names) && sum(names == "WL-0u") >= length(G$routes)
+    proven <- present && !any(results[instrument] == "fail")
+    l5 <- sum(names == "WL-5") >= length(G$routes) && !any(results[names == "WL-5"] == "fail")
+    wf <- G$workflow
+    ctl <- identical(wf$outbound_control_connected, "True")
+    rs <- wf$outbound_r_said %||% ""
+    ocase <- if (startsWith(rs, "not run") || !ctl) 4L else if (identical(rs, "connected")) 3L else
+        if (!grepl("cannot be opened|cannot open the connection", rs)) 5L else if (identical(wf$outbound_drop_r, "yes")) 1L else 2L
+    evidence <- grepl("^WJ-", names)
+    failed <- Filter(function(c) grepl("^WJ-", c$criterion) && identical(c$result, "fail"), G$criteria)
+    writeLines(c(
+        sprintf("WJ' evidence: %d pass, %d fail, %d recorded (WJ-1 to WJ-5)%s", sum(results[evidence] == "pass"),
+            sum(results[evidence] == "fail"), sum(results[evidence] == "recorded"),
+            if (length(failed)) paste0("; failed: ", paste(vapply(failed, function(c) paste0(c$criterion, " ", c$item,
+                " [", c$evidence, "]"), character(1)), collapse = " || ")) else ""),
+        sprintf("WL' at this commit: instrument %s (%d pass, %d fail, %d recorded)%s", if (proven) "proven" else "not proven",
+            sum(results[instrument] == "pass"), sum(results[instrument] == "fail"), sum(results[instrument] == "recorded"),
+            if (present) "" else "; a class of WL' rows is missing"),
+        sprintf("WL-5 %s", if (l5) "passed on every route" else "not passed: the DOM signals may not be relied on"),
+        sprintf("outbound row: case %d of the six-case table", ocase),
+        if (ocase == 3L) "WL' outbound case 3: a RESULT (the installed R reached the network); reported before any citation; not an instrument fault" else
+        if (!proven) "WJ' is an instrument fault (stop rule 8), not cited" else
+        if (!l5) "WL-5 not passed at this commit: WJ' relies on DOM signals WL-5 did not confirm (stop rule 1); not cited until the coordinator rules" else
+        "WJ' may be read: its steps are results (VAL-223)"),
+        file.path(G$out, "verdict.txt"))
+    k233WriteAll(G)
+}
+
 k237Verdict <- function(G, stop_text = NULL) {
     for (i in seq_along(G$criteria)) G$criteria[[i]]$criterion <- sub("^L-", "WL-", G$criteria[[i]]$criterion)
     results <- vapply(G$criteria, function(c) c$result, character(1))
@@ -925,7 +1028,7 @@ k237Main <- function(args) {
     work <- file.path(tempdir(), "k237-work")
     dir.create(work, recursive = TRUE, showWarnings = FALSE)
     phase <- list(run_mode = request$run, started = as.numeric(started),
-        bounds = list(deadline_min = as.numeric(request$deadline_minutes), hard_s = 600, finding_s = 600, poll = 0.5),
+        bounds = list(deadline_min = as.numeric(request$deadline_minutes), hard_s = if (identical(request$run, "WJprime")) 2100 else 600, finding_s = 600, poll = 0.5),
         pkg = normalizePath(a$pkg, winslash = "/"), out = out, work = normalizePath(work, winslash = "/"),
         commit = request$commit_under_test, records_commit = request$route_commit,
         inputs = list(id = paste(names(request$inputs), collapse = "+"), sha = ""),
@@ -952,7 +1055,9 @@ k237Main <- function(args) {
         G$fatal <- paste(conditionMessage(e), "| call:", paste(deparse(conditionCall(e)), collapse = " "))
         writeLines(G$fatal, file.path(out, "inner-fatal.txt"))
     }
-    tryCatch(if (identical(request$run, "WLprime")) k237WLprime(G) else k237WL(G), error = fatal)
+    G$no_repress <- identical(request$run, "WJprime")
+    tryCatch(switch(request$run, WL = k237WL(G), WLprime = k237WLprime(G), WJprime = k237WJprime(G, request),
+        stop("the request's run is not WL, WLprime or WJprime: ", request$run)), error = fatal)
     invisible(G)
 }
 
@@ -972,7 +1077,7 @@ k237Runs <- function(G, fixtures, request) {
 
 k237WriteEnvironment <- function(G, request, rebound) {
     wf <- G$workflow
-    S <- G$sessions[["WL1"]] %||% G$sessions[["WP1"]]
+    S <- G$sessions[["WJ-prot_lfq"]] %||% G$sessions[["WL1"]] %||% G$sessions[["WP1"]]
     R <- if (is.null(S)) NULL else S$R
     chrome <- tryCatch(as.character(chromote::find_chrome()), error = function(e) "")
     chrome_version <- if (nzchar(chrome)) tryCatch(paste(suppressWarnings(system2(chrome, "--version", stdout = TRUE,
