@@ -89,6 +89,12 @@
    limit is refused with a sentence that says what is counted and the limit, and nothing from the step is saved. The
    peptide counts are recomputed once, after this change, the next time a step needs them; their values do not change.
 
+ * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
+   GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
+ * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III
+   covariates step fails, the red message now also shows the advice that follows the first line (for example 'choose a
+   smaller k or a larger control set ...'), as it already did when the step ran in the background. For an error that has a
+   cause, the message also gives the cause. (Draft wording; the owner's final wording.)
  * Summary: 'Copy to Publication Directory' and the report no longer present enrichment results that the current analysis
    did not make. Before, every enrichment table and plot in the project's pathway_enrichment folder was copied and shown,
    including those of an earlier enrichment (after the differential analysis was re-run, the table changed, a later
@@ -129,6 +135,20 @@
    in its record until the correlation filter is applied again, a differential analysis is run with settings other than
    the last ones used on that table, or the normalisation is reset. The same rule for label-free, TMT and DIA and for
    Quality Control follows separately. This route is new in 0.9 (tag v0.9.0 and later). (KIT-276)
+ * Label-free, TMT and DIA: the analysis record, the study parameters and the report now list only the steps that produced
+   the table the analysis used (DRAFT, for the wording pass). Pressing 'Run Normalization & RUV' again (in another mode,
+   or after the correlation filter) no longer leaves the earlier run, or a correlation filter that is no longer applied,
+   in the record; the earlier run's result stays in the project and runs again from it when pressed. As a consequence,
+   Quality Control's Revert no longer goes back to an earlier normalisation run in another mode: it goes back to the
+   quality-control table. A Quality Control step that is already applied to the table can no longer be applied a second
+   time on top of its own result: it is refused with a message that says to press Revert until the step before it is
+   current and apply it and the later steps again (before, the second application changed the table while the record
+   showed one application, and a replay of that record differed without saying so); the message at a normalised table
+   says the same. A record that lists two normalisation runs now replays both from the table the first one read (before,
+   the second run was applied to the first run's result). No number any step computes changed. A project saved by an
+   earlier build keeps a superseded step in its record until normalisation or an earlier step is run again, or Reset; a
+   differential analysis run with other settings also removes it, unless the correlation filter is the last step
+   applied. (KIT-279)
  * Proteomics reports: the description of panels d to f of Figure 1 (QC metrics across normalisation stages) was
    wrong. The panels are not distributions of protein intensities per sample: they are box plots of the samples' scores
    on principal components 1 and 2 by group, the same scores that the principal component analysis panels plot as
@@ -347,6 +367,10 @@
    in plain words what happened, whether the step's result was saved, and what to do; before, it showed an
    internal code such as 'managed action ended: memory_guard'. The wording is a draft for the owner's review
    (KIT-252).
+ * Every omic: when a step run by the application's worker produced a result larger than the 8 MiB it can hand back to the
+   application, the message now says so, and that running it again on the same data gives the same result. Before, it
+   said the step's process had stopped (for example, the computer ran out of memory) and asked you to press the button
+   again, which could not help. The wording is a draft for the owner's review (KIT-290).
 
  * Proteomics import with 'Mixed species FASTA': when the 'Select Primary Organism' window appears, the import now
    finishes only when an organism is confirmed there; Cancel clears the import and says so, and the data must be

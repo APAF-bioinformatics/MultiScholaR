@@ -1,0 +1,4 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-kit279-history-superseded.R	0	0	0	0	absent	199	0	0	0	ok	only-on-head		
+test-kit276-ruv-superseded.R	228	0	0	0	ok	229	0	0	0	ok	count-changed	counts: KIT-276 T16: the classic route's history (RUV skipped, correlation, normalisation again) now lists the run only (KIT-279) (passed NA -> 3, skipped NA -> 0); counts: KIT-276 T16: the classic route's history is as before (RUV skipped, correlation, normalisation again) (passed 2 -> NA, skipped 0 -> NA)	
+test-kit216-prot-session-after-enrichment.R	152	0	0	1	ok	152	0	0	1	ok	same		

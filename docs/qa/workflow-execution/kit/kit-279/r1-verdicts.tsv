@@ -1,0 +1,17 @@
+test	predicted_on_old_code	failing_expectations_on_run_46361134385	verdict
+KIT-279 N1	fail	15	as predicted
+KIT-279 N2	fail	15	as predicted
+KIT-279 N3	fail	12	as predicted
+KIT-279 N3 (managed)	fail	3	as predicted
+KIT-279 N4	fail	12	as predicted
+KIT-279 N5	fail	21	as predicted
+KIT-279 N12	fail	3	as predicted
+KIT-279 N9	fail	1	as predicted
+KIT-279 N10	fail	2	as predicted
+KIT-279 N6	fail	2	as predicted
+KIT-279 N7	fail	2	as predicted
+KIT-279 N7 (managed)	fail	2	as predicted
+KIT-279 N8	fail	6	as predicted
+KIT-279 N8b	fail (skipped when limpa or mixOmics is not installed)	2	as predicted
+KIT-279 N13	fail	2	as predicted
+KIT-279 N14	pass	0	as predicted

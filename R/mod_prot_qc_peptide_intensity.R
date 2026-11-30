@@ -401,6 +401,7 @@ mod_prot_qc_peptide_intensity_server <- function(id, workflow_data, omic_type, e
       experimentLabel = experiment_label,
       runApplyObserverFn = function(...) {
         if (!is.null(workflowSessionApplication(session))) {
+          if (!protQcManagedApplyAllowed(workflow_data, "peptide intensity filter", "intensity_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
           managed_step$apply(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
             min_groups = input$min_groups, peptides_intensity_cutoff_percentile = input$intensity_cutoff_percentile,
             grouping_variable = "group"))

@@ -216,7 +216,8 @@ omicDaVolcanoPageFactory <- function(workflowData, experimentPaths, da, binding)
 
 #' The page's iframe sandboxed without `allow-modals`: its scripts, origin and downloads as before, but an `alert()` in the
 #' page is ignored. A modal dialog in the frame blocks the whole browser page, Shiny with it, until it is dismissed: trx's
-#' Glimma table asks for a `GeneID` column it does not have, and DataTables reports that with `alert()` (F106-06). Anything
+#' Glimma table used to ask for a `GeneID` column it does not have (until KIT-288), and DataTables reports a missing column
+#' with `alert()` (F106-06). Anything
 #' that is not an iframe (the wait, a message, NULL) is returned unchanged.
 #' @noRd
 omicDaVolcanoPageFrame <- function(page) {

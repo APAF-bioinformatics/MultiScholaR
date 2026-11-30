@@ -1,0 +1,17 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-prot-norm-core.R	1483	379	0	0	28	2210	failed
+test-kit243-summary-current-outputs.R	246	0	0	0	0	487.8	ok
+test-workflow-saved-da.R	755	196	0	0	4	492.8	failed
+test-workflow-partitions.R	440	0	0	2	14	486.7	ok
+test-kit200-prot-da-no-value-proteins.R	538	0	0	0	0	387	ok
+test-workflow-prot-declarations.R	303	0	0	2	20	114.7	ok
+test-workflow-execution-process.R	191	0	0	0	0	94.4	ok
+test-kit249-prot-da-qvalue-fallback.R	144	0	0	0	0	73.5	ok
+test-kit252-managed-failure-text.R	72	0	0	0	0	78.4	ok
+test-workflow-dia-products.R	191	0	0	0	0	54.5	ok
+test-workflow-execution.R	114	0	0	10	0	28.4	ok
+test-perf-003.R	137	0	0	1	0	7.9	ok
+test-workflow-core-harness.R	131	0	0	0	0	8.3	ok
+test-run-packaged-application.R	54	0	0	0	0	6.5	ok
+test-workflow-execution-adapters.R	0	0	0	6	0	7.1	ok
+test-kit290-worker-result-write-failure.R	42	0	0	0	0	7.1	ok

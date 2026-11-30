@@ -149,9 +149,50 @@ test_that("KIT-093: the renderers return figures with their data, write no files
     expect_identical(bar$data$n, c(0L, 0L, nrow(none)))
     glimma <- trxGlimmaInputs(p$annot$de_annotated, p$da$qlf, "Sera_vs_RPMI")
     expect_identical(rownames(glimma$anno), rownames(p$da$qlf$table))
-    expect_identical(glimma$display_columns, c("GeneID", "GeneName", "DisplaySymbol"))
+    expect_identical(glimma$display_columns, c("GeneName", "DisplaySymbol"))
     expect_identical(c(glimma$lfc, glimma$fdr), c(1, 0.05))
     summary <- trxSummaryText(p$grid$best, nrow(p$norm$log_cpm_tmm), p$da$design_formula, p$da$contrast_entry, p$annot$de_annotated, p$grid$grid_summary)
     expect_match(summary$lines[[2]], "^Timestamp: ")
     expect_identical(list.files(tempdir(), recursive = TRUE), before)
+})
+
+# KIT-288 (VAL-434, parked row 12): the table under the transcriptomics interactive volcano does not list a GeneID column it
+# does not have. Self-contained: no pipeline fixture. The ids are the annotation's row names, which Glimma shows as its own
+# column `gene`; so `GeneID` has no data in the table and shows blank.
+k288Inputs <- function() {
+    ids <- c("g3", "g1", "g5", "g2", "g4")
+    de <- tibble::tibble(GeneID = paste0("g", 1:5), GeneName = paste("name", 1:5), DisplaySymbol = paste("sym", 1:5),
+        logFC = c(-1.2, 0.4, 2.1, -0.3, 1.6))
+    qlf <- structure(list(table = data.frame(logFC = c(2.1, 0.4, 1.6, -1.2, -0.3), logCPM = c(5, 6, 7, 8, 9),
+        PValue = c(0.001, 0.2, 0.01, 0.003, 0.5), row.names = ids)), class = "DGELRT")
+    list(de = de, qlf = qlf, inputs = trxGlimmaInputs(de, qlf, "A_vs_B"))
+}
+
+test_that("KIT-288 N1: the display columns are the two annotation columns, without GeneID", {
+    expect_identical(k288Inputs()$inputs$display_columns, c("GeneName", "DisplaySymbol"))
+})
+
+test_that("KIT-288 N2: every display column is a column of the annotation", {
+    x <- k288Inputs()
+    expect_identical(setdiff(x$inputs$display_columns, colnames(x$inputs$anno)), character(0))
+})
+
+test_that("KIT-288 N3: guards: the annotation, its order, the title and the cutoffs are unchanged", {
+    x <- k288Inputs()
+    expect_identical(rownames(x$inputs$anno), rownames(x$qlf$table))
+    expect_identical(colnames(x$inputs$anno), c("GeneName", "DisplaySymbol"))
+    expect_identical(x$inputs$anno$GeneName, c("name 3", "name 1", "name 5", "name 2", "name 4"))
+    expect_identical(x$inputs$main, "A_vs_B (RUVs QL-FTest)")
+    expect_identical(c(x$inputs$lfc, x$inputs$fdr), c(1, 0.05))
+})
+
+test_that("KIT-288 N4: the widget's own column list names only columns of its table", {
+    skip_if_not_installed("Glimma")
+    skip_if_not_installed("edgeR")
+    x <- k288Inputs()
+    widget <- Glimma::glimmaVolcano(x$qlf, main = x$inputs$main, anno = x$inputs$anno,
+        display.columns = x$inputs$display_columns, status = rep(0L, 5L))
+    cols <- widget$x$data$cols
+    expect_identical(cols, c("gene", "GeneName", "DisplaySymbol", "logFC", "negLog10PValue"))
+    expect_identical(setdiff(cols, names(widget$x$data$table)), character(0))
 })

@@ -737,7 +737,7 @@ test_that("KIT-276 T15: covariates then correction lists only the correction ste
     expect_identical(utils::tail(k276History(fixture), 2L), c("correlation_filtered", "ruv_covariates"))
 })
 
-test_that("KIT-276 T16: the classic route's history is as before (RUV skipped, correlation, normalisation again)", {
+test_that("KIT-276 T16: the classic route's history (RUV skipped, correlation, normalisation again) now lists the run only (KIT-279)", {
     fixture <- protNormCoreOwner()
     norm <- new.env(parent = emptyenv())
     settings <- list(norm_method = "quantile", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
@@ -749,7 +749,10 @@ test_that("KIT-276 T16: the classic route's history is as before (RUV skipped, c
     protNormCoreQuiet(runDIAReferenceCorrelation(fixture$workflow, norm, fixture$paths, 0.5, FALSE, "proteomics", "core",
         function() "group", k276Aesthetics))
     normalise()
-    expect_identical(utils::tail(diaStateHistory(fixture$manager), 2L), c("normalized", "correlation_filtered"))
+    # KIT-279 (VAL-359 (2)): the normalisation commit removes `correlation_filtered` from the history of the classic routes
+    # (the correlation filter was computed from the run it replaces); before, the history ended `normalized`, `correlation_filtered`.
+    expect_identical(utils::tail(diaStateHistory(fixture$manager), 1L), "normalized")
+    expect_false("correlation_filtered" %in% diaStateHistory(fixture$manager))
     expect_identical(fixture$manager$current_state, "normalized")
 })
 
