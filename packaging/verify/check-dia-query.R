@@ -15,7 +15,7 @@ d1_run <- function(force53 = FALSE) {
     expected <- vapply(c(2, 4, 6, 8), function(n) sum(c(two53, rep(1, n), rep(0, 9 - n))), numeric(1))
     lines <- character()
     add <- function(...) lines <<- c(lines, sprintf(...))
-    ok <- c(registered = FALSE, equal_to_sum = FALSE, groups = FALSE, restored = TRUE, forced = TRUE)
+    ok <- c(registered = FALSE, equal_to_sum = FALSE, groups = FALSE, restored = TRUE, forced = TRUE, forced_arithmetic = TRUE, arithmetic_back = TRUE)
     old <- NULL
     if (force53) {
         if (is.null(x87)) {
@@ -36,6 +36,13 @@ d1_run <- function(force53 = FALSE) {
         error = function(e) { add("D1 registration refused: %s", conditionMessage(e)); FALSE })
     ok[["registered"]] <- registered
     if (!registered) return(list(lines = lines, ok = ok))
+    if (force53) {
+        # K285I-01: every callback must run on THIS thread (at 53 bits): one DuckDB thread, so the guard is what makes the sums right.
+        fastduckdb::execute_query_fast(scope, "SET threads = 1")
+        planted <- sum(c(two53, 1, 1))
+        ok[["forced_arithmetic"]] <- identical(planted, two53)
+        add("D1 forced state changes the arithmetic: R sum(c(2^53, 1, 1)) = %.0f while forced (53-bit value 9007199254740992), DuckDB threads set to 1", planted)
+    }
     fastduckdb::execute_query_fast(scope, paste0("CREATE TEMP VIEW t AS SELECT g::BIGINT AS g, o::INTEGER AS o, ",
         "CASE WHEN o = 0 THEN CAST(9007199254740992 AS DOUBLE) WHEN o <= 2 * (1 + (g % 4)) THEN CAST(1 AS DOUBLE) ",
         "ELSE CAST(0 AS DOUBLE) END AS v FROM range(200000) a(g), range(10) b(o) ORDER BY hash(g * 10 + o)"))
@@ -55,6 +62,12 @@ d1_run <- function(force53 = FALSE) {
     add("D1 provider sum, largest per n:  %s", paste(sprintf("%.0f", as.numeric(result$hi)), collapse = ", "))
     add("D1 R sum() of the same lists:    %s", paste(sprintf("%.0f", expected), collapse = ", "))
     add("D1 bit-identical to sum() (identical() on every group's value): %s", if (ok[["equal_to_sum"]]) "yes" else "NO")
+    if (force53) {
+        word(old)
+        back <- sum(c(two53, 1, 1))
+        ok[["arithmetic_back"]] <- identical(back, two53 + 2)
+        add("D1 after the restore: R sum(c(2^53, 1, 1)) = %.0f (64-bit value 9007199254740994)", back)
+    }
     list(lines = lines, ok = ok)
 }
 if (identical(Sys.getenv("D1_CHILD"), "1")) writeLines(d1_run(FALSE)$lines)
