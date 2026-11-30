@@ -40,3 +40,10 @@ Written 2026-12-01 after B0 (run 46515595266) and Implementation review 1 (IR1-0
    remaining at ceiling, written into `runs.tsv` before every request; a request that would cross 42.8 stops and goes to the coordinator. Spent: parse 0.83 + B0 3.24 = 4.07;
    remaining at ceiling 37.84 (b13 8.05, B2 5.26, B3 24.53); running ceiling 41.91. The parse check is the first script of B1's request (no separate parse request).
 5. **B3 = yes and the accepted figures (VAL-453):** 36.8 expected, 42.8 ceiling, 53.5 with reserve.
+
+## Addendum (2026-12-01, before B2 and B3): dated scorer diff BR1-02, SHA-256 of the r1.3 file
+- `score-k292.R`: a stop on any duplicate (cell, scenario, mask, rep, arm, assay, contrast, scoreset) row before scoring (the scorer pools by data set, not by job); no rule change.
+  Its SHA-256 is recorded in `runs.tsv` with the request. The rules are frozen in the bound, hashed scorer (`classB2`, `classAgainst`, `armWord`, FAMILY 13,
+  EDGE_FDP 0.025, EDGE_S1 0.075), not in the git-ignored ticket; ticket r1.3's SHA-256 is 16cc0cf2b965eb636c536c61175d013964790ed8488af1c03057aede6c732fee.
+- Request ranges are exact: b2 1-100 (L64), b3e 21-100 (L64 and M168, one request each), b3n 1-25 (both cells, one job).
+- Budget: running ceiling = spent 9.41 + remaining at ceiling (b2 5.26, b3e L64 8.01, b3e M168 10.00, b3n 5.88, final scoring 1.33) = 39.89 against 42.8.

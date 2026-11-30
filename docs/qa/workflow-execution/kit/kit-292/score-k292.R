@@ -143,6 +143,11 @@ instrument <- rows$status %in% "instrument" | as.character(rows$itsd_ok) %in% "F
 if (any(instrument)) stop(sprintf("KIT-292 scoring stops: %d row(s) are instrument failures (status instrument, itsd_ok or norm_ok FALSE); first %s", sum(instrument),
     paste(utils::head(unique(paste(rows$job, rows$cell, rows$rep, rows$arm, rows$class)[instrument]), 3L), collapse = " | ")))
 if (any(rows$arm %in% "unit")) stop(sprintf("KIT-292 scoring stops: %d unit row(s) (a unit ended without rows: re-sent under VAL-54, not scored around)", sum(rows$arm %in% "unit")))
+# BR1-02 (dated 2026-12-01, declared scorer diff, no rule change): a data set run in two jobs would be pooled silently by perDataSet, which keys on
+# (cell, scenario, mask, rep, arm) and not on the job; any duplicate row stops scoring (request ranges are exact)
+dup_key <- do.call(paste, rows[c("cell", "scenario", "mask", "rep", "arm", "assay", "contrast", "scoreset")])
+if (anyDuplicated(dup_key)) stop(sprintf("KIT-292 scoring stops: %d duplicate (cell, scenario, mask, rep, arm, assay, contrast, scoreset) row(s), first %s: a data set was run in two jobs",
+    sum(duplicated(dup_key)), dup_key[duplicated(dup_key)][[1L]]))
 rows <- rows[rows$scoreset %in% "T", , drop = FALSE]
 
 # X3 and X4 on every run data set (8): no sample removed, nothing lost, every journey reached the DA
