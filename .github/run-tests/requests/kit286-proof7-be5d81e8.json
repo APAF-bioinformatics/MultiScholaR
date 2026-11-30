@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-286 proof send 7: DIA owners typed, in-process correlation through the app's own entry, default RUV and published DA; rows 11 to 13, 15, 16 and two managed default-RUV rows; parse gate first; ceiling 7.6 core-hours, cap 16, about 8.4 used",
+  "label": "KIT-286 proof, head be5d81e8, send 7 (series proof-send7)",
+  "package_commit": "be5d81e8a21c5043516b655a1ef0b920d04a74f3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=proof-send7",
+        "out=k286-proof"
+      ],
+      "env": {},
+      "out": "k286-proof",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 105
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
