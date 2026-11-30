@@ -828,6 +828,15 @@ DIA_QC_STEP_TITLES <- c(protein_s4_initial = "the design step (before quality co
     protein_replicate_filtered = "Protein Replicate Filter", protein_dpc_quant = "DPC Quantification",
     protein_normalised = "Between-Sample Normalisation", peptide_count_filtered = "Peptide Count Filter")
 
+#' The peptide quality-control steps as the Quality Control tab names them, for `assertQcStepNotApplied`'s refusal
+#' (KIT-279; with `DIA_QC_STEP_TITLES`, draft wording for the owner's pass).
+#' @noRd
+DIA_QC_PEPTIDE_STEP_TITLES <- c(qvalue_filtered = "Q-value Filter", protein_peptide_filtered = "Protein Identification Evidence Filter",
+    precursor_rollup = "Precursor Rollup", intensity_filtered = "Peptide Intensity Filter",
+    sample_filtered = "Sample Quality Filter", replicate_filtered = "Peptide Replicate Filter",
+    imputed = "Missing Value Imputation", log2_matrix = "Log2 Peptide Matrix",
+    peptide_accession_cleaned = "Peptide Accession Cleanup")
+
 #' A saved state's bounded record for the lineage checks (KIT-182), or NULL when it is not a readable component
 #' checkpoint (a legacy payload, or no component metadata): logged, and the caller keeps today's outcome.
 #' @param manager Session owner.
@@ -890,9 +899,9 @@ diaPreNormalisationStepName <- function(manager) {
 abortDIANormalisedInput <- function(manager) {
     rlang::abort(paste0("this normalisation would start from a table that has already been normalised ",
         "(quality-control steps were applied after normalisation, or the project recorded a normalised table as its ",
-        "starting table), so it cannot be normalised again. In the Quality Control tab press Revert until the current ",
-        "step is \"", diaPreNormalisationStepName(manager), "\", the last quality-control result before normalisation, ",
-        "apply again from there any quality-control steps you want, then press \"Run Normalization & RUV\"."),
+        "starting table), so it cannot be normalised again. In the Quality Control tab press Revert until the step ",
+        "before the one you want to change is current, apply that step and the later steps again, then press ",
+        "\"Run Normalization & RUV\" again."),
         class = "prot_norm_input_after_normalisation")
 }
 
@@ -952,24 +961,54 @@ assertProtQcHeadNotNormalised <- function(workflowData) {
     manager <- workflowData$state_manager
     if (is.null(manager) || !usesDIAReferenceStates(manager)) return(invisible(TRUE))
     refuse <- function() rlang::abort(paste0("quality-control steps cannot be applied to a table that has already ",
-        "been normalised. To change quality control, press Revert in this tab until the current step is \"",
-        diaPreNormalisationStepName(manager), "\", the last quality-control result before normalisation, then apply ",
-        "the steps again and press \"Run Normalization & RUV\" again."), class = "prot_qc_input_normalised")
+        "been normalised. To change quality control, press Revert in this tab until the step before the one you want ",
+        "to change is current, then apply that step and the later steps again, and press \"Run Normalization & RUV\" ",
+        "again."), class = "prot_qc_input_normalised")
     if (isTRUE(manager$current_state %in% DIA_QC_REFUSED_HEADS)) refuse()
     spec <- readDIALineageRecord(manager, getDIAStateReference(manager))
     if (identical(spec$class, "ProteinQuantitativeData") && diaNormalisedLineage(manager, spec, head = TRUE)) refuse()
     invisible(TRUE)
 }
 
-#' The managed protein QC sub-tab's check before `apply` (KIT-182, VAL-91 D1): the refusal, or any error reading the
-#' head, is shown as the managed step's own failures are ("Error applying <label>: ...") and the step is not started.
+#' The refusal of a Quality Control Apply of a step that is already applied to the table (KIT-279, VAL-359 (1)): its
+#' state is in the active history, so applying it again would apply it a second time to its own result while the record
+#' keeps one application. A first application after a Revert is allowed (Revert cuts the history). The pending resume of
+#' a step's own outputs is not decided here: the in-process runners call this after their resume check, and the managed
+#' check after it finds no publication waiting. A no-op on a NULL or non-reference owner. Not called by the kernels, the
+#' registry handlers or the replay.
+#' @param workflowData The workflow bus (`state_manager`).
+#' @param state_name The state the step commits.
+#' @return TRUE invisibly, or an error of class `prot_qc_step_applied`.
+#' @noRd
+assertQcStepNotApplied <- function(workflowData, state_name) {
+    manager <- workflowData$state_manager
+    if (is.null(manager) || !usesDIAReferenceStates(manager)) return(invisible(TRUE))
+    if (!state_name %in% diaStateHistory(manager)) return(invisible(TRUE))
+    titles <- c(DIA_QC_STEP_TITLES, DIA_QC_PEPTIDE_STEP_TITLES)
+    step <- if (state_name %in% names(titles)) titles[[state_name]] else "This step"
+    rlang::abort(paste0(step, " has already been applied to this table. To apply it with other settings, press Revert ",
+        "until the step before it is current, then apply it and the later steps again."), class = "prot_qc_step_applied")
+}
+
+#' The managed Quality Control sub-tab's check before `apply` (KIT-182, VAL-91 D1; KIT-279): the normalised-head refusal
+#' (protein sub-tabs with a head assertion, `head`) and, when `state_name` is given and no publication is waiting on
+#' `managed_step` (a waiting publication is the retry of a committed step, never refused), the refusal of a step already
+#' applied. The refusal, or any error reading the head, is shown as the managed step's own failures are ("Error applying
+#' <label>: ...") and the step is not started.
 #' @param workflowData The workflow bus.
 #' @param label The label the sub-tab gives `installWorkflowManagedStep`.
+#' @param state_name The state the step commits, or NULL for the head check alone.
+#' @param managed_step The sub-tab's managed step, or NULL.
+#' @param head FALSE for a sub-tab with no normalised-head assertion.
 #' @return TRUE when `apply` may run.
 #' @noRd
-protQcManagedApplyAllowed <- function(workflowData, label) {
+protQcManagedApplyAllowed <- function(workflowData, label, state_name = NULL, managed_step = NULL, head = TRUE) {
     tryCatch({
-        withDIAStateScope(workflowData$state_manager, function() assertProtQcHeadNotNormalised(workflowData))
+        withDIAStateScope(workflowData$state_manager, function() {
+            if (isTRUE(head)) assertProtQcHeadNotNormalised(workflowData)
+            waiting <- is.function(managed_step$pending) && !is.null(shiny::isolate(managed_step$pending()))
+            if (!is.null(state_name) && !waiting) assertQcStepNotApplied(workflowData, state_name)
+        })
         TRUE
     }, error = function(e) {
         message <- paste0("Error applying ", label, ": ", conditionMessage(e))

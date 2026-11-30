@@ -520,7 +520,7 @@ test_that("KIT-061 (K061-1): after a classic re-run with RUV skipped the head's 
     commitDIAReferenceState(manager, "ruv_corrected", checkpoint, list(norm_method = "cyclicloess", ruv_mode = "automatic",
         ruv_k = 3, percentage_as_neg_ctrl = 5), "ruv")
     manager$saveState("correlation_filtered", protein, list(min_pearson_correlation_threshold = 0.5), "correlation")
-    # The normalisation run again with RUV skipped (its name is new, so it is appended after the correlation filter).
+    # The normalisation run again with RUV skipped (KIT-279: its commit removes `ruv_corrected` and `correlation_filtered` from the history; the states stay in the store).
     skipped <- protein
     skipped@protein_quant_table[[2]] <- skipped@protein_quant_table[[2]] + 1
     manager$saveState("normalized", skipped, list(norm_method = "cyclicloess", ruv_mode = "skip", ruv_applied = FALSE),

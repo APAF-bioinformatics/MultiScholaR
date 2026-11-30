@@ -79,6 +79,7 @@ runProteinDuplicateRemovalStep <- function(workflowData,
   pending <- if (identical(workflowData$state_manager$current_state, "duplicates_removed"))
     resumeDIAProteinAction(workflowData, "duplicates_removed") else NULL
   if (!is.null(pending)) return(pending)
+  assertQcStepNotApplied(workflowData, "duplicates_removed") # KIT-279 (VAL-359 (1))
   # KIT-015: an unmanaged launch runs the registered declaration in process with its production variant.
   entry <- workflowActionSpec("protein_duplicate_removal")
   parameters <- list(aggregation_method = aggregationMethod)
@@ -242,7 +243,7 @@ mod_prot_qc_protein_dedup_server <- function(id, workflow_data, experiment_paths
     # Step 4: Duplicate Protein Removal (chunk 22)
     shiny::observeEvent(input$apply_duplicate_removal, {
       if (!is.null(workflowSessionApplication(session))) {
-        if (!protQcManagedApplyAllowed(workflow_data, "duplicate protein removal")) return(invisible(NULL)) # KIT-182
+        if (!protQcManagedApplyAllowed(workflow_data, "duplicate protein removal", "duplicates_removed", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
         managed_step$apply(list(aggregation_method = input$duplicate_aggregation_method))
         return(invisible(NULL))
       }

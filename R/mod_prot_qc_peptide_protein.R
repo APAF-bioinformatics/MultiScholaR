@@ -250,6 +250,7 @@ mod_prot_qc_peptide_protein_server <- function(id, workflow_data, omic_type, exp
     # Step 4: Protein Peptide Count Filter (chunk 13)
     shiny::observeEvent(input$apply_protein_peptide_filter, {
       if (!is.null(workflowSessionApplication(session))) {
+        if (!protQcManagedApplyAllowed(workflow_data, "protein identification evidence filter", "protein_peptide_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list(num_peptides_per_protein_thresh = input$min_peptides_per_protein,
           num_peptidoforms_per_protein_thresh = input$min_peptidoforms_per_protein))
         return(invisible(NULL))
