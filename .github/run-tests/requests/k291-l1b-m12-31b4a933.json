@@ -1,0 +1,99 @@
+{
+  "requested_by": "KIT-291 L1 send 2 (VAL-54) on the fixed head: M12 blind lifecycle 401-403 and the cal units at 404; predictions.md with amendments 1 and 2; ceiling 9.0",
+  "label": "KIT-291 L1 send 2 M12 31b4a933",
+  "package_commit": "31b4a93382f0f554418990f1c9e140368839d4a7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/sim-k291.R",
+      "args": [
+        "L",
+        "M12",
+        "401",
+        "403",
+        "k291-l1-m12"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "k291",
+        "K188_JOB": "l1-m12",
+        "K188_WORKERS": "4",
+        "K291_D_MIN": "3",
+        "K291_C_MAX": "2",
+        "K188_LIFECYCLE": "1"
+      },
+      "out": "k291-l1-m12",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/replay-l1.R",
+      "args": [
+        "k291-l1-m12",
+        "k291-l1-m12-replay"
+      ],
+      "env": {},
+      "out": "k291-l1-m12-replay",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/sim-k291.R",
+      "args": [
+        "L",
+        "L12,M12",
+        "401",
+        "403",
+        "k291-cal1"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "cal",
+        "K188_JOB": "cal1",
+        "K188_WORKERS": "4",
+        "K291_D_MIN": "3",
+        "K291_C_MAX": "2"
+      },
+      "out": "k291-cal1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/score-k291.R",
+      "args": [
+        "calibrate",
+        "k291-cal1/diag",
+        "k291-cal1-score"
+      ],
+      "env": {},
+      "out": "k291-cal1-score",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/check-cal-structure.R",
+      "args": [
+        "k291-cal1",
+        "k291-cal1-score",
+        "k291-cal1-check"
+      ],
+      "env": {},
+      "out": "k291-cal1-check",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
