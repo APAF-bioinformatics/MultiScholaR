@@ -1231,14 +1231,39 @@ omicGuiFeatureQcTexts <- function(noun, class) {
             "across many samples will be removed."), plural, capitalised),
         intensity_proportion_help = sprintf(paste("Remove %s where this proportion of samples are below the",
             "intensity threshold (default: 0.5)"), plural),
+        # KIT-217 (drafts W-1 to W-7 of the ticket's 5.4, for the owner's wording pass, VAL-41): the per-group count of
+        # missing values; the figures in the second help are the simulation's (KIT-217 measurement M, 4.5).
+        intensity_missing_heading = "Missing values",
+        intensity_min_values_label = "Values required per group",
+        intensity_min_values_help = sprintf(paste("A %s meets this in a group when it has a value in at least this many of",
+            "that group's samples (in every sample, if the group has fewer). A missing value, including a zero read as",
+            "missing at import, is not a value. Groups named like \"pool\" are not counted. This rule assumes that, for a",
+            "%s that does not change, values go missing for the same reasons in every group (for example, one detection",
+            "limit for all samples)."), noun, noun),
+        intensity_min_groups_label = "Groups required",
+        intensity_min_groups_help = sprintf(paste("A %s is kept only if at least this many groups meet the requirement",
+            "above. With the default 1, a %s measured in one group and missing from most or all samples of another is",
+            "kept: it is tested if the other group has at least one value, and otherwise listed as not tested, so a drop",
+            "to below detection stays visible. Choosing 2 removes such %s. In simulations with 2 groups of 6 samples and",
+            "25 %% of values missing, requiring 2 groups removed 29 %% of the %s that truly changed 8-fold, most of them",
+            "strongly decreased, and found 71 %% of those changes instead of 82 %%. For 2-fold changes, over all the",
+            "simulated designs (2 or 4 groups of 3 to 45 samples, 5 to 25 %% of values missing), both settings found",
+            "68 %%. A %s with no value in any sample is always removed. An assay with no value at all is left unchanged,",
+            "and its differential analysis is refused."), noun, noun, plural, plural, noun),
+        intensity_low_heading = "Low intensity",
+        intensity_share_help = paste("This share counts values below the threshold among all samples, pools included. A",
+            "missing value is not counted as below the threshold here, but its sample still counts in the total; the",
+            "settings above deal with missing values."),
         intensity_original_label = sprintf("Original %s:", plural),
         intensity_working = sprintf("Applying %s intensity filter...", noun),
         intensity_result_heading = paste(capitalised, "Intensity Filter Applied Successfully"),
         intensity_total = sprintf("Total: %%d -> %%d %s (removed %%d)", plural),
         intensity_success = sprintf("Intensity filter applied: %%d %s retained", plural),
         intensity_error = sprintf("Error applying %s intensity filter:", noun),
-        duplicates_help = sprintf(paste("Identify and resolve duplicate %s IDs within each assay. Duplicates",
-            "are resolved by keeping the feature with the highest average intensity across samples."), noun),
+        duplicates_help = sprintf(paste("Identify and resolve duplicate %s IDs within each assay. When an ID appears more than",
+            "once, one row is kept: the row measured in the most of the design's samples; among rows measured in equally many,",
+            "the one with the highest average of its measured values; if still tied, the first in the table as imported. A",
+            "missing value or an intensity of 0 counts as not measured. The kept row keeps its own name and annotation."), noun),
         duplicates_none = sprintf("All %s IDs are unique. No resolution needed.", noun),
         itsd_pattern_help = sprintf(paste("Regular expression to identify internal standards in %s IDs.",
             "Leave empty to use pattern from S4 object."), noun),
@@ -1344,6 +1369,31 @@ omicGuiLog2Texts <- function() {
             "your table (for example \u00b5M against nM). In this data, %s values reaching the log2 step are below 1, so",
             "their log2 values are negative, and taking absolute values treats a log2 value of \u22122 like +2. Cyclic Loess",
             "and Quantile do not depend on the unit."))
+}
+
+#' The internal-standard texts of the lipidomics and metabolomics tabs and records (KIT-260, VAL-241: OD-2 (b), OD-3 (a),
+#' OD-4 (a); proposed wording, implemented as proposed, the owner edits it before release, VAL-41).
+#' @noRd
+omicGuiItsdTexts <- function() {
+    c(import_help = paste("Regular expression, case-sensitive. The normalisation matches it in the annotation column chosen",
+            "above (the integration also in the identifier column). With 'Apply ITSD normalization' ticked and no standard",
+            "selected in the ITSD Selection tab, every matching row is used as an internal standard to normalise each sample",
+            "and is then removed from the data. Leave it empty for none."),
+        # %s: the assay; %d: the rows; %s: the rows, each as `row`.
+        used_log = "ITSD, assay %s: %d rows used as internal standards, then removed: %s",
+        # %s: the annotation; %s: the identifier column; %s: the identifier.
+        row = "%s (%s %s)",
+        # %s: the identifier column; %s: the identifier (a row without an annotation).
+        row_no_annotation = "%s %s",
+        # %s: the counts per assay in words.
+        used_notification = paste("Internal-standard normalisation used %s rows as internal standards and removed them;",
+            "the log names them."),
+        # %s: where, e.g. "assay LCMS_Pos, 9 rows".
+        legacy_note = paste("This project was imported with an internal-standard pattern that also matches features MS-DIAL",
+            "annotated without MS/MS, or names containing 'IS-' in capitals; such features were used as internal standards",
+            "and removed (%s)."),
+        # %s: the data set; %s: the rows, each as `row`.
+        integration_names = "%s: internal standards marked: %s.")
 }
 
 #' The proteomics label-free and TMT log2 texts (KIT-177; proposed wording, implemented as proposed, the owner edits
@@ -1925,9 +1975,13 @@ omicGuiRuvTableFeature <- function(features) {
                 "C7 0.084 (rules 2, 3 fail), C0 0.063, C1 0.052, C2 0.073, C3 0.058, power C0 0.48")),
         legacy = list(status = "measured", fdp = 0.557, fdp_where = cell[["c2"]], power = 0.42,
             test_form = "corrected_then_tested",
-            note = paste("More than 90% of simulated data sets had more than 10% false discoveries; 47.0% false",
-                "discoveries in the reference scenario."),
-            source = "KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst cell C2 0.557, C0 0.470, power C0 0.42"),
+            note = paste("Measured in earlier versions, when this design took its control features from the top of",
+                "the table instead of choosing them by comparing the groups; in the simulations the rows were in random",
+                "order, so the controls were a random set of features, some with real differences. More than 90% of",
+                "those simulated data sets had more than 10% false discoveries (47.0% in the reference scenario). These",
+                "figures do not describe the current selection, which has not yet been measured."),
+            source = paste("KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst cell C2 0.557, C0 0.470, power C0",
+                "0.42; controls positional (random rows) before KIT-190")),
         none = list(status = "measured", fdp = 0.059, fdp_where = cell[["c7"]], power = 0.003,
             note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
                 "target, but almost no real differences are found when the signal drifts during the run."),

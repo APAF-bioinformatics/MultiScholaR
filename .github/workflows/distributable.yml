@@ -30,11 +30,12 @@ name: KIT-134 distributable
 # steps of stage full up to the install and the test tools, then the harness's parity step
 # (val-parity.R), the check of its folder (parity-check) and its one admitted upload
 # (parity-results, val-out/parity/ only); no lifecycle, hosts, lanes or figures.
-# Stage journey (KIT-237 5.4; dispatch only, on run-k237-journey only, never merged to staging, with input
-# journey_request): the steps of stage full up to the install and the test tools, the P3 lifecycle, the GUI-entry
-# lanes and the e2e lanes when the request asks, then one journey step (KIT-233's journey.R under the installed
-# bundle's R, through kit-237/journey-win.R), the check of its folder (journey-check) and its one admitted upload
-# (journey-results, journey-out/ only, after journey-check succeeded); no hosts, figure paths or D5 container.
+# Stage journey (KIT-237 5.4; dispatch only, and only on the ref run-k237-journey, with input journey_request): the
+# steps of stage full up to the install and the test tools, the P3 lifecycle, the GUI-entry lanes and the e2e lanes
+# when the request asks, then one journey step (KIT-233's journey.R under the installed bundle's R, through
+# kit-237/journey-win.R), and the check of its folder (journey-check), whose tables are printed to the job log. The
+# stage uploads nothing: it adds no upload step, and the plan guard below is not changed for it. No hosts, figure
+# paths or D5 container.
 # [dist-linux] or [dist-windows] limits the run to one platform.
 
 on:
@@ -58,6 +59,10 @@ on:
         description: "Stage journey: docs/qa/workflow-execution/kit/kit-237/requests/<name>.json"
         type: string
         default: ""
+      encrypt_windows_installer:
+        description: "KIT-282 (VAL-410): stage full on windows only; the installer is uploaded encrypted to the laptop-only key (1 day)"
+        type: boolean
+        default: false
   push:
     branches: [kit-134]
     paths:
@@ -103,6 +108,7 @@ jobs:
       journey_e2e: ${{ steps.plan.outputs.journey_e2e }}
       journey_gui_entry: ${{ steps.plan.outputs.journey_gui_entry }}
       journey_timeout: ${{ steps.plan.outputs.journey_timeout }}
+      encrypt_windows: ${{ steps.plan.outputs.encrypt_windows }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -117,36 +123,38 @@ jobs:
           if grep -nE 'uses: *actions/cache|^ *cache(-dependency-path)?:|uses: *actions/download-artifact' "$file"; then
             echo "::error::the distributable workflow must not use a cache or pass an artifact between jobs"; exit 1
           fi
-          # uploads: the snapshot job's text scores (no token, nothing built), and in each of the linux and
-          # windows jobs exactly one step parity-results (KIT-159 7.9): stage parity, after parity-check
-          # succeeded, val-out/parity/ only (the comparison tables the harness checked, nothing built); and in the
-          # windows job exactly one step journey-results (KIT-237 5.4): stage journey, after journey-check
-          # succeeded, journey-out/ only (the checked journey records, nothing built)
+          # uploads: the snapshot job's text scores (no token, nothing built); in each of the linux and windows jobs
+          # exactly one step parity-results (KIT-159 7.9): stage parity, after parity-check succeeded, val-out/parity/
+          # only (the comparison tables the harness checked, nothing built); and in the windows job exactly one step
+          # k282-upload (KIT-282, VAL-410): the installer encrypted to the laptop-only key, only after k282-check,
+          # the lifecycle and the e2e lanes passed (the GUI-entry lanes are reported, not required), the folder k282-encrypted only
           uploads="$(grep -cE 'uses: *actions/upload-artifact' "$file")"
           snapshot_uploads="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job == "snapshot:" { n++ } END { print n + 0 }' "$file")"
-          parity_ok="$(awk '
+          rows="$(awk '
             /^  [a-z-]+:$/ { job = $1 }
-            /^      - / { if (up) { print job, name, cond, path }; up = 0; name = ""; cond = ""; path = "" }
+            /^      - / || /^  [a-z-]+:$/ { if (up) { print upjob, name, cond, ret, path }; up = 0; name = ""; cond = ""; ret = ""; path = "" }
+            /^  [a-z-]+:$/ { job = $1 }
             /^      - name: / || /^        name: / { if (name == "") name = $0 }
             /^        if: / { cond = $0 }
+            /^          retention-days: / { ret = $0 }
             /^          path: / { path = $0 }
-            /uses: *actions\/upload-artifact/ { up = 1 }
-            END { if (up) print job, name, cond, path }' "$file" | grep -v '^snapshot:' \
+            /uses: *actions\/upload-artifact/ { up = 1; upjob = job }
+            END { if (up) print upjob, name, cond, ret, path }' "$file" | grep -v '^snapshot:')"
+          parity_ok="$(printf '%s\n' "$rows" \
             | grep -c "name: parity-results.*needs.plan.outputs.stage == 'parity'.*steps.parity-check.outcome == 'success'.*path: val-out/parity/$")"
-          journey_ok="$(awk '
-            /^  [a-z-]+:$/ { job = $1 }
-            /^      - / { if (up) { print job, name, cond, path }; up = 0; name = ""; cond = ""; path = "" }
-            /^      - name: / || /^        name: / { if (name == "") name = $0 }
-            /^        if: / { cond = $0 }
-            /^          path: / { path = $0 }
-            /uses: *actions\/upload-artifact/ { up = 1 }
-            END { if (up) print job, name, cond, path }' "$file" | grep '^windows:' \
-            | grep -c "name: journey-results.*needs.plan.outputs.stage == 'journey'.*steps.journey-check.outcome == 'success'.*path: journey-out/$")"
-          parity_jobs="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job != "snapshot:" { print job }' "$file" | sort | tr '\n' ' ')"
-          if [ "$uploads" != 4 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$journey_ok" != 1 ] || [ "$parity_jobs" != "linux: windows: windows: " ]; then
-            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $journey_ok guarded journey-results ($parity_jobs)"; exit 1
+          k282_ok="$(printf '%s\n' "$rows" | awk '
+            index($0, "windows: ") == 1 && index($0, "name: k282-upload") && index($0, "needs.plan.outputs.encrypt_windows == '"'"'true'"'"'") \
+              && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
+              && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
+              && substr($0, length($0) - 38) == "path: ${{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
+          k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
+          k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
+          upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
+          if [ "$uploads" != 4 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
+            || [ "$upload_jobs" != "linux: windows: windows: " ]; then
+            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload ($upload_jobs)"; exit 1
           fi
-          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results and journey-results"
+          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results and the encrypted Windows installer"
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -155,6 +163,7 @@ jobs:
           INPUT_PLATFORM: ${{ inputs.platform }}
           INPUT_PARITY_REQUEST: ${{ inputs.parity_request }}
           INPUT_JOURNEY_REQUEST: ${{ inputs.journey_request }}
+          INPUT_ENCRYPT_WINDOWS: ${{ inputs.encrypt_windows_installer }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             stage="$INPUT_STAGE"; platform="$INPUT_PLATFORM"
@@ -182,6 +191,15 @@ jobs:
             printf '%s' "$INPUT_PARITY_REQUEST" | grep -qE '^[a-z0-9][a-z0-9._-]{0,79}$' && [ -f "$req" ] || { echo "::error::no parity request $req"; exit 1; }
             [ "$(git log --format=%H -- "$req" | wc -l)" = 1 ] || { echo "::error::$req was changed after it was added: write a new request"; exit 1; }
           fi
+          # KIT-282 (VAL-410): off unless asked; then dispatch only, stage full, platform windows only
+          encrypt_windows=false
+          if [ "$INPUT_ENCRYPT_WINDOWS" = true ]; then
+            [ "$EVENT" = workflow_dispatch ] && [ "$stage" = full ] && [ "$platform" = windows ] \
+              || { echo "::error::encrypt_windows_installer needs a dispatch with stage full and platform windows"; exit 1; }
+            [ "$GITHUB_REF" = "refs/heads/$RELEASE_LINE" ] \
+              || { echo "::error::encrypt_windows_installer is only accepted on refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
+            encrypt_windows=true
+          fi
           if [ "$journey" = true ]; then
             # KIT-237 5.4: dispatch only, on run-k237-journey only, one new request file per run (never reused)
             req="docs/qa/workflow-execution/kit/kit-237/requests/$INPUT_JOURNEY_REQUEST.json"
@@ -190,9 +208,10 @@ jobs:
             [ "$(git log --format=%H -- "$req" | wc -l)" = 1 ] || { echo "::error::$req was changed after it was added: write a new request"; exit 1; }
             journey_e2e="$(jq -r '.e2e' "$req")"; journey_gui_entry="$(jq -r '.gui_entry' "$req")"
             case "$journey_e2e:$journey_gui_entry" in true:true|true:false|false:true|false:false) ;; *) echo "::error::$req must say e2e and gui_entry true or false"; exit 1 ;; esac
-            [ "$(jq -r '.platforms | join(",")' "$req")" = windows ] || { echo "::error::$req: this commit runs the journey on windows only"; exit 1; }
-            # W11 / DC-2: one whole-value check, so no request value is ever evaluated by the shell.
-            jq -e '(.run == "WL" or .run == "WLprime") and ([.journey_commit, .route_commit] | all(type == "string" and length == 40 and test("^[0-9a-f]{40}$"))) and (.deadline_minutes | type == "number" and . == floor and . >= 1) and ((.timeout_minutes // 160) | type == "number" and . == floor and . >= 10 and . <= 160) and (.deadline_minutes + 5 <= (.timeout_minutes // 160))' "$req" > /dev/null || { echo "::error::$req: run, journey_commit, route_commit, deadline_minutes or timeout_minutes not valid"; exit 1; }
+            [ "$(jq -r '.platforms | join(",")' "$req")" = windows ] || { echo "::error::$req: this stage runs the journey on windows only"; exit 1; }
+            # W11 / DC-2: one whole-value check, so no request value is ever evaluated by the shell. WJprime (KIT-237 r1.8)
+            # also names the deadline of its WL' part; the evidence deadline, that one and 5 minutes to copy must fit.
+            jq -e '(.run == "WL" or .run == "WLprime" or .run == "WJprime") and ([.journey_commit, .route_commit] | all(type == "string" and length == 40 and test("^[0-9a-f]{40}$"))) and (.deadline_minutes | type == "number" and . == floor and . >= 1) and ((.timeout_minutes // 160) | type == "number" and . == floor and . >= 10 and . <= 160) and ((.wlprime_deadline_minutes // 0) | type == "number" and . == floor and . >= 0) and ((.run == "WJprime") == ((.wlprime_deadline_minutes // 0) >= 1)) and (.deadline_minutes + (.wlprime_deadline_minutes // 0) + 5 <= (.timeout_minutes // 160)) and (.commit_under_test | type == "string" and test("^[0-9a-f]{40}$")) and (.route_files | type == "array" and length >= 1 and all(. == "journey-route-lfq.R" or . == "journey-route-omics.R")) and ((.run == "WJprime") == (.mode == "user"))' "$req" > /dev/null || { echo "::error::$req: run, journey_commit, route_commit, deadline_minutes, wlprime_deadline_minutes or timeout_minutes not valid"; exit 1; }
             # KIT-237 r1.5: the journey step's timeout from the request (WL' declares its own), 10 to 160 minutes.
             journey_timeout="$(jq -r '.timeout_minutes // 160' "$req")"
             printf '%s' "$journey_timeout" | grep -qE '^[0-9]+$' && [ "$journey_timeout" -ge 10 ] && [ "$journey_timeout" -le 160 ] || { echo "::error::$req: timeout_minutes must be 10 to 160"; exit 1; }
@@ -202,7 +221,7 @@ jobs:
           {
             echo "stage=$stage"; echo "linux=$linux"; echo "windows=$windows"
             echo "build=$build"; echo "full=$full"; echo "container=$container"; echo "kit167_engine=$kit167_engine"
-            echo "linux_runners=$linux_runners"; echo "parity=$parity"
+            echo "linux_runners=$linux_runners"; echo "parity=$parity"; echo "encrypt_windows=$encrypt_windows"
             echo "journey=$journey"; echo "journey_e2e=$journey_e2e"; echo "journey_gui_entry=$journey_gui_entry"
             echo "journey_timeout=$journey_timeout"
           } | tee -a "$GITHUB_OUTPUT"
@@ -759,7 +778,7 @@ jobs:
 
   # ------------------------------------------------------------------------ Windows
   windows:
-    name: "Windows on windows-2025: build, install, test, discard (one job; nothing uploaded); D5 container"
+    name: "Windows on windows-2025: build, install, test, discard (one job; nothing uploaded unless encrypt_windows_installer is on); D5 container"
     needs: plan
     if: needs.plan.outputs.build == 'true' && needs.plan.outputs.windows == 'true'
     runs-on: windows-2025
@@ -814,7 +833,10 @@ jobs:
           { echo "MSR_PACKAGE_COMMIT=$package_commit"; echo "MSR_PACKAGE_ON_RELEASE_LINE=$on_release_line"; } >> "$GITHUB_ENV"
 
       # KIT-237 SC-03 (b): in stage journey, a package commit other than the request's commit under test stops the job
-      # here, in seconds, before the library is built; the journey step's full check stays.
+      # here, in seconds, before the library is built; the journey step's full check stays. The package commit is
+      # the merge base of this checkout and origin/$RELEASE_LINE (packaging/package-commit.sh), so the request's
+      # commit under test is the last commit of the release line merged into the run branch: the binding is the
+      # request's one field, not a value in this file.
       - name: "Journey (KIT-237): the package commit is the request's commit under test (early check)"
         if: needs.plan.outputs.stage == 'journey'
         env:
@@ -1023,6 +1045,55 @@ jobs:
           pwsh -NoProfile -File packaging\windows\assemble.ps1 -Action pathlength -Folder packaging\electron\dist\win-unpacked -Limit 170
           if ($LASTEXITCODE -ne 0) { throw "a path is too long" }
 
+      # KIT-282 (VAL-410): the install step deletes the installer, so it is encrypted here, from where electron-builder
+      # wrote it (no plaintext copy is made); uploaded only after the lifecycle and the lanes passed (k282-upload).
+      # Same scheme as the Linux exception (run-k158-install): a random passphrase, AES-256-CBC with PBKDF2, the
+      # passphrase under RSA-OAEP (SHA-256) to .github/k158/install-public.pem, whose private half is only on the laptop.
+      - name: "KIT-282: the installer's sha256; the installer encrypted to the laptop's public key (AES-256 passphrase under RSA-OAEP)"
+        id: k282-encrypt
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.pathlength.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $openssl = @('C:\Program Files\Git\mingw64\bin\openssl.exe', 'C:\Program Files\Git\usr\bin\openssl.exe') | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $openssl) { throw "openssl.exe was not found under C:\Program Files\Git (Git for Windows)" }
+          & $openssl version
+          if ($LASTEXITCODE -ne 0) { throw "openssl does not run" }
+          $setup = @(Get-Item packaging\electron\dist\MultiScholaR-Setup-*.exe)
+          if ($setup.Count -ne 1) { throw "expected exactly one installer, found $($setup.Count)" }
+          $setup = $setup[0]
+          $key = Join-Path $env:GITHUB_WORKSPACE '.github\k158\install-public.pem'
+          $enc = Join-Path $env:RUNNER_TEMP 'k282-encrypted'
+          $pass = Join-Path $env:RUNNER_TEMP 'k282-passphrase'
+          New-Item -ItemType Directory -Force $enc | Out-Null
+          "KIT282 installer $($setup.Name) $($setup.Length) bytes"
+          "KIT282 SHA256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLower())"
+          # the key is pinned: the SPKI sha256 of the laptop key's public half (the same for LF and CRLF checkouts)
+          $der = Join-Path $env:RUNNER_TEMP 'k282-key.der'
+          & $openssl pkey -pubin -in $key -outform DER -out $der
+          if ($LASTEXITCODE -ne 0) { throw "openssl pkey failed on the public key" }
+          $fp = (Get-FileHash -Algorithm SHA256 -LiteralPath $der).Hash.ToLower()
+          Remove-Item -LiteralPath $der -Force
+          "KIT282 key SPKI sha256 $fp"
+          if ($fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787') { throw "the public key is not the laptop key (SPKI sha256 $fp)" }
+          try {
+            & $openssl rand -out $pass -hex 32
+            if ($LASTEXITCODE -ne 0) { throw "openssl rand failed" }
+            "KIT282 passphrase file $((Get-Item -LiteralPath $pass).Length) bytes"
+            & $openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in $setup.FullName -out (Join-Path $enc "$($setup.Name).enc")
+            if ($LASTEXITCODE -ne 0) { throw "openssl enc failed" }
+            & $openssl pkeyutl -encrypt -pubin -inkey $key -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 `
+              -pkeyopt rsa_mgf1_md:sha256 -in $pass -out (Join-Path $enc 'passphrase.rsa')
+            if ($LASTEXITCODE -ne 0) { throw "openssl pkeyutl failed" }
+          } finally {
+            if (Test-Path -LiteralPath $pass) {
+              [IO.File]::WriteAllBytes($pass, (New-Object byte[] 64))
+              Remove-Item -LiteralPath $pass -Force
+            }
+          }
+          if (Test-Path -LiteralPath $pass) { throw "the plaintext passphrase is still there" }
+          "KIT282 encrypted files (the only files uploaded):"
+          Get-ChildItem -LiteralPath $enc | ForEach-Object { "KIT282 {0} {1} bytes sha256 {2}" -f $_.Name, $_.Length, (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() }
+
       - name: Silent per-user install from the installer; the installer and the build's own copies are deleted
         id: install
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.electron.outcome == 'success' }}
@@ -1141,6 +1212,54 @@ jobs:
           $lines
           if ($status -ne 0) { throw "the e2e lanes did not pass (exit $status)" }
 
+      # KIT-282 (VAL-410): the one upload from the Windows build besides parity-results: the two encrypted files, after
+      # the lifecycle and the e2e lanes passed (coordinator's ruling: the GUI-entry lanes are printed, not required);
+      # kept 1 day; the owner deletes it after download.
+      - name: "KIT-282: the upload decision, with the GUI-entry lanes' result beside it (not a condition)"
+        id: k282-decision
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' }}
+        run: |
+          $failed = 'n/a'
+          $table = Join-Path $env:OUT 'lanes\lane-failures.tsv'
+          if (Test-Path -LiteralPath $table) { $failed = @(Get-Content -LiteralPath $table | Select-Object -Skip 1 | Sort-Object -Unique).Count }
+          $lanes = if ('${{ steps.lanes.outcome }}' -eq 'success') { 'lanes: passed' } else { "lanes: ${{ steps.lanes.outcome }}: $failed" }
+          $gate = if ('${{ steps.lifecycle.outcome }}' -eq 'success' -and '${{ steps.e2e.outcome }}' -eq 'success') { 'met' } else { 'not met' }
+          $line = "KIT-282 upload gate $gate (lifecycle ${{ steps.lifecycle.outcome }}, e2e ${{ steps.e2e.outcome }}; the folder check follows); $lanes; figure paths not required"
+          $line
+          $line | Out-File -Append $env:GITHUB_STEP_SUMMARY
+
+
+      # The folder to be uploaded holds exactly the encrypted installer and the encrypted passphrase, nothing else.
+      - name: "KIT-282: the folder to upload holds only the encrypted installer and the encrypted passphrase"
+        id: k282-check
+        if: ${{ !cancelled() && steps.k282-encrypt.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $enc = Join-Path $env:RUNNER_TEMP 'k282-encrypted'
+          $items = @(Get-ChildItem -LiteralPath $enc -Force -Recurse)
+          $names = ($items | ForEach-Object { $_.Name } | Sort-Object) -join ' '
+          "KIT282 folder holds: $names"
+          if ($items.Count -ne 2 -or ($items | Where-Object PSIsContainer)) { throw "the folder must hold exactly two files, found: $names" }
+          $installer = @($items | Where-Object { $_.Name -like 'MultiScholaR-Setup-*.exe.enc' })
+          $passfile = @($items | Where-Object { $_.Name -eq 'passphrase.rsa' })
+          if ($installer.Count -ne 1 -or $passfile.Count -ne 1) { throw "the two files are not the encrypted installer and passphrase.rsa: $names" }
+          $stream = [IO.File]::OpenRead($installer[0].FullName)
+          try { $bytes = New-Object byte[] 8; [void]$stream.Read($bytes, 0, 8) } finally { $stream.Dispose() }
+          $head = [Text.Encoding]::ASCII.GetString($bytes)
+          if ($head -ne 'Salted__') { throw "the installer file does not begin with the openssl salt header: it may not be encrypted" }
+          if ($passfile[0].Length -ne 512) { throw "passphrase.rsa is $($passfile[0].Length) bytes, not 512 (RSA-4096)" }
+          "KIT282 check ok"
+
+      - name: k282-upload
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.k282-check.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.e2e.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: kit282-windows-installer-encrypted
+          path: ${{ runner.temp }}/k282-encrypted
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
       # KIT-052 / KIT-134 Windows figure paths, third confirmation (kit-052-win-paths 4b6770fd merged as e7cabee5: the
       # in-process DA, normalisation, RUV covariates and protein QC publications drawn in a short folder and copied with a
       # check; the worker's request folder `p/<role letter>`), with the installed application's R and the test tools:
@@ -1252,10 +1371,13 @@ jobs:
           if (-not $same) { git diff --quiet $pc $Cut -- @paths; $same = $LASTEXITCODE -eq 0 }
           git diff --quiet $Cut HEAD -- packaging/
           $packaging = $LASTEXITCODE -eq 0
+          # J10: the driver sources the checkout's tests/ helper and the lanes run the checkout's tests.
+          git diff --quiet $Cut HEAD -- tests/
+          $tests = $LASTEXITCODE -eq 0
           $github = @(git diff --name-only $Cut HEAD -- .github/)
           $githubOk = ($LASTEXITCODE -eq 0) -and (@($github | Where-Object { $_ -ne '.github/workflows/distributable.yml' }).Count -eq 0)
-          if ($same -and $packaging -and $githubOk) { "val_product_tree_ok package_commit=$pc commit_under_test=$Cut"; exit 0 }
-          "val_product_tree_mismatch package_commit=$pc commit_under_test=$Cut package_source_equal=$same packaging_equal=$packaging github_only_this_workflow=$githubOk"
+          if ($same -and $packaging -and $tests -and $githubOk) { "val_product_tree_ok package_commit=$pc commit_under_test=$Cut"; exit 0 }
+          "val_product_tree_mismatch package_commit=$pc commit_under_test=$Cut package_source_equal=$same packaging_equal=$packaging tests_equal=$tests github_only_this_workflow=$githubOk"
           exit 1
           '@ | Set-Content -Encoding utf8 $check
           # The planted check first (WL-0): a wrong commit under test must stop with val_product_tree_mismatch.
@@ -1273,6 +1395,8 @@ jobs:
           Add-Record package_commit ((Get-Content -Raw "$env:APP_FOLDER\resources\VERSION.json" | ConvertFrom-Json).package_commit)
           Add-Record commit_check $(if ($realCode -eq 0) { 'pass' } else { 'fail' })
           Add-Record run_branch_head (git rev-parse HEAD)
+          # J01: an empty diff writes nothing, so the file is made first (empty when the stage is on the release line).
+          New-Item -ItemType File -Force -Path (Join-Path $out 'workflow-diff.txt') | Out-Null
           git diff $cut HEAD -- .github/workflows/distributable.yml | Set-Content -Encoding utf8 (Join-Path $out 'workflow-diff.txt')
           Add-Record workflow_diff_file 'workflow-diff.txt'
           Add-Record workflow_diff_sha256 (Get-FileHash -Algorithm SHA256 (Join-Path $out 'workflow-diff.txt')).Hash.ToLower()
@@ -1422,13 +1546,36 @@ jobs:
           foreach ($name in 'steps.tsv', 'index.tsv', 'withheld.tsv') { if (-not (Test-Path -LiteralPath (Join-Path $out $name))) { throw "journey-out/$name is missing" } }
           if (Test-Path -LiteralPath (Join-Path $out 'verdict.txt')) { Get-Content (Join-Path $out 'verdict.txt') }
 
-      - name: journey-results
+      # KIT-237 r1.8: the stage uploads nothing (the plan guard admits no further upload and is not changed for it). The
+      # checked tables are printed to this job's log between marker lines, one block per file, so that a record can be cut
+      # out of the log again (fetch-journey-log.sh): "@@@journey-table <name> <bytes> <sha256>", the file's lines, and
+      # "@@@journey-end <name>". Only the files the check above kept, top-level *.tsv and *.txt, and each application
+      # log's MSR- lines; screenshots, notification and console JSON, and the logs themselves stay on the runner.
+      - name: "Journey log (KIT-237): the checked tables, printed to the job log (no upload)"
+        id: journey-log
         if: ${{ !cancelled() && needs.plan.outputs.stage == 'journey' && steps.journey-check.outcome == 'success' }}
-        uses: actions/upload-artifact@v4
-        with:
-          name: journey-windows
-          retention-days: 30
-          path: journey-out/
+        run: |
+          $out = Join-Path $env:GITHUB_WORKSPACE 'journey-out'
+          $shown = 0
+          # J11: a printed line that begins with two colons would be read as a workflow command; commands are off while the tables print.
+          $stopToken = [guid]::NewGuid().ToString('N')
+          "::stop-commands::$stopToken"
+          foreach ($file in @(Get-ChildItem -LiteralPath $out -File -Force | Where-Object { $_.Name -match '\.(tsv|txt)$' } | Sort-Object Name)) {
+            if ($file.Length -gt 600KB) { "@@@journey-skipped $($file.Name) $($file.Length) bytes (over 600 KB)"; continue }
+            $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLower()
+            "@@@journey-table $($file.Name) $($file.Length) $sha"
+            Get-Content -LiteralPath $file.FullName
+            "@@@journey-end $($file.Name)"
+            $shown++
+          }
+          foreach ($file in @(Get-ChildItem -LiteralPath $out -File -Force | Where-Object { $_.Name -match '^app-.*\.log$' } | Sort-Object Name)) {
+            "@@@journey-table msr-lines-$($file.Name) 0 -"
+            Select-String -LiteralPath $file.FullName -Pattern '^MSR-' | ForEach-Object { $_.Line }
+            "@@@journey-end msr-lines-$($file.Name)"
+          }
+          "::$stopToken::"
+          "journey tables printed: $shown"
+          if (Test-Path -LiteralPath (Join-Path $out 'verdict.txt')) { Get-Content (Join-Path $out 'verdict.txt') | Out-File -Append $env:GITHUB_STEP_SUMMARY }
 
       - name: Results
         if: ${{ !cancelled() }}
@@ -1445,7 +1592,7 @@ jobs:
             "figure paths, long paths as the runner has them" = '${{ steps.figures.outcome }}'
             "figure paths, long paths off" = '${{ steps.figuresoff.outcome }}'
             "journey (KIT-237), installed application, long paths off" = '${{ steps.journey.outcome }}'
-            "journey check and upload (KIT-237)" = '${{ steps.journey-check.outcome }}'
+            "journey check and log (KIT-237)" = '${{ steps.journey-check.outcome }} / ${{ steps.journey-log.outcome }}'
           }
           $lines = @('### Results, Windows on windows-2025 (stage ${{ needs.plan.outputs.stage }})', '```')
           $lines += $rows.GetEnumerator() | ForEach-Object { "{0}`t{1}" -f $_.Key, $_.Value }
