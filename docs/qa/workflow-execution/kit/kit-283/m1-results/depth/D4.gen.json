@@ -1,0 +1,25 @@
+{
+  "schema": "kit283.store.v1",
+  "out": "/home/runner/work/_temp/kit283-m1-depth/D4",
+  "samples": 12,
+  "proteins": 5000,
+  "peptides": 25,
+  "forms": 2,
+  "order": "run",
+  "style": "plain",
+  "stage": "input",
+  "seed": 283000,
+  "rows": 3000000,
+  "rows_per_sample_min": 250000,
+  "rows_per_sample_max": 250000,
+  "run_blocks": 12,
+  "bytes_per_row_largest_group": 258.409632,
+  "mean_chars": {
+    "modified": 13.5,
+    "precursor": 15.5,
+    "protein": 9,
+    "stripped": 8
+  },
+  "input_sha256": "d2921a61a371371d3cbbe9fc3fc01964602f53c9ebe200d12d0e6806f38c810d",
+  "seconds": 41.3
+}
