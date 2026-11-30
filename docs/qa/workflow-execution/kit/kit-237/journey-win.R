@@ -876,7 +876,8 @@ k237WL <- function(G) {
 # Nothing is pressed twice (`G$no_repress`, `R$permissive` FALSE): a refused step ends the route and is recorded.
 # The rows (declared in outcome.md 3.2 before any run): WJ-1 (the record-quality rows of WL-1), WJ-2 (every step S1 to S8
 # and S10 complete; S9 and, on lipidomics and metabolomics, S5.4 (K12) excepted), WJ-3 (label-free: the S9 download opens
-# as a zip), WJ-4 (lipidomics and metabolomics: S6.1 complete at its first press, no S6.1w row).
+# as a zip), WJ-4 (lipidomics and metabolomics: S6.1 complete at its first press, no S6.1w row), WJ-5 (J04: no finding
+# of kind 2 to 6).
 # ---------------------------------------------------------------------------------------------------------------
 k237WJSteps <- function(G, label, id) {
     rows <- Filter(function(r) identical(r$session, label), G$steps)
@@ -901,6 +902,12 @@ k237WJprime <- function(G, request) {
         k237StopSession(S)
         guard("WJ-1", k237WL1Criteria(G, label, "WJ-1", proteomics = identical(id, "prot_lfq")))
         guard("WJ-2", k237WJSteps(G, label, id))
+        guard("WJ-5", {
+            fs <- Filter(function(f) identical(f$session, label) && !isTRUE(f$planted) &&
+                (f$kind %in% c(2L, 3L, 4L, 5L, 6L) || identical(f$kind, "D-1")), G$findings)
+            k237Criterion(G, "WJ-5", sprintf("%s: no finding of kind 2 to 6", label), !length(fs),
+                paste(vapply(fs, function(f) paste(f$step, f$kind, f$message), character(1)), collapse = " || "))
+        })
         rows <- Filter(function(r) identical(r$session, label), G$steps)
         if (identical(id, "prot_lfq")) {
             d <- S$enrich_download
@@ -936,7 +943,7 @@ k237VerdictWJ <- function(G) {
     evidence <- grepl("^WJ-", names)
     failed <- Filter(function(c) grepl("^WJ-", c$criterion) && identical(c$result, "fail"), G$criteria)
     writeLines(c(
-        sprintf("WJ' evidence: %d pass, %d fail, %d recorded (WJ-1 to WJ-4)%s", sum(results[evidence] == "pass"),
+        sprintf("WJ' evidence: %d pass, %d fail, %d recorded (WJ-1 to WJ-5)%s", sum(results[evidence] == "pass"),
             sum(results[evidence] == "fail"), sum(results[evidence] == "recorded"),
             if (length(failed)) paste0("; failed: ", paste(vapply(failed, function(c) paste0(c$criterion, " ", c$item,
                 " [", c$evidence, "]"), character(1)), collapse = " || ")) else ""),
