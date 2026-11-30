@@ -482,7 +482,8 @@ stepMain <- function() {
             releaseWorkflowTableReadScope(scope)
             record$page_hash_sha256 <- digest::digest(unname(harness$kitFingerprintTablePages(store, table_reference,
                 function(name) get(name, ns))), algo = "sha256")
-            record$counts_sha256 <- tryCatch(kitCountsHash(store, table_reference, handoff$result$counts, "Protein.Group"),
+            record$counts_sha256 <- tryCatch(kitCountsHash(store, table_reference, handoff$result$counts, "Protein.Group",
+                resolve_saved = identical(op, "peptide_qvalue_filter")),
                 error = function(e) NA_character_)
             record$table_observed <- !is.na(record$page_hash_sha256)
         }

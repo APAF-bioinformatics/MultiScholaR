@@ -62,10 +62,12 @@ KIT286_REFUSAL_CLASSES <- c("saved_entity_limit", "workflow_execution_unsupporte
 #' @param store,output Saved-entity owner and the accepted table reference.
 #' @param counts The counts value of a worker or reference result: inline, a saved reference or NULL.
 #' @param protein_column Active protein key of the table.
-kitCountsHash <- function(store, output, counts, protein_column = "Protein.Group") {
+kitCountsHash <- function(store, output, counts, protein_column = "Protein.Group", resolve_saved = FALSE) {
     ns <- asNamespace("MultiScholaR")
-    if (is.null(counts)) return(NA_character_)
-    if (get("isSavedWorkflowReference", ns)(counts)) {
+    # resolve_saved (KIT-286 V4L repair): the Q-value step's handoff carries no counts element; its counts are the saved counts
+    # product, read through summarizeSavedDIAFiltering (a hit on the product the compute half saved: nothing is recomputed).
+    if (is.null(counts) && !isTRUE(resolve_saved)) return(NA_character_)
+    if (is.null(counts) || get("isSavedWorkflowReference", ns)(counts)) {
         scope <- get("newWorkflowTableReadScope", ns)(store, output, reader = "arrow")
         on.exit(get("releaseWorkflowTableReadScope", ns)(scope), add = TRUE)
         counts <- get("summarizeSavedDIAFiltering", ns)(scope, NULL, protein_column, counts)
