@@ -22,3 +22,4 @@ NOTE-K286-66	J3 (run-46503832779) overran its declared ceiling (177.0 against 17
 RUNNING-CEILING	before the V4L failing-first request: 557.7 spent; this request 15 declared = 572.7; ahead: combined request 60, J4 55 = 687.7 of 700					
 run-46535380208	V4L repair R1: failing-first run of test-kit286-qvalue-result.R on the tests-only commit fce013de (runner CPU AMD EPYC 7763)	12.0	0.8	1.0	within	T1 failed by value (counts is a name of the value), T2 passed, as predicted
 RUNNING-CEILING	after the V4L failing-first run: 569.7 job-min spent (557.7 + 12.0); ahead: combined request 60, J4 55 = 684.7 of 700 (the combined request binds to the build with the owner's limits)					
+RUNNING-CEILING	before the combined request: 569.7 spent; this request 60 declared = 629.7; ahead: J4 head-only 55 = 684.7 of 700					
