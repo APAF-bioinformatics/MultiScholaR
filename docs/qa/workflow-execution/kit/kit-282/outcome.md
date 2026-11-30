@@ -64,3 +64,6 @@ A native Windows openssl may write the passphrase with CRLF, so the decrypted pa
 
 ### A04: what the upload requires (coordinator's ruling)
 `k282-upload` runs only if `k282-check`, the lifecycle and the e2e lanes succeeded. The GUI-entry lanes and the figure-path steps are not conditions. A step `k282-decision` before the upload prints, in the log and the step summary, the upload gate (lifecycle and e2e) and the lanes result as `lanes: passed` or `lanes: <outcome>: N` (N = distinct rows of `lane-failures.tsv`, or n/a). The plan guard's required condition text is: encrypt flag, `k282-check`, lifecycle, e2e (the lanes clause is gone). The owner reads the job conclusion, that line and the Results table before passing an installer on.
+
+### A06: the folder check sits directly before the upload
+`k282-check` is unchanged and now runs directly before `k282-upload` (after the install, lifecycle and lanes), so the folder is validated at upload time.

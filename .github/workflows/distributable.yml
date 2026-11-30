@@ -1040,27 +1040,6 @@ jobs:
           "KIT282 encrypted files (the only files uploaded):"
           Get-ChildItem -LiteralPath $enc | ForEach-Object { "KIT282 {0} {1} bytes sha256 {2}" -f $_.Name, $_.Length, (Get-FileHash -Algorithm SHA256 -LiteralPath $_.FullName).Hash.ToLower() }
 
-      # The folder to be uploaded holds exactly the encrypted installer and the encrypted passphrase, nothing else.
-      - name: "KIT-282: the folder to upload holds only the encrypted installer and the encrypted passphrase"
-        id: k282-check
-        if: ${{ !cancelled() && steps.k282-encrypt.outcome == 'success' }}
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $enc = Join-Path $env:RUNNER_TEMP 'k282-encrypted'
-          $items = @(Get-ChildItem -LiteralPath $enc -Force -Recurse)
-          $names = ($items | ForEach-Object { $_.Name } | Sort-Object) -join ' '
-          "KIT282 folder holds: $names"
-          if ($items.Count -ne 2 -or ($items | Where-Object PSIsContainer)) { throw "the folder must hold exactly two files, found: $names" }
-          $installer = @($items | Where-Object { $_.Name -like 'MultiScholaR-Setup-*.exe.enc' })
-          $passfile = @($items | Where-Object { $_.Name -eq 'passphrase.rsa' })
-          if ($installer.Count -ne 1 -or $passfile.Count -ne 1) { throw "the two files are not the encrypted installer and passphrase.rsa: $names" }
-          $stream = [IO.File]::OpenRead($installer[0].FullName)
-          try { $bytes = New-Object byte[] 8; [void]$stream.Read($bytes, 0, 8) } finally { $stream.Dispose() }
-          $head = [Text.Encoding]::ASCII.GetString($bytes)
-          if ($head -ne 'Salted__') { throw "the installer file does not begin with the openssl salt header: it may not be encrypted" }
-          if ($passfile[0].Length -ne 512) { throw "passphrase.rsa is $($passfile[0].Length) bytes, not 512 (RSA-4096)" }
-          "KIT282 check ok"
-
       - name: Silent per-user install from the installer; the installer and the build's own copies are deleted
         id: install
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.electron.outcome == 'success' }}
@@ -1195,6 +1174,27 @@ jobs:
           $line
           $line | Out-File -Append $env:GITHUB_STEP_SUMMARY
 
+
+      # The folder to be uploaded holds exactly the encrypted installer and the encrypted passphrase, nothing else.
+      - name: "KIT-282: the folder to upload holds only the encrypted installer and the encrypted passphrase"
+        id: k282-check
+        if: ${{ !cancelled() && steps.k282-encrypt.outcome == 'success' }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $enc = Join-Path $env:RUNNER_TEMP 'k282-encrypted'
+          $items = @(Get-ChildItem -LiteralPath $enc -Force -Recurse)
+          $names = ($items | ForEach-Object { $_.Name } | Sort-Object) -join ' '
+          "KIT282 folder holds: $names"
+          if ($items.Count -ne 2 -or ($items | Where-Object PSIsContainer)) { throw "the folder must hold exactly two files, found: $names" }
+          $installer = @($items | Where-Object { $_.Name -like 'MultiScholaR-Setup-*.exe.enc' })
+          $passfile = @($items | Where-Object { $_.Name -eq 'passphrase.rsa' })
+          if ($installer.Count -ne 1 -or $passfile.Count -ne 1) { throw "the two files are not the encrypted installer and passphrase.rsa: $names" }
+          $stream = [IO.File]::OpenRead($installer[0].FullName)
+          try { $bytes = New-Object byte[] 8; [void]$stream.Read($bytes, 0, 8) } finally { $stream.Dispose() }
+          $head = [Text.Encoding]::ASCII.GetString($bytes)
+          if ($head -ne 'Salted__') { throw "the installer file does not begin with the openssl salt header: it may not be encrypted" }
+          if ($passfile[0].Length -ne 512) { throw "passphrase.rsa is $($passfile[0].Length) bytes, not 512 (RSA-4096)" }
+          "KIT282 check ok"
 
       - name: k282-upload
         if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.k282-check.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.e2e.outcome == 'success' }}
