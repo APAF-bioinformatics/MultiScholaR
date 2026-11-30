@@ -361,6 +361,10 @@
    in plain words what happened, whether the step's result was saved, and what to do; before, it showed an
    internal code such as 'managed action ended: memory_guard'. The wording is a draft for the owner's review
    (KIT-252).
+ * Every omic: when a step run by the application's worker produced a result larger than the 8 MiB it can hand back to the
+   application, the message now says so, and that running it again on the same data gives the same result. Before, it
+   said the step's process had stopped (for example, the computer ran out of memory) and asked you to press the button
+   again, which could not help. The wording is a draft for the owner's review (KIT-290).
 
  * Proteomics import with 'Mixed species FASTA': when the 'Select Primary Organism' window appears, the import now
    finishes only when an organism is confirmed there; Cancel clears the import and says so, and the data must be

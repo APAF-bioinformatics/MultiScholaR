@@ -1,0 +1,74 @@
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1a: a result above the 8 MiB bound leaves a failed handoff with the reason, and the worker still ends in error
+kind: failure
+message:
+  Expected `file.exists(path)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1a: a result above the 8 MiB bound leaves a failed handoff with the reason, and the worker still ends in error
+kind: failure
+message:
+  Expected `kit290Has(reason)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1b: through the poll (systemd-shaped) the receipt keeps the technical text and the notice is the plain draft
+kind: failure
+message:
+  Expected `kit290Has(receipt$error)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1b: through the poll (systemd-shaped) the receipt keeps the technical text and the notice is the plain draft
+kind: failure
+message:
+  Expected `workflowManagedFailureText(receipt, 30)` to be identical to `kit290Text`.
+  Differences:
+  actual vs expected
+  - "the step's process stopped before it finished (for example, the computer ran out of memory or the process was closed). Its result was not saved. Press the button again; if it stops again, the application's log has the details."
+  + "the step finished, but its result is larger than the 8 MiB that one step can hand back to the application, so it was not saved. Running it again on the same data gives the same result, so pressing the button again will not help."
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1b: through the poll (systemd-shaped) the receipt keeps the technical text and the notice is the plain draft
+kind: failure
+message:
+  Expected `grepl(...)` to be FALSE.
+  Differences:
+  `actual`:   TRUE 
+  `expected`: FALSE
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1c: through the poll (plain launcher) the receipt keeps the technical text and the notice is the plain draft
+kind: failure
+message:
+  Expected `kit290Has(receipt$error)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1c: through the poll (plain launcher) the receipt keeps the technical text and the notice is the plain draft
+kind: failure
+message:
+  Expected `workflowManagedFailureText(receipt, 30)` to be identical to `kit290Text`.
+  Differences:
+  actual vs expected
+  - "the step's process stopped before it finished (for example, the computer ran out of memory or the process was closed). Its result was not saved. Press the button again; if it stops again, the application's log has the details."
+  + "the step finished, but its result is larger than the 8 MiB that one step can hand back to the application, so it was not saved. Running it again on the same data gives the same result, so pressing the button again will not help."
+
+file: test-kit290-worker-result-write-failure.R
+test: KIT-290 T1c: through the poll (plain launcher) the receipt keeps the technical text and the notice is the plain draft
+kind: failure
+message:
+  Expected `grepl(...)` to be FALSE.
+  Differences:
+  `actual`:   TRUE 
+  `expected`: FALSE
+

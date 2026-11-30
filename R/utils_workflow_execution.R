@@ -824,7 +824,13 @@ readManagedPeptideResult <- function(manager, result, workflow_data) {
 workflowManagedFailureText <- function(result, minutes) {
     status <- result$status
     error <- result$error
-    if (identical(status, "worker_failed") && is.character(error) && length(error) == 1L && nzchar(error)) return(error)
+    if (identical(status, "worker_failed") && is.character(error) && length(error) == 1L && nzchar(error)) {
+        # KIT-290: a result above the handoff bound (the text of `writeWorkflowExecutionMessage`) gets a plain sentence.
+        if (grepl("bounded immutable metadata", error, fixed = TRUE)) return(paste("the step finished, but its result",
+            "is larger than the 8 MiB that one step can hand back to the application, so it was not saved. Running it",
+            "again on the same data gives the same result, so pressing the button again will not help."))
+        return(error)
+    }
     texts <- c(
         memory_limit = paste("the step needed more memory than the application allows for one step (at most 16 GB, less",
             "when the computer has less free memory), so it was stopped before it finished. Its result was not saved.",
@@ -1821,7 +1827,20 @@ workflowWorkerMain <- function(arguments) {
         list(schema = 1L, status = "complete", token = request$token, result = value)
     }, error = function(error) list(schema = 1L, status = "failed", token = request$token,
         error = substr(conditionMessage(error), 1L, 1024L)))
-    writeWorkflowExecutionMessage(file.path(request$directory, "worker-result.rds"), result)
+    result_path <- file.path(request$directory, "worker-result.rds")
+    # KIT-290: a result above the handoff bound (the abort of `writeWorkflowExecutionMessage`, selected by its fixed text:
+    # it has no class) leaves a small failed handoff with the reason, so the controller can show it. Any other error of
+    # the write is not caught.
+    result <- tryCatch({
+        writeWorkflowExecutionMessage(result_path, result)
+        result
+    }, error = function(error) {
+        if (!grepl("bounded immutable metadata", conditionMessage(error), fixed = TRUE)) stop(error)
+        failed <- list(schema = 1L, status = "failed", token = request$token,
+            error = substr(conditionMessage(error), 1L, 1024L))
+        writeWorkflowExecutionMessage(result_path, failed)
+        failed
+    })
     if (result$status != "complete") stop(result$error, call. = FALSE)
     invisible(NULL)
 }
