@@ -129,3 +129,7 @@ The job whose library lacked `diffobj` ran these 27 files (positions 11 + 20 k).
 Result: 24 of the 27 files are equal on all three. One is a new file absent on the base by construction. Two differ on the base only: `test-workflow-trx-declarations.R` and `test-utils-test-mode.R`, the two that stopped on the missing `diffobj` (the only three occurrences of that error in `failures-base.txt` are in these two files). No other file in the job was affected. Re-sent: those two only.
 
 **Candidate for the run-tests workflow (not to be done now):** a job should fail at set-up when its library holds a different number of packages from the lockfile, so a missing package stops the job instead of showing as test errors.
+
+## Re-send of the two files (instrument defect, once)
+
+**Run id 46339654835** (`run-tests train40-resend-64c81bd2`), request `.github/run-tests/requests/train40-resend-64c81bd2.json` (pushed as 21372aeb0): `test-workflow-trx-declarations.R` and `test-utils-test-mode.R`, base `18c9b0e8`, head `64c81bd2`, 1 shard per side, no check, `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`, default timeouts. Ceiling 4.0 core-hours (total 130.6 of 149.85). Library check before reading counts: both `library.tsv` must hold 414 packages with `diffobj`.
