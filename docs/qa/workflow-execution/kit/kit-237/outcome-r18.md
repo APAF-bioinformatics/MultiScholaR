@@ -240,3 +240,49 @@ KIT-280 VAL-418) and what may therefore legitimately move, by reading only:
 The ten input SHA-256 values are all still in `tests/testdata/e2e/manifest.json` (the fixtures are unchanged since
 828dd105). The guard text on the merged file is byte-identical to staging's; the simulation of the runner's expression
 substitution passes it, and no `run:` script of the plan job holds a `${{ }}` expression.
+
+## 10. Declarations of 2026-11-30 (r1.9), committed before the code they declare
+
+### 10.1 C1: H-1's duration in the S6.1 observation (audit C1)
+
+Declared: the S6.1 observation of lipidomics and metabolomics begins "H-1 idle <reached|not reached: ...> after <s> s;" with
+the seconds H-1 waited, then "last look: ... after <s> s; seen disabled for <n> s" as before. Reading rule, stated before
+any run: "seen disabled for 0 (never)" together with an H-1 of several seconds means H-1 waited out the entry step and the
+disable itself was not observed in the browser (the managed action's 50 ms poll keeps the session busy until the step ends,
+inferred from `R/utils_workflow_execution.R:1001`); it does not show that KIT-261's disable is absent. An observation, never
+a criterion.
+
+### 10.2 C2: K14's rule (audit C2)
+
+Declared, replacing K14's escape clause with the register's text: a refusal of the first press at S6.1 is a finding against
+KIT-261 when the S6.1 observation shows the button never seen disabled; when it shows the button seen disabled and then enabled
+before the press, the refusal is the residual race (an instrument fault of H-1/H-2); a button still disabled at 120 s is a
+result (a slow step).
+
+### 10.3 The WJ' rehearsal (never cited)
+
+Purpose: run, once, on today's tree the code WJ' will run and that no run has run: user mode beyond S2 on lipidomics,
+metabolomics and transcriptomics, label-free S9 and S10 in user mode, WJ-1 to WJ-5, `k237VerdictWJ`, `no_repress`, the 2100 s
+hard wait, J01's empty-diff path (the stage is on staging, so the workflow diff is empty), and KIT-284's upload. Its result is
+never cited. An instrument fault (mechanics, no judged result) is repaired before WJ'. A product finding (a step the
+application refuses or a wrong output) becomes a ticket before the release commit (VAL-223). Request `wjr-20261130`:
+`run` WJprime, `mode` user, `e2e` and `gui_entry` false, `deadline_minutes` 40, `wlprime_deadline_minutes` 45,
+`timeout_minutes` 90 (40 + 45 + 5), `test_features` false. Budget (ruling 8 (d)): 6.4 expected / 9.3 ceiling core-hours
+(96 / 140 job-minutes). Bounds as declared for WJ' (finding bound 10 minutes, hard wait 35 minutes).
+
+Expected, by reading (not measured):
+- the four evidence journeys about 22 to 25 minutes in total, WL' about 25, set-up about 30;
+- rows as declared in 3.2: WJ-1, WJ-2 (S1 to S8 and S10 complete; S9 and, on lipid and metab, S5.4 excepted), WJ-3 (the
+  label-free S9 download opens as a zip), WJ-4 (S6.1 complete at its first press on lipid and metab), WJ-5 (no finding of kind
+  2 to 6 beyond the S9 offline refusal and the K12 refusals); the WL' rows as in outcome-r18.md 9;
+- verdict.txt: the evidence line, "WL' at this commit: instrument proven", "outbound row: case 1 of the six-case table" (or 2),
+  "WL-5 passed on every route", "WJ' may be read ..." (for a rehearsal: read, not cited);
+- `workflow_diff_sha256` e3b0c442... (the empty file) and `workflow-diff.txt` listed in `withheld.tsv` by name (KIT-284), 0 bytes;
+- label-free kept proteins and DA significant count recorded (400 and 19 at 58347905), not judged and not cited;
+- S6.1 observation on lipid and metab: "H-1 idle reached after <s> s", seen disabled for 0 (never) or a few seconds.
+
+What KIT-284's first upload must show (log lines, then the artifact): `KIT284 files by kind: ...` listing .json, .log, .png, .tsv,
+.txt counts; `KIT284 check ok: K files, all of the declared kinds` with K = the number of data rows of `index.tsv` plus 1
+(`index.tsv` lists every file but itself); no line containing "a link", "not listed in index.tsv" or "changed since index.tsv
+listed it"; the uploaded artifact `journey-windows` compared with `index.tsv` (every listed file present with the listed
+SHA-256, no other file) by `compare-journey-artifact.sh`.
