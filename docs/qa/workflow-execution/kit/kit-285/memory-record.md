@@ -73,3 +73,10 @@ F3 0.116-0.120 / 0.100-0.103, 2.7-2.8; F5 0.171-0.179 / 0.155-0.163, 14.9-15.3. 
 | F5 | filter physical | 1 | 15.2 | 0.171 | 0.571 | 0.155 | 0.572 |
 | F5 | filter physical | 2 | 15.3 | 0.179 | 0.579 | 0.163 | 0.580 |
 | F5 | filter physical | 3 | 14.9 | 0.177 | 0.577 | 0.161 | 0.578 |
+
+## Record-only closures (auditor, 2026-11-30)
+**S-1: the first run's (46402861655) in-run sum() counts, per store, from its log** (200 groups of the first run per run; raw and normalised counts were equal in every run; the check then counted a missing value as a mismatch, see above):
+S1 16 and 16 (both repetitions); S3 14 and 14 (all three); S5 15 and 15 (all three); D4 9 and 9 (all three); D5 14 and 14 (all three). The corrected check (run 46408981299) gave 0 and 0 in every one of these 14 runs.
+**S-2: the two runs' stores and outputs are the same.** For every store (S1, S3, S5, D4, D5, F3, F5) the second run's (46408981299) `input_sha256` equals the first run's, and the set of page hashes and summary hashes of its repetitions equals the first run's (one value per store in each run): the identity of inputs and outputs across the two runs is
+shown by equal hashes, not only by repetition within a run. The only thing that changed between the runs is the in-run check.
+**S-3: the claim.** On Windows the native rollup equals R's observed-values sum() bit for bit on 200 sampled groups per store (the groups of the first run of each store S1, S3, S5, D4, D5); precision rests on D1 (the exact values 2^53 + n) and on D2 (the native rollup's pages equal the R reference rollup's on a real store). The sample is 200 groups of the first run per store, not every group.
