@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-276 R7b: instrument re-send 1 of 3 for T8f (R7 46328973320 stopped in reopen mechanics, no result), new file only on 9007f713, base none; ceiling 2.0 core-hours; total before 94.66 of 172.00",
+  "label": "KIT-276 R7b T8f mechanics repair 9007f713",
+  "package_commit": "9007f71393cc3de5da33b5e512d593956bb8d7b0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-kit276-ruv-superseded.R"],
+  "shards": 1,
+  "file_timeout_minutes": 28,
+  "file_timeouts": {},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
