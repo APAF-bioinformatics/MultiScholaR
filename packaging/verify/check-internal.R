@@ -96,6 +96,17 @@ if (is_windows) {
         counts = FALSE)
 }
 
+# KIT-283 W1: the reference rollup and the sample filter's arrow-writer mode on a small synthetic fixture, in this
+# process and in a child R (the plain launcher's route), as notes only: the lines are compared with the other platform's.
+w1_script <- file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "check-reference-rollup.R")
+w1_lines <- function(lines) grep("^W1 ", sub("\r$", "", lines), value = TRUE)
+w1_here <- tryCatch(w1_lines(utils::capture.output(source(w1_script, local = new.env()))), error = function(e) paste("W1 error:", conditionMessage(e)))
+w1_child <- tryCatch(w1_lines(strsplit(processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", w1_script),
+    error_on_status = FALSE)$stdout, "\n")[[1L]]), error = function(e) paste("W1 error:", conditionMessage(e)))
+for (line in w1_here) check(paste("in this process:", sub("^W1 ", "W1 ", line)), FALSE, "", counts = FALSE)
+check("W1 the child R's lines equal this process's", identical(w1_here, w1_child) && length(w1_here) == 6L,
+    if (identical(w1_here, w1_child)) "" else paste(w1_child, collapse = " | "), counts = FALSE)
+
 if (length(failures)) {
     cat(sprintf("KIT-134 CHECK FAILED: %s\n", paste(failures, collapse = "; ")))
     quit(save = "no", status = 1L)
