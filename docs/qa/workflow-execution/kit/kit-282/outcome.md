@@ -91,3 +91,9 @@ A download from the web page is a zip of the two files (stored, not compressed):
 - The read token (`DEPS_READ_TOKEN`) is a repository secret with no environment, so anyone with write access can already read it from any branch's workflow. Moving it to an environment with a deployment-branch policy and a required reviewer is the real hardening. It is the owner's decision and not part of this ticket; none of the guards here is a control against a writer.
 - Actions are pinned by major tag (`upload-artifact@v4`), not by SHA. This pre-dates KIT-282.
 - The decision of VAL-410 stands: the installer is uploaded only encrypted to the laptop key, for one day; delete the artifact after download.
+
+## Checks after the repairs (local, no run)
+- Guard on the file as written: passes. It fails with: retention removed, 14, 90; path `packaging/electron/dist`; path `${{ runner.temp }}`; the key pin changed; the upload condition weakened with `|| true`; a second plaintext upload step.
+- Plan step (extracted and run, option on/off): `full`/`windows`/true on `refs/heads/v0.9-staging` gives `encrypt_windows=true`; false and empty give false; true on `refs/heads/kit-282` fails; true with platform both, platform linux or stage library fails; options off on any ref (stage library/full/container, platform both/windows) pass with false.
+- The decrypt pipeline with `tr -d '\r\n'` recovers a passphrase written with CRLF (throwaway key).
+- Because of A08 the command that produces the installer is, after the merge: `gh workflow run distributable.yml --ref v0.9-staging -f stage=full -f platform=windows -f encrypt_windows_installer=true`.
