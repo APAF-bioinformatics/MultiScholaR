@@ -142,3 +142,16 @@ the project file `ruv_optimization_results.RDS` is not written back, the archive
 `ruv_applied`, `ruv_k` and `ruv_optimization_result` are the export's own, and the study parameters print no RUV sweep section.
 Spend: R4 4.49, R5 1.46, R6 4.38; total 93.47 core-hours of 172.00 (1,402.1 job-minutes). Correction budget: the ticket's one
 pass (R3) and the VAL-389 and VAL-397 corrections are all used.
+
+## R7 46328973320 (T8f, VAL-409): no result; stopped at the reopen mechanics
+
+T8f errored inside `k276LoadSession` before its first expectation and before the refresh: "Filtered session data does not contain a
+valid design matrix" (`adoptDIANativeSession` -> `validateProtDaFilteredSession`, `r7/failures.txt`). The view's design comes from
+`workflow_data$design_matrix`, which the row's fresh `workflow` environment does not have (k206Reopen's tests use the classic
+owner, whose workflow carries it). No Result A or B was produced; the other expectations of the file passed (219). Per the
+instruction ("anything your rule does not cover: STOP") I made no repair and no second run. Proposed repair, mechanics only (VAL-54):
+give the reopened `workflow` the design matrix the same way the handler's session has it (`workflow$design_matrix` from the
+project; for example `fixture$workflow$design_matrix` set when the first fixture is built, or read from the archive's metadata
+`design_matrix`). T8f copies the handler's one assignment (`workflow_data$ruv_optimization_result <-
+session_data$ruv_optimization_result`); the handler needs a Shiny session and was not run. Cost R7 1.19 core-hours; total 94.66 of
+172.00 (VAL-409's row allowed this one run).
