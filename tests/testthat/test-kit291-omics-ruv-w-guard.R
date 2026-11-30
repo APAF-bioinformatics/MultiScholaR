@@ -91,7 +91,7 @@ test_that("X1: the default leaves the output, the columns and the declaration as
     plain <- k291Run(fixture)
     explicit <- k291Run(fixture, ruv_w_guard = "none")
     expect_identical(names(plain), names(explicit))
-    expect_equal(plain$da_lipids_long, explicit$da_lipids_long)
+    expect_identical(plain$da_lipids_long, explicit$da_lipids_long)
     expect_false(any(K291_NEW_COLUMNS %in% names(plain$da_lipids_long)))
     expect_null(plain$ruv_w_guard_counts)
     expect_setequal(names(plain), c("theObject", "contrasts_results", "da_lipids_long", "per_assay_results", "significant_counts",
@@ -178,6 +178,32 @@ test_that("X3: the residual df and the variance inflation equal hand computation
     expect_false(by_vif$fails[1L])
 })
 
+test_that("IR1-01: the fit's own coefficient decides estimability, and a finite coefficient with a huge variance fails the guard", {
+    fixture <- k291Fixture(groups = c("A", "B", "C"), per = 4L)
+    design <- cbind(fixture$design, as.data.frame(fixture$w[fixture$design$Sample_ID, , drop = FALSE]))
+    x <- stats::model.matrix(~ 0 + group + W1 + W2, design)
+    x0 <- x[, 1:3, drop = FALSE]
+    # `thin` sees one sample in each group: the guard's own SVD test calls B - A not estimable on it
+    seen <- rbind(complete = rep(TRUE, 12L), thin = seq_len(12L) %in% c(1L, 5L, 9L))
+    colnames(seen) <- rownames(x)
+    contrast <- c(groupA = -1, groupB = 1, groupC = 0, W1 = 0, W2 = 0)[colnames(x)]
+    own <- omicsRuvWGuardDiagnostics(x, x0, seen, contrast)
+    expect_false(own["thin", "estimable"])
+    # the variance the fit formed (limma's exact contrast step): finite for `thin` although the SVD test said no
+    huge <- omicsRuvWGuardDiagnostics(x, x0, seen, contrast, var_with_w = c(0.5, 1e12))
+    expect_true(all(huge$estimable))
+    expect_true(is.finite(huge["thin", "vif_relative"]) && huge["thin", "vif_relative"] > 1e6)
+    expect_equal(huge["complete", "var_unscaled"], 0.5)
+    expect_identical(omicsRuvWGuardDecision(huge, omicsRuvWGuardSpec("variance_inflation", 3))$fails, c(FALSE, TRUE))
+    # an infinite variance is infinite inflation; a missing one is a comparison the fit does not estimate
+    infinite <- omicsRuvWGuardDiagnostics(x, x0, seen, contrast, var_with_w = c(0.5, Inf))
+    expect_identical(infinite$vif_relative[[2L]], Inf)
+    expect_identical(omicsRuvWGuardDecision(infinite, omicsRuvWGuardSpec("variance_inflation", 1000))$fails, c(FALSE, TRUE))
+    missing <- omicsRuvWGuardDiagnostics(x, x0, seen, contrast, var_with_w = c(0.5, NA_real_))
+    expect_identical(missing$estimable, c(TRUE, FALSE))
+    expect_identical(omicsRuvWGuardDecision(missing, omicsRuvWGuardSpec("residual_df", 5))$fails, c(FALSE, FALSE))
+})
+
 test_that("a planted feature fails the right guard, the table says so, and k = 0 or a passing guard changes nothing (X2)", {
     for (omic in c("lipid", "metab")) {
         fixture <- k291Fixture()
@@ -251,6 +277,11 @@ test_that("X3 and X4: each comparison is decided alone, and the union is moderat
         expect_identical(table$ruv_w_in_model, !(!is.na(table$ruv_vif_relative) & table$ruv_vif_relative > 1.05))
         expect_identical(by_vif$ruv_w_guard_counts$pos[[comparison]]$without_w[["variance_inflation"]], sum(!table$ruv_w_in_model))
     }
+    # IR1-03: the merged fit has no joint model's fields, and each comparison's own moderation is kept
+    merged <- by_vif$contrasts_results$pos
+    for (field in c("F", "F.p.value", "cov.coefficients")) expect_null(merged$fit.eb[[field]])
+    expect_setequal(names(merged$ruv_w_guard$moderation), contrasts_tbl$contrasts)
+    for (moderation in merged$ruv_w_guard$moderation) expect_true(all(c("sigma", "df.residual", "s2.prior", "df.prior") %in% names(moderation)))
     # the guarded table of one comparison equals the hand-built union moderated once
     one <- fixture
     one$contrasts_tbl <- contrasts_tbl[3L, ]
