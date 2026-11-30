@@ -1950,7 +1950,10 @@ k291Diag <- function(sim, mask, journeys, arm_errs, or_errs, T_ids, values) {
         if (!length(picked)) next
         sigma <- unname(sim$sigma[fam$feature[picked]])
         # IR1-04, section 7 (c): the observed values per group of each picked feature, from the masked matrix
-        observed <- do.call(cbind, lapply(sim$groups, function(g) rowSums(is.finite(values[fam$feature[picked], sim$runs[sim$group == g], drop = FALSE]))))
+        # over the samples the DA fitted (those the route kept), so that the counts add up to `n_obs`
+        runs_fit <- if (is.null(g0$runs_final)) sim$runs else intersect(sim$runs, g0$runs_final)
+        observed <- do.call(cbind, lapply(sim$groups, function(g) rowSums(is.finite(values[fam$feature[picked],
+            runs_fit[runs_fit %in% sim$runs[sim$group == g]], drop = FALSE]))))
         colnames(observed) <- paste0("obs_", sim$groups)
         k291_diag$extreme[[length(k291_diag$extreme) + 1L]] <- data.frame(cell = sim$cell, scenario = sim$scenario, mask = mask, rep = sim$r,
             assay = a, comparison = g, feature = fam$feature[picked], selected = ifelse(picked %in% extreme, "extreme", "random"),
