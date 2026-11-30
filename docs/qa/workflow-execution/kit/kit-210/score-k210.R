@@ -309,8 +309,12 @@ selfTestX8 <- function() {
     better <- data.frame(cell = "M1", mask = c("mcar2", "vd10"), estimand = "fdp", stringsAsFactors = FALSE)
     kept <- dropUnusable(better, tab, "C4a")
     partial <- unusableUnits(transform(rows, lost = c(1, 0.4, 1)))
+    # VAL-455: in a partly empty unit the FDP row of `better` is dropped and a B row of the same unit is kept
+    mixed <- data.frame(cell = "M1", mask = "mcar2", estimand = c("fdp", "B"), stringsAsFactors = FALSE)
+    kept_partial <- dropUnusable(mixed, partial, "C4a")
     data.frame(check = "X8", pass = nrow(tab) == 1L && isTRUE(tab$unusable) && identical(kept$mask, "vd10") && !partial$unusable &&
-        isTRUE(all.equal(partial$share_empty, 2 / 3)), note = "C4a lost 1 with FDP 0 and power 0: unusable, no evidence of better; a partly empty unit is not unusable",
+        isTRUE(all.equal(partial$share_empty, 2 / 3)) && identical(kept_partial$estimand, "B"),
+        note = "C4a lost 1 with FDP 0 and power 0: unusable, no evidence of better; a partly empty unit is not unusable, gives no FDP evidence of better and keeps its B evidence",
         stringsAsFactors = FALSE)
 }
 
