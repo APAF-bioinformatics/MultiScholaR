@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-286 J1 on the changed build (kit-286 95bbddff: staging 12f6b865 + kit-285 58780472 merged; records and predictions only after 7e41acf2): V0 to V3, V6, V7 rollups and chains, V4 chains with default RUV and published DA; timeout 210 min, ceiling 210 job-min (14.0 core-h), series ceiling 700",
+  "label": "KIT-286 J1, package 95bbddff, series j1",
+  "package_commit": "95bbddff6d58edc3256eb50691cfeeedfc2e00db",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=j1",
+        "out=k286-j1"
+      ],
+      "env": {},
+      "out": "k286-j1",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 210
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
