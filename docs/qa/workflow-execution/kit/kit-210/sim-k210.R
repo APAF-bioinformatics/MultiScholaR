@@ -1807,9 +1807,18 @@ rows_dir <- if (lifecycle) file.path(private_dir, "rows") else file.path(out_dir
 dir.create(rows_dir, recursive = TRUE, showWarnings = FALSE)
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 cat(sprintf("KIT-210 %s: %d units, %d workers, lifecycle %s, candidates %s\n", job, nrow(units), workers, lifecycle, candidates_on))
+# L1R-03: constructed check of the assay rule of daTable (candidates on only)
+checkDaAssay <- function() {
+    stub <- list(assay = c(a = "pos", b = "pos", c = "neg", d = "neg"))
+    some <- matrix(0, 2L, 1L, dimnames = list(c("a", "b"), "s1"))
+    full <- matrix(0, 4L, 1L, dimnames = list(c("a", "b", "c", "d"), "s1"))
+    addCheck("X_assay", "constructed", 0L, "constructed", NA, "single assay present; all present unchanged",
+        identical(unique(unname(daAssays(stub, some))), "pos") && identical(daAssays(stub, full), stub$assay))
+}
 if (lifecycle) {
     checkE4()
     checkE6()
+    if (candidates_on) checkDaAssay()
 }
 # M5: the lifecycle's status of every arm: completed, or crashed with its error class (KIT-210 6.9 (i)). No seconds per
 # arm and mask: a refused arm returns in about 0 s, so they would reveal refusals (Re-check 1, R1-02); seconds per unit
