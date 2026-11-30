@@ -450,7 +450,8 @@ fitReference <- function(sim, arm, k, sets, directions, controls = NULL, raw = F
     structure(out, gap_ratio = gap, pattern_errors = errors, guard_targets = guarded, nipals_left_out = left_out)
 }
 # the route's post-processing of a corrected matrix (as the S4 method and the route do to S's)
-postProcess <- function(sim, arm, corrected, restore = identical(sim$p$omic, "prot")) {
+# KIT-224 (VAL-260): the legacy lipid/metab S4 method restores feature levels, so every route restores (refresh 2026-12-01)
+postProcess <- function(sim, arm, corrected, restore = TRUE) {
     corrected <- corrected[, sim$runs, drop = FALSE]
     if (restore) corrected <- restoreRuvFeatureLevels(corrected, arm$Y[rownames(corrected), sim$runs, drop = FALSE])
     corrected <- corrected[rowSums(is.finite(corrected)) > 0, , drop = FALSE]
@@ -1224,6 +1225,11 @@ lifecycleChecks210 <- function(sim, arms, rows, k, sets, variant, da_errors, can
             addCheck(paste0("E2'_", name), cellname, r, "none", d$max, tolerance, d$same_finite && d$max <= tolerance, variant)
         } else addCheck(paste0("E2'_", name), cellname, r, "none", NA, tolerance, FALSE, "a fit did not return")
     }
+    # E2' levels (KIT-224, VAL-260): on lipid/metab S and the reference C3 agree on each feature's level
+    if (!identical(sim$p$omic, "prot") && "C3" %in% cands && okFit(none$S) && okFit(none$C3)) {
+        common <- intersect(rownames(none$S$value), rownames(none$C3$value)); dl <- max(abs(rowMeans(none$S$value[common, , drop = FALSE], na.rm = TRUE) - rowMeans(none$C3$value[common, , drop = FALSE], na.rm = TRUE)), na.rm = TRUE)
+        addCheck("E2'_levels", cellname, r, "none", dl, tolerance, isTRUE(dl <= tolerance), variant)
+    }
     # E3': on none, C6 equals S after the route's post-processing (proteomics); up to a constant per feature (R3)
     if ("C6" %in% cands) {
         if (okFit(none$S) && okFit(none$C6)) {
@@ -1423,7 +1429,7 @@ routeB <- function(sim, arm, route, sets) {
                 sub_arm$ids <- ids
                 out <- fitReference(sim, sub_arm, k[[a]], sets, "complete", controls = intersect(controls, ids), raw = TRUE)
                 out <- out[, sim$runs, drop = FALSE]
-                if (identical(route, "declared")) out <- restoreRuvFeatureLevels(out, arm$Y[rownames(out), sim$runs, drop = FALSE])
+                out <- restoreRuvFeatureLevels(out, arm$Y[rownames(out), sim$runs, drop = FALSE])
                 out[rowSums(is.finite(out)) > 0, , drop = FALSE]
             })
             do.call(rbind, pieces)
