@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-281 Part C: tab default of Min Groups Required 2 to 1; head 30e1b571 against tests-first base 573360438 (code = staging 2ec492a1); 9 files, check both; ceiling 16.00 core-hours (ticket s.12), expected 8.5",
+  "label": "KIT-281 Part C 30e1b571 vs tests-first 573360438",
+  "package_commit": "30e1b571cb02f6bfa7d9211c69b8401d2382d71c",
+  "base_commit": "573360438b87edb62bc730971716f7bb34e302fd",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-omic-qc-module.R",
+    "test-kit281-default-groups.R",
+    "test-prot-02c-qc-protein-module-contracts.R",
+    "test-prot-02d-qc-protein-intensity-shared.R",
+    "test-prot-02p-qc-protein-orchestrator-shared.R",
+    "test-module-ci-prot-protein-qc.R",
+    "test-perf107-audit.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120,
+    "test-kit280-prot-threshold-values.R": 60
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
