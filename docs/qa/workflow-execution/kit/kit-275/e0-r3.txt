@@ -47,7 +47,7 @@ regen/regen-core.R: new file, 227 lines
   line 176  cellRow                [R3.4]
   line 182  regenCells             [R3.4 (B, B', pi, reported rho; no cell unless the gate passed)]
 ====================================================================================================
-regen/regen-k275.R: new file, 376 lines
+regen/regen-k275.R: new file, 380 lines
   line 16  regen_file             [R3.2]
   line 17  regen_dir              [R3.2]
   line 18  kit_dir                [R3.2]
@@ -68,10 +68,10 @@ regen/regen-k275.R: new file, 376 lines
   line 100  rowKeys                [R3.3]
   line 103  pairFrame              [R3.2]
   line 108  regenPairUnit          [R3.1, R3.2, R3.3 (the unit)]
-  line 187  regenChildMain         [R3.2]
-  line 209  regenUnitPlan          [R3.5 (the rehearsal's units)]
-  line 215  regenParentMain        [R3.2, R3.5]
-  line 329  regenRehearsalChecks   [R3.5 (ii), E9, (iii)]
+  line 189  regenChildMain         [R3.2]
+  line 211  regenUnitPlan          [R3.5 (the rehearsal's units)]
+  line 217  regenParentMain        [R3.2, R3.5]
+  line 333  regenRehearsalChecks   [R3.5 (ii), E9, (iii)]
 ====================================================================================================
 regen/score-regen.R: new file, 179 lines
   line 15  args                   [R3.3]
