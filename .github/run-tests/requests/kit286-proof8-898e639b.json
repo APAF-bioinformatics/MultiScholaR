@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-286 proof send 8: short proof on the tree with staging 12f6b865 and kit-285 58780472 merged; rows 7, 8 (KIT-290 path) and 11 to 16; parse gate first; ceiling 4.0 core-hours, cap 16, about 10.9 used",
+  "label": "KIT-286 proof, head 898e639b, send 8 (series proof-send8)",
+  "package_commit": "898e639b188960b8efe92ddf4a517d744d84cebd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=proof-send8",
+        "out=k286-proof"
+      ],
+      "env": {},
+      "out": "k286-proof",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 105
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
