@@ -19,3 +19,15 @@ a peptide-caused failure; an envelope failure is repaired by the declared produc
 | V5 DIA_LIMPA | 10 steps through `da_stage`, DIA_LIMPA-typed; peak below 6 GiB. TIME: `peptide_accession_cleanup` is predicted to exceed 900 s (V4 334 s, times 3 for 3 times the rows, about 1,000 s); the covariates step about 763 s (not row-scaled). A step above 900 s is a finding against the time criterion for N (5.3): recorded, not retried; any speed change is a separate, measured item. |
 | V5a DIA to IQ and V5a DIA_LIMPA to DPC | complete (8 and 5 steps); the M ladder rung of 240,000 distinct peptides: each step at most 900 s and peak below 6 GiB (V4's per-step seconds scaled by 1.5); the accumulator accepts 240,000 distinct peptides (limit 720,000). |
 | Sizes (recorded) | the worker value total and largest element against 8,388,608 per step; the largest new entity file and store growth against 64 MiB; V5's group index rows against 25,165,824 (rows_out 11.52 M precursor, 5.76 M rolled). |
+
+## Amendment: read-out rules (coordinator, after the audit of J1, K286-56 to K286-59); committed before any J2 result was opened (J2 was still running)
+
+1. V5 time rule, section 5.3 as written: if `peptide_accession_cleanup` or any other step of V5 goes over 900 s, V5 fails the ladder; M = 240,000
+   if V5a passes; V5c does not start; the miss is a finding for N, not a reason to lower it.
+2. The 8 MiB worker bound is read against the WHOLE message (the handoff's result value total, K286-56), not the largest element. J1's real
+   maximum was 5,635,920 bytes (67 %), at the Q-value step. The audit's forecast: V5 about 7.2 MiB (passes); V4L about 8.4 MiB (fails narrowly).
+   If V4L completes, that is a result, not an instrument fault.
+3. Sizes (K286-59): `largest_new_entity_bytes` includes saved table files and is not read against 64 MiB; for the 64 MiB check the DA stage's largest
+   published file is used.
+4. Store receipts (K286-58, records only): the `*.gen.json` receipts of each store are committed as records (J1's under j1/stores/, J2's and J3's as
+   they come) so the Q-value entry counts can be checked.
