@@ -396,7 +396,11 @@ k237StepQcOmic <- function(S, R, step, route) {
 #' finds it enabled, polled every 0.5 s) are recorded as an observation, never a criterion; if it is still not enabled
 #' after 120 s the press follows and is recorded as it is (refused, "disabled"). The press itself stays one press.
 k237WaitRunEnabled <- function(S, route) {
-    k233Idle(S, 15)
+    # J07: H-1's own result is recorded (k233Idle swallows its error).
+    idle <- tryCatch({
+        S$driver$wait_for_idle(duration = 200, timeout = 15000)
+        "reached"
+    }, error = function(e) paste("not reached:", conditionMessage(e)))
     selector <- k233Selector(S, paste0(route$prefix, "-norm-run"), "testid")
     started <- Sys.time()
     first_disabled <- NULL
@@ -411,7 +415,7 @@ k237WaitRunEnabled <- function(S, route) {
         Sys.sleep(0.5)
     }
     k233Observation(S$G, S$label, "S6.1 Run button before the press (KIT-261 H-1, H-2)", sprintf(
-        "last look: %s after %.1f s; seen disabled for %s s", state, k233Seconds(started),
+        "H-1 idle %s; last look: %s after %.1f s; seen disabled for %s s", k233Clean(idle), state, k233Seconds(started),
         if (is.null(first_disabled)) "0 (never)" else sprintf("%.1f", k233Seconds(first_disabled))))
     invisible(NULL)
 }
