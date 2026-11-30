@@ -1226,22 +1226,17 @@ lifecycleChecks210 <- function(sim, arms, rows, k, sets, variant, da_errors, can
             addCheck(paste0("E2'_", name), cellname, r, "none", d$max, tolerance, d$same_finite && d$max <= tolerance, variant)
         } else addCheck(paste0("E2'_", name), cellname, r, "none", NA, tolerance, FALSE, "a fit did not return")
     }
-    # E2' levels (KIT-224, VAL-260): on lipid/metab S and the reference C3 agree on each feature's level
-    if (!identical(sim$p$omic, "prot") && "C3" %in% cands && okFit(none$S) && okFit(none$C3)) {
-        common <- intersect(rownames(none$S$value), rownames(none$C3$value)); dl <- max(abs(rowMeans(none$S$value[common, , drop = FALSE], na.rm = TRUE) - rowMeans(none$C3$value[common, , drop = FALSE], na.rm = TRUE)), na.rm = TRUE)
-        addCheck("E2'_levels", cellname, r, "none", dl, tolerance, isTRUE(dl <= tolerance), variant)
-    }
-    # E3': on none, C6 equals S after the route's post-processing (proteomics); up to a constant per feature (R3)
+    # E3': on none, C6 equals S after the route's post-processing (proteomics); (KIT-224: levels restored on every route, K210R-02)
     if ("C6" %in% cands) {
         if (okFit(none$S) && okFit(none$C6)) {
-            d <- if (identical(sim$p$omic, "prot")) maxDiff(none$S$value, none$C6$value) else centredDiff(none$S$value, none$C6$value)
+            d <- maxDiff(none$S$value, none$C6$value)
             addCheck("E3'", cellname, r, "none", d$max, tolerance, d$same_finite && d$max <= tolerance, variant)
         } else addCheck("E3'", cellname, r, "none", NA, tolerance, FALSE, "a fit did not return")
     }
     if ("C4b" %in% cands) {
         # E4'': on none, C4b equals S after the route's level restoration (proteomics), up to a constant per feature (R3)
         if (okFit(none$S) && okFit(none$C4b)) {
-            d <- if (identical(sim$p$omic, "prot")) maxDiff(none$S$value, none$C4b$value) else centredDiff(none$S$value, none$C4b$value)
+            d <- maxDiff(none$S$value, none$C4b$value)
             addCheck("E4''_none", cellname, r, "none", d$max, tolerance, d$same_finite && d$max <= tolerance, variant)
         } else addCheck("E4''_none", cellname, r, "none", NA, tolerance, FALSE, "a fit did not return")
         # E4'': C3 equals C4b on every complete target, on every arm, up to a constant per feature
