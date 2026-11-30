@@ -819,7 +819,7 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw "could not install jsonlite into the build-tool library" }
 
       - name: "Rust for the internal packages: the GNU target R links against"
-        # Pinned to the toolchain that built fast_duckdb@e724f90b and fast_limpa_dpc@87a90b89 on Windows in run
+        # Pinned to the toolchain that built fast_duckdb@e724f90b (now a3c31a3c, the same files; VAL-440) and fast_limpa_dpc@87a90b89 on Windows in run
         # 44275615462 (stable moved to 1.100.0 with image 20261116 and both failed to build in run 44368107499).
         run: |
           rustup toolchain install 1.99.1 --profile minimal --target x86_64-pc-windows-gnu

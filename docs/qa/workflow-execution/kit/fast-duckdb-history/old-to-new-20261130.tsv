@@ -1,0 +1,40 @@
+kind	old_sha	new_sha	subject
+commit	de1bdfcdd759979e3fd499dafcc284a4f481d7b4	a0ea446d92dcbe867323666cd367d2676c1c9714	Add qs2 references to references.md
+commit	2ba269f0e7db193598009a163579721d9116ff51	4ede8e37b79207f047fd16545fd858f3034432fa	Add MIT LICENSE file and Rust crate license metadata
+commit	e724f90bdbdf1073635b7112c80f8dd406f2c79b	a3c31a3c9c90a9f8d03b844a366c1c4937d0e5d9	Build from a clean source checkout: pass --offline to cargo only when a vendor s
+commit	2694b972393013b12479c49a2deb2d7514960744	0e7d0dc886800e5c3152ab3b686bc8f68f4e1ed2	Document and bootstrap clean installation of fastduckdb 0.2.0
+commit	942c56caf17a45eeb41b81984bed010b5ed7a09a	448de0373b6f4280c00b8ccc8e61e6d9cff3c4a4	Release tested native query, Arrow transfer and bounded I/O interfaces
+commit	d120316911bddcd82100895fa95d1633d9557f41	7b92634c0b410f64ffc1eb0c7625da4d97ab7d7d	Add bounded native DuckDB query scopes and registration ABI
+commit	0dd34009772ab4dd3485d9044d81638ebba1c64f	36de135246e133c9d7966c6680ce0e6f022437e2	Add qualified bounded incremental Parquet writer
+commit	d78511504fbdb89fbf34bc26b22b3ff1524b0555	cf704deec59d7e57e6d9ef893a78919ce5eb30a9	Test/Docs: gctorture check script; updated filter benchmarks
+commit	a7d0606c6d0e3ae0f4dcc7c5f1e07cbaac8dc929	560c22032d1db07551b748fe96629ef70f543af5	Test: fuzz timestamps and the stream filter; document microsecond POSIXct
+commit	b48a1430dce031bcd5d7296ecdda298117fb5ea5	8ba6893f9fbc8869895cf4684f3ee63f01280427	Fix: all-missing string/factor columns; no deadlock if R-side conversion fails
+commit	3e46f7e2882744e69096cd540aecb19a8038a45e	ae370d8f438f67c2fe982575781c61ad832580d2	Perf: two-phase filtered reads sharing the parallel decoder
+commit	3202821373c26d3dbf35386cf8a68eff2d562dae	b938720713d4c977bf6cd8cca6e9eface270929e	Build: R CMD check clean; optimised profile for tarball installs
+commit	22eb87401c8d229500a08284caef0109f93d8528	34ed14cea3d22c4dcb691f783fd02d46d56a2cf4	Docs: generate Rd help pages; mark Rust-level wrappers internal
+commit	f271aae94b981b7a770cc2bbbedb1bca8069d0cc	3672429b792f4f3ee08de259039f2ec248c51414	Docs: vignette covers filters, multi-file reads, lazy strings; current numbers
+commit	e9a143ffc3bbc951fb485974597a77523943e104	14b91bea218c0dfacd05f9deddde006cad7a7b8e	Build: move Rust crates inside the R package so source tarballs install
+commit	9817cfb670cf514b6a8b748c45e1a0756a7876d1	a78b002d13b3efc9a4d6c056bdc3c9f0d0694d13	Perf: run single-worker reads inline on the calling thread
+commit	7ccbc5ca71b62a44dec72a50e6e64af7692906d2	b426fdc803b2e0c3cd6a5acf5287ba9602dfdb05	Perf: cheaper dictionary decision for small writes
+commit	a03aeb6e67762e2bdd354a211ac582e71a8bb5f5	198a13b03091738227bc4f8baafe9502d197e648	Mem: cap decoded batches at 250,000 cells
+commit	9bb242f85c67538b9eb49e211e011b6b7756a31e	90461a6f4f694750deb98794909173d08f50815a	Docs: final benchmark tables and optimisation log (kept and rejected ideas)
+commit	34abd1fe569e6ff5d22297bc5689c6d0dd0e3ebb	0efee981bb14cd3fa68d4e4cabc75c565157b3bd	Fix: dictionary cache could reuse a freed dictionary's strings
+commit	bb44ccbebf5b8c10681d5ab90eb1c3f3c205c590	73942a365cbc3adaa3d511c6c0e0f21603be0c35	Mem: decode reads in 65,536-row batches and reuse converted dictionaries
+commit	083e4e67948ae7ac2b43f8244ea22b1c2b6e2e2e	3aeb37cb329f50b0f584dc8b1b8d37d19250dbaf	Perf: windowed parallel stream filter with ranges and row-group pruning
+commit	2358fb96ddb0afdc2f9d99b2fb5f19bce7900548	bf1ca41c334e5925f57181980b1283aeea92af47	Docs: current benchmarks, filter/multi-file/lazy-write features, vetting notes
+commit	937b03833e7e1df44265760fa033acca48de505b	612e6290cbe4a711eeed383fe0051d7a6bd0a369	Mem: encode each column in 65,536-row slices using the verified partition core
+commit	799aed575a4073e50ec41889a799d48baf74dc85	6c5d580931bc118aba552c39054e6b272c05e3c4	Perf: read many Parquet files into one data.frame in a single parallel pass
+commit	c5a7bca9e925409137364613911f5e4a685ef6ac	66c4627b008883e25421036bcec3b756176862b7	Perf: range-filtered reads with row-group pruning
+commit	163f752e5659507286f3f6fa4f7bd6b0431f6e05	0ab67e987ff4af79eb3c500cfa3e48573bbd5f9b	Perf: keep lazy strings lazy through subsetting and writing
+commit	229834b44335b8a6d1788fd7f1433e184536fa09	17687650b57c8bce34d3e9c1f0fb793fade37a57	Fix: skip dictionary for columns that exactly fill the page limit; record parall
+commit	1f2338659083446071e967a75bb873fa560b6138	9df33899850fd5be338bf9f29f3a1bcc2a28fc27	Perf: persistent fork-safe thread pool, LZ4 codec, statistics option
+commit	907503d3ec78f9eb7f35a48cba225647ca60a83e	9dbc1b7879567259d8f6223a28ac2150ba0695dc	Fix: overflow-free calc_num_chunks with Lean 4 ceiling-division proof
+commit	020b5c30983afda296d06934a2b521f69010e453	83a5269714972bcb18a9defbfef82ba8d57db822	Formal: strengthen Lean 4 verification to 21 theorems and add optimization roadm
+commit	d0deda713b9215709ba13692b57a0e6daaf39765	ad2353c5bef941d3e5fdbb35a4bc4aa6eb167d25	Perf: word-level null patching and branchless reads; refresh README
+commit	89db37e8b3695844dea45bf2ff8b2ba7fca01fcb	af5073e58791c0743e56865d461b7b7153de2bd8	Perf: lazy ALTREP strings, per-row-group column building, metadata cache
+commit	eed76212fe50cb97c05756b693fd749ac8a0b7c7	67a336bd522547267d4d5e3e75983199c206f98a	Perf: parallel low-copy Parquet I/O and type/safety fixes
+commit	ec0cb3be28c444e9debd7c2fbb85e10fd7bd96c6	ec0cb3be28c444e9debd7c2fbb85e10fd7bd96c6	Docs: add Lean 4 formal audit report for FastDuckdbCoreProofs
+commit	a1953adf46904b37716d72448f759c2eadcba0e8	a1953adf46904b37716d72448f759c2eadcba0e8	Fix: add pre-built vignette to inst/doc for R CMD INSTALL
+commit	58d11b8174119051d0fbd4e71d020dc098a2d23e	58d11b8174119051d0fbd4e71d020dc098a2d23e	Docs: register fast_duckdb repository URL in references.md
+commit	c294a3cd3da1512cbe534f0e7fd5cc99db8a3887	c294a3cd3da1512cbe534f0e7fd5cc99db8a3887	Feat: implement fast duckdb and parquet engine for R
+tag	2e70b9028c4a4cc3649062d7a31ada8f34e1a2a8	d838199e31f863c32d196921db1825fe52938f1a	refs/tags/v0.2.0
