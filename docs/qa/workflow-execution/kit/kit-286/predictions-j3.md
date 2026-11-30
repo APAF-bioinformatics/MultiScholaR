@@ -18,3 +18,18 @@ In-process references (wall seconds): V4 DIA 1286, V4DL 1608, V5 DIA about 3270,
 | V5 DIA_LIMPA managed | the step `peptide_accession_cleanup` ran 1,997 s in process, above the product's 1,800 s step deadline: predicted that the managed worker is stopped at the deadline (the poll returns a time-limit status, recorded `failed`, attribution `unattributed`, head unchanged) and the chain stops at step 4, after the log2 matrix (1,161 s in process, below 1,800 s) completes. If the managed worker is faster than in process and finishes inside 1,800 s, the chain continues through `da_stage` (the DPC 680 s and the covariates 1,092 s are inside the deadline). A time-limit stop is a RESULT, not an instrument fault; it is recorded, not retried, and it is not a reason to lower N (read-out rule of J2). |
 | Memory | no memory reading on the plain launcher itself; the per-step cgroup scope (controller plus worker) is read: peak at most 6 GiB at every step (J2's in-process maximum 3.38 GiB). |
 | Sizes | worker value total and largest element against 8,388,608 per step; the DA stage's largest published file only for the 64 MiB check (K286-59; not run published here). |
+
+## RE-TARGETED J3 (coordinator ruling after audit section 14, K286-60; this amendment replaces the row list above; written before the driver change and before the request)
+
+The first J3 (run 46502500007) was cancelled by the coordinator at about 5 minutes of script time (6.3 job-minutes counted, runs.tsv). Reasons: V5 DIA_LIMPA
+would hit the product's 1,800 s worker deadline on the plain launcher; V5 is refused on the final build anyway (M = 240,000); V5a has no plain-launcher
+row. Re-targeted rows, plain launcher, default RUV, from the Q-value step through `da_stage` (DA in the controller process, not published): V4 DIA, V4
+DIA_LIMPA, V5a DIA and V5a DIA_LIMPA (V5a = 40,000 groups, 12 runs, 6 peptides, 5,760,000 precursor rows, 240,000 distinct peptides: the M rung).
+Declared: script timeout 165 minutes; ceiling 175 job-minutes (11.7 core-hours); expected about 146 (in-process wall V4 1,286 s, V4DL 1,608 s, V5a DIA
+about 1,950 s, V5aDL about 2,750 s = 7,600 s, times about 1.15, plus about 7 minutes of generation). Running ceiling: 380.7 spent + 175 = 555.7 of 700.
+Predictions: all four chains complete through `da_stage` (15, 10, 15 and 10 steps), the right workflow type, states equal to the GUI table; every step
+below the 1,800 s deadline (the longest in process: V5a DIA `normalization-ruv` about 600 to 700 s; V5aDL covariates about 1,000 s, accession cleanup
+676 s); the Q-value step's worker value total below 8 MiB (V4 5.6 MiB; V5a about 7.2 MiB, the same strings as V5); no `worker_failed`, no time-limit
+status. The managed multiplier is MEASURED: the sum of the managed wall seconds of each chain over its in-process figure (J1 for V4 and V4DL; J2 for
+V5a, whose in-process chains stopped at IQ and DPC, so its in-process figure is the J2 steps plus V4's protein-stage steps as an estimate, stated as such).
+Cgroup peak at most 6 GiB at every step. A time-limit or deadline stop would be a result, not an instrument fault.

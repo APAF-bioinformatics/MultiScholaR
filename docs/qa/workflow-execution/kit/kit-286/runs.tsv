@@ -13,3 +13,5 @@ run-46424263747	proof send 8 (merged tree: staging 12f6b865 + kit-285 58780472; 
 run-46431384246	J0 base control on B ff993860 (V0 to V2 rollups, V0/V1/V2 chains)	19.9	1.33	6.0	within	all rows as predicted; before-values in j0/results.tsv
 run-46435261361	J1 on the changed build (kit-286 95bbddff)	122.9	8.19	14.0	within	all rows completed; identity with J0 held (see the hand-back)
 run-46459133573	J2 (V4L, V5 DIA and DIA_LIMPA, V5a ladder)	231.6	15.44	16.0	within	V4L failed at the Q-value step by the 8 MiB result bound (predicted); V5 DIA_LIMPA over 900 s at three steps; V5a within
+run-46502500007	J3 as first defined (managed V4 and V5 on both routes): CANCELLED by the coordinator (K286-60) at about 5 minutes of script time; the minutes it used are counted	6.3	0.42	18.3	cancelled	V5 DIA_LIMPA would have hit the 1,800 s worker deadline; V5 is refused on the final build; no V5a plain-launcher row
+RUNNING-CEILING	after J2 and the cancelled J3: 380.7 job-min spent (J0 19.9, J1 122.9, J2 231.6, cancelled J3 6.3); declared ceilings ahead: J3 retargeted 175, V4L-chain + V1 + criterion-2 request 60, J4 55 = 670.7 of the series ceiling 700					
