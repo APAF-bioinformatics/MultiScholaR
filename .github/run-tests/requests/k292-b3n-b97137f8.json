@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-292 B3 at N0 none, both cells, data sets 1-25; declaration.md; running ceiling 39.89 against 42.8; priced ceiling 5.88",
+  "label": "KIT-292 b3n L64,M168 1-25 b97137f8",
+  "package_commit": "b97137f87b73f47f9d641c27de9b8d7a4e449b44",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/sim-k292.R",
+      "args": [
+        "L",
+        "L64,M168",
+        "1",
+        "25",
+        "k292-b3n"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "b3n",
+        "K188_JOB": "k292-b3n",
+        "K188_WORKERS": "4"
+      },
+      "out": "k292-b3n",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
