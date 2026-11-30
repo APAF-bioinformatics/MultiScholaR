@@ -83,6 +83,12 @@
 
 ### Fixes
 
+ * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
+   GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
+ * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III
+   covariates step fails, the red message now also shows the advice that follows the first line (for example 'choose a
+   smaller k or a larger control set ...'), as it already did when the step ran in the background. For an error that has a
+   cause, the message also gives the cause. (Draft wording; the owner's final wording.)
  * Summary: 'Copy to Publication Directory' and the report no longer present enrichment results that the current analysis
    did not make. Before, every enrichment table and plot in the project's pathway_enrichment folder was copied and shown,
    including those of an earlier enrichment (after the differential analysis was re-run, the table changed, a later
