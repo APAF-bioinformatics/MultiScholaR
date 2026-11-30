@@ -31,7 +31,7 @@ a (1 GiB in R's heap): peak working set +0.972 GiB, R heap +1,030 MiB; a' (1 GiB
 | F5 | filter physical | 2 | 13.7 | 0.170 | 0.575 | 0.154 | 0.577 |
 | F5 | filter physical | 3 | 13.8 | 0.191 | 0.583 | 0.174 | 0.583 |
 Linux M1 figures beside them (peak of the process above its baseline, VmHWM-based, native rollup / physical filter, at eec7adef, same recipes): S1 0.110 to 0.112; S3 0.309 to 0.317; S5 1.323 to 1.428; D4 0.795 to 0.826; D5 1.217 to 1.302; F3 0.153 to 0.159; F5 0.215 to 0.241.
-Windows working set above baseline: S1 0.073 to 0.075, S3 0.201 to 0.208, S5 1.185 to 1.240, D4 0.700 to 0.701, D5 0.972 to 1.040, F3 0.105 to 0.108, F5 0.170 to 0.191: below Linux's at every case (S5 and D5 within about 15 and 20 percent, D4 15 percent below, the small ones and the filters about a third below).
+Windows working set above baseline: S1 0.073 to 0.075, S3 0.201 to 0.208, S5 1.185 to 1.240, D4 0.700 to 0.701, D5 0.972 to 1.040, F3 0.105 to 0.108, F5 0.170 to 0.191: below Linux's at every case (S5 about 10 to 14 percent below, D4 about 14, D5 about 20, S1 and S3 about a third, F3 about 32, F5 about 20 percent).
 (The counters differ: working set includes mapped file pages; commit is higher than the working set in the rollups, up to 1.36 GiB at S5, 1.25 GiB at D5.) No case was refused or failed, none hid its peak behind the load-time peak, no temporary file was left (all rows), the page hashes were identical across repetitions of each store.
 
 ## Input hashes beside M1's (K285I-04)
@@ -44,3 +44,32 @@ The rollup rows printed "200 groups of the first run recomputed with sum(): 9 to
 quantities missing (`helper-workflow-checkpoint-fixtures.R:155-157`) and the rollup sums the observed precursors only, so `sum()` without `na.rm` gave a missing value where the rollup gave a number: the mismatch fractions (4.5 to 8 percent) match the missingness. Independent evidence on a real route: D2's native
 rollup output pages equal the R reference rollup's on Windows. The check is corrected (observed values only; none observed gives a missing value) and its line is carried into the run table; this table stands, the corrected check is re-sent once (`dispatch-b5-predictions.md`: 0 mismatches expected;
 any mismatch with the corrected check is a result).
+
+## The re-send with the corrected in-run check: run 46408981299 (bdf06d20, same pin)
+Windows job 11:24:19Z to 12:03:01Z = 38.7 job-minutes = 2.6 core-hours (expected 2.5, ceiling 4.5). The instrument checks a, a', c, c', b, e all PASS again; every run completed; no temporary file left; the page hashes identical across repetitions; **the in-run sum() check printed "200 groups of the first run
+recomputed with sum(): 0 raw and 0 normalised mismatches" for every rollup run (S1, S3, S5, D4, D5; 14 runs)**, as predicted: on Windows itself the native rollup's Peptide.RawQuantity and Peptide.Normalised equal the observed-values sum() in R for the sampled groups, bit for bit.
+Per-case ranges of this run (peak above baseline, working set / commit, GiB; seconds): S1 0.083-0.084 / 0.094, 2.0; S3 0.209-0.217 / 0.222-0.223, 6.3-6.4; S5 1.198-1.244 / 1.284-1.343, 29.7-30.0; D4 0.704-0.738 / 0.856-0.893, 21.6-21.9; D5 0.991-1.051 / 1.164-1.219, 39.2-41.1;
+F3 0.116-0.120 / 0.100-0.103, 2.7-2.8; F5 0.171-0.179 / 0.155-0.163, 14.9-15.3. Per run (absolute and above baseline):
+
+| store | operation | rep | seconds | peak working set above baseline | peak working set absolute | peak commit above baseline | peak commit absolute |
+|---|---|---|---|---|---|---|---|
+| S1 | rollup native | 1 | 2.0 | 0.083 | 0.481 | 0.094 | 0.509 |
+| S1 | rollup native | 2 | 2.0 | 0.084 | 0.481 | 0.094 | 0.508 |
+| S3 | rollup native | 1 | 6.3 | 0.211 | 0.608 | 0.223 | 0.638 |
+| S3 | rollup native | 2 | 6.4 | 0.209 | 0.606 | 0.222 | 0.636 |
+| S3 | rollup native | 3 | 6.3 | 0.217 | 0.614 | 0.222 | 0.637 |
+| S5 | rollup native | 1 | 29.7 | 1.198 | 1.601 | 1.284 | 1.704 |
+| S5 | rollup native | 2 | 29.9 | 1.244 | 1.651 | 1.343 | 1.766 |
+| S5 | rollup native | 3 | 30.0 | 1.209 | 1.587 | 1.297 | 1.692 |
+| D4 | rollup native | 1 | 21.6 | 0.704 | 1.111 | 0.856 | 1.280 |
+| D4 | rollup native | 2 | 21.6 | 0.738 | 1.116 | 0.893 | 1.288 |
+| D4 | rollup native | 3 | 21.9 | 0.706 | 1.113 | 0.863 | 1.287 |
+| D5 | rollup native | 1 | 39.4 | 1.043 | 1.440 | 1.164 | 1.578 |
+| D5 | rollup native | 2 | 41.1 | 0.991 | 1.388 | 1.218 | 1.633 |
+| D5 | rollup native | 3 | 39.2 | 1.051 | 1.451 | 1.219 | 1.636 |
+| F3 | filter physical | 1 | 2.7 | 0.120 | 0.518 | 0.103 | 0.518 |
+| F3 | filter physical | 2 | 2.7 | 0.117 | 0.517 | 0.101 | 0.518 |
+| F3 | filter physical | 3 | 2.8 | 0.116 | 0.516 | 0.100 | 0.518 |
+| F5 | filter physical | 1 | 15.2 | 0.171 | 0.571 | 0.155 | 0.572 |
+| F5 | filter physical | 2 | 15.3 | 0.179 | 0.579 | 0.163 | 0.580 |
+| F5 | filter physical | 3 | 14.9 | 0.177 | 0.577 | 0.161 | 0.578 |
