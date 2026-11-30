@@ -513,10 +513,10 @@ fitC6 <- function(sim, arm, k, ctrl = NULL) {
 # C4b: per assay, W from the features observed in every run (every one a control unless `controls` names a subset), the
 # declared route's own function, S's replicate matrix; then limma::removeBatchEffect(y, covariates = W, design = M); a
 # feature whose observed runs leave fewer than k residual dimensions is NA (.cpp:168-171); the route's post-processing.
-c4bFactors <- function(sim, arm, assay_ids, k, sets, controls = NULL) {
+c4bFactors <- function(sim, arm, assay_ids, k, sets, controls = NULL, guard = TRUE) {
     values <- arm$Y[assay_ids, sim$runs, drop = FALSE]
     complete <- assay_ids[rowSums(is.na(values)) == 0L]
-    if (length(complete) < guardOf(k)) {
+    if (guard && length(complete) < guardOf(k)) {
         stop(structure(class = c("candidate_too_few_complete", "error", "condition"),
             list(message = sprintf("%d features observed in every run, fewer than the guard %d", length(complete), guardOf(k)), call = NULL)))
     }
@@ -1254,13 +1254,16 @@ lifecycleChecks210 <- function(sim, arms, rows, k, sets, variant, da_errors, can
         if (identical(variant, "base") && !isTRUE(sim$p$dup)) {
             for (mask in intersect(c("none", "vd10"), names(arms))) {
                 arm <- arms[[mask]]
+                # E4' (K210 L1 diagnosis, option (2)): C4b's W without C4b's guard; identical, or both refuse (k not below the controls)
                 e4 <- tryCatch({
-                    declared <- declaredW(sim, arm, k)
+                    declared <- tryCatch(declaredW(sim, arm, k), error = function(e)
+                        if (inherits(e, partb_refusal_classes)) structure(list(), refused = TRUE) else stop(e))
                     groups <- assayGroups(sim, arm$ids)
                     same <- vapply(names(groups), function(a) {
-                        ours <- c4bFactors(sim, arm, groups[[a]], k, sets)
-                        theirs <- declared[[if (identical(sim$p$omic, "prot")) "all" else a]]
-                        !is.null(theirs) && identical(unname(ours), unname(theirs[sim$runs, , drop = FALSE]))
+                        ours <- tryCatch(c4bFactors(sim, arm, groups[[a]], k, sets, guard = FALSE), candidate_w_refused = function(e) NULL)
+                        theirs <- if (isTRUE(attr(declared, "refused"))) NULL else declared[[if (identical(sim$p$omic, "prot")) "all" else a]]
+                        if (is.null(ours) || is.null(theirs)) return(is.null(ours) && is.null(theirs))
+                        identical(unname(ours), unname(theirs[sim$runs, , drop = FALSE]))
                     }, logical(1L))
                     all(same)
                 }, error = function(e) structure(FALSE, note = substr(conditionMessage(e), 1L, 200L)))
