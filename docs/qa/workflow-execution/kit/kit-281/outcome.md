@@ -51,3 +51,25 @@ Scoring run 13.00 min created to updated (script 38 s) = 0.867 core-hours (ceili
 
 ## Not checked
 No per-design decision (the gate decides on the pool only); no normalisation or RUV between filter and test; planted changes of +-1 log2 only; the shipped rule (S) and rule A at 1 group were not run; per-setting bootstrap labels not audited; no real data, random missingness, intensity-dependent variance, unequal groups, other percentiles; Part C not started (needs KIT-280 on staging); the transfer of the decision to the DIA route (peptide filter runs first); that the design effect of the added proteins in B, C and D equals Ag's (assumed). Nothing re-run or re-scored.
+
+## Part C (the tab default becomes 1; criteria A7 to A9)
+**What changed** (package commit `30e1b571`, on `kit-281-partc` = `origin/kit-281` with `origin/v0.9-staging` 2ec492a1 merged, KIT-280 on staging as VAL-418):
+`R/mod_prot_qc_protein_intensity.R` (the tab's `min_groups` input value 2 to 1 and its help, a draft for the wording pass; the DIA sentence of KIT-280 stays its own help line, so it is not repeated in this one), `man/updateMissingValueParameters.Rd` (one sentence on the `min_groups` item, by hand; roxygen2 not run; the roxygen comment of `R/func_general_parameter_helpers.R` was not touched, so the next `document()` would drop the sentence), `NEWS.md` (one bullet, figures from VAL-378 and this file), the ledger row `VAL-<merge-281c>`, `tests/testthat/test-kit281-default-groups.R` (new), `tests/testthat/test-kit280-prot-threshold-values.R` (T7: value 2 to 1, and "stays 2" in the test title to "starts at 1, KIT-281"). Unchanged by decision: `updateMissingValueParameters()` default 2, `inst/config/config.ini` cutoffs 60 / 60 (guard test K281-3).
+Lines restated against staging `2ec492a1`: `R/mod_prot_qc_protein_intensity.R:64-69` (the ticket's :66 and :69 at 8cf4d7584); `R/func_general_parameter_helpers.R:215`; `inst/config/config.ini:95-99`; `man/updateMissingValueParameters.Rd:23-24, 56`; `tests/testthat/test-omic-qc-module.R:163, 167, 168, 182, 184, 185` (digests), :271-272, :420; `test-kit280-prot-threshold-values.R:384-391`.
+
+**Run 46360385223** (base `573360438` = the tests first, R code identical to staging; head `30e1b571`); predictions `partc-predictions.md` committed before. Every verdict as predicted, no unpredicted result:
+| File | Base | Head | Verdict |
+|---|---|---|---|
+| test-kit281-default-groups.R | 5 passed, 5 failed (K281-1 min_groups value; K281-2 all four) | 10/0 | fixed (failing first on the old code) |
+| test-kit280-prot-threshold-values.R | 148/1 (T7, the old default 2) | 149/0 | fixed |
+| test-omic-qc-module.R | 153/7 | 153/7 | message-changed (the W5 digests and the identity expectations take new actual digests) |
+| test-gui-entry-proteomics.R | 79/114 | 79/114 | message-changed (93 steps' `dynamic_qc_tabs` UI digest, all five proteomics lanes, already failing since KIT-280) |
+| test-prot-02c-qc-protein-module-contracts.R, -02d-, -02p-, test-module-ci-prot-protein-qc.R, test-perf107-audit.R | 407/0/0/23, 0/0/0/5, 19/0, 0/0/0/6, 191/0/0/1 | same | same |
+| R CMD check | 0 ERROR, 3 WARNING, 3 NOTE on both sides | identical | identical |
+The base failures of the new tests are boolean (`grepl` TRUE expected, FALSE actual); the value they test is the rendered default.
+
+**Stored values that move and WAIT for the end-of-project re-record (none edited):** `tests/testthat/test-omic-qc-module.R`: `omicQcFrozen$tabs` `prot_DIA`, `prot_TMT`, `prot_LFQ` and `$subtabs` `prot_protein_DIA`, `prot_protein_TMT`, `prot_protein_LFQ` (all six digests move; the W5 and identity expectations were already red since KIT-280, so no verdict changes, only their messages); `tests/testdata/gui-entry/prot_dia.json` and the other four proteomics lanes' `dynamic_qc_tabs` UI digests (93 steps; already red since KIT-280). The ticket inferred that the LFQ, TMT and FragPipe lanes keep a placeholder digest: not so, as KIT-280 had already measured (the tabset is rendered at every step).
+
+**Criteria.** A7: the default is 1, Calibrated (VAL-378), KIT-280 on staging (VAL-418); test K281-1 and T7. A8: K281-3 (formals 2; config cutoffs 60 / 60) passes on both sides. A9: NEWS bullet, ledger row, this section. A10: Part C 7.16 core-hours against the ticket's 7.75 expected and 16.00 ceiling (running total 29.77 of 74.67).
+
+**For the change report (addition).** Code references at base and fix: `R/mod_prot_qc_protein_intensity.R:64-69` (`value = 2` and "(default: 2)" at base, `value = 1` and the help of the commit at fix); on `main` the line is :65. Figures with what each measures: see the decision section above and VAL-378 (315 data sets in each of four designs, twelve settings, 3,780 masked data sets; simulated data only).

@@ -18,3 +18,5 @@ run_id	commit	purpose	minutes	core_hours	result
 45770099879	3b9e628876b3298ce08c252972049e085ba72d73	scoring once, counted data (declaration-counted.md; timeout 40)	13.00	0.867	outcome Calibrated (results/); script 38 s
 # minutes are run created to last updated (upper bound), not truncated; per-run core-hours = minutes x 4 / 60 to three places
 # TOTAL used: 339.15 min = 22.61 core-hours (the audit's 22.62 is the same figure with per-run rounding up); of the accepted 74.67
+46360385223	30e1b571cb02f6bfa7d9211c69b8401d2382d71c	Part C tests, 9 files, 2 shards per side, check both; base 573360438 = tests first on staging's code (partc-predictions.md; expected 8.5, ceiling 16.00 core-h)	107.42	7.161	every verdict as predicted (outcome.md, Part C); check identical both sides
+# Part C used 7.16 core-hours (job minutes x 4 / 60 from the jobs API, skipped `scripts` excluded); running total 22.61 + 7.16 = 29.77 of 74.67
