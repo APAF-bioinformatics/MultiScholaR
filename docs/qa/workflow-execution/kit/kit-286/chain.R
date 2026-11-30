@@ -163,7 +163,7 @@ chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", r
         list(operation = "protein_peptide_count_filter", parameters = list(num_peptides_per_protein_thresh = 1,
             num_peptidoforms_per_protein_thresh = 2)),
         list(operation = "correlation", parameters = list(threshold = 0.5)),
-        if (identical(ruv, "default")) omics("protein_ruv_covariates", resolveDIARuvCovariatesParameters(list(), "group",
+        if (identical(ruv, "default")) omics("protein_ruv_covariates", get("resolveDIARuvCovariatesParameters", asNamespace("MultiScholaR"))(list(), "group",
             "covariates"), "ruv_covariates"),
         list(operation = "da_stage", parameters = list(publish = publish_da))) else
     list(qvalue,
