@@ -125,8 +125,10 @@ guiExpectedState <- function(op, parameters) {
 TABLE_STEPS <- c("peptide_qvalue_filter", "peptide_protein_evidence_filter", "precursor_rollup", "peptide_intensity_filter",
     "minimum_peptides_per_sample", "peptide_replicate_filter", "peptide_imputation", "peptide_log2_matrix",
     "peptide_accession_cleanup")
+# peptide_replicate_filter is NOT listed: a peptide-group step builds its counts only when it changes the table
+# (R/utils_workflow_dia_qc_rollup.R:620-633); on P0 the replicate filter removes nothing (send 4: counts NULL in 3 chains).
 COUNTS_STEPS <- c("peptide_qvalue_filter", "peptide_protein_evidence_filter", "precursor_rollup", "peptide_intensity_filter",
-    "minimum_peptides_per_sample", "peptide_replicate_filter", "peptide_imputation")
+    "minimum_peptides_per_sample", "peptide_imputation")
 # Steps that publish figures into the project's results folders (a registered operation with a publication role); the
 # DA stage only with publish_da=1.
 PUBLISH_STEPS <- c("peptide_qvalue_filter", "peptide_protein_evidence_filter", "precursor_rollup", "peptide_intensity_filter",
