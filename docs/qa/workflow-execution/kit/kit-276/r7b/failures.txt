@@ -1,0 +1,30 @@
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh
+kind: failure
+message:
+  Expected `k276Error(assertProtNormExportHeadCurrent(reopened$manager, reopened$norm$correlation_filtered_obj))` to be identical to NA_character_.
+  Differences:
+  actual vs expected
+  - "prot_norm_correlation_input_stale: the current table is not the normalisation tab's last result (from the correlation filter, its Skip, or on DIA with limpa the RUV covariates step): a step was applied or reverted since that result was made, so the exported session would not describe the current table. Press \"Run Normalization & RUV\" again, apply or skip the correlation filter (on DIA with limpa, then the RUV covariates step), then export."
+  + NA
+
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh
+kind: error
+message:
+  <workflow_export_dependency_missing/rlang_error/error/condition>
+  Error in `assertDIANativeDependenciesPresent(dependencies)`: the file ruv_normalised_results_cln_with_replicates.tsv that this export needs is missing from /tmp/RtmpzlBiI8/file4cb733bd04fb/results/proteomics/protein_qc; run the step that writes it, then export again.
+trace (first lines):
+       ▆
+    1. └─k276Export(...) at test-kit276-ruv-superseded.R:935:5
+    2.   ├─k276Quiet(...) at test-kit276-ruv-superseded.R:811:5
+    3.   │ ├─base::suppressWarnings(suppressMessages(code)) at test-kit276-ruv-superseded.R:12:14
+    4.   │ │ └─base::withCallingHandlers(...)
+    5.   │ └─base::suppressMessages(code)
+    6.   │   └─base::withCallingHandlers(...)
+    7.   └─MultiScholaR:::withDIAStateScope(...) at test-kit276-ruv-superseded.R:811:5
+    8.     ├─base::withVisible(operation()) at pkg/R/utils_workflow_dia_state.R:2112:5
+    9.     └─operation() at pkg/R/utils_workflow_dia_state.R:2112:5
+   10.       └─MultiScholaR:::runDIANativeSessionExport(...) at test-kit276-ruv-superseded.R:814:9
+   11.         └─MultiScholaR:::assertDIANativeDependenciesPresent(dependencies) at pkg/R/utils_workflow_dia_sessions.R:605:9
+
