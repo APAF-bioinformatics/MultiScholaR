@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-291: new unit tests X1 to X4 for the guard on W, head against a base that holds the tests but not the code",
+  "label": "KIT-291 t1 guard tests 2cff2cb9 against 98171e78",
+  "package_commit": "2cff2cb9b3ab7bcd08e13d80ea6871952af24216",
+  "base_commit": "98171e786208d3c938d130756c286f2d52046793",
+  "tools_ref": "",
+  "tests": [
+    "test-kit291-omics-ruv-w-guard.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
