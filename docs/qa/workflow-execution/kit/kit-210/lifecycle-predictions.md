@@ -18,3 +18,12 @@ Written before any L1 request is copied to `requests/`. A verdict not listed her
 Every outcome not listed (a failed E1, E1', E1'', E2', E3', E4', E4'', E6, E7, E8 or G1, a candidate that does not complete,
 a timeout) is unpredicted: stop and hand back. Known stale comment: `sim-k210.R:1237` still says "up to a constant per
 feature (R3)"; the code compares exactly (left alone, so the bound script hash does not move).
+
+## Amendment 1 (2026-12-01, after the first L1 send; the coordinator's rulings on DIAG-KIT-210-l1-20261201)
+
+Written before any fix is committed. VAL-54 send 1 of 3 for each item below; no request is re-sent until the owner's answer on C4a is relayed.
+
+- **E4' (reading, option (2)).** E4' forms C4b's W without C4b's guard (the guard is an admission rule, not part of W) and passes, one row per arm, when the two W are `identical()` or when both refuse because k is not below the complete controls (C4b's `candidate_w_refused`; the declared route's classed refusal, `ruv_k_above_limit`). A guard shortfall alone is no longer a failure. Predicted on re-send: E4' TRUE on every arm of M1, M1b and L1b, including the arms where the complete count was below the guard (M1 vd10 reps 401 and 403, M1b vd10 reps 401 to 403, where the declared route refuses at rep 403).
+- **Scorer (l1-7).** Predicted: the scale test completes on the counted mix (part A plus sensitivity, run-aligned, part B and the determinism rows at counted size); the peak memory is measured and reported, and if it exceeds about 14 GiB it is reported, with no change of runner without the coordinator's word.
+- **C4a's empty output (G2).** The `daTable` empty-input guard returns an empty table (tested 0, power 0, FDP 0, lost stays 1) without calling the package; the owner decides whether C4a is dropped or kept with the empty-table reading. Predicted if kept: G2 TRUE with "DA calls that stopped 0" for M1 401, 403 and M1b 401.
+- **Reuse.** The E1 path (l1-3 to l1-6) and E10 are predicted untouched by these repairs; the units to re-send are listed with the repairs in KIT-210 24.10.
