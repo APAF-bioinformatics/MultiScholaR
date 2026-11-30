@@ -155,3 +155,14 @@ project; for example `fixture$workflow$design_matrix` set when the first fixture
 `design_matrix`). T8f copies the handler's one assignment (`workflow_data$ruv_optimization_result <-
 session_data$ruv_optimization_result`); the handler needs a Shiny session and was not run. Cost R7 1.19 core-hours; total 94.66 of
 172.00 (VAL-409's row allowed this one run).
+
+### R7b repair (instrument re-send 1 of 3 for T8f; coordinator's ruling on R7)
+
+Read before writing: `adoptDIANativeSession` builds its view from the archive's metadata and calls `validateProtDaFilteredSession`, which needs
+`design_matrix`, `contrasts_tbl` (non-empty data frames) and positive protein and sample counts; the metadata takes the first two
+from `workflow_data` at export. The R7 fixture's workflow had neither, so the archive carried none: the missing design matrix was
+in the FIRST export, not in the reopened workflow. Repair (T8f only): the first export's workflow is given the head's design
+matrix and `k276Contrasts` (as a real session's workflow holds them); `k276LoadSession` then copies from the adopted `session_data`
+(the archive) the handler's assignments `contrasts_tbl`, `design_matrix`, `config_list`, `fasta_metadata`,
+`accession_cleanup_results`, `ruv_optimization_result` and `qc_params`. The handler needs a Shiny session and was not run; these
+copied assignments are stated in the test comment. No expectation, prediction or decision rule changed.

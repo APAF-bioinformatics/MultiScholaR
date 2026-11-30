@@ -876,9 +876,13 @@ test_that("KIT-276 T8e (VAL-397 (b)): the same after the correlation filter is a
 #' The session file opened as the DA tab's "Load session" opens it (`R/mod_prot_da_handlers_load_session.R:44-48`:
 #' `openDIANativeSession`, `adoptDIANativeSession`), then the Normalisation tab's restore (`restoreProtNormTabState`, run by its
 #' `native_session_restored` observer; `R/mod_prot_norm_observer_helpers.R:251` sets the correlation reference to the
-#' correlation state). The handler's ONE further assignment that matters here, the archive's RUV sweep put on the bus
-#' (`workflow_data$ruv_optimization_result <- session_data$ruv_optimization_result`, `:233-234`), is copied below from the
-#' `session_data` that `adoptDIANativeSession` returns: the handler itself needs a Shiny session and inputs and is not run.
+#' correlation state). The handler itself needs a Shiny session and inputs and is not run. The assignments of it that matter here
+#' are COPIED below, each from the `session_data` that `adoptDIANativeSession` returns (the archive's metadata), as the handler
+#' sets them: `contrasts_tbl`, `design_matrix` and `config_list` (`:152-154`), `fasta_metadata`, `accession_cleanup_results`,
+#' `ruv_optimization_result` (`:233-234`) and `qc_params`. `adoptDIANativeSession` validates the view it builds from the archive
+#' (`validateProtDaFilteredSession`: a design matrix, contrasts, protein and sample counts), so the archive must hold them: a real
+#' session's export does, because its workflow has them; the first export of this row therefore gives its workflow the head's
+#' design matrix and the contrasts the DA of these rows uses (`k276Contrasts`).
 k276LoadSession <- function(archive, envir = parent.frame()) {
     root <- withr::local_tempdir(.local_envir = envir)
     paths <- list(source_dir = file.path(root, "scripts", "proteomics"),
@@ -899,7 +903,10 @@ k276LoadSession <- function(archive, envir = parent.frame()) {
     imported <- k276Quiet(openDIANativeSession(archive, paths$source_dir))
     session_data <- k276Quiet(adoptDIANativeSession(imported, workflow, session, paths$source_dir, paths))
     withr::defer(closeDIAStateAdapter(workflow$state_manager), envir = envir)
-    if (!is.null(session_data$ruv_optimization_result)) workflow$ruv_optimization_result <- session_data$ruv_optimization_result
+    for (field in c("contrasts_tbl", "design_matrix", "config_list", "fasta_metadata", "accession_cleanup_results",
+        "ruv_optimization_result", "qc_params")) {
+        if (!is.null(session_data[[field]])) workflow[[field]] <- session_data[[field]]
+    }
     norm <- new.env(parent = emptyenv())
     testthat::local_mocked_bindings(updateSelectInput = function(...) invisible(NULL), .package = "shiny")
     k276Quiet(restoreProtNormTabState(NULL, workflow, norm))
@@ -912,6 +919,9 @@ test_that("KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at th
     fixture <- k276Start("in process")
     norm <- new.env(parent = emptyenv())
     k276Journey(fixture, norm, "in process", c("P", "C", "K"))
+    # a real session's workflow holds its design and contrasts when it exports (the archive's metadata carries them)
+    fixture$workflow$design_matrix <- as.data.frame(k276Object(fixture, k276HeadRef(fixture))@design_matrix)
+    fixture$workflow$contrasts_tbl <- k276Contrasts
     k276Export(fixture, norm, list(norm_method = "quantile", ruv_mode = "covariates"))
     first <- utils::tail(k276Archives(fixture), 1L)
     reopened <- k276LoadSession(first)
