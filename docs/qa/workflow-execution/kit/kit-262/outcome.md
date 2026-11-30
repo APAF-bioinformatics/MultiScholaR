@@ -97,12 +97,12 @@ L3 (run 45899742324) did not meet its declaration (two mechanics defects: `tango
 
 ### Cost
 
-M3 ran inside its line. Run costs (job-minutes x 4 / 60, from `runs.tsv`): L3 about 1.3, L3r about 1.4, L3r2 about 1.4, stage 1 about 2.0, the nine counted jobs and their two refused attempts: see `runs.tsv` (the job scripts took 19 to 59 minutes each against plans of 71 to 104, the spread 1.93 was conservative), scoring about 0.05. The ticket's running ceiling (VAL-390: 250.32) was not approached by the plan figures of the declaration (about 149 to 190 at its ceiling with reserves and the E11 contingency); the exact sum is to be taken from `runs.tsv` by the coordinator.
+Core-hours = job-minutes x 4 / 60, from `runs.tsv` (M3 rows: the scripts job's start to end from the run page; the L3 to stage 1 rows keep their earlier 'about' figures). L3 about 1.3, L3r about 1.4, L3r2 about 1.4, stage 1 about 2.0; the nine completed counted jobs 28.85 (j1 4.62, j2 3.37, j3a 1.96, j3b 3.46, j4a 1.80, j4b 3.06, j5 3.40, j6 4.73, j7 re-run 2 2.44); J3 and J4 refused at plan 0.00, J7 failed at runner setup 0.18, J7 re-run 1 refused at plan 0.00, scoring 0.51: M3's counted part 29.53. **Ticket total 122.89 core-hours against the ceiling 250.32 (VAL-390); 127.43 remain.** The job scripts took 19 to 71 minutes against plans of 71 to 104 (spread 1.93 was conservative).
 
 ### Not checked
 
 The sign-flip p values beyond their minimum and sign (no random-number emulation); the bootstrap intervals of the calibration table and the Newcombe intervals of `m3-changed.tsv` (neither recomputed by the audit); the power and calibration point values against the unit rows; the runs' job-minutes; whether any partial match occurred under a muffling wrapper in the product; real data; the sample-correlation filter.
 
-### Decision with the owner: adopt C1, not adopt, or defer until KIT-188's outcome (parked row 101): OPEN
+### Decision with the owner: adopt C1, not adopt, or defer until KIT-188's outcome (parked row 101): DEFERRED (VAL-407)
 
-Not decided here and no recommendation is recorded as a decision. **Consequence for KIT-188 if C1 is adopted:** its legacy-sweep arms are re-run and its outcome re-decided (KIT-188 r1.20; VAL-302). The implementation, if adopted, is a later ticket that must land before the release commit: R5 judged at min(k, cap) in both sweeps (`R/func_lipid_norm_ruv_optimization_helpers.R`, `R/func_metab_norm.R`), a replay marker so older records replay as made, failing-first tests, NEWS, its own audit.
+The owner deferred the choice with KIT-188's outcome (VAL-407); no recommendation is recorded as a decision here. **Consequence for KIT-188 if C1 is adopted:** its legacy-sweep arms are re-run and its outcome re-decided (KIT-188 r1.20; VAL-302). The implementation, if adopted, is a later ticket that must land before the release commit: R5 judged at min(k, cap) in both sweeps (`R/func_lipid_norm_ruv_optimization_helpers.R`, `R/func_metab_norm.R`), a replay marker so older records replay as made, failing-first tests, NEWS, its own audit.

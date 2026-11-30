@@ -45,7 +45,7 @@ test_that("the enrichment section is conditional and the software block is the l
     lines <- readLines(file.path(template_dir, template), warn = FALSE)
     expect_true(any(grepl("enrichment_ran <- ", lines, fixed = TRUE)), info = template)
     expect_true(any(grepl("GO Enrichment Plots, echo=FALSE, eval=enrichment_ran", lines, fixed = TRUE)), info = template)
-    expect_true(any(grepl("No enrichment analysis was run for this project", lines, fixed = TRUE)), info = template)
+    expect_true(any(grepl("No enrichment result of the current differential analysis is included", lines, fixed = TRUE)), info = template)
     # Markdown headings only: lines inside code chunks (R comments) are not headings.
     in_chunk <- cumsum(grepl("^```", lines)) %% 2 == 1
     headings <- lines[grepl("^# ", lines) & !in_chunk]

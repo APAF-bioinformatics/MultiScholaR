@@ -51,7 +51,7 @@ C1 loses 10.8 to 12.3 points of power in the 12-sample designs and 7.7 points in
 | S-N | 250 | **7** (0.014 to 0.057) | **217** (0.820 to 0.904) | 211 (0.794 to 0.884) | 210 | 1 | 2 / 16 |
 | S-E | 200 | **1** (0.0009 to 0.028) | **163** (0.755 to 0.863) | 163 (0.755 to 0.863) | 162 | 1 | 19 / 15 |
 
-In the eight 12-sample cells P never lost RUV, so C1 can only re-rank there. In the stress cells (the 24-sample design most favourable to rescue among the six M2 cells, cell 79) the comparison is mostly "RUV at C1's choice" against "the assay kept uncorrected by the present rule" (KIT-242).
+The medians for P in S-N (2) and S-E (19) rest on only 7 and 1 data sets with RUV. (Reconciled 2026-11-30 from the committed unit rows: P's median percentage in the eight 12-sample cells is 8, 10, 10, 9, 10, 10, 10, 10.5, i.e. 8 to 10.5, not the audit's "8 to 10"; rescued counts S-N 210 and S-E 162, as the scorer wrote.) In the eight 12-sample cells P never lost RUV, so C1 can only re-rank there. In the stress cells (the 24-sample design most favourable to rescue among the six M2 cells, cell 79) the comparison is mostly "RUV at C1's choice" against "the assay kept uncorrected by the present rule" (KIT-242).
 
 ## 4. The stress cells: C1 is measurably worse than P, inside the margins
 
