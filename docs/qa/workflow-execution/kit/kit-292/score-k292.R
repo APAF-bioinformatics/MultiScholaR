@@ -151,13 +151,23 @@ journey_key <- c("job", "cell", "scenario", "mask", "rep", "arm")
 x34 <- do.call(rbind, lapply(split(rows, rows[journey_key], drop = TRUE), function(x) data.frame(x[1L, journey_key],
     samples_removed = max(x$samples_removed, na.rm = TRUE), one_assay = any(nzchar(ifelse(is.na(x$corr_removed_one_assay), "", x$corr_removed_one_assay))),
     lost = sum(x$lost, na.rm = TRUE), status = paste(sort(unique(x$status)), collapse = "+"), seconds = num(x$seconds[[1L]]), stringsAsFactors = FALSE)))
-checks$X3 <- data.frame(check = "X3", journeys = nrow(x34), failing = sum(x34$samples_removed != 0 | x34$one_assay), stringsAsFactors = FALSE)
-checks$X4 <- data.frame(check = "X4", journeys = nrow(x34), failing = sum(x34$lost != 0 | x34$status != "ok"), stringsAsFactors = FALSE)
+B3_ARMS <- c("Qn", "Sc", "IT", "MC")
+# X3: a stop for every arm except B3's, which are reported (IR1-03: a sample removed under an alternative normalisation is part of that alternative)
+x3_stop <- !x34$arm %in% B3_ARMS
+checks$X3 <- data.frame(check = "X3", journeys = sum(x3_stop), failing = sum((x34$samples_removed != 0 | x34$one_assay)[x3_stop]), reported = FALSE, stringsAsFactors = FALSE)
+checks$X3_B3 <- data.frame(check = "X3_B3 (reported)", journeys = sum(!x3_stop), failing = sum((x34$samples_removed != 0 | x34$one_assay)[!x3_stop]), reported = TRUE,
+    stringsAsFactors = FALSE)
+# X4 (set form, Amendment 1): the tested sets are compared in the sim (checks-*.tsv); here every arm's per-family `lost` equals A0's of the unit and every journey is ok
+fam_key <- c("job", "cell", "scenario", "mask", "rep", "assay", "contrast")
+a0_lost <- rows[rows$arm == "A0", c(fam_key, "lost")]
+names(a0_lost)[names(a0_lost) == "lost"] <- "lost_a0"
+x4 <- merge(rows[c(fam_key, "arm", "lost", "status")], a0_lost, by = fam_key)
+checks$X4 <- data.frame(check = "X4", journeys = nrow(x4), failing = sum(x4$lost != x4$lost_a0 | x4$status != "ok"), reported = FALSE, stringsAsFactors = FALSE)
 checks <- do.call(rbind, checks)
 checks$pass <- checks$failing == 0L
 utils::write.table(checks, file.path(out_dir, "checks-scoring.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
 utils::write.table(x34, file.path(out_dir, "journeys.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
-if (any(!checks$pass)) stop(sprintf("KIT-292 scoring stops: %s failed (an instrument failure: reported, nothing is scored around it)", paste(checks$check[!checks$pass], collapse = ", ")))
+if (any(!checks$pass & !checks$reported)) stop(sprintf("KIT-292 scoring stops: %s failed (an instrument failure: reported, nothing is scored around it)", paste(checks$check[!checks$pass & !checks$reported], collapse = ", ")))
 
 #' Per data set, arm, scenario and mask: S1 (pooled), S3 = the false discovery proportion (pooled over the families), power.
 perDataSet <- function(x) {
@@ -186,6 +196,20 @@ k188 <- lapply(stats::setNames(unique(rows$cell), unique(rows$cell)), read188)
 k188_ds <- do.call(rbind, lapply(k188, perDataSet))
 rownames(k188_ds) <- NULL
 or188 <- k188_ds[k188_ds$arm == "OR", , drop = FALSE]
+# X4 in B2: OR comes from KIT-188's rows (counts only): its per-family `lost` equals A0's of the same family
+if ("L64" %in% names(k188)) {
+    o <- k188[["L64"]]
+    o <- o[o$arm == "OR" & o$scenario == "E0" & o$mask == "vd20", c("rep", "assay", "contrast", "lost")]
+    names(o)[names(o) == "lost"] <- "lost_or"
+    a <- rows[rows$arm == "A0" & rows$job == "b2" & rows$cell == "L64", c("rep", "assay", "contrast", "lost")]
+    if (nrow(a)) {
+        m <- merge(a, o, by = c("rep", "assay", "contrast"))
+        pass <- nrow(m) == nrow(a) && all(m$lost == m$lost_or)
+        utils::write.table(data.frame(check = "X4_B2_OR", families = nrow(a), compared = nrow(m), failing = sum(m$lost != m$lost_or), pass = pass),
+            file.path(out_dir, "x4-b2-or.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+        if (!pass) stop("KIT-292 scoring stops: X4 in B2 failed (OR's per-family lost differs from A0's: an instrument failure)")
+    }
+}
 
 # X1 (8): A0 against KIT-188's NO rows and, where the arm was run, OR against KIT-188's OR rows, on the written columns except those
 # E5_DROP names (score-k188.R:88-89), the arm name and the job

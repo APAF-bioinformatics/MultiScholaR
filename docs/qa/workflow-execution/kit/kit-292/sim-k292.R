@@ -10,6 +10,7 @@
 #      ID-X; the checks X3, X4, X5, DA_reached, S2_helper);
 #   4. `runUnit`: the dispatch to runConditionK292, the `mech` list and its return value; `runChild`: the mechanism table's gz file;
 #   5. the parent's unit weights: the new jobs.
+#   6. (Amendment 1, after B0) X4 in the set form: k292TestedSets and the X4 line of runConditionK292 (check only; generate() untouched).
 # Usage and environment as sim-k188.R; the job types are b0 (B0, the lifecycle, K188_LIFECYCLE=1), b1, b13 (B1 with B3's arms), b2, b3e, b3n
 # (K188_JOBS). The arms are listed in the section above runConditionK292.
 #
@@ -1819,6 +1820,13 @@ k292TrueSigma2 <- function(cellname, scenario, r) {
     s2_lbl <- 0.25 * x_lbl / stats::median(x)
     stats::setNames(c(s2, s2_lbl), c(sprintf("F%04d", seq_len(n_feat)), sprintf(if (identical(p$omic, "lipid")) "LBL_%03d" else "CTL_%03d", seq_len(n_lbl))))
 }
+#' X4 (set form): per (assay, comparison) family the T features with a finite p, sorted, named by family and in a fixed order.
+k292TestedSets <- function(da) {
+    if (is.null(da) || !nrow(da)) return(NULL)
+    key <- paste(da$assay, da$comparison)
+    keys <- sort(unique(key))
+    stats::setNames(lapply(keys, function(k) sort(unique(da$feature[key == k & is.finite(da$p)]))), keys)
+}
 k292DaKey <- function(da) {
     x <- da[order(da$assay, da$comparison, da$feature), c("assay", "comparison", "feature", "logFC", "t", "p", "q", "bh"), drop = FALSE]
     rownames(x) <- NULL
@@ -1866,6 +1874,7 @@ runConditionK292 <- function(sim, mask, job, d, lifecycle, first_condition) {
     journeys <- list()
     T_ids <- NULL
     K_ids <- NULL
+    tested_a0 <- NULL
     # a check is written in a lifecycle run whatever its result, in a counted run only when it fails
     report <- function(check, arm, value, threshold, pass, note = "") {
         if (lifecycle || !isTRUE(pass)) addCheck(check, sim$cell, sim$r, paste(condition, arm), value, threshold, pass, note)
@@ -1904,7 +1913,11 @@ runConditionK292 <- function(sim, mask, job, d, lifecycle, first_condition) {
         family <- !is.null(da) && nrow(da) > 0L && all(vapply(sim$p$assays, function(a) setequal(da$feature[da$assay == a],
             T_ids[sim$assay_of[T_ids] == a]), logical(1L)))
         lost <- if (length(res$rows)) sum(vapply(res$rows, function(r) as.numeric(r$lost), numeric(1L)), na.rm = TRUE) else NA_real_
-        report("X4", arm, lost, "lost 0 and the DA family equals T", family && isTRUE(lost == 0), sprintf("family equals T: %s", family))
+        # Amendment 1 (X4, set form): per (assay, contrast) family the T features with a finite p equal A0's, and the DA family equals T
+        tested <- k292TestedSets(da)
+        if (identical(arm, "A0")) tested_a0 <- tested
+        report("X4", arm, lost, "per family the tested set equals A0's and the DA family equals T", family && identical(tested, tested_a0),
+            sprintf("family equals T: %s; tested sets equal A0's: %s; lost %s", family, identical(tested, tested_a0), lost))
         report("X5", arm, NA, "every step as declared for the arm", isTRUE(j$e1$pass), j$e1$note %||% "")
         report("DA_reached", arm, j$status, "the arm reaches the DA", !is.null(da) && nrow(da) > 0L, sprintf("%s %s", j$step %||% "", j$class %||% ""))
     }
