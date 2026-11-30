@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-286 combined request on the build with the owner's limits (N 40,000, M 240,000) and the V4L repair, kit-286 750e3dc2: V4L chain, V1 chain, criterion-2 counts (V2, V3, V4, V7); ceiling 60 job-min; running ceiling 629.7 of 700",
+  "label": "KIT-286 combined: V4L chain, V1 hashes, criterion 2; 750e3dc2",
+  "package_commit": "750e3dc2bd59a17162f39941a4ed73d7fc012c8d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=jcomb",
+        "out=k286-jcomb"
+      ],
+      "env": {},
+      "out": "k286-jcomb",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 50
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/counts-check.R",
+      "args": [
+        "out=k286-counts"
+      ],
+      "env": {},
+      "out": "k286-counts",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 25
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
