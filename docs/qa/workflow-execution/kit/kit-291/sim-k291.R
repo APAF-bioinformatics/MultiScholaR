@@ -1998,7 +1998,7 @@ k291LifecycleChecks <- function(sim, mask, condition, j, ch, specs, requests, d,
     moved <- vapply(calls, function(x) sum(x$da$reason %in% c("residual_df", "variance_inflation")), 0)
     flagged <- vapply(calls, function(x) grepl("omics_ruv_w_guard_features", x$warning_classes, fixed = TRUE), NA)
     addCheck("G-B5", cell, r, condition, paste(sprintf("%s:%d/%s", names(moved), moved, flagged), collapse = ";"),
-        "the guard warning names a call's class exactly when features moved", all(moved > 0 == flagged))
+        "the guard warning names a call's class exactly when features moved", all((moved > 0) == flagged))
     # structural predictions (11.3)
     w_assays <- names(ch)[vapply(ch, function(x) isTRUE(x$k > 0), NA)]
     g0 <- calls$G0$da
