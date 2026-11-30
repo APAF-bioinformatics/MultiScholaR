@@ -534,3 +534,25 @@ test_that("KIT-279 N14: a non-reference owner meets no guard; the head refusal s
     error <- k279Error(k279Quiet(k279Scope(fixture, k279QcSteps(fixture)$intensity)))
     expect_s3_class(error, "prot_qc_input_normalised")
 })
+
+test_that("KIT-279 N14 (pending resume): a step whose outputs are pending, pressed again, resumes and is not refused", {
+    fixture <- protNormCoreOwner()
+    manager <- fixture$manager
+    # The kernel's commit with its outputs not published (as a failed file write leaves them), as k279QcFirst less the publication.
+    k279Quiet(k279Scope(fixture, function() {
+        value <- withr::with_options(list(MultiScholaR.missing_filter_threshold_rule = "missing"),
+            computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager), k279QcParameters))
+        finishDIAReferenceProteinStep(fixture$workflow, value, publish = FALSE)
+    }))
+    expect_identical(manager$current_state, "protein_intensity_filtered")
+    expect_true(isTRUE(k279Scope(fixture, function() resumeDIAQvalueOutput(manager, readDIAStateMetadata(manager), hydrate = FALSE))),
+        info = "the outputs are pending")
+    head <- k279Head(fixture)
+    history <- k279History(fixture)
+    result <- NULL
+    error <- k279Error(result <- k279Quiet(k279Scope(fixture, k279QcSteps(fixture)$intensity)))
+    expect_null(error)
+    expect_false(is.null(result))
+    expect_identical(k279Head(fixture), head)
+    expect_identical(k279History(fixture), history)
+})
