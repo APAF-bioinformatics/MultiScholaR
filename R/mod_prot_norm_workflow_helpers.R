@@ -265,7 +265,7 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
 #' The RUV covariates' error on the tab: the summary text and the notice.
 #' @noRd
 reportProtNormRuvCovariatesError <- function(e, output, renderTextFn, showNotificationFn, messageFn) {
-  message <- paste("Error computing the RUV-III covariates:", e$message)
+  message <- paste("Error computing the RUV-III covariates:", cli::ansi_strip(conditionMessage(e)))
   messageFn(message)
   output$ruv_covariates_summary <- renderTextFn(message)
   showNotificationFn(message, type = "error", duration = 10)
@@ -608,7 +608,7 @@ handleProtNormNormalizationError <- function(
 ) {
   messageFn(paste("Error in normalization workflow:", error$message))
   showNotificationFn(
-    paste("Error in normalization:", error$message),
+    paste("Error in normalization:", cli::ansi_strip(conditionMessage(error))),
     type = "error",
     duration = 10
   )

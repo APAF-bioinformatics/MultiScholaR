@@ -1,0 +1,313 @@
+screenshot	step	name	seconds	label
+WJ-prot_lfq-01-S1.png	S1	home and project (the rendered default base directory kept)	5.4	
+WJ-prot_lfq-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	5.4	
+WJ-prot_lfq-02-S2.png	S2	import (format left at Auto-detect)	9.3	
+WJ-prot_lfq-02-S2-viewport.png	S2	import (format left at Auto-detect)	9.3	
+WJ-prot_lfq-02-S2-out-data_summary.png	S2	import (format left at Auto-detect)	9.3	
+WJ-prot_lfq-03-S3.png	S3	design	9.7	
+WJ-prot_lfq-03-S3-viewport.png	S3	design	9.7	
+WJ-prot_lfq-03-S3-out-contrasts_preview.png	S3	design	9.7	
+WJ-prot_lfq-04-S5.1.png	S5.1	Accession Cleanup	17.9	
+WJ-prot_lfq-04-S5.1-viewport.png	S5.1	Accession Cleanup	17.9	
+WJ-prot_lfq-05-S5.2.png	S5.2	Protein Intensity Filter	15.6	
+WJ-prot_lfq-05-S5.2-viewport.png	S5.2	Protein Intensity Filter	15.6	
+WJ-prot_lfq-05-S5.2-out-protein_intensity_filter_plot.png	S5.2	Protein Intensity Filter	15.6	
+WJ-prot_lfq-06-S5.3.png	S5.3	Duplicate Removal	14	
+WJ-prot_lfq-06-S5.3-viewport.png	S5.3	Duplicate Removal	14	
+WJ-prot_lfq-07-S5.4.png	S5.4	Protein Replicate Filter	15	
+WJ-prot_lfq-07-S5.4-viewport.png	S5.4	Protein Replicate Filter	15	
+WJ-prot_lfq-08-S6.1.png	S6.1	normalisation and RUV at the defaults	120.7	
+WJ-prot_lfq-08-S6.1-viewport.png	S6.1	normalisation and RUV at the defaults	120.7	
+WJ-prot_lfq-09-S6.2.png	S6.2	correlation filter at the rendered threshold	28.3	
+WJ-prot_lfq-09-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	28.3	
+WJ-prot_lfq-10-S7.png	S7	export	7.9	
+WJ-prot_lfq-10-S7-viewport.png	S7	export	7.9	
+WJ-prot_lfq-11-S8.1.png	S8.1	load the filtered session	1.3	
+WJ-prot_lfq-11-S8.1-viewport.png	S8.1	load the filtered session	1.3	
+WJ-prot_lfq-12-S8.2.png	S8.2	run DA at the defaults	27.5	
+WJ-prot_lfq-12-S8.2-viewport.png	S8.2	run DA at the defaults	27.5	
+WJ-prot_lfq-13-S8.3.png	S8.3	open the DA results table	1.8	
+WJ-prot_lfq-13-S8.3-viewport.png	S8.3	open the DA results table	1.8	
+WJ-prot_lfq-14-S9.png	S9	enrichment, then the results download	62.2	refused offline
+WJ-prot_lfq-14-S9-viewport.png	S9	enrichment, then the results download	62.2	refused offline
+WJ-prot_lfq-14-S9-out-enrichment_status.png	S9	enrichment, then the results download	62.2	refused offline
+WJ-prot_lfq-14-S9-out-gprofiler_summary_stats.png	S9	enrichment, then the results download	62.2	refused offline
+WJ-prot_lfq-15-S9.d.png	S9.d	Download All Results (enrichment)	0.1	
+WJ-prot_lfq-15-S9.d-viewport.png	S9.d	Download All Results (enrichment)	0.1	
+WJ-prot_lfq-16-S10.1.png	S10.1	Save Workflow Arguments	11	
+WJ-prot_lfq-16-S10.1-viewport.png	S10.1	Save Workflow Arguments	11	
+WJ-prot_lfq-17-S10.2.png	S10.2	Copy to Publication Directory	4.3	
+WJ-prot_lfq-17-S10.2-viewport.png	S10.2	Copy to Publication Directory	4.3	
+WJ-prot_lfq-18-S10.3.png	S10.3	Generate Report	5	
+WJ-prot_lfq-18-S10.3-viewport.png	S10.3	Generate Report	5	
+WJ-prot_lfq-19-S10.4.png	S10.4	Download Report	0.1	
+WJ-prot_lfq-19-S10.4-viewport.png	S10.4	Download Report	0.1	
+WJ-prot_lfq-20-S10.5.png	S10.5	Export Session State	0.8	
+WJ-prot_lfq-20-S10.5-viewport.png	S10.5	Export Session State	0.8	
+WJ-lipid_canonical-01-S1.png	S1	home and project (the rendered default base directory kept)	5	
+WJ-lipid_canonical-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	5	
+WJ-lipid_canonical-02-S2.png	S2	import (the lane's assay names, format and files)	8.6	
+WJ-lipid_canonical-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	8.6	
+WJ-lipid_canonical-02-S2-out-import_status.png	S2	import (the lane's assay names, format and files)	8.6	
+WJ-lipid_canonical-03-S3.png	S3	design	4.6	
+WJ-lipid_canonical-03-S3-viewport.png	S3	design	4.6	
+WJ-lipid_canonical-04-S5.1.png	S5.1	intensity filter at the defaults	16.6	
+WJ-lipid_canonical-04-S5.1-viewport.png	S5.1	intensity filter at the defaults	16.6	
+WJ-lipid_canonical-05-S5.2.png	S5.2	detect duplicates	0.8	
+WJ-lipid_canonical-05-S5.2-viewport.png	S5.2	detect duplicates	0.8	
+WJ-lipid_canonical-06-S5.3.png	S5.3	resolve duplicates	16	
+WJ-lipid_canonical-06-S5.3-viewport.png	S5.3	resolve duplicates	16	
+WJ-lipid_canonical-07-S5.4.png	S5.4	analyse internal standards at the rendered pattern	60.9	
+WJ-lipid_canonical-07-S5.4-viewport.png	S5.4	analyse internal standards at the rendered pattern	60.9	
+WJ-lipid_canonical-08-S5.5.png	S5.5	Finalize QC	17.4	
+WJ-lipid_canonical-08-S5.5-viewport.png	S5.5	Finalize QC	17.4	
+WJ-lipid_canonical-09-S6.1.png	S6.1	normalisation at the defaults	104.6	
+WJ-lipid_canonical-09-S6.1-viewport.png	S6.1	normalisation at the defaults	104.6	
+WJ-lipid_canonical-10-S6.2.png	S6.2	correlation filter at the rendered threshold	28.8	
+WJ-lipid_canonical-10-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	28.8	
+WJ-lipid_canonical-11-S7.png	S7	export	7.9	
+WJ-lipid_canonical-11-S7-viewport.png	S7	export	7.9	
+WJ-lipid_canonical-12-S8.1.png	S8.1	load the filtered session	0.8	
+WJ-lipid_canonical-12-S8.1-viewport.png	S8.1	load the filtered session	0.8	
+WJ-lipid_canonical-13-S8.2.png	S8.2	run the differential analysis at the defaults	32.1	
+WJ-lipid_canonical-13-S8.2-viewport.png	S8.2	run the differential analysis at the defaults	32.1	
+WJ-lipid_canonical-14-S8.3.png	S8.3	open the DA results table	0.8	
+WJ-lipid_canonical-14-S8.3-viewport.png	S8.3	open the DA results table	0.8	
+WJ-lipid_canonical-15-S10.1.png	S10.1	Save Workflow Arguments	9.5	
+WJ-lipid_canonical-15-S10.1-viewport.png	S10.1	Save Workflow Arguments	9.5	
+WJ-lipid_canonical-16-S10.2.png	S10.2	Copy to Publication Directory	4.4	
+WJ-lipid_canonical-16-S10.2-viewport.png	S10.2	Copy to Publication Directory	4.4	
+WJ-lipid_canonical-17-S10.3.png	S10.3	Generate Report	5.3	
+WJ-lipid_canonical-17-S10.3-viewport.png	S10.3	Generate Report	5.3	
+WJ-lipid_canonical-18-S10.4.png	S10.4	Download Report	0.1	
+WJ-lipid_canonical-18-S10.4-viewport.png	S10.4	Download Report	0.1	
+WJ-lipid_canonical-19-S10.5.png	S10.5	Export Session State	0.8	
+WJ-lipid_canonical-19-S10.5-viewport.png	S10.5	Export Session State	0.8	
+WJ-metab_lc-01-S1.png	S1	home and project (the rendered default base directory kept)	5	
+WJ-metab_lc-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	5	
+WJ-metab_lc-02-S2.png	S2	import (the lane's assay names, format and files)	9	
+WJ-metab_lc-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	9	
+WJ-metab_lc-02-S2-out-import_status.png	S2	import (the lane's assay names, format and files)	9	
+WJ-metab_lc-03-S3.png	S3	design	4.5	
+WJ-metab_lc-03-S3-viewport.png	S3	design	4.5	
+WJ-metab_lc-04-S5.1.png	S5.1	intensity filter at the defaults	16.5	
+WJ-metab_lc-04-S5.1-viewport.png	S5.1	intensity filter at the defaults	16.5	
+WJ-metab_lc-05-S5.2.png	S5.2	detect duplicates	0.8	
+WJ-metab_lc-05-S5.2-viewport.png	S5.2	detect duplicates	0.8	
+WJ-metab_lc-06-S5.3.png	S5.3	resolve duplicates	16.5	
+WJ-metab_lc-06-S5.3-viewport.png	S5.3	resolve duplicates	16.5	
+WJ-metab_lc-07-S5.4.png	S5.4	analyse internal standards at the rendered pattern	60.9	
+WJ-metab_lc-07-S5.4-viewport.png	S5.4	analyse internal standards at the rendered pattern	60.9	
+WJ-metab_lc-08-S5.5.png	S5.5	Finalize QC	17	
+WJ-metab_lc-08-S5.5-viewport.png	S5.5	Finalize QC	17	
+WJ-metab_lc-09-S6.1.png	S6.1	normalisation at the defaults	101.6	
+WJ-metab_lc-09-S6.1-viewport.png	S6.1	normalisation at the defaults	101.6	
+WJ-metab_lc-10-S6.2.png	S6.2	correlation filter at the rendered threshold	28.7	
+WJ-metab_lc-10-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	28.7	
+WJ-metab_lc-11-S7.png	S7	export	8.1	
+WJ-metab_lc-11-S7-viewport.png	S7	export	8.1	
+WJ-metab_lc-12-S8.1.png	S8.1	load the filtered session	0.8	
+WJ-metab_lc-12-S8.1-viewport.png	S8.1	load the filtered session	0.8	
+WJ-metab_lc-13-S8.2.png	S8.2	run the differential analysis at the defaults	27	
+WJ-metab_lc-13-S8.2-viewport.png	S8.2	run the differential analysis at the defaults	27	
+WJ-metab_lc-14-S8.3.png	S8.3	open the DA results table	0.8	
+WJ-metab_lc-14-S8.3-viewport.png	S8.3	open the DA results table	0.8	
+WJ-metab_lc-15-S10.1.png	S10.1	Save Workflow Arguments	9.5	
+WJ-metab_lc-15-S10.1-viewport.png	S10.1	Save Workflow Arguments	9.5	
+WJ-metab_lc-16-S10.2.png	S10.2	Copy to Publication Directory	4.3	
+WJ-metab_lc-16-S10.2-viewport.png	S10.2	Copy to Publication Directory	4.3	
+WJ-metab_lc-17-S10.3.png	S10.3	Generate Report	4.8	
+WJ-metab_lc-17-S10.3-viewport.png	S10.3	Generate Report	4.8	
+WJ-metab_lc-18-S10.4.png	S10.4	Download Report	0.1	
+WJ-metab_lc-18-S10.4-viewport.png	S10.4	Download Report	0.1	
+WJ-metab_lc-19-S10.5.png	S10.5	Export Session State	0.8	
+WJ-metab_lc-19-S10.5-viewport.png	S10.5	Export Session State	0.8	
+WJ-trx_screen-01-S1.png	S1	home and project (the rendered default base directory kept)	4.7	
+WJ-trx_screen-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.7	
+WJ-trx_screen-02-S2.png	S2	import (the lane's assay names, format and files)	3.5	
+WJ-trx_screen-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	3.5	
+WJ-trx_screen-03-S3.png	S3	design	13.4	
+WJ-trx_screen-03-S3-viewport.png	S3	design	13.4	
+WJ-trx_screen-04-S5.1.png	S5.1	expression filter at the defaults	19.8	
+WJ-trx_screen-04-S5.1-viewport.png	S5.1	expression filter at the defaults	19.8	
+WJ-trx_screen-05-S5.2.png	S5.2	Finalize QC	9.1	
+WJ-trx_screen-05-S5.2-viewport.png	S5.2	Finalize QC	9.1	
+WJ-trx_screen-06-S6.1.png	S6.1	normalisation at the defaults	79.3	
+WJ-trx_screen-06-S6.1-viewport.png	S6.1	normalisation at the defaults	79.3	
+WJ-trx_screen-07-S8.png	S8	run the differential analysis at the defaults	36.4	
+WJ-trx_screen-07-S8-viewport.png	S8	run the differential analysis at the defaults	36.4	
+WJ-trx_screen-08-S10.0.png	S10.0	RUVIII export	24.4	
+WJ-trx_screen-08-S10.0-viewport.png	S10.0	RUVIII export	24.4	
+WJ-trx_screen-09-S10.1.png	S10.1	Save Workflow Arguments	8.3	
+WJ-trx_screen-09-S10.1-viewport.png	S10.1	Save Workflow Arguments	8.3	
+WJ-trx_screen-09-S10.1-out-session_summary.png	S10.1	Save Workflow Arguments	8.3	
+WJ-trx_screen-10-S10.2.png	S10.2	Copy to Publication Directory	2.8	
+WJ-trx_screen-10-S10.2-viewport.png	S10.2	Copy to Publication Directory	2.8	
+WJ-trx_screen-10-S10.2-out-session_summary.png	S10.2	Copy to Publication Directory	2.8	
+WJ-trx_screen-11-S10.3.png	S10.3	Generate Report	3.9	
+WJ-trx_screen-11-S10.3-viewport.png	S10.3	Generate Report	3.9	
+WJ-trx_screen-11-S10.3-out-session_summary.png	S10.3	Generate Report	3.9	
+WJ-trx_screen-12-S10.4.png	S10.4	Download Report	0.1	
+WJ-trx_screen-12-S10.4-viewport.png	S10.4	Download Report	0.1	
+WJ-trx_screen-13-S10.5.png	S10.5	Export Session State	0.7	
+WJ-trx_screen-13-S10.5-viewport.png	S10.5	Export Session State	0.7	
+WP1-01-S1.png	S1	home and project (the rendered default base directory kept)	4.8	
+WP1-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.8	
+WP1-02-S2.png	S2	import (format left at Auto-detect)	3.7	
+WP1-02-S2-viewport.png	S2	import (format left at Auto-detect)	3.7	
+WP1-02-S2-out-data_summary.png	S2	import (format left at Auto-detect)	3.7	
+WP1-03-S3.png	S3	design	10.2	
+WP1-03-S3-viewport.png	S3	design	10.2	
+WP1-03-S3-out-design_matrix_preview.png	S3	design	10.2	
+WP1-03-S3-out-contrasts_preview.png	S3	design	10.2	
+WP1-04-S5.1.png	S5.1	Accession Cleanup	16.8	
+WP1-04-S5.1-viewport.png	S5.1	Accession Cleanup	16.8	
+WP1-04-S5.1-out-accession_cleanup_plot.png	S5.1	Accession Cleanup	16.8	
+WP1-05-S5.2.png	S5.2	Protein Intensity Filter	15.9	
+WP1-05-S5.2-viewport.png	S5.2	Protein Intensity Filter	15.9	
+WP1-05-S5.2-out-protein_intensity_filter_plot.png	S5.2	Protein Intensity Filter	15.9	
+WP1-06-S5.3.png	S5.3	Duplicate Removal	13.7	
+WP1-06-S5.3-viewport.png	S5.3	Duplicate Removal	13.7	
+WP1-07-S5.4.png	S5.4	Protein Replicate Filter	15.3	
+WP1-07-S5.4-viewport.png	S5.4	Protein Replicate Filter	15.3	
+WP1-08-S6.1.png	S6.1	normalisation and RUV at the defaults	122.3	
+WP1-08-S6.1-viewport.png	S6.1	normalisation and RUV at the defaults	122.3	
+WP1-09-S6.2.png	S6.2	correlation filter at the rendered threshold	27.9	
+WP1-09-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	27.9	
+WP1-10-S7.png	S7	export	8	
+WP1-10-S7-viewport.png	S7	export	8	
+WP1-11-S8.1.png	S8.1	load the filtered session	0.9	
+WP1-11-S8.1-viewport.png	S8.1	load the filtered session	0.9	
+WP1-12-S8.2.png	S8.2	run DA at the defaults	27.8	
+WP1-12-S8.2-viewport.png	S8.2	run DA at the defaults	27.8	
+WP1-13-S8.3.png	S8.3	open the DA results table	1.9	
+WP1-13-S8.3-viewport.png	S8.3	open the DA results table	1.9	
+WP2-01-S1.png	S1	home and project (the rendered default base directory kept)	61.6	
+WP2-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	61.6	
+WP3-01-S1.png	S1	home and project (the rendered default base directory kept)	4.8	
+WP3-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.8	
+WP3-02-S2.png	S2	import (format left at Auto-detect)	3.6	
+WP3-02-S2-viewport.png	S2	import (format left at Auto-detect)	3.6	
+WPd-01-S1.png	S1	home and project (the rendered default base directory kept)	4.8	
+WPd-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.8	
+WPd-02-S2.png	S2	import (format left at Auto-detect)	1.9	
+WPd-02-S2-viewport.png	S2	import (format left at Auto-detect)	1.9	
+WPm-01-S1.png	S1	home and project (the rendered default base directory kept)	4.7	
+WPm-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.7	
+WPm-02-PM.png	PM	a planted progress dialog held open 75 s	120.4	
+WPm-02-PM-viewport.png	PM	a planted progress dialog held open 75 s	120.4	
+WP5-lipid_canonical-01-S1.png	S1	home and project (the rendered default base directory kept)	4.7	
+WP5-lipid_canonical-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.7	
+WP5-lipid_canonical-02-S2.png	S2	import (the lane's assay names, format and files)	3.6	
+WP5-lipid_canonical-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	3.6	
+WP5-lipid_canonical-02-S2-out-import_status.png	S2	import (the lane's assay names, format and files)	3.6	
+WP5-lipid_canonical-03-S3.png	S3	design	5.4	
+WP5-lipid_canonical-03-S3-viewport.png	S3	design	5.4	
+WP5-lipid_canonical-04-S5.1.png	S5.1	intensity filter at the defaults	16.8	
+WP5-lipid_canonical-04-S5.1-viewport.png	S5.1	intensity filter at the defaults	16.8	
+WP5-lipid_canonical-05-S5.2.png	S5.2	detect duplicates	0.9	
+WP5-lipid_canonical-05-S5.2-viewport.png	S5.2	detect duplicates	0.9	
+WP5-lipid_canonical-06-S5.3.png	S5.3	resolve duplicates	16.8	
+WP5-lipid_canonical-06-S5.3-viewport.png	S5.3	resolve duplicates	16.8	
+WP5-lipid_canonical-07-S5.4.png	S5.4	analyse internal standards at the rendered pattern	60.8	
+WP5-lipid_canonical-07-S5.4-viewport.png	S5.4	analyse internal standards at the rendered pattern	60.8	
+WP5-lipid_canonical-08-S5.5.png	S5.5	Finalize QC	17.1	
+WP5-lipid_canonical-08-S5.5-viewport.png	S5.5	Finalize QC	17.1	
+WP5-lipid_canonical-09-S6.1.png	S6.1	normalisation at the defaults	105.8	
+WP5-lipid_canonical-09-S6.1-viewport.png	S6.1	normalisation at the defaults	105.8	
+WP5-lipid_canonical-10-S6.2.png	S6.2	correlation filter at the rendered threshold	29.6	
+WP5-lipid_canonical-10-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	29.6	
+WP5-lipid_canonical-11-S7.png	S7	export	7.6	
+WP5-lipid_canonical-11-S7-viewport.png	S7	export	7.6	
+WP5-lipid_canonical-12-S8.1.png	S8.1	load the filtered session	1	
+WP5-lipid_canonical-12-S8.1-viewport.png	S8.1	load the filtered session	1	
+WP5-lipid_canonical-13-S8.2.png	S8.2	run the differential analysis at the defaults	31.9	
+WP5-lipid_canonical-13-S8.2-viewport.png	S8.2	run the differential analysis at the defaults	31.9	
+WP5-lipid_canonical-14-S8.3.png	S8.3	open the DA results table	0.8	
+WP5-lipid_canonical-14-S8.3-viewport.png	S8.3	open the DA results table	0.8	
+WP5-metab_lc-01-S1.png	S1	home and project (the rendered default base directory kept)	4.7	
+WP5-metab_lc-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.7	
+WP5-metab_lc-02-S2.png	S2	import (the lane's assay names, format and files)	4.8	
+WP5-metab_lc-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	4.8	
+WP5-metab_lc-02-S2-out-import_status.png	S2	import (the lane's assay names, format and files)	4.8	
+WP5-metab_lc-03-S3.png	S3	design	5.6	
+WP5-metab_lc-03-S3-viewport.png	S3	design	5.6	
+WP5-metab_lc-04-S5.1.png	S5.1	intensity filter at the defaults	16.3	
+WP5-metab_lc-04-S5.1-viewport.png	S5.1	intensity filter at the defaults	16.3	
+WP5-metab_lc-05-S5.2.png	S5.2	detect duplicates	0.9	
+WP5-metab_lc-05-S5.2-viewport.png	S5.2	detect duplicates	0.9	
+WP5-metab_lc-06-S5.3.png	S5.3	resolve duplicates	16.2	
+WP5-metab_lc-06-S5.3-viewport.png	S5.3	resolve duplicates	16.2	
+WP5-metab_lc-07-S5.4.png	S5.4	analyse internal standards at the rendered pattern	61.3	
+WP5-metab_lc-07-S5.4-viewport.png	S5.4	analyse internal standards at the rendered pattern	61.3	
+WP5-metab_lc-08-S5.5.png	S5.5	Finalize QC	17.6	
+WP5-metab_lc-08-S5.5-viewport.png	S5.5	Finalize QC	17.6	
+WP5-metab_lc-09-S6.1.png	S6.1	normalisation at the defaults	107.3	
+WP5-metab_lc-09-S6.1-viewport.png	S6.1	normalisation at the defaults	107.3	
+WP5-metab_lc-10-S6.2.png	S6.2	correlation filter at the rendered threshold	30.3	
+WP5-metab_lc-10-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	30.3	
+WP5-metab_lc-11-S7.png	S7	export	7.6	
+WP5-metab_lc-11-S7-viewport.png	S7	export	7.6	
+WP5-metab_lc-12-S8.1.png	S8.1	load the filtered session	0.8	
+WP5-metab_lc-12-S8.1-viewport.png	S8.1	load the filtered session	0.8	
+WP5-metab_lc-13-S8.2.png	S8.2	run the differential analysis at the defaults	28.1	
+WP5-metab_lc-13-S8.2-viewport.png	S8.2	run the differential analysis at the defaults	28.1	
+WP5-metab_lc-14-S8.3.png	S8.3	open the DA results table	0.9	
+WP5-metab_lc-14-S8.3-viewport.png	S8.3	open the DA results table	0.9	
+WP5-trx_screen-01-S1.png	S1	home and project (the rendered default base directory kept)	4.1	
+WP5-trx_screen-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.1	
+WP5-trx_screen-02-S2.png	S2	import (the lane's assay names, format and files)	2	
+WP5-trx_screen-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	2	
+WP5-trx_screen-03-S3.png	S3	design	14.8	
+WP5-trx_screen-03-S3-viewport.png	S3	design	14.8	
+WP5-trx_screen-04-S5.1.png	S5.1	expression filter at the defaults	16	
+WP5-trx_screen-04-S5.1-viewport.png	S5.1	expression filter at the defaults	16	
+WP5-trx_screen-05-S5.2.png	S5.2	Finalize QC	7.5	
+WP5-trx_screen-05-S5.2-viewport.png	S5.2	Finalize QC	7.5	
+WP5-trx_screen-06-S6.1.png	S6.1	normalisation at the defaults	78.6	
+WP5-trx_screen-06-S6.1-viewport.png	S6.1	normalisation at the defaults	78.6	
+WP5-trx_screen-07-S8.png	S8	run the differential analysis at the defaults	37.5	
+WP5-trx_screen-07-S8-viewport.png	S8	run the differential analysis at the defaults	37.5	
+WPu-lipid_canonical-01-S1.png	S1	home and project (the rendered default base directory kept)	4.9	
+WPu-lipid_canonical-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.9	
+WPu-lipid_canonical-02-S2.png	S2	import (the lane's assay names, format and files)	8.6	
+WPu-lipid_canonical-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	8.6	
+WPu-lipid_canonical-02-S2-out-import_status.png	S2	import (the lane's assay names, format and files)	8.6	
+WPu-metab_lc-01-S1.png	S1	home and project (the rendered default base directory kept)	5	
+WPu-metab_lc-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	5	
+WPu-metab_lc-02-S2.png	S2	import (the lane's assay names, format and files)	9.5	
+WPu-metab_lc-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	9.5	
+WPu-metab_lc-02-S2-out-import_status.png	S2	import (the lane's assay names, format and files)	9.5	
+WPu-trx_screen-01-S1.png	S1	home and project (the rendered default base directory kept)	4.7	
+WPu-trx_screen-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	4.7	
+WPu-trx_screen-02-S2.png	S2	import (the lane's assay names, format and files)	4.6	
+WPu-trx_screen-02-S2-viewport.png	S2	import (the lane's assay names, format and files)	4.6	
+WPu-prot_lfq-01-S1.png	S1	home and project (the rendered default base directory kept)	5.1	
+WPu-prot_lfq-01-S1-viewport.png	S1	home and project (the rendered default base directory kept)	5.1	
+WPu-prot_lfq-02-S2.png	S2	import (format left at Auto-detect)	8.9	
+WPu-prot_lfq-02-S2-viewport.png	S2	import (format left at Auto-detect)	8.9	
+WPu-prot_lfq-02-S2-out-data_summary.png	S2	import (format left at Auto-detect)	8.9	
+WPu-prot_lfq-03-S3.png	S3	design	11.7	
+WPu-prot_lfq-03-S3-viewport.png	S3	design	11.7	
+WPu-prot_lfq-03-S3-out-contrasts_preview.png	S3	design	11.7	
+WPu-prot_lfq-04-S5.1.png	S5.1	Accession Cleanup	16	
+WPu-prot_lfq-04-S5.1-viewport.png	S5.1	Accession Cleanup	16	
+WPu-prot_lfq-05-S5.2.png	S5.2	Protein Intensity Filter	15	
+WPu-prot_lfq-05-S5.2-viewport.png	S5.2	Protein Intensity Filter	15	
+WPu-prot_lfq-05-S5.2-out-protein_intensity_filter_plot.png	S5.2	Protein Intensity Filter	15	
+WPu-prot_lfq-06-S5.3.png	S5.3	Duplicate Removal	13.4	
+WPu-prot_lfq-06-S5.3-viewport.png	S5.3	Duplicate Removal	13.4	
+WPu-prot_lfq-07-S5.4.png	S5.4	Protein Replicate Filter	14.9	
+WPu-prot_lfq-07-S5.4-viewport.png	S5.4	Protein Replicate Filter	14.9	
+WPu-prot_lfq-08-S6.1.png	S6.1	normalisation and RUV at the defaults	117.2	
+WPu-prot_lfq-08-S6.1-viewport.png	S6.1	normalisation and RUV at the defaults	117.2	
+WPu-prot_lfq-09-S6.2.png	S6.2	correlation filter at the rendered threshold	27.1	
+WPu-prot_lfq-09-S6.2-viewport.png	S6.2	correlation filter at the rendered threshold	27.1	
+WPu-prot_lfq-10-S7.png	S7	export	7.9	
+WPu-prot_lfq-10-S7-viewport.png	S7	export	7.9	
+WPu-prot_lfq-11-S8.1.png	S8.1	load the filtered session	1.3	
+WPu-prot_lfq-11-S8.1-viewport.png	S8.1	load the filtered session	1.3	
+WPu-prot_lfq-12-S8.2.png	S8.2	run DA at the defaults	27.1	
+WPu-prot_lfq-12-S8.2-viewport.png	S8.2	run DA at the defaults	27.1	
+WPu-prot_lfq-13-S8.3.png	S8.3	open the DA results table	1.8	
+WPu-prot_lfq-13-S8.3-viewport.png	S8.3	open the DA results table	1.8	

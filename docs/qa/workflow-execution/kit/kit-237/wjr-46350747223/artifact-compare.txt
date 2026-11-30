@@ -1,0 +1,5 @@
+compare-journey-artifact.sh 46350747223 (exit 0)
+files in the artifact: 1138 (index.tsv data rows + 1 = 1138)
+every listed file present with its bytes and SHA-256; no other file
+by kind (artifact, downloaded): png 332, json 435, tsv 161, txt 19, log 191 (1138); 16 files of 0 bytes, all present in the artifact; 54 MB on disk
+the artifact itself is not committed (screenshots and JSON stay in the 30-day artifact journey-windows)

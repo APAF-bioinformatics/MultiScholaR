@@ -1,0 +1,12 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict
+test-omic-da-module.R	1288	81	0	0	failed	1288	81	0	0	failed	same
+test-workflow-trx-declarations.R	313	31	0	0	failed	313	31	0	0	failed	same
+test-workflow-omics-application-reads.R	230	0	0	0	ok	230	0	0	0	ok	same
+test-trx-publication.R	96	87	0	0	failed	101	82	0	0	failed	message-changed
+test-kit220-da-threshold-consumers.R	79	0	0	0	ok	79	0	0	0	ok	same
+test-module-ci-trx-da.R	52	1	0	0	failed	52	1	0	0	failed	same
+test-gui-entry-transcriptomics.R	16	13	0	0	failed	16	13	0	0	failed	message-changed
+test-trx-kernels.R	238	144	0	0	failed	238	144	0	0	failed	same
+test-module-ci-trx-app.R	50	0	0	0	ok	50	0	0	0	ok	same
+test-workflow-kit-harness.R	734	1	0	0	failed	734	1	0	0	failed	same
+test-omics-module-globals.R	14	0	0	0	ok	14	0	0	0	ok	same

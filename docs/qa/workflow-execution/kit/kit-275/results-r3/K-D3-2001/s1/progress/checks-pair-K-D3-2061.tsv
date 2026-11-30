@@ -1,0 +1,9 @@
+check	cell	rep	condition	value	threshold	pass	note
+G3_tie	D3	2061	LG2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D3	2061	LG2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D3	2061	LG2	nT_P=235;nT_Q=233;nS=230;nSse=230;nSu=230;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D3	2061	K|D3|2061|V1a|LG2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2061	K|D3|2061|V1a|LG2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D3	2061	K|D3|2061|VD|LG1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D3	2061	K|D3|2061|VD|LG1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_unit	D3	2061	K	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
