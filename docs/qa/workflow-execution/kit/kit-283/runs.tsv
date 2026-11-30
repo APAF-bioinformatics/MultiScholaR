@@ -1,0 +1,7 @@
+run_id	kind	purpose	conclusion	job_minutes	core_hours
+46352157357	run-tests	M0 lifecycle (planted checks)	success; all checks passed	14.0	0.93
+46352131718	distributable (windows, library)	W0 survey	success	17.0	1.13
+46360720139	run-tests	M1 sizes	success	35.5	2.37
+46360713960	run-tests	M1 depth	success	34.4	2.29
+46360717274	run-tests	M1 filter	success	14.7	0.98
+46366700478	run-tests	product change verification (kit283-product-13373a61)	jobs success; verdicts not as predicted (T10 pattern; staging failures); recorded in product-run-record.md, not judged, not re-sent	130.1	8.67
