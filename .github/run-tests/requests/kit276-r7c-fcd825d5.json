@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-276 R7c: instrument re-send 2 of 3 for T8f (R7b stopped: reopened owner typed DIA, not DIA_LIMPA), new file only on fcd825d5, base none; ceiling 2.0 core-hours; total before 96.28 of 172.00",
+  "label": "KIT-276 R7c T8f store identity repair fcd825d5",
+  "package_commit": "fcd825d595529edb48096197c71dc0efbe507306",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": ["test-kit276-ruv-superseded.R"],
+  "shards": 1,
+  "file_timeout_minutes": 28,
+  "file_timeouts": {},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
