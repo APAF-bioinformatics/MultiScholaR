@@ -1,0 +1,2 @@
+kind	run_id	request	commit	purpose	job_minutes	core_hours	result	spent	to_send	next	running_ceiling
+ceiling	-	k291-t1-2cff2cb9	2cff2cb9b3ab7bcd08e13d80ea6871952af24216	new test file, base 98171e78 (tests only) against head; 1 shard each; ceiling 4	-	-	planned	0.0	319.3 (R2 40 + L1 8 + calibration 19 + counted design B with reserve 252.3)	4.0	323.3
