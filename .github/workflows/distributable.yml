@@ -129,7 +129,7 @@ jobs:
             index($0, "windows: ") == 1 && index($0, "name: k282-upload") && index($0, "needs.plan.outputs.encrypt_windows == '"'"'true'"'"'") \
               && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
               && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
-              && substr($0, length($0) - 38) == "path: ${{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
+              && substr($0, length($0) - 38) == "path: $" "{{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
           k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
           k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
           upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
