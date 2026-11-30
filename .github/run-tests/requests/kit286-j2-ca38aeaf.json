@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-286 J2 (kit-286 ca38aeaf, docs-only after the J1 binding 95bbddff/cef0e4b1): V4L, V5 DIA and DIA_LIMPA, V5a ladder; timeout 225 min, ceiling 240 job-min (16.0 core-h), series ceiling 700; no V5c",
+  "label": "KIT-286 J2, package ca38aeaf, series j2",
+  "package_commit": "ca38aeaf9f5888a343a642221ef4e053f4743de9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=j2",
+        "out=k286-j2"
+      ],
+      "env": {},
+      "out": "k286-j2",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 225
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
