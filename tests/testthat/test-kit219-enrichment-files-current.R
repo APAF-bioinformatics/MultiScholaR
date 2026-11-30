@@ -600,7 +600,7 @@ test_that("KIT-219 E8 (3.1 item 5): the proteomics templates' flag reads the pub
         writeLines("x", file.path(root, "full", "Enrichment_Plots", "x_up_enrichment_results.tsv"))
         full <- k219Run(code, file.path(root, "full"), "PARAGRAPH", pathway_dir = pathway)
         expect_false(empty$ran, info = template)
-        expect_true(grepl("No enrichment analysis was run for this project.", empty$out, fixed = TRUE), info = template)
+        expect_true(grepl("No enrichment result of the current differential analysis is included.", empty$out, fixed = TRUE), info = template)
         expect_true(full$ran, info = template)
         expect_true(grepl("PARAGRAPH", full$out, fixed = TRUE), info = template)
     }
