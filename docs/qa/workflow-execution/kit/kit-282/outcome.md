@@ -1,0 +1,45 @@
+# KIT-282: the Windows installer leaves the runner only encrypted to the laptop-only key (VAL-410)
+
+Branch `kit-282` from origin/v0.9-staging f0372ba1e. Nothing under R/, tests/ or packaging/ changed. No run was dispatched.
+
+## What changed
+
+- `.github/k158/install-public.pem`: copied byte for byte from origin/run-k158-install (4096-bit RSA public key). sha256 `4a2d0278ac674c2e7013f5dedfadd6c592b1c3e71111a91ab98591a0e8553401`.
+- `.github/workflows/distributable.yml`:
+  - lines 52-55: dispatch input `encrypt_windows_installer` (boolean, default false).
+  - line 95: plan output `encrypt_windows`.
+  - lines 109-137: plan guard. Uploads in the file must be exactly 4: 1 in `snapshot`, `parity-results` in linux and in windows (unchanged conditions), and one `k282-upload` in windows whose `if` must contain the encrypted-run flag, `k282-check`, `lifecycle`, `lanes` and `e2e` success, whose path must be `${{ runner.temp }}/k282-encrypted` (exactly one such path line). Any other upload, or a weakened condition, fails the plan. The row-reading awk now records the job at the upload step (previously the snapshot upload was attributed to the next job; harmless there because of `grep -v`).
+  - lines 146, 172-178, 184: the plan step reads the input; when true it requires a dispatch with stage full and platform windows (else the plan fails), and emits `encrypt_windows`.
+  - line 739: Windows job name says nothing is uploaded unless the option is on.
+  - lines 992-1052: step `k282-encrypt` (after the path-length check, before the install step that deletes the installer) and step `k282-check`.
+  - lines 1171-1182: step `k282-upload` (after the lanes and e2e steps; `actions/upload-artifact@v4`, name `kit282-windows-installer-encrypted`, retention-days 1, compression-level 0, if-no-files-found error).
+- `docs/methods-decision-ledger.md`: draft row `VAL-<merge>` after VAL-410.
+- NEWS: no line (NEWS does not record the Linux exception).
+
+## Decrypt on the laptop (private key at its known path, not read here)
+
+Download the artifact `kit282-windows-installer-encrypted` (two files), then:
+
+```
+K=~/.config/multischolar-install/k158-private.pem
+openssl pkeyutl -decrypt -inkey "$K" -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
+  -pkeyopt rsa_mgf1_md:sha256 -in passphrase.rsa -out passphrase.txt
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:passphrase.txt \
+  -in MultiScholaR-Setup-<version>.exe.enc -out MultiScholaR-Setup-<version>.exe
+shred -u passphrase.txt
+sha256sum MultiScholaR-Setup-<version>.exe
+```
+
+Compare the hash with the log line `KIT282 SHA256 <hash>` of step "KIT-282: the installer's sha256; ..." in the run (logged before encryption). Then delete the artifact from the run (retention is 1 day).
+
+## Checks made here (no run)
+
+- YAML parses. The plan guard, extracted and run on the file: passes as written; fails with an extra upload step; fails when the `k282-upload` condition is weakened (`|| true`).
+- The plan step, extracted and run: `full`/`windows`/true gives `encrypt_windows=true`; false and empty give false; `full`/`both`/true and `library`/`windows`/true fail.
+- The scheme (random passphrase, `enc -aes-256-cbc -pbkdf2 -iter 200000`, RSA-OAEP sha256 of the passphrase) round-tripped with OpenSSL 3.6.5 on Linux using a throwaway key pair made for the test, not the owner's key. `passphrase.rsa` is 512 bytes; the encrypted file begins `Salted__`.
+
+## Not checked
+
+- The PowerShell steps have not run on a windows-2025 runner: the openssl locations under Git for Windows (`mingw64\bin`, then `usr\bin`), how that build handles Windows paths, and the `k282-check` size (512 bytes) and header tests are untested there.
+- The upload and the decrypt of a real runner-built installer on the laptop.
+- That the installer stays under the artifact size limits.
