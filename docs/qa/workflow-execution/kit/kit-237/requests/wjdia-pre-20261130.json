@@ -1,0 +1,53 @@
+{
+  "purpose": "KIT-237 pre-port INSTRUMENT RUN of the DIA routes on today's tree, K10 in force (outcome-r18.md 13, declared before this request): the first parse of the r1.10 route code, the DIA import, design and pre-rollup QC on Windows, the K10 refusal at the rollup; never cited, not evidence",
+  "run": "WJprime",
+  "commit_under_test": "0081d5f9adabf6f9b1b3d7b718ec4acdec7d6978",
+  "journey_commit": "76e4b519ba32490fa44cc788683f86dd8c0ac787",
+  "route_commit": "6f438d84d6be4e448c014bc2cc8093e26d254c41",
+  "route_files": [
+    "journey-route-lfq.R",
+    "journey-route-omics.R"
+  ],
+  "routes": [
+    "prot_lfq",
+    "prot_dia",
+    "prot_dia_limpa"
+  ],
+  "mode": "user",
+  "platforms": [
+    "windows"
+  ],
+  "e2e": false,
+  "gui_entry": false,
+  "deadline_minutes": 30,
+  "inputs": {
+    "prot_lfq": {
+      "dir": "prot_lfq_maxquant",
+      "files": {
+        "proteinGroups.txt": "4d94c48aecdd6d3d533fe8e21464d37befa3ea2638fbf622acb0a02cf0d2b04e",
+        "proteins.fasta": "beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32",
+        "design.tsv": "fed1f2da738f786f9a0ad38d0bd81b2c3ea306dd19e645e03d092122806411ec"
+      }
+    },
+    "prot_dia": {
+      "dir": "prot_dia",
+      "files": {
+        "report.tsv": "dd4b01aad6205600a45632811a86ea0eb6e6e8695c1e0c7a5a1c61c1e80bf0e8",
+        "proteins.fasta": "beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32",
+        "design.tsv": "2736cc543b29705761f215269e4e92acbad5779528d31ea42042ee4e62ee7b58"
+      }
+    },
+    "prot_dia_limpa": {
+      "dir": "prot_dia_limpa",
+      "files": {
+        "report.tsv": "81f61cc63321d35b5cf6649c4c3537334347b68905281d3287db5467a7027a79",
+        "proteins.fasta": "beb40a412d8850ad734fefee5747a9f54ce5b94097cfc4414e25a358634a0b32",
+        "design.tsv": "2736cc543b29705761f215269e4e92acbad5779528d31ea42042ee4e62ee7b58"
+      }
+    }
+  },
+  "test_features": false,
+  "timeout_minutes": 80,
+  "wlprime_deadline_minutes": 45,
+  "ceiling_job_minutes": 130
+}
