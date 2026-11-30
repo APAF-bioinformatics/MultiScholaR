@@ -110,7 +110,7 @@ jobs:
           # exactly one step parity-results (KIT-159 7.9): stage parity, after parity-check succeeded, val-out/parity/
           # only (the comparison tables the harness checked, nothing built); and in the windows job exactly one step
           # k282-upload (KIT-282, VAL-410): the installer encrypted to the laptop-only key, only after k282-check,
-          # the lifecycle and the lanes passed, the folder k282-encrypted only
+          # the lifecycle and the e2e lanes passed (the GUI-entry lanes are reported, not required), the folder k282-encrypted only
           uploads="$(grep -cE 'uses: *actions/upload-artifact' "$file")"
           snapshot_uploads="$(awk '/^  [a-z-]+:$/ { job = $1 } /uses: *actions\/upload-artifact/ && job == "snapshot:" { n++ } END { print n + 0 }' "$file")"
           rows="$(awk '
@@ -128,7 +128,7 @@ jobs:
           k282_ok="$(printf '%s\n' "$rows" | awk '
             index($0, "windows: ") == 1 && index($0, "name: k282-upload") && index($0, "needs.plan.outputs.encrypt_windows == '"'"'true'"'"'") \
               && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
-              && index($0, "steps.lanes.outcome == '"'"'success'"'"'") && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
+              && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
               && substr($0, length($0) - 38) == "path: ${{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
           k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
           k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
@@ -1180,9 +1180,24 @@ jobs:
           if ($status -ne 0) { throw "the e2e lanes did not pass (exit $status)" }
 
       # KIT-282 (VAL-410): the one upload from the Windows build besides parity-results: the two encrypted files, after
-      # the lifecycle and the lanes passed; kept 1 day; the owner deletes it after download.
+      # the lifecycle and the e2e lanes passed (coordinator's ruling: the GUI-entry lanes are printed, not required);
+      # kept 1 day; the owner deletes it after download.
+      - name: "KIT-282: the upload decision, with the GUI-entry lanes' result beside it (not a condition)"
+        id: k282-decision
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' }}
+        run: |
+          $failed = 'n/a'
+          $table = Join-Path $env:OUT 'lanes\lane-failures.tsv'
+          if (Test-Path -LiteralPath $table) { $failed = @(Get-Content -LiteralPath $table | Select-Object -Skip 1 | Sort-Object -Unique).Count }
+          $lanes = if ('${{ steps.lanes.outcome }}' -eq 'success') { 'lanes: passed' } else { "lanes: ${{ steps.lanes.outcome }}: $failed" }
+          $gate = if ('${{ steps.lifecycle.outcome }}' -eq 'success' -and '${{ steps.e2e.outcome }}' -eq 'success') { 'met' } else { 'not met' }
+          $line = "KIT-282 upload gate $gate (lifecycle ${{ steps.lifecycle.outcome }}, e2e ${{ steps.e2e.outcome }}; the folder check follows); $lanes; figure paths not required"
+          $line
+          $line | Out-File -Append $env:GITHUB_STEP_SUMMARY
+
+
       - name: k282-upload
-        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.k282-check.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.lanes.outcome == 'success' && steps.e2e.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_windows == 'true' && steps.k282-check.outcome == 'success' && steps.lifecycle.outcome == 'success' && steps.e2e.outcome == 'success' }}
         uses: actions/upload-artifact@v4
         with:
           name: kit282-windows-installer-encrypted
