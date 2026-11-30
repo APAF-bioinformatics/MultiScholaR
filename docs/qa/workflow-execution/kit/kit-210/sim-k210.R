@@ -1523,6 +1523,7 @@ unitB <- function(cellname, r) {
     }
     none <- arms[["none"]]
     rows <- list()
+    b_crashed <- 0L
     for (mask in masks) {
         arm <- arms[[mask]]
         common <- list(cell = cellname, part = "B", variant = "base", rep = r, mask = mask, mech = maskMech(mask), rate = maskRate(mask),
@@ -1591,6 +1592,7 @@ unitB <- function(cellname, r) {
                 }
                 if (!ok_matrix) next
                 cand <- attempt(quiet(candidateB(sim, arm, name, res, sets, route)))
+                if (identical(cand$status, "crashed")) b_crashed <- b_crashed + 1L
                 cf <- fits[intersect(c(S_name, "O", "N", S0_name, "O0", "N0"), names(fits))]
                 cf[[cname]] <- entry("X", cand$value, cand$status, cand$class, cand$seconds, arm$Y, "O", "N", obs, extra)
                 if (identical(route, "legacy") && identical(cand$status, "ok")) {
@@ -1621,6 +1623,8 @@ unitB <- function(cellname, r) {
             }
         }
     }
+    # L1R-02: part B's G2 per lifecycle unit (KIT-210 6.9): no candidate arm crashed
+    if (lifecycle && candidates_on) addCheck("G2", cellname, r, "job", NA, 0, b_crashed == 0L, sprintf("part B; candidate arms crashed %d", b_crashed))
     rows <- do.call(rbind, lapply(rows, as.data.frame, stringsAsFactors = FALSE))[, COLUMNS]
     list(rows = rows, timing = data.frame(cell = cellname, part = "B", variant = "base", rep = r, seconds = proc.time()[[3L]] - t_unit,
         filter = NA, S = NA, C = NA, Z = NA, DA = NA, estimands = NA, warnings = warning_count$n, stringsAsFactors = FALSE))
