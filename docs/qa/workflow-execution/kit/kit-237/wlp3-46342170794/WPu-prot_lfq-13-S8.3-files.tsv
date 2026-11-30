@@ -1,0 +1,12 @@
+pattern	path	bytes	sha256	status
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/.workflow-execution-control.rds	521	141d47f0d70719ef90f9c87605a8179d3d9162c712060108cf6dbd0c03ab9674	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/dia-state-head.rds	1244	e6079ba1ad1416cfae45887b1211fb5d4bd1a816ddc286cdfcd5aeda072a0978	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/da-selection-f842fd929b6/commit.json	180	2644ccf1bb9c81f8c6944bf374b17d77df83c3c95ec61ec5dee19c94aba59eec	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/da-selection-f842fd929b6/descriptor.rds	726	8b000790d6cfe546297b4c46695ee27196e8080f70c3a493873c4e4edbbebc4b	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/da-selection-f842fd929b6/payload.parquet	5700	eb70c941d685e28d534b224fa8e6c5cff38bcb9cb64311cfc9e8677601b6b0c2	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/da-selection-product-f8475ad457a/commit.json	180	4cbc6156e6e7dfcc0975a7c4ca14460121a6b2a729cc551d7fea845b4f00c981	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/da-selection-product-f8475ad457a/descriptor.rds	1396	0fe85130c1f1b57c1a3c312af236d67569eb1dba698de9e8e7e58403feb10dd5	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/da-selection-product-f8475ad457a/payload.rds	1976	3e56e785575b8fdb1b017bccdd13af50e2591dd7b4dc37e2f7bb191a7b936737	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/dia-state-f8433c6c6b/commit.json	180	60052adeac7a1ce261d36975c5baad0bb9af831b356446bb1f64744893e7f490	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/dia-state-f8433c6c6b/descriptor.rds	1244	e6079ba1ad1416cfae45887b1211fb5d4bd1a816ddc286cdfcd5aeda072a0978	new
+(not named; written during the step)	scripts/proteomics/.dia-native-f8422995c1a/.workflow-entities/entities/dia-state-f8433c6c6b/payload.rds	860171	7fadde33ee18b0d41706b4658dbd052d95715c87fb4a085f4a253cd65e6310d8	new

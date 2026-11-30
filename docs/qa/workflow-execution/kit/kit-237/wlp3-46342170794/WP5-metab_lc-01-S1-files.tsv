@@ -1,0 +1,10 @@
+pattern	path	bytes	sha256	status
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/.workflow-mutation.lock	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/dia-state-head.rds	1254	787564b477006372e282246f59db7390772efd6be83be3a5bb6090d2f8e07d19	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/entities/dia-state-b481f8a5df1/commit.json	180	0f4f589322b8a45d3a8471daaba0f4d81d0b5d6ae7bd9cdf1c82cceb749cd12d	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/entities/dia-state-b481f8a5df1/descriptor.rds	1251	585787399ec575f58cd64d4582373654baca590523fdf08803acf2a40d69837e	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/entities/dia-state-b481f8a5df1/payload.qs2	278	88354f85e2ccbe5a9b0edb2ef5291942cf44a2c4a0bfa66d3d87073c05493f12	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/entities/dia-state-b48627f7f13/commit.json	180	fd5bcd84ca05eda488a4cb4866bb2a951230b945438689fcb3925c96f4ecbaee	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/entities/dia-state-b48627f7f13/descriptor.rds	1254	787564b477006372e282246f59db7390772efd6be83be3a5bb6090d2f8e07d19	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/entities/dia-state-b48627f7f13/payload.rds	7101	9315bf88ec0e87cba8367a1bb8f5116f7a716d6292765ae86897e6af8b2f50b6	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-b48175777f5/.workflow-entities/store.json	155	8f678007a6577891a0c9dc96cd359c0a509a225609dbe1e0c01601d1c6cdf354	new
