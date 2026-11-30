@@ -24,7 +24,7 @@ name: KIT-134 distributable
 #                     GUI-entry lanes and the browser e2e lanes from the installed application with
 #                     the network closed (Linux: ubuntu-22.04 with all lanes, and ubuntu-24.04 with the GUI-entry lanes and
 #                     the lifecycle, its bundle built in an ubuntu:22.04 container; Windows: the
-#                     lanes without DIA, D4); on Linux the installed R on other distributions
+#                     lanes including DIA, KIT-285); on Linux the installed R on other distributions
 #   [dist:container]  D5: the Windows library, then loaded in a Server Core container
 # Stage parity (KIT-159 7.9, G13; dispatch only, on run-val-parity, with input parity_request): the
 # steps of stage full up to the install and the test tools, then the harness's parity step
@@ -857,7 +857,7 @@ jobs:
 
       - name: "Install the library: snapshot binaries, the source builds, the internal packages attempted (read token), MultiScholaR from this commit"
         env:
-          MSR_INTERNAL: attempt
+          MSR_INTERNAL: required
           GITHUB_PAT: ${{ secrets.DEPS_READ_TOKEN }}
         run: |
           $env:PATH = "C:\rtools45\x86_64-w64-mingw32.static.posix\bin;C:\rtools45\usr\bin;$env:PATH"
@@ -1170,15 +1170,15 @@ jobs:
           "lifecycle passes: test setting off $status1; on $status2; off with ELECTRON_RUN_AS_NODE=1 $status3; fuse read $fuses"
           if ($status1 -ne 0 -or $status2 -ne 0 -or $status3 -ne 0 -or $fuses -ne 0) { throw "a lifecycle pass or the fuse read failed" }
 
-      # P6 (D4: no DIA on Windows): the lanes without DIA, in process with the installed application's R in the
+      # P6 (KIT-285: DIA on Windows by the same routes as on Linux): the lanes including DIA, in process with the installed application's R in the
       # shell's environment; the network is cut for the installed programs by the lifecycle step's rules.
-      - name: "Lanes: the GUI-entry lanes without DIA with the installed application's R (reduced environment, network cut)"
+      - name: "Lanes: the GUI-entry lanes including DIA with the installed application's R (reduced environment, network cut)"
         id: lanes
         if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_gui_entry == 'true') }}
         timeout-minutes: 90
         run: |
           New-Item -ItemType Directory -Force "$env:OUT\lanes" | Out-Null
-          & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script packaging\verify\run-lanes.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:OUT\lanes", prot_tmt, prot_lfq, prot_lfq_fragpipe, metab_lc, metab_gc, metab_combined, lipid_canonical, trx_screen *> "$env:OUT\lanes.log"
+          & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script packaging\verify\run-lanes.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:OUT\lanes", prot_dia, prot_dia_limpa, prot_tmt, prot_lfq, prot_lfq_fragpipe, metab_lc, metab_gc, metab_combined, lipid_canonical, trx_screen *> "$env:OUT\lanes.log"
           $status = $LASTEXITCODE
           $lines = @('### GUI-entry lanes, installed application (windows-2025)', '```')
           if (Test-Path "$env:OUT\lanes\lane-summary.tsv") {
@@ -1199,13 +1199,13 @@ jobs:
           Get-Content "$env:OUT\lanes.log" | Where-Object { $_ -match '^FPRINT' } | ForEach-Object { $_.Substring(0, [math]::Min(1700, $_.Length)) }
           if ($status -ne 0) { throw "the lanes did not pass (exit $status)" }
 
-      - name: "e2e lanes: the four browser lanes without DIA against the installed application's package (reduced environment, network cut)"
+      - name: "e2e lanes: the browser lanes including DIA against the installed application's package (reduced environment, network cut)"
         id: e2e
         if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_e2e == 'true') }}
         timeout-minutes: 120
         run: |
           New-Item -ItemType Directory -Force "$env:OUT\e2e" | Out-Null
-          & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script packaging\verify\run-e2e.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:OUT\e2e", lipidomics-canonical, metabolomics-lc-gc, transcriptomics-screen, proteomics-tmt-lfq *> "$env:OUT\e2e.log"
+          & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script packaging\verify\run-e2e.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:OUT\e2e", lipidomics-canonical, metabolomics-lc-gc, transcriptomics-screen, proteomics-dia, proteomics-dia-limpa, proteomics-enrichment, proteomics-tmt-lfq *> "$env:OUT\e2e.log"
           $status = $LASTEXITCODE
           $lines = @('### Browser e2e lanes, installed application (windows-2025)', '```')
           if (Test-Path "$env:OUT\e2e\e2e-summary.tsv") {
@@ -1670,8 +1670,8 @@ jobs:
             "path lengths (limit 170)" = '${{ steps.pathlength.outcome }}'
             "silent per-user install" = '${{ steps.install.outcome }}'
             "lifecycle, installed application, network cut" = '${{ steps.lifecycle.outcome }}'
-            "GUI-entry lanes without DIA, installed application" = '${{ steps.lanes.outcome }}'
-            "browser e2e lanes without DIA, installed application" = '${{ steps.e2e.outcome }}'
+            "GUI-entry lanes including DIA, installed application" = '${{ steps.lanes.outcome }}'
+            "browser e2e lanes including DIA, installed application" = '${{ steps.e2e.outcome }}'
             "figure paths, long paths as the runner has them" = '${{ steps.figures.outcome }}'
             "figure paths, long paths off" = '${{ steps.figuresoff.outcome }}'
             "journey (KIT-237), installed application, long paths off" = '${{ steps.journey.outcome }}'

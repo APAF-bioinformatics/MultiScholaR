@@ -64,20 +64,30 @@ if ("fastduckdb" %in% loadedNamespaces()) {
         counts = required)
 }
 
-if (!is_windows) {
-    manifest <- readRDS(system.file("duckdb", "linux_amd64", "manifest.rds", package = "MultiScholaR"))
-    check("the DIA manifest: supported", isTRUE(manifest$supported), "", counts = required)
+# KIT-285: on Windows the DIA checks COUNT whatever the argument ("attempt" there since D4): DIA runs the same native routes
+# as on Linux, and a bundle that cannot is a failed build, not an installer that refuses DIA at run time.
+dia_required <- required || is_windows
+{
+    folder <- tryCatch(MultiScholaR:::diaNativePlatform(), error = function(e) NULL)
+    if (is.null(folder)) folder <- if (is_windows) "windows_amd64" else "linux_amd64"
+    manifest_path <- system.file("duckdb", folder, "manifest.rds", package = "MultiScholaR")
+    manifest <- if (nzchar(manifest_path)) readRDS(manifest_path) else list()
+    check("the DIA manifest: present and supported", isTRUE(manifest$supported),
+        sprintf("folder %s, %s", folder, if (nzchar(manifest_path)) "found" else "absent"), counts = dia_required)
     check("the DIA manifest: native_query present", !is.null(manifest$native_query),
         if (is.null(manifest$native_query)) "absent (fastduckdb has no query-manifest.rds)" else manifest$native_query$api,
-        counts = required)
+        counts = dia_required)
     check("the DIA manifest: the fastduckdb writer recorded", !is.null(manifest$fastduckdb),
-        if (is.null(manifest$fastduckdb)) "absent (fastduckdb exports no parquet_writer_capabilities)" else "", counts = required)
+        if (is.null(manifest$fastduckdb)) "absent (fastduckdb exports no parquet_writer_capabilities)" else "", counts = dia_required)
     rollup <- message_of(MultiScholaR:::diaRollupNativeInfo())
-    check("the DIA precursor rollup admits this build", identical(rollup, "admitted"), rollup, counts = required)
+    check("the DIA precursor rollup admits this build", identical(rollup, "admitted"), rollup, counts = dia_required)
     writer <- message_of(MultiScholaR:::workflowFastWriterInfo())
-    check("the direct Parquet writer admits this build", identical(writer, "admitted"), writer, counts = FALSE)
+    check("the direct Parquet writer admits this build", identical(writer, "admitted"), writer, counts = dia_required)
     engine <- tryCatch(MultiScholaR:::resolveLimpaDpcEngine(), error = function(e) paste("refused:", conditionMessage(e)))
-    check("the DIA_LIMPA route resolves the fastlimpadpc engine", identical(engine, "fastlimpadpc"), engine, counts = required)
+    check("the DIA_LIMPA route resolves the fastlimpadpc engine", identical(engine, "fastlimpadpc"), engine, counts = dia_required)
+    check("the query module's folder in fastduckdb (.Platform$r_arch)", nzchar(system.file(MultiScholaR:::diaQueryLibsFolder(),
+        paste0("fastduckdb_query", .Platform$dynlib.ext), package = "fastduckdb")),
+        sprintf("r_arch '%s', folder %s", .Platform$r_arch, MultiScholaR:::diaQueryLibsFolder()), counts = dia_required)
 }
 
 if (is_windows) {
