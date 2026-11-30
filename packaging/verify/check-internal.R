@@ -80,6 +80,22 @@ if (!is_windows) {
     check("the DIA_LIMPA route resolves the fastlimpadpc engine", identical(engine, "fastlimpadpc"), engine, counts = required)
 }
 
+if (is_windows) {
+    # KIT-283 W0: facts for the sample filter's and rollup's Windows route, printed as notes only (counts = FALSE:
+    # nothing here can fail the check). The same lines are in docs/qa/workflow-execution/kit/kit-283/survey-w0.R.
+    refusal <- function(expr) tryCatch({ force(expr); "admitted" }, error = function(e)
+        paste0("refused, class ", paste(class(e), collapse = " > "), ": ", conditionMessage(e)))
+    check("W0 machine, long double digits", FALSE, sprintf("%s, %s", Sys.info()[["machine"]], .Machine$longdouble.digits), counts = FALSE)
+    check("W0 cpu", FALSE, Sys.getenv("PROCESSOR_IDENTIFIER"), counts = FALSE)
+    capabilities <- tryCatch(paste(utils::capture.output(utils::str(fastduckdb::parquet_writer_capabilities())), collapse = " | "),
+        error = function(e) paste("error:", conditionMessage(e)))
+    check("W0 fastduckdb::parquet_writer_capabilities()", FALSE, capabilities, counts = FALSE)
+    check("W0 diaRollupNativeInfo()", FALSE, refusal(MultiScholaR:::diaRollupNativeInfo()), counts = FALSE)
+    check("W0 workflowFastWriterInfo()", FALSE, refusal(MultiScholaR:::workflowFastWriterInfo()), counts = FALSE)
+    check("W0 DIA manifest present", FALSE, as.character(nzchar(system.file("duckdb", "linux_amd64", "manifest.rds", package = "MultiScholaR"))),
+        counts = FALSE)
+}
+
 if (length(failures)) {
     cat(sprintf("KIT-134 CHECK FAILED: %s\n", paste(failures, collapse = "; ")))
     quit(save = "no", status = 1L)
