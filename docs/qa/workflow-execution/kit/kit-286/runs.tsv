@@ -12,3 +12,4 @@ run-46417038956	proof send 7 (in-process correlation through the app's entry; DI
 run-46424263747	proof send 8 (merged tree: staging 12f6b865 + kit-285 58780472; rows 7, 8, 11 to 16)	30.1	2.01	4.0	within	all rows as predicted
 run-46431384246	J0 base control on B ff993860 (V0 to V2 rollups, V0/V1/V2 chains)	19.9	1.33	6.0	within	all rows as predicted; before-values in j0/results.tsv
 run-46435261361	J1 on the changed build (kit-286 95bbddff)	122.9	8.19	14.0	within	all rows completed; identity with J0 held (see the hand-back)
+run-46459133573	J2 (V4L, V5 DIA and DIA_LIMPA, V5a ladder)	231.6	15.44	16.0	within	V4L failed at the Q-value step by the 8 MiB result bound (predicted); V5 DIA_LIMPA over 900 s at three steps; V5a within
