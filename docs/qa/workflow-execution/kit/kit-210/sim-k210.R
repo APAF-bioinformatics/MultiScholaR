@@ -450,8 +450,9 @@ fitReference <- function(sim, arm, k, sets, directions, controls = NULL, raw = F
     structure(out, gap_ratio = gap, pattern_errors = errors, guard_targets = guarded, nipals_left_out = left_out)
 }
 # the route's post-processing of a corrected matrix (as the S4 method and the route do to S's)
-# KIT-224 (VAL-260): the legacy lipid/metab S4 method restores feature levels, so every route restores (refresh 2026-12-01)
-postProcess <- function(sim, arm, corrected, restore = TRUE) {
+# KIT-224 (VAL-260): the legacy lipid/metab S4 method restores feature levels, so with the candidates on every route restores;
+# the candidates-off path (E1) keeps sim-k185.R's post-processing exactly (refresh 2026-12-01, K210R-01)
+postProcess <- function(sim, arm, corrected, restore = candidates_on || identical(sim$p$omic, "prot")) {
     corrected <- corrected[, sim$runs, drop = FALSE]
     if (restore) corrected <- restoreRuvFeatureLevels(corrected, arm$Y[rownames(corrected), sim$runs, drop = FALSE])
     corrected <- corrected[rowSums(is.finite(corrected)) > 0, , drop = FALSE]
@@ -1429,7 +1430,7 @@ routeB <- function(sim, arm, route, sets) {
                 sub_arm$ids <- ids
                 out <- fitReference(sim, sub_arm, k[[a]], sets, "complete", controls = intersect(controls, ids), raw = TRUE)
                 out <- out[, sim$runs, drop = FALSE]
-                out <- restoreRuvFeatureLevels(out, arm$Y[rownames(out), sim$runs, drop = FALSE])
+                if (candidates_on || identical(route, "declared")) out <- restoreRuvFeatureLevels(out, arm$Y[rownames(out), sim$runs, drop = FALSE])
                 out[rowSums(is.finite(out)) > 0, , drop = FALSE]
             })
             do.call(rbind, pieces)
