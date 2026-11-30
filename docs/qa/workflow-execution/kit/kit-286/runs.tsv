@@ -10,3 +10,4 @@ run-46405883142	proof send 5 (FASTA shape)	26.5	1.77	8.0	within
 run-46412291548	proof send 6 (chain as the GUI sends it; DIA_LIMPA typed)	23.8	1.59	8.0	within	DIA rows ran LFQ-typed: re-run in send 7
 run-46417038956	proof send 7 (in-process correlation through the app's entry; DIA typed)	38.1	2.54	7.6	within	all seven chains through da_stage
 run-46424263747	proof send 8 (merged tree: staging 12f6b865 + kit-285 58780472; rows 7, 8, 11 to 16)	30.1	2.01	4.0	within	all rows as predicted
+run-46431384246	J0 base control on B ff993860 (V0 to V2 rollups, V0/V1/V2 chains)	19.9	1.33	6.0	within	all rows as predicted; before-values in j0/results.tsv
