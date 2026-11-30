@@ -970,7 +970,7 @@ jobs:
         # Line W's ceiling is 68 job-minutes per run; the library stage up to this step takes about 14 (P1), so 55 minutes here keeps a run inside it.
         timeout-minutes: 55
         run: |
-          pwsh -NoProfile -File packaging\verify\windows-clean-run.ps1 -Bundle $env:MOVED -Script packaging\verify\k285-memory\driver.R -NoBundleArgument -Arguments "work=$env:RUNNER_TEMP\k285", "series=all" *>&1 | Tee-Object -FilePath "$env:OUT\k285-memory.log"
+          & packaging\verify\windows-clean-run.ps1 -Bundle $env:MOVED -Script packaging\verify\k285-memory\driver.R -NoBundleArgument -Arguments "work=$env:RUNNER_TEMP\k285", "series=all" *>&1 | Tee-Object -FilePath "$env:OUT\k285-memory.log"
           if ($LASTEXITCODE -ne 0) { throw "the memory measurement failed" }
 
       # ---------------------------------------- D5: a clean Windows (stage container)
