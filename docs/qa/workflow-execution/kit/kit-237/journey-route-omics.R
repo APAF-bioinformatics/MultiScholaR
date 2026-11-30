@@ -162,7 +162,10 @@ k237Press <- function(S, spec, permissive = NULL) {
     # The application asks for the press again when another step is still running (WL 45605975875: the normalisation
     # tab's own entry QC was running at S6.1): a user waits and presses again with the same settings; the lane's values
     # are only for a default refused on the fixture.
-    if (identical(res$outcome, "refused") && grepl("still running", res$message %||% "", fixed = TRUE)) {
+    # WJ' (KIT-237 r1.8; stop rule 4) presses nothing twice: `G$no_repress` switches this second press off, and the
+    # evidence sessions run with `R$permissive` FALSE, so a refusal ends the route and is recorded.
+    if (identical(res$outcome, "refused") && grepl("still running", res$message %||% "", fixed = TRUE) &&
+        !isTRUE(S$G$no_repress)) {
         Sys.sleep(30)
         again <- spec
         again$step <- paste0(spec$step, "w")
@@ -386,6 +389,33 @@ k237StepQcOmic <- function(S, R, step, route) {
     res
 }
 
+#' KIT-261 H-1 and H-2 (KIT-237 section 22), before the press of "Run Normalization Pipeline" on lipidomics and
+#' metabolomics. H-1: wait for the session to be idle (`k233Idle(S, 15)`), so that the disable KIT-261 sends during the
+#' tab's flush has reached the page. H-2: then wait at most 120 s for the Run button, found by its test id, to be visible
+#' and enabled. The seconds the button was seen disabled (from the first look that finds it disabled to the first that
+#' finds it enabled, polled every 0.5 s) are recorded as an observation, never a criterion; if it is still not enabled
+#' after 120 s the press follows and is recorded as it is (refused, "disabled"). The press itself stays one press.
+k237WaitRunEnabled <- function(S, route) {
+    k233Idle(S, 15)
+    selector <- k233Selector(S, paste0(route$prefix, "-norm-run"), "testid")
+    started <- Sys.time()
+    first_disabled <- NULL
+    state <- "not looked at"
+    repeat {
+        r <- k233Js(S, sprintf(K233_PRESS_JS, k233Json(selector), "false"))
+        enabled <- isTRUE(r$found) && isTRUE(r$visible) && !isTRUE(r$disabled)
+        state <- if (is.null(r)) "no answer from the page" else if (!isTRUE(r$found)) "not in the page" else
+            if (!isTRUE(r$visible)) "not visible" else if (isTRUE(r$disabled)) "disabled" else "enabled"
+        if (identical(state, "disabled") && is.null(first_disabled)) first_disabled <- Sys.time()
+        if (enabled || k233Seconds(started) > 120 || k233Remaining(S$G) <= 0) break
+        Sys.sleep(0.5)
+    }
+    k233Observation(S$G, S$label, "S6.1 Run button before the press (KIT-261 H-1, H-2)", sprintf(
+        "last look: %s after %.1f s; seen disabled for %s s", state, k233Seconds(started),
+        if (is.null(first_disabled)) "0 (never)" else sprintf("%.1f", k233Seconds(first_disabled))))
+    invisible(NULL)
+}
+
 #' Normalisation at the rendered defaults (method, RUV mode, ITSD as rendered, recorded); then, except on trx, the
 #' correlation filter at the rendered threshold. The lane's values (ITSD off, method none, RUV skip; skip the filter)
 #' only after a refusal (WL-1's rule).
@@ -396,6 +426,9 @@ k237StepNormOmic <- function(S, R, step, route) {
         k233Observation(S$G, S$label, "S6 rendered defaults", sprintf("apply_itsd=%s norm_method=%s ruv_mode=%s",
             k233Clean(k233InputValue(S, norm("apply_itsd"))), k233Clean(k233InputValue(S, norm("norm_method"))),
             k233Clean(k233InputValue(S, norm("ruv_mode")))))
+        # KIT-261's hand-off H-1 and H-2 (KIT-237 section 22), lipidomics and metabolomics: this runs after the tab is
+        # activated and before the press.
+        if (!route$trx) k237WaitRunEnabled(S, route)
         NULL
     }
     lane <- function(S) {
