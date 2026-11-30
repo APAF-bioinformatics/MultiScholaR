@@ -53,4 +53,4 @@ Stop rules: S-1 (missing names) does not fire; S-2 does not apply (no thread at 
 
 ## Probe removal (closure item)
 
-The probe stays in the tree until the auditor closes step 1. Its removal is its own commit (named here when made): not yet made.
+The probe stayed in the tree until the auditor closed step 1. Its removal is its own commit: `e88da4647` (the C file, its Makevars and init.c lines, the check-internal.R branch); this record was kept.

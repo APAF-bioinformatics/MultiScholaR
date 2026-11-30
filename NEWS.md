@@ -4,6 +4,11 @@
 
 ### New features
 
+ * DIA (including DIA with limpa) now runs on Windows by the same routes as on Linux: the native precursor rollup with its exact
+   long-double sum, and the fast Parquet writer, on Windows x86-64 (previously Windows refused the rollup). The exact sum is made
+   independent of the thread's floating-point precision setting: the provider sets 64-bit precision around each calculation and restores
+   it. On Windows, keep the project on a local NTFS disk: the writer publishes a table by a hard link, which USB drives, memory cards and
+   some network or synced folders do not allow.
  * Multi-omics integration (MOFA2) is now part of the application: the Integration tile on the home page opens six tabs
    (Import, Sample Matching, Model, Results, Enrichment, Record) that combine two or more omics processed in the same
    project and saved for integration at their Summary tab. The installers include MOFA2 and the Python it uses. From R,

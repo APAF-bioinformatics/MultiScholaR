@@ -18,7 +18,7 @@ test_that("the query module's folder follows R's architecture folder", {
     expect_identical(diaQueryLibsFolder("x64"), file.path("libs", "x64"))
 })
 
-test_that("the rollup gate refuses where the platform is unqualified, with its class, and looks up the platform's manifest", {
+test_that("the rollup gate refuses where the platform is unqualified, with its class, and asks the writer gate next where it is qualified", {
     local_mocked_bindings(diaNativePlatform = function(...) NULL)
     expect_error(diaRollupNativeInfo(), class = "dia_rollup_unavailable")
     local_mocked_bindings(diaNativePlatform = function(...) "windows_amd64",
