@@ -14,6 +14,7 @@
 #   Rscript score-k210.R --compare-e10 <rows 210> <kit-185 dir> <check dir>  E10: the bound commit's inputs to RUV-III-C
 #                                                                 against KIT-185's committed rows, replicates 1-3
 #   Rscript score-k210.R --scale <private dir> <check dir>        the scorer on synthetic rows of the counted run's size
+#   Rscript score-k210.R --compare-scale <dir 1> <dir 2> <check dir>  md5 of every file under both scored/ directories
 # The comparison and scale modes write one small table to <check dir> (pass or fail, counts, seconds; no estimand
 # value) and keep everything else in <private dir> or in memory (the lifecycle's blindness, KIT-210 6.9).
 
@@ -882,6 +883,25 @@ peakMemory <- function() {
 here_dir <- tryCatch(dirname(normalizePath(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]]))),
     error = function(e) ".")
 k185_safe_rate <- file.path(here_dir, "..", "kit-185", "results", "safe-rate.tsv")
+# ---- mode --compare-scale: the identity proof of the column reduction (L1R2-C) ---------------------------------------
+# Rscript score-k210.R --compare-scale <private dir 1> <private dir 2> <check dir>: md5 of every file under both scored/ dirs
+if (identical(mode, "--compare-scale")) {
+    d1 <- file.path(args[[2L]], "scored")
+    d2 <- file.path(args[[3L]], "scored")
+    check_dir <- args[[4L]]
+    dir.create(check_dir, recursive = TRUE, showWarnings = FALSE)
+    f1 <- list.files(d1, recursive = TRUE)
+    f2 <- list.files(d2, recursive = TRUE)
+    files <- sort(union(f1, f2))
+    md5 <- function(d, f) if (file.exists(file.path(d, f))) unname(tools::md5sum(file.path(d, f))) else NA_character_
+    table <- data.frame(file = files, md5_1 = vapply(files, function(f) md5(d1, f), character(1L)),
+        md5_2 = vapply(files, function(f) md5(d2, f), character(1L)), stringsAsFactors = FALSE, row.names = NULL)
+    table$identical <- !is.na(table$md5_1) & !is.na(table$md5_2) & table$md5_1 == table$md5_2
+    overall <- data.frame(file = "ALL", md5_1 = as.character(length(f1)), md5_2 = as.character(length(f2)),
+        identical = length(files) > 0L && setequal(f1, f2) && all(table$identical), stringsAsFactors = FALSE)
+    writeTsv(rbind(table, overall), file.path(check_dir, "check-identity.tsv"))
+    quit(save = "no")
+}
 if (identical(mode, "--scale")) {
     private <- args[[2L]]
     check_dir <- args[[3L]]
