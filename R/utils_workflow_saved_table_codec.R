@@ -164,7 +164,9 @@ workflowFastWriterInfo <- function(backend = "fast_r") {
         class = "saved_entity_unsupported")
     if (!requireNamespace("fastduckdb", quietly = TRUE) ||
         !"parquet_writer_capabilities" %in% getNamespaceExports("fastduckdb")) fail()
-    path <- system.file("duckdb", "linux_amd64", "manifest.rds", package = "MultiScholaR")
+    folder <- diaNativePlatform(longdouble_digits = 64L) # the writer does not use long double
+    if (is.null(folder)) fail()
+    path <- system.file("duckdb", folder, "manifest.rds", package = "MultiScholaR")
     if (!nzchar(path) || file.size(path) > 65536) fail()
     manifest <- readRDS(path)
     actual <- fastduckdb::parquet_writer_capabilities()
