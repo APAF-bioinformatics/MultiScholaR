@@ -168,7 +168,9 @@ regenPairUnit <- function(tier, design, r, rows_path, pairs_path, checks_path) {
     }
     # the identity gate against r2.1's committed rows, where they exist (R3.3): every column but `seconds` and `warnings`, the two LX rows included
     old <- committedRows(tier, design)
-    if (is.data.frame(old)) {
+    counted_seed <- r >= 2001L && r <= 2200L   # r2.1's counted data sets: their committed rows MUST exist (the rehearsal's own data sets have none)
+    if (counted_seed && !is.data.frame(old)) addCheck("G3_unit", design, r, tier, NA, "r2.1's committed rows of this tier and design are readable", FALSE)
+    if (counted_seed && is.data.frame(old)) {
         new <- readText(rows_path)
         new <- new[new$r == as.character(r), , drop = FALSE]
         old <- old[old$r == as.character(r) & rowKeys(old) %in% EXPECTED_KEYS[[tier]], , drop = FALSE]
