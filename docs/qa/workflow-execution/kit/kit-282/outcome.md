@@ -48,3 +48,13 @@ Compare the hash with the log line `KIT282 SHA256 <hash>` of step "KIT-282: the 
 
 ### A01: the guard checks the retention
 The rows awk now reads `retention-days:` and the k282 test requires `retention-days: 1 ` (path stays the last field). Run on the file: it passes as written and fails when the retention is removed, set to 14 or 90, with a second plaintext upload step, with the step path `packaging/electron/dist`, and with the whole `${{ runner.temp }}`.
+
+### A02: the key is pinned
+`k282-encrypt` converts the committed public key to DER, logs `KIT282 key SPKI sha256 <hash>` and throws unless it equals `c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787` (checked here against the committed PEM with local openssl before it was written). The plan guard requires that `if ($fp -ne '...') { throw` line exactly once (anchored pattern); it fails with the pin removed or changed.
+
+The owner confirms the fingerprint once, on the laptop, against the PUBLIC key file and against the private key's public half:
+```
+openssl pkey -pubin -in .github/k158/install-public.pem -outform DER | sha256sum
+openssl pkey -in ~/.config/multischolar-install/k158-private.pem -pubout -outform DER | sha256sum
+```
+Both must print `c8b2e9c6...4787`. The PEM file's own sha256 (`4a2d0278...`) is for the LF file; a Windows checkout with CRLF line endings has another file hash, but the same SPKI fingerprint, which is why the pin is on the SPKI.

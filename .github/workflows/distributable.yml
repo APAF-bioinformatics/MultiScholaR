@@ -130,9 +130,10 @@ jobs:
               && index($0, "steps.k282-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"'") \
               && index($0, "steps.lanes.outcome == '"'"'success'"'"'") && index($0, "steps.e2e.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 1 ") \
               && substr($0, length($0) - 38) == "path: ${{ runner.temp }}/k282-encrypted" { n++ } END { print n + 0 }')"
+          k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
           k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
           upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
-          if [ "$uploads" != 4 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] \
+          if [ "$uploads" != 4 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
             || [ "$upload_jobs" != "linux: windows: windows: " ]; then
             echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload ($upload_jobs)"; exit 1
           fi
@@ -1012,6 +1013,14 @@ jobs:
           New-Item -ItemType Directory -Force $enc | Out-Null
           "KIT282 installer $($setup.Name) $($setup.Length) bytes"
           "KIT282 SHA256 $((Get-FileHash -Algorithm SHA256 -LiteralPath $setup.FullName).Hash.ToLower())"
+          # the key is pinned: the SPKI sha256 of the laptop key's public half (the same for LF and CRLF checkouts)
+          $der = Join-Path $env:RUNNER_TEMP 'k282-key.der'
+          & $openssl pkey -pubin -in $key -outform DER -out $der
+          if ($LASTEXITCODE -ne 0) { throw "openssl pkey failed on the public key" }
+          $fp = (Get-FileHash -Algorithm SHA256 -LiteralPath $der).Hash.ToLower()
+          Remove-Item -LiteralPath $der -Force
+          "KIT282 key SPKI sha256 $fp"
+          if ($fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787') { throw "the public key is not the laptop key (SPKI sha256 $fp)" }
           & $openssl rand -out $pass -hex 32
           if ($LASTEXITCODE -ne 0) { throw "openssl rand failed" }
           try {
