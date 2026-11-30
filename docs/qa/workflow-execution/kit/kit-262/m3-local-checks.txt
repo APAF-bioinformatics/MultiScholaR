@@ -1,0 +1,47 @@
+# KIT-262 M3 local checks (no R; python3 -I), counted declaration
+PASS docs/qa/workflow-execution/kit/kit-262/m3-k262.R: 796 lines, brackets balanced
+PASS docs/qa/workflow-execution/kit/kit-262/score-m3-k262.R: 790 lines, brackets balanced
+PASS docs/qa/workflow-execution/kit/kit-262/reestimate-m3-k262.R: 148 lines, brackets balanced
+PASS m3 e2PickCells = effect.R 8 source lines, 8 kept verbatim, 0 marked, 0 source lines replaced
+PASS m3 e2Values = effect.R (marked [L]) 37 source lines, 37 kept verbatim, 1 marked, 0 source lines replaced
+PASS m3 e2Data = effect.R (marked [L]) 20 source lines, 19 kept verbatim, 1 marked, 1 source lines replaced
+PASS m3 E2_CELLS = effect.R
+PASS m3 ALIGNED_CELLS = effect.R
+PASS m3 CUTOFF = effect.R
+PASS m3 k190Oracle = effect.R 26 source lines, 26 kept verbatim, 0 marked, 0 source lines replaced
+PASS m3 k190Candidate = effect.R 8 source lines, 8 kept verbatim, 0 marked, 0 source lines replaced
+PASS e2Data seeds 190000000 + 10000 x idx + r
+PASS m3 m2Design = m2-k262.R 6 source lines, 6 kept verbatim, 0 marked, 0 source lines replaced
+PASS m3 m2Object = m2-k262.R 16 source lines, 16 kept verbatim, 0 marked, 0 source lines replaced
+PASS m3 M2_RUV_PARAMS = m2-k262.R
+PASS m3 m2Prepare = m2-k262.R 7 source lines, 7 kept verbatim, 0 marked, 0 source lines replaced
+PASS m3 m2Sweep = m2-k262.R 3 source lines, 3 kept verbatim, 0 marked, 0 source lines replaced
+PASS m3 m3Object = kit172Object (marked [D]) 15 source lines, 13 kept verbatim, 2 marked, 2 source lines replaced
+PASS m3 m3StateMatrix = kit172StateMatrix (marked [D]) 7 source lines, 5 kept verbatim, 2 marked, 2 source lines replaced
+PASS m3StressValues: every line not in m2Values/e2Values is marked
+PASS m3StressValues: the mask comes first, then the floor values on observed cells (KIT-172's order)
+PASS m3StressValues: floor order named `after` and asserted
+PASS m3StressValues: default floor_order is the named constant
+PASS stress seeds 262200000 + 10000 x idx + r
+PASS m3StressValues: the draws before the mask are M2's (the effect-share line aside)
+PASS score tangoZ = decide.R 7 source lines, 7 kept verbatim, 0 marked, 0 source lines replaced
+PASS score bergerBoos = decide.R 16 source lines, 16 kept verbatim, 0 marked, 0 source lines replaced
+PASS score skewness = decide.R 5 source lines, 5 kept verbatim, 0 marked, 0 source lines replaced
+PASS score effectTest = decide.R 38 source lines, 36 kept verbatim, 2 marked, 2 source lines replaced
+PASS score nullTest = decide.R 7 source lines, 7 kept verbatim, 0 marked, 0 source lines replaced
+PASS score tangoZb = bounds.R tangoZ (renamed)
+PASS score alpha, margins and the sign-flip seed
+PASS decide.R's margins and alpha are the same
+PASS reestimate estimate() = reestimate.R (marked [R]) 27 source lines, 25 kept verbatim, 2 marked, 2 source lines replaced
+PASS reestimate writeEstimate() = reestimate.R 5 source lines, 5 kept verbatim, 0 marked, 0 source lines replaced
+PASS reestimate SCHEMA = reestimate.R
+PASS reestimate has no ceiling loop (R is never reduced)
+PASS m3Tag and m3Seed are the same function in the simulation and the scorer
+PASS M3_COLUMNS in m3-k262.R = score-m3-k262.R (70 columns)
+PASS score self-test: every ev() key is in e5hand-m3-expected.tsv (30 keys used, 38 available) missing: 
+PASS m3-k262.R: every environment variable it reads is documented in its header undocumented: 
+PASS m3-k262.R: every documented environment variable is read documented, not read: 
+PASS no globalCallingHandlers in the M3 scripts
+PASS every stop of the guard is reached through a local calling handler (withCallingHandlers present around journeys and units)
+e5hand ok
+package diff empty
