@@ -1,6 +1,6 @@
 # KIT-282: the Windows installer leaves the runner only encrypted to the laptop-only key (VAL-410)
 
-Branch `kit-282` from origin/v0.9-staging f0372ba1e. Nothing under R/, tests/ or packaging/ changed. No run was dispatched.
+Branch `kit-282` (first commit 8d60a3416; audit repairs A01-A08 follow, one commit each) from origin/v0.9-staging f0372ba1e. Nothing under R/, tests/ or packaging/ changed. No run was dispatched.
 
 ## What changed
 
@@ -8,11 +8,11 @@ Branch `kit-282` from origin/v0.9-staging f0372ba1e. Nothing under R/, tests/ or
 - `.github/workflows/distributable.yml`:
   - lines 52-55: dispatch input `encrypt_windows_installer` (boolean, default false).
   - line 95: plan output `encrypt_windows`.
-  - lines 109-137: plan guard. Uploads in the file must be exactly 4: 1 in `snapshot`, `parity-results` in linux and in windows (unchanged conditions), and one `k282-upload` in windows whose `if` must contain the encrypted-run flag, `k282-check`, `lifecycle`, `lanes` and `e2e` success, whose path must be `${{ runner.temp }}/k282-encrypted` (exactly one such path line). Any other upload, or a weakened condition, fails the plan. The row-reading awk now records the job at the upload step (previously the snapshot upload was attributed to the next job; harmless there because of `grep -v`).
+  - lines 109-137: plan guard. Uploads in the file must be exactly 4: 1 in `snapshot`, `parity-results` in linux and in windows (unchanged conditions), and one `k282-upload` in windows whose `if` must contain the encrypted-run flag, `k282-check`, `lifecycle` and `e2e` success (and, after the audit repairs, retention-days 1 and the key pin; line numbers in this section are those of the first commit, the repairs below supersede them), whose path must be `${{ runner.temp }}/k282-encrypted` (exactly one such path line). An extra upload step, or an edit to the k282-upload's condition, retention or path in this file's own style, fails the plan (see A05 for what it does not cover). The row-reading awk now records the job at the upload step (previously the snapshot upload was attributed to the next job; harmless there because of `grep -v`).
   - lines 146, 172-178, 184: the plan step reads the input; when true it requires a dispatch with stage full and platform windows (else the plan fails), and emits `encrypt_windows`.
   - line 739: Windows job name says nothing is uploaded unless the option is on.
   - lines 992-1052: step `k282-encrypt` (after the path-length check, before the install step that deletes the installer) and step `k282-check`.
-  - lines 1171-1182: step `k282-upload` (after the lanes and e2e steps; `actions/upload-artifact@v4`, name `kit282-windows-installer-encrypted`, retention-days 1, compression-level 0, if-no-files-found error).
+  - lines 1171-1182: step `k282-upload` (after the e2e step, the decision step and `k282-check`; `actions/upload-artifact@v4`, name `kit282-windows-installer-encrypted`, retention-days 1, compression-level 0, if-no-files-found error).
 - `docs/methods-decision-ledger.md`: draft row `VAL-<merge>` after VAL-410.
 - NEWS: no line (NEWS does not record the Linux exception).
 
@@ -73,3 +73,13 @@ The plan step refuses `encrypt_windows_installer` unless the dispatched ref is `
 
 ### A07: `openssl rand` inside the `try`
 A partly written passphrase file from a failed `rand` is now overwritten and deleted by the `finally` block like any other.
+
+### A05: what the plan guard is, and is not
+The guard catches honest edits written in this file's own style: a changed number or placement of `actions/upload-artifact` steps, and a changed name, condition, retention, path or key pin of the k282 upload. It is not a control against someone with write access, who can change the guard and the upload in the same commit. Edits that, on scratch copies, the auditor found to pass it:
+- a prefixed `always() || ...` on the k282-upload `if`;
+- an extra plaintext upload written `uses: "actions/upload-artifact@v4"` or with a tab after `uses:`;
+- a third-party upload action;
+- a `run:` step that sends a file over the network;
+- `Swatinem/rust-cache`;
+- `actions/setup-node@v5`, which caches automatically.
+Quoted or aliased `uses:`, local composite actions and reusable workflows are also outside it, and it runs from the file at the dispatched ref. Most of these gaps pre-date KIT-282 (staging's guard uses the same patterns).
