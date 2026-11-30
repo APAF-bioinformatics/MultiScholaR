@@ -55,3 +55,19 @@ and counts that do not depend on a blinded estimand. A prediction not met is an 
 ## What is not predicted
 
 Any estimand: S5w, the margins, the number or share of features moved at the masked conditions, k.
+
+## Amendment 1 (2026-12-01): the fixed commit's one-unit check (implementation review IR1-01)
+
+Written after the package fix commit 5e32ac781 and before any run of it or of the harness change; L1 above stays bound to cef8b60f and its predictions stand.
+The fix: a comparison is estimable for the guard exactly when limma's contrast coefficient is finite, and its variance is the exact contrast step's
+`stdev.unscaled^2` (Inf where the coefficient is finite and the variance is not). So the inflation columns can be `Inf`, and `NA` means the fit gives no
+coefficient.
+
+For the one-unit check on the fixed commit (L12 and M12, data set 401, all 18 conditions, same environment as L1; `K291_D_MIN=3`, `K291_C_MAX=2`):
+1. `P_columns` is amended to: the residual df and the three inflation columns exist and are not missing for every feature with a finite p-value of an assay with k above 0
+   (`Inf` allowed). It passes.
+2. X1, X2, X2_k0, X5, X9, G-B 1 to 5 and 7 pass, as predicted above, in every condition.
+3. G0 is unchanged by the fix: its tables equal the L1 run's G0 tables on the written columns (the fix changes only what a guard decides, and G0 decides nothing).
+4. G-B 6 (k = 0 in every assay, three equal tables) and `P_g0_zero` pass.
+5. The per-group observed counts (`obs_<group>`) are written in the diagnostics of a counted run, not in a lifecycle's.
+6. Cost: each request under its ceiling in `runs.tsv`.
