@@ -275,6 +275,41 @@ moreSevere <- function(safe_tab) {
 }
 isDecidingUnit <- function(cell, mask) cell %in% DECIDING & ifelse(cell %in% D5_CELLS, mask %in% D5_MASKS, mask %in% BASE_MASKS)
 
+# ---- VAL-454: units where C4a loses every feature are `unusable`, never better or trade-off ------------------------------
+UNUSABLE_CANDIDATES <- "C4a"
+# per candidate and unit: the replicates scored, mean features lost, mean FDP and power, the share of replicates with
+# every feature lost; `unusable` when every scored replicate of the unit lost every feature (lost = 1)
+unusableUnits <- function(rows, candidates = UNUSABLE_CANDIDATES) {
+    x <- rows[rows$corr %in% candidates & is.finite(rows$lost), , drop = FALSE]
+    empty <- data.frame(candidate = character(), cell = character(), variant = character(), mask = character(), n = integer(),
+        mean_lost = numeric(), mean_fdp = numeric(), mean_power = numeric(), share_empty = numeric(), unusable = logical(),
+        stringsAsFactors = FALSE)
+    if (!nrow(x)) return(empty)
+    out <- do.call(rbind, lapply(split(x, paste(x$corr, x$cell, x$variant, x$mask)), function(u) data.frame(candidate = u$corr[[1L]],
+        cell = u$cell[[1L]], variant = u$variant[[1L]], mask = u$mask[[1L]], n = nrow(u), mean_lost = mean(u$lost),
+        mean_fdp = mean(u$fdp, na.rm = TRUE), mean_power = mean(u$power, na.rm = TRUE), share_empty = mean(u$lost >= 1 - 1e-9),
+        unusable = mean(u$lost) >= 1 - 1e-9, stringsAsFactors = FALSE)))
+    rownames(out) <- NULL
+    out
+}
+# the units of `better` (cell, mask) that are unusable for the candidate give no evidence of being better
+dropUnusable <- function(better, unusable_tab, candidate) {
+    bad <- unusable_tab[unusable_tab$unusable & unusable_tab$candidate == candidate, , drop = FALSE]
+    better[!paste(better$cell, better$mask) %in% paste(bad$cell, bad$mask), , drop = FALSE]
+}
+# X8: C4a with lost 1, FDP 0 and power 0 in a unit where S's FDP is elevated is unusable and adds no evidence of "better"
+selfTestX8 <- function() {
+    rows <- data.frame(cell = "M1", variant = "base", rep = 1:3, mask = "mcar2", corr = "C4a", lost = 1, fdp = 0, power = 0,
+        stringsAsFactors = FALSE)
+    tab <- unusableUnits(rows)
+    better <- data.frame(cell = "M1", mask = c("mcar2", "vd10"), estimand = "fdp", stringsAsFactors = FALSE)
+    kept <- dropUnusable(better, tab, "C4a")
+    partial <- unusableUnits(transform(rows, lost = c(1, 0.4, 1)))
+    data.frame(check = "X8", pass = nrow(tab) == 1L && isTRUE(tab$unusable) && identical(kept$mask, "vd10") && !partial$unusable &&
+        isTRUE(all.equal(partial$share_empty, 2 / 3)), note = "C4a lost 1 with FDP 0 and power 0: unusable, no evidence of better; a partly empty unit is not unusable",
+        stringsAsFactors = FALSE)
+}
+
 if (identical(mode, "score") || identical(mode, "--scale")) {
     scoreAll <- function(records, out_dir, safe_rate_file) {
         dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -313,6 +348,10 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
             delta[[c]] <- rbind(delta[[c]], excess)
             if (!identical(c, "S")) D[[c]] <- rbind(D[[c]], excess)
         }
+        # VAL-454: units where C4a loses every feature, with its FDP and power beside
+        unusable_tab <- unusableUnits(base[base$stratum == "filt" & base$fset %in% "C3" & base$mask != "none",
+            c("cell", "variant", "rep", "mask", "corr", "lost", "fdp", "power")])
+        writeTsv(unusable_tab, file.path(out_dir, "unusable.tsv"))
 
         # per unit classifications and J per route class (6.4); refusals: S by the route, a candidate by its guard.
         # Built twice (Re-check 1, R1-08): at KIT-185's limits, and at the across-candidate limits of 6.5 (one-sided
@@ -426,6 +465,7 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
             material <- vapply(sd_pos$estimand, function(e) edgeOf(e)$material, numeric(1L))
             worse <- sd_pos[is.finite(sd_pos$lower_bonf) & sd_pos$lower_bonf >= material, , drop = FALSE]
             better <- sd_neg[is.finite(sd_neg$lower_bonf) & sd_neg$lower_bonf >= material, , drop = FALSE]
+            better <- dropUnusable(better, unusable_tab, c)
             safe_S <- js[js$candidate == "S" & js$J == "safe", c("cell", "mask")]
             in_safe <- paste(sd_pos$cell, sd_pos$mask) %in% paste(safe_S$cell, safe_S$mask)
             non_inferior <- all(is.finite(sd_pos$upper95[in_safe]) & sd_pos$upper95[in_safe] < material[in_safe])
@@ -457,7 +497,9 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
                 rule3 = paste(names(v$rule3 %||% NULL), v$rule3 %||% NULL, sep = "=", collapse = ","),
                 rule3_robust = paste(names(vk$rule3 %||% NULL), vk$rule3 %||% NULL, sep = "=", collapse = ","), verdict = v$verdict,
                 verdict_robust = vk$verdict, robust = identical(v$verdict, vk$verdict) && identical(v$rule1, vk$rule1),
-                materially_better = v$better %||% NA, materially_worse = v$worse %||% NA, stringsAsFactors = FALSE)
+                materially_better = v$better %||% NA, materially_worse = v$worse %||% NA,
+                unusable_units = paste(unusable_tab$cell[unusable_tab$unusable & unusable_tab$candidate == c],
+                    unusable_tab$mask[unusable_tab$unusable & unusable_tab$candidate == c], collapse = "; "), stringsAsFactors = FALSE)
         }
         rules_tab <- do.call(rbind, rules)
         writeTsv(rules_tab, file.path(out_dir, "rules.tsv"))
@@ -662,7 +704,7 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
                     departure_material_or_serious = if (nrow(dep)) sum(dep$classification %in% c("material", "serious")) else NA,
                     mean_lost = if (nrow(rc)) mean(rc$lost, na.rm = TRUE) else NA,
                     mean_guard_targets = if (nrow(rc)) mean(rc$guard_targets, na.rm = TRUE) else NA,
-                    materially_better = r$materially_better, materially_worse = r$materially_worse,
+                    materially_better = r$materially_better, materially_worse = r$materially_worse, unusable_units = r$unusable_units,
                     legacy_fdp_harm_units = sum(sec$fdp_harm), legacy_fdp_harm_shared = sum(sec$fdp_harm & sec$fdp_harm_shared_by_C3_C4a_C4b),
                     on_complete_data = COMPLETE_DATA[[c]],
                     call_agreement_with_S = if (nrow(rc)) mean(rc$jaccard_S, na.rm = TRUE) else NA,
@@ -677,7 +719,7 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
                         if (identical(rule, "H-kappa") && is.finite(x$kappa_star)) sprintf(", kappa* %.4g", x$kappa_star) else "") else NA,
                     units_not_safe = if (nrow(x)) x$units_failing else NA, units_harmful = NA, units_refused = NA,
                     departure_material_or_serious = NA, mean_lost = NA, mean_guard_targets = NA, materially_better = NA,
-                    materially_worse = NA, legacy_fdp_harm_units = NA, legacy_fdp_harm_shared = NA, on_complete_data = COMPLETE_DATA[[rule]],
+                    materially_worse = NA, unusable_units = NA, legacy_fdp_harm_units = NA, legacy_fdp_harm_shared = NA, on_complete_data = COMPLETE_DATA[[rule]],
                     call_agreement_with_S = NA, median_change_from_S = NA, code_change = CODE_CHANGE[[rule]], stringsAsFactors = FALSE)
             }
             s_safe <- isTRUE(rules_tab$rule1_robust[rules_tab$candidate == "S" & rules_tab$route_class == rho])
