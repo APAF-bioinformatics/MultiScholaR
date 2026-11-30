@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-275 R3 counted: the ONE scoring of the regeneration (regen/score-regen.R: the gate first, then B, B' and pi opened once; declaration-r3.md section 4); all nine jobs complete; 40 job-min; NOT TO BE SENT before the auditor's read",
+  "label": "KIT-275 R3 scoring e7096931",
+  "package_commit": "e7096931b4f068e7aed407626ab47046c6163012",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-275/regen/score-regen.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-275/results-r2",
+        "docs/qa/workflow-execution/kit/kit-275/results-r3",
+        "k275-score-r3"
+      ],
+      "env": {
+        "K275_G1": "docs/qa/workflow-execution/kit/kit-275/l1r2/out/scripts/2/out/g1.tsv"
+      },
+      "out": "k275-score-r3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
