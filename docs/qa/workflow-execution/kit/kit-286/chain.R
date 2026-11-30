@@ -237,6 +237,7 @@ stepMain <- function() {
     state <- new.env(parent = emptyenv())
     state$finish_mock_called <- FALSE
     state$trace <- NULL
+    state$trace2 <- NULL
     state$last <- NULL
     head_before <- getDIAStateReference(manager)$entity_id
     files_before <- storeFiles(store$directory)
@@ -298,6 +299,16 @@ stepMain <- function() {
                 list(message = naOr(worker_error, "the worker wrote no handoff"), call = NULL, status = "no_handoff")))
             handoff <- readRDS(handoff_file)
             state$last$handoff <- handoff
+            if (!identical(handoff$status, "complete")) {
+                # Diagnostic only (sends 1 and 2: the worker's own handler hides where its error arose): re-run the compute
+                # half here, under a calling handler, and keep the frames where the first error is signalled.
+                entry <- workflowActionSpec(operation)
+                tryCatch(withWorkflowStateScope(manager, function() withCallingHandlers(
+                    get(entry$handler, mode = "function")(manager, request, entry$default_variant), error = function(e) {
+                        if (is.null(state$trace2)) state$trace2 <- utils::tail(vapply(sys.calls(), function(x)
+                            substr(paste(deparse(x), collapse = " "), 1L, 160L), ""), 40L)
+                    })), error = function(e) NULL)
+            }
             if (!identical(handoff$status, "complete")) stop(structure(class = c("kit286_step_status", "error", "condition"),
                 list(message = naOr(handoff$error, "the worker did not complete"), call = NULL, status = handoff$status)))
             controller$job <- list(request = list(token = token, operation = operation, config = list(mode = "adapters"),
@@ -393,7 +404,7 @@ stepMain <- function() {
         expect_table = op %in% TABLE_STEPS, expect_counts = op %in% COUNTS_STEPS,
         expect_publish = op %in% PUBLISH_STEPS || (op == "da_stage" && isTRUE(parameters$publish)),
         cleanup_applied = tryCatch(naOr(readDIAStateMetadata(manager)$config$cleanup_applied, NA), error = function(e) NA),
-        worker_trace = state$trace, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
+        worker_trace = state$trace2, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
         store_growth_bytes = sum(new_files), extra = extra)
     if (!is.null(output$accepted)) record$accepted_object_bytes <- as.numeric(utils::object.size(output$accepted))
     if (!is.null(handoff) && !is.null(state$last$paths)) {

@@ -79,3 +79,11 @@ with no location. Classified as an INSTRUMENT question until located (no product
 step). The only change of send 2: the in-process step records the frames where the first worker error is signalled
 (`worker_trace`, diagnostic). Predictions unchanged; if the trace shows the product refuses a store of this kind for a
 reason that is the product's, the report stops there (no fix).
+
+## Amendment, send 3 of at most 4 (after send 2, run 46394078529)
+
+Send 2 repeated send 1's observations (rows 1 to 4 and 17 as predicted; every other chain stopped at step 1 with the same
+"`Run` not found in `.data`"). The calling handler saw only the worker's re-raised error, not the first one, because the
+worker's own tryCatch handles it first. Change of send 3 (diagnostic only, instrument): on a failed in-process step the
+compute half is re-run in the stepping process under a calling handler and its frames are recorded (`worker_trace`). Nothing
+is committed by that re-run. Predictions unchanged; the cause is still unattributed (no product result judged).
