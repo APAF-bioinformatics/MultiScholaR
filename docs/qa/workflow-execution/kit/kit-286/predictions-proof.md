@@ -178,3 +178,26 @@ changes the in-process composite they are predicted through `da_stage`, otherwis
 send 6 (a known instrument matter, not re-judged). The managed default-RUV rows: `normalization-ruv` automatic commits
 `ruv_corrected` (DIA), the covariates step commits `ruv_covariates` (DIA_LIMPA), and `da_stage` with publish = TRUE writes result
 files and figures (`output_files_new` > 0 at `da_stage`). Product at fault = a RESULT, hand back.
+
+## Amendment, send 7 as dispatched (after AUDIT-KIT-286-impl section 9; written before the K286-46 fix commit)
+
+Ruling: the in-process "stale" is not a product finding (an unmanaged session never goes through a worker request or acceptance). On
+the in-process launch the correlation step now calls the app's own entry, `runDIAReferenceCorrelation(workflow, norm, paths, 0.5,
+FALSE, "proteomics", "kit286", function() "group", function() list(color_var = "group", shape_var = NULL))`, as
+tests/testthat/test-kit276-ruv-superseded.R:147-149 does, with `norm$ruv_normalized_obj` (DIA) or `norm$normalization_input_reference`
+(DIA_LIMPA) set to the head. That step is recorded as `extra$inprocess_entry` TRUE and has no worker value size. The managed launch
+keeps the worker composite. The in-process launch also records the head entity id around each worker dispatch (diagnostic, does not
+gate). `expected_head` is not re-read after the worker.
+Send 7 rows: 11 (DIA in process, skip RUV), 12 (DIA managed, skip RUV), 13 (DIA_LIMPA in process, skip RUV), 15 (DIA in process,
+default RUV, publish_da = 1), two managed rows with the default RUV and the DA published (DIA, DIA_LIMPA), and 16 (DIA_LIMPA in
+process, default RUV, publish_da = 1). Rows 8 and 14 stand (not re-run). Predictions:
+- `workflow_type` DIA at every step of the DIA rows, DIA_LIMPA at every step of the limpa rows (`type_ok`).
+- Rows 11 and 13: every step completes through `da_stage`; the in-process correlation commits `correlation_filtered`, with
+  `output_files_new` possibly above 0 (the entry publishes its table and figures) and no worker value size.
+- Row 12 (managed): 15 steps through `da_stage`, as in send 6.
+- Row 15: `normalization-ruv` automatic commits `ruv_corrected` (it completed in send 6 on an LFQ-typed owner; re-observed here);
+  the correlation filter completes; `da_stage` publishes (`output_files_new` > 0 at `da_stage`).
+- Row 16: after the correlation filter, `protein_ruv_covariates` commits `ruv_covariates`; `da_stage` publishes (`output_files_new` > 0).
+- The managed default-RUV rows: as rows 15 and 16 with the worker correlation composite.
+Product fault at any step = a RESULT: hand back. An instrument fault: hand back with the diagnosis, no further send by me.
+Budget: ceiling 7.6 core-hours; cap 16, about 8.4 used.
