@@ -1,0 +1,32 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-kit283-reference-rollup-route.R	10	10	8	0	failed	51	1	0	0	failed	message-changed	fixed: T1: the rollup chooser takes the native route where it is available and the reference route where it is not; fixed: T1b: an unclassed failure of the native gate is not turned into a fallback; fixed: T2: the validator no longer requires the native artifact, and still refuses settings; fixed: T3: the registry lists the reference variant of the rollup and the legacy mode of the sample filter; the defaults stay; fixed: T4: the sample filter's physical mode becomes the arrow-writer mode only where the fast writer is unsupported; fixed: T5: the worker's rollup handler runs the chosen backend and reports the variant that ran only when it differs; fixed: T6: the worker's sample filter handler passes the chosen mode and reports it only when it differs; fixed: T7: the completion records the variant that ran and, for the reference route, its own backend; Linux's record is unchanged; fixed: T8: the in-process rollup chooses the backend, names the reference route in the description and records it; fixed: T9: the rollup's result text names the reference implementation only for the reference description; message-changed: T10: the reference route's limits are stated in plain words; other messages are left alone; counts: T1: the rollup chooser takes the native route where it is available and the reference route where it is not (passed 0 -> 6, skipped 0 -> 0); counts: T10: the reference route's limits are stated in plain words; other messages are left alone (passed 0 -> 6, skipped 0 -> 0); counts: T1b: an unclassed failure of the native gate is not turned into a fallback (passed 0 -> 1, skipped 0 -> 0); counts: T2: the validator no longer requires the native artifact, and still refuses settings (passed 0 -> 2, skipped 0 -> 0); counts: T3: the registry lists the reference variant of the rollup and the legacy mode of the sample filter; the defaults stay (passed 2 -> 4, skipped 0 -> 0); counts: T4: the sample filter's physical mode becomes the arrow-writer mode only where the fast writer is unsupported (passed 0 -> 5, skipped 0 -> 0); counts: T5: the worker's rollup handler runs the chosen backend and reports the variant that ran only when it differs (passed 3 -> 9, skipped 0 -> 0); counts: T6: the worker's sample filter handler passes the chosen mode and reports it only when it differs (passed 1 -> 3, skipped 0 -> 0); counts: T7: the completion records the variant that ran and, for the reference route, its own backend; Linux's record is unchanged (passed 2 -> 6, skipped 0 -> 0); counts: T8: the in-process rollup chooses the backend, names the reference route in the description and records it (passed 2 -> 5, skipped 0 -> 0); counts: T9: the rollup's result text names the reference implementation only for the reference description (passed 0 -> 4, skipped 0 -> 0)	
+test-workflow-operation-registry.R	1106	3	0	0	failed	1107	2	0	0	failed	message-changed	message-changed: the registry carries the built-in operations with every fact the execution layer reads; counts: the registry carries the built-in operations with every fact the execution layer reads (passed 206 -> 207, skipped 0 -> 0)	
+test-workflow-saved-qc-rollup.R	59	0	0	1	ok	59	0	0	1	ok	same		
+test-workflow-execution.R	114	0	0	10	ok	114	0	0	10	ok	same		
+test-workflow-execution-launch-record.R	25	0	0	0	ok	25	0	0	0	ok	same		
+test-workflow-execution-adapters.R	0	0	0	6	ok	0	0	0	6	ok	same		
+test-workflow-analysis-record.R	353	0	0	0	ok	353	0	0	0	ok	same		
+test-perf-107.R	21	0	0	0	ok	21	0	0	0	ok	same		
+test-perf107-audit.R	191	0	0	1	ok	191	0	0	1	ok	same		
+test-perf-105.R	62	0	0	0	ok	62	0	0	0	ok	same		
+test-perf-103.R	85	0	0	0	ok	85	0	0	0	ok	same		
+test-perf-106.R	193	0	0	0	ok	193	0	0	0	ok	same		
+test-perf106-repair-v2.R	75	0	0	0	ok	75	0	0	0	ok	same		
+test-perf107-consumers.R	29	0	0	0	ok	29	0	0	0	ok	same		
+test-prot-02b-qc-peptide-module-contracts.R	586	0	0	15	ok	586	0	0	15	ok	same		
+test-prot-02n-qc-peptide-rollup-shared.R	0	0	0	4	ok	0	0	0	4	ok	same		
+test-prot-02q-qc-peptide-orchestrator-shared.R	15	0	0	0	ok	15	0	0	0	ok	same		
+test-module-ci-prot-peptide-qc.R	39	0	0	1	ok	39	0	0	1	ok	same		
+test-kit252-managed-failure-text.R	72	0	0	0	ok	72	0	0	0	ok	same		
+test-workflow-checkpoint-dia-state.R	174	0	0	4	ok	174	0	0	4	ok	same		
+test-workflow-dia-products.R	191	0	0	0	ok	191	0	0	0	ok	same		
+test-workflow-prot-declarations.R	303	0	0	2	ok	303	0	0	2	ok	same		
+test-workflow-bulk-relational.R	45	0	0	3	ok	45	0	0	3	ok	same		
+test-workflow-kit-harness.R	734	1	0	0	failed	734	1	0	0	failed	same		
+test-workflow-checkpoint-harness.R	628	0	1	8	failed	628	0	1	8	failed	same		
+test-prot-qc-core.R	18	0	0	0	ok	18	0	0	0	ok	same		
+test-workflow-omics-worker.R	265	0	0	0	ok	265	0	0	0	ok	same		
+test-workflow-omics-binding-steps.R	57	2	0	0	failed	57	2	0	0	failed	same		
+test-workflow-lipid-declarations.R	259	0	0	0	ok	259	0	0	0	ok	same		
+test-workflow-metab-declarations.R	259	0	0	0	ok	259	0	0	0	ok	same		
+test-workflow-trx-declarations.R	289	37	0	0	failed	289	37	0	0	failed	same		
