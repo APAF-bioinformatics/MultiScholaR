@@ -27,3 +27,15 @@ Written before any fix is committed. VAL-54 send 1 of 3 for each item below; no 
 - **Scorer (l1-7).** Predicted: the scale test completes on the counted mix (part A plus sensitivity, run-aligned, part B and the determinism rows at counted size); the peak memory is measured and reported, and if it exceeds about 14 GiB it is reported, with no change of runner without the coordinator's word.
 - **C4a's empty output (G2).** The `daTable` empty-input guard returns an empty table (tested 0, power 0, FDP 0, lost stays 1) without calling the package; the owner decides whether C4a is dropped or kept with the empty-table reading. Predicted if kept: G2 TRUE with "DA calls that stopped 0" for M1 401, 403 and M1b 401.
 - **Reuse.** The E1 path (l1-3 to l1-6) and E10 are predicted untouched by these repairs; the units to re-send are listed with the repairs in KIT-210 24.10.
+
+## Amendment 2 (2026-12-01, RC2-01 of the re-check of the L1 repairs; written before the re-send)
+
+The l1-7 memory outcomes. The first scale run peaked at 14.82 GiB on 8.66 million part-A rows on a 4-core, 16 GB runner; the counted mix adds about 27 % more rows and the alias removes one copy of part A, so whether it fits cannot be told from here. Three outcomes are predicted as valid:
+
+1. **Completes** (check-scale.tsv `result` = completed), with the peak reported; if the peak exceeds about 14 GiB it is reported, and the runner is not changed without the coordinator's word.
+2. **"cannot allocate"** written to check-scale.tsv (`result` = error: cannot allocate ...): R's own allocation failed and was caught. A valid unfavourable measurement of the counted footprint, not an instrument defect.
+3. **A kernel out-of-memory kill:** exit 137 in scripts.tsv for the scale script and no check-scale.tsv. The same reading: a valid unfavourable measurement, not an instrument defect.
+
+What follows from outcome 2 or 3 (the coordinator's ruling): the counted scoring runs on a larger runner; l1-7 is not repeated on the same runner and is not a VAL-54 item. The larger runner is priced in core-hours as cores x hours: the scorer is single-threaded R and the scale script took about 3,150 s (generate 1,130 s, score 2,019 s), so about 0.9 h per scoring pass, which is about 7 core-hours on an 8-core runner (32 GB) and about 14 on a 16-core runner (64 GB) per pass, against about 3.5 on the 4-core runner; the counted scoring has two jobs (section 11, SC), so about 14 to 28 core-hours for an 8-core runner (indicative). The larger runner needs the coordinator's go before any request uses it, and its cost is added to the running ceiling then.
+
+Any other l1-7 result (an error that is neither of these) is unpredicted: stop and hand back.
