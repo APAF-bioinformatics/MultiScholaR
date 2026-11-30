@@ -93,3 +93,10 @@ One `cal` unit per cell: data set 404, VD 20 %, all six scenarios, no lifecycle 
    (the counts are taken over the samples the DA fitted).
 4. The event counts of the grid are not judged.
 5. Cost about 0.8 core-h with set-up.
+
+## Amendment 3 (2026-12-01): L1 send 2 instrument defects of the replay, the calibrate step and the cal request (no result judged)
+
+Written before any send of the fixed scripts. In `k291-l1b-m12-31b4a933` (run 46515996318) the sim runs (L1 M12 and the cal units) completed; three scripts stopped on mechanics, producing no judged result:
+`replay-l1.R` (it selected columns KIT-188's L1 rows do not hold), `score-k291.R calibrate` (it bound the cells' diagnostics tables, whose observed-count columns differ), and the cal request itself (its sim ran data sets 401 to 403, not 404:
+the request's reps were not set). Each is fixed in its own commit (the scripts; the cal request is a new request, `k291-cal2-*`, with data set 404). Predictions of Amendment 2 for the cal units stand, with the sim
+run at data set 404 and `check-cal-structure.R` reading `diag/*-404-404.tsv.gz`. No expected value, edge, rule or comparison changes.
