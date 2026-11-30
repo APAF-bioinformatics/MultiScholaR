@@ -179,7 +179,7 @@ gh run watch <id> --interval 60          # background
 fetch-journey-log.sh <id> <empty folder>  # after the run
 ```
 
-Standalone WL' on today's tree: request as `requests/wlp-20261126.json` on the run branch with `run` "WLprime",
+Standalone WL' on today's tree (J12: the name `wlp-20261126` is taken; this request is `requests/wlp2-20261130.json`), shaped as that file on the run branch with `run` "WLprime",
 `commit_under_test` = the staging head merged, `route_commit` = this branch's head merged, `journey_commit`
 76e4b519ba32490fa44cc788683f86dd8c0ac787, `mode` "test", `e2e` false, `gui_entry` false, `deadline_minutes` 35,
 `timeout_minutes` 45, `test_features` false, the same `routes` and `inputs` (all ten SHA-256 are still in
@@ -207,3 +207,15 @@ inputs. Expected 128 job-minutes (8.53 core-hours), ceiling 250 (16.67), the tic
 6. **The release commit's two Windows runs** (stage full with the encrypted upload on the release line; this stage on
    `run-k237-journey`) build the installer by the same steps, so with the stage on staging they run one workflow file.
 7. Not mine, recorded: the ticket's R1 to R3 status and `AUDIT-KIT-237` closure of r1.7 were not re-read for this work.
+
+## 8. Rulings of 2026-11-30 (coordinator, after AUDIT-KIT-237-r18-20261130)
+
+(a) Budget line for the standalone WL' on today's tree: 4.53 expected / 6.00 ceiling core-hours, a new item for changed code
+on a changed tree. Run 45653739806's outbound result STANDS ("not proven: a result"); it is not re-judged by this run. The
+WL' inside WJ' still judges the outbound row (stop rule 8).
+(b) The stage is merged to staging after the standalone WL' has run it on the run branch. The ticket's "nothing on staging"
+(section 4, E-1) is superseded by this ruling.
+(c) J05 (a guarded fifth upload for screenshots and per-step JSON) is not made now: it is its own audited change and touches
+the owner's upload rule; the coordinator puts it to the owner. Until then the stage's results are the tables in the job log.
+(d) A WJ' rehearsal on today's tree is allowed after the repairs (6.4 expected / 9.3 ceiling core-hours), as a separate
+later dispatch on the coordinator's word; its result is never cited.
