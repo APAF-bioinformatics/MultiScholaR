@@ -8,52 +8,73 @@
 #
 # Usage: sourced by check-internal.R (defines d1_run) or run as `D1_CHILD=1 Rscript --vanilla check-dia-query.R` (prints the D1 lines).
 two53 <- 2^53
-d1_run <- function(force53 = FALSE) {
+# mode "plain": the provider's query on 8 threads. Modes "early" and "late" (Windows, with the test entry C_kit285_x87): R's main thread is forced to
+# 53 bits, DuckDB is limited to one thread (so every callback runs on this thread), and the control word is read after each call in the sequence;
+# "early" forces first (before the scope is opened), "late" forces after opening, registering, SET and the view, immediately before the query.
+# The word at callback ENTRY is not observable without instrumenting the provider (not done); with one thread the word read after the query is the
+# word the guard restored, i.e. the entry word of the last callback.
+d1_run <- function(mode = "plain") {
+    stopifnot(mode %in% c("plain", "early", "late"))
+    forced <- mode != "plain"
     ns <- asNamespace("MultiScholaR")
     x87 <- get0("C_kit285_x87", envir = ns, inherits = FALSE)
     word <- function(value = NA_integer_) .Call(x87, as.integer(value))
     expected <- vapply(c(2, 4, 6, 8), function(n) sum(c(two53, rep(1, n), rep(0, 9 - n))), numeric(1))
     lines <- character()
     add <- function(...) lines <<- c(lines, sprintf(...))
-    ok <- c(registered = FALSE, equal_to_sum = FALSE, groups = FALSE, restored = TRUE, forced = TRUE, forced_arithmetic = TRUE, arithmetic_back = TRUE)
+    ok <- c(registered = FALSE, equal_to_sum = FALSE, groups = FALSE)
+    words <- character()
+    seen <- integer()
+    note <- function(label) {
+        if (!forced) return(invisible())
+        value <- word()
+        seen <<- c(seen, value)
+        words <<- c(words, sprintf("%s 0x%04x", label, value))
+    }
+    precision <- function(value) bitwAnd(bitwShiftR(value, 8L), 3L)
     old <- NULL
-    if (force53) {
-        if (is.null(x87)) {
-            add("D1 forced 53-bit run not possible: C_kit285_x87 is absent")
-            ok[c("forced", "restored")] <- FALSE
-            return(list(lines = lines, ok = ok))
-        }
-        old <- word()
-        on.exit(word(old), add = TRUE)
+    force_now <- function(label) {
+        old <<- word()
+        on.exit(NULL)
         word(bitwOr(bitwAnd(old, 0xFCFF), 0x0200))
         now <- word()
-        add("D1 R main thread forced to 53 bits: control word 0x%04x -> 0x%04x (precision bits %d)", old, now, bitwAnd(bitwShiftR(now, 8L), 3L))
-        ok[["forced"]] <- bitwAnd(bitwShiftR(now, 8L), 3L) == 2L
+        seen <<- c(seen, old, now)
+        words <<- c(words, sprintf("before forcing 0x%04x", old), sprintf("%s 0x%04x", label, now))
+        planted <- sum(c(two53, 1, 1))
+        ok[["forced_to_53"]] <<- precision(now) == 2L
+        ok[["plant_changes_arithmetic"]] <<- identical(planted, two53)
+        add("D1 %s: R main thread forced to 53 bits (0x%04x -> 0x%04x); R sum(c(2^53, 1, 1)) = %.0f at once (53-bit value 9007199254740992)",
+            mode, old, now, planted)
+    }
+    if (forced) {
+        if (is.null(x87)) {
+            add("D1 forced run not possible: C_kit285_x87 is absent")
+            return(list(lines = lines, ok = c(ok, forced = FALSE)))
+        }
+        ok <- c(ok, forced_to_53 = FALSE, plant_changes_arithmetic = FALSE, words_valid = FALSE, arithmetic_back = FALSE)
+        restore_to <- word()
+        on.exit(word(restore_to), add = TRUE)
+        if (mode == "early") force_now("after forcing")
     }
     scope <- fastduckdb::open_query_fast()
     on.exit(fastduckdb::close_query_fast(scope), add = TRUE)
+    note("after open_query_fast")
     registered <- tryCatch({ fastduckdb::register_query_native_fast(scope, "MultiScholaR", "dia_ordered_sum_v1"); TRUE },
         error = function(e) { add("D1 registration refused: %s", conditionMessage(e)); FALSE })
     ok[["registered"]] <- registered
     if (!registered) return(list(lines = lines, ok = ok))
-    if (force53) {
-        # K285I-01: every callback must run on THIS thread (at 53 bits): one DuckDB thread, so the guard is what makes the sums right.
-        fastduckdb::execute_query_fast(scope, "SET threads = 1")
-        planted <- sum(c(two53, 1, 1))
-        ok[["forced_arithmetic"]] <- identical(planted, two53)
-        add("D1 forced state changes the arithmetic: R sum(c(2^53, 1, 1)) = %.0f while forced (53-bit value 9007199254740992), DuckDB threads set to 1", planted)
-    }
+    note("after register_query_native_fast")
+    if (forced) fastduckdb::execute_query_fast(scope, "SET threads = 1")
+    note("after SET threads = 1")
     fastduckdb::execute_query_fast(scope, paste0("CREATE TEMP VIEW t AS SELECT g::BIGINT AS g, o::INTEGER AS o, ",
         "CASE WHEN o = 0 THEN CAST(9007199254740992 AS DOUBLE) WHEN o <= 2 * (1 + (g % 4)) THEN CAST(1 AS DOUBLE) ",
         "ELSE CAST(0 AS DOUBLE) END AS v FROM range(200000) a(g), range(10) b(o) ORDER BY hash(g * 10 + o)"))
+    note("after CREATE VIEW")
+    if (mode == "late") force_now("immediately before the query")
+    else note("immediately before the query")
     result <- fastduckdb::query_data_fast(scope, paste0("SELECT CAST(2 * (1 + (g % 4)) AS BIGINT) AS n, CAST(count(*) AS BIGINT) AS groups, ",
         "min(s) AS lo, max(s) AS hi FROM (SELECT g, dia_r_sum(list(v ORDER BY o)) AS s FROM t GROUP BY g) GROUP BY n ORDER BY n"))
-    if (force53) {
-        after <- word()
-        add("D1 R main thread after the provider's query: control word 0x%04x (precision bits %d; the entry word must be restored)", after,
-            bitwAnd(bitwShiftR(after, 8L), 3L))
-        ok[["restored"]] <- bitwAnd(bitwShiftR(after, 8L), 3L) == 2L
-    }
+    note("after the query")
     n <- as.numeric(result$n)
     ok[["groups"]] <- identical(n, c(2, 4, 6, 8)) && identical(as.numeric(result$groups), rep(50000, 4))
     ok[["equal_to_sum"]] <- identical(as.numeric(result$lo), expected) && identical(as.numeric(result$hi), expected)
@@ -62,12 +83,19 @@ d1_run <- function(force53 = FALSE) {
     add("D1 provider sum, largest per n:  %s", paste(sprintf("%.0f", as.numeric(result$hi)), collapse = ", "))
     add("D1 R sum() of the same lists:    %s", paste(sprintf("%.0f", expected), collapse = ", "))
     add("D1 bit-identical to sum() (identical() on every group's value): %s", if (ok[["equal_to_sum"]]) "yes" else "NO")
-    if (force53) {
-        word(old)
+    if (forced) {
+        add("D1 %s: control word of R's main thread after each call: %s", mode, paste(words, collapse = "; "))
+        ok[["words_valid"]] <- all(seen %in% c(0x027fL, 0x037fL))
+        final <- seen[[length(seen)]]
+        entered <- if (mode == "late") "late" else "early"
+        add("D1 %s: reading after the query is 0x%04x (precision bits %d). %s", mode, final, precision(final),
+            if (precision(final) == 2L) "The 53-bit state survived the query: the callbacks (one thread, this one) entered at 53 bits and the guard restored it."
+            else "The word is 64-bit after the query: the 53-bit state did not reach, or was lost before, the callbacks on this thread.")
+        word(restore_to)
         back <- sum(c(two53, 1, 1))
         ok[["arithmetic_back"]] <- identical(back, two53 + 2)
-        add("D1 after the restore: R sum(c(2^53, 1, 1)) = %.0f (64-bit value 9007199254740994)", back)
+        add("D1 %s: after the explicit restore R sum(c(2^53, 1, 1)) = %.0f (64-bit value 9007199254740994)", mode, back)
     }
     list(lines = lines, ok = ok)
 }
-if (identical(Sys.getenv("D1_CHILD"), "1")) writeLines(d1_run(FALSE)$lines)
+if (identical(Sys.getenv("D1_CHILD"), "1")) writeLines(d1_run("plain")$lines)

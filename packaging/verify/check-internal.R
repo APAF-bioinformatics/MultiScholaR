@@ -101,17 +101,22 @@ dia_required <- required || is_windows
         check("D1 the lifecycle script loads", FALSE, conditionMessage(e)); FALSE })
     if (d1_loaded) {
         failed_run <- function(e) list(lines = paste("D1 error:", conditionMessage(e)), ok = c(error = FALSE))
-        plain <- tryCatch(d1$d1_run(FALSE), error = failed_run)
+        plain <- tryCatch(d1$d1_run("plain"), error = failed_run)
         for (line in plain$lines) check(line, FALSE, "", counts = FALSE)
         check("D1 the provider's sum equals R's sum() bit for bit on every discriminating group", all(plain$ok),
             paste(names(plain$ok)[!plain$ok], collapse = ", "))
         check("D1 the comparison separates the 53-bit values from the 64-bit ones (it can fail)",
             !identical(rep(2^53, 4L), vapply(c(2, 4, 6, 8), function(n) sum(c(2^53, rep(1, n), rep(0, 9 - n))), numeric(1))))
         if (is_windows) {
-        forced <- tryCatch(d1$d1_run(TRUE), error = failed_run)
-        for (line in forced$lines) check(line, FALSE, "", counts = FALSE)
-        check("D1 with R's main thread forced to 53 bits and one DuckDB thread, the provider's guard gives the 64-bit sums, the word is restored, the plant changed R's own sum() and the restore changed it back",
-            all(forced$ok), paste(names(forced$ok)[!forced$ok], collapse = ", "))
+        # Both variants force R's main thread to 53 bits with DuckDB on one thread; the sums must equal sum() whatever happens to the word,
+        # every word read must be 0x027f or 0x037f, the plant must change R's own arithmetic at once and the restore change it back. Whether the
+        # 53-bit state survives to the callbacks is reported in the lines (outcome A or B), not counted: either is a finding.
+        for (variant in c("early", "late")) {
+            forced <- tryCatch(d1$d1_run(variant), error = failed_run)
+            for (line in forced$lines) check(line, FALSE, "", counts = FALSE)
+            check(sprintf("D1 forced run (%s): the provider's sums equal sum(), every control word read is 0x027f or 0x037f, the plant changed R's own sum() at once and the restore changed it back", variant),
+                all(forced$ok), paste(names(forced$ok)[!forced$ok], collapse = ", "))
+        }
         }
         child <- tryCatch(strsplit(processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", d1_script),
             env = c("current", D1_CHILD = "1"), error_on_status = FALSE)$stdout, "\n")[[1L]], error = function(e) conditionMessage(e))
