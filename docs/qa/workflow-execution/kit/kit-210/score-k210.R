@@ -292,10 +292,14 @@ unusableUnits <- function(rows, candidates = UNUSABLE_CANDIDATES) {
     rownames(out) <- NULL
     out
 }
-# the units of `better` (cell, mask) that are unusable for the candidate give no evidence of being better
+# the units of `better` (cell, mask) that are unusable for the candidate give no evidence of being better; a partly empty unit gives no FDP evidence
 dropUnusable <- function(better, unusable_tab, candidate) {
-    bad <- unusable_tab[unusable_tab$unusable & unusable_tab$candidate == candidate, , drop = FALSE]
-    better[!paste(better$cell, better$mask) %in% paste(bad$cell, bad$mask), , drop = FALSE]
+    u <- unusable_tab[unusable_tab$candidate == candidate, , drop = FALSE]
+    key <- paste(better$cell, better$mask)
+    # VAL-454: every estimand of a unit where the candidate is empty in every replicate; VAL-455: the FDP evidence of a
+    # unit where it is empty in some replicate (an empty data set scores FDP 0)
+    better[!(key %in% paste(u$cell, u$mask)[u$unusable] |
+        (better$estimand == "fdp" & key %in% paste(u$cell, u$mask)[u$share_empty > 0])), , drop = FALSE]
 }
 # X8: C4a with lost 1, FDP 0 and power 0 in a unit where S's FDP is elevated is unusable and adds no evidence of "better"
 selfTestX8 <- function() {
