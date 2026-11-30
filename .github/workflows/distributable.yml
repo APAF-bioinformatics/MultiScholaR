@@ -63,6 +63,10 @@ on:
         description: "KIT-282 (VAL-410): stage full on windows only; the installer is uploaded encrypted to the laptop-only key (1 day)"
         type: boolean
         default: false
+      k285_memory:
+        description: "KIT-285 step 8: windows only; after the internal-package check, measure the native rollup and the physical sample filter on synthetic stores (log lines only, no upload)"
+        type: boolean
+        default: false
   push:
     branches: [kit-134]
     paths:
@@ -956,6 +960,17 @@ jobs:
         run: |
           pwsh -NoProfile -File packaging\verify\windows-clean-run.ps1 -Bundle $env:MOVED -Script packaging\verify\check-internal.R -Arguments attempt *>&1 | Tee-Object -FilePath "$env:OUT\check-internal.log"
           if ($LASTEXITCODE -ne 0) { throw "the internal-package check failed" }
+
+      # KIT-285 step 8: the Windows memory measurement (opt in with k285_memory; log lines only; nothing is uploaded, cached or kept). Peak working set
+      # and commit of the native precursor rollup and the sample filter's physical mode on synthetic stores, one step per fresh R process, from the
+      # moved bundle's R. The instrument's planted checks run first and stop the step when they fail.
+      - name: "KIT-285 step 8: Windows memory of the native rollup and the physical sample filter (opt-in, synthetic stores, log lines only)"
+        id: k285memory
+        if: ${{ !cancelled() && inputs.k285_memory == true && steps.internal.outcome == 'success' }}
+        timeout-minutes: 120
+        run: |
+          pwsh -NoProfile -File packaging\verify\windows-clean-run.ps1 -Bundle $env:MOVED -Script packaging\verify\k285-memory\driver.R -NoBundleArgument -Arguments "work=$env:RUNNER_TEMP\k285", "series=all" *>&1 | Tee-Object -FilePath "$env:OUT\k285-memory.log"
+          if ($LASTEXITCODE -ne 0) { throw "the memory measurement failed" }
 
       # ---------------------------------------- D5: a clean Windows (stage container)
       - name: "D5: the bundle's R in a Windows Server Core container (network off)"
