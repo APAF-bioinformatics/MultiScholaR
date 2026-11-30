@@ -84,10 +84,16 @@ main <- function() {
     table$peptides_for_protein_count <- 3L
     table$peptidoforms_for_protein_count <- 6L
     attr(table$Protein.Group, "identity_role") <- "quantitative protein group"
+    # The arguments the app's design step gives the object: the shipped configuration (it holds the
+    # srlQvalueProteotypicPeptideClean section whose input_matrix_column_ids the Q-value kernel needs; without it the kernel
+    # falls back to a column list without Run, R/func_prot_qc_peptide_methods.R:726; DIAG-KIT-286-qvalue-prototype).
+    # readConfigFile with create_workers = FALSE only reads the file and records a worker spec; it starts no cluster.
+    args <- readConfigFile(system.file("config", "config.ini", package = "MultiScholaR"), create_workers = FALSE)
+    args$globalParameters$workflow_type <- "DIA"
+    args$fixture <- list(recipe = "kit286", seed = seed, synthetic = TRUE)
     object <- MultiScholaR::PeptideQuantitativeDataDiann(peptide_data = table,
         design_matrix = makeWorkflowCheckpointDesign(samples), technical_replicate_id = "tech_rep_group",
-        args = list(globalParameters = list(workflow_type = "DIA"),
-            fixture = list(recipe = "kit286", seed = seed, synthetic = TRUE)))
+        args = args)
     object@peptide_data <- table
     per_run <- table(table$Run)
     first <- table[table$Run == names(per_run)[[1L]], c("Run", "Protein.Group", "Stripped.Sequence",
