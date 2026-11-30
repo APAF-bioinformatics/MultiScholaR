@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-210 blind lifecycle k210-l1-2: lifecycle: lipid/metab part A, the sensitivity panel, part B; enumerated outputs only (declaration-draft 6); script timeouts 255 min",
-  "label": "KIT-210 k210-l1-2 e918ee90",
-  "package_commit": "e918ee90f14c5245ee9c941c7f71a3febb4ddd63",
+  "label": "KIT-210 k210-l1-2 0b483a52",
+  "package_commit": "0b483a52b6919f6822e3e9c240d2a5ef54492ed2",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
