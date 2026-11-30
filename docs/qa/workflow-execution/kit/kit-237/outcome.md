@@ -108,6 +108,7 @@ Rows judged per route, session `WJ-<route>` (declared now, not changed after the
 | WJ-2 | every step S1 to S8 and S10 is `complete`, except S9 and, on lipidomics and metabolomics, S5.4 (K12) |
 | WJ-3 | label-free only: the S9 download is a zip that opens (KIT-241 merged) |
 | WJ-4 | lipidomics and metabolomics: S6.1 is `complete` at its first press, with no `S6.1w` row; the seconds the button was disabled are recorded |
+| WJ-5 (J04) | judged: no finding of kind 2 to 6 (and no D-1) in a WJ session. Expected findings and no others: label-free S9 kind 1 (the offline refusal) and lipid_canonical and metab_lc S5.4 kind 1 (K12). Any other finding is reported to the coordinator and classified under VAL-223 before any citation |
 
 The verdict file states both parts: the evidence rows (pass or fail, with the steps that were not complete) and the WL'
 result at this commit.
