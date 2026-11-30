@@ -1,0 +1,4 @@
+compare-journey-artifact.sh 46375595754 (exit 0)
+files in the artifact: 612 (index.tsv data rows + 1 = 612)
+every listed file present with its bytes and SHA-256; no other file
+by kind: png 203, json 237, tsv 89, txt 8, log 75 (612); 29 MB on disk; the artifact itself is not committed and not deleted (30 days)
