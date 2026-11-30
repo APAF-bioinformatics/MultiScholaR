@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-291: parse the four harness files before the L1 re-send (no evaluation); ceiling 1 core-hour",
+  "label": "KIT-291 parse check efa2069c",
+  "package_commit": "efa2069ccec55e1d6bcd8f8627b8afe8bc71345a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-291/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "k291-parse",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
