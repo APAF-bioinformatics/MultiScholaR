@@ -2979,7 +2979,7 @@ computeDIAReferenceQvalue <- function(manager, reference, parameters, worker_cap
     text <- sub(params$biological_exclusion_summary$classification_status,
         classification_status, text, fixed = TRUE)
     list(checkpoint = checkpoint, reference = result, summary = progress, exclusion_summary = summary,
-        dependencies = checkpoint$dependencies, counts = produced$counts,
+        dependencies = checkpoint$dependencies,
         execution = list(variant = variant, worker_cap = worker_cap, rows = summary$biological_rows,
             excluded_rows = summary$excluded_rows, classification_status = classification_status, admission = admission),
         state_name = "qvalue_filtered", description = "Applied Q-value and proteotypic peptide filter",

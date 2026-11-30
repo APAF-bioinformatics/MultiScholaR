@@ -88,6 +88,7 @@
 
 ### Fixes
 
+ * DIA and DIA with limpa: the Q-value filter's hand-back from the worker no longer carries the per-protein table twice (it was returned both as the counts and as the progress summary, and only the summary is used), so a study with long Protein.Ids entries (about 40 characters at 40,000 entries) is no longer stopped by the 8 MiB limit on what one step can hand back; no result changes (KIT-286).
  * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limit is now 40,000 different
    entries in the Protein.Ids column (and 40,000 protein groups in the annotation steps) and 720,000 different peptide
    sequences, still 10,000 runs; the sizes are provisional until verified on simulated data (KIT-286). A study above a
