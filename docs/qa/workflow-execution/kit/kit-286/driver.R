@@ -67,6 +67,12 @@ series <- function(name) {
             ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"),
             ch("P0", "DIA", "inprocess", ruv = "default", publish_da = 1L),
             ch("P0", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L)),
+        # Send 6 of the proof: the six P0 chains of rows 11 to 16, and the P0e MANAGED chain alone (row 8: the worker log of the
+        # application folder is now scanned and uploaded).
+        "proof-send6" = rbind(ch("P0", "DIA", "inprocess"), ch("P0", "DIA", "managed"),
+            ch("P0", "DIA_LIMPA", "inprocess"), ch("P0", "DIA_LIMPA", "managed"),
+            ch("P0", "DIA", "inprocess", ruv = "default", publish_da = 1L),
+            ch("P0", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L), ch("P0e", "DIA", "managed")),
         # J0: the base control (run on the base build): V0 to V2 direct rollups (V2 refuses on both routes, the native
         # one unclassed at L2) and the chain from the Q-value step (V2 refuses at the Q-value step, classed).
         "j0" = rbind(r("V0", 1), r("V1", 1), r("V2", 1), ch("V0", "DIA", "inprocess"), ch("V1", "DIA", "inprocess"),

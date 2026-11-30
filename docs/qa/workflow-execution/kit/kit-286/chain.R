@@ -146,6 +146,16 @@ ENVELOPE_TEXT <- "execution handoff must be bounded immutable metadata"
 # NA-aware default (the namespace's `%||%` is NULL-only and shadows any local one inside the functions below).
 naOr <- function(x, y) if (is.null(x) || !length(x) || is.na(x[[1L]])) y else x
 
+# The ten fields the GUI sends, with the tab's own defaults for every input whether shown or not
+# (diaNormalizationRequest, R/utils_workflow_dia_products.R:1041-1044: norm_method, ruv_mode, auto_percentage_min,
+# auto_percentage_max, separation_metric, k_penalty_weight, adaptive_k_penalty, ruv_percentage, ruv_k, then `grouping`;
+# the values the inputs hold: R/mod_omic_norm_panels.R:130 (mode), :138-139 (1 and 20), :141-144 (max_difference), :146
+# (0.5), :149 (TRUE), the manual slider's value ruv$percentage = 5 and the manual k ruv$k = NULL for proteomics,
+# R/utils_omic_gui_config.R:2088-2092; the method cyclicloess, :2088-2089). `list(name = NULL)` keeps the name.
+normalisationParameters <- function(mode) list(norm_method = "cyclicloess", ruv_mode = mode, auto_percentage_min = 1,
+    auto_percentage_max = 20, separation_metric = "max_difference", k_penalty_weight = 0.5, adaptive_k_penalty = TRUE,
+    ruv_percentage = 5, ruv_k = NULL, grouping = "group")
+
 chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", ruv = "skip", publish_da = FALSE) {
     fasta_parameter <- if (!is.null(fasta)) list(fasta_table = fasta) else list()
     qvalue <- list(operation = "peptide_qvalue_filter", parameters = list(qvalue_threshold = 0.01,
@@ -185,10 +195,8 @@ chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", r
             min_groups = 2, proteins_intensity_cutoff_percentile = 1)),
         list(operation = "protein_duplicate_removal", parameters = list(aggregation_method = "mean")),
         list(operation = "protein_replicate_filter", parameters = list(grouping_variable = "group")),
-        if (identical(ruv, "default")) omics("normalization-ruv", list(norm_method = "cyclicloess", ruv_mode = "automatic",
-            auto_percentage_min = 1, auto_percentage_max = 20, separation_metric = "max_difference", k_penalty_weight = 0.5,
-            adaptive_k_penalty = TRUE, grouping = "group"), "ruv_corrected") else
-            omics("normalization-ruv", list(norm_method = "cyclicloess", ruv_mode = "skip", grouping = "group"), "normalized"),
+        if (identical(ruv, "default")) omics("normalization-ruv", normalisationParameters("automatic"), "ruv_corrected") else
+            omics("normalization-ruv", normalisationParameters("skip"), "normalized"),
         list(operation = "correlation", parameters = list(threshold = 0.5)),
         list(operation = "da_stage", parameters = list(publish = publish_da)))
     steps <- Filter(Negate(is.null), steps)
@@ -247,9 +255,12 @@ stepMain <- function() {
     publication <- list(experiment_label = "kit286", experiment_paths = paths, omic_type = "proteomics")
     controller <- NULL
     if (launch == "inprocess") {
-        testthat::local_mocked_bindings(finishWorkflowExecutionJob = function(...) {
+        # As tests/testthat/helper-prot-norm-core.R:k276W2Mocks does (owner$job cleared, the status returned): a swallowed
+        # "stale" or "invalid_result" then shows in the receipt instead of vanishing (send 5: "request has no accepted result").
+        testthat::local_mocked_bindings(finishWorkflowExecutionJob = function(owner, status) {
             state$finish_mock_called <- TRUE
-            invisible(NULL)
+            owner$job <- NULL
+            list(status = status)
         }, .package = "MultiScholaR")
         controller <- WorkflowExecutionController$new()
         controller$manager <- manager
@@ -269,7 +280,7 @@ stepMain <- function() {
         on.exit(closeWorkflowExecutionController(owner), add = TRUE)
     }
     # One registered action, on either launch: returns the worker's handoff and the accepted result.
-    dispatch <- function(operation, parameters, context = NULL) {
+    dispatch <- function(operation, parameters, context = NULL, input = NULL) {
         if (launch == "inprocess") {
             id <- paste0("wfx-", substr(digest::digest(list(tempfile(), operation), algo = "sha256"), 1L, 32L))
             paths_ <- workflowExportPaths(store$directory, id)
@@ -279,7 +290,7 @@ stepMain <- function() {
             writeWorkflowExportJournal(paths_, list(schema = "multischolar.workflow_action.v1", request_id = id,
                 status = "admitting", expected_head = token$expected_head, token_hash = digest::digest(token, algo = "sha256")))
             request <- list(schema = 1L, build = workflowExecutionBuildIdentity(), operation = operation,
-                input_references = list(state = getDIAStateReference(manager)), parameters = parameters, token = token,
+                input_references = list(state = input %||% getDIAStateReference(manager)), parameters = parameters, token = token,
                 owner = store$identity, project_root = dirname(store$directory), directory = paths_$request_dir,
                 config = list(mode = "adapters"), worker_cap = 12 * 1024^3)
             request_file <- file.path(paths_$request_dir, "request.rds")
@@ -316,11 +327,15 @@ stepMain <- function() {
             controller$job <- list(request = list(token = token, operation = operation, config = list(mode = "adapters"),
                 parameters = parameters), paths = paths_,
                 completion_context = if (!is.null(context)) validateWorkflowOmicsCompletionContext(operation, context))
-            acceptWorkflowActionResult(controller, handoff[c("schema", "status", "token", "result")])
+            receipt <- acceptWorkflowActionResult(controller, handoff[c("schema", "status", "token", "result")])
+            state$last$receipt_status <- receipt$status
+            if (!identical(receipt$status, "complete")) stop(structure(class = c("kit286_step_status", "error", "condition"),
+                list(message = paste("the controller's acceptance ended", naOr(receipt$status, "with no status")), call = NULL,
+                    status = receipt$status)))
             accepted <- resumeWorkflowAction(controller, id)
         } else {
             reservation <- beginWorkflowGUIAction(application, manager, operation, publication)
-            id <- runWorkflowAction(operation, list(state = getDIAStateReference(manager)), parameters, owner,
+            id <- runWorkflowAction(operation, list(state = input %||% getDIAStateReference(manager)), parameters, owner,
                 reservation = reservation,
                 completion_context = if (!is.null(context)) validateWorkflowOmicsCompletionContext(operation, context))
             paths_ <- owner$job$paths
@@ -335,6 +350,14 @@ stepMain <- function() {
                 # No worker sentence (a result above the 8 MiB limit leaves none): read the worker's own log (K286-41).
                 logs <- list.files(paths_$request_dir, pattern = "[.](log|out|err|txt)$", recursive = TRUE, full.names = TRUE)
                 logged <- unlist(lapply(logs, function(f) tryCatch(readLines(f, warn = FALSE), error = function(e) character())))
+                # The plain launcher's worker stderr is <config$root>/worker-<unit>.log, in the application folder, not the
+                # request folder (DIAG-KIT-286-p0e-managed). Scanned too, and copied beside the step's record so that it
+                # is uploaded (K286-41, row 8).
+                app_logs <- list.files(application$config$root, pattern = "^worker-.*[.]log$", full.names = TRUE)
+                for (f in app_logs) {
+                    logged <- c(logged, tryCatch(readLines(f, warn = FALSE), error = function(e) character()))
+                    file.copy(f, paste0(a[["out"]], ".", basename(f)), overwrite = TRUE)
+                }
                 if (any(grepl(ENVELOPE_TEXT, logged, fixed = TRUE))) message_text <- ENVELOPE_TEXT
                 stop(structure(class = c("kit286_step_status", "error", "condition"),
                     list(message = message_text, call = NULL, status = done$status)))
@@ -342,6 +365,9 @@ stepMain <- function() {
             handoff <- readRDS(file.path(paths_$request_dir, "worker-result.rds"))
             state$last$handoff <- handoff
             accepted <- resumeWorkflowAction(owner, id)
+            # The GUI's delivery with no acknowledgement (R/utils_workflow_execution.R:922-927, the omics runner): the
+            # reservation is finished "delivered" before the next action of a sequence starts.
+            finishWorkflowGUIAction(reservation, "delivered")
         }
         list(handoff = handoff, accepted = accepted)
     }
@@ -353,10 +379,15 @@ stepMain <- function() {
     extra <- list()
     result <- tryCatch({
         if (op == "correlation") {
-            pairs <- dispatch("pearson-pairs", diaPearsonPairsParameters("group"))
+            # dispatchProtNormCorrelation (R/mod_prot_norm_workflow_helpers.R:957-993): the source is read once; pairs
+            # (diaPearsonPairsParameters(group), no state, a product) and then selection (pairs entity id and threshold, state
+            # correlation_filtered) both run on THAT source, one after the other (the first delivered and its reservation
+            # finished before the second starts).
+            source <- getDIAStateReference(manager)
+            pairs <- dispatch("pearson-pairs", diaPearsonPairsParameters("group"), NULL, source)
             output <- dispatch("pearson-selection", list(pairs = pairs$handoff$result$reference$entity_id,
                 threshold = parameters$threshold), list(state_name = "correlation_filtered", config = list(),
-                    description = "KIT-286 chain: correlation filter"))
+                    description = "pearson-selection"), source)
         } else if (op == "da_stage") {
             workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list()), config_list = list(),
                 tab_status = list()))
