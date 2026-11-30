@@ -1557,6 +1557,9 @@ jobs:
         run: |
           $out = Join-Path $env:GITHUB_WORKSPACE 'journey-out'
           $shown = 0
+          # J11: a printed line that begins with two colons would be read as a workflow command; commands are off while the tables print.
+          $stopToken = [guid]::NewGuid().ToString('N')
+          "::stop-commands::$stopToken"
           foreach ($file in @(Get-ChildItem -LiteralPath $out -File -Force | Where-Object { $_.Name -match '\.(tsv|txt)$' } | Sort-Object Name)) {
             if ($file.Length -gt 600KB) { "@@@journey-skipped $($file.Name) $($file.Length) bytes (over 600 KB)"; continue }
             $sha = (Get-FileHash -Algorithm SHA256 -LiteralPath $file.FullName).Hash.ToLower()
@@ -1570,6 +1573,7 @@ jobs:
             Select-String -LiteralPath $file.FullName -Pattern '^MSR-' | ForEach-Object { $_.Line }
             "@@@journey-end msr-lines-$($file.Name)"
           }
+          "::$stopToken::"
           "journey tables printed: $shown"
           if (Test-Path -LiteralPath (Join-Path $out 'verdict.txt')) { Get-Content (Join-Path $out 'verdict.txt') | Out-File -Append $env:GITHUB_STEP_SUMMARY }
 
