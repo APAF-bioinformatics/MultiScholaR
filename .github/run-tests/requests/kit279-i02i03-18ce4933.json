@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-279 audit repairs I02 and I03: head-only run of the new test file and test-kit289-failure-notice-hints.R at 18ce4933; predictions in docs/qa/workflow-execution/kit/kit-279/predictions-i02-i03.tsv; expected 1.8 core-hours, ceiling 3.0",
+  "label": "KIT-279 I02 I03 head-only 18ce4933",
+  "package_commit": "18ce493306398746d55d09ddc2cd6ec99f48da8b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit279-history-superseded.R",
+    "test-kit289-failure-notice-hints.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
