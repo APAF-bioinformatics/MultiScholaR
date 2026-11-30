@@ -1,0 +1,23 @@
+check	cell	rep	condition	value	threshold	pass	note
+G3_tie	D6	2187	LM2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2187	LM2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2187	LM2	nT_P=230;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	2187	GK2	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2187	GK2	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2187	GK2	nT_P=230;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_tie	D6	2187	LX	NA	the pair's T sets and the journeys' own sums equal the journey rows' (tested count and signature, SE sum and count, unmoderated sum and count)	TRUE	
+G3_S	D6	2187	LX	NA	S is within both tested sets, no larger than either, at least |T_P| + |T_Q| - 250; the SE and unmoderated sets within S	TRUE	
+G3_counts	D6	2187	LX	nT_P=230;nT_Q=230;nS=229;nSse=229;nSu=229;valid=TRUE;reason=valid	counts (bookkeeping)	TRUE	
+G3_row	D6	2187	D|D6|2187|V1a|LM2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2187	D|D6|2187|V1a|LM2	10 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2187	D|D6|2187|V1a|GK2		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2187	D|D6|2187|V1a|GK2	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2187	D|D6|2187|VD|LM1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2187	D|D6|2187|VD|LM1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2187	D|D6|2187|VD|GK1		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2187	D|D6|2187|VD|GK1	9 (regenerated) against 9 (committed)	printed, not gated	TRUE	
+G3_row	D6	2187	D|D6|2187|V1a|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2187	D|D6|2187|V1a|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_row	D6	2187	D|D6|2187|VD|LX		equal to r2.1's committed row except seconds and warnings	TRUE	
+G3_warn	D6	2187	D|D6|2187|VD|LX	NA (regenerated) against NA (committed)	printed, not gated	TRUE	
+G3_unit	D6	2187	D	NA	every expected row regenerated and equal (a missing row is not equal)	TRUE	
