@@ -30,3 +30,16 @@ lanes (`proteomics-dia`, `proteomics-dia-limpa`, `proteomics-enrichment`) print 
 
 ## fast_duckdb CI
 CI run 46389700860 on `d4e7c4e0` (the README commit): build and tests passed on ubuntu-24.04 and windows-2025.
+
+## The exactness oracle and the guard's claim (coordinator's rulings, 2026-11-30; the ticket's 6.2 text)
+- **Oracle.** The discriminating groups of D1 (200,000 groups; group g holds 2^53 first by order, then n = 2, 4, 6 or 8 ones, then zeros) have an analytically known result, 2^53 + n (9007199254740994, 9007199254740996, 9007199254740998,
+  9007199254741000), which a 53-bit accumulation cannot produce: P1's planted 53-bit fault (run 46374380392) gave 2^53 for all 200,000 groups. D1 asserts equality with those exact values AND with R's `sum()`. "Bit-equal to R's `sum()`" is not the
+  sole oracle: right after the main thread's x87 word was forced to 0x027f, R's own `sum(c(2^53, 1, 1))` still gave 9007199254740994 in this build (run 46392734665); why is not established, recorded as such. The route-level evidence is D2: on a real
+  synthetic store (S1, 8,960 rows), the native rollup's output pages equal the R reference rollup's (`623ffe202b1a2df3`; run 46389888150), with the sample filter's physical and legacy modes identical too and no temporary file left.
+- **Outcome B (run 46392734665).** Opening the query scope restores 64-bit x87 precision on the calling thread, and the query path does so again (forced words 0x027f before the query read 0x037f after it). Claim: "DuckDB's threads and R's main thread
+  run at 64-bit precision; the guard verifies this in every callback and refuses otherwise; it has not been observed correcting a lowered thread". The guard stays in the provider's wrappers. P1: 8 DuckDB threads (7 workers) were at 64 bits on entry.
+- **Step 1 / P1 text for the ticket's 6.2:** run 46374380392, `kit-285` at `8ea26a84`, VALID; 77 of 77 names exported by `duckdb.dll` (31 the provider's, 54 the query library's), planted absent name reported missing; R's main thread 0x037f;
+  unmitigated callback gave 2^53 + n on 8 threads (7 non-main), the planted 53-bit fault gave 2^53; S-1 and S-8 did not fire; probe removed in `e88da4647`; 0.95 core-hours.
+- **The instrument-run account of (b).** Runs 46389888150 (D1 forced check could not plant: an invalid assumption), 46392734665 (the diagnostic; and a variable-name fault of mine in `measure.R`) and 46395467895 (a syntax fault of mine in
+  `check-internal.R`: an `if (is_windows) {` opened twice, one `}` short; no result) are the three instrument runs of VAL-54 for (b); the last failure was a syntax error, the class `packaging/verify/parse-gate.py` now catches on the laptop and the first lines of
+  `check-internal.R` catch on the runner (an R `parse()` of every script before any check runs).

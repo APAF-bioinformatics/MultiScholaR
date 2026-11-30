@@ -1,0 +1,28 @@
+balanced                                         expected balanced  got balanced  ok
+a } short (the run 46395467895 fault)            expected fault     got fault     ok
+an extra )                                       expected fault     got fault     ok
+a mismatched closer                              expected fault     got fault     ok
+an unterminated string                           expected fault     got fault     ok
+an unterminated backtick                         expected fault     got fault     ok
+braces inside strings and comments are ignored   expected balanced  got balanced  ok
+a raw string                                     expected balanced  got balanced  ok
+selftest: every planted fault reported correctly
+ok   packaging/verify/check-dia-query.R
+ok   packaging/verify/check-dia-route.R
+ok   packaging/verify/check-diamond.R
+ok   packaging/verify/check-internal.R
+ok   packaging/verify/check-library.R
+ok   packaging/verify/compare-results.R
+ok   packaging/verify/figure-paths.R
+ok   packaging/verify/figure-trace.R
+ok   packaging/verify/host-check.R
+ok   packaging/verify/run-e2e.R
+ok   packaging/verify/run-lanes.R
+ok   packaging/verify/test-tools.R
+ok   packaging/verify/k285-memory/common.R
+ok   packaging/verify/k285-memory/driver.R
+ok   packaging/verify/k285-memory/gen-store.R
+ok   packaging/verify/k285-memory/measure.R
+ok   packaging/verify/k285-memory/regress-one.R
+ok   packaging/verify/k285-memory/regress.R
+parse gate: every script balanced

@@ -11,6 +11,9 @@
 # DIA_LIMPA route resolves. "required" fails when a package is missing or any check fails;
 # "attempt" (Windows, D4) reports and fails only when a bundled package does not load.
 
+# KIT-285: every script of packaging/verify is parsed before any check runs, so a syntax error names its file in seconds (run 46395467895 was lost to one).
+for (script_file in list.files(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "[.]R$", recursive = TRUE, full.names = TRUE))
+    tryCatch(invisible(parse(script_file)), error = function(e) { cat(sprintf("PARSE FAILED: %s: %s\n", script_file, conditionMessage(e))); quit(save = "no", status = 1L) })
 arguments <- commandArgs(trailingOnly = TRUE)
 if (length(arguments) != 2L || !arguments[[2L]] %in% c("required", "attempt")) {
     stop("usage: Rscript --vanilla check-internal.R <bundle directory> <required|attempt>")
