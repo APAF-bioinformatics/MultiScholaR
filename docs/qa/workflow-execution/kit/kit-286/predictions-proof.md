@@ -87,3 +87,17 @@ Send 2 repeated send 1's observations (rows 1 to 4 and 17 as predicted; every ot
 worker's own tryCatch handles it first. Change of send 3 (diagnostic only, instrument): on a failed in-process step the
 compute half is re-run in the stepping process under a calling handler and its frames are recorded (`worker_trace`). Nothing
 is committed by that re-run. Predictions unchanged; the cause is still unattributed (no product result judged).
+
+## Amendment, send 4 (the last re-send; after DIAG-KIT-286-qvalue-prototype-20261130: INSTRUMENT)
+
+Sends 1 to 3 (runs 46391143303, 46394078529, 46396705218): rows 1 to 4 and 17 held; rows 5 to 16 stopped at step 1 because the
+generator's object has no `srlQvalueProteotypicPeptideClean` section in `args` (the app always has it, from the shipped
+config), so the Q-value kernel fell back to a default column list without `Run`
+(R/func_prot_qc_peptide_methods.R:726). Fix of send 4: the generator builds `args` from the shipped configuration (its own
+commit, after this one).
+Prediction now: step 1 (the Q-value step) completes in every chain except those whose planted fault is AT step 1 (rows 3 and 4,
+the validator plant; rows 7 to 10, P0e envelope and P0r refusal, which stop at step 1 as predicted above). Rows 5 and 6 (P0d)
+complete steps 1 and 2 and stop at step 3 (the rollup). Every other row is as predicted above. Rows already read (1 to 4, 17) are
+not re-judged. Stop rule unchanged: a stop at any later step is read against the predictions; the product at fault = a RESULT,
+stop and hand back; an instrument fault = hand back with the diagnosis, no further send by me.
+Budget: ceiling 8.0 core-hours for this send; programme cap 16, 3.1 used before it.
