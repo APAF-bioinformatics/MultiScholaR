@@ -39,40 +39,43 @@ Not measured: the counts reference saved after both routes (`saveDIALargeFilteri
 - A refusal (condition class in `saved_entity_limit`, `workflow_execution_unsupported`, `dia_rollup_unavailable`, `saved_entity_unsupported`) is a result: status `refused`, class and message recorded, and the peak is labelled `before_refused` (S-3): the peak reached before the refusal, never a route figure, never a denominator. Any other error is `failed`; no JSON at all is `no_result`.
 - Repetitions: three counterbalanced at S3, S5 and the filter at S3, S5 (R N | N R | R N); two elsewhere (R N | N R). Minimum and maximum are reported; a difference inside the spread is stated as not resolvable.
 
-## 4. Sizes (exact rows; 8 rows per protein and sample: 4 peptides x 2 forms)
+## 4. Sizes (exact rows; revised after the implementation audit, B-5, B-11)
 
-| Id | Samples | Proteins | Rows | Rows per sample | Order | Notes |
-|---|---|---|---|---|---|---|
-| S1 | 8 | 140 | 8,960 | 1,120 | run | stand-in for the 8,989-row fixture (the generator needs samples divisible by 4) |
-| S2 | 12 | 2,400 | 230,400 | 19,200 | run | real-bracket 230,421 |
-| S3 | 12 | 4,729 | 453,984 | 37,832 | run | real-bracket 454,018 |
-| S4 = D2 = E1 | 12 | 10,000 | 960,000 | 80,000 | run | one store serves the three rows |
-| S5 = O1 | 300 | 2,436 | 5,846,400 | 19,488 | run | 5,846,578 in the ticket; 300 samples assumed |
-| O2 | 300 | 2,436 | 5,846,400 | 19,488 | protein | the generator's order |
-| E2 | 200 | 600 | 960,000 | 4,800 | run | equal total to S4 |
-| D1 | 12 | 2,500 | 240,000 | 20,000 | run | |
-| D3 | 12 | 20,000 | 1,920,000 | 160,000 | run | |
-| D4 | 12 | 31,250 | 3,000,000 | 250,000 | run | |
-| D5 | 12 | 50,000 | 4,800,000 | 400,000 | run | |
-| D4p | 12 | 31,250 | 3,000,000 | 250,000 | protein | **T-2: the order pair at D4** |
-| W3 | 12 | 20,000 | 1,920,000 | 160,000 | run | **T-4: DIA-NN-format strings** (UniMod tags, charge in `Precursor.Id`, `;`-joined accessions, 15-character stripped sequences), synthetic only |
-| F1, F3, F5 | as S1, S3, S5 | | | | run | peptide-level stores for the filter (after the P14 rollup) |
-| S6 (switch) | 300 | 10,000 | 24,000,000 | 80,000 | run | series `m2-s6`, only if S5 completed; the generator may not fit in 16 GB (an instrument failure then, recorded, not a result); the 512 MiB index limit is about 25.17M rows |
+**Why revised.** Both routes refuse above 10,000 distinct `Protein.Ids` (the counts accumulator, `R/func_prot_qc_filtering_progress_helpers.R:773-775`) and the native route stops above 10,000 protein groups with an annotation column (`R/utils_workflow_dia_relational_rollup.R:170-171`). So no store has more than 5,000 proteins here except where the real-bracket sizes need fewer; depth is varied by **rows per protein and sample** (peptides per protein x 2 forms), not by proteins. The previous S4 and S6 sat exactly at 10,000 proteins and are moved under (5,000). These two limits are an adjacent finding, reported to the owner, not fixed.
 
-T-2 choice: the depth series runs **run-major** (the likelier order of a DIA-NN report, INFERRED) with **one protein-major point at D4** (D4p), because it adds one store, not five. Bytes per row (`object.size` of the largest sample group, 12 columns the rollup reads) and mean string lengths are in each store's `.gen.json`. Evidence columns are present as in production (`identification_peptide_count` etc.); `Protein.Ids` is the annotation column.
+| Id | Samples | Proteins | Peptides x forms | Rows per protein and sample | Rows | Rows per sample | Order | Notes |
+|---|---|---|---|---|---|---|---|---|
+| S1 | 8 | 140 | 4 x 2 | 8 | 8,960 | 1,120 | run | stand-in for the 8,989-row fixture (samples divisible by 4) |
+| S2 | 12 | 2,400 | 4 x 2 | 8 | 230,400 | 19,200 | run | real-bracket 230,421 |
+| S3 | 12 | 4,729 | 4 x 2 | 8 | 453,984 | 37,832 | run | real-bracket 454,018 |
+| S4 = D2 | 12 | 5,000 | 8 x 2 | 16 | 960,000 | 80,000 | run | was 10,000 proteins |
+| S5 = O1 | 300 | 2,436 | 4 x 2 | 8 | 5,846,400 | 19,488 | run | 300 samples assumed |
+| O2 | 300 | 2,436 | 4 x 2 | 8 | 5,846,400 | 19,488 | protein | the generator's order |
+| D1 | 12 | 5,000 | 2 x 2 | 4 | 240,000 | 20,000 | run | |
+| D3 | 12 | 5,000 | 16 x 2 | 32 | 1,920,000 | 160,000 | run | |
+| D4 | 12 | 5,000 | 25 x 2 | 50 | 3,000,000 | 250,000 | run | |
+| D5 | 12 | 5,000 | 40 x 2 | 80 | 4,800,000 | 400,000 | run | |
+| D4p | 12 | 5,000 | 25 x 2 | 50 | 3,000,000 | 250,000 | protein | T-2: the order pair at D4 |
+| W3 | 12 | 5,000 | 16 x 2 | 32 | 1,920,000 | 160,000 | run | T-4: DIA-NN-format strings (UniMod tags, charge in `Precursor.Id`, `;`-joined accessions, 15-character stripped sequences), synthetic only |
+| E1 | 12 | 800 | 50 x 2 | 100 | 960,000 | 80,000 | run | B-11: proteins equal in E1 and E2 |
+| E2 | 200 | 800 | 3 x 2 | 6 | 960,000 | 4,800 | run | equal total and equal proteins to E1 |
+| F1, F3, F5 | as S1, S3, S5 | | | | | | run | peptide-level stores for the filter (after the native rollup) |
+| S6 (switch) | 300 | 5,000 | 8 x 2 | 16 | 24,000,000 | 80,000 | run | series `m2-s6`, only if S5 completed; the generator may not fit in 16 GB (an instrument failure then); the index limit is about 25.17M rows |
 
-## 5. Predictions (committed before any run; INFERRED from the code, not run)
+T-2 choice: the depth series runs run-major (the likelier order of a DIA-NN report, INFERRED) with one protein-major point at D4 (D4p). Bytes per row and mean string lengths are in each store's `.gen.json`, copied into the result folder (`stores/`).
 
-1. **M0:** checks a, a', b, c, c', d, e all PASS. One instrument rerun is likely (the generator-to-store path, the trace calls, the cgroup scope are new). If the scope probe fails the figures are plain and labelled so.
-2. **Identity:** reference and native pages identical at every size where both complete (KIT-008: 960,000 rows). A difference stops step one (stop rule S-2).
-3. **S1 to S5, both routes complete.** Reference seconds about 17 microseconds per row (KIT-008: 16.5 s at 960,000), native about 2.6 times faster. Peak above baseline: reference small at S1 to S3 (a few hundred MiB or less), growing with total rows at S4 and S5 (group index 20 bytes per row: about 117 MB at S5; counts accumulator up to 256 MiB); native higher in absolute terms at S3 to S5 (DuckDB with 8 threads in the same process). Expectation, low confidence: reference maximum is below native maximum at S3 and S5. If it is, the conditional journey (section 7) is not measured.
-4. **Depth series (run-major, contiguous path).** With about 280 bytes per row in R for the generator's strings, the 64 MiB group refusal falls near 240,000 rows per sample: **D1 to D3 complete; D4 (250,000) is expected to refuse (about 9 % over, so uncertain); D5 (400,000) refuses.** The refusal message "scientific group exceeds 64 MiB" (or "complete scientific group exceeds 64 MiB"); the native route completes at D4 and D5 unless its own admission (worker cap 12 GiB) refuses. Reference peak at D3 about 0.3 to 0.8 GiB above baseline.
-5. **D4p (protein-major, cohort path):** also refuses at D4; the peak before refusal is expected larger than D4's (cohort of up to 256 MiB projected bytes, several times that in R: about 1 GiB or more, per the audit).
-6. **W3 (DIA-NN-format strings, 160,000 per sample):** about 330 bytes per row, so the refusal boundary moves down to about 200,000 rows per sample; W3 expected to **complete** (about 51 MiB per group) with a higher peak than D3. Uncertain by 20 %.
-7. **E1/E2 (same total, 12 against 200 runs):** peaks equal within the repetition spread (the index depends on total rows; the contiguous path batches 10,000 rows).
-8. **O1/O2 at S5:** O1 takes the contiguous path (`contiguous_path` event), O2 the cohort path (`cohort_read`); O2's peak above baseline larger than O1's by a few hundred MiB.
-9. **Sample filter at S3 and S5:** both modes complete. Peaks and seconds not predicted beyond: `legacy` (arrow writer) streams, `physical` (fast writer) batches; page identity between the modes is genuinely unknown (50/50); either result is a finding.
-10. **Refusing rows (limits, INFERRED):** the group-index limit (about 25.17M rows) is not reached below S6; the cohort limit (256 MiB projected) is not reached by any row here because the 64 MiB object-size check refuses first.
+## 5. Predictions (committed before any run; INFERRED from the code, not run; rewritten after the audit)
+
+1. **M0:** checks a, a', b, c, c', c'' (a refusal raised inside the reference route's write callback keeps its class), d, e all PASS. One instrument rerun is likely.
+2. **Identity:** reference and native pages identical at every size where both complete (KIT-008: 960,000 rows). A difference stops step one (S-2).
+3. **S1 to S5, both routes complete.** Reference seconds about 17 microseconds per row (KIT-008: 16.5 s at 960,000), native about 2.6 times faster. Peak above baseline: reference small at S1 to S3 (a few hundred MiB or less), growing with total rows at S4 and S5 (group index 20 bytes per row: about 117 MB at S5; the protein cursor's cohort of up to 256 MiB projected, which at 5.8M rows is one cohort of the whole table; the counts accumulator up to 256 MiB). Native higher in absolute terms at S3 to S5 (DuckDB with 8 threads in the same process). Low confidence: the reference maximum is below the native maximum at S3 and S5; then the conditional journey is not measured.
+4. **Depth series (run-major).** `object.size` of a delivered group is about 258 to 276 bytes per row for the generator's strings (numeric and pointer columns about 80 bytes; unique strings with R's small-vector size classes about 178 to 190; the source-order attribute a few more). The 64 MiB refusal therefore falls at **about 243,000 to 260,000 rows per sample: D4 (250,000) sits ON the boundary** (about 4 % over at 280 bytes per row, about 0 % at 268; either outcome is possible and is not predicted). **D1 to D3 complete (160,000 rows is about 41 MiB); D5 (400,000, about 102 MiB) refuses** ("scientific group exceeds 64 MiB" or "complete scientific group exceeds 64 MiB"). The native route completes at D4 and D5 unless its own admission (worker cap 12 GiB) refuses. Reference peak at D3: about 0.3 to 0.8 GiB above baseline. The report gives the refusal depth as the interval between the deepest completed and the shallowest refused row.
+5. **D4p (protein-major, sample cursor on the cohort path):** 256 MiB of projected bytes at about 92 projected bytes per row is about 11 whole samples (about 2.75M rows) read into R at once, about 0.75 GiB, before the 64 MiB check on the first delivered group. If D4 refuses, D4p refuses too and its **peak before refusal is expected larger than D4's, about 0.8 to 1.2 GiB**; if D4 completes, D4p completes with a peak about 0.5 GiB above D4's. Which cursor path ran is the sample cursor's, from the tagged events.
+6. **W3 (DIA-NN-format strings, 160,000 per sample):** R's size classes make the longer strings only about 5 to 10 % more bytes per row (unique strings about 194 against about 178), so W3 completes (about 45 MiB per group) and the refusal boundary for such strings is about 6 % shallower than for the generator's, near 230,000 to 245,000. The real DIA-NN boundary stays INFERRED beyond this. The cohort cap counts 8 bytes per string whatever its length, so the cohort peak does not change with width.
+7. **E1/E2 (same total, same 800 proteins; 12 against 200 runs):** peaks equal within the repetition spread; a difference would come from the sample count alone.
+8. **O1/O2 at S5:** the sample cursor takes the contiguous path on O1 and the cohort path on O2 (events tagged by group column); the protein cursor takes the cohort path on O1 (run-major makes protein groups scattered) and the contiguous path on O2. O2's peak above baseline is expected larger than O1's by a few hundred MiB.
+9. **Sample filter at S3 and S5:** both modes complete. Peaks and seconds are not predicted; page identity between the modes is genuinely unknown (50/50); either result is a finding.
+10. **Limits not reached:** the group-index limit (about 25.17M rows) is not reached below S6; the cohort limit (256 MiB projected) is not reached by any row because the 64 MiB object-size check refuses first; the 10,000-protein limits are not reached (at most 5,000 proteins).
 
 ## 6. Budget (programme rule: ceiling 1.5 x expected; core-hours = job minutes x 4 / 60)
 
@@ -91,7 +94,7 @@ T-2 choice: the depth series runs **run-major** (the likelier order of a DIA-NN 
 
 MJ (per-step process peaks of one DIA journey at S3 and S5; +2.3 to 4.7 core-hours expected, ceiling 7.0) is measured **if either**: (a) at S3 or S5 the reference rollup's maximum peak above baseline over its repetitions **exceeds** the native rollup's maximum over its repetitions; or (b) Windows will use the sample filter's `legacy` mode (ticket 5.4, second branch) and at S3 or S5 `legacy`'s maximum exceeds `physical`'s maximum. "Exceeds" is on the repetition ranges (maximum against maximum), nothing more. This is a rule for measuring more, not a pass threshold.
 
-## 8. The report table (absolute GiB; for each measured size, written by the coordinator from `results.tsv`)
+## 8. The report table (the report names the environment: "run-tests R 4.6.1 with the bundle's snapshot library, outside the bundle; Linux", E-3; if the per-run scope does not work, `memory.peak` is printed as "shared job cgroup (not per run)" and not used, and `VmHWM` is the lead figure, E-4; the peak before a refusal has its own column) (absolute GiB; for each measured size, written by the coordinator from `results.tsv`)
 
 | Size | Rows in / out | Samples | Rows per sample | Bytes per row | Route | Process peak above baseline GiB (min to max) | VmHWM GiB (min to max) | Baseline VmRSS GiB | R heap peak above baseline GiB | End-of-run RssAnon / RssFile GiB (not at the peak) | Run's cgroup memory.peak GiB (page cache included) | Seconds (min to max) | Cursor path (events) | Identity |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -103,4 +106,6 @@ One row per route (reference, native) per size, then the ratio reference / nativ
 - Identity of the two routes fails at any size: stop and report (S-2).
 - An instrument defect with no result: fix and rerun, at most three (VAL-54); a result keeps one correction.
 - Generation fails (a store missing) for S5, O2, D5 or S6: recorded as an instrument failure in `stores.tsv`, the series continues; the missing rows are reported as missing, not as results.
+- **Environment gate (B-3, E-1):** if `diaRollupNativeInfo()` or `workflowFastWriterInfo()` is refused by the environment, the driver stops with an instrument failure before any run; it is never a refusal row.
+- **Failed store (B-2):** a failed generation is renamed `<id>.failed`; its rows are `no_store` (instrument), not results.
 - No run is sent before the auditor's read of these files.
