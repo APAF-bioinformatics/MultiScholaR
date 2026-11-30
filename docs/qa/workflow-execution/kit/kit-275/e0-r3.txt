@@ -9,7 +9,7 @@ selftest/check-selftest.py: unchanged (0 hunks) against 0c236901 (r2.1's counted
 selftest/run-selftest.R: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
 pilot/seeds-disjoint.py: unchanged (0 hunks) against 0c236901 (r2.1's counted version)
 ====================================================================================================
-regen/regen-core.R: new file, 227 lines
+regen/regen-core.R: new file, 236 lines
   line 8  M_RHO                  [R3.4 (COPY: r2.1's margin)]
   line 9  M_MATCH                [R3.4 (COPY)]
   line 10  TOL                    [R3.4 (COPY)]
@@ -46,6 +46,7 @@ regen/regen-core.R: new file, 227 lines
   line 168  pairVec                [R3.4]
   line 176  cellRow                [R3.4]
   line 182  regenCells             [R3.4 (B, B', pi, reported rho; no cell unless the gate passed)]
+  line 231  duplicateKeys          [R3.3 (audit item 1: duplicate keys refused)]
 ====================================================================================================
 regen/regen-k275.R: new file, 380 lines
   line 16  regen_file             [R3.2]
@@ -73,7 +74,7 @@ regen/regen-k275.R: new file, 380 lines
   line 217  regenParentMain        [R3.2, R3.5]
   line 333  regenRehearsalChecks   [R3.5 (ii), E9, (iii)]
 ====================================================================================================
-regen/score-regen.R: new file, 179 lines
+regen/score-regen.R: new file, 187 lines
   line 15  args                   [R3.3]
   line 16  score_file             [R3.3]
   line 17  regen_dir_scripts      [R3.3]
@@ -106,33 +107,36 @@ regen/score-regen.R: new file, 179 lines
   line 88  new_all                [R3.3]
   line 89  pairs                  [R3.4]
   line 91  new_all                [R3.3]
-  line 92  warn_rows              [R3.3 (Q3-1)]
-  line 125  chk_files              [R3.3]
-  line 126  chk_files              [R3.3]
-  line 127  chk                    [R3.3]
-  line 128  failing                [R3.3]
-  line 133  hyb                    [R3.3 (cell-level gate)]
-  line 135  keep                   [R3.3]
-  line 137  keep                   [R3.3]
-  line 138  rel                    [R3.3]
-  line 139  substituted            [R3.3]
-  line 140  new_key                [R3.3]
-  line 158  hyb_out                [R3.3]
-  line 159  run                    [R3.3]
-  line 160  r21_cells              [R3.3]
-  line 161  r21_decision           [R3.3]
-  line 162  same                   [R3.3]
-  line 168  gate_ok                [R3.3]
-  line 171  cells                  [R3.4]
-  line 173  counts                 [R3.5]
+  line 93  dup_new                [R3.3 (audit item 1)]
+  line 94  dup_old                [R3.3 (audit item 1)]
+  line 95  dup_pair               [R3.3 (audit item 1)]
+  line 100  warn_rows              [R3.3 (Q3-1)]
+  line 133  chk_files              [R3.3]
+  line 134  chk_files              [R3.3]
+  line 135  chk                    [R3.3]
+  line 136  failing                [R3.3]
+  line 141  hyb                    [R3.3 (cell-level gate)]
+  line 143  keep                   [R3.3]
+  line 145  keep                   [R3.3]
+  line 146  rel                    [R3.3]
+  line 147  substituted            [R3.3]
+  line 148  new_key                [R3.3]
+  line 166  hyb_out                [R3.3]
+  line 167  run                    [R3.3]
+  line 168  r21_cells              [R3.3]
+  line 169  r21_decision           [R3.3]
+  line 170  same                   [R3.3]
+  line 176  gate_ok                [R3.3]
+  line 179  cells                  [R3.4]
+  line 181  counts                 [R3.5]
 ====================================================================================================
-regen/selftest/make-regen-selftest.py: new file, 178 lines
+regen/selftest/make-regen-selftest.py: new file, 192 lines
   tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
 ====================================================================================================
-regen/selftest/check-regen-selftest.py: new file, 46 lines
+regen/selftest/check-regen-selftest.py: new file, 50 lines
   tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
 ====================================================================================================
-regen/selftest/run-regen-selftest.R: new file, 73 lines
+regen/selftest/run-regen-selftest.R: new file, 77 lines
   tests and runner scripts: tagged R3.5 / R3.3 as a whole (self-test of the clauses above)
 ====================================================================================================
 regen/seeds-disjoint.py: new file, 34 lines
@@ -182,5 +186,46 @@ per-feature copy (R3.2): unmoderatedReading -> unmoderatedVector, 23 diff lines 
          }
     -    list(sum = sum(v, na.rm = TRUE), n = sum(is.finite(v)), df = if (any(is.finite(df))) stats::median(df, na.rm = TRUE) else NA_real_)
     +    stats::setNames(v, features)
+     }
+per-feature copy (R3.2): lxRow -> lxTable, 40 diff lines (printed):
+    --- sim-k275.R lxRow
+    +++ regen-k275.R lxTable
+    @@ -1,5 +1,4 @@
+    -lxRow <- function(ctx, j, sim, version) {
+    +lxTable <- function(j, sim) {
+         m <- j[["m_out"]][[Y_ASSAY]]
+    -    row <- newRow(tier = ctx$tier, design = ctx$design, cell = ctx$cell, omic = ctx$omic, r = ctx$r, version = version, arm = "LX",
+    -        smoke = ctx$smoke, status = "ok", class = NA_character_, step = NA_character_, n_runs = length(sim$runs))
+    +    if (is.null(m)) return(NULL)
+         result <- tryCatch({
+    @@ -7,25 +6,8 @@
+             tab <- quiet(applyLipidDaContrasts(fit, "groupB-groupA", NA, TRUE, TRUE))$results[["groupB-groupA"]]
+    -        data.frame(assay = Y_ASSAY, feature = rownames(tab), logFC = tab$logFC, t = tab$t, p = tab$P.Value, q = tab$fdr_qvalue,
+    -            stringsAsFactors = FALSE)
+    +        data.frame(assay = Y_ASSAY, feature = rownames(tab), logFC = tab$logFC, t = tab$t, p = tab$P.Value, q = tab$fdr_qvalue, stringsAsFactors = FALSE)
+         }, error = function(e) e)
+    -    if (inherits(result, "error") || is.null(m)) {
+    -        row[["status"]] <- "crashed"
+    -        row[["class"]] <- if (inherits(result, "error")) oneLine(conditionMessage(result)) else "no corrected matrix"
+    -        return(row)
+    -    }
+    +    if (inherits(result, "error")) return(NULL)
+         dy <- result[startsWith(result$feature, "F"), , drop = FALSE]
+    -    num <- daNumbers(dy, ctx$shares)
+    -    row[["n_tested_y"]] <- num$n
+    -    row[["tested_sig_y"]] <- num$sig
+    -    row[["any_call_y"]] <- num$any
+    -    row[["null_p05_y"]] <- num$p05
+    -    row[["se2_mod_y"]] <- num$se2
+    -    row[["n_se_y"]] <- num$nse
+    -    for (k in names(num$dots)) row[[paste0("dot_", k)]] <- num$dots[[k]]
+    -    un <- unmoderatedReading(m, sim$design, dy$feature[is.finite(dy$p)], NULL)
+    -    row[["se2_unmod_y"]] <- un$sum
+    -    row[["n_unmod_y"]] <- un$n
+    -    row[["df_y"]] <- un$df
+    -    for (k in c("g", "p", "t", "two")) row[[paste0("den_", k)]] <- sum(ctx$shares[[k]][["x"]]^2)
+    -    row
+    +    list(table = data.frame(feature = as.character(dy$feature), logFC = dy$logFC, t = dy$t, p = dy$p, stringsAsFactors = FALSE),
+    +        v = unmoderatedVector(m, sim$design, dy$feature[is.finite(dy$p)], NULL))
      }
 e0-r3: 0 untagged, changed or non-identical item(s)
