@@ -68,3 +68,14 @@ may refuse for lack of data (then the default-RUV rows say so and the series use
 `publish = TRUE` DA path needs state the tab sets (`completeDIADaDisplay`); the managed launch's publication folders; the
 parameters of normalization-ruv and the contrast; that a DIA step commits with no completion context. A failure there
 stops that chain and is named.
+
+## Amendment, send 2 of at most 4 (after send 1, run 46391143303; budget used 3.7 min of script time, about 0.9 core-hours of jobs)
+
+Send 1 as observed: rows 1, 2 (plants: 1.002 and 1.281 GiB above baseline, R heap +1029 and +87 MiB, own scope), 3, 4 (the
+validator plant, both launches: failed at step 1, text as predicted, `param_error` TRUE, head unchanged, attribution
+unattributed) and 17 (the rollup pair identical, counts equal) held. Every other chain stopped at step 1 with the worker's
+error "Must use existing variables. `Run` not found in `.data`" (state still `input`, head unchanged): the Q-value step,
+with no location. Classified as an INSTRUMENT question until located (no product result judged: no chain reached a second
+step). The only change of send 2: the in-process step records the frames where the first worker error is signalled
+(`worker_trace`, diagnostic). Predictions unchanged; if the trace shows the product refuses a store of this kind for a
+reason that is the product's, the report stops there (no fix).

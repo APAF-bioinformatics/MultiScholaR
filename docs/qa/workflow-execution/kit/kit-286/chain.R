@@ -236,6 +236,7 @@ stepMain <- function() {
     manager$.context$experiment_paths <- paths
     state <- new.env(parent = emptyenv())
     state$finish_mock_called <- FALSE
+    state$trace <- NULL
     state$last <- NULL
     head_before <- getDIAStateReference(manager)$entity_id
     files_before <- storeFiles(store$directory)
@@ -282,8 +283,13 @@ stepMain <- function() {
             writeWorkflowExecutionMessage(request_file, request)
             worker_error <- NULL
             withr::with_envvar(c(MULTISCHOLAR_WORKFLOW_WORKER = "1"), suppressWarnings(suppressMessages(
-                utils::capture.output(tryCatch(workflowWorkerMain(c(request_file, digest::digest(file = request_file,
-                    algo = "sha256"))), error = function(e) worker_error <<- conditionMessage(e))))))
+                utils::capture.output(tryCatch(withCallingHandlers(workflowWorkerMain(c(request_file,
+                    digest::digest(file = request_file, algo = "sha256"))), error = function(e) {
+                        # Diagnostic only (send 1 of the proof gave "Run not found in .data" with no location): the
+                        # frames where the first error was signalled, before the worker's own handler unwinds them.
+                        if (is.null(state$trace)) state$trace <- utils::tail(vapply(sys.calls(), function(x)
+                            substr(paste(deparse(x), collapse = " "), 1L, 140L), ""), 30L)
+                    }), error = function(e) worker_error <<- conditionMessage(e))))))
             handoff_file <- file.path(paths_$request_dir, "worker-result.rds")
             state$last <- list(paths = paths_)
             # A value above the 8 MiB result limit writes no handoff (R/utils_workflow_execution.R:1620): the worker's own
@@ -387,7 +393,7 @@ stepMain <- function() {
         expect_table = op %in% TABLE_STEPS, expect_counts = op %in% COUNTS_STEPS,
         expect_publish = op %in% PUBLISH_STEPS || (op == "da_stage" && isTRUE(parameters$publish)),
         cleanup_applied = tryCatch(naOr(readDIAStateMetadata(manager)$config$cleanup_applied, NA), error = function(e) NA),
-        new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
+        worker_trace = state$trace, new_entity_files = length(new_files), largest_new_entity_bytes = if (length(new_files)) max(new_files) else 0,
         store_growth_bytes = sum(new_files), extra = extra)
     if (!is.null(output$accepted)) record$accepted_object_bytes <- as.numeric(utils::object.size(output$accepted))
     if (!is.null(handoff) && !is.null(state$last$paths)) {
