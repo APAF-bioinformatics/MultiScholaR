@@ -1,6 +1,7 @@
 # KIT-285 step 8: ONE measured run in its own fresh R process (started by driver.R): the Windows port of KIT-283's measure.R.
 # It opens a prepared store copy, takes a baseline, runs one operation, reads the process peaks, and only afterwards fingerprints the
 # output. Usage: Rscript packaging/verify/k285-memory/measure.R op=<op> store=<dir> out=<json> [backend=P14] [mode=legacy|physical]
+# plant=refusal|failure (rollup only): a planted refusal / plain failure inside the route, recorded as refused / failed.
 # op: rollup        computeDIAReferencePrecursorRollup(manager, reference, backend)   (the native rollup is backend P14)
 #     filter        computeDIAReferenceSampleFilter(manager, reference, parameters, output_mode = mode)
 #     plant_heap    allocate and release 1 GiB in R's heap (instrument check: seen by the peak working set AND by gc())
@@ -25,6 +26,12 @@ main <- function() {
         on.exit(closeDIAStateAdapter(manager), add = TRUE)
         manager$.context$reference_states <- TRUE
         reference <- getDIAStateReference(manager)
+        # Planted checks (K285I-06; nothing in the package is edited): a refusal and a plain failure inside the route.
+        plant <- arg("plant") %||% "none"
+        if (plant == "refusal") trace("computeDIARelationalRollup", print = FALSE, where = ns,
+            tracer = quote(cli::cli_abort("planted refusal", class = "dia_rollup_unavailable")))
+        if (plant == "failure") trace("computeSavedWorkflowPrecursorRollup", print = FALSE, where = ns,
+            tracer = quote(stop("planted failure")))
     }
     # Baseline: after loading and opening, a full gc; the peak counters cannot be reset, so the peak reached by now is recorded too.
     base_heap <- kitHeapMiB(gc(full = TRUE, reset = TRUE))
@@ -62,7 +69,7 @@ main <- function() {
         status <- if (refused) "refused" else "failed"
         condition <- list(class = paste(class(result), collapse = " > "), message = substr(conditionMessage(result), 1L, 500L))
     }
-    record <- list(schema = "kit285.measure.v1", op = op, backend = arg("backend"), mode = arg("mode"), status = status,
+    record <- list(schema = "kit285.measure.v1", op = op, backend = arg("backend"), mode = arg("mode"), plant = arg("plant") %||% "none", status = status,
         condition = condition, store = arg("store"), seconds = round(seconds, 2),
         peak_kind = if (status == "completed") "complete" else paste0("before_", status),
         baseline_wset_bytes = base[["wset"]], baseline_peak_wset_bytes = base[["peak_wset"]],
@@ -88,6 +95,43 @@ main <- function() {
         record$rows_in <- value$summary$input_precursor_rows %||% NA
         record$execution <- value$execution[intersect(names(value$execution), c("profile", "query_owner",
             "aggregation_frontend", "output_mode", "writer_backend"))]
+        # K285I-04: exactness on THIS platform, outside the peak: the rollup's sums for the groups of the first run, recomputed with R's own
+        # sum() on the main thread in stored order, compared bit for bit. (The inputs of two platforms may differ in their last bits, so
+        # exactness at scale is judged here, not against another platform's stores.)
+        if (op == "rollup") record$sum_check <- tryCatch({
+            input_ref <- readDIAStateMetadata(manager, reference)$data$components$peptide_data
+            page <- function(ref, offset, limit) {
+                sc <- newWorkflowTableReadScope(store, ref, reader = "fastduckdb")
+                on.exit(releaseWorkflowTableReadScope(sc), add = TRUE)
+                readSavedWorkflowTable(store, ref, sc$metadata$columns, offset = offset, limit = limit,
+                    max_columns = max(64L, length(sc$metadata$columns)), scope = sc)$data
+            }
+            out <- page(output, 0L, 400L)
+            need_out <- c("Run", "Protein.Group", "Stripped.Sequence", "Peptide.RawQuantity", "Peptide.Normalised")
+            if (!all(need_out %in% names(out))) stop("output columns: ", paste(names(out), collapse = ","))
+            first_run <- out$Run[[1L]]
+            pieces <- list()
+            offset <- 0L
+            repeat {
+                part <- page(input_ref, offset, 10000L)
+                if (!nrow(part)) break
+                pieces[[length(pieces) + 1L]] <- part[part$Run == first_run, , drop = FALSE]
+                if (any(part$Run != first_run)) break
+                offset <- offset + 10000L
+            }
+            input <- do.call(rbind, pieces)
+            target <- out[out$Run == first_run, , drop = FALSE]
+            target <- target[seq_len(min(200L, nrow(target))), , drop = FALSE]
+            raw_bad <- norm_bad <- 0L
+            for (i in seq_len(nrow(target))) {
+                rows <- input[input$Run == first_run & input$Protein.Group == target$Protein.Group[[i]] &
+                    input$Stripped.Sequence == target$Stripped.Sequence[[i]], , drop = FALSE]
+                if (".multischolar_order" %in% names(rows)) rows <- rows[order(rows$.multischolar_order), , drop = FALSE]
+                raw_bad <- raw_bad + !identical(sum(rows$Precursor.Quantity), target$Peptide.RawQuantity[[i]])
+                norm_bad <- norm_bad + !identical(sum(rows$Precursor.Normalised), target$Peptide.Normalised[[i]])
+            }
+            list(groups = nrow(target), raw_mismatches = raw_bad, normalised_mismatches = norm_bad)
+        }, error = function(e) list(unavailable = substr(conditionMessage(e), 1L, 300L)))
     }
     jsonlite::write_json(record, out, auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
     cat(sprintf("measure %s %s: %s, %.1fs, peak_wset %.3f GiB (above baseline %.3f%s), peak_pagefile %.3f GiB (above baseline %.3f), R heap +%.0f MiB [%s]\n",
@@ -95,6 +139,9 @@ main <- function() {
         record$peak_wset_above_baseline_bytes / GiB, if (record$peak_hidden) ", HIDDEN by the load-time peak" else "",
         record$peak_pagefile_bytes / GiB, record$peak_pagefile_above_baseline_bytes / GiB, record$r_heap_peak_above_baseline_mib, record$peak_kind))
     if (!is.null(condition)) cat("condition:", condition$class, "|", condition$message, "\n")
+    if (!is.null(record$sum_check)) cat("sum_check:", if (!is.null(record$sum_check$unavailable)) paste("unavailable:", record$sum_check$unavailable) else
+        sprintf("%d groups of the first run recomputed with sum(): %d raw and %d normalised mismatches", record$sum_check$groups,
+            record$sum_check$raw_mismatches, record$sum_check$normalised_mismatches), "\n")
     if (status == "completed" && op %in% c("rollup", "filter")) cat("page_hash:", digest::digest(record$page_hashes, algo = "sha256"),
         "pages", record$pages, "summary", record$summary_sha256, "writer", paste(unlist(record$execution), collapse = "/"), "\n")
     invisible(record)
