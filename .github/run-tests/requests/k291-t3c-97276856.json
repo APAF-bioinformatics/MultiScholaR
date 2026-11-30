@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-291 fix check A again: the new tests on the corrected head (t3a found the merge's two-subscript defect); ceiling 2 core-hours",
+  "label": "KIT-291 t3c new tests 97276856",
+  "package_commit": "972768563ce8f8dd1200968c8e21b32689d00c6e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit291-omics-ruv-w-guard.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
