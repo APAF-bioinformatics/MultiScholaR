@@ -83,6 +83,12 @@
 
 ### Fixes
 
+ * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limit is now 40,000 different
+   entries in the Protein.Ids column (and 40,000 protein groups in the annotation steps) and 720,000 different peptide
+   sequences, still 10,000 runs; the sizes are provisional until verified on simulated data (KIT-286). A study above a
+   limit is refused with a sentence that says what is counted and the limit, and nothing from the step is saved. The
+   peptide counts are recomputed once, after this change, the next time a step needs them; their values do not change.
+
  * Summary: 'Copy to Publication Directory' and the report no longer present enrichment results that the current analysis
    did not make. Before, every enrichment table and plot in the project's pathway_enrichment folder was copied and shown,
    including those of an earlier enrichment (after the differential analysis was re-run, the table changed, a later

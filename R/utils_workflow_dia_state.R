@@ -1677,8 +1677,8 @@ readDIAAnnotationIdentifiers <- function(manager, reference, column) {
         incoming <- data[[column]]
         at <- which(!duplicated(incoming) & is.na(match(incoming, values)))
         values <<- c(values, incoming[at])
-        if (length(values) > 10000L || as.numeric(object.size(values)) > 67108864)
-            cli::cli_abort("annotation identifiers exceed read limits", class = "saved_entity_limit")
+        if (length(values) > DIA_PROTEIN_CEILING) abortDIASizeLimit("groups")
+        if (as.numeric(object.size(values)) > 67108864) abortDIASizeLimit("annotation_bytes")
     })
     result <- stats::setNames(list(values), column)
     attr(result, "row.names") <- .set_row_names(length(values))
