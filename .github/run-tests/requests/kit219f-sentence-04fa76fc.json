@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-219 follow-up (VAL-391, I08): proteomics report no-enrichment sentence; head 04fa76fc against tests-first base a1e04ef0 (templates = staging 2ec492a1); 4 files, check both; ceiling 12 core-hours, expected 4",
+  "label": "KIT-219 follow-up 04fa76fc vs tests-first a1e04ef0",
+  "package_commit": "04fa76fcefffd106abed58f770df9badf309b10c",
+  "base_commit": "a1e04ef08002643aa276c7931ee6ca7b2249d800",
+  "tools_ref": "",
+  "tests": [
+    "test-kit219-enrichment-files-current.R",
+    "test-prot-summary-report-templates.R",
+    "test-kit236-report-sentences.R",
+    "test-kit227-report-ruv-sentences.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
