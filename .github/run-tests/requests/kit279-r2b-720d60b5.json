@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-279 R2b (correction): new test, KIT-276 and KIT-216 files, fix 720d60b5 against staging 2ec492a1, 1 shard a side, no check; predictions in docs/qa/workflow-execution/kit/kit-279/predictions-r1b-r2b.tsv; expected 5.5 core-hours, ceiling 8 with R1b",
+  "label": "KIT-279 R2b corrected N9 720d60b5 vs 2ec492a1",
+  "package_commit": "720d60b5a192cfb1f58705ab31caed84e9e769d8",
+  "base_commit": "2ec492a15bddbc364f0d0432f0fbbaf5c690c772",
+  "tools_ref": "",
+  "tests": [
+    "test-kit279-history-superseded.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit216-prot-session-after-enrichment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit276-ruv-superseded.R": 60
+  },
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

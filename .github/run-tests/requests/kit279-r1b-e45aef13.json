@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-279 R1b (VAL-54 correction of N9's construction): corrected new test on the old code, no base; predictions in docs/qa/workflow-execution/kit/kit-279/predictions-r1b-r2b.tsv; expected 1.6 core-hours, ceiling 3",
+  "label": "KIT-279 R1b corrected N9 on old code e45aef13",
+  "package_commit": "e45aef133e51633cafae2f83e8d77930e293c156",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit279-history-superseded.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
