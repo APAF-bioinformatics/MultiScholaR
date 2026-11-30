@@ -1,0 +1,2 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit290-worker-result-write-failure.R	34	8	0	0	0	8.1	failed

@@ -1,2 +1,3 @@
 run	purpose	binding_commit	base_commit	expected_core_hours	ceiling_core_hours	state
-R1	tests-only commit, new file only, head-only, failing first on the old code (predictions-r1.tsv)	c8d8e48653c8f4d4c7437c4fabb165bd4e02c181	none	1.0	2.0	requested
+R1	tests-only commit, new file only, head-only, failing first on the old code (predictions-r1.tsv)	c8d8e48653c8f4d4c7437c4fabb165bd4e02c181	none	1.0	2.0	run 46410002153 (request kit290-r1-c8d8e486): test job 10.7 min, about 11.5 job-minutes = 0.77 core-hours; T1a, T1b, T1c failed by value, T2, T3, T4 passed, preconditions passed (r1-verdicts.tsv); counts 8 failed 34 passed against the estimated 6 and 36 (one extra by-value failure in each of T1b and T1c)
+R2	fix against the R1 commit: new file, kit252 file and the 14 grep files, 2 shards per side, R CMD check both sides (predictions-r2.tsv)	see request	c8d8e48653c8f4d4c7437c4fabb165bd4e02c181	14.7	18.4	requested
