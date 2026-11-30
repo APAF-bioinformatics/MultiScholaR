@@ -1,9 +1,20 @@
 # Build only at package installation, never at analysis runtime.
-destination <- file.path("inst", "duckdb", "linux_amd64")
+# The native route is qualified on Linux x86_64 and on Windows x86-64 (R reports the machine as "x86-64" there; "x86_64" is
+# accepted too), both with 80-bit long double. `folder` names the manifest folder; an unqualified platform keeps the Linux
+# folder name and `supported = FALSE`, as before. (A plain function so a test can read it from this file.)
+native_platform <- function(info, longdouble_digits) {
+    sysname <- info[["sysname"]]
+    machine <- info[["machine"]]
+    folder <- if (identical(sysname, "Linux") && identical(machine, "x86_64")) "linux_amd64" else
+        if (identical(sysname, "Windows") && machine %in% c("x86-64", "x86_64")) "windows_amd64" else NA_character_
+    list(folder = if (is.na(folder)) "linux_amd64" else folder, windows = identical(folder, "windows_amd64"),
+        supported = !is.na(folder) && isTRUE(longdouble_digits == 64))
+}
+platform <- native_platform(Sys.info(), .Machine$longdouble.digits)
+destination <- file.path("inst", "duckdb", platform$folder)
 dir.create(destination, recursive = TRUE, showWarnings = FALSE)
-supported <- identical(Sys.info()[["sysname"]], "Linux") &&
-    identical(Sys.info()[["machine"]], "x86_64") && .Machine$longdouble.digits == 64
-manifest <- list(schema = 3L, supported = supported, platform = "linux_amd64",
+supported <- platform$supported
+manifest <- list(schema = 3L, supported = supported, platform = platform$folder,
     duckdb = "1.5.5", duckplyr = "1.2.1", api = "v1.2.0", longdouble_digits = 64L,
     runtime_release_status = "held",
     release_holds = c("scoped_unsigned_exact_sum", "pinned_private_duckdb_relation_bridge"),
@@ -11,7 +22,7 @@ manifest <- list(schema = 3L, supported = supported, platform = "linux_amd64",
 manifest$fastduckdb <- NULL
 manifest$dependencies <- lapply(c("duckdb", "duckplyr"), function(package) {
     root <- system.file(package = package)
-    paths <- list.files(root, "[.](rdb|rdx|so)$", recursive = TRUE)
+    paths <- list.files(root, "[.](rdb|rdx|so|dll)$", recursive = TRUE)
     if (!nzchar(root) || !length(paths)) stop("exact-sum dependency artifacts are missing")
     list(package = package, files = stats::setNames(vapply(paths,
         function(path) digest::digest(file = file.path(root, path), algo = "sha256"),
@@ -28,7 +39,8 @@ if (requireNamespace("fastduckdb", quietly = TRUE) &&
     manifest$fastduckdb <- list(capability = capability, files = writer_hashes,
         binary_sha256 = digest::digest(file = binary, algo = "sha256"))
 }
-if (supported) {
+# The historical unsigned extension is a Linux artifact: Windows builds only the native provider (workflow_dia_exact_sum.c).
+if (supported && !platform$windows) {
     compiler <- Sys.which("cc")
     if (!nzchar(compiler)) stop("DIA exact-sum installation requires a C compiler")
     flags <- c("-std=c11", "-O2", "-fPIC", "-shared", "-fno-fast-math", "-Wall", "-Wextra", "-Werror",
@@ -72,7 +84,8 @@ if (nzchar(query_manifest)) {
         kernel_sha256 = digest::digest(callback("src/dia_rsum.c"), algo = "sha256", serialize = FALSE),
         provider_source_sha256 = digest::digest(file = "src/workflow_dia_exact_sum.c", algo = "sha256"),
         query_manifest_sha256 = digest::digest(file = query_manifest, algo = "sha256"),
-        query_binary_sha256 = digest::digest(file = system.file("libs",
+        query_binary_sha256 = digest::digest(file = system.file(
+            if (nzchar(.Platform$r_arch)) file.path("libs", .Platform$r_arch) else "libs",
             paste0("fastduckdb_query", .Platform$dynlib.ext), package = "fastduckdb"), algo = "sha256"))
 }
 saveRDS(manifest, file.path(destination, "manifest.rds"), compress = FALSE, version = 3)
