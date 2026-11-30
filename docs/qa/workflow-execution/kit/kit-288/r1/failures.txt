@@ -1,0 +1,1389 @@
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "f2cce109ffad2ffb7c7990284e59b9ed2333d3898365c7ae007b98604ee78f04"
+  `expected`: "775fafb6440ff2ef30cff6722551cfa1a62f5487325e8a3799253dbd331c0e97"
+trace (first lines):
+      ▆
+   1. └─trxTestReference(corpus) at test-trx-publication.R:119:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:31:5
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "31f58c4230562b3af39c582f04804e65cbf52c10e5a085ff7294c11c818d919f"
+  `expected`: "f301f37b4580144e392a593ad2c114702c5be9bb4b96c2c5d1c2df4cf9ad8360"
+  
+  trx_screen cca_cancor_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "4bedc1ebc3bdc6e9ee914b2a37d8ed962d201af1b954d09e439a382b7193074f"
+  `expected`: "61aaa2ead2d6d7473e989bbfe81a1ae7021214ae007bac2808655b7382f9f18f"
+  
+  trx_screen cca_cancor_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "48686edf96771c4d7cbde955f1526d8266f5adbee686c7c6f810498343950132"
+  `expected`: "20b6903b7559e89b9b90c6801271e987395a77f15736932710ecf2008d4e5de7"
+  
+  trx_screen norm_grid_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "4fd377fa654f040a46277a0a7280ca17e20556a1f3c65a9aa6e661b913a1516e"
+  `expected`: "7cb72fc1b0d15dd75d34b34b0915a36c00390d362b2696785cf48ed3a40c7046"
+  
+  trx_screen ruviii_grid_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "cede07ce9d1ec1a790caa59ba4cb21c601adf480b3c2deeb748427ac2c889328"
+  `expected`: "7e3ed80429bbd0e857c5d7bdfd65ddecf63c527154446dedc68081802b19f245"
+  
+  trx_screen volcano_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "c86b2a7edf8e9c293761ad957e96c6df66027e8c1a1356cb04ad8f2e841fb3e5"
+  `expected`: "d388f401653b0064b237df9637ae4e25b5ff2dfecc8b9e5f494efc8b82f9fa2c"
+  
+  trx_screen volcano_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "999e560090ef0acd2fc43619f483b9dc20a947927101e01b6d0d414926f68a8d"
+  `expected`: "8cb5f204e6ce77c7eececdad70a1ce31237bc2607b51580f92a81c5eaa389c74"
+  
+  trx_screen top_genes_annotated
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "b59752096f2f62a3e25ef9418dd74fcab9254d5910c69ea6be829a26504455ee"
+  `expected`: "a6fc53943a444127fadf54f3973d87fcbd601458c6a299c67ff71289b39195c0"
+  
+  trx_screen top_de_combined
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "99710634da0f6d80de035c723fb422abdb5bac3d9917bf4cf42cf5980e9f4fe3"
+  `expected`: "4e5acf7e02ffc340098a68d23e462cc9bad1772ff82c98e4b3f2e87b4be5d1b8"
+  
+  trx_screen pca_raw_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "87f83916bfe3bb8a544412ff33ca5dde03a3839ded216882e7cd733429cde9e9"
+  `expected`: "124f850b91e92c49a4a6968153317a813a61c488765599e5c5503b755474df6d"
+  
+  trx_screen pca_raw_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "4e6e0afbaffaabccecd38e7495019300389f8da5843a7bdacd1d40d3288cd056"
+  `expected`: "25fb869f49017fa49d67e90919e4c6136cbdec0c650d5f1edead70aea457973b"
+  
+  trx_screen pca_tmm_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "26d612b5e5eacd3a9da568a91ccbf6fb88a89110423f4cc82f88ac94220aa495"
+  `expected`: "95da5cb47d686272a9a947c32e79285b1df9f2ecdfe36271d71d2165b94d1f51"
+  
+  trx_screen pca_tmm_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "d6f0ce469ecd1e3944295704450fc13f20bcbee9d23396905b5eb0f7bd549f26"
+  `expected`: "948f7dfeb38925ee1042666ff02da6155b753a366245b07094d19aca8e065378"
+  
+  trx_screen pca_ruvs_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "9dcc4e98369ade673027a704cb16924e25bda7bb646402d37edd0057f050f80b"
+  `expected`: "66866f3e73ff2040446f32ab89b13c30b54c18319db37089a924aeae6dee6498"
+  
+  trx_screen pca_ruvs_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "863f667d0cf7365da5fb0515038d22501d3e980a5867da2e857b0828fcc0cfb6"
+  `expected`: "ebc59c6f5ff7b396843c3cd6739e707cb0dc825be0dbbbe7bc749baed5280ab4"
+  
+  trx_screen rle_ruvs_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "3b662f07d735c0722349562f6971486353c09deb65f99be1bff91f30dd14cc9d"
+  `expected`: "9d6ed3cd77bbdf9a037d4d411713e3dd198665e4f2716f9d1c4479a7fb24edf8"
+  
+  trx_screen rle_ruvs_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "7ddf68acf318e78683dfacd61999303d84a720299abae0a2f279a2c43020a4c1"
+  `expected`: "ebc8db4ab0ee59cca9e4bc7f9c953af5fb355ea5265d1203517bd3d8bbb7eb9b"
+  
+  trx_screen rle_ruvs_box
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "ad19d8399ad3a2a664a0f1778f067485147ca8cb409633985ebe421256597b46"
+  `expected`: "7bdc697850d8b858ece58ab466539e3588a214fd9b3810241f4431d6628dab68"
+  
+  trx_screen pca_post_ruviii_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "3b5a54b1698190fe8d3d565234bfb1e9b709d5ad00fbdfeb701015d962fb9515"
+  `expected`: "d8abdb1558f6313faf2e1592e2b5331919ae2e97a7fbc36ad6572243e6e5ca4b"
+  
+  trx_screen pca_post_ruviii_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "57d0307b2d68922e05445727e1ed4d328c42d9efd6ec686fc1b8278f1a04eebf"
+  `expected`: "5e98f1d2a12566217989b3d53c22cc3bd98fa0263bce3e5564d8aaf0dae41365"
+  
+  trx_screen rle_post_ruviii_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "d9c3e09dccaa0fdb6218559118fe6e9fac73a9252610aef33731bb34c4e3597c"
+  `expected`: "ffd05846c0bf3649104086636a8b7ccf3f56e65e5a6a6322a2c8e69ff0878e70"
+  
+  trx_screen rle_post_ruviii_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "7cfcae36078fb97aa71b2acd15365ae4a242b2300aa03fe484ecd08c721ae157"
+  `expected`: "bd2ce7041788f56f67a492127c4085c87a69fd2fb36710773cf185d60230b51c"
+  
+  trx_screen rle_post_ruviii_box
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "4e6e0afbaffaabccecd38e7495019300389f8da5843a7bdacd1d40d3288cd056"
+  `expected`: "25fb869f49017fa49d67e90919e4c6136cbdec0c650d5f1edead70aea457973b"
+  
+  trx_screen pca_tmm_layers (ruviii grid)
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "26d612b5e5eacd3a9da568a91ccbf6fb88a89110423f4cc82f88ac94220aa495"
+  `expected`: "95da5cb47d686272a9a947c32e79285b1df9f2ecdfe36271d71d2165b94d1f51"
+  
+  trx_screen pca_tmm_scores (ruviii grid)
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = csv, algo = "sha256")` to be identical to `stable$sha256[basename(stable$path) == "de_results_Sera_vs_RPMI.csv"]`.
+  Differences:
+  `actual`:   "e9b354a7a614eb70a286ba6ae84ee4b42178472daf8d89c08bc7187dfe951d22"
+  `expected`: "c7c7da7069899007bd794cea8f944315096059a15d12170d6a8f2e8e580349df"
+  
+  trx_screen
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = tsv, algo = "sha256")` to be identical to `stable$sha256[basename(stable$path) == "top_de_genes.tsv"]`.
+  Differences:
+  `actual`:   "71f47a8e23e4e6a14924d37e378ac280df56fe148f74d1d048644c420d264d0b"
+  `expected`: "65bd7a1368f966b3ff9844a3b1dbcde45b14de007e957f2a072c9424710eadef"
+  
+  trx_screen
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─trxTestReference(corpus) at test-trx-publication.R:119:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:31:5
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "2b58452853cef6a9ce7d685bff0b7157b086a4ae9defbf5cf0d593ed06956dad"
+  `expected`: "3557237b138508425bb6d004fef0c86808b54311a1697e30772269ce27a3df85"
+  
+  trx_edge_12 cca_cancor_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "e85ac1ff9ac7f1562095a4439b2bbb8c569fd30355cf083528a64a91ad1fe03d"
+  `expected`: "651c1d6a8a30b0775c620a834f73a365a3b2244d5741d1ccf76ac6b80fc9c5b1"
+  
+  trx_edge_12 cca_cancor_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "35648d87bb1411b967649d67af40bd27f3c03fe796c941524f5f5caac0223f43"
+  `expected`: "1d82a7f8373a293f1bf86cce946cd5d6d7b38ffef1e9afba38762e6bb1d65f34"
+  
+  trx_edge_12 norm_grid_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "4ca7f79d48aafe93e1c5211582faa59224d9371d72337451e414f6c6c6411a67"
+  `expected`: "03a87a1951eaebe68b785825d8303963f72b797499e46d08f34ee17ee98e87e1"
+  
+  trx_edge_12 ruviii_grid_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "864ce7d3d43de7f09ad5d6936484db4537701b0f58bef7dc37d0eccf16368601"
+  `expected`: "3f6af713d93cd0a5d7cde2fbb1dfed2b6a89d9c3c2d4a08902113ead4a4224ba"
+  
+  trx_edge_12 volcano_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "ebd62b676a1c712c826176d903d6344fed10f4efa73f0424d91d29409210eb85"
+  `expected`: "78ec6dca84d0b2697302e5f2ece3b3f449a99e3ec5f38ceeb36fac7c5641c733"
+  
+  trx_edge_12 volcano_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "615be6f86db7c183942b9cdc7007ec298474be109fd64a574fe5cb36894e4e30"
+  `expected`: "f11ae3d9f269e55515a0d369b0c1dae0ae7762cd51093a065c239d225a499a07"
+  
+  trx_edge_12 top_genes_annotated
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "ddf87c1a3c270d3ed15a3efb9fa1883dfcc5a27b3d64a53b5048dcb5185de07b"
+  `expected`: "7ad41735ca24126b3e66731d42700548f669a32478d8689fdb9e0087350d384f"
+  
+  trx_edge_12 top_de_combined
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "762b62dea4b9dbd33eaf495a6d20e79c25836e4c2766a5dadc68627ebd553f12"
+  `expected`: "47b81fd22951553cfe8ee2ca09607172ae33e62ff5e54f068323927a3182e6f4"
+  
+  trx_edge_12 pca_raw_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "ae73e75702cc53a8e296028210e5dee8d90e3038e670e9f764a6326ce6764e2e"
+  `expected`: "bfb68b572f38b4224ff46294032f2a7b8526d121253ce29e6d08398300832ff3"
+  
+  trx_edge_12 pca_raw_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "2193942998d4858c2031a4865fcd2dc299c1e4a750944907b8bd4d0a8d9c30b0"
+  `expected`: "cb55b5089466b2ae47f3f3036ea4f5415a4bd5ddc04388d6bd841b24eeb9cc8e"
+  
+  trx_edge_12 pca_tmm_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "01fcbc4cfb49fa0b845683b4b2e9a0162caae85f501a778bffc1d8efa73a1e83"
+  `expected`: "f902688dfa84eb947cc2a455e034a80db4028bd3493d397805794e2de42d2f72"
+  
+  trx_edge_12 pca_tmm_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "ce32d12d1f0802b55f841710b1e7a64baf5115f9dc42836363ba1432628be7c7"
+  `expected`: "4d0fbbb53ae9b4f9346190d9c640e72f2075f47c0151cb7df7cade7a44797a00"
+  
+  trx_edge_12 pca_ruvs_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "553d37bbf3fa63883f6be286b208e44f6e35fc7f78715cdf592144edc7255b6e"
+  `expected`: "5f81710ea6515543a2470b3fff5bd204a93430a49c21e6a4acf9a5f60ab4a95a"
+  
+  trx_edge_12 pca_ruvs_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "8323a469adfaee61808b1d021ffce193d9d47184455275d416956af49f24706d"
+  `expected`: "4c35b416c2271cb0c8ca52f9ed10d7b1fe52eda3df0015977e6559ad2e7b14ee"
+  
+  trx_edge_12 rle_ruvs_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "f7de884c4ea7dd8a80c99bb2c629e67b270cf56eda7f6403bde723fef18a9759"
+  `expected`: "1bc8d5ad19ba203de8c3b3c0f1732ec1808783c85447f5772debb3bc427656bc"
+  
+  trx_edge_12 rle_ruvs_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "8739f0b954eef2f59ccc862cea34ed0f2ea5875ea950a19bfb875ba4b0cb1bc3"
+  `expected`: "1db51fe01d123c87cff0e0a6edd05ecfc1f2b2ee761b1f24c9d24108f867a8b1"
+  
+  trx_edge_12 rle_ruvs_box
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "e2172c20508a4fe95b3f52e2e4a1058dd0d03a682f4a39b5b72d880a24e5e447"
+  `expected`: "ba388f8b8b0a13c0e6fed6f26c79a8b32a622be7f49d9309331960fd88dc908b"
+  
+  trx_edge_12 pca_post_ruviii_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "c236a59cb859afea16377f09bd408bd09de16aac2d397867cd3d7b06e87efb91"
+  `expected`: "d963b9a4b39d391e6150aee5014ec364525c60e16bd7831b18d8528221360f03"
+  
+  trx_edge_12 pca_post_ruviii_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "c9123c72ebf9461300fe0234a6802ff222c9e8f2b53ccd7e8319ee3157354242"
+  `expected`: "75685fdd3e70c6fcc308229b514ed6d926297c05b952aa507569cc9ca4c94ab2"
+  
+  trx_edge_12 rle_post_ruviii_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "7bbe748d9441cca180c669c1311d7aa42cc51567e0a4d2cce1aaa01d1cca346f"
+  `expected`: "acd42f6e34a3db196cee98138c71b6923c2bec21f95717f586763df2b6ff3f30"
+  
+  trx_edge_12 rle_post_ruviii_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "1c0b5777523f17c1cadaa4888db2e6cbbe9f9e9466f704b74e0893ec68b18dab"
+  `expected`: "ca97fa4f3fe72aa8918b3c0ec66e74550a06b4abe13c208fe9dd4c8100d6f60f"
+  
+  trx_edge_12 rle_post_ruviii_box
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "2193942998d4858c2031a4865fcd2dc299c1e4a750944907b8bd4d0a8d9c30b0"
+  `expected`: "cb55b5089466b2ae47f3f3036ea4f5415a4bd5ddc04388d6bd841b24eeb9cc8e"
+  
+  trx_edge_12 pca_tmm_layers (ruviii grid)
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "01fcbc4cfb49fa0b845683b4b2e9a0162caae85f501a778bffc1d8efa73a1e83"
+  `expected`: "f902688dfa84eb947cc2a455e034a80db4028bd3493d397805794e2de42d2f72"
+  
+  trx_edge_12 pca_tmm_scores (ruviii grid)
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = csv, algo = "sha256")` to be identical to `stable$sha256[basename(stable$path) == "de_results_Sera_vs_RPMI.csv"]`.
+  Differences:
+  `actual`:   "304800648f49703639da1487d5befbd19e79f3ab352b94101b2a0459dc92cbbe"
+  `expected`: "ce8460cd5d9ab2f19517f67faedad0ca5c085f2417971e0968f6a8f5a68c385f"
+  
+  trx_edge_12
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = tsv, algo = "sha256")` to be identical to `stable$sha256[basename(stable$path) == "top_de_genes.tsv"]`.
+  Differences:
+  `actual`:   "6cee47204c7b5db8639549a205767fe0e05e795b9ad4c3f7eef31f8efa7f3850"
+  `expected`: "2eb12d4b831671077a2008a98c13c57ef84fe48702ae730bae674892e6faa406"
+  
+  trx_edge_12
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "2fd3500b141601d672667ce1f06be0f9a31dc789b3fb96beb9f239bcdc836f35"
+  `expected`: "76023e6826fb4d799408c710df559dd86d9a968e35102905f58aa563dee53d38"
+trace (first lines):
+      ▆
+   1. └─trxTestReference(corpus) at test-trx-publication.R:119:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:31:5
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "5138e3458ea1138f15b470c6b5b1b3e0dc58315ffad302eb17a2f491aa1b7230"
+  `expected`: "2d4cc199f81db3c3b029db937bba631e5dc2ace02942c099afaa2a0466c82565"
+  
+  trx_edge_16 cca_cancor_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "678f1ec70b235295ee8cf2adcc91a983d396d4039abc6b8a558963bdfe278bde"
+  `expected`: "c6b2856f7dc03952f88dc9f712cd56ab46092d601715191e97b318b007d754e2"
+  
+  trx_edge_16 cca_cancor_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "01700696c1296bf2a83f78be179eb5d4d0c00b4156bef9c70eca699918b2ab42"
+  `expected`: "8f050fc8f72ef85bb5e7f69e01da5529e52c6bd8f2e441ab9f87221e2c19bb70"
+  
+  trx_edge_16 norm_grid_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "c9a1eec16288208ec17d6f074101858116e2de73636e13e5607fca271850bf9f"
+  `expected`: "b8202210d74b8414a38c4c3044dd6d881b0484dc8e3310a472cc2e6b290b3a29"
+  
+  trx_edge_16 ruviii_grid_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "21990907692a0e75a82a1ec5b2635112a1c0db164436579ae2c3924e8f8528d5"
+  `expected`: "b35f89c185de0796a12f069912d002670673e346b997553d24ff360ed11da7e4"
+  
+  trx_edge_16 volcano_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "39b59559b99162859548ec40570a0f49b30d7c1a6884011b8ff5ca6f78b591b8"
+  `expected`: "a75029246005de65c6f547548b5a171810fa499f14d630ab75c7011e7b9def90"
+  
+  trx_edge_16 volcano_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "1f6e167b6203e5e07e84412655293d3613c4e6091ca3fedf32f50407d8495baa"
+  `expected`: "77e629c24068c58041a584916f1a362e89885afb50401f79ba03f6ac2c55030c"
+  
+  trx_edge_16 top_genes_annotated
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "f82ce204a50a7f944f1a41612c6b72bcaff6fc51f5d31692b6f9bc64267b4524"
+  `expected`: "00d64ec8d38579c70dc80b9e70ae7102ca5048ff59364eb279294d1b47f1a034"
+  
+  trx_edge_16 top_de_combined
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "977cf494792331d18daca80f09c97d216584da47e9645b07093f287ce2cb8184"
+  `expected`: "234add3d2ddb56984f771b1e99da9dfe2582e1dcce6f7359fcee4693484df576"
+  
+  trx_edge_16 pca_raw_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "27e830b86ac24f43328aa1ad3e85146f85255fc74793564f1def5ffabc9be41f"
+  `expected`: "0e4b8c8f214d6ec58c6ab738c63e5b662a537f9bdad7eae142597c509c9aef79"
+  
+  trx_edge_16 pca_raw_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "7901a380e3efc04d298509c9e293f2dc5c0419ce2c71ac61204bbd3691a6400f"
+  `expected`: "e29adea2eb8245810ebdea345dd3271ddd8743b822c34501ef1e62fbd2233db6"
+  
+  trx_edge_16 pca_tmm_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "b6c915ecfb50cbf61397ce4598016991d961392ac469fab9d774b4f5b015a8cc"
+  `expected`: "39abeb88f54cc37a75d7543a66e873d115ab58a44034fc83754a7cce85165d1d"
+  
+  trx_edge_16 pca_tmm_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "240133dfd0b0fc4c272492ec742f121d12cd23bfc5cd957cc928dafa5aa8446d"
+  `expected`: "f1f94d24ccee384704a387a816cc10c9d157bf05f7dc1179b9a6ca38c1ea9835"
+  
+  trx_edge_16 pca_ruvs_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "4bd4ba5d6fb00434bc9a978b43b9fcc88ccf1d38dbdc81d849e5e704007d54f1"
+  `expected`: "f3c836005ab27bdee38a1d89c10f2c19e259e7e1a2a9d6a7ad8ac5c9ece980cd"
+  
+  trx_edge_16 pca_ruvs_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "8e3fec046c1ef1749536125c0d1f21fdee54dc00a7f6e316c8ef5839cef1e6ce"
+  `expected`: "6ac3bb126172a6f645ed0a07e4c7393c4c5156172ae22a31e23d2a9ccdfd64ad"
+  
+  trx_edge_16 rle_ruvs_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "9e3355b42b5f05b99549ac5dec10908ea328d64a52d1eb97170163f80ad0445e"
+  `expected`: "551d422b2c2c5bcde40964305eaaa8bea31aed6a29780694ae6185960c1aad01"
+  
+  trx_edge_16 rle_ruvs_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "d2b46d0c96475174e2dc63cbebb56721604de5a609b76988d65a1231299cc75d"
+  `expected`: "f3b39309fe1ccdd1a20977f9a053b902f51a03c0bc7dbfde84c38541d8b6c8f4"
+  
+  trx_edge_16 rle_ruvs_box
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "6f5b0bf769b2f0e0543f671218ef67b2ae821cea451cd5c2f2faa1286709d8a7"
+  `expected`: "ee7ce51cf9cc7f2851a079bcc421db27fc8ed9668e3f102ed43905bc95a12b07"
+  
+  trx_edge_16 pca_post_ruviii_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "5d4b64758ededcaae6a320910992a646d7e942f567879ddf8d1620aea63b5c66"
+  `expected`: "3eda9ebd3116f5b4ca89853d60d8cd2147346c9e17926fbe9fee15726b057b6a"
+  
+  trx_edge_16 pca_post_ruviii_scores
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "cf0606b5d5ddb4fbc80fd7106edb72d9531515d06ea1610a61aa9224b2fb76d4"
+  `expected`: "929c51049bb1451db192ae39908c31433304f5b52b1fbdae79b6b1c2068018af"
+  
+  trx_edge_16 rle_post_ruviii_layers
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "c3ea00b9bf173a63a5f8436a20ba613858ea7ec5fbdc51b6fa0b6c3c5a00acaf"
+  `expected`: "17b33bf6fcc4e1a966ab19a1586a799e8baa96393de930573bf9ff571e3985b9"
+  
+  trx_edge_16 rle_post_ruviii_data
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "6c72f993411df6f31769418cfb4355f5a2d6978137e89d6ea0f5b22cadd63fc1"
+  `expected`: "9017df6eff75d59b00ff5ba8bc05b4efdc1ebb603dd8b3ad70b605046618b568"
+  
+  trx_edge_16 rle_post_ruviii_box
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "7901a380e3efc04d298509c9e293f2dc5c0419ce2c71ac61204bbd3691a6400f"
+  `expected`: "e29adea2eb8245810ebdea345dd3271ddd8743b822c34501ef1e62fbd2233db6"
+  
+  trx_edge_16 pca_tmm_layers (ruviii grid)
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `trxSha(products[[name]])` to be identical to `prints$sha256[prints$product == sub(" .*$", "", name)]`.
+  Differences:
+  `actual`:   "b6c915ecfb50cbf61397ce4598016991d961392ac469fab9d774b4f5b015a8cc"
+  `expected`: "39abeb88f54cc37a75d7543a66e873d115ab58a44034fc83754a7cce85165d1d"
+  
+  trx_edge_16 pca_tmm_scores (ruviii grid)
+trace (first lines):
+      ▆
+   1. └─expectTrxRendererProducts(products, reference) at test-trx-publication.R:124:9
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:112:9
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = csv, algo = "sha256")` to be identical to `stable$sha256[basename(stable$path) == "de_results_Sera_vs_RPMI.csv"]`.
+  Differences:
+  `actual`:   "12d8df5620fdac33b9153d6ccbbed260ee19feadbc3de73553fd667aa4eaf643"
+  `expected`: "3a3456e1c2c8f1349652d824d0930c56abb887d6f9949b36ea8373944f418ef7"
+  
+  trx_edge_16
+
+file: test-trx-publication.R
+test: KIT-093: every renderer product is identical to its KIT-040 reference product on the three corpora
+kind: failure
+message:
+  Expected `digest::digest(file = tsv, algo = "sha256")` to be identical to `stable$sha256[basename(stable$path) == "top_de_genes.tsv"]`.
+  Differences:
+  `actual`:   "1ede45dfad9aeaf21c3f8f87bc8748ec1b20ade26f532ec4e08f2a7677dcb7f4"
+  `expected`: "7509fde0685cc1e0c6382b40c901ccfcf62a539542cda9ba012dbabbf7ec32a5"
+  
+  trx_edge_16
+
+file: test-trx-publication.R
+test: KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─trxTestReference("trx_edge_12") at test-trx-publication.R:138:5
+   2.   └─testthat::expect_identical(...) at test-trx-publication.R:31:5
+
+file: test-trx-publication.R
+test: KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars
+kind: failure
+message:
+  Expected `glimma$display_columns` to be identical to `c("GeneName", "DisplaySymbol")`.
+  Differences:
+  `actual`:   "GeneID" "GeneName" "DisplaySymbol"
+  `expected`:          "GeneName" "DisplaySymbol"
+
+file: test-trx-publication.R
+test: KIT-288 N1: the display columns are the two annotation columns, without GeneID
+kind: failure
+message:
+  Expected `k288Inputs()$inputs$display_columns` to be identical to `c("GeneName", "DisplaySymbol")`.
+  Differences:
+  `actual`:   "GeneID" "GeneName" "DisplaySymbol"
+  `expected`:          "GeneName" "DisplaySymbol"
+
+file: test-trx-publication.R
+test: KIT-288 N2: every display column is a column of the annotation
+kind: failure
+message:
+  Expected `setdiff(x$inputs$display_columns, colnames(x$inputs$anno))` to be identical to `character(0)`.
+  Differences:
+  `actual`:   "GeneID"
+  `expected`:         
+
+file: test-trx-publication.R
+test: KIT-288 N4: the widget's own column list names only columns of its table
+kind: failure
+message:
+  Expected `cols` to be identical to `c("gene", "GeneName", "DisplaySymbol", "logFC", "negLog10PValue")`.
+  Differences:
+  `actual[1:5]`:   "gene" "GeneID" "GeneName" "DisplaySymbol" "logFC"
+  `expected[1:4]`: "gene"          "GeneName" "DisplaySymbol" "logFC"
+
+file: test-trx-publication.R
+test: KIT-288 N4: the widget's own column list names only columns of its table
+kind: failure
+message:
+  Expected `setdiff(cols, names(widget$x$data$table))` to be identical to `character(0)`.
+  Differences:
+  `actual`:   "GeneID"
+  `expected`:         
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N1: the normalisation notice shows the hint lines
+kind: failure
+message:
+  Expected `shown$notice$message` to be identical to `paste("Error in normalization:", conditionMessage(error))`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N1: the normalisation notice shows the hint lines
+kind: failure
+message:
+  Expected `shown$notice$message` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N2: the correlation notice shows the hint lines
+kind: failure
+message:
+  Expected `shown$notice$message` to be identical to `paste("Error in correlation filtering:", conditionMessage(error))`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error in correlation filtering: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N2: the correlation notice shows the hint lines
+kind: failure
+message:
+  Expected `shown$notice$message` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | Error in correlation filtering: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N3: the covariates notice and its summary box show the hint lines
+kind: failure
+message:
+  Expected `shown$notice$message` to be identical to `expected`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N3: the covariates notice and its summary box show the hint lines
+kind: failure
+message:
+  Expected `shown$summary` to be identical to `expected`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N3: the covariates notice and its summary box show the hint lines
+kind: failure
+message:
+  Expected `shown$logs` to be identical to `expected`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "i choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV"
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N3: the covariates notice and its summary box show the hint lines
+kind: failure
+message:
+  Expected `shown$summary` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | Error computing the RUV-III covariates: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N4: the removed-files sentence stays on the first line and the hint lines follow
+kind: failure
+message:
+  Expected `length(lines) > 1L` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N4: the removed-files sentence stays on the first line and the hint lines follow
+kind: failure
+message:
+  Expected `paste(lines[-1L], collapse = "\n")` to match string "choose a smaller k or a larger control set, filter for completeness first, or run normalisation without RUV".
+  Actual text:
+  x | 
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does
+kind: failure
+message:
+  Expected `shown$notice$message` to be identical to `paste("Error in normalization:", conditionMessage(error))`.
+  Differences:
+  lines(actual) vs lines(expected)
+    "Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample"
+  + "Caused by error:"
+  + "! the cause"
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does
+kind: failure
+message:
+  Expected `shown$notice$message` to match string "Caused by".
+  Actual text:
+  x | Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does
+kind: failure
+message:
+  Expected `shown$notice$message` to match string "the cause".
+  Actual text:
+  x | Error in normalization: RUV-III cannot estimate 50 factors from 32 control proteins observed in every sample
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N7: colour codes are stripped from the notice
+kind: failure
+message:
+  Expected `k289Normalisation(coloured)$notice$message` to be identical to "Error in normalization: bold first line".
+  Differences:
+  `actual`:   "Error in normalization: \033[1mbold\033[22m first line"
+  `expected`: "Error in normalization: bold first line"               
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N7: colour codes are stripped from the notice
+kind: failure
+message:
+  Expected `k289Correlation(coloured)$notice$message` to be identical to "Error in correlation filtering: bold first line".
+  Differences:
+  `actual`:   "Error in correlation filtering: \033[1mbold\033[22m first line"
+  `expected`: "Error in correlation filtering: bold first line"               
+
+file: test-kit289-failure-notice-hints.R
+test: KIT-289 N7: colour codes are stripped from the notice
+kind: failure
+message:
+  Expected `k289Covariates(coloured)$notice$message` to be identical to "Error computing the RUV-III covariates: bold first line".
+  Differences:
+  actual vs expected
+  - "Error computing the RUV-III covariates: \033[1mbold\033[22m first line"
+  + "Error computing the RUV-III covariates: bold first line"
+
