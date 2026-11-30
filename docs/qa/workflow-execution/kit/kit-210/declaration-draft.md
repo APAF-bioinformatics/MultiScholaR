@@ -76,6 +76,14 @@ As KIT-210 r1.4 sections 6.3 to 6.5, implemented as follows:
   rule picks the H-rate threshold from KIT-185's safe-rate table.
 - Rules 1 to 4 as 6.4. Rule 2 (d) fails when any deciding cell scored for S has no safe rate for the candidate (R1-10).
   The complete-data departure family is 56 and uses B, C*, FDP and power on both route classes (as 6.5; R1-16).
+- **Unusable units (VAL-454, the owner 2026-12-01; KIT-210 6.3 and 6.5).** C4a is kept. In a unit where C4a loses every
+  feature (features lost = 1 in every scored replicate; its guard leaves no target corrected, its DA is scored as an
+  empty table: tested 0, power 0, FDP 0 by KIT-185's no-call convention) C4a is classed `unusable`, never `better` or
+  `trade-off`: that unit gives no evidence to rule 2 (c). The decision tables show features lost beside C4a's FDP and
+  power (`unusable.tsv`: mean lost, mean FDP, mean power, share of replicates empty; `unusable_units` in `rules.tsv` and
+  the decision table). A partly empty unit is not classed unusable; `share_empty` shows it. The finding is a limitation of
+  the candidate, stated from arithmetic (MCAR 2 % on 180 runs: about 4 of 150 features observed in every run, against a
+  guard of 20). The replica tally over counted seeds was not used to decide.
 - **Across-candidate adjustment (6.5; R1-08):** J, the safe rates and the more severe mechanism are built twice, at
   KIT-185's limits and at the K = 6 limits (one-sided 1 - 0.05/6 for "no material effect", 0.05/(456 x 6) for
   "material" and "serious"); rule 1, rule 2 (a) to (d) and rule 3 (a) of the robust verdict read the second set. T1, T2
