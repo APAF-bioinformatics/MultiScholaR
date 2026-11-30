@@ -13,7 +13,7 @@
 #   entrylen=<n>: pads every Protein.Ids entry with a group-specific suffix to about n characters (V4L: 40; K286-28).
 #   dupprecursor=1: the first precursor row is repeated once (P0d: the native rollup stops with "duplicate precursor
 #   identities" in the worker, R/utils_workflow_dia_relational_rollup.R:126-128; a planted unclassed worker failure).
-#   fasta=1: also writes <out>.fasta.RDS, a small aa_seq_tbl_final (uniprot_acc, length: one row per accession token of
+#   fasta=1: also writes <out>.fasta.RDS, a small aa_seq_tbl_final in the GUI table's shape (database_id and the ranking columns; one row per accession token of
 #   Protein.Group) so the accession cleanup steps really run (K286-35); the chain passes it as the step's fasta_table.
 #   varyids=1: the group's Protein.Ids is its accession on every second precursor row and 'accession;second accession'
 #   on the rest, so the distinct entries are about twice the groups (V7).
@@ -74,7 +74,19 @@ main <- function() {
     }
     if (fasta == 1L) {
         tokens <- unique(unlist(strsplit(as.character(unique(table$Protein.Group)), ";", fixed = TRUE)))
-        aa_seq <- data.frame(uniprot_acc = tokens, length = 100L + seq_along(tokens) %% 50L, stringsAsFactors = FALSE)
+        n_tokens <- length(tokens)
+        # The GUI table's shape (aa_seq_tbl_final), each column as the code reads it:
+        #  database_id          R/utils_workflow_prot_declarations.R:165 (protein cleanup renames it to uniprot_acc, so the
+        #                       table must NOT also carry uniprot_acc) and :762-765 (peptide cleanup renames it when absent);
+        #  length               R/func_prot_accession_helpers.R:146-150 (the protein cleanup's lookup);
+        #  gene_name, protein_evidence, status, is_isoform, isoform_num, seq_length
+        #                       R/func_prot_annotation_accession_ranking_helpers.R:60-99, :105-117 (the peptide cleanup's
+        #                       ranking; each is defaulted when absent);
+        #  annotation_score     :115 (NOT defaulted: its absence stopped send 4's DIA_LIMPA chains).
+        aa_seq <- data.frame(database_id = tokens, gene_name = paste0("GENE", seq_len(n_tokens)),
+            protein_evidence = 1L + seq_len(n_tokens) %% 5L, status = "reviewed", is_isoform = FALSE, isoform_num = 0L,
+            seq_length = 100L + seq_len(n_tokens) %% 50L, length = 100L + seq_len(n_tokens) %% 50L,
+            annotation_score = 1 + seq_len(n_tokens) %% 5, stringsAsFactors = FALSE)
     }
     if (dupprecursor == 1L) table <- rbind(table, table[1L, , drop = FALSE])
     if (order == "run") table <- table[order(table$Run, method = "radix"), , drop = FALSE]
