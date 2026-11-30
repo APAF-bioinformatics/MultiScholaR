@@ -50,3 +50,11 @@ Any other l1-7 result (an error that is neither of these) is unpredicted: stop a
 - **RC3-03.** In l1-7 the X8 self-test is written to `check-x8.tsv` first, inside a `tryCatch` and before `scoreAll`, so that a memory kill or an error of the scale scoring cannot lose it. Predicted: `check-x8.tsv` is present with `pass` TRUE in every outcome of l1-7 (including the "cannot allocate" and exit 137 outcomes of amendment 2); a FALSE or an error row there is unpredicted.
 - **RC3-01.** At send time l1-7's `out_pattern` is `^check-(scale|x8)\.tsv$`, set with its `package_commit` and `label`.
 - RC3-02 (a partly empty unit giving FDP evidence) is held for the owner; nothing is written for it. Superseded by VAL-455, see Amendment 3 (0d169842).
+
+## Amendment 5 (2026-12-01, after "L1 read" L1R-01 to L1R-03; written before the repairs)
+
+- **Correction of the records.** The first send and the re-send of l1-2 were recorded as part B "clean" and "as predicted". The status files show 126 crashed part-B lipid candidate arms in both sends (L2 on both routes, L1b legacy), error `lipid_id_column ('feature_id') not found`. They were not as predicted; the part-B G2 was not written, so the checks file hid them.
+- **L1R-01 (VAL-54, first correction of this item).** `candidateB` builds each assay's sub-object with only that assay's levels (`sim$assay[ids]`). Predicted on the re-send of l1-2: part B has 0 crashed arms in `status-l1-2-partb.tsv`.
+- **L1R-02.** Part B writes one G2 row per lifecycle unit (candidate arms crashed 0). Predicted: every part-B G2 row TRUE.
+- **L1R-03 (a).** In `daTable`, with the candidates on and an assay absent from the input, the object is built with the assays present, so the absent assay's features are "not called" (6.3) instead of NA from a stopped call. A constructed check `X_assay` asserts it. Predicted: `X_assay` TRUE in l1-2; `da_errors` stays 0.
+- **Reuse.** The changes touch only `candidateB`, the part-B unit and `daTable`'s candidates-on path; l1-1 and l1-7 at e918ee90 are carried over by the diff argument (no script they run changed in a path they reach), subject to the auditor.
