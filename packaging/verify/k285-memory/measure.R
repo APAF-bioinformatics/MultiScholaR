@@ -95,10 +95,16 @@ main <- function() {
         record$rows_in <- value$summary$input_precursor_rows %||% NA
         record$execution <- value$execution[intersect(names(value$execution), c("profile", "query_owner",
             "aggregation_frontend", "output_mode", "writer_backend"))]
+    }
+    jsonlite::write_json(record, out, auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
+    # The in-run sum() check runs AFTER the record is written, so that nothing in it can lose the measurement.
+    if (status == "completed" && op == "rollup") {
+        store <- manager$.context$store
+        output <- value$checkpoint$components$peptide_data
         # K285I-04: exactness on THIS platform, outside the peak: the rollup's sums for the groups of the first run, recomputed with R's own
         # sum() on the main thread in stored order, compared bit for bit. (The inputs of two platforms may differ in their last bits, so
         # exactness at scale is judged here, not against another platform's stores.)
-        if (op == "rollup") record$sum_check <- tryCatch({
+        check <- tryCatch({
             input_ref <- readDIAStateMetadata(manager, reference)$data$components$peptide_data
             page <- function(ref, offset, limit) {
                 sc <- newWorkflowTableReadScope(store, ref, reader = "fastduckdb")
@@ -106,10 +112,10 @@ main <- function() {
                 readSavedWorkflowTable(store, ref, sc$metadata$columns, offset = offset, limit = limit,
                     max_columns = max(64L, length(sc$metadata$columns)), scope = sc)$data
             }
-            out <- page(output, 0L, 400L)
+            out_page <- page(output, 0L, 400L)
             need_out <- c("Run", "Protein.Group", "Stripped.Sequence", "Peptide.RawQuantity", "Peptide.Normalised")
-            if (!all(need_out %in% names(out))) stop("output columns: ", paste(names(out), collapse = ","))
-            first_run <- out$Run[[1L]]
+            if (!all(need_out %in% names(out_page))) stop("output columns: ", paste(names(out_page), collapse = ","))
+            first_run <- out_page$Run[[1L]]
             pieces <- list()
             offset <- 0L
             repeat {
@@ -120,7 +126,7 @@ main <- function() {
                 offset <- offset + 10000L
             }
             input <- do.call(rbind, pieces)
-            target <- out[out$Run == first_run, , drop = FALSE]
+            target <- out_page[out_page$Run == first_run, , drop = FALSE]
             target <- target[seq_len(min(200L, nrow(target))), , drop = FALSE]
             raw_bad <- norm_bad <- 0L
             for (i in seq_len(nrow(target))) {
@@ -132,16 +138,15 @@ main <- function() {
             }
             list(groups = nrow(target), raw_mismatches = raw_bad, normalised_mismatches = norm_bad)
         }, error = function(e) list(unavailable = substr(conditionMessage(e), 1L, 300L)))
+        cat("sum_check:", tryCatch(if (!is.null(check$unavailable)) paste("unavailable:", check$unavailable) else
+            sprintf("%d groups of the first run recomputed with sum(): %d raw and %d normalised mismatches", check$groups, check$raw_mismatches,
+                check$normalised_mismatches), error = function(e) paste("unprintable:", conditionMessage(e))), "\n")
     }
-    jsonlite::write_json(record, out, auto_unbox = TRUE, pretty = TRUE, digits = NA, null = "null")
     cat(sprintf("measure %s %s: %s, %.1fs, peak_wset %.3f GiB (above baseline %.3f%s), peak_pagefile %.3f GiB (above baseline %.3f), R heap +%.0f MiB [%s]\n",
         op, arg("backend") %||% arg("mode") %||% "", status, seconds, record$peak_wset_bytes / GiB,
         record$peak_wset_above_baseline_bytes / GiB, if (record$peak_hidden) ", HIDDEN by the load-time peak" else "",
         record$peak_pagefile_bytes / GiB, record$peak_pagefile_above_baseline_bytes / GiB, record$r_heap_peak_above_baseline_mib, record$peak_kind))
     if (!is.null(condition)) cat("condition:", condition$class, "|", condition$message, "\n")
-    if (!is.null(record$sum_check)) cat("sum_check:", if (!is.null(record$sum_check$unavailable)) paste("unavailable:", record$sum_check$unavailable) else
-        sprintf("%d groups of the first run recomputed with sum(): %d raw and %d normalised mismatches", record$sum_check$groups,
-            record$sum_check$raw_mismatches, record$sum_check$normalised_mismatches), "\n")
     if (status == "completed" && op %in% c("rollup", "filter")) cat("page_hash:", digest::digest(record$page_hashes, algo = "sha256"),
         "pages", record$pages, "summary", record$summary_sha256, "writer", paste(unlist(record$execution), collapse = "/"), "\n")
     invisible(record)

@@ -36,6 +36,8 @@ route_run <- function(root, work) {
         add("D2 child %s: exit %s, status %s, pages %s, rows out %s, page hashes %s, writer %s, temporary files left %d", tag, result$status,
             record$status %||% "NA", record$pages %||% "NA", record$rows_out %||% "NA", substr(hash, 1L, 16L),
             paste(unlist(record$execution), collapse = "/"), length(left))
+        if (!identical(result$status, 0L) || !identical(record$status, "completed")) add("D2 child %s output, last lines: %s", tag,
+            paste(substr(utils::tail(strsplit(gsub("\r", "", result$stdout), "\n")[[1L]], 8L), 1L, 200L), collapse = " | "))
         verdict(paste0(tag, "_completed"), identical(result$status, 0L) && identical(record$status, "completed"))
         verdict(paste0(tag, "_no_tmp"), length(left) == 0L)
         list(hash = hash, record = record)
