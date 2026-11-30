@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-286 J4 re-send 1 of 3 (VAL-54, instrument defects of the new test file): the one test file, base b90c559a vs head; the 11 dependents and the check were same/identical in run 46379402041; ceiling 3 core-hours",
+  "label": "KIT-286 J4 re-send 1: new test file only, head 644b4e33, base b90c559a (staging code, fixed test)",
+  "package_commit": "644b4e33d24464ea595aa1af7a67f3c5e9b99f87",
+  "base_commit": "b90c559a4390090466a463c5fad87a8c40c7fb4e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-dia-size-ceiling.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
