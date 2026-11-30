@@ -1019,7 +1019,7 @@ k237Main <- function(args) {
     work <- file.path(tempdir(), "k237-work")
     dir.create(work, recursive = TRUE, showWarnings = FALSE)
     phase <- list(run_mode = request$run, started = as.numeric(started),
-        bounds = list(deadline_min = as.numeric(request$deadline_minutes), hard_s = 600, finding_s = 600, poll = 0.5),
+        bounds = list(deadline_min = as.numeric(request$deadline_minutes), hard_s = if (identical(request$run, "WJprime")) 2100 else 600, finding_s = 600, poll = 0.5),
         pkg = normalizePath(a$pkg, winslash = "/"), out = out, work = normalizePath(work, winslash = "/"),
         commit = request$commit_under_test, records_commit = request$route_commit,
         inputs = list(id = paste(names(request$inputs), collapse = "+"), sha = ""),

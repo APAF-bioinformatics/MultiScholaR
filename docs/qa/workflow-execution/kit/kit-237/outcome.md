@@ -95,6 +95,9 @@ minutes at 828dd105, so 25 was too short; the four evidence journeys measured 19
 before the WJ' request to max(45, ceil(1.4 x the new standalone WL' session span)), and the figure recorded before the request. Ceiling 250 job-minutes
 (16.67 core-hours), expected 128 (8.53), the ticket's WJ' line.
 
+Per-step bounds (J06, ticket section 7): finding bound 10 minutes (a step over it is a kind-5 finding), hard wait 35 minutes
+(2100 s, above the worker deadline of 1,800 s) in WJ'; WL and WL' keep a hard wait of 600 s.
+
 Rules fixed here, as the ticket says: nothing is pressed twice (no "still running" re-press, no permissive value; a refused
 step ends the route and is recorded; S9 is excepted); a failed step that is a real defect moves the release commit, a
 failure from the run's conditions is named in the paper (VAL-223); WL' not proven makes WJ' an instrument fault (stop rule
