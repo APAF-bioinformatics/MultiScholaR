@@ -176,6 +176,8 @@ jobs:
           if [ "$INPUT_ENCRYPT_WINDOWS" = true ]; then
             [ "$EVENT" = workflow_dispatch ] && [ "$stage" = full ] && [ "$platform" = windows ] \
               || { echo "::error::encrypt_windows_installer needs a dispatch with stage full and platform windows"; exit 1; }
+            [ "$GITHUB_REF" = "refs/heads/$RELEASE_LINE" ] \
+              || { echo "::error::encrypt_windows_installer is only accepted on refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
             encrypt_windows=true
           fi
           linux=false; windows=false
