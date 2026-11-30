@@ -1,0 +1,16 @@
+file: test-kit276-ruv-superseded.R
+test: KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at the RUV head, the session file opened through Load session, export again at the RUV head, Skip RUV, the Summary's refresh
+kind: error
+message:
+  Error: Filtered session data does not contain a valid design matrix.
+trace (first lines):
+      ▆
+   1. └─k276LoadSession(first) at test-kit276-ruv-superseded.R:917:5
+   2.   ├─k276Quiet(...) at test-kit276-ruv-superseded.R:900:5
+   3.   │ ├─base::suppressWarnings(suppressMessages(code)) at test-kit276-ruv-superseded.R:12:14
+   4.   │ │ └─base::withCallingHandlers(...)
+   5.   │ └─base::suppressMessages(code)
+   6.   │   └─base::withCallingHandlers(...)
+   7.   └─MultiScholaR:::adoptDIANativeSession(...)
+   8.     └─MultiScholaR:::validateProtDaFilteredSession(...) at pkg/R/utils_workflow_dia_sessions.R:1353:5
+

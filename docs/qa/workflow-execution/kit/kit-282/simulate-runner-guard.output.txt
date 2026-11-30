@@ -1,0 +1,25 @@
+== staging's current file (082b8abe): the runner's failure reproduced
+GUARD ON THE GIVEN FILE: fail (exit 1): ::error::uploads: 4 in the file, 1 in snapshot, 2 guarded parity-results, 0 guarded k282-upload (linux: windows: windows: )
+retention removed                expected fail, got fail
+retention 14                     expected fail, got fail
+retention 90                     expected fail, got fail
+second plaintext upload          expected fail, got fail
+path packaging/electron/dist     expected fail, got fail
+path ${{ runner.temp }}          expected fail, got fail
+key pin changed                  expected fail, got fail
+|| true on the condition         expected fail, got fail
+lifecycle clause dropped         expected fail, got fail
+exit 0
+
+== repaired file
+GUARD ON THE GIVEN FILE: pass (exit 0): no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results and the encrypted Windows installer
+retention removed                expected fail, got fail
+retention 14                     expected fail, got fail
+retention 90                     expected fail, got fail
+second plaintext upload          expected fail, got fail
+path packaging/electron/dist     expected fail, got fail
+path ${{ runner.temp }}          expected fail, got fail
+key pin changed                  expected fail, got fail
+|| true on the condition         expected fail, got fail
+lifecycle clause dropped         expected fail, got fail
+exit 0
