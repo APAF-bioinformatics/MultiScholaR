@@ -522,7 +522,7 @@ files' own bytes: label-free as in wjr-20261130; `prot_dia`: `report.tsv` dd4b01
 
 **Instrument criteria** (a miss is an instrument fault, repaired before the post-port rehearsal): no `inner-fatal.txt`; no "driver
 error while judging" row; the two DIA routes reach the rollup and are refused there with the K10 message; the pre-rollup steps
-complete in user mode and agree in test mode (S4.1 and S4.2 of limpa by their own done texts); the limpa radio is read back as
+complete in user mode and agree in test mode (S4.1 of limpa, Q-Value Filter, by its own done text); the limpa radio is read back as
 DIA_LIMPA; WL-0u passes on both DIA routes.
 
 **Reading rule.** A refusal BEFORE the rollup, or a different message at the rollup, is a Windows DIA finding for KIT-285 (VAL-223
