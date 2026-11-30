@@ -52,7 +52,8 @@ test_that("the registry carries the built-in operations with every fact the exec
     expect_identical(fixture$handler, "computeWorkflowFixture")
     rollup <- workflowActionSpec("precursor_rollup")
     expect_identical(rollup$step_label, "4_precursor_rollup")
-    expect_identical(rollup$variants, "p14")
+    # KIT-283: "reference" is the registered variant of the R reference route (the default stays "p14").
+    expect_identical(rollup$variants, c("p14", "reference"))
     expect_identical(rollup$declaration$unit, "complete_sample")
     expect_identical(rollup$parameter_limit, 65536)
     filter <- workflowActionSpec("minimum_peptides_per_sample")
