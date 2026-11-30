@@ -278,8 +278,12 @@ test_that("KIT-227 E7: the limpa route's Results caption claims covariates only 
         "after RUV-III correction (the corrected matrix entered the differential abundance model)"))
     skipped <- k227Case("DIANN_limpa", character(), list(dpc))
     expect_false(k227Has(skipped$results, "carried the RUV-III factors as covariates"))
-    expect_true(k227Has(skipped$results, paste("Figure 1 shows four quality-control views at each stage of processing drawn",
-        "for this analysis. RUV-III correction was not applied to this dataset.")))
+    # KIT-266 (VAL-316 (4), declared edit): a limpa project with no covariates step has the two-column Figure 1, so its Results
+    # paragraph names the two stages and their panel letters.
+    expect_true(k227Has(skipped$results, paste0("Figure 1 shows four quality-control views at two stages of processing: ",
+        "DPC-Quant's protein estimates (a complete log2 matrix; model-based where peptides were not detected) ",
+        "(left column: panels a, c, e, g) and after the peptide count filter, with no between-sample normalisation applied, ",
+        "before the sample-correlation filter (right column: b, d, f, h). RUV-III correction was not applied to this dataset.")))
     # The covariates mode keeps its caption.
     covariates <- k227Case("DIANN_limpa", character(), list(dpc, k227Step("protein_ruv_covariates",
         outcomes = list(k = 2, ruv_mode = "covariates", percentage_as_neg_ctrl = 10, control_count = 100,
@@ -377,6 +381,15 @@ k272OldPca <- "\u2022 Principal component analysis (panels a-c): samples plotted
 k272NewPca <- paste0("\u2022 Principal component analysis (panels a-c): samples plotted on the first two principal components of the ",
     "log2 protein values (centred, not scaled), computed at each stage from the tenth of the proteins with the largest ",
     "ratio of standard deviation to mean of their log2 values; coloured by experimental group.")
+# KIT-280 (declared edit, ticket section 6): a report made without an analysis record no longer states the earlier
+# filter sentence ("Intensities below the Nth percentile ... were treated as missing"): it states that the rule is not
+# recorded. The base templates' rendered sentence (percentile 1; the line wrap differs by template) is substituted.
+k280OldFilterSentence <- function(name) if (identical(name, "DIANN")) paste0("Intensities below the 1st percentile of all \n",
+    "intensities in the table were treated as missing.") else paste0("Intensities below the \n",
+    "1st percentile of all intensities in the table were treated as missing.")
+k280NewFilterSentence <- paste("Whether intensities at or below the 1st percentile of all intensities counted as missing in",
+    "this filter is not recorded for this analysis.")
+
 k272OldMethod <- "density boxplots"
 k272NewMethod <- "box plots of the principal component scores"
 
@@ -403,6 +416,8 @@ test_that("KIT-227 G1: Automatic on the group column prints the base text byte f
             base_method <- if (identical(name, "DIANN_limpa")) sub(paste0("(?s)\\*\\*Technical replicate averaging\\*\\*\n\n",
                 ".*?\\(Oberg et al\\., 2008\\)\\.\n\n"), "", base$method, perl = TRUE) else base$method
             base_method <- k272Substitute(base_method, k272OldMethod, k272NewMethod)
+            if (identical(case, "file_only") && name %in% k227Proteomics) base_method <- k272Substitute(base_method,
+                k280OldFilterSentence(name), k280NewFilterSentence)
             expect_identical(head$method, base_method, info = info)
             base_results <- k272Substitute(base$results, k272OldBullet, k272NewBullet)
             base_results <- k272Substitute(base_results, k272OldPca, k272NewPca)

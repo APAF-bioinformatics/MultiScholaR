@@ -258,6 +258,20 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
     max_groups <- object@args[[section]]$max_groups_percentage_cutoff
     removeRowsWithMissingValuesPercentFn <- removeRowsWithMissingValuesPercent
     filtered <- removeRowsWithMissingValuesPercentFn(object)
+    # KIT-280 (VAL-365 Q1): the proteins kept with a value at or below the threshold are marked, once here and not in the
+    # kernel, so that the clean-up after RUV never recomputes it. The threshold is that of the table before the filter. A
+    # step replayed under the earlier threshold rule writes no mark, so that it reproduces its recorded digests.
+    threshold_marker <- workflowReplayRuleMarkers$threshold_values_in_filter
+    marked <- NULL
+    if (!identical(getOption(threshold_marker$option), threshold_marker$earlier)) {
+        groups <- lowIntensityGroupsByProtein(object@protein_quant_table, object@design_matrix, object@protein_id_column,
+            object@sample_id, object@group_id, percentile)
+        filtered <- attachLowIntensityGroups(filtered, groups)
+        if ("low_intensity_groups" %in% names(filtered@protein_id_table)) marked <- sum(nzchar(groups[unique(
+            as.character(filtered@protein_quant_table[[filtered@protein_id_column]]))]))
+    }
+    marked_line <- if (!is.null(marked)) sprintf("Proteins kept with a value at or below the threshold: %d (marked in the results)\n",
+        marked)
     protein_count <- nrow(dplyr::distinct(filtered@protein_quant_table, .data[[filtered@protein_id_column]]))
     checkpoint <- checkpointDIAReferenceProteinObject(manager, reference, filtered)
     object <- filtered <- NULL
@@ -273,6 +287,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         "Groupwise % cutoff: 0.000% (strict - no missing allowed)\n",
         "Max groups % cutoff: 0.000% (strict - all groups must pass)\n",
         sprintf("Intensity cutoff percentile: %.1f%%\n", percentile),
+        marked_line,
         "State saved as: 'protein_intensity_filtered'\n") else paste(
         "Protein Intensity Filter Applied Successfully\n",
         "============================================\n",
@@ -283,6 +298,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         sprintf("Groupwise %% cutoff: %.3f%% (calculated)\n", groupwise),
         sprintf("Max groups %% cutoff: %.3f%% (calculated)\n", max_groups),
         sprintf("Intensity cutoff percentile: %.1f%%\n", percentile),
+        marked_line,
         "State saved as: 'protein_intensity_filtered'\n")
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_intensity_filtered",
@@ -460,8 +476,10 @@ diaProteinIntensityFilterOperation <- function() {
         global_statistics = c(min_protein_intensity_threshold = "the percentile of every finite value in the whole table",
             group_sizes = "samples per group and the number of groups from the design"),
         # KIT-187 (VAL-71): the step decides by counts; a recorded step without this marker replays with the earlier
-        # rounded-percentage comparison (`workflowReplayRuleMarkers`).
-        fixed = list(missing_value_comparison = "counts"))
+        # rounded-percentage comparison (`workflowReplayRuleMarkers`). KIT-280 (VAL-354): a value at or below the intensity
+        # threshold counts as present and the step marks the proteins kept with one; a recorded step without
+        # `threshold_values_in_filter` replays with the earlier rule and writes no mark.
+        fixed = list(missing_value_comparison = "counts", threshold_values_in_filter = "present"))
 }
 
 #' The duplicate-protein removal as a declaration (KIT-015): unit feature group by the active protein key
@@ -1199,7 +1217,9 @@ diaProteinBetweenSampleNormalisationOperation <- function() {
         kernel = function(object, parameters, store) computeDIAReferenceProteinNormalisation(store$manager, store$source,
             parameters["norm_method"], worker_cap = parameters$worker_cap %||% 12 * 1024^3, variant = parameters$variant %||% "whole"),
         output_class = "ProteinQuantitativeData", parameters = "norm_method",
-        product_type = "dia.protein_between_sample_normalisation_result")
+        product_type = "dia.protein_between_sample_normalisation_result",
+        # KIT-242 Part C (VAL-242 OD-4 (c)): records made before replay with the earlier rule (`workflowReplayRuleMarkers`).
+        fixed = list(protein_normalisation_fallback = "remove"))
 }
 
 #' The minimum-peptide-evidence filter on the quantified protein object as a declaration (chunk 18): unit row
@@ -1217,6 +1237,26 @@ diaProteinPeptideCountFilterOperation <- function() {
         merge = c(protein_quant_table = "concatenate", design_matrix = "design", protein_id_table = "concatenate"))
 }
 
+#' The protein normalisation step's text (KIT-242 Part C): byte-identical to earlier releases' whenever no sample is
+#' removed; a line naming the removed samples otherwise.
+#' @param skipped Whether the method is `none`.
+#' @param protein_count,samples The state's counts.
+#' @param method The method.
+#' @param removed The samples removed (no value in the table).
+#' @return The text.
+#' @noRd
+diaProteinNormalisationText <- function(skipped, protein_count, samples, method, removed = character()) {
+    parts <- list(
+        if (skipped) "Between-Sample Normalisation Skipped (none)\n" else "Between-Sample Normalisation Applied Successfully\n",
+        "================================================\n",
+        sprintf("Proteins remaining: %d\n", protein_count), sprintf("Samples: %d\n", samples),
+        sprintf("Method: %s\n", method),
+        if (skipped) "The quantified log2 matrix is carried unchanged (the limpa script's choice).\n" else "")
+    if (length(removed)) parts <- c(parts, list(sprintf("Warning: samples %s have no value and were removed from the design.\n",
+        paste(removed, collapse = ", "))))
+    do.call(paste, c(parts, list("State saved as: 'protein_normalised'\n")))
+}
+
 #' @noRd
 computeDIAReferenceProteinNormalisation <- function(manager, reference, parameters, worker_cap = 12 * 1024^3,
     variant = "whole", now_fn = Sys.time) {
@@ -1228,7 +1268,13 @@ computeDIAReferenceProteinNormalisation <- function(manager, reference, paramete
     # The kernel records its arguments under the calling name (the DIA normalisation declaration calls it through
     # the same alias).
     normaliseBetweenSamplesFn <- normaliseBetweenSamples
-    normalised <- normaliseBetweenSamplesFn(object, normalisation_method = method)
+    # KIT-242 Part C: a sample with no value leaves the design; the samples removed are recorded and named in the text.
+    removed <- character()
+    normalised <- withCallingHandlers(normaliseBetweenSamplesFn(object, normalisation_method = method),
+        omics_normalisation_sample_removed = function(w) {
+            removed <<- unique(c(removed, w$sample))
+            invokeRestart("muffleWarning")
+        })
     object <- NULL
     protein_count <- nrow(normalised@protein_quant_table)
     samples <- nrow(normalised@design_matrix)
@@ -1238,13 +1284,11 @@ computeDIAReferenceProteinNormalisation <- function(manager, reference, paramete
     config <- list(norm_method = method, normalisation_method = method, skipped = skipped,
         proteins = protein_count, samples = samples,
         outcomes = list(norm_method = method, proteins = protein_count, samples = samples))
-    text <- paste(
-        if (skipped) "Between-Sample Normalisation Skipped (none)\n" else "Between-Sample Normalisation Applied Successfully\n",
-        "================================================\n",
-        sprintf("Proteins remaining: %d\n", protein_count), sprintf("Samples: %d\n", samples),
-        sprintf("Method: %s\n", method),
-        if (skipped) "The quantified log2 matrix is carried unchanged (the limpa script's choice).\n" else "",
-        "State saved as: 'protein_normalised'\n")
+    if (length(removed)) {
+        config$outcomes$samples_removed <- removed
+        config$samples_removed <- removed
+    }
+    text <- diaProteinNormalisationText(skipped, protein_count, samples, method, removed)
     list(checkpoint = checkpoint, reference = checkpoint$components$protein_quant_table,
         state_name = "protein_normalised",
         description = if (skipped) "Between-sample normalisation skipped (none): the quantified matrix carried unchanged" else

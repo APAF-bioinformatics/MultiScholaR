@@ -133,16 +133,18 @@ test_that("KIT-122 (E1): on DIA_LIMPA the pass-through's and the RUV covariates'
     }
     unmanaged <- protNormK122Drive(protNormW1LimpaOwner(), steps(), managed = FALSE)
     managed <- protNormK122Drive(protNormW1LimpaOwner(), steps(), managed = TRUE)
-    expect_length(unmanaged$images$pass_through, 4L)
-    expect_length(unmanaged$images$ruv, 8L)
+    expect_length(unmanaged$images$pass_through, 8L)
+    expect_length(unmanaged$images$ruv, 12L)
     expect_identical(managed$images, unmanaged$images)
     expect_identical(managed$final, unmanaged$final)
     expect_false(any(startsWith(names(unmanaged$counts), "worker")))
     expect_identical(names(managed$counts), c("worker saveWorkflowDiaQcAsset", "worker saveWorkflowDiaQcProduct"))
     expect_identical(unname(managed$counts), unname(unmanaged$counts))
     figures <- "normalization-qc-figures"
-    expect_identical(managed$actions, list(pass_through = figures, correlation = c("pearson-pairs", "pearson-selection", figures),
-        ruv = c("protein_ruv_covariates", figures)))
+    # KIT-266 (declared edit): the pass-through also saves the pre figures' state and builds the combined figure on the worker
+    # (three figures actions); the RUV step builds it after its stage figures.
+    expect_identical(managed$actions, list(pass_through = c(figures, figures, figures),
+        correlation = c("pearson-pairs", "pearson-selection", figures), ruv = c("protein_ruv_covariates", figures, figures)))
 })
 
 # ------------------------------------------------------------------------------------------------
@@ -307,9 +309,12 @@ protNormK182Steps <- function(seen) {
             on.exit(if (device %in% grDevices::dev.list()) grDevices::dev.off(device), add = TRUE)
             testthat::with_mocked_bindings(withDIAStateScope(manager, function() {
                 selectDIAStateReference(manager, "protein_replicate_filtered")
-                value <- computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager),
-                    list(strict_mode = FALSE, min_reps_per_group = 2, min_groups = 2,
-                        proteins_intensity_cutoff_percentile = 10))
+                # KIT-280: rule B removes no protein from the complete fixture; the KIT-182 QC change is made under the
+                # earlier threshold rule, as before.
+                value <- withr::with_options(list(MultiScholaR.missing_filter_threshold_rule = "missing"),
+                    computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager),
+                        list(strict_mode = FALSE, min_reps_per_group = 2, min_groups = 2,
+                            proteins_intensity_cutoff_percentile = 10)))
                 result <- finishDIAReferenceProteinStep(list2env(list(state_manager = manager, qc_params = list())),
                     value, publish = FALSE)
                 publishDIAProteinProgress(result, "11_protein_intensity_filtered", "proteomics", "core", updateProteinFiltering)

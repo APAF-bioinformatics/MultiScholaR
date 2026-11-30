@@ -1,0 +1,3 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-workflow-trx-declarations.R	313	31	0	0	0	146.8	failed
+test-utils-test-mode.R	60	0	0	0	0	7.9	ok

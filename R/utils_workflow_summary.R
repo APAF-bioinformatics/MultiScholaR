@@ -85,6 +85,8 @@ workflowSummaryFinalState <- function(config, workflowData, omicType, catFn = ca
 #' @noRd
 assertWorkflowSummaryHeadFinal <- function(workflowData, omicType) {
     manager <- workflowData$state_manager
+    # KIT-216 (I10, VAL-158 parity): the proteomics rule by name, for a reference-state owner only.
+    if (identical(omicType, "proteomics")) return(assertProtSummaryHeadFinal(manager))
     if (!isTRUE(omicType %in% c("lipidomics", "metabolomics", "transcriptomics")) || !inherits(manager, "DIAStateAdapter")) {
         return(invisible(TRUE))
     }
@@ -102,6 +104,38 @@ assertWorkflowSummaryHeadFinal <- function(workflowData, omicType) {
         if (omicDaFallbackHeadNormalised(workflowData, binding)) return(NULL)
         if (is.null(getWorkflowStateReference(manager, paste0(binding$prefix, "_normalized")))) texts$summary_none else
             texts$summary
+    })
+    if (is.null(refusal)) return(invisible(TRUE))
+    rlang::abort(refusal, class = "omic_norm_correlation_input_stale")
+}
+
+#' KIT-216 (I10; P05, P11; VAL-158, VAL-179 SD-1): the proteomics Summary's head rule, KIT-207's in proteomics words.
+#' The head's table (the head; a result head, which only an unconverted store holds, by KIT-212's
+#' `workflowDaTableState`) must be one of the proteomics DA's states, by name; no comparison with an export (KIT-206's
+#' guard stays in the archive refresh). Refused with `summary_none` when no normalisation state is in the store,
+#' otherwise with the proteomics text. Other owners (in-memory, test fakes, another omic's owner) pass.
+#' @param manager The bus's state manager.
+#' @return TRUE, invisibly; otherwise a condition of class `omic_norm_correlation_input_stale`.
+#' @noRd
+assertProtSummaryHeadFinal <- function(manager) {
+    if (!usesDIAReferenceStates(manager)) return(invisible(TRUE))
+    # r1.4 (audit F04): fail-safe; only an owner of another omic's binding (lipidomics, metabolomics, transcriptomics)
+    # is skipped, so every proteomics owner of any route stays guarded.
+    if (isTRUE(toupper(manager$workflow_type) %in% toupper(omicsWorkflowTypes()))) return(invisible(TRUE))
+    texts <- omicNormGuardTexts()
+    refusal <- withWorkflowStateScope(manager, function() {
+        head <- manager$current_state
+        table <- tryCatch({
+            reference <- workflowDaTableState(manager)$reference
+            snapshot <- manager$.context$snapshot
+            found <- names(snapshot$states)[vapply(snapshot$states, function(state) identical(state$entity_id,
+                reference$entity_id), logical(1))]
+            if (head %in% found) head else utils::tail(intersect(diaStateHistory(manager), found), 1L)
+        }, error = function(e) head)
+        if (isTRUE(table %in% protSummaryDaStates)) return(NULL)
+        normalised <- any(vapply(c("normalized", "ruv_corrected", "ruv_covariates"), function(state)
+            !is.null(getDIAStateReference(manager, state)), logical(1)))
+        if (normalised) texts$summary_prot else texts$summary_prot_none
     })
     if (is.null(refusal)) return(invisible(TRUE))
     rlang::abort(refusal, class = "omic_norm_correlation_input_stale")
@@ -190,6 +224,103 @@ assertWorkflowSummarySaveCurrent <- function(workflowData, paths) {
     invisible(TRUE)
 }
 
+#' KIT-219 (VAL-187; drafts for the owner's wording pass): the texts of the enrichment files' notice and refusal.
+#' @return A list of `sprintf` formats.
+#' @noRd
+workflowEnrichmentTexts <- function() {
+    list(
+        not_copied = paste("%d enrichment file(s) in the pathway_enrichment folder were not copied, because the current",
+            "enrichment did not make them (they come from an earlier enrichment or an earlier analysis). They are still",
+            "on disk: %s."),
+        not_copied_no_analysis = paste("%d enrichment file(s) in the pathway_enrichment folder were not copied: this",
+            "application has no enrichment analysis for %s, so they were not made by this analysis. They are still on",
+            "disk: %s."),
+        report_not_current = paste("The report was not generated: the publication folder holds enrichment results that",
+            "the current enrichment did not make. Press 'Copy to Publication Directory' again, then generate the report."))
+}
+
+#' KIT-219: the sentence of the Copy notice about the enrichment files left out, up to three names.
+#' @param record The copy's `enrichment_not_current` record (`files`).
+#' @param omicType The omic.
+#' @return A string.
+#' @noRd
+workflowEnrichmentNotCopiedText <- function(record, omicType) {
+    texts <- workflowEnrichmentTexts()
+    files <- record$files
+    listed <- paste(utils::head(files, 3L), collapse = ", ")
+    if (length(files) > 3L) listed <- sprintf("%s and %d more", listed, length(files) - 3L)
+    if (identical(omicType, "proteomics")) sprintf(texts$not_copied, length(files), listed) else
+        sprintf(texts$not_copied_no_analysis, length(files), omicType, listed)
+}
+
+#' The names one enrichment result's files have in `pathway_dir`: per contrast and direction with a result, the table with
+#' the contrast as written (`<contrast>_<direction>_enrichment_results.tsv`) and the interactive and static plot with the
+#' contrast sanitised as the kernel sanitises it (`<contrast>_<direction>_enrichment_plot.html` and `.png`). A direction
+#' with a result but no terms writes no file; the names are those a run can write, never fewer.
+#' @param results An `EnrichmentResults`.
+#' @return Character vector of file names.
+#' @noRd
+workflowEnrichmentResultFileNames <- function(results) {
+    data <- methods::slot(results, "enrichment_data")
+    as.character(unlist(lapply(names(data), function(contrast) {
+        directions <- intersect(c("up", "down"), names(Filter(Negate(is.null), data[[contrast]])))
+        safe <- gsub("[^A-Za-z0-9_.-]", "_", contrast)
+        lapply(directions, function(direction) c(paste0(contrast, "_", direction, "_enrichment_results.tsv"),
+            paste0(safe, "_", direction, "_enrichment_plot.", c("html", "png"))))
+    })))
+}
+
+#' KIT-219 (VAL-187): the files of `pathway_dir` that the current enrichment made, for Copy and the Report. A
+#' reference-state session owner of proteomics: the files of the store's current enrichment product (`diaEnrichmentProduct`)
+#' by `workflowEnrichmentResultFileNames`; `character()` when there is no current product, or when the record cannot be
+#' read (logged; the divergence from `conventions/R.md`'s specific conditions is KIT-212 E-5's fail-open form, here the
+#' safe side: nothing is presented). Another omic has no enrichment analysis, so none of its files is current:
+#' `character()`. A manager that is not a reference-state session owner (a test fake, the legacy staging state) is not
+#' checked: `NULL`.
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @return `NULL` (unchecked), or a character vector of file names.
+#' @noRd
+workflowEnrichmentCurrentFiles <- function(workflowData, omicType) {
+    manager <- workflowData$state_manager
+    if (!usesWorkflowReferenceStates(manager)) return(NULL)
+    if (!identical(omicType, "proteomics")) return(character())
+    tryCatch(withWorkflowStateScope(manager, function() {
+        marker <- diaEnrichmentProduct(manager)
+        if (is.null(marker)) return(character())
+        workflowEnrichmentResultFileNames(readDIAStateObject(manager, marker$state))
+    }), error = function(error) {
+        logger::log_warn(logger::skip_formatter(paste("The current enrichment's files could not be read:",
+            conditionMessage(error))))
+        character()
+    })
+}
+
+#' KIT-219 (VAL-187): the Report is refused when the publication folder's `Enrichment_Plots` holds a file (listed
+#' recursively) that the current enrichment did not make, or whose bytes differ from the same-named file in `pathway_dir`
+#' (a missing source counts as different); "Copy again" then clears the folder and copies the current files only. A
+#' second form beside KIT-212's refusal of DA files, stated as such: Copy omits and says, the Report refuses on what Copy
+#' left in the folder. Not checked for a manager that is not a reference-state session owner.
+#' @param workflowData The workflow bus.
+#' @param omicType The omic.
+#' @param paths The omic's project paths (`results_summary_dir`, `pathway_dir`).
+#' @return TRUE, invisibly; otherwise a condition of class `workflow_summary_enrichment_not_current`.
+#' @noRd
+assertWorkflowSummaryEnrichmentCurrent <- function(workflowData, omicType, paths) {
+    current <- workflowEnrichmentCurrentFiles(workflowData, omicType)
+    if (is.null(current)) return(invisible(TRUE))
+    folder <- file.path(paths$results_summary_dir %||% "", "Publication_figures", "Enrichment_Plots")
+    shown <- if (dir.exists(folder)) list.files(folder, recursive = TRUE) else character()
+    if (!length(shown)) return(invisible(TRUE))
+    copied <- unname(tools::md5sum(file.path(folder, shown)))
+    source <- unname(tools::md5sum(file.path(paths$pathway_dir %||% "", shown)))
+    same <- shown %in% current & !is.na(copied) & !is.na(source) & copied == source
+    if (!all(same)) {
+        rlang::abort(workflowEnrichmentTexts()$report_not_current, class = "workflow_summary_enrichment_not_current")
+    }
+    invisible(TRUE)
+}
+
 #' The files refusal's text: the folder that holds every listed file, and up to three of them relative to it.
 #' @param files Paths.
 #' @param texts `omicNormGuardTexts()`.
@@ -210,8 +341,53 @@ workflowSummaryRecords <- function(config, workflowData) {
     !is.null(workflowData) && (is.null(config$record_class) || inherits(workflowData$state_manager, config$record_class))
 }
 
-#' Save the workflow's parameters: the final state, `study_parameters.txt` (`createWorkflowArgsFromConfig`), the analysis
-#' record, then the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
+#' KIT-228 (VAL-201; DRAFT wording, VAL-41): what the user is told when the omic's earlier integration input was removed
+#' and this Save wrote no new one. `kind`: "failed" (an error or refusal, whose message is above it), "failed_unnamed" (an
+#' error whose reason the Summary did not show), "gate" (the transcriptomics RUVIII export is missing) or "no_table" (a
+#' writer or worker that wrote no input).
+#' @param omicType The omic.
+#' @param kind One of the three.
+#' @return A string.
+#' @noRd
+workflowSummaryInputRemovedText <- function(omicType, kind) {
+    folder <- sprintf("integration/%s/", omicType)
+    switch(kind,
+        gate = sprintf(paste("This omic's earlier integration input (%s) was removed because this save did not write a new",
+            "one: the RUVIII export is missing. Run the RUVIII export, then save again before integrating."), folder),
+        no_table = sprintf(paste("This omic's earlier integration input (%s) was removed, and this save did not write a new",
+            "one. Save this Summary again before integrating; if this message returns, finish the analysis first (the",
+            "integration input is written from the final normalised table)."), folder),
+        failed_unnamed = sprintf(paste("This omic's earlier integration input (%s) was removed because this save did not write a",
+            "new one. The integration cannot use %s until this Summary is saved without errors."), folder, omicType),
+        sprintf(paste("This omic's earlier integration input (%s) was removed because this save did not write a new one (the",
+            "reason is in the message above). The integration cannot use %s until this Summary is saved without errors."),
+            folder, omicType))
+}
+
+#' KIT-228 (VAL-393; DRAFT wording, VAL-41): said once when a Save that removed the omic's earlier integration input is
+#' handed to a runner that is retrying a failed publication.
+#' @param omicType The omic.
+#' @return A string.
+#' @noRd
+workflowSummaryInputRetryText <- function(omicType) {
+    sprintf(paste("This omic's earlier integration input (integration/%s/) was removed by this save. If this save only finishes",
+        "an earlier save's publication, that does not write it again: save once more before integrating."), omicType)
+}
+
+#' KIT-228 (DRAFT wording, VAL-41): the earlier integration input could not be removed at the start of the Save, and this
+#' Save wrote no new one.
+#' @param folder The omic's input folder.
+#' @return A string.
+#' @noRd
+workflowSummaryInputNotRemovedText <- function(folder) {
+    sprintf(paste("The earlier integration input at %s could not be removed. The integration may still read it, although",
+        "this save did not write it: delete that folder, or save again once it can be removed."), folder)
+}
+
+#' Save the workflow's parameters: first the omic's earlier integration input is removed (KIT-228: one removal for every
+#' way the Save can end without a new input, so the integration cannot import an input this Save did not write; a removal
+#' that fails is named and the Save goes on), then the final state, `study_parameters.txt` (`createWorkflowArgsFromConfig`),
+#' the analysis record and the integration export. On an error the fallback `study_parameters.txt` is written (when absent).
 #' @param label,description The experiment label and description.
 #' @param notify `function(message, type, duration)`.
 #' @param done `function(saved)` after the integration export: `saved` is `list(studyParamsFile, integrationFile)`.
@@ -222,32 +398,45 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
     saveRDSFn = saveRDS, catFn = cat) {
     paths <- projectDirs[[omicType]]
     catFn("SESSION SUMMARY: Starting workflow args save process\n")
+    # KIT-228: the omic's input folder (`integration/<omic>/`, where every writer puts it), whether one existed before this
+    # Save and whether its removal failed.
+    earlierDir <- paths$integration_dir %||% if (!is.null(paths$base_dir)) file.path(paths$base_dir, "integration")
+    inputFolder <- if (!is.null(earlierDir)) file.path(earlierDir, omicType)
+    earlier <- FALSE
+    removalFailed <- FALSE
+    # Whether a failure's reason was shown to the user: the managed step's own notice carries it (a failure from the runner).
+    reasonShown <- FALSE
+    # KIT-228 (E-5; audit I06): said only when an earlier input existed and this Save ends without a new one, chosen from
+    # the state at the END of the Save: "could not be removed" only when the start removal failed and the folder is still
+    # there, else that it was removed. `kind`: "failed" (an error or refusal), "failed_unnamed", "gate", "no_table".
+    notifyInputRemoved <- function(kind) {
+        if (!earlier) return(invisible(NULL))
+        if (removalFailed && dir.exists(inputFolder)) {
+            notify(workflowSummaryInputNotRemovedText(inputFolder), "warning", NULL)
+        } else if (!file.exists(file.path(inputFolder, INTEGRATION_INPUT_MANIFEST))) {
+            notify(workflowSummaryInputRemovedText(omicType, kind), "warning", NULL)
+        }
+        invisible(NULL)
+    }
     summaryFailed <- function(error) {
         catFn("SESSION SUMMARY ERROR:", conditionMessage(error), "\n")
         # KIT-207: the head is not the normalisation's result. Refused before anything was written: no fallback file, no
-        # "saved with warnings"; the omic's earlier integration input is removed (SD-5 (b), K061-3).
-        # KIT-212 (VAL-172 (1)): the DA shown was run on another table; refused the same way, the earlier input removed.
+        # "saved with warnings"; the omic's earlier integration input was removed at the start of the Save (SD-5 (b), K061-3;
+        # KIT-228) and the user is told.
+        # KIT-212 (VAL-172 (1)): the DA shown was run on another table; refused the same way.
         if (inherits(error, c("omic_norm_correlation_input_stale", "workflow_summary_da_stale"))) {
             notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
-            # KIT-247 (VAL-239 (iv)): the omic's folder and the top-level file the Save writes beside it.
-            tryCatch(removeOmicIntegrationInput(paths$integration_dir %||% file.path(paths$base_dir, "integration"), omicType),
-                error = function(e) notify(cli::ansi_strip(conditionMessage(e)), "warning", NULL))
+            notifyInputRemoved("failed")
             failed(error)
             return(invisible(NULL))
         }
         # KIT-052 (KIT-134 run 44379470655): a file the save could not write (the session archive's, on Windows with long
         # paths disabled) is named to the user, not only logged; the copy and the report stay refused until it is written.
         # KIT-052, KIT-206; KIT-207 (SD-4): a file the save could not write, or refused, is named to the user.
-        if (inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
-            "integration_input_invalid"))) {
+        named <- inherits(error, c("workflow_figure_unwritten", "prot_norm_correlation_input_stale", "workflow_export_dependency_missing",
+            "integration_input_invalid"))
+        if (named) {
             notify(paste("The session could not be saved:", cli::ansi_strip(conditionMessage(error))), "error", NULL)
-        }
-        # KIT-206 audit I02 (K061-3; as KIT-207 SD-5 (b)): the proteomics archive refresh refused a table that is not the
-        # normalisation tab's last result before the integration input was written; the omic's earlier input is removed.
-        if (inherits(error, "prot_norm_correlation_input_stale")) {
-            # KIT-247 (VAL-239 (iv)): the omic's folder and the top-level file the Save writes beside it.
-            tryCatch(removeOmicIntegrationInput(paths$integration_dir %||% file.path(paths$base_dir, "integration"), omicType),
-                error = function(e) notify(cli::ansi_strip(conditionMessage(e)), "warning", NULL))
         }
         basicParamsFile <- file.path(paths$source_dir, "study_parameters.txt")
         if (!file.exists(basicParamsFile)) {
@@ -256,10 +445,23 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
                 paste("Error:", conditionMessage(error))), basicParamsFile)
         }
         notify("Study parameters saved with warnings", "warning", 5)
+        notifyInputRemoved(if (named || reasonShown) "failed" else "failed_unnamed")
         failed(error)
         invisible(basicParamsFile)
     }
     tryCatch({
+        # KIT-228 (VAL-201): the omic's earlier integration input is removed once, here, before anything is written: every
+        # Save then either publishes a new input or leaves none, whatever ends it (a refusal, an error, the gate, a worker
+        # failure whose class is lost, an interrupted Save). A removal that fails is named and the Save goes on.
+        # Also a Save pressed again while the runner retries a failed publication (VAL-393, audit C01 and C02): the runner
+        # reports a retry for ANY step of the omic with a publication pending, and a resumed request can be dropped as
+        # superseded, so the input is removed here as on every Save; the retry path says so (below).
+        if (!is.null(inputFolder)) {
+            earlier <- dir.exists(inputFolder)
+            tryCatch(removeOmicIntegrationInput(earlierDir, omicType),
+                error = function(e) notify(cli::ansi_strip(conditionMessage(e)), "warning", NULL))
+            removalFailed <- dir.exists(inputFolder)
+        }
         assertWorkflowSummaryHeadFinal(workflowData, omicType)
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths)
         state <- workflowSummaryFinalState(config, workflowData, omicType, catFn)
@@ -284,15 +486,25 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
         stateName <- state$dataStateUsed
         state <- NULL # KIT-075: the object leaves this frame once written
         startWorkflowSummaryIntegrationExport(config, workflowData, omicType, file.path(integrationDir, filename),
-            stateName, object, notify = notify, saveRDSFn = saveRDSFn, failed = summaryFailed,
-            sourceDir = paths$source_dir, done = function(written) {
+            stateName, object, notify = notify, saveRDSFn = saveRDSFn,
+            failed = function(error) {
+                reasonShown <<- TRUE # the managed step's own notice names the reason
+                summaryFailed(error)
+            },
+            sourceDir = paths$source_dir, inputRemoved = earlier && !dir.exists(inputFolder), done = function(written) {
                 # F108-03: a write the gate refused shows no "Saved Integration" notice. KIT-108 W4: a route writer's
                 # notice is its own (proteomics': the native archive's, or the S4 RDS's).
                 if (!isFALSE(written)) {
                     notify(if (is.character(written)) written else
                         workflowSummaryText(config, "integration_saved", "Saved Integration S4 Object"), "message", 5)
                 }
+                # KIT-228: no new input (the gate, a writer with no source, or a worker that wrote none): the earlier one
+                # was removed at the start; a writer that reported TRUE is judged by its manifest.
+                if (isFALSE(written)) notifyInputRemoved(if (isTRUE(attr(written, "gate"))) "gate" else "no_table") else
+                    if (!file.exists(file.path(inputFolder %||% "", INTEGRATION_INPUT_MANIFEST))) notifyInputRemoved("no_table")
                 notify("Study parameters saved successfully", "message", 5)
+                # KIT-216 (SD-2, SD-4): a route writer's reason the session file was not refreshed, after the success.
+                if (!is.null(attr(written, "notice_after"))) notify(attr(written, "notice_after"), "warning", NULL)
                 done(list(studyParamsFile = studyParamsFile, integrationFile = if (!isFALSE(written)) filename else
                     workflowSummaryText(config, "integration_not_written", filename)))
             })
@@ -304,23 +516,29 @@ saveWorkflowSummaryParameters <- function(config, workflowData, projectDirs, omi
 #' in-process writer (`integration$write`, or the final object's RDS).
 #' @param stateName The final state's name (the managed product's).
 #' @param object The final object (the in-process RDS's content).
-#' @param done `function(written)`: `written` is FALSE when the gate refused the write, else TRUE, or a route writer's
-#'   notice.
+#' @param done `function(written)`: `written` is FALSE when the gate refused the write (with the attribute `gate`, KIT-228:
+#'   the Save's notice names the missing export), else TRUE, or a route writer's notice.
 #' @param sourceDir The project's source directory, for a route writer (KIT-108 W4: proteomics' native archive).
+#' @param inputRemoved Whether this Save removed the omic's earlier integration input at its start (KIT-228).
 #' @noRd
 startWorkflowSummaryIntegrationExport <- function(config, workflowData, omicType, path, stateName, object, notify, done,
-    failed, saveRDSFn = saveRDS, sourceDir = NULL) {
+    failed, saveRDSFn = saveRDS, sourceDir = NULL, inputRemoved = FALSE) {
     integration <- config$integration
     requires <- integration$requires
     # KIT-136: a requirement that depends on the session (transcriptomics: the RUVIII export only when RUV was applied).
     if (is.function(requires)) requires <- requires(workflowData)
     if (!is.null(requires) && is.null(workflowData$state_manager$.context$snapshot$exports[[requires]])) {
         notify(integration$missing_message, "warning", 10)
-        return(done(FALSE))
+        return(done(structure(FALSE, gate = TRUE)))
     }
     # KIT-082: the integration object is the whole state, so a managed session's worker writes it.
     runner <- if (!is.null(integration$operation)) workflowOmicsManagedActions(omicType)
     if (!is.null(runner) && !is.null(stateName)) {
+        # VAL-393: handed to a runner that is retrying a publication, this Save may only finish the earlier request, which
+        # does not write the input again: said once.
+        if (isTRUE(inputRemoved) && is.function(runner$retrying) && isTRUE(runner$retrying())) {
+            notify(workflowSummaryInputRetryText(omicType), "warning", NULL)
+        }
         runner$run(list(omicsManagedProduct(integration$operation, list(path = path, state_name = stateName),
             function(result) invisible(NULL))), done = function() done(TRUE), failed = failed)
         return(invisible(path))
@@ -391,11 +609,30 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
         }
         # P-30 route B: the copy's workbook transients are freed by R but kept by the allocator, so its free pages are
         # returned once the copy has returned or failed. `copyToResultsSummary` itself is unchanged for notebook callers.
-        failures <- tryCatch(copyFn(omic_type = omicType, experiment_label = label, contrasts_tbl = contrastsTbl,
-            design_matrix = designMatrix, force = TRUE), finally = reclaimWorkflowSummaryCopyMemory())
+        # KIT-219 (VAL-187): only the files the current enrichment made are copied; NULL (a manager that is not a
+        # reference-state session owner) leaves the copy as it was.
+        enrichmentFiles <- workflowEnrichmentCurrentFiles(workflowData, omicType)
+        # The list changes the copy only when the folder holds a file outside it; with none, the argument is left out and
+        # the copy is the unchanged one (R2: the recorded copy calls of the W1 fixtures carry the argument list).
+        if (!is.null(enrichmentFiles)) {
+            onDisk <- if (isTRUE(dir.exists(paths$pathway_dir %||% ""))) list.files(paths$pathway_dir, recursive = TRUE)
+            if (!length(setdiff(onDisk, enrichmentFiles))) enrichmentFiles <- NULL
+        }
+        failures <- tryCatch(if (is.null(enrichmentFiles)) copyFn(omic_type = omicType, experiment_label = label,
+            contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE) else copyFn(omic_type = omicType,
+            experiment_label = label, contrasts_tbl = contrastsTbl, design_matrix = designMatrix, force = TRUE,
+            enrichment_files = enrichmentFiles), finally = reclaimWorkflowSummaryCopyMemory())
         required <- list()
         optional <- list()
         failed <- list()
+        notCurrent <- NULL
+        if (is.list(failures) && length(failures) > 0L) {
+            # The record of the enrichment files left out is not a failure: it is taken out before the classification.
+            left <- vapply(failures, function(failure) is.list(failure) && identical(failure$type, "enrichment_not_current"),
+                logical(1))
+            if (any(left)) notCurrent <- failures[left][[1L]]
+            failures <- failures[!left]
+        }
         if (is.list(failures) && length(failures) > 0L) {
             workbook <- vapply(failures, workflowSummaryIsWorkbookFailure, logical(1))
             failed <- failures[workbook]
@@ -412,11 +649,16 @@ copyWorkflowSummaryResults <- function(config, workflowData, projectDirs, omicTy
             stop(sprintf("Required publication artifacts missing: %s",
                 paste(vapply(required, function(failure) failure$display_name, character(1)), collapse = ", ")))
         }
+        # KIT-219: what was left out of the enrichment files, stated after the notice (T1, T1b).
+        left <- if (!is.null(notCurrent)) paste0(" ", workflowEnrichmentNotCopiedText(notCurrent, omicType))
         if (length(failed) > 0L) {
-            notify(paste("Publication files copied, but the combined results workbook failed:",
-                workflowSummaryWorkbookFailureText(failed)), "error", 10)
+            notify(paste0("Publication files copied, but the combined results workbook failed: ",
+                workflowSummaryWorkbookFailureText(failed), left), "error", 10)
             logger::log_error(logger::skip_formatter(paste("Combined results workbook failed:",
                 workflowSummaryWorkbookFailureText(failed))))
+        } else if (!is.null(notCurrent)) {
+            notify(paste0(if (length(optional) > 0L) "Publication files copied with optional missing artifacts." else
+                "Publication files copied.", left), "warning", 10)
         } else {
             notify(if (length(optional) > 0L) "Publication files copied with optional missing artifacts" else
                 "Publication files copied", if (length(optional) > 0L) "warning" else "message", 5)
@@ -489,6 +731,7 @@ renderWorkflowSummaryReport <- function(config, workflowData, projectDirs, omicT
         assertWorkflowSummaryDaCurrent(workflowData, omicType, paths, files = TRUE)
         assertWorkflowDaPublicationComplete(paths)
         assertWorkflowSummarySaveCurrent(workflowData, paths)
+        assertWorkflowSummaryEnrichmentCurrent(workflowData, omicType, paths)
     }, error = function(e) e)
     if (inherits(refused, "error")) {
         logger::log_error(logger::skip_formatter(paste("Report refused:", conditionMessage(refused))))
@@ -622,14 +865,22 @@ runWorkflowSummaryExportStep <- function(step, workflowData, experimentPaths, ch
     runner <- workflowOmicsManagedActions(binding$omic_type)
     if (!is.null(runner)) {
         held <- new.env(parent = emptyenv())
-        source <- getWorkflowStateReference(manager)
-        export <- omicsManagedProduct(step$operation, step$parameters(manager, source, choice), function(result) {
-            step$accept(manager, source, list(reference = result$reference, value = result$value))
-            held$value <- result$value
+        # KIT-274: the request's setup (the head's reference and the step's parameters, which may refuse) runs inside the
+        # failure handler, as the in-process branch's run does.
+        actions <- tryCatch({
+            source <- getWorkflowStateReference(manager)
+            export <- omicsManagedProduct(step$operation, step$parameters(manager, source, choice), function(result) {
+                step$accept(manager, source, list(reference = result$reference, value = result$value))
+                held$value <- result$value
+            })
+            c(list(export), lapply(step$publications, function(publication) {
+                omicsManagedProduct(publication$operation, publication$parameters, function(result) invisible(NULL))
+            }))
+        }, error = function(error) {
+            failed(error)
+            NULL
         })
-        actions <- c(list(export), lapply(step$publications, function(publication) {
-            omicsManagedProduct(publication$operation, publication$parameters, function(result) invisible(NULL))
-        }))
+        if (is.null(actions)) return(invisible(FALSE))
         runner$run(actions, done = function() done(list(text = step$status$text(held$value), at = Sys.time())),
             failed = failed)
         return(invisible(TRUE))
@@ -714,7 +965,11 @@ trxSummaryIntegrationRequires <- function(workflowData) {
 #' @param source The head's reference.
 #' @noRd
 trxRuviiiExportParameters <- function(manager, source, m_source) {
-    ruvs <- withWorkflowStateScope(manager, function() trxStateRuvs(manager, source))
+    ruvs <- withWorkflowStateScope(manager, function() {
+        # KIT-274: a head that applied no RUV refuses the managed request before anything is sent to the worker.
+        trxAssertRuviiiExportApplied(manager)
+        trxStateRuvs(manager, source)
+    })
     list(logcpm = ruvs$logcpm$entity_id, grid = ruvs$grid$entity_id, ruviii_m_source = m_source)
 }
 

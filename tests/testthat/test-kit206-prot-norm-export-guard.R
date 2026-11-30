@@ -64,7 +64,10 @@ k206QcChange <- function(fixture) {
     on.exit(if (device %in% grDevices::dev.list()) grDevices::dev.off(device), add = TRUE)
     before <- k206Scope(fixture, function() readDIAStateMetadata(manager, k206Head(fixture))$data$dimensions$rows)
     protNormCoreQuiet(k206Scope(fixture, function() {
-        value <- computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager), k206QcParameters)
+        # KIT-280: rule B removes no protein from the complete fixture; the KIT-182 QC change is made under the earlier
+        # threshold rule, as before (F2 k = 6).
+        value <- withr::with_options(list(MultiScholaR.missing_filter_threshold_rule = "missing"),
+            computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager), k206QcParameters))
         if (identical(as.integer(value$protein_count), as.integer(before))) {
             object <- manager$getState()
             object@protein_quant_table <- object@protein_quant_table[-1L, , drop = FALSE]
@@ -661,6 +664,7 @@ test_that("KIT-206 E11b (audit I02): a Save refused at a stale head removes the 
     cat(sprintf("KIT-206 E11b refused save notes=%s failed=%d input_present=%s\n", paste(seen$notes, collapse = " | "),
         length(seen$failed), dir.exists(input)))
     expect_false(dir.exists(input))
-    expect_true(paste("The session could not be saved:", k206Text) %in% seen$notes)
+    # KIT-216 (I10): the proteomics Summary's guard refuses the stale head first, before the archive refresh.
+    expect_true(paste("The session could not be saved:", omicNormGuardTexts()$summary_prot) %in% seen$notes)
     expect_length(seen$failed, 1L)
 })
