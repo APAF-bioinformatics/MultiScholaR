@@ -596,13 +596,30 @@ withOmicsRuvKOnBlockFailure <- function(expr, assay_factors) {
 #'   metabolomics pair).
 #' @param data,contrast_strings,design_matrix,formula_string,sample_id_col,treat_lfc_cutoff,eBayes_trend,eBayes_robust,group_id,technical_replicate_id
 #'   As `runTestsContrastsLipidDA`.
-#' @return The value of `applyFn`.
+#' @param ruv_w_guard NULL (the default): the kernel as before. Or the spec of `omicsRuvWGuardSpec` (KIT-291): each comparison is
+#'   then one call of `applyFn` on the union fit of `omicsRuvGuardedContrastsFitFn`.
+#' @param assay The assay's name, for the guard's warning.
+#' @return The value of `applyFn`; with a guard, the merged value with `ruv_w_guard` (`diagnostics` and `counts` by comparison).
 #' @noRd
 runOmicsRuvFactorsDaKernel <- function(fitFn, applyFn, data, contrast_strings, design_matrix, formula_string, sample_id_col,
-                                       treat_lfc_cutoff, eBayes_trend, eBayes_robust, group_id, technical_replicate_id) {
+                                       treat_lfc_cutoff, eBayes_trend, eBayes_robust, group_id, technical_replicate_id,
+                                       ruv_w_guard = NULL, assay = NA_character_) {
     fit <- fitFn(data, design_matrix, formula_string, sample_id_col, group_id, technical_replicate_id)
-    applyFn(fit, contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust,
-        contrastsFitFn = omicsRuvExactContrastsFitFn(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id))
+    if (is.null(ruv_w_guard)) {
+        return(applyFn(fit, contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust,
+            contrastsFitFn = omicsRuvExactContrastsFitFn(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id)))
+    }
+    # KIT-291: the guard decides per comparison, so each comparison is one call of the apply half.
+    parts <- lapply(contrast_strings, function(contrast) {
+        state <- new.env(parent = emptyenv())
+        state$diagnostics <- list()
+        state$counts <- list()
+        applied <- applyFn(fit, contrast, treat_lfc_cutoff, eBayes_trend, eBayes_robust,
+            contrastsFitFn = omicsRuvGuardedContrastsFitFn(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id,
+                ruv_w_guard, state, assay))
+        list(applied = applied, state = state)
+    })
+    omicsRuvMergeGuardedApplied(parts)
 }
 
 #' The exact contrast step of an assay fit with RUV factors in the model (decision M29): `ruvExactContrastsFit` with the
@@ -629,4 +646,201 @@ omicsRuvExactContrastsFitFn <- function(fit, data, design_matrix, sample_id_col,
         limma::lmFit(data_subset, design = design, block = block, correlation = correlation)
     }
     \(fit, contrasts) ruvExactContrastsFit(fit, contrasts, fit$design, refit)
+}
+
+
+# ------------------------------------------------------------------------------------------------
+# KIT-291 (VAL-448, VAL-449): an optional per-feature guard on the unwanted factors W in the groups_all_features DA of
+# lipidomics and metabolomics. A feature that fails it is tested without W (the group model alone) and the output says
+# so. Off by default: with `ruv_w_guard = "none"` no function below is entered.
+# ------------------------------------------------------------------------------------------------
+
+OMICS_RUV_W_GUARD_RULES <- c("none", "report", "residual_df", "variance_inflation")
+OMICS_RUV_W_GUARD_COLUMNS <- c("ruv_w_in_model", "ruv_guard_reason", "ruv_guard_value", "ruv_n_observed", "ruv_resid_df",
+    "ruv_vif_plain", "ruv_vif_relative")
+
+#' The spec of a guard (KIT-291)
+#' @param rule `"none"` (no guard), `"report"` (today's test and the diagnostics), `"residual_df"` (a feature with fewer
+#'   residual degrees of freedom after W than `threshold` is tested without W) or `"variance_inflation"` (a feature whose
+#'   comparison's variance inflation, relative to the assay's complete design, exceeds `threshold`).
+#' @param threshold The rule's bound: a whole number of at least 1, or a number of at least 1; ignored for `"report"`.
+#' @param w_terms The names of W's columns in the model.
+#' @return NULL for `"none"`, else `list(rule, threshold, w_terms)`.
+#' @noRd
+omicsRuvWGuardSpec <- function(rule = "none", threshold = NA_real_, w_terms = character()) {
+    if (is.null(rule)) rule <- "none"
+    if (!is.character(rule) || length(rule) != 1L || is.na(rule) || !rule %in% OMICS_RUV_W_GUARD_RULES) {
+        rlang::abort(sprintf("ruv_w_guard must be one of %s", paste(sprintf("'%s'", OMICS_RUV_W_GUARD_RULES), collapse = ", ")),
+            class = "omics_ruv_w_guard_invalid", call = NULL)
+    }
+    if (identical(rule, "none")) return(NULL)
+    if (rule %in% c("residual_df", "variance_inflation")) {
+        valid <- is.numeric(threshold) && length(threshold) == 1L && is.finite(threshold) && threshold >= 1 &&
+            (identical(rule, "variance_inflation") || threshold == round(threshold))
+        if (!valid) {
+            rlang::abort(sprintf("ruv_w_guard_threshold must be %s for the rule '%s'",
+                if (identical(rule, "residual_df")) "a whole number of at least 1" else "a number of at least 1", rule),
+                class = "omics_ruv_w_guard_invalid", call = NULL)
+        }
+    }
+    list(rule = rule, threshold = if (identical(rule, "report")) NA_real_ else as.numeric(threshold), w_terms = w_terms)
+}
+
+#' The unscaled variance of a contrast, `c' (X'X)^+ c`, from the singular values of X; NA when the contrast is not
+#' estimable on X's rows (not in their row space) or X has no row.
+#' @param x A model matrix (rows are the observed samples).
+#' @param contrast A numeric vector over X's columns.
+#' @noRd
+omicsRuvContrastVariance <- function(x, contrast) {
+    if (!nrow(x)) return(NA_real_)
+    s <- svd(x, nu = 0L)
+    if (!length(s$d) || s$d[[1L]] <= 0) return(NA_real_)
+    keep <- s$d > 1e-7 * s$d[[1L]]
+    v <- s$v[, keep, drop = FALSE]
+    z <- crossprod(v, contrast)
+    if (sum((contrast - v %*% z)^2) > 1e-8 * max(1, sum(contrast^2))) return(NA_real_)
+    sum((z / s$d[keep])^2)
+}
+
+#' The guard's per-feature diagnostics for one comparison (KIT-291)
+#'
+#' For feature j with observed samples O_j: its residual degrees of freedom |O_j| - rank(X_j) after W, the plain variance
+#' inflation v(X_j, c) / v(X0_j, c) of the comparison c (X0 the model without W's columns), and that value relative to the
+#' same ratio on all samples of the assay, which is 1 for a complete feature. v is the unscaled contrast variance the exact
+#' contrast step forms (decision M29). No outcome value is used.
+#' @param x The assay's model matrix with W (samples by coefficients); `x0` the same without W's columns.
+#' @param seen Logical features by samples: the values present, in `x`'s sample order.
+#' @param contrast The comparison, a vector over `x`'s columns.
+#' @return A data frame by feature: `n_observed`, `resid_df`, `vif_plain`, `vif_relative`, `estimable` (the comparison is
+#'   estimable on the feature's observed samples with W).
+#' @noRd
+omicsRuvWGuardDiagnostics <- function(x, x0, seen, contrast) {
+    contrast0 <- contrast[colnames(x0)]
+    complete <- omicsRuvContrastVariance(x, contrast) / omicsRuvContrastVariance(x0, contrast0)
+    pattern <- apply(seen, 1L, function(row) paste(which(row), collapse = ","))
+    patterns <- unique(pattern)
+    per_pattern <- vapply(patterns, function(key) {
+        rows <- seen[match(key, pattern), ]
+        n <- sum(rows)
+        if (!n) return(c(n = 0, df = NA_real_, plain = NA_real_, with_w = NA_real_))
+        x_j <- x[rows, , drop = FALSE]
+        with_w <- omicsRuvContrastVariance(x_j, contrast)
+        c(n = n, df = n - qr(x_j)$rank, plain = with_w / omicsRuvContrastVariance(x0[rows, , drop = FALSE], contrast0), with_w = with_w)
+    }, numeric(4L))
+    at <- match(pattern, patterns)
+    data.frame(n_observed = as.integer(per_pattern["n", at]), resid_df = as.integer(per_pattern["df", at]),
+        vif_plain = unname(per_pattern["plain", at]), vif_relative = unname(per_pattern["plain", at]) / complete,
+        estimable = !is.na(per_pattern["with_w", at]), row.names = rownames(seen))
+}
+
+#' Which features a guard moves off W (KIT-291): a feature fails when its comparison is estimable with W and the rule's
+#' statistic is beyond the bound; a comparison that is not estimable stays untested.
+#' @param diagnostics `omicsRuvWGuardDiagnostics`'s value.
+#' @param spec `omicsRuvWGuardSpec`'s value.
+#' @return `diagnostics` with `fails`, `reason` and `value`.
+#' @noRd
+omicsRuvWGuardDecision <- function(diagnostics, spec) {
+    statistic <- switch(spec$rule, residual_df = as.numeric(diagnostics$resid_df), variance_inflation = diagnostics$vif_relative,
+        rep(NA_real_, nrow(diagnostics)))
+    fails <- switch(spec$rule, residual_df = statistic < spec$threshold, variance_inflation = statistic > spec$threshold,
+        rep(FALSE, nrow(diagnostics)))
+    fails <- fails & diagnostics$estimable
+    fails[is.na(fails)] <- FALSE
+    diagnostics$fails <- fails
+    diagnostics$reason <- ifelse(fails, spec$rule, "")
+    diagnostics$value <- statistic
+    diagnostics
+}
+
+#' The contrast step of a guarded assay (KIT-291): the exact step with W (decision M29) for the features that pass, the
+#' group model alone (the same exact step on the model without W's columns) for those that fail, as one contrast-level
+#' `MArrayLM` over the union, so that `eBayes` (trend, robust), TREAT and the q-values run once, on all of the features.
+#' A feature whose comparison is not estimable keeps its missing coefficient. One comparison per call; the diagnostics and
+#' counts are written into `state` under the comparison's name.
+#' @param fit,data,design_matrix,sample_id_col,group_id,technical_replicate_id As `omicsRuvExactContrastsFitFn`.
+#' @param spec `omicsRuvWGuardSpec`'s value.
+#' @param state An environment the diagnostics are written to.
+#' @param assay The assay's name, for the warning.
+#' @return `function(fit, contrasts)` for the contrast half's `contrastsFitFn`.
+#' @noRd
+omicsRuvGuardedContrastsFitFn <- function(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id, spec, state,
+                                          assay = NA_character_) {
+    if (isTRUE(fit$uses_duplicate_correlation)) {
+        rlang::abort("the guard on the unwanted factors is not available for a design with technical replicates",
+            class = "omics_ruv_w_guard_technical_replicates", call = NULL)
+    }
+    exact <- omicsRuvExactContrastsFitFn(fit, data, design_matrix, sample_id_col, group_id, technical_replicate_id)
+    function(fit, contrasts) {
+        if (ncol(contrasts) != 1L) {
+            rlang::abort("the guard on the unwanted factors decides one comparison at a time", class = "omics_ruv_w_guard_invalid", call = NULL)
+        }
+        contrasted <- exact(fit, contrasts)
+        comparison <- colnames(contrasts)[[1L]]
+        x <- fit$design
+        w_terms <- intersect(spec$w_terms, colnames(x))
+        x0 <- x[, setdiff(colnames(x), w_terms), drop = FALSE]
+        values <- data[rownames(contrasted$coefficients), rownames(x), drop = FALSE]
+        decision <- omicsRuvWGuardDecision(omicsRuvWGuardDiagnostics(x, x0, is.finite(values), contrasts[, 1L]), spec)
+        failing <- which(decision$fails)
+        if (length(failing)) {
+            values_0 <- values[failing, , drop = FALSE]
+            fit_0 <- limma::lmFit(values_0, design = x0)
+            contrasted_0 <- ruvExactContrastsFit(fit_0, contrasts[colnames(x0), , drop = FALSE], x0,
+                function(design) limma::lmFit(values_0, design = design))
+            contrasted$coefficients[failing, 1L] <- contrasted_0$coefficients[, 1L]
+            contrasted$stdev.unscaled[failing, 1L] <- contrasted_0$stdev.unscaled[, 1L]
+            contrasted$sigma[failing] <- fit_0$sigma
+            contrasted$df.residual[failing] <- fit_0$df.residual
+            rlang::warn(sprintf(paste("assay '%s', comparison '%s': %d of %d tested feature(s) failed the guard on the unwanted",
+                "factors (%s, bound %s) and were tested without them"), assay, comparison, length(failing), nrow(decision),
+                spec$rule, format(spec$threshold)), class = "omics_ruv_w_guard_features")
+        }
+        decision$ruv_w_in_model <- !decision$fails
+        state$diagnostics[[comparison]] <- decision
+        state$counts[[comparison]] <- list(rule = spec$rule, threshold = spec$threshold, features = nrow(decision),
+            with_w = sum(!decision$fails), without_w = c(residual_df = sum(decision$reason == "residual_df"),
+                variance_inflation = sum(decision$reason == "variance_inflation")))
+        contrasted
+    }
+}
+
+#' The merged value of a guarded kernel's per-comparison calls (KIT-291): the apply half's list for all comparisons. The
+#' fit's per-feature fields (`sigma`, `df.residual`, the prior) are the first comparison's: the guard can give another
+#' comparison another set. `ruv_w_guard` holds `diagnostics` and `counts` by comparison.
+#' @param parts List of `list(applied, state)`, one per comparison.
+#' @noRd
+omicsRuvMergeGuardedApplied <- function(parts) {
+    applied <- lapply(parts, `[[`, "applied")
+    merged <- applied[[1L]]
+    if (length(applied) > 1L) {
+        merged$results <- do.call(c, unname(lapply(applied, `[[`, "results")))
+        merged$qvalue_warnings <- do.call(c, unname(lapply(applied, `[[`, "qvalue_warnings")))
+        merged$features_without_values <- unique(unlist(lapply(applied, `[[`, "features_without_values")))
+        fits <- lapply(applied, `[[`, "fit.eb")
+        for (name in intersect(c("coefficients", "stdev.unscaled", "t", "p.value", "lods", "contrasts"), names(fits[[1L]]))) {
+            merged$fit.eb[[name]] <- do.call(cbind, lapply(fits, `[[`, name))
+        }
+    }
+    merged$ruv_w_guard <- list(diagnostics = do.call(c, unname(lapply(parts, function(part) part$state$diagnostics))),
+        counts = do.call(c, unname(lapply(parts, function(part) part$state$counts))))
+    merged
+}
+
+#' A contrast table's guard columns (KIT-291), by feature: `ruv_w_in_model`, `ruv_guard_reason`, `ruv_guard_value` and the
+#' diagnostics (`ruv_n_observed`, `ruv_resid_df`, `ruv_vif_plain`, `ruv_vif_relative`). A row without a diagnostic (a
+#' feature with no value, not tested) is missing in each.
+#' @param da_tbl One comparison's table of the apply half (features as row names).
+#' @param diagnostics The comparison's entry of `ruv_w_guard$diagnostics`, or NULL (the table is returned as it is).
+#' @noRd
+addOmicsRuvWGuardColumns <- function(da_tbl, diagnostics) {
+    if (is.null(diagnostics)) return(da_tbl)
+    at <- match(rownames(da_tbl), rownames(diagnostics))
+    da_tbl$ruv_w_in_model <- diagnostics$ruv_w_in_model[at]
+    da_tbl$ruv_guard_reason <- diagnostics$reason[at]
+    da_tbl$ruv_guard_value <- diagnostics$value[at]
+    da_tbl$ruv_n_observed <- diagnostics$n_observed[at]
+    da_tbl$ruv_resid_df <- diagnostics$resid_df[at]
+    da_tbl$ruv_vif_plain <- diagnostics$vif_plain[at]
+    da_tbl$ruv_vif_relative <- diagnostics$vif_relative[at]
+    da_tbl
 }

@@ -12,7 +12,9 @@ runLipidsDA(
   treat_lfc_cutoff = 0,
   eBayes_trend = TRUE,
   eBayes_robust = TRUE,
-  ruv_factors = NULL
+  ruv_factors = NULL,
+  ruv_w_guard = "none",
+  ruv_w_guard_threshold = NA_real_
 )
 }
 \arguments{
@@ -40,6 +42,18 @@ between the groups where it is observed (limma's handling of missing values) and
 that group. A model that leaves no residual degree of freedom stops. Fold changes and p-values come from the
 uncorrected values with W in the model; the RUV-corrected matrix is for display and export and need not
 reproduce them exactly.}
+
+\item{ruv_w_guard}{\code{"none"} (the default): the factors enter every tested feature's model, as before (KIT-291).
+\code{"report"}: the same test, and each feature's observed values, residual degrees of freedom after the factors and
+variance inflation of each comparison are added to the tables (\code{ruv_n_observed}, \code{ruv_resid_df}, \code{ruv_vif_plain},
+\code{ruv_vif_relative}, \code{ruv_w_in_model}, \code{ruv_guard_reason}, \code{ruv_guard_value}). \code{"residual_df"} and \code{"variance_inflation"}:
+a feature whose comparison fails the rule (fewer than \code{ruv_w_guard_threshold} residual degrees of freedom, or a variance
+inflation relative to the assay's complete design above it) is tested without the factors, comparison by comparison,
+and the result says so; one empirical-Bayes prior is estimated over all of the features and a warning of class
+\code{omics_ruv_w_guard_features} names the count. Needs \code{ruv_factors}; not available with technical replicates.}
+
+\item{ruv_w_guard_threshold}{The rule's bound (a whole number of at least 1 for \code{"residual_df"}, a number of at least 1 for
+\code{"variance_inflation"}); ignored for \code{"report"} and \code{"none"}.}
 }
 \value{
 A list containing:
@@ -59,6 +73,8 @@ assay, their ids. Such a feature is not tested: it is a row of every contrast ta
 \item ruv_features_not_tested, ruv_features_not_observed: with \code{ruv_factors} only. Per assay, the ids not tested
 (\code{supplied_controls}, \code{not_estimable}), and a table (\code{feature}, \code{group}) of the tested features with no
 value in one whole group
+\item ruv_w_guard_counts: with \code{ruv_w_guard} other than \code{"none"} only. Per assay and comparison, the rule, the bound and the
+features tested with and without the factors (by reason)
 }
 }
 \description{

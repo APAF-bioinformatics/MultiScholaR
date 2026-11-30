@@ -1738,6 +1738,17 @@ omicsDaBlockRecord <- function(models) {
         uses_duplicate_correlation = any(as.logical(unlist(lapply(models, `[[`, "uses_duplicate_correlation")))))
 }
 
+#' The guard on W a DA ran under (KIT-291), for the manifest's model and so the analysis record: the rule and its bound, or an
+#' empty list when no contrast recorded one (an unguarded DA's manifest is as it was).
+#' @param models The contrasts' `model` lists.
+#' @noRd
+omicsDaGuardRecord <- function(models) {
+    rules <- unique(as.character(unlist(lapply(models, `[[`, "ruv_w_guard"))))
+    if (!length(rules)) return(list())
+    list(ruv_w_guard = paste(rules, collapse = "; "),
+        ruv_w_guard_threshold = unique(as.numeric(unlist(lapply(models, `[[`, "ruv_w_guard_threshold")))))
+}
+
 #' Identify one assay's uncontrasted limma fit (KIT-076): the values in order, the design and formula, the software.
 #' New code: the proteomics `newWorkflowDiaBaseFitIdentity` hashes protein-only inputs.
 #' @param data Feature-by-sample matrix.
@@ -1807,9 +1818,11 @@ omicsDaAssayFit <- function(binding, store, data, design, formula_string, sample
 #' binding's (`da_fixed`, `da_design`); lipid and metab keep the limma settings and the object's design.
 #' @param ruv_design KIT-129 integration item 1. `"legacy"` (the default): today's declaration, unchanged. `"declared"`:
 #'   `omicsDaContrastDeclaredOperation` (lipidomics and metabolomics).
+#' @param guarded KIT-291. FALSE (the default): the declaration as it was. TRUE (with `"declared"`): it also declares
+#'   `ruv_w_guard` and `ruv_w_guard_threshold`, so a guarded DA has its own identity.
 #' @noRd
-omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared")) {
-    if (identical(match.arg(ruv_design), "declared")) return(omicsDaContrastDeclaredOperation(binding))
+omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared"), guarded = FALSE) {
+    if (identical(match.arg(ruv_design), "declared")) return(omicsDaContrastDeclaredOperation(binding, guarded = guarded))
     long_table <- binding$long_table
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
@@ -1883,13 +1896,16 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
 #' (`applyOmicsRuvFactorsToDaInput`), each comparison's standard error exact (decision M29,
 #' `omicsRuvExactContrastsFitFn`), the fit's identity naming the method; an assay without factors is tested as
 #' `runLipidsDA` / `runMetabolitesDA` test it with its records (decision M10: the corrected matrix is for display).
-#' A separate declaration so that today's kernel is unchanged.
+#' A separate declaration so that today's kernel is unchanged. KIT-291: `guarded` adds the parameters `ruv_w_guard` and
+#' `ruv_w_guard_threshold` (declared only then, as `ruv_da_method` is, so that the identity of an unguarded DA is as it was):
+#' the per-feature guard on W of `omicsRuvGuardedContrastsFitFn`.
 #' @noRd
-omicsDaContrastDeclaredOperation <- function(binding) {
+omicsDaContrastDeclaredOperation <- function(binding, guarded = FALSE) {
     long_table <- binding$long_table
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name", "ruv_da_method"),
+        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name", "ruv_da_method",
+            if (guarded) c("ruv_w_guard", "ruv_w_guard_threshold")),
         product_type = paste0(binding$prefix, "-da-contrast-references"), output_class = NULL,
         fixed = binding$da_fixed %||% list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
@@ -1941,11 +1957,22 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
                 }
                 # Decision M29: an assay with W in the model forms each comparison's standard error exactly.
-                contrasts_fit <- if (is.null(ruv_factors[[assay]]$W)) limma::contrasts.fit else omicsRuvExactContrastsFitFn(fit$fit,
+                guard_state <- NULL
+                contrasts_fit <- if (is.null(ruv_factors[[assay]]$W)) limma::contrasts.fit else if (guarded) {
+                    guard_state <- new.env(parent = emptyenv())
+                    guard_state$diagnostics <- list()
+                    guard_state$counts <- list()
+                    omicsRuvGuardedContrastsFitFn(fit$fit, ruv_input$expr_matrix, ruv_input$design_matrix, object@sample_id,
+                        object@group_id, object@technical_replicate_id, omicsRuvWGuardSpec(parameters$ruv_w_guard,
+                            parameters$ruv_w_guard_threshold, colnames(ruv_factors[[assay]]$W)), guard_state, assay)
+                } else omicsRuvExactContrastsFitFn(fit$fit,
                     ruv_input$expr_matrix, ruv_input$design_matrix, object@sample_id, object@group_id, object@technical_replicate_id)
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE,
                         contrastsFitFn = contrasts_fit)
+                    if (!is.null(guard_state)) {
+                        applied$results[[contrast]] <- addOmicsRuvWGuardColumns(applied$results[[contrast]], guard_state$diagnostics[[contrast]])
+                    }
                     list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
                         parameters$friendly_name, input$annotation_info, ruv_input$expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
@@ -1965,9 +1992,12 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                     fit.eb = outcome$applied$fit.eb)
                 # KIT-127: what the new design did not test, by assay.
                 accepted$ruv_features_not_tested[[assay]] <- ruv_input$not_tested
+                # KIT-291: the features tested with and without W, by comparison (a guarded assay with factors only).
+                if (!is.null(guard_state)) accepted$ruv_w_guard_counts[[assay]] <- guard_state$counts
             }
             accepted$model <- c(accepted$model, list(ruv_da_method = parameters$ruv_da_method, tested_matrix = "uncorrected",
-                w_terms = lapply(ruv_factors, function(record) colnames(record$W) %||% character())))
+                w_terms = lapply(ruv_factors, function(record) colnames(record$W) %||% character())),
+                if (guarded) list(ruv_w_guard = parameters$ruv_w_guard, ruv_w_guard_threshold = parameters$ruv_w_guard_threshold))
             object <- NULL
             accepted$products$da_contrast <- store$product(list(assays = products), "da_contrast", paste0(binding$prefix, "-da-contrast"))
             accepted$rows <- sum(vapply(accepted$assays, function(entry) entry$rows, integer(1)))
@@ -2734,8 +2764,11 @@ runWorkflowOmicsReferenceDaAnalysis <- function(binding, manager, source, settin
 omicsDaContrastSteps <- function(binding, settings, contrasts) {
     names_of <- omicsDaContrastNames(as.data.frame(contrasts, stringsAsFactors = FALSE))
     lapply(seq_along(names_of$strings), function(i) list(operation = paste0(binding$prefix, "_da_contrast"), contrast = names_of$strings[[i]],
-        parameters = list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
-            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]])))
+        parameters = c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
+            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]]),
+            # KIT-291: the guard on W, named only when the settings ask for one.
+            if (!is.null(settings$ruv_w_guard) && !identical(settings$ruv_w_guard, "none")) list(ruv_w_guard = settings$ruv_w_guard,
+                ruv_w_guard_threshold = settings$ruv_w_guard_threshold %||% NA_real_))))
 }
 
 #' Accept the per-contrast results' manifest on the head (KIT-078: the last step of the DA in process and under a managed
@@ -2758,7 +2791,7 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     model <- if (is.function(binding$da_model)) binding$da_model(parameters) else c(list(model = "limma",
         formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
-    model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")))
+    model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")), omicsDaGuardRecord(lapply(results, `[[`, "model")))
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,

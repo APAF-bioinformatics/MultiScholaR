@@ -142,6 +142,16 @@ countMetabDaSignificant <- function(df) {
 #'   that group. A model that leaves no residual degree of freedom stops. Fold changes and p-values come from the
 #'   uncorrected values with W in the model; the RUV-corrected matrix is for display and export and need not
 #'   reproduce them exactly.
+#' @param ruv_w_guard `"none"` (the default): the factors enter every tested feature's model, as before (KIT-291).
+#'   `"report"`: the same test, and each feature's observed values, residual degrees of freedom after the factors and
+#'   variance inflation of each comparison are added to the tables (`ruv_n_observed`, `ruv_resid_df`, `ruv_vif_plain`,
+#'   `ruv_vif_relative`, `ruv_w_in_model`, `ruv_guard_reason`, `ruv_guard_value`). `"residual_df"` and `"variance_inflation"`:
+#'   a feature whose comparison fails the rule (fewer than `ruv_w_guard_threshold` residual degrees of freedom, or a variance
+#'   inflation relative to the assay's complete design above it) is tested without the factors, comparison by comparison,
+#'   and the result says so; one empirical-Bayes prior is estimated over all of the features and a warning of class
+#'   `omics_ruv_w_guard_features` names the count. Needs `ruv_factors`; not available with technical replicates.
+#' @param ruv_w_guard_threshold The rule's bound (a whole number of at least 1 for `"residual_df"`, a number of at least 1 for
+#'   `"variance_inflation"`); ignored for `"report"` and `"none"`.
 #'
 #' @return A list containing:
 #'   - theObject: The input S4 object (unchanged)
@@ -159,6 +169,8 @@ countMetabDaSignificant <- function(df) {
 #'   - ruv_features_not_tested, ruv_features_not_observed: with `ruv_factors` only. Per assay, the ids not tested
 #'     (`supplied_controls`, `not_estimable`), and a table (`feature`, `group`) of the tested features with no
 #'     value in one whole group
+#'   - ruv_w_guard_counts: with `ruv_w_guard` other than `"none"` only. Per assay and comparison, the rule, the bound and the
+#'     features tested with and without the factors (by reason)
 #'
 #' @importFrom tibble rownames_to_column
 #' @importFrom dplyr mutate bind_rows select left_join
@@ -173,7 +185,9 @@ runMetabolitesDA <- function(
   treat_lfc_cutoff = 0,
   eBayes_trend = TRUE,
   eBayes_robust = TRUE,
-  ruv_factors = NULL
+  ruv_factors = NULL,
+  ruv_w_guard = "none",
+  ruv_w_guard_threshold = NA_real_
 ) {
 
     logger::log_info("=== Starting runMetabolitesDA ===")
@@ -218,6 +232,13 @@ runMetabolitesDA <- function(
 
     # KIT-127: an object the factors kernel has corrected is not tested with the factors as well.
     if (!is.null(ruv_factors)) refuseOmicsRuvCorrectedObject(theObject)
+    # KIT-291: the optional per-feature guard on the unwanted factors; NULL (the default) enters none of its code.
+    guard <- omicsRuvWGuardSpec(ruv_w_guard, ruv_w_guard_threshold)
+    if (!is.null(guard) && is.null(ruv_factors)) {
+        rlang::abort("ruv_w_guard needs ruv_factors: the guard decides whether the unwanted factors enter the model",
+            class = "omics_ruv_w_guard_invalid", call = NULL)
+    }
+    ruv_w_guard_counts <- list()
     ruv_not_tested <- list()
     ruv_not_observed <- list()
 
@@ -265,7 +286,9 @@ runMetabolitesDA <- function(
                 limma_results <- withOmicsRuvKOnBlockFailure(if (!is.null(ruv_factors[[assay_name]]$W)) {
                     runOmicsRuvFactorsDaKernel(fitMetabDaAssayModel, applyMetabDaContrasts, expr_matrix, contrast_strings, da_design, da_formula,
                         sample_id_col, if (treat_lfc_cutoff > 0) treat_lfc_cutoff else NA, eBayes_trend, eBayes_robust,
-                        group_col, theObject@technical_replicate_id)
+                        group_col, theObject@technical_replicate_id,
+                        ruv_w_guard = if (!is.null(guard)) utils::modifyList(guard, list(w_terms = colnames(ruv_factors[[assay_name]]$W))),
+                        assay = assay_name)
                 } else {
                     runTestsContrastsMetabDA(
                         data = expr_matrix,
@@ -282,6 +305,8 @@ runMetabolitesDA <- function(
                     )
                 }, if (!is.null(ruv_factors)) ruv_factors[[assay_name]])
 
+                if (!is.null(guard) && !is.null(limma_results$ruv_w_guard)) ruv_w_guard_counts[[assay_name]] <- limma_results$ruv_w_guard$counts
+
                 # Collect qvalue warnings
                 if (length(limma_results$qvalue_warnings) > 0) {
                     all_qvalue_warnings[[assay_name]] <- limma_results$qvalue_warnings
@@ -293,6 +318,7 @@ runMetabolitesDA <- function(
                     limma_results$results,
                     names(limma_results$results),
                     function(da_tbl, contrast_name) {
+                        if (!is.null(guard)) da_tbl <- addOmicsRuvWGuardColumns(da_tbl, limma_results$ruv_w_guard$diagnostics[[contrast_name]])
                         idx <- match(contrast_name, contrast_strings)
                         formatMetabDaContrastTable(da_tbl, contrast_name, assay_name,
                             if (!is.na(idx)) friendly_names[idx] else contrast_name, annotation_info, expr_matrix, design_matrix,
@@ -364,5 +390,7 @@ runMetabolitesDA <- function(
         result$ruv_features_not_tested <- ruv_not_tested
         result$ruv_features_not_observed <- ruv_not_observed
     }
+    # KIT-291: with a guard, per assay and comparison, the features tested with and without the factors.
+    if (!is.null(guard)) result$ruv_w_guard_counts <- ruv_w_guard_counts
     return(result)
 }

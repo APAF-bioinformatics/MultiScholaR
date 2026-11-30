@@ -236,7 +236,15 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
     }
     if (entry$name %in% c("lipid_da_contrast", "metab_da_contrast")) {
         method <- workflowSourceRuvDaMethod(manager, source)
-        if (!is.null(method)) return(list(declaration = omicsDaContrastOperation(binding, "declared"),
+        # KIT-291: the guard on W is declared only when the request names one other than "none", so the identity of an
+        # unguarded DA is as it was.
+        guarded <- given("ruv_w_guard") && !identical(parameters[["ruv_w_guard", exact = TRUE]], "none")
+        if (guarded && is.null(method)) {
+            cli::cli_abort(c("the DA was handed ruv_w_guard = {.val {parameters$ruv_w_guard}} on a source without RUV factors",
+                i = "the guard decides whether the unwanted factors enter a feature's model"),
+                class = "workflow_execution_invalid", call = NULL)
+        }
+        if (!is.null(method)) return(list(declaration = omicsDaContrastOperation(binding, "declared", guarded = guarded),
             parameters = c(parameters, list(ruv_da_method = method))))
     }
     list(declaration = entry$declaration, parameters = parameters)
