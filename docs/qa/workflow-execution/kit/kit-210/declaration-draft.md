@@ -17,7 +17,7 @@ decisions VAL-152 and VAL-156.
 - Every request's `package_commit`: this ticket's branch `kit-210-ruviiic-remedy` rebased or merged onto the bound
   commit, adding only `docs/qa/workflow-execution/kit/kit-210/` `[E1: commit]`.
 - Scripts (SHA-256, provisional; recomputed in the declaration):
-  - `sim-k210.R` 4e520db7a41404fd24ba3356ec50d193f82fb08fb682872ab9cfd509c12403fe
+  - `sim-k210.R` 214001c7a7841b008a571011fa2b5923e3ebd501864b5fd76ceaffee5a4cad56
   - `ruviiic-ref210.R` 61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add
   - `score-k210.R` 25dcd8bc2fb8a45aedd2a795f412e1c5858ad9096467358707d99ebdd7d9cacf
   - derived from `kit-185/sim-k185.R` 5ffc96049efbcba0c7c465c78201465aa7a6cc13490b20afa6e705524aa234ce, `ruviiic-ref.R`
@@ -189,7 +189,7 @@ carries only each script's index, path, exit status and seconds (`.github/run-te
 
 ## 10. Provisional hashes and open items before the declaration
 
-- Provisional SHA-256 at the commit that adds this revision: `sim-k210.R` 4e520db7a41404fd24ba3356ec50d193f82fb08fb682872ab9cfd509c12403fe, `ruviiic-ref210.R` 61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add,
+- Provisional SHA-256 at the bound commit ad88a713 (section 11): `sim-k210.R` 214001c7a7841b008a571011fa2b5923e3ebd501864b5fd76ceaffee5a4cad56, `ruviiic-ref210.R` 61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add,
   `score-k210.R` 25dcd8bc2fb8a45aedd2a795f412e1c5858ad9096467358707d99ebdd7d9cacf.
 - E1's bound commit; the rebase of this branch onto it; the scripts' final hashes.
 - The auditor's check of this draft and of L1's outputs.
@@ -217,3 +217,15 @@ Rows added to the merge-sensitive table (section 9):
 | `declaredW` | `runOmicsRuvFactors` | KIT-224 / KIT-242: the declared kernel runs the S4 method under the earlier levels rule and restores once; a sample with no value in an assay is left out of W and the DA | E4' |
 
 Line moves of every package citation in the ticket, this draft and the scripts are in KIT-210 section 24.
+
+**Bound commit (2026-12-01, after the audit of the refresh).** Every request's `package_commit` is
+`ad88a713cb04bef48e0420545be1073eec48d042`, the last commit that changes a script (the merge da28214b of staging 6b062394,
+3e224104 for this section, 52f60e96 for the levels repair on lipid/metab, 3c8f0cd0 for K210R-01 and ad88a713 for K210R-02).
+Commits after it change only this draft and the records. The section 1 text above ("rebased or merged onto the bound
+commit") is met by the merge. The levels repair applies only with the candidates on: the candidates-off path (E1) keeps
+KIT-185's post-processing exactly. The `sim-k210.R` hash is 214001c7... at ad88a713; the other two are unchanged.
+
+**Reading E10 on lipid/metab (K210R-08).** S now restores feature levels (KIT-224) and C3 does the same under the repair, so
+KIT-185's lipid/metab DA columns will not be reproduced, and B, C* and A1, invariant to a per-feature constant
+algebraically, may differ in the last printed digits when compared as text. These differences are not changes in the
+inputs; the filter counts decide whether the inputs changed.
