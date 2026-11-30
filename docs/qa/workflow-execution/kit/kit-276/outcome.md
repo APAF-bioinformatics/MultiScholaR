@@ -166,3 +166,20 @@ matrix and `k276Contrasts` (as a real session's workflow holds them); `k276LoadS
 (the archive) the handler's assignments `contrasts_tbl`, `design_matrix`, `config_list`, `fasta_metadata`,
 `accession_cleanup_results`, `ruv_optimization_result` and `qc_params`. The handler needs a Shiny session and was not run; these
 copied assignments are stated in the test comment. No expectation, prediction or decision rule changed.
+
+## R7b 46331317145 (T8f): the reopened path stops before the refresh; evidence, no repair
+
+The reopen now works (adopt and restore ran; the head is `ruv_covariates`, the restored correlation reference is the correlation
+state, the bus holds the sweep: those preconditions passed). Then:
+1. The row's precondition "the Normalisation tab's export guard passes at the RUV head of a reopened session" FAILED by value:
+   `assertProtNormExportHeadCurrent(reopened$manager, reopened$norm$correlation_filtered_obj)` raised
+   `prot_norm_correlation_input_stale` ("the current table is not the normalisation tab's last result ..."). So in this
+   reproduction the Export Filtered Data Session button would refuse at the RUV head of a reopened session, the audit's step 2.
+   (KIT-206's own E10 passes the guard on a live owner after `restoreProtNormTabState`; here the reopened owner is the adopted
+   one: why the exemption (`workflow_type` DIA_LIMPA, head RUV, `correlation_filtered` in the history) does not hold is NOT
+   examined.)
+2. `k276Export` (which bypasses the guard) then errored: `workflow_export_dependency_missing`: the file
+   `ruv_normalised_results_cln_with_replicates.tsv` is missing from the reopened project's `protein_qc` folder (the helper's
+   export, unlike the tab, found no results table there).
+No refresh was reached, so neither Result A nor Result B was produced. Cost R7b 1.62; total 96.28 of 172.00. Stopped: both
+points are outside my rule (the first is a guard result about the audit's step 2, the second a fixture gap). Evidence only.
