@@ -193,6 +193,7 @@ calibrate <- function(diag_dir, out_dir) {
         kept <- extreme[!(fails %in% TRUE), , drop = FALSE]
         nrow(unique(kept[c("cell", "scenario", "rep")]))
     }
+    # IR1-01: not estimable is a missing inflation (the fit gives no coefficient); "Inf" is estimable and fails every c_max
     estimable <- !is.na(extreme$vif_plain)
     table <- rbind(
         data.frame(guard = "G1", value = GRID_D, events = vapply(GRID_D, function(d) events(estimable & extreme$resid_df < d), 0L), stringsAsFactors = FALSE),

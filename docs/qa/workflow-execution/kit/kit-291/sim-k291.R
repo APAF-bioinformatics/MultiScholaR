@@ -1900,7 +1900,7 @@ k291_diag$extreme <- list()
 k291_diag$grid <- list()
 #' Section 7: per family, the guard's grid counts over all features, and the features of G0 with an error above 5 log2 with
 #' 20 random others per assay (seeded), each with G0's and the oracle's and each guard arm's error and the standardised error.
-k291Diag <- function(sim, mask, journeys, arm_errs, or_errs, T_ids) {
+k291Diag <- function(sim, mask, journeys, arm_errs, or_errs, T_ids, values) {
     g0 <- journeys$G0
     if (is.null(g0$da) || is.null(T_ids)) return(invisible(NULL))
     da <- g0$da
@@ -1929,6 +1929,7 @@ k291Diag <- function(sim, mask, journeys, arm_errs, or_errs, T_ids) {
             x <- arm_of(arm, a, g)
             if (is.null(x)) rep(NA, nrow(fam)) else x$w_in_model[match(fam$feature, x$feature)]
         }
+        # estimable: the fit gives a coefficient (IR1-01: NA only where it gives none; an infinite inflation is estimable)
         estimable <- !is.na(fam$vif_plain)
         sets <- list(all = rep(TRUE, nrow(fam)), planted = theta != 0, ext = !is.na(err0) & err0 > 5, ok = !is.na(err0) & err0 <= 1)
         grid <- list(cell = sim$cell, scenario = sim$scenario, mask = mask, rep = sim$r, assay = a, comparison = g, n_feat = nrow(fam),
@@ -1948,12 +1949,15 @@ k291Diag <- function(sim, mask, journeys, arm_errs, or_errs, T_ids) {
         picked <- c(extreme, others[sample.int(length(others), min(20L, length(others)))])
         if (!length(picked)) next
         sigma <- unname(sim$sigma[fam$feature[picked]])
+        # IR1-04, section 7 (c): the observed values per group of each picked feature, from the masked matrix
+        observed <- do.call(cbind, lapply(sim$groups, function(g) rowSums(is.finite(values[fam$feature[picked], sim$runs[sim$group == g], drop = FALSE]))))
+        colnames(observed) <- paste0("obs_", sim$groups)
         k291_diag$extreme[[length(k291_diag$extreme) + 1L]] <- data.frame(cell = sim$cell, scenario = sim$scenario, mask = mask, rep = sim$r,
             assay = a, comparison = g, feature = fam$feature[picked], selected = ifelse(picked %in% extreme, "extreme", "random"),
             planted = theta[picked] != 0, n_obs = fam$n_obs[picked], resid_df = fam$resid_df[picked], vif_plain = fam$vif_plain[picked],
             vif_rel = fam$vif_rel[picked], var_unscaled = fam$var_unscaled[picked], sigma = sigma, err_G0 = err0[picked],
             err_OR = unname(err_or[picked]), err_G1 = err_arm("G1")[picked], err_G2 = err_arm("G2")[picked], in_w_G1 = in_w("G1")[picked],
-            in_w_G2 = in_w("G2")[picked], z = err0[picked] / (sigma * sqrt(fam$var_unscaled[picked])), stringsAsFactors = FALSE)
+            in_w_G2 = in_w("G2")[picked], z = err0[picked] / (sigma * sqrt(fam$var_unscaled[picked])), observed, stringsAsFactors = FALSE)
     }
     invisible(NULL)
 }
@@ -2000,7 +2004,8 @@ k291LifecycleChecks <- function(sim, mask, condition, j, ch, specs, requests, d,
     g0 <- calls$G0$da
     finite_ok <- length(w_assays) == 0L || {
         x <- g0[g0$assay %in% w_assays & is.finite(g0$p), , drop = FALSE]
-        nrow(x) > 0L && all(is.finite(x$resid_df)) && all(is.finite(x$vif_rel)) && all(is.finite(x$vif_plain))
+        # IR1-01: the inflation is infinite where the fit gives a coefficient with no finite variance; only a missing value is a defect
+        nrow(x) > 0L && all(is.finite(x$resid_df)) && !anyNA(x$vif_rel) && !anyNA(x$vif_plain)
     }
     addCheck("P_columns", cell, r, condition, length(w_assays), "df and variance-inflation columns finite where W exists", finite_ok)
     addCheck("P_g0_zero", cell, r, condition, moved[["G0"]], "G0 (report) moves no feature", moved[["G0"]] == 0)
@@ -2105,7 +2110,7 @@ runConditionK <- function(sim, mask, job, d, lifecycle, first_condition) {
         }
         rows[[i]] <- if (row$arm %in% names(specs)) k291Counts(row, fam, ids) else row
     }
-    k291Diag(sim, mask, journeys, arm_errs, or_errs, T_ids)
+    k291Diag(sim, mask, journeys, arm_errs, or_errs, T_ids, values)
     if (lifecycle && identical(job, "k291")) k291LifecycleChecks(sim, mask, condition, j, ch, specs, requests, d, values, tmp)
     list(rows = rows, journeys = journeys, T_ids = T_ids)
 }
