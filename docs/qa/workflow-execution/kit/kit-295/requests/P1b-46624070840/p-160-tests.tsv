@@ -1,0 +1,17 @@
+test	nb	failed	skipped	error	warning
+(a) the run-name parser reads 12 hand-written names and refuses a malformed one	10	0	FALSE	FALSE	0
+(a) exactly 288 runs and 4 per cell are required	3	0	FALSE	FALSE	0
+(b) the replicate index is the rank of the well; slots drop one replicate per group	17	0	FALSE	FALSE	0
+(c) expected log2 values from a synthetic sheet; a disagreeing sheet is refused	12	0	FALSE	FALSE	0
+(c) the printed contrasts of 5.3.2 follow from the five weighed mixes	11	0	FALSE	FALSE	0
+(c) the sheet is read from J49:N60 and refused when it is not that block	5	0	FALSE	FALSE	0
+(e) species by FASTA membership over the union of Protein.Ids of the whole report	14	0	FALSE	FALSE	0
+(d) featureKey maps a workflow arm's accession to one key, none, or several	11	0	FALSE	FALSE	0
+(d) controls are the single-species E. coli groups of a pre-RUV state	6	0	FALSE	FALSE	0
+(o) inTaxon is TRUE only when every accession is in the declared taxon's FASTA	5	0	FALSE	FALSE	0
+(g) the baseline input applies DIA-NN's protein filter and refuses two PG.MaxLFQ	6	0	FALSE	FALSE	0
+(h) a unit's report keeps every column and every row of its runs, unfiltered	7	0	FALSE	FALSE	0
+prepareInputs builds units, designs, contrasts and key universe from a 288-run report	29	0	FALSE	FALSE	0
+prepareInputs refuses a report that does not hold the 288 runs of the deposit	1	0	FALSE	FALSE	0
+(m) the truth tables carry the yeast, E. coli and human values and are blindable	13	0	FALSE	TRUE	0
+a sheet that disagrees with section 5.3.1 stops buildTruth	1	0	FALSE	FALSE	0

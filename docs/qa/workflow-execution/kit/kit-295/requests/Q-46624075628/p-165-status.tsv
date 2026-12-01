@@ -1,0 +1,2 @@
+item	result	seconds	detail
+ticket_tests	not_pass	3.63519239425659	tests=29 failed=2 errors=2 skipped=0

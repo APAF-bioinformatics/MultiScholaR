@@ -1,0 +1,22 @@
+request	run_id	core_hours	attribution
+A	46616024520	0.90	shared: S0 hashes and liveness, gate F-R
+P1	46618757894	1.92	step P, preparations and their tests, for KIT-160
+P1b	46624070840	8.55	step P, preparations and their tests, for KIT-160 (killed at the 120-minute limit)
+P2	46618762649	1.68	step P, for KIT-162 and KIT-163
+P3	46618767348	1.34	step P, for KIT-161, KIT-165, KIT-166, KIT-168
+Q	46624075628	0.97	step P diagnostics, for KIT-162 and KIT-165
+Q2	46640799782	0.77	step P tests, for KIT-162 and KIT-165
+R160	46645478668	1.59	step P diagnostics and tests, for KIT-160
+R160b	46649876950	0.51	step P tests, for KIT-160
+L-lipid	46624363330	0.71	lifecycle, lipidomics
+L-metab	46624369081	1.97	lifecycle, metabolomics
+L-prot	46624374809	1.90	lifecycle, proteomics
+L-trx	46624379834	1.40	lifecycle, transcriptomics
+L-lipid-2	46630036573	0.81	lifecycle, lipidomics
+L-metab-2	46630041542	1.30	lifecycle, metabolomics
+L-prot-2	46630046428	1.60	lifecycle, proteomics (supplied controls)
+L-lipid-3	46632455688	0.71	lifecycle, lipidomics
+L-metab-3	46632460985	0.83	lifecycle, metabolomics
+L-lipid-4	46634938534	0.81	lifecycle, lipidomics
+L-metab-4	46634944058	1.96	lifecycle, metabolomics
+TOTAL		32.23	job minutes x 4 / 60 of the scripts job (set-up included)
