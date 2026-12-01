@@ -1,0 +1,125 @@
+# KIT-295 blind lifecycle (7.1 L): one omic family on its smallest set, every option through
+# completion, one induced failure (a contrast naming an absent group) and, for lipidomics, one induced
+# refusal (an assay left with too few features for the factor count, class omics_ruv_factors_refused,
+# reason ruv_k_not_estimated). Numeric content is not read: records carry outcome classes, k, rule,
+# controls, hashes, counts and column names. Tables stay in RUNNER_TEMP.
+# Usage: Rscript lifecycle.R <family> <ticket> <route> <unit> <dataset args as key=value;...> <out dir>
+source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
+k295Prelude()
+a <- commandArgs(trailingOnly = TRUE)
+family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]]; extra_s <- a[[5L]]; out <- a[[6L]]
+dir.create(out, recursive = TRUE, showWarnings = FALSE)
+root <- normalizePath(".")
+kit <- file.path(root, K295_KIT, sprintf("kit-%d", n))
+t_start <- Sys.time()
+data_dir <- k295FetchTicket(n)
+env <- msrval::valTicketEnv(file.path(kit, "prepare.R"))
+work_prep <- file.path(k295Tmp(), "val-private", sprintf("prep-%d", n))
+extra <- list()
+if (nzchar(extra_s) && extra_s != "-") {
+    for (kv in strsplit(extra_s, ";", fixed = TRUE)[[1L]]) {
+        p <- strsplit(kv, "=", fixed = TRUE)[[1L]]
+        extra[[p[[1L]]]] <- if (grepl("^[0-9]+$", p[[2L]])) as.integer(p[[2L]]) else strsplit(p[[2L]], ",", fixed = TRUE)[[1L]]
+    }
+}
+utils::capture.output(prep <- do.call(env$prepareInputs, c(list(data_dir, work_prep), extra)))
+units <- prep$units
+if (is.null(units[[unit_id]])) stop(sprintf("unit %s not prepared", unit_id), call. = FALSE)
+unit <- units[[unit_id]]
+# the induced-refusal variant (lipidomics): the first assay cut to 15 features
+if (family == "lipidomics") {
+    few <- unit
+    f1 <- unit$files[["assay1"]]
+    tab <- utils::read.delim(f1, check.names = FALSE, stringsAsFactors = FALSE, na.strings = character(),
+                             quote = "")
+    cut <- file.path(k295Tmp(), "val-private", "few-assay1.tsv")
+    utils::write.table(tab[seq_len(15L), ], cut, sep = "\t", quote = FALSE, row.names = FALSE)
+    few$files[["assay1"]] <- cut
+    few$unit <- paste0(unit_id, "-few")
+    units[[few$unit]] <- few
+}
+units_rds <- file.path(k295Tmp(), "val-private", "units.rds")
+saveRDS(units, units_rds)
+cells_work <- file.path(k295Tmp(), "val-private", "cells")
+rec_out <- file.path(out, "records")
+Sys.setenv(K295_ROOT = root, K295_UNITS = units_rds, K295_PREP = file.path(kit, "prepare.R"),
+           K295_WORK = cells_work, K295_OUT = rec_out)
+set_id <- if (!is.null(unit$dataset)) as.character(unit$dataset) else unit_id
+opts <- switch(family,
+    proteomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),
+    transcriptomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),
+    c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"))
+wants_supplied <- family %in% c("proteomics", "lipidomics", "metabolomics")
+seed <- 20261201L
+mk <- function(u, o, induced = "", absent = "", ctl = "", tag = "") {
+    run <- gsub("[^A-Za-z0-9_.-]", "_", paste(u, o, if (nzchar(induced)) induced, sep = "@"))
+    data.frame(cell = run, unit = u, run = run, arm = o, seed = seed, set = set_id, option = o, route = route,
+               controls_file = ctl, absent_group = absent, induced = induced, stringsAsFactors = FALSE)
+}
+run_cells <- function(cells, k, tag) {
+    t0 <- Sys.time()
+    res <- msrval::valRunCells(cells, file.path(root, K295_DIR, "k295-cell.R"), k = k, cell_minutes = 60,
+                               work_dir = file.path(k295Tmp(), "val-private", paste0("chunks-", tag)),
+                               chunk_minutes = 200)
+    attr(res, "wall") <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
+    res
+}
+# A alone (one process) for f, then wave 1 in four chunks
+alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
+wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
+                         mk(unit_id, "none", induced = "failure", absent = "ZZ"),
+                         if (family == "lipidomics") mk(paste0(unit_id, "-few"), "groups_all_features", induced = "refusal")),
+                   4L, "wave1")
+# wave 2: supplied controls from the pre-RUV matrix of wave 1's none
+wave2 <- NULL
+ctl_file <- ""
+if (wants_supplied) {
+    pre <- file.path(cells_work, gsub("[^A-Za-z0-9_.-]", "_", paste(unit_id, "none", sep = "@")), "matrix_pre_ruv.tsv")
+    if (file.exists(pre)) {
+        ids <- utils::read.delim(pre, check.names = FALSE, stringsAsFactors = FALSE, quote = "")[[1L]]
+        sc <- tryCatch({
+            f <- env$suppliedControls
+            if ("dataset" %in% names(formals(f))) f(ids, set_id) else if ("unit" %in% names(formals(f))) f(ids, unit) else f(ids)
+        }, error = function(e) e)
+        ctl <- if (inherits(sc, "error")) NULL else sc$controls
+        if (length(ctl)) {
+            ctl_file <- file.path(k295Tmp(), "val-private", "controls.txt")
+            writeLines(as.character(ctl), ctl_file)
+            k295Write(data.frame(matched = length(ctl), share = sc$share_matched %||% NA_real_,
+                                 list_sha256 = k295Sha256(ctl_file)), file.path(out, "controls-record.tsv"))
+            wave2 <- run_cells(mk(unit_id, "supplied_controls", ctl = ctl_file), 1L, "wave2")
+        } else {
+            k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else "no controls matched"),
+                      file.path(out, "controls-record.tsv"))
+        }
+    }
+}
+allc <- rbind(alone, wave1, wave2)
+k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cells.tsv"))
+# checks: identity of the pre-RUV state across completed options, columns, files
+recs <- lapply(list.files(rec_out, "record.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
+               simplifyVector = FALSE)
+rt <- do.call(rbind, lapply(recs, function(r) data.frame(
+    run = r$run, option = r$option, induced = r$induced, outcome = r$outcome,
+    pre_state = r$pre_ruv$state %||% NA, pre_sha256 = r$pre_ruv$sha256 %||% NA,
+    matrix_pre_sha256 = if (length(r$matrix_pre_ruv_sha256)) r$matrix_pre_ruv_sha256[[1L]] else NA,
+    samples_retained = r$samples_retained %||% NA, seconds = r$seconds, stringsAsFactors = FALSE)))
+k295Write(rt, file.path(out, "records-summary.tsv"))
+main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed", ]
+checks <- data.frame(
+    check = c("pre_ruv_state_identical_across_completed_options", "matrix_pre_ruv_identical_across_completed_options",
+              "induced_failure_recorded_failed", "induced_refusal_recorded"),
+    result = c(length(unique(main$pre_sha256[!is.na(main$pre_sha256)])) <= 1L,
+               length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
+               any(rt$induced == "failure" & rt$outcome != "completed"),
+               if (family == "lipidomics") any(rt$induced == "refusal") else NA),
+    n_cells_compared = c(nrow(main), nrow(main), NA, NA), stringsAsFactors = FALSE)
+k295Write(checks, file.path(out, "checks.tsv"))
+a_s <- alone$seconds[[1L]]
+w1 <- attr(wave1, "wall")
+k295Write(data.frame(family = family, unit = unit_id, A_alone_seconds = a_s, wave1_cells = nrow(wave1),
+                     wave1_wall_seconds = w1, f_estimate = nrow(wave1) * a_s / w1,
+                     wave1_max_vmhwm_mib = max(wave1$vmhwm_mib, na.rm = TRUE),
+                     job_seconds = as.numeric(difftime(Sys.time(), t_start, units = "secs"))),
+          file.path(out, "journey-seconds.tsv"))
+print(checks, row.names = FALSE); print(rt[, c("option", "induced", "outcome", "seconds")], row.names = FALSE)
