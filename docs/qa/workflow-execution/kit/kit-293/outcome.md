@@ -102,9 +102,9 @@ Sweeps against the base (reported, not deciding; difference of mean excess, SE):
 | Q-dall-10 (all 5 +0.10) | 0.2174 | fails | worse | **breaks** |
 | Q-dall-25 (all 5 +0.25) | 0.6961 | fails | worse | **breaks** |
 
-- **Break-even drift: +0.10 log2** (bracket: +0.05, where IT's advantage over cyclic loess is not shown). Degradation begins at +0.025 (degraded). With the five ideal standards of KIT-292 IT's excess is 0.0012.
+- **Break-even drift: +0.05 to +0.10 log2, crossing about +0.055 (inferred, not a classification).** The rule's output is +0.10, the first level at which IT is resolvably worse (bracket +0.05, where IT's advantage over cyclic loess is already not shown); IT's advantage is shown at +0.025, not shown at +0.05 and reversed at +0.10. Degradation begins at +0.025 (degraded). With the five ideal standards of KIT-292 IT's excess is 0.0012.
 - Other dimensions: break point **Q-d1** (one of five standards carrying a +1 log2 group step), degradation point **Q-k1** (a single standard per assay: excess 0.0168, not determined at R = 40). Two standards without drift stay robust; noise doubled to SD 0.5 loses the advantage (not shown). Power of IT is within 0.002 of the oracle's except Q-k2d1 (-0.083).
-- The statement for the Methods the evidence supports: IT alone beats cyclic loess here while the standards carry no common group shift of more than a few hundredths of a log2 unit; a group-dependent standard (common drift of +0.10 log2 or a one-in-five standard at +1 log2) makes it worse than cyclic loess.
+- The statement for the Methods the evidence supports: IT alone beats cyclic loess here while the standards carry no common group shift of more than a few hundredths of a log2 unit; a group-dependent standard (common drift between +0.05 and +0.10 log2, crossing about +0.055 inferred, or a one-in-five standard at +1 log2) makes it worse than cyclic loess.
 
 ## 4. Where cyclic loess's benefit should show (6.7)
 
@@ -118,3 +118,14 @@ Synthetic data, one generator; ideal standards except in Q2; class-specific resp
 its precision at M is low (the M0 and M1 steps are marginal); one-factor-at-a-time sees no interactions except the corner; the generator's shift SD 0.5 decides how bad "None" looks (its failure here is the power loss at 6 to 12 per group);
 the ordering is a pooled statement and not a prediction for a study. **Not decided here:** any change of option order, label, default, the "Recommended" marking (VAL-459), the Methods wording (VAL-41); those are the owner's, in separate tickets. Items for the owner: the Q2 class "advantage not shown" and the tie
 display order CL, Qn, Sc, IT, Nn were decided before scoring (declaration, B0-03, B0-04); the ID-I count in B0 (20 for 18 predicted) is recorded in `lifecycle/predictions.md`.
+
+## Result-audit register (RESULT-KIT-293-20261201; recorded in this records-only commit; no script, row or result changed)
+
+- **RS-01** `runs.tsv`: the commit column of the scoring rows read 487c6c83; the request bound 9a7c3e9d. Corrected.
+- **RS-02** (minor, protocol, disclosed) The 47-case X6 of the declared scorer first ran in request 2's parse step, after the declaration commit (acceptance criterion 2 says before it). It ran before any simulation of that request, with no outcome visible, and passed 47 of 47. A recorded minor deviation.
+- **RS-03** The power sentence in section 1 omits the larger gaps: at 4 x 6 IT -0.044, Qn -0.056, CL -0.028 (every method loses 0.03 to 0.06 power against the oracle); at 4 x 20 Sc -0.054, Nn -0.046; at 2 x 6 Qn -0.036, IT -0.030, CL -0.018.
+- **RS-04** The 2 x 6 note: IT is also behind cyclic loess there (0.0092 against 0.0072), none of it resolved, and its power gap (-0.030) is larger than cyclic loess's (-0.018). At 6 per group no method shows an advantage: the lipidomics order is a property of the larger designs.
+- **RS-05** "The feature-fitted methods move" over-generalises scale: scale does not move with 5 % share (-0.006, SE 0.006) or with features per assay (+0.005, -0.006); it moves with 40 % share (+0.033) and with balance (+0.466).
+- **RS-06** D7: "cyclic loess does not beat IT" holds on the FDP excess. Cyclic loess's benefit shows only in power at sigma 0.25: IT -0.0071 against A0 -0.0002 (Sc -0.0074). Small, but it is the effect D7 was added to look for (VAL-464).
+- **RS-07** The break-even drift is stated as the bracket +0.05 to +0.10 log2, crossing about +0.055 (inferred), not "+0.10": IT's advantage is shown at +0.025, already not shown at +0.05, reversed at +0.10. The Methods and help text should carry that bracket as the tolerance users can check.
+- **RS-08** Nn by excess alone (0.0518) would sit between scale and quantile; the power rule alone places it last, and that rests on the generator's per-sample shift SD 0.5 (section 5).
