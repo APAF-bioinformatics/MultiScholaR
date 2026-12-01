@@ -620,8 +620,9 @@ readSheetAmounts <- function(path) {
             .name_repair = "minimal"
         ),
         error = \(e) {
+            why <- conditionMessage(e)
             abortPrep(
-                "the design sheet cannot be read at {SHEET_RANGE} of sheet {SHEET_NAME}",
+                "the design sheet cannot be read at {SHEET_RANGE} of sheet {SHEET_NAME}: {why}",
                 "val_truth_invalid"
             )
         }
