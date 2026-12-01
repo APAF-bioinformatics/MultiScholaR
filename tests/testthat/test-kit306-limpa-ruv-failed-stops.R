@@ -22,7 +22,8 @@ k306Bus <- function() {
 #' One press of "Compute RUV-III covariates" in process, the declaration stubbed: `ran` is the stub, `skipped_rebuild` the
 #' head's RUV-state flag; `correlation` is the tab's flag.
 k306Press <- function(bus, ran = function(...) stop("boom: too few control proteins"), mode = "covariates", correlation = TRUE,
-                      audit = function(...) invisible(NULL)) {
+                      audit = function(...) invisible(NULL), choice = function(...) NULL,
+                      build = function(...) invisible(NULL)) {
   seen <- new.env()
   seen$notes <- list()
   seen$summary <- NULL
@@ -38,10 +39,10 @@ k306Press <- function(bus, ran = function(...) stop("boom: too few control prote
     workflowOmicsManagedActions = function(...) NULL,
     omicNormRuvHeadTechnicalReplicates = function(manager) FALSE,
     omicNormWarnRuvGrouping = function(...) invisible(NULL),
-    omicNormRuvDesignChoice = function(...) NULL,
+    omicNormRuvDesignChoice = choice,
     removeDiaLimpaRuvMarkers = function(...) invisible(NULL),
     protNormLimpaRebuildAtCorrelation = function(manager) FALSE,
-    buildDiaLimpaCombinedQcFigure = function(...) invisible(NULL)
+    buildDiaLimpaCombinedQcFigure = build
   )
   output <- new.env()
   norm_data <- list2env(list(correlation_filtering_complete = correlation))
@@ -55,6 +56,14 @@ k306Press <- function(bus, ran = function(...) stop("boom: too few control prote
     messageFn = function(...) NULL))
   seen$summary <- output$ruv_covariates_summary
   seen
+}
+
+#' The stub's commit: the head is a RUV state once the request has run.
+k306Commits <- function(settings, workflowData, normData) {
+  state_manager <- workflowData$state_manager
+  state_manager$current_state <- "ruv_covariates"
+  workflowData$state_manager <- state_manager
+  invisible(NULL)
 }
 
 # ---- 1. the failed request ----
@@ -177,7 +186,7 @@ test_that("KIT-306 T7 (guard): a refusal before the request (correlation not don
   k306Press(bus, correlation = FALSE)
   expect_false(isTRUE(bus$ruv_covariates_failed))
   expect_identical(bus$tab_status$normalization, "complete")
-  k306Press(bus, ran = function(...) invisible(NULL), audit = function(...) stop("audit trail could not be written"))
+  k306Press(bus, ran = k306Commits, audit = function(...) stop("audit trail could not be written"))
   expect_false(isTRUE(bus$ruv_covariates_failed))
   expect_identical(bus$tab_status$normalization, "complete")
 })
@@ -200,4 +209,94 @@ test_that("KIT-306 T9: Reset clears the failure", {
   workflow_data$tab_status <- list(normalization = "pending", differential_expression = "disabled")
   resetProtNormReactiveState(normData = norm_data, workflowData = workflow_data)
   expect_false(isTRUE(workflow_data$ruv_covariates_failed))
+})
+
+# ---- 3. AUDIT-KIT-306 repairs: F01 (the head decides), F02 (exports), F03 (input refusals), F04 (the load's statuses) ----
+
+test_that("KIT-306 T10 (F01, guard): a failure in the publication half after the RUV state is committed is not a failed request", {
+  bus <- k306Bus()
+  seen <- k306Press(bus, ran = function(settings, workflowData, normData) {
+    k306Commits(settings, workflowData, normData)
+    stop("the RUV covariates' files could not be copied into the project's staging folder")
+  })
+  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_identical(bus$tab_status$normalization, "complete")
+  expect_false(grepl("not finished", seen$summary, fixed = TRUE))
+})
+
+test_that("KIT-306 T11 (F01, guard): a managed failure after the accepted commit is not a failed request", {
+  bus <- k306Bus()
+  failed_with <- NULL
+  runner <- list(run = function(actions, done = NULL, failed = NULL) {
+    state_manager <- bus$state_manager
+    state_manager$current_state <- "ruv_covariates"
+    bus$state_manager <- state_manager
+    failed(simpleError("figures action stopped"))
+  })
+  dispatchProtNormRuvCovariates(runner, list(ruv_mode = "covariates"), bus, list2env(list()), list(), function(...) NULL,
+    function() "group", finish = function(accepted) NULL, failed = function(e) failed_with <<- conditionMessage(e))
+  expect_identical(failed_with, "figures action stopped")
+  expect_false(isTRUE(bus$ruv_covariates_failed))
+})
+
+test_that("KIT-306 T12 (F01): an earlier failure is cleared by a delivered result whose combined figure then fails", {
+  bus <- k306Bus()
+  k306Press(bus)
+  expect_true(isTRUE(bus$ruv_covariates_failed))
+  k306Press(bus, ran = k306Commits, build = function(...) stop("the combined figure could not be drawn"))
+  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_identical(bus$tab_status$normalization, "complete")
+})
+
+test_that("KIT-306 T13 (F03): the RUV design section's input refusals count as a failed request", {
+  bus <- k306Bus()
+  seen <- k306Press(bus, choice = function(...) rlang::abort("the typed k is missing", class = "omic_norm_ruv_design_invalid"))
+  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_identical(bus$tab_status$normalization, "pending")
+  expect_match(seen$summary, k306Texts()$stopped, fixed = TRUE)
+})
+
+test_that("KIT-306 T14 (F02): the normalisation tab's export refuses while the failure stands, and exports without it", {
+  run <- function(failed) {
+    exported <- 0L
+    notes <- list()
+    testthat::local_mocked_bindings(
+      withDIAStateScope = function(manager, operation) operation(),
+      getDIAActiveManager = function() NULL,
+      assertProtNormExportHeadCurrent = function(...) invisible(NULL),
+      getDIAOwnedInput = function(...) "filtered"
+    )
+    bus <- k306Bus()
+    bus$ruv_covariates_failed <- failed
+    k306Quiet(runProtNormExportObserver(list(), bus, list2env(list(correlation_filtering_complete = TRUE)), list(),
+      canExportFilteredSessionFn = function(...) TRUE, resolveExportSourceDirFn = function(...) "dir",
+      runExportSessionWorkflowFn = function(...) {
+        exported <<- exported + 1L
+        list(exportArtifacts = list(sessionFilename = "s.rds"))
+      },
+      showNotificationFn = function(message, type = "default", duration = 5, ...) notes[[length(notes) + 1L]] <<- list(message = message, type = type),
+      messageFn = function(...) NULL))
+    list(exported = exported, notes = notes)
+  }
+  refused <- run(TRUE)
+  expect_identical(refused$exported, 0L)
+  expect_identical(vapply(refused$notes, function(note) note$message, ""), paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Compute the RUV-III covariates again, or choose Skip RUV, then export."))
+  expect_identical(vapply(refused$notes, function(note) note$type, ""), "error")
+  guard <- run(FALSE)
+  expect_identical(guard$exported, 1L)
+})
+
+test_that("KIT-306 T15 (F02): a restored session clears the failure", {
+  bus <- k306Bus()
+  k306Press(bus)
+  expect_true(isTRUE(bus$ruv_covariates_failed))
+  testthat::local_mocked_bindings(
+    withDIAStateScope = function(manager, operation) operation(),
+    getDIAStateReference = function(...) NULL,
+    diaStateHistory = function(manager) c("normalized", "correlation_filtered")
+  )
+  bus$state_manager <- list(workflow_type = "DIA_LIMPA", .context = list())
+  k306Quiet(restoreProtNormTabState(NULL, bus, list2env(list())))
+  expect_false(isTRUE(bus$ruv_covariates_failed))
 })
