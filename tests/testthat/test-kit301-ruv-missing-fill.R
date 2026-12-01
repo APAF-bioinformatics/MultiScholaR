@@ -138,9 +138,9 @@ test_that("KIT-301 (b): the ncomp error names the number and the dimension that 
     expect_match(conditionMessage(error), "too few samples")
     few_features <- input$Y[, 1:3, drop = FALSE]
     few_features[1L, 1L] <- NA
-    error <- tryCatch(ruvIIICFillMatrix(few_features, 3L), ruv_nipals_ncomp_too_large = function(e) e)
+    error <- tryCatch(ruvIIICFillMatrix(few_features, 4L), ruv_nipals_ncomp_too_large = function(e) e)
     expect_s3_class(error, "ruv_nipals_ncomp_too_large")
-    expect_match(conditionMessage(error), "at least 3 samples and 3 measured features")
+    expect_match(conditionMessage(error), "at least 4 samples and 4 measured features")
     expect_match(conditionMessage(error), "too few features")
 })
 
