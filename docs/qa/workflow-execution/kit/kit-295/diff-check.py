@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
-"""KIT-295 declared diff check (lifecycle read 3, point 3b and the fourth dispatch). NOT RUN yet: it is run
-when the bound commit (the staging head after the KIT-285 and KIT-286 merges) is named in the declaration.
+"""KIT-295 declared diff check (lifecycle read 3 point 3b; made safe in read 4). NOT RUN yet: it is run when the
+bound commit (the staging head after the KIT-285 and KIT-286 merges) is named in the declaration.
 
-For each observed lifecycle (a route, with the package commit of its last valid request, taken from runs.tsv),
-list the files changed between that commit and the bound commit (`git diff --name-only A..B`), map them to
-routes by route-map.tsv (first matching pattern wins; a file matching no pattern is reported "unmapped" and counts
-for every route), and write `diff-check-record.tsv`: per route, the lifecycle commit, the changed files that map
-to it, and the verdict `carried_over` (no changed file) or `re_observe` (at least one).
+Rule (the safe direction, a one-time check): EVERY changed file reaches EVERY observed route, with two exceptions:
+  - a file matching a `no_route` pattern of diff-check-rules.tsv (tests, documentation, workflow files);
+  - a (file, route) pair recorded in unused-record.tsv: the changed file was read, by a named reader on a date,
+    and found unused by that route, with the reason. File names never narrow a change (a shared file with an
+    omic-specific name, such as func_lipid_da_model.R, utils_workflow_dia_state.R or func_lipid_norm_support_helpers.R,
+    is used by other routes; lifecycle read 4).
+A route with at least one reaching file is `re_observe`; with none, `carried_over`.
 
-Usage (stdlib only; read-only git):
+For each observed lifecycle (route, package commit of its last valid request, from runs.tsv) the files changed
+between that commit and the bound commit come from `git diff --name-only A..B`.
+
+Usage (stdlib only; read-only git), from this folder:
   python3 -I diff-check.py <bound_commit> <repo_dir> <out.tsv>
-The observed lifecycles and their commits are the table OBSERVED below; amend it from runs.tsv before running.
 """
 import csv, re, subprocess, sys
 
@@ -24,34 +28,27 @@ OBSERVED = {
     # prot_dia, prot_dia_limpa: new items on the bound commit (Q-prot-001); lipid_canonical: owner's send pending
 }
 
-def load_map(path):
-    rules = []
+def tsv(path):
     with open(path, newline="") as f:
-        for row in csv.DictReader(f, delimiter="\t"):
-            rules.append((re.compile(row["pattern"]), [] if row["routes"] == "-" else row["routes"].split(",")))
-    return rules
-
-def routes_of(path, rules):
-    for rx, routes in rules:
-        if rx.search(path):
-            return routes, True
-    return None, False
+        return list(csv.DictReader(f, delimiter="\t"))
 
 def main(bound, repo, out):
-    rules = load_map("route-map.tsv")
-    rows = [("route", "lifecycle_commit", "bound_commit", "changed_files_mapped", "unmapped_files", "verdict")]
+    no_route = [re.compile(r["pattern"]) for r in tsv("diff-check-rules.tsv") if r["effect"] == "no_route"]
+    unused = {(r["file"], r["route"]) for r in tsv("unused-record.tsv")}
+    rows = [("route", "lifecycle_commit", "bound_commit", "files_reaching_the_route", "files_recorded_unused", "files_no_route", "verdict")]
     for route, commit in sorted(OBSERVED.items()):
         names = subprocess.run(["git", "-C", repo, "diff", "--name-only", f"{commit}..{bound}"],
                                capture_output=True, text=True, check=True).stdout.split()
-        mapped, unmapped = [], []
+        reach, skipped, none = [], [], []
         for n in names:
-            routes, hit = routes_of(n, rules)
-            if not hit:
-                unmapped.append(n)
-            elif route in routes:
-                mapped.append(n)
-        verdict = "re_observe" if (mapped or unmapped) else "carried_over"
-        rows.append((route, commit, bound, ";".join(mapped), ";".join(unmapped), verdict))
+            if any(rx.search(n) for rx in no_route):
+                none.append(n)
+            elif (n, route) in unused:
+                skipped.append(n)
+            else:
+                reach.append(n)
+        rows.append((route, commit, bound, ";".join(reach), ";".join(skipped), ";".join(none),
+                     "re_observe" if reach else "carried_over"))
     with open(out, "w", newline="") as f:
         csv.writer(f, delimiter="\t").writerows(rows)
 

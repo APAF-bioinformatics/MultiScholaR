@@ -1,0 +1,2 @@
+pattern	effect	note
+^(tests/|docs/|tickets/|conventions/|\.github/|man/|inst/doc|\.Rbuildignore|\.gitignore)	no_route	tests, documentation, workflow files and ignore files touch no route (lifecycle read 4: still listed in the record)
