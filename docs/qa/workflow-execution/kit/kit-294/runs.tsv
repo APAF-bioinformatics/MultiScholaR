@@ -1,0 +1,2 @@
+run	purpose	binding_commit	base_commit	expected_core_hours	ceiling_core_hours	state
+R1	tests-only commit, new file and test-omic-gui-config.R, head-only, failing first on the old code (predictions-r1.tsv)	9d8159b516ceb2cdc993352a08747a434916fd83	none	0.8	1.5	request kit294-r1-9d8159b5 about to be sent
