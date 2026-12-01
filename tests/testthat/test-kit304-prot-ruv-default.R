@@ -33,10 +33,12 @@ test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and
     expect_identical(table$selected, "groups_all_features")
     expect_identical(omicNormRuvMarkTable(table, technical = FALSE)$selected, "groups_all_features")
     hidden <- character()
+    shown <- character()
     updates <- list()
     run <- function(workflow_type, enabled = NULL) {
         withr::local_options(list(MultiScholaR.ruv_design_panel = enabled))
         hidden <<- character()
+        shown <<- character()
         updates <<- list()
         registerProtNormServerObservers(input = list(), output = new.env(), session = list(ns = identity),
             workflowData = list(state_update_trigger = NULL, state_manager = list(workflow_type = workflow_type)),
@@ -45,15 +47,19 @@ test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and
             getPlotAestheticsFn = NULL, getRuvGroupingVariableFn = NULL,
             observeFn = function(expr) force(expr), observeEventFn = function(...) invisible(NULL),
             updateRadioButtonsFn = function(session, inputId, choices, selected) updates[[length(updates) + 1L]] <<- selected,
-            renderUIFn = function(expr) NULL, hideFn = function(id) hidden <<- c(hidden, id))
+            renderUIFn = function(expr) NULL, hideFn = function(id) hidden <<- c(hidden, id), showFn = function(id) shown <<- c(shown, id))
     }
     run("DIA_LIMPA")
     expect_identical(hidden, "ruv_mode")
+    expect_identical(shown, character())
     expect_identical(unlist(updates), "covariates")
+    # I-04: a session whose workflow type is not limpa shows the radio again (a new import in the same app session).
     run("LFQ")
     expect_identical(hidden, character())
+    expect_identical(shown, "ruv_mode")
     run("DIA_LIMPA", enabled = FALSE)
     expect_identical(hidden, character())
+    expect_identical(shown, character())
 })
 
 test_that("KIT-304 T1c: lipidomics and metabolomics keep today's tab (no design section, Skip); the option overrides the per-omic default", {

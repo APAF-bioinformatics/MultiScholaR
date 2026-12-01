@@ -337,7 +337,13 @@ test_that("the gate is per omic (KIT-304): on by default for proteomics and tran
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     for (omic in ruvDesignOmics) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
     withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
-    for (omic in ruvDesignOmics) expect_false(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    for (omic in ruvDesignOmics) {
+        norm <- omicGuiConfig(omic)$norm
+        expect_false(norm$ruv_design$enabled, info = omic)
+        # I-05: with the option FALSE no omic's tab renders the design section.
+        html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
+        expect_false(grepl("ruv_design|ruv_k_rule|ruv_k_user|ruv_k_estimate", html), info = omic)
+    }
 })
 
 test_that("with the gate off the server registers nothing for the section", {
