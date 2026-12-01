@@ -401,3 +401,52 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_false(isTRUE(fixture$workflow$ruv_run_failed))
   })
 }
+
+# Audit R1-03: a failed run, then a run whose RUV result is delivered but whose RUV figure fails. The corrected head is current
+# and the Summary's marker of the earlier stop is stale: the Summary must allow.
+for (omic in c("lipidomics", "metabolomics")) {
+  test_that(paste("KIT-305 T11:", omic, "a stop, then a run whose RUV is delivered and whose figure fails: the Summary allows"), {
+    skip_if_not(workflowOwnerCapable())
+    notes <- kit305Notes()
+    class <- if (identical(omic, "lipidomics")) "lipid" else "metab"
+    fixture <- kit305Owner(class)
+    dir <- withr::local_tempdir()
+    probe <- new.env()
+    seen <- new.env()
+    figure <- new.env()
+    figure$fail <- FALSE
+    drawn <- function(...) {
+      if (isTRUE(figure$fail) && identical(list(...)$stage, "ruv_corrected")) stop("kit305: the RUV figure cannot be written")
+      invisible(NULL)
+    }
+    testthat::local_mocked_bindings(generateLipidQcPlots = drawn, generateMetabQcPlots = drawn, .package = "MultiScholaR")
+    press <- function(session, n, mode, k) {
+      session$setInputs(ruv_mode = mode, ruv_k = k, ruv_percentage = 20)
+      session$setInputs(run_normalization = n)
+      session$flushReact()
+    }
+    kit172Quiet(utils::capture.output(shiny::testServer(kit305JourneyServer(fixture, omic, probe), {
+      inputs <- omicsTabInputs()
+      inputs$apply_itsd <- FALSE
+      do.call(session$setInputs, inputs)
+      press(session, 1L, "skip", 1L)
+      press(session, 2L, "manual", 30L)
+      seen$stopped <- kit305SummaryProbe(fixture, omic, dir)
+      seen$marker_stopped <- fixture$workflow$ruv_run_failed
+      figure$fail <- TRUE
+      press(session, 3L, "manual", 1L)
+      seen$flags <- shiny::isolate(c(normalization_complete = session$userData$probe_norm$normalization_complete,
+        ruv_complete = session$userData$probe_norm$ruv_complete))
+      seen$after <- kit305SummaryProbe(fixture, omic, dir)
+      seen$marker_after <- fixture$workflow$ruv_run_failed
+      seen$head <- fixture$owner$current_state
+    })))
+    expect_true(isTRUE(seen$marker_stopped))
+    expect_identical(unname(kit305Refused(seen$stopped)), rep(TRUE, 4L))
+    expect_true(any(grepl("kit305: the RUV figure cannot be written", probe$log, fixed = TRUE)), info = paste(probe$log, collapse = " | "))
+    expect_identical(seen$head, paste0(kit172Binding(class)$prefix, "_ruv_corrected"))
+    expect_identical(unname(seen$flags), c(TRUE, TRUE))
+    expect_false(isTRUE(seen$marker_after))
+    expect_identical(unname(kit305Refused(seen$after)), rep(FALSE, 4L))
+  })
+}
