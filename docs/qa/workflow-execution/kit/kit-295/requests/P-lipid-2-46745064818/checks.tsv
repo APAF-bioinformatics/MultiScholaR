@@ -1,0 +1,8 @@
+check	result	n_cells_compared
+pre_ruv_state_identical_across_completed_options	TRUE	7
+matrix_pre_ruv_identical_across_completed_options	TRUE	7
+induced_failure_recorded_failed	TRUE	NA
+induced_refusal_read_as_off	TRUE	NA
+pre_ruv_state_identical_within_NA_NA	TRUE	10
+pre_ruv_state_identical_within_N2_A	TRUE	2
+k_guard_not_triggered	TRUE	NA

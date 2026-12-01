@@ -175,7 +175,7 @@ if (wants_supplied) {
 allc <- rbind(alone, wave1, wave2)
 k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cells.tsv"))
 # checks: identity of the pre-RUV state across completed options, columns, files
-recs <- lapply(list.files(rec_out, "record.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
+recs <- lapply(list.files(rec_out, "^record[.]json$", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
                simplifyVector = FALSE)
 one <- function(x, default = NA) if (is.null(x) || !length(x)) default else unlist(x)[[1L]]   # a field of any length becomes one value
 rt <- do.call(rbind, c(list(data.frame(run = character(), option = character(), induced = character(), variant = character(), design = character(),

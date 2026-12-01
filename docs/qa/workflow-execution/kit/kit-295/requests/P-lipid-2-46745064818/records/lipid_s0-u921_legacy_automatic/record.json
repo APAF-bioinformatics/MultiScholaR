@@ -1,0 +1,193 @@
+{
+ "run": "lipid_s0-u921_legacy_automatic",
+ "set": "lipid_s0",
+ "unit": "lipid_s0-u921",
+ "option": "legacy_automatic",
+ "route": "lipid_canonical",
+ "induced": "",
+ "variant": "N1",
+ "design": "A",
+ "app_refusal_continued": false,
+ "seed": 20261201,
+ "outcome": "completed",
+ "exit": "completed",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_intensity",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_duplicates",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_itsd",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_finalize",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "correlation",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "da",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  }
+ ],
+ "hook": {
+  "status": "ok"
+ },
+ "ruv_record": {
+  "ruv_wanted": "correction",
+  "ruv_read_as": "correction",
+  "assay_without_factors": false,
+  "no_corrected_state": false,
+  "history": [
+   "initial",
+   "lipid_raw_data_s4",
+   "lipid_intensity_filtered",
+   "lipid_duplicates_resolved",
+   "lipid_qc_complete",
+   "lipid_itsd_norm",
+   "lipid_log2",
+   "lipid_normalized",
+   "lipid_ruv_corrected",
+   "lipid_correlation_filtered"
+  ],
+  "analysis_record": "written",
+  "k_proteomics": null,
+  "k_trx": null,
+  "k_omics": {
+   "source": "step value",
+   "product": "lipid_ruv_science",
+   "k": "2,2",
+   "applied": "TRUE,TRUE",
+   "reason": "NA,NA"
+  },
+  "tables": [
+   "da",
+   "matrix_pre_ruv",
+   "matrix",
+   "features",
+   "ruv",
+   "itsd"
+  ]
+ },
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "lipid_qc_complete",
+  "held": [
+   "initial",
+   "lipid_raw_data_s4",
+   "lipid_intensity_filtered",
+   "lipid_duplicates_resolved",
+   "lipid_qc_complete",
+   "lipid_itsd_norm",
+   "lipid_log2",
+   "lipid_normalized",
+   "lipid_ruv_corrected",
+   "lipid_correlation_filtered"
+  ],
+  "sha256": "ec0a23766a2954040e4d1b4c0bc22079bb91ed994817dafb759a33da7142eef5"
+ },
+ "matrix_pre_ruv_sha256": "0867d1682439b2a57d7f7f770fc294cf9b17269ec7a377c5f46bd1bfa242bbcc",
+ "samples_retained": 12,
+ "tables": [
+  {
+   "table": "da.tsv",
+   "columns": "feature_id,assay,contrast,log2fc,p,s_own,call_statistic,called_own,mean_expression",
+   "rows": 471,
+   "sha256": "09ae3f2b9584b94dcbc530e874dd1bb8ea7a08113e5c0a389a9e5a693f6fad88"
+  },
+  {
+   "table": "features.tsv",
+   "columns": "feature_id,assay,in_matrix_pre_ruv,in_matrix,tested",
+   "rows": 471,
+   "sha256": "a7a224ef6f5007281220b923354b6097b112d74598f0d867cabc83e30a505b69"
+  },
+  {
+   "table": "itsd.tsv",
+   "columns": "assay,applied,standards_n",
+   "rows": 2,
+   "sha256": "149f42e34f91d9cfde245d0c7246f3d888aa60ec7544818254c3f7c4e64ce312"
+  },
+  {
+   "table": "matrix_pre_ruv.tsv",
+   "columns": "feature_id,assay,s_r02,s_r08,s_r15,s_r17,s_r18,s_r24,s_r33,s_r34,s_r39,s_r60,s_r61,s_r62",
+   "rows": 471,
+   "sha256": "0867d1682439b2a57d7f7f770fc294cf9b17269ec7a377c5f46bd1bfa242bbcc"
+  },
+  {
+   "table": "matrix.tsv",
+   "columns": "feature_id,assay,s_r02,s_r08,s_r15,s_r17,s_r18,s_r24,s_r33,s_r34,s_r39,s_r60,s_r61,s_r62",
+   "rows": 471,
+   "sha256": "cf0b29d563874990bcc63c238a888c5c4866b9e408efefec8a4466df039c7041"
+  },
+  {
+   "table": "ruv.tsv",
+   "columns": "assay,design,k,controls_n,controls_share,features_tested,fallback,sample,factor,w",
+   "rows": 1,
+   "sha256": "00fa10591d4c2369d9a8da8a41f08faf1ce1cf54ee4bfec6b677925ebf0cdb2e"
+  }
+ ],
+ "ruv": [
+  {
+   "assay": "all",
+   "design": "NA",
+   "k": "NA",
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "not_recorded",
+   "factor": "NA"
+  }
+ ],
+ "treat_ledger": [
+  "da de-run_da_analysis de-treat_lfc_cutoff 0 ui_default ui"
+ ],
+ "controls_sha256": "NA",
+ "seconds": 154.767289876938
+}
