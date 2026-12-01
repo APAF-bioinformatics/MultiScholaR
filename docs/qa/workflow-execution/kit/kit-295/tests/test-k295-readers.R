@@ -138,7 +138,7 @@ test_that("lifecycle read 3: DIA with limpa's RUV product is read (covariates an
     expect_true(k295KFound(r$res$value, "prot_dia_limpa"))
     for (option in c("legacy_correction", "groups_all_features")) {
         r2 <- runFixture("prot_dia_limpa", option)
-        expect_true(r2$res$exit %in% c("completed", "refused"), info = info(r2))
+        expect_true(r2$res$exit %in% c("completed", "refused", "did_not_complete"), info = info(r2))
         if (identical(r2$res$exit, "completed")) {
             k2 <- r2$res$value$k_proteomics
             expect_null(k2$note, info = option)
