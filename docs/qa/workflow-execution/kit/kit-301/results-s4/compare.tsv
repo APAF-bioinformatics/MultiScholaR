@@ -1,0 +1,25 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-kit129-run-path.R	687	6	0	1	failed	687	6	0	1	failed	same		
+test-omics-norm-state-guards.R	651	0	0	0	ok	651	0	0	0	ok	same		
+test-kit242-normalisation-fallback.R	571	0	0	0	ok	571	0	0	0	ok	same		
+test-kit254-omics-correlation-skip.R	379	0	0	0	ok	377	2	0	0	failed	new-failure	new-failure: KIT-254 E7 (E1 to E4 with RUV) lipid_ruv in process: a Skip after an Apply commits the run's result; new-failure: KIT-254 E7 (E5, E6 with RUV) lipid_ruv in process: a re-applied filter reads the run's result; counts: KIT-254 E7 (E1 to E4 with RUV) lipid_ruv in process: a Skip after an Apply commits the run's result (passed 21 -> 20, skipped 0 -> 0); counts: KIT-254 E7 (E5, E6 with RUV) lipid_ruv in process: a re-applied filter reads the run's result (passed 10 -> 9, skipped 0 -> 0)	
+test-kit200-prot-da-no-value-proteins.R	538	0	0	0	ok	538	0	0	0	ok	same		
+test-kit207-summary-head-guard.R	292	0	0	0	ok	292	0	0	0	ok	same		
+test-kit257-norm-own-files.R	133	0	0	0	ok	133	0	0	0	ok	same		
+test-workflow-omics-residency.R	97	0	0	0	ok	97	0	0	0	ok	same		
+test-prot-ruv-factors-in-model.R	312	0	0	0	ok	312	0	0	0	ok	same		
+test-integration-input-lipid-metab.R	208	0	0	0	ok	208	0	0	0	ok	same		
+test-kit224-ruv-feature-levels.R	65	1	0	0	failed	65	1	0	0	failed	same		
+test-workflow-integration-input.R	241	0	0	0	ok	241	0	0	0	ok	same		
+test-kit172-downstream.R	84	0	0	0	ok	84	0	0	0	ok	same		
+test-ruv-control-anova-grouping.R	139	0	0	0	ok	139	0	0	0	ok	same		
+test-kit127-omics-ruv-factors.R	425	1	0	0	failed	425	1	0	0	failed	same		
+test-kit221-da-several-comparisons.R	124	0	0	0	ok	124	0	0	0	ok	same		
+test-workflow-ruv-pearson-diagnostic.R	301	0	2	5	failed	292	1	3	5	failed	new-failure	new-failure: real RUV and Pearson traces observe matrices without changing numerical results; counts: real RUV and Pearson traces observe matrices without changing numerical results (passed 15 -> 6, skipped 0 -> 0)	
+test-workflow-omics-ruv-complete-controls.R	28	0	0	0	ok	28	0	0	0	ok	same		
+test-prot-ruv-sweep-imputation.R	25	0	0	0	ok	25	0	0	0	ok	same		
+test-kit301-ruv-missing-fill.R	0	0	0	0	absent	67	0	0	0	ok	only-on-head		
+test-prot-ruv-levels.R	36	0	0	0	ok	29	2	1	0	failed	new-failure	new-failure: ruvIII_C_Varying keeps every protein's mean and still corrects within proteins; new-failure: (KIT-124 W1) ruvIII_C_Varying is RUVIIIC::RUVIII_C_Varying up to a constant per protein, with each protein's mean kept; counts: (KIT-124 W1) ruvIII_C_Varying is RUVIIIC::RUVIII_C_Varying up to a constant per protein, with each protein's mean kept (passed 24 -> 22, skipped 0 -> 0); counts: ruvIII_C_Varying keeps every protein's mean and still corrects within proteins (passed 5 -> 0, skipped 0 -> 0)	
+test-lipid-12c-ruv-s4-characterization.R	67	0	0	0	ok	63	4	0	0	failed	new-failure	new-failure: (KIT-124 W1) lipidomics ruvIII_C_Varying returns RUVIIIC::RUVIII_C_Varying's values exactly, per assay; counts: (KIT-124 W1) lipidomics ruvIII_C_Varying returns RUVIIIC::RUVIII_C_Varying's values exactly, per assay (passed 20 -> 16, skipped 0 -> 0)	
+test-metab-03a-ruviii-c-varying-characterization.R	40	0	0	0	ok	36	4	0	0	failed	new-failure	new-failure: (KIT-124 W1) metabolomics ruvIII_C_Varying returns RUVIIIC::RUVIII_C_Varying's values exactly, per assay; counts: (KIT-124 W1) metabolomics ruvIII_C_Varying returns RUVIIIC::RUVIII_C_Varying's values exactly, per assay (passed 20 -> 16, skipped 0 -> 0)	
+test-prot-ruv-replicate-structure.R	21	0	0	0	ok	19	0	1	0	failed	new-failure	new-failure: ruvIII_C_Varying records the replicate structure it used; counts: ruvIII_C_Varying records the replicate structure it used (passed 2 -> 0, skipped 0 -> 0)	

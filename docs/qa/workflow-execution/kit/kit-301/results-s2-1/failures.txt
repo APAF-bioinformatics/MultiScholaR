@@ -1,0 +1,19 @@
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): the ncomp error names the number and the dimension that is too small
+kind: failure
+message:
+  Expected `error` to be an S3 object.
+  Actual OO type: none.
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): the ncomp error names the number and the dimension that is too small
+kind: error
+message:
+  Error in `UseMethod("conditionMessage")`: no applicable method for 'conditionMessage' applied to an object of class "c('matrix', 'array', 'double', 'numeric')"
+trace (first lines):
+      ▆
+   1. ├─testthat::expect_match(conditionMessage(error), "at least 3 samples and 3 measured features") at test-kit301-ruv-missing-fill.R:143:5
+   2. │ └─testthat::quasi_label(enquo(object), label)
+   3. │   └─rlang::eval_bare(expr, quo_get_env(quo))
+   4. └─base::conditionMessage(error)
+
