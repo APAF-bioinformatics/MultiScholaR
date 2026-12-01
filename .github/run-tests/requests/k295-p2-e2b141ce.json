@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-295 step P2: preparations and ticket tests for KIT-162 and KIT-163; predictions.md; expected 2.8 core-hours",
+  "label": "k295-p2-e2b141ce",
+  "package_commit": "e2b141ce6d5e4c6cbc8e665e175ee6af4b8d468c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/prep-run.R",
+      "args": [
+        "162",
+        "k295-p-162"
+      ],
+      "env": {},
+      "out": "k295-p-162",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/prep-run.R",
+      "args": [
+        "163",
+        "k295-p-163"
+      ],
+      "env": {},
+      "out": "k295-p-163",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
