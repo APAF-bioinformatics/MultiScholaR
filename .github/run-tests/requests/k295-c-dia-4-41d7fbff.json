@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 C-dia-4: lifecycle KIT-160 lc-full prot_dia, run-name check first; further run 2 of 3 of the DIA item; running ceiling 19.5",
+  "label": "k295-c-dia-4-41d7fbff",
+  "package_commit": "41d7fbff1b86fbe577508975614838b81d760956",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia",
+        "lc-full",
+        "datasets=lc",
+        "k295-c-dia4",
+        "opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-c-dia4",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
