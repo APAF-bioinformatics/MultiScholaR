@@ -89,11 +89,12 @@ k295RunCell <- function(cell) {
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
     steps <- if (is.data.frame(res$steps)) res$steps[, intersect(c("step", "outcome", "class", "message_sha256"), names(res$steps))] else NULL
     tabs <- list.files(cell_dir, "[.]tsv$", full.names = TRUE)
-    tinfo <- do.call(rbind, lapply(tabs, function(f) {
+    tinfo <- do.call(rbind, c(list(data.frame(table = character(), columns = character(), rows = integer(),
+                                              sha256 = character())), lapply(tabs, function(f) {
         h <- utils::read.delim(f, nrows = 2L, check.names = FALSE, stringsAsFactors = FALSE)
         data.frame(table = basename(f), columns = paste(names(h), collapse = ","),
                    rows = length(readLines(f)) - 1L, sha256 = k295Sha256(f), stringsAsFactors = FALSE)
-    }))
+    })))
     fp <- tryCatch(k295PreRuv(file.path(cell_dir, "work"), cell$route),
                    error = function(e) list(state = NA_character_, sha256 = NA_character_, note = class(e)[[1L]]))
     led <- if (!is.null(res$ledger_path) && file.exists(res$ledger_path)) {
@@ -111,7 +112,7 @@ k295RunCell <- function(cell) {
                 induced = cell$induced, seed = as.integer(cell$seed), outcome = outcome,
                 exit = res$exit, reason = res$reason, steps = steps,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
-                matrix_pre_ruv_sha256 = if (nrow(tinfo)) tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"] else character(),
+                matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
                 samples_retained = samples, tables = tinfo, ruv = ruv, treat_ledger = as.list(led),
                 controls_sha256 = if (nzchar(cell$controls_file)) k295Sha256(cell$controls_file) else NA_character_,
                 seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")))

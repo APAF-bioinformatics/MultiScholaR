@@ -109,11 +109,14 @@ k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cel
 # checks: identity of the pre-RUV state across completed options, columns, files
 recs <- lapply(list.files(rec_out, "record.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
                simplifyVector = FALSE)
-rt <- do.call(rbind, lapply(recs, function(r) data.frame(
+rt <- do.call(rbind, c(list(data.frame(run = character(), option = character(), induced = character(),
+                                       outcome = character(), pre_state = character(), pre_sha256 = character(),
+                                       matrix_pre_sha256 = character(), samples_retained = integer(),
+                                       seconds = numeric())), lapply(recs, function(r) data.frame(
     run = r$run, option = r$option, induced = r$induced, outcome = r$outcome,
     pre_state = r$pre_ruv$state %||% NA, pre_sha256 = r$pre_ruv$sha256 %||% NA,
     matrix_pre_sha256 = if (length(r$matrix_pre_ruv_sha256)) r$matrix_pre_ruv_sha256[[1L]] else NA,
-    samples_retained = r$samples_retained %||% NA, seconds = r$seconds, stringsAsFactors = FALSE)))
+    samples_retained = r$samples_retained %||% NA, seconds = r$seconds, stringsAsFactors = FALSE))))
 k295Write(rt, file.path(out, "records-summary.tsv"))
 main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed", ]
 checks <- data.frame(
