@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-301 step 3 re-send (instrument defect, script mechanics, 1 of 3): timing, head build; the shipped call is timed in the same process",
+  "label": "KIT-301 step 3 timing head d822129b",
+  "package_commit": "d822129b2984930c572c8cc9cc21c74b226e61dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-301/timing.R",
+      "args": [],
+      "env": {},
+      "out": "timing-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-301/timing.R",
+      "args": [],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "timing-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
