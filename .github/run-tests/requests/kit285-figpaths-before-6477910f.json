@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-285 repair, failing-first: test-workflow-figure-paths.R at the test commit before the repair; the new correlation test must fail as predicted (the other tests pass)",
+  "label": "KIT-285: test-workflow-figure-paths.R before the repair of publishDIAReferenceCorrelation",
+  "package_commit": "6477910f0c74182c6e34714eb6fb35a6c4fa3881",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-figure-paths.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
