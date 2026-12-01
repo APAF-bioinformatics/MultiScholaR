@@ -100,9 +100,10 @@ ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id,
     } else {
       "Please use the default option, which puts the unwanted factors into the test itself, or take the term out of the model."
     }
+    term_word <- if (length(outside) == 1L) "this term" else "these terms"
     cli::cli_abort(c(
-      paste0("This analysis cannot use the remove-then-test option, because the model includes {.val {outside}} besides the groups."),
-      i = "The unwanted-variation correction does not take {?this term/these terms} into account, so testing the corrected values would give p-values that cannot be trusted.",
+      "This analysis cannot use the remove-then-test option, because the model includes {.val {outside}} besides the groups.",
+      i = "The unwanted-variation correction does not take {term_word} into account, so testing the corrected values would give p-values that cannot be trusted.",
       i = pointer), class = "ruv_legacy_formula_outside_replicate_sets")
   }
   technical <- tryCatch(isTRUE(resolveProtTechnicalReplicateBlock(design, group_id, technical_replicate_id)$technical),
