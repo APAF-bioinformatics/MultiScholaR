@@ -83,9 +83,11 @@ k295CellRuv <- function(route, option) {
 k295FindRuv <- function(...) {
     roots <- list(...)
     out <- list()
-    keep <- function(x, fields) {
-        v <- x[intersect(fields, names(x))]
-        vapply(v, function(e) paste(format(e), collapse = ","), "")
+    take <- function(slot, x, fields) {         # fill the fields not yet found from every list that holds some
+        if (is.null(out[[slot]])) out[[slot]] <<- list()
+        for (f in intersect(fields, names(x))) {
+            if (is.null(out[[slot]][[f]])) out[[slot]][[f]] <<- paste(format(x[[f]]), collapse = ",")
+        }
     }
     walk <- function(x, depth) {
         if (depth > 6L) return(invisible())
@@ -94,13 +96,11 @@ k295FindRuv <- function(...) {
         } else if (is.list(x) && !is.data.frame(x)) {
             nm <- names(x)
             if (!is.null(nm)) {
-                if (any(c("best_k", "ruv_k_rule") %in% nm) && is.null(out$proteomics)) {
-                    out$proteomics <<- keep(x, c("best_k", "best_percentage", "ruv_k_rule", "ruv_k_estimate",
-                                                 "ruv_applied", "ruv_not_applied_reason", "ruv_design"))
+                if (any(c("best_k", "ruv_k_rule") %in% nm)) {
+                    take("proteomics", x, c("best_k", "best_percentage", "ruv_k_rule", "ruv_k_estimate",
+                                            "ruv_applied", "ruv_not_applied_reason", "ruv_design"))
                 }
-                if (all(c("k", "k_rule", "applied") %in% nm) && is.null(out$trx)) {
-                    out$trx <<- keep(x, c("id", "k", "k_rule", "applied", "reason", "control_rule"))
-                }
+                if (all(c("k", "k_rule", "applied") %in% nm)) take("trx", x, c("id", "k", "k_rule", "applied", "reason"))
             }
             for (e in x) walk(e, depth + 1L)
         }
@@ -108,6 +108,19 @@ k295FindRuv <- function(...) {
     }
     for (r in roots) walk(r, 0L)
     out
+}
+
+#' Transcriptomics: the app's own RUV state reader for the integration input (`trxIntegrationRuvState`), whose
+#' `ruvs` carries k and the design record
+k295TrxRuv <- function(manager) {
+    ns <- asNamespace("MultiScholaR")
+    st <- ns$withWorkflowStateScope(manager, function() ns$trxIntegrationRuvState(manager))
+    if (is.null(st)) return(list(note = "no trx_ruvs state"))
+    o <- st$ruvs$outcomes
+    f <- function(v) paste(format(v), collapse = ",")
+    c(list(k = f(st$ruvs$k), applied = f(st$applied)),
+      lapply(o[intersect(c("ruv_design", "ruv_k_rule", "ruv_k", "ruv_k_estimate", "ruv_applied", "ruv_control_count"),
+                         names(o))], f))
 }
 
 k295RunCell <- function(cell) {
@@ -162,9 +175,11 @@ k295RunCell <- function(cell) {
                                          itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA)
         trx_obj <- if (omic_tag == "transcriptomics") tryCatch(
             ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState("trx_ruvs")), error = function(e) NULL)
+        trx_k <- if (omic_tag == "transcriptomics") tryCatch(k295TrxRuv(ctx$manager),
+                                                              error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
         found <- tryCatch(k295FindRuv(shiny::isolate(shiny::reactiveValuesToList(ctx$workflow_data)), trx_obj, obj),
                           error = function(e) list(error = class(e)[[1L]]))
-        list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors, found = found,
+        list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors, found = found, trx_state = trx_k,
              tables = names(tabs))
     }
     res <- withCallingHandlers(
