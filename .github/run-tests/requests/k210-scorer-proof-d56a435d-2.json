@@ -1,0 +1,60 @@
+{
+  "requested_by": "KIT-210 scorer memory proof, send 2 of 3 (VAL-54): E5 reference read from the E5 cells' files only; script timeouts 120 minutes; predictions amendment 7",
+  "label": "KIT-210 scorer memory proof d56a435d send 2",
+  "package_commit": "d56a435d69265dd759ffb0cf7622716533e02cee",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/score-k210.R",
+      "args": [
+        "--scale",
+        "k210-private/full",
+        "k210-proof-full"
+      ],
+      "env": {
+        "K210_SCORE_COLUMNS": "all"
+      },
+      "out": "k210-proof-full",
+      "out_pattern": "^check-(scale|x8)\\.tsv$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/score-k210.R",
+      "args": [
+        "--scale",
+        "k210-private/reduced",
+        "k210-proof-reduced"
+      ],
+      "env": {},
+      "out": "k210-proof-reduced",
+      "out_pattern": "^check-(scale|x8)\\.tsv$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/score-k210.R",
+      "args": [
+        "--compare-scale",
+        "k210-private/full",
+        "k210-private/reduced",
+        "k210-proof-cmp"
+      ],
+      "env": {},
+      "out": "k210-proof-cmp",
+      "out_pattern": "^check-identity\\.tsv$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
