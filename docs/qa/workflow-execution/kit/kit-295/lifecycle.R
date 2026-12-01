@@ -84,19 +84,28 @@ opts <- switch(family,
     proteomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),
     transcriptomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),
     c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"))
-if (startsWith(only, "opts=")) opts <- strsplit(sub("^opts=", "", only), ",", fixed = TRUE)[[1L]]
+# `only`: "core", "supplied", or ";"-separated tokens: opts=<design A options>, n2=<options under N2>, designb=<options with
+# technical replicates declared> (the owner's lipidomics and metabolomics sends of 2026-12-02)
+tok <- strsplit(only, ";", fixed = TRUE)[[1L]]
+tokval <- function(key) { t <- tok[startsWith(tok, paste0(key, "="))]; if (length(t)) strsplit(sub("^[a-z0-9]+=", "", t[[1L]]), ",", fixed = TRUE)[[1L]] else character() }
+if (length(tokval("opts"))) opts <- tokval("opts")
+n2_opts <- tokval("n2")
+designb_opts <- tokval("designb")
 wants_supplied <- family %in% c("proteomics", "lipidomics", "metabolomics") && !identical(only, "core")
 if (identical(only, "core")) opts <- c("legacy_automatic", "groups_all_features", "none")   # none, a legacy and a design cell: the k reader
-if (startsWith(only, "opts=") && !("supplied_controls" %in% opts)) wants_supplied <- FALSE
+if (length(tokval("opts")) && !("supplied_controls" %in% opts)) wants_supplied <- FALSE
 opts <- setdiff(opts, "supplied_controls")
 seed <- 20261201L
-runname <- function(u, o, induced = "") {
-    gsub("[^A-Za-z0-9_.-]", "_", paste0(u, "@", o, ifelse(nzchar(induced), paste0("@", induced), "")))
+runname <- function(u, o, induced = "", variant = "N1", design = "A") {
+    gsub("[^A-Za-z0-9_.-]", "_", paste0(u, "@", o, ifelse(nzchar(induced), paste0("@", induced), ""),
+                                         ifelse(variant == "N1", "", paste0("@", variant)),
+                                         ifelse(design == "A", "", paste0("@design", design))))
 }
-mk <- function(u, o, induced = "", absent = "", ctl = "", tag = "") {
-    run <- runname(u, o, induced)
+mk <- function(u, o, induced = "", absent = "", ctl = "", variant = "N1", design = "A") {
+    run <- runname(u, o, induced, variant, design)
     data.frame(cell = run, unit = u, run = run, arm = o, seed = seed, set = set_id, option = o, route = route,
-               controls_file = ctl, absent_group = absent, induced = induced, stringsAsFactors = FALSE)
+               controls_file = ctl, absent_group = absent, induced = induced, variant = variant, design = design,
+               stringsAsFactors = FALSE)
 }
 run_cells <- function(cells, k, tag) {
     t0 <- Sys.time()
@@ -117,7 +126,9 @@ if (identical(only, "supplied")) {
     alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
     wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
                              mk(unit_id, "none", induced = "failure", absent = "ZZ"),
-                             if (family == "lipidomics") mk(paste0(unit_id, "-few"), "groups_all_features", induced = "refusal")),
+                             if (family == "lipidomics") mk(paste0(unit_id, "-few"), "groups_all_features", induced = "refusal"),
+                             if (length(n2_opts)) mk(unit_id, n2_opts, variant = "N2"),
+                             if (length(designb_opts)) mk(unit_id, designb_opts, design = "B")),
                        4L, "wave1")
 }
 # wave 2: supplied controls from the pre-RUV matrix of wave 1's none
@@ -152,16 +163,16 @@ k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cel
 # checks: identity of the pre-RUV state across completed options, columns, files
 recs <- lapply(list.files(rec_out, "record.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
                simplifyVector = FALSE)
-rt <- do.call(rbind, c(list(data.frame(run = character(), option = character(), induced = character(),
+rt <- do.call(rbind, c(list(data.frame(run = character(), option = character(), induced = character(), variant = character(), design = character(),
                                        outcome = character(), pre_state = character(), pre_sha256 = character(),
                                        matrix_pre_sha256 = character(), samples_retained = integer(),
                                        seconds = numeric())), lapply(recs, function(r) data.frame(
-    run = r$run, option = r$option, induced = r$induced, outcome = r$outcome,
+    run = r$run, option = r$option, induced = r$induced, variant = r$variant %||% "N1", design = r$design %||% "A", outcome = r$outcome,
     pre_state = r$pre_ruv$state %||% NA, pre_sha256 = r$pre_ruv$sha256 %||% NA,
     matrix_pre_sha256 = if (length(r$matrix_pre_ruv_sha256)) r$matrix_pre_ruv_sha256[[1L]] else NA,
     samples_retained = r$samples_retained %||% NA, seconds = r$seconds, stringsAsFactors = FALSE))))
 k295Write(rt, file.path(out, "records-summary.tsv"))
-main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed", ]
+main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed" & rt$variant == "N1" & rt$design == "A", ]
 checks <- data.frame(
     check = c("pre_ruv_state_identical_across_completed_options", "matrix_pre_ruv_identical_across_completed_options",
               "induced_failure_recorded_failed", "induced_refusal_recorded"),
@@ -171,6 +182,15 @@ checks <- data.frame(
                    allc$exit != "completed"),
                if (family == "lipidomics") any(rt$induced == "refusal") else NA),
     n_cells_compared = c(nrow(main), nrow(main), NA, NA), stringsAsFactors = FALSE)
+# identity inside each other (variant, design) group: N2 and design B differ from N1 and A by design
+grp <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed" & !(rt$variant == "N1" & rt$design == "A"), ]
+for (g in unique(paste(grp$variant, grp$design))) {
+    gg <- grp[paste(grp$variant, grp$design) == g, ]
+    checks <- rbind(checks, data.frame(
+        check = sprintf("pre_ruv_state_identical_within_%s", gsub(" ", "_", g)),
+        result = if (nrow(gg) < 2L) NA else length(unique(gg$pre_sha256[!is.na(gg$pre_sha256)])) <= 1L,
+        n_cells_compared = nrow(gg)))
+}
 guard <- file.path(rec_out, "guard-stop.txt")
 checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))
 if (file.exists(guard)) file.copy(guard, file.path(out, "guard-stop.txt"), overwrite = TRUE)

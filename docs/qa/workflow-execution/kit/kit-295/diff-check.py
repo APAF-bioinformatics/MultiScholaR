@@ -8,7 +8,7 @@ Rule (the safe direction, a one-time check): EVERY changed file reaches EVERY ob
     and found unused by that route, with the reason. File names never narrow a change (a shared file with an
     omic-specific name, such as func_lipid_da_model.R, utils_workflow_dia_state.R or func_lipid_norm_support_helpers.R,
     is used by other routes; lifecycle read 4).
-A route with at least one reaching file is `re_observe`; with none, `carried_over`.
+A route with at least one reaching file is `re_observe`; with none, `carried_over`; a route that uses RUV-III-C is `re_observe` for its RUV-corrected outputs whatever the files (KIT-301, below).
 
 For each observed lifecycle (route, package commit of its last valid request, from runs.tsv) the files changed
 between that commit and the bound commit come from `git diff --name-only A..B`.
@@ -28,6 +28,12 @@ OBSERVED = {
     # prot_dia, prot_dia_limpa: new items on the bound commit (Q-prot-001); lipid_canonical: owner's send pending
 }
 
+# KIT-301 (C7, the RUV-III-C missing-value remedy, VAL-484; the owner's VAL-486 of 2026-12-02: it lands before the
+# counted runs): its four RUV-III-C call sites count as changed for every route that uses RUV-III-C: proteomics (all
+# routes, peptide level included), metabolomics and lipidomics. Transcriptomics is unaffected. Lifecycle evidence from
+# before KIT-301 on these routes does not carry over for the RUV-corrected outputs, whatever the file list says.
+KIT301_ROUTES = {"prot_dia", "prot_dia_limpa", "prot_lfq", "prot_lfq_fragpipe", "prot_tmt", "metab_lc", "lipid_canonical"}
+
 def tsv(path):
     with open(path, newline="") as f:
         return list(csv.DictReader(f, delimiter="\t"))
@@ -35,7 +41,7 @@ def tsv(path):
 def main(bound, repo, out):
     no_route = [re.compile(r["pattern"]) for r in tsv("diff-check-rules.tsv") if r["effect"] == "no_route"]
     unused = {(r["file"], r["route"]) for r in tsv("unused-record.tsv")}
-    rows = [("route", "lifecycle_commit", "bound_commit", "files_reaching_the_route", "files_recorded_unused", "files_no_route", "verdict")]
+    rows = [("route", "lifecycle_commit", "bound_commit", "files_reaching_the_route", "files_recorded_unused", "files_no_route", "verdict", "kit301_note")]
     for route, commit in sorted(OBSERVED.items()):
         names = subprocess.run(["git", "-C", repo, "diff", "--name-only", f"{commit}..{bound}"],
                                capture_output=True, text=True, check=True).stdout.split()
@@ -48,7 +54,8 @@ def main(bound, repo, out):
             else:
                 reach.append(n)
         rows.append((route, commit, bound, ";".join(reach), ";".join(skipped), ";".join(none),
-                     "re_observe" if reach else "carried_over"))
+                     "re_observe" if (reach or route in KIT301_ROUTES) else "carried_over",
+                     "ruv_corrected_outputs_not_carried_over (KIT-301)" if route in KIT301_ROUTES else ""))
     with open(out, "w", newline="") as f:
         csv.writer(f, delimiter="\t").writerows(rows)
 

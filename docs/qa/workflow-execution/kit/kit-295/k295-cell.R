@@ -259,7 +259,10 @@ k295RunCell <- function(cell) {
     units <- readRDS(Sys.getenv("K295_UNITS"))
     unit <- units[[cell$unit]]
     if (is.null(unit)) stop(sprintf("unit %s is not prepared", cell$unit), call. = FALSE)
-    wc <- env$workflowCall(unit, route = cell$route)
+    variant <- cell[["variant"]] %||% "N1"
+    design_id <- cell[["design"]] %||% "A"
+    wc <- if (identical(design_id, "B")) env$workflowCall(unit, route = cell$route, design = "B") else
+        env$workflowCall(unit, route = cell$route)
     if (nzchar(cell$absent_group)) {                      # the induced failure: a contrast naming an absent group
         wc$script_args$contrasts <- list(c(cell$absent_group, wc$script_args$contrasts[[1L]][[2L]]))
     }
@@ -272,6 +275,11 @@ k295RunCell <- function(cell) {
         forced[["norm-apply_itsd"]] <- FALSE
         attr(forced, "reason") <- paste(c(why, "KIT-166 G-M6: the data set declares no internal standard; ITSD normalisation off"), collapse = "; ")
     }
+    if (identical(variant, "N2")) {       # N2: internal standards alone, between-sample normalisation "None" (VAL-457, 459, 460)
+        why <- attr(forced, "reason")
+        forced[["norm_method"]] <- "none"
+        attr(forced, "reason") <- paste(c(why, "N2: between-sample normalisation None (internal standards alone)"), collapse = "; ")
+    }
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     script <- k295AdjustScript(script, cell$route, cell$option)
     warn <- character()
@@ -281,7 +289,8 @@ k295RunCell <- function(cell) {
                                helpers = msrval::valGuiHelpers("."), forced_inputs = forced,
                                seed = as.integer(cell$seed), annotation = list(expected = "none"),
                                tables_dir = NULL, on_complete = hook, work_dir = file.path(cell_dir, "work"),
-                               roles = roles, pkg_root = ".", record_messages = TRUE),
+                               roles = roles, pkg_root = ".", record_messages = TRUE,
+                               technical_replicates = isTRUE(wc$technical_replicates)),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") })
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
     if (identical(res$exit, "completed") && cell$option != "none" && !is.null(res$value) &&
@@ -310,7 +319,7 @@ k295RunCell <- function(cell) {
                                                check.names = FALSE)), c("feature_id", "assay")))
     } else NA_integer_
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
-                induced = cell$induced, seed = as.integer(cell$seed), outcome = outcome,
+                induced = cell$induced, variant = variant, design = design_id, seed = as.integer(cell$seed), outcome = outcome,
                 exit = res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = res$value,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
