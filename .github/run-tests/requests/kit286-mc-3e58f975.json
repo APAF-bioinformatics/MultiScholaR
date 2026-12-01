@@ -1,0 +1,66 @@
+{
+  "requested_by": "KIT-286 merge-check line (coordinator's CK-04 ruling): CK-04 chains (mc1 J1 V4 DIA and DIA_LIMPA + V4L; mc2 J3 V4/V5a DIA; mc3 J3 V4/V5a DIA_LIMPA) and the K286-71 check, base = staging 8e563ccf + the two kit-286 test files (4367251e) versus head kit-286 3e58f975; expected about 245 (up to 265) job-min, ceiling 320 job-min (21.3 core-h); J series closed at 670.1 of 700",
+  "label": "KIT-286 merge-check line, kit-286 3e58f975",
+  "package_commit": "3e58f975d60f95c7e985856e9cecb32874a5940a",
+  "base_commit": "4367251eb757069124aad1eaa70169b50d5c04a9",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-dia-size-ceiling.R",
+    "test-kit286-qvalue-result.R",
+    "test-workflow-checkpoint-dia-state.R",
+    "test-workflow-saved-qc-rollup.R",
+    "test-workflow-partitions.R",
+    "test-workflow-figure-paths.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mc1",
+        "out=k286-mc1"
+      ],
+      "env": {},
+      "out": "k286-mc1",
+      "timeout_minutes": 100,
+      "out_pattern": "\\.(tsv|json|txt|log)$"
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mc2",
+        "out=k286-mc2"
+      ],
+      "env": {},
+      "out": "k286-mc2",
+      "timeout_minutes": 110,
+      "out_pattern": "\\.(tsv|json|txt|log)$"
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mc3",
+        "out=k286-mc3"
+      ],
+      "env": {},
+      "out": "k286-mc3",
+      "timeout_minutes": 135,
+      "out_pattern": "\\.(tsv|json|txt|log)$"
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
