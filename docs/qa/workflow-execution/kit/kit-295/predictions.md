@@ -29,3 +29,19 @@ Fix 1 (commit alone, before this request): `k295Download` hashes each file again
 Request P1b (KIT-160 only, same script): predictions: the fetch verifies; if the SHA-256 still differs after a fresh non-resumed download, the deposited file differs from MANIFEST and that is a stop for the owner (not a fix). The ticket tests give 1 error as at P1 (its message is not yet known). Spend about 29 minutes, 1.9 core-hours.
 
 Request Q (tests only, `prep-run.R <n> <out> tests`, KIT-162 and KIT-165): predictions: the failures are defects of the blind-written tests or code (a diagnostic run: no fix is claimed by it). Spend about 16 minutes, 1.1 core-hours. The fixes follow in their own commits, each with this file amended first, and are re-sent with one more request.
+
+## Lifecycle requests L-prot, L-trx, L-metab, L-lipid (`lifecycle.R`), written before the requests
+
+Sets (the smallest of each family, 7.1 L): proteomics `cox-full` (KIT-161, route `prot_lfq`, 6 samples; the DIA, limpa and TMT routes are not in the lifecycle); transcriptomics `airway-full` (KIT-168, `trx_screen`, 8 samples); metabolomics `Z168` (KIT-166 design A, `metab_lc`); lipidomics `lipid_s0-u921` (KIT-165, the lifecycle's own index, `lipid_canonical`, 64 extracts allocated 6 and 6... see KIT-299 3.1). Options per job: legacy Automatic, legacy Manual, groups_all_features, first_pass_nulls, none, plus supplied_controls where the preparation yields a control list (proteomics, lipidomics, metabolomics; not transcriptomics: airway has no declared controls); `technical_replicates` is not applicable on these sets. One induced failure per job (a contrast naming the absent group `ZZ`), and in the lipidomics job one induced refusal (the first assay cut to 15 features: fewer than the 20 complete features the factor count needs, reason class `ruv_factor_count_too_few_features` under `omics_ruv_factors_refused`; the cut table is a private copy, no declared value changes).
+
+Blind outputs, enumerated in advance: per option the outcome class (`completed`, `refused` with class, `failed` with class); k, rule, controls (from `ruv.tsv`); that `da.tsv` exists with the declared columns including the raw p-value, or the refusal class is recorded; the route's fold-change threshold from the input ledger; the pre-RUV state fingerprint and the SHA-256 of `matrix_pre_ruv.tsv`; the samples retained; seconds and peak memory per journey. The numbers of the matrices and tables are not read.
+
+Predictions:
+1. Every cell ends in exactly one of completed, refused (classed) or failed (classed); no cell is lost (`not_started`, `did_not_complete` without a class is an instrument defect).
+2. `none` completes on every set. The induced failure ends `failed` (the absent group stops the contrast step); the lipidomics induced refusal ends with the warning class `omics_ruv_factors_refused` on the cut assay, the journey completing on the other assay.
+3. Within each set, every completed option shows the same pre-RUV state fingerprint and the same `matrix_pre_ruv.tsv` SHA-256 (the hash-identity check). A mismatch is an instrument defect (fix, at most three per set), not a result.
+4. On Cox (3 against 3) at least one option is refused or fails with a classed reason (the factor count or k limit); on airway (4 against 4) likewise possible; this is not asserted for a particular option.
+5. The route's fold-change threshold appears in the input ledger for every completed cell (RC2-11); `da.tsv` has the raw p-value column.
+6. Measured, not predicted: A per journey and f. Planning values: A about 8 minutes (Cox), 5 (airway), 2 (metabolomics), 2 (lipidomics); f 2.19 (kit-159).
+7. Spend: about 3.3, 2.3, 2.0 and 1.7 core-hours (including 12 minutes of set-up each), 9.3 in all.
+8. Failure modes expected from untested code (instrument, VAL-54): `valRunCells` environment, the ledger read, the fingerprint extraction; each shows in `cells.tsv` or the console and is fixed under VAL-54.

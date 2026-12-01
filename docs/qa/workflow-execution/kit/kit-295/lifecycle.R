@@ -22,6 +22,7 @@ if (nzchar(extra_s) && extra_s != "-") {
         extra[[p[[1L]]]] <- if (grepl("^[0-9]+$", p[[2L]])) as.integer(p[[2L]]) else strsplit(p[[2L]], ",", fixed = TRUE)[[1L]]
     }
 }
+if (n == 165L) extra <- list(datasets = "lipid_s0", unit_indices = list(lipid_s0 = 921L))  # the lifecycle's own index (KIT-299 3.1)
 utils::capture.output(prep <- do.call(env$prepareInputs, c(list(data_dir, work_prep), extra)))
 units <- prep$units
 if (is.null(units[[unit_id]])) stop(sprintf("unit %s not prepared", unit_id), call. = FALSE)
