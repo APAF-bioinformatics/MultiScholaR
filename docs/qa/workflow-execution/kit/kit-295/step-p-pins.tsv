@@ -25,3 +25,4 @@ KIT-160	tests/test-prepare.R	a967d5e5d35f09bacc0a618808bb61147aba1e07377dad8279d
 KIT-162	prepare.R	57cab188782ebafe417d92adb765f3bf1028518f7a8572f7fd13cef963249007	2026-12-02 pin: plexTable keeps Accession for a plex without rows (2fa2b963, fix 1), after the 2026-12-01 pin
 KIT-165	prepare.R	47d3c8696dae43abd452a066fb24866a180b77c1b5c48d914a28a424ca3ecdf8	2026-12-02 pin: workflowCall forces lipid_id_col_custom and drops the metabolomics id from IMPORT_VALUES (LC-01), mechanics, before any lipid result
 KIT-165	tests/test-prepare.R	ab7cb1cf2a5313144f4e543de04cc55e25e02e2397e8f8df69d2c24a078393f9	2026-12-02 pin: fixture keys per polarity and unnamed comparisons (fix 1); forced-input expectations (LC-01)
+KIT-160	inputs.tsv	d843956bbe595b013a9273616f38f548f058091fef06890e8005e29878ee6d82	2026-12-02 pin: report SHA-256 re-bound to 957e1400...faf0 (data-binding correction, before any KIT-160 result; requests 46645478668 and 46654073715)

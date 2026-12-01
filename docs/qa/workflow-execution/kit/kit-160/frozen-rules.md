@@ -498,3 +498,7 @@ The closure tables (sections 17, 18, 21) record every finding of the registers `
 10. Precedence when a key is both multi-species and holds an accession in no FASTA: `ambiguous` first (5.3.3, line 201, does not say).
 11. The plate ordering of the replicate index: by plate number, then row, then column (4.3 step 2, line 131, says "plate then row then column").
 12. `annotation.accessions` handed to the harness: the distinct accessions of the whole report, not the `Protein.Group` strings (4.1, line 119, defines `inTaxon` on keys and the share over human accessions).
+
+## Changes after the freeze (appended 2026-12-02; the text above is unchanged)
+
+1. Data binding, 2026-12-02: the SHA-256 of `ultra-lfq-all-legacy.parquet` (the DIA-NN report) in `inputs.tsv` is 957e14005db3fe386d5244bede20202558340935402baf56600b0531fc68faf0 instead of 9c2dc72b918fd4be0c57c1cb5409b4371fa226a4f5b2a0ebba7feb0973cb8cbc (the laptop copy of 2026-11-23). Reason and evidence: `prelook.md` (d). Made before any KIT-160 result; no rule, margin, class or truth definition above is touched. Coordinator's ruling (provenance engineering), recorded as a deviation from the 2026-12-01 prediction that routed the mismatch to the owner.

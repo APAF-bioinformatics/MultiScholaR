@@ -20,7 +20,8 @@ The hashes are those of `data/benchmark/public/MANIFEST.tsv` (rows of ticket KIT
 
 | Folder | File | Role | Bytes | SHA-256 |
 |---|---|---|---|---|
-| `proteomics_dia_PXD055981` | `ultra-lfq-all-legacy.parquet` | `diann_report` | 1,229,341,213 | `9c2dc72b918fd4be0c57c1cb5409b4371fa226a4f5b2a0ebba7feb0973cb8cbc` |
+| 2026-12-02: the SHA-256 of `ultra-lfq-all-legacy.parquet` is bound to 957e1400...faf0 (the value the laptop copy recorded on 2026-11-23, 9c2dc72b...cbc, is withdrawn) | A data-binding correction, not a choice of the analysis: two independent clean, non-resumed runner downloads (runs 46645478668 and 46654073715) give 957e1400...faf0 with the declared size and the Parquet magic at both ends; the laptop copy differs from them in one 64 MiB chunk (index 16) of 19, as expected from a damaged resumed download (the README records that PRIDE dropped connections) | No: made before any KIT-160 result, on file bytes only | Dated pin row in `kit-295/step-p-pins.tsv`; `inputs.tsv` corrected; MANIFEST row and README note updated; ledger row (placeholder) |
+| `proteomics_dia_PXD055981` | `ultra-lfq-all-legacy.parquet` | `diann_report` | 1,229,341,213 | `957e14005db3fe386d5244bede20202558340935402baf56600b0531fc68faf0 (corrected 2026-12-02, see (d); the committed value was 9c2dc72b918fd4be0c57c1cb5409b4371fa226a4f5b2a0ebba7feb0973cb8cbc)` |
 | `proteomics_dia_PXD055981` | `ultra-lfq-all-legacy.log.txt` | `diann_log` | 300,134 | `28737b0f12279c45a46f488ae22ea67c2cfd3259c1b2c06bb26a0b7d9da82cc8` |
 | `proteomics_dia_PXD055981` | `Experiment_design.xlsx` | `design_sheet` | 22,378 | `391f66616ad823d4372244a2552171e97cdd6da3cf4e238a8e9f3ccb4cf0e81d` |
 | `proteomics_dia_PXD055981` | `human_canonical_uniprotkb_proteome_UP000005640_2023_12_16.fasta` | `fasta_human` | 39,640,337 | `826a6ac22f37375bef8d41de13e9771fbb49d1dfecca8445709d888f54451612` |
