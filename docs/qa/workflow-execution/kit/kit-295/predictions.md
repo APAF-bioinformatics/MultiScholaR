@@ -138,3 +138,7 @@ Counts after read 2 (auditor's table, taken as the coordinator's): KIT-160 step 
 **FS: gate F-S, the ExFold table inside the job only (VAL-47).** Predictions: the Thermo URL answers; the table has 92 rows and the subgroups A to D with 23 ERCC each; SEQC's units carry the 92 ERCC ids; all 23 ratio-1 (subgroup B) ids are among them. The gate's expression-filter count (at least 20 after the app's filter) cannot be taken here: it is read from the counted run's pre-RUV state (KIT-295 4.6); the job writes the URL, the SHA-256, the size and counts only, no table content. Spend about 1.2; running ceiling 3.
 
 **KIT-163 `quartet_batch` (report, no send).** The preparation builds 21 units `qbatch-<batch>` (6 libraries each, D5 against D6; request P2 run 46618762649, `p-163-units.tsv`); `prepare.R`, `inputs.tsv` and the tests are pinned in `step-p-pins.tsv` and unchanged since (SHA-256 equal at HEAD). The 210 disjoint pairs of batches are formed in the analysis from these units.
+
+## FS first run (46676688030) and its re-send (own commit, before the fix and the send)
+
+FS ended with exit 1 after 16 s: `k295Download` read an unset expected-hash table (`options(k295.expected = NULL)` gives `NULL[url]`, then `is.na(NULL)`), a defect of the download helper's handling of a file with no declared hash (instrument; no result). Fix 1 of 3 for FS: a missing hash means "no check". Prediction for the re-send: as for FS above (Thermo URL answers; 92 rows; subgroups A to D with 23 each; SEQC ERCC ids 92; ratio-1 in SEQC 23). Spend about 1.2 core-hours; running ceiling 3.
