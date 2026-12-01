@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-210 counted re-run k210-r1 of a timed-out job (VAL-54 send 1 of 3; declaration erratum and runs.tsv); result read only at scoring",
+  "label": "KIT-210 counted rerun k210-r1 b1976e02",
+  "package_commit": "b1976e024fd87aaf07c0d7792a2b6ef4e2487047",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "A",
+        "M1",
+        "1",
+        "100",
+        "c-A-M1-1-100"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-A-M1-1-100"
+      },
+      "out": "c-A-M1-1-100",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 200
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
