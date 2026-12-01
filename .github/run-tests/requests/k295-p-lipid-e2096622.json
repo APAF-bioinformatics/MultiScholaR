@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 PREVIEW (uncounted) lipidomics lifecycle with N2 and the two-id refusal on preview-286 (preview at 9452eec5); running ceiling 8",
+  "label": "k295-p-lipid-e2096622",
+  "package_commit": "e20966225e5d73336e708dc52f6ef0d0d8478de8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "lipidomics",
+        "165",
+        "lipid_canonical",
+        "lipid_s0-u921",
+        "-",
+        "k295-p-lipid",
+        "opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none;n2=none,groups_all_features"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-p-lipid",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
