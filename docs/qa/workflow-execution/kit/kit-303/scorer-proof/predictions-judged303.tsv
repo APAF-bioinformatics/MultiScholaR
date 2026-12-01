@@ -1,0 +1,62 @@
+prediction	what	observed	expected	rule	verdict
+P-4	P0 Td - Ta1 null05 at none	0.026806	>= 0.010	Td exceeds Ta1 by at least 0.010	pass
+P-4	P1 Td - Ta1 null05 at none	NA	>= 0.010	Td exceeds Ta1 by at least 0.010	not judged
+P-4	P2 Td - Ta1 null05 at none	0.084583	>= 0.010	Td exceeds Ta1 by at least 0.010	pass
+P-5	P0 none Ta1 class null05 / fdp	NA	no material effect	no material effect / not determined	FAIL
+P-5	P0 mcar2 Ta1 class null05 / fdp	NA	no material effect	no material effect / not determined	FAIL
+P-5	P0 mcar10 Ta1 class null05 / fdp	NA	no material effect	not determined / no material effect	FAIL
+P-5	P0 vd10 Ta1 class null05 / fdp	NA	no material effect	not determined / not determined	FAIL
+P-5	P0 vd25 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	P1 none Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P1 mcar2 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P1 mcar10 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P1 vd10 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P1 vd25 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P2 none Ta1 class null05 / fdp	NA	no material effect	no material effect / no material effect	pass
+P-5	P2 mcar2 Ta1 class null05 / fdp	NA	no material effect	not determined / no material effect	FAIL
+P-5	P2 mcar10 Ta1 class null05 / fdp	NA	no material effect	no material effect / not determined	FAIL
+P-5	P2 vd10 Ta1 class null05 / fdp	NA	no material effect	no material effect / not determinable	pass
+P-5	P2 vd25 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	P3 none Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P3 mcar2 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P3 mcar10 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P3 vd10 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	P3 vd25 Ta1 class null05 / fdp	NA	no material effect	NA / NA	FAIL
+P-5	L2 none Ta1 class null05 / fdp	NA	no material effect	not determined / not determined	FAIL
+P-5	L2 mcar2 Ta1 class null05 / fdp	NA	no material effect	no material effect / not determinable	pass
+P-5	L2 mcar10 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	L2 vd10 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	L2 vd25 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	M2 none Ta1 class null05 / fdp	NA	no material effect	no material effect / no material effect	pass
+P-5	M2 mcar2 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	M2 mcar10 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	M2 vd10 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-5	M2 vd25 Ta1 class null05 / fdp	NA	no material effect	not determined / not determinable	FAIL
+P-6	P0 T0 - Ta1 power at none	0.017778	> 0	Ta1 loses power	pass
+P-6	P1 T0 - Ta1 power at none	NA	> 0	Ta1 loses power	not judged
+P-6	P2 T0 - Ta1 power at none	0.15833	> 0	Ta1 loses power	pass
+P-6	P3 T0 - Ta1 power at none	NA	> 0	Ta1 loses power	not judged
+P-6	L2 T0 - Ta1 power at none	0.089995	> 0	Ta1 loses power	pass
+P-6	M2 T0 - Ta1 power at none	0.13095	> 0	Ta1 loses power	pass
+P-7	P0 Tb null05 contrast at none	0.00125	<= 0.010	Tb within +0.010 of the oracle	pass
+P-7	P1 Tb null05 contrast at none	NA	<= 0.010	Tb within +0.010 of the oracle	not judged
+P-7	P2 Tb null05 contrast at none	-0.0047222	<= 0.010	Tb within +0.010 of the oracle	pass
+P-7	P3 Tb null05 contrast at none	NA	<= 0.010	Tb within +0.010 of the oracle	not judged
+P-7	L2 Tb null05 contrast at none	0.0072098	<= 0.010	Tb within +0.010 of the oracle	pass
+P-7	M2 Tb null05 contrast at none	-0.015015	<= 0.010	Tb within +0.010 of the oracle	pass
+P-8	P0 S T0 null01 at none	0.021111	0.021	within 0.010 (reported)	pass
+P-8	P1 S T0 null01 at none	NA	0.036	within 0.010 (reported)	not judged
+P-8	P2 S T0 null01 at none	0.070278	0.077	within 0.010 (reported)	pass
+P-8	L2 S T0 null01 at none	0.021674	0.021	within 0.010 (reported)	pass
+P-8	M2 S T0 null01 at none	0.018185	0.025	within 0.010 (reported)	pass
+P-8	P3 S T0 null01 at none	NA	0.017	within 0.010 (reported)	not judged
+L1M1	L1 Ta1 all-feature controls null05 at none	0.06286	0.064 +- 0.006	within the stated band	pass
+L1M1	L1 Tb null05 at none (Tb = Ta1 to 1e-8 predicted; judged on the null rates here, the p-level L-8 failed in the lifecycle)	0	0	equal to Ta1	pass
+L1M1	L1 T0 null controls null05 at none	0.062089	0.054	within +- 0.005	FAIL
+L1M1	L1 none Ta1 null controls null05 contrast	0.0045046	<= 0.005	within +0.005 of the oracle	pass
+L1M1	L1 vd10 Ta1 null controls null05 contrast	0.0017944	<= 0.005	within +0.005 of the oracle	pass
+L1M1	M1 Ta1 all-feature controls null05 at none	0.066313	0.082 +- 0.01	within the stated band	FAIL
+L1M1	M1 Tb null05 at none (Tb = Ta1 to 1e-8 predicted; judged on the null rates here, the p-level L-8 failed in the lifecycle)	0	0	equal to Ta1	pass
+L1M1	M1 T0 null controls null05 at none	0.033116	0.051	within +- 0.005	FAIL
+L1M1	M1 none Ta1 null controls null05 contrast	0.0060333	<= 0.005	within +0.005 of the oracle	FAIL
+L1M1	M1 vd10 Ta1 null controls null05 contrast	-0.0028253	<= 0.005	within +0.005 of the oracle	pass

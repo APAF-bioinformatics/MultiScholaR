@@ -1,0 +1,7 @@
+check	observed	expected	pass
+S-1 oracle pairing: null contrast of a 0.04 shift is serious	serious	serious	TRUE
+S-2 a 0.001 shift is no material effect	no material effect	no material effect	TRUE
+S-3 a 0.012 null shift is material	material	material	TRUE
+S-4 power loss 0.15 is serious	serious	serious	TRUE
+S-5 power loss 0.03 is material	material	material	TRUE
+S-6 FDP precision rule: sd 0.03 at R = 200 gives margin 0.0035 (determinable)	no material effect	no material effect	TRUE

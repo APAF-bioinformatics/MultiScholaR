@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-303 stage 3 counted scoring (SC): score-k303.R on the committed counted rows (rows/), after the scorer proof passed (send 2)",
+  "label": "KIT-303 counted scoring af3ba579",
+  "package_commit": "af3ba579b76f7ed9bb31c8c52de345c2e2185f6a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/score-k303.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-303/rows",
+        "k303-sc"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k303-sc",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
