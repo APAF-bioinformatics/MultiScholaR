@@ -1,0 +1,181 @@
+# KIT-295 ticket-side runner library: sourced by the scripts of this folder on a runner.
+# Reuses msrval through exported functions only (nothing under tools/profiling or in msrval is edited).
+
+K295_DIR <- "docs/qa/workflow-execution/kit/kit-295"
+K295_KIT <- "docs/qa/workflow-execution/kit"
+K295_HARNESS <- file.path(K295_KIT, "kit-159", "harness")
+K295_UA <- "data-fetch/1.0"
+
+#' Install msrval from this checkout into the runner temp folder and attach it
+k295Prelude <- function() {
+    tmp <- Sys.getenv("RUNNER_TEMP", tempdir())
+    val_lib <- file.path(tmp, "val-lib")
+    if (!requireNamespace("msrval", lib.loc = val_lib, quietly = TRUE)) {
+        dir.create(val_lib, recursive = TRUE, showWarnings = FALSE)
+        status <- system2(file.path(R.home("bin"), "R"),
+                          c("CMD", "INSTALL", paste0("--library=", val_lib),
+                            file.path(K295_HARNESS, "msrval")),
+                          stdout = FALSE, stderr = FALSE)
+        if (!identical(as.integer(status), 0L)) stop("msrval did not install", call. = FALSE)
+    }
+    .libPaths(c(val_lib, .libPaths()))
+    Sys.setenv(R_LIBS = paste(.libPaths(), collapse = .Platform$path.sep))
+    invisible(val_lib)
+}
+
+k295Tmp <- function() Sys.getenv("RUNNER_TEMP", tempdir())
+
+k295Sha256 <- function(path) digest::digest(file = path, algo = "sha256")
+
+#' One curl call; the status line and the headers come back, the body goes to `dest` or nowhere
+k295Curl <- function(args, dest = NULL) {
+    out <- system2("curl", c("-sS", "-A", K295_UA, args, if (!is.null(dest)) c("-o", shQuote(dest))),
+                   stdout = TRUE, stderr = TRUE)
+    status <- attr(out, "status")
+    list(status = if (is.null(status)) 0L else as.integer(status), out = out)
+}
+
+#' Download with resume: bytes already received are kept and continued with an HTTP Range request
+#' (the README records that PRIDE and NGDC dropped connections many times). Passed to
+#' `msrval::valFetchInputs(download = )`; the SHA-256 check is the harness's.
+k295Download <- function(url, destfile) {
+    for (i in 1:6) {
+        have <- if (file.exists(destfile)) file.size(destfile) else 0
+        r <- k295Curl(c("-L", "--fail", "--max-time", "3300", if (have > 0) c("-C", "-"), url),
+                      destfile)
+        if (r$status == 0L) return(invisible(TRUE))
+        # exit 33: range not satisfiable (file complete) or no resume support
+        if (r$status == 33L && have > 0) {
+            h <- k295Head(url)
+            if (!is.na(h$length) && file.size(destfile) == h$length) return(invisible(TRUE))
+            unlink(destfile)
+        }
+        Sys.sleep(15 * i)
+    }
+    stop(sprintf("download failed after resume attempts (curl exit %d)", r$status), call. = FALSE)
+}
+
+#' HEAD (or a one-byte range GET where HEAD is refused): status, length, ranges
+k295Head <- function(url) {
+    one <- function(args) {
+        r <- k295Curl(c("-L", "-I", "--max-time", "60", args, url))
+        lines <- r$out
+        codes <- as.integer(sub("^HTTP/[0-9.]+ ([0-9]+).*", "\\1", grep("^HTTP/", lines, value = TRUE)))
+        len <- grep("^content-length:", lines, ignore.case = TRUE, value = TRUE)
+        rng <- grep("^accept-ranges:", lines, ignore.case = TRUE, value = TRUE)
+        list(code = if (length(codes)) codes[[length(codes)]] else NA_integer_,
+             length = if (length(len)) as.numeric(sub("^[^:]*:\\s*([0-9]+).*", "\\1", len[[length(len)]]))
+                      else NA_real_,
+             ranges = if (length(rng)) tolower(trimws(sub("^[^:]*:", "", rng[[length(rng)]])))
+                      else NA_character_, curl = r$status)
+    }
+    h <- one(character())
+    if (is.na(h$code) || h$code >= 400L) {
+        g <- k295Curl(c("-L", "-s", "-o", "/dev/null", "-r", "0-0", "-w", "%{http_code} %{size_download}",
+                        "--max-time", "60", url))
+        parts <- strsplit(trimws(paste(g$out, collapse = " ")), " ")[[1L]]
+        h$code_get <- suppressWarnings(as.integer(parts[[1L]]))
+    }
+    h
+}
+
+u16 <- function(b, i) sum(as.numeric(b[i + 0:1]) * 256^(0:1))
+u32 <- function(b, i) sum(as.numeric(b[i + 0:3]) * 256^(0:3))
+
+#' Bytes `from` to `to` (inclusive) of a URL by a Range request; checks the 206
+k295RangeBytes <- function(url, from, to, attempts = 5L) {
+    tmp <- tempfile("range-")
+    on.exit(unlink(tmp), add = TRUE)
+    for (i in seq_len(attempts)) {
+        r <- k295Curl(c("-L", "--fail", "-r", sprintf("%.0f-%.0f", from, to), "--max-time", "600",
+                        "-w", "%{http_code}", url), tmp)
+        code <- suppressWarnings(as.integer(sub(".*?([0-9]{3})$", "\\1", paste(r$out, collapse = ""))))
+        if (r$status == 0L && identical(code, 206L) && file.exists(tmp) &&
+                file.size(tmp) == to - from + 1) {
+            return(readBin(tmp, "raw", file.size(tmp)))
+        }
+        if (identical(code, 200L)) stop("the server ignored the Range request (HTTP 200)", call. = FALSE)
+        Sys.sleep(10 * i)
+    }
+    stop("range request failed", call. = FALSE)
+}
+
+#' The central directory of a zip by byte range: data.frame name, method, crc, csize, usize, offset
+k295ZipDirectory <- function(url, zip_bytes) {
+    tail_n <- min(65557, zip_bytes)
+    tl <- k295RangeBytes(url, zip_bytes - tail_n, zip_bytes - 1)
+    sig <- as.raw(c(0x50, 0x4b, 0x05, 0x06))
+    pos <- NA_integer_
+    for (i in seq(length(tl) - 21L, 1L)) if (identical(tl[i + 0:3], sig)) { pos <- i; break }
+    if (is.na(pos)) stop("no end-of-central-directory record in the last 64 KiB", call. = FALSE)
+    if (pos > 20L && identical(tl[pos - 20L + 0:3], as.raw(c(0x50, 0x4b, 0x06, 0x07)))) {
+        stop("ZIP64 locator found: stop (KIT-161 PREP-NOTES)", call. = FALSE)
+    }
+    n <- u16(tl, pos + 10L)
+    cd_size <- u32(tl, pos + 12L)
+    cd_off <- u32(tl, pos + 16L)
+    cd <- k295RangeBytes(url, cd_off, cd_off + cd_size - 1)
+    rows <- vector("list", n)
+    p <- 1L
+    for (k in seq_len(n)) {
+        if (!identical(cd[p + 0:3], as.raw(c(0x50, 0x4b, 0x01, 0x02)))) {
+            stop("central directory entry not found", call. = FALSE)
+        }
+        nl <- u16(cd, p + 28L); el <- u16(cd, p + 30L); cl <- u16(cd, p + 32L)
+        rows[[k]] <- data.frame(
+            name = rawToChar(cd[p + 46L + seq_len(nl) - 1L]), method = u16(cd, p + 10L),
+            crc = u32(cd, p + 16L), csize = u32(cd, p + 20L), usize = u32(cd, p + 24L),
+            offset = u32(cd, p + 42L), stringsAsFactors = FALSE)
+        p <- p + 46L + nl + el + cl
+    }
+    do.call(rbind, rows)
+}
+
+#' Read one member of a remote zip by range, inflate it, check its CRC and size (zlib checks the
+#' CRC through a gzip wrapper), write it to `dest`
+k295ZipMember <- function(url, entry, dest) {
+    lh <- k295RangeBytes(url, entry$offset, entry$offset + 29)
+    start <- entry$offset + 30 + u16(lh, 27L) + u16(lh, 29L)
+    comp <- if (entry$csize > 0) k295RangeBytes(url, start, start + entry$csize - 1) else raw()
+    if (entry$method == 0) {
+        data <- comp
+    } else if (entry$method == 8) {
+        le <- function(x, n) as.raw((x %/% 256^(0:(n - 1))) %% 256)
+        wrapped <- c(as.raw(c(0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 255)), comp,
+                     le(entry$crc, 4), le(entry$usize %% 2^32, 4))
+        data <- memDecompress(wrapped, type = "gzip", asChar = FALSE)
+    } else {
+        stop(sprintf("zip method %d is not supported", entry$method), call. = FALSE)
+    }
+    if (length(data) != entry$usize) stop("inflated size differs from the central directory", call. = FALSE)
+    dir.create(dirname(dest), recursive = TRUE, showWarnings = FALSE)
+    writeBin(data, dest)
+    invisible(dest)
+}
+
+#' Fetch the declared members of a remote zip by range into `exdir` and check each one's size and
+#' SHA-256 against the members file (member, sha256, bytes); returns a status table
+k295FetchZipMembers <- function(url, zip_bytes, members_file, exdir) {
+    mm <- utils::read.delim(members_file, colClasses = "character", stringsAsFactors = FALSE)
+    cdir <- k295ZipDirectory(url, zip_bytes)
+    rows <- lapply(seq_len(nrow(mm)), function(i) {
+        e <- cdir[cdir$name == mm$member[[i]], , drop = FALSE]
+        if (nrow(e) != 1L) return(data.frame(member = mm$member[[i]], status = "absent_in_zip",
+                                             bytes = NA_real_, sha_ok = NA))
+        dest <- file.path(exdir, mm$member[[i]])
+        k295ZipMember(url, e, dest)
+        ok <- file.size(dest) == as.numeric(mm$bytes[[i]]) && identical(k295Sha256(dest), mm$sha256[[i]])
+        if (!ok) unlink(dest)
+        data.frame(member = mm$member[[i]], status = if (ok) "verified" else "hash_mismatch",
+                   bytes = e$usize, sha_ok = ok)
+    })
+    do.call(rbind, rows)
+}
+
+k295Write <- function(df, path) {
+    dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
+    utils::write.table(df, path, sep = "\t", quote = FALSE, row.names = FALSE)
+    invisible(path)
+}
+
+k295Now <- function() format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
