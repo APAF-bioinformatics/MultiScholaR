@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-303 scorer proof send 2 of 3 (instrument repair: names in summ(); send 1 failed with no result); predictions in scorer-proof-predictions.md",
+  "label": "KIT-303 scorer proof send 2 3fe55a01",
+  "package_commit": "3fe55a0192feb50f28d20df462aae2e3dca4f083",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/score-k303.R",
+      "args": [
+        "--selftest",
+        "k303-proof-selftest"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k303-proof-selftest",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/score-k303.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-303/lifecycle/rows",
+        "k303-proof-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k303-proof-score",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
