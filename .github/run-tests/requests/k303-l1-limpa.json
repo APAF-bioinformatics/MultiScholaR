@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-303 stage 2 limpa lifecycle: L-L1 to L-L4 and per-run seconds on C0, C2, S1 (3 runs each, four workers); the limpa re-cost gate reads its timing",
+  "label": "KIT-303 lifecycle limpa e76e68c4",
+  "package_commit": "e76e68c4ff7b422869a386752c598028acc4f9a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303-limpa.R",
+      "args": [
+        "k303-l1-limpa",
+        "3",
+        "3",
+        "4",
+        "C0,C2,S1"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_CHECKS": "1",
+        "K303_JOB": "l1-limpa"
+      },
+      "out": "k303-l1-limpa",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
