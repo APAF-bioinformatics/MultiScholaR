@@ -48,7 +48,8 @@ depositTable <- function(prep, pol) {
     outside <- rep(NA_real_, 64)
     cols <- sprintf("220826_%s repetiton3_R%d", pol, 1:64)
     tab <- data.frame(
-        `m/z_RT` = c(sprintf("%.5f_%.2f", 200 + seq_len(n + 1L), 1 + seq_len(n + 1L) / 10),
+        `m/z_RT` = c(sprintf("%.5f_%.2f", (if (pol == "pos") 500 else 200) + seq_len(n + 1L),
+                             1 + seq_len(n + 1L) / 10),
                      "Z_0.00", "O_0.00"),
         other = c(rep("", n + 2L), "55.5"),
         asText(rbind(block, outside)),
@@ -110,8 +111,8 @@ test_that("(T165-1) k165ReadBlock keeps the block's rows and drops zero-only and
     expect_equal(colnames(blk$num), prep$SAMPLES)
     expect_equal(blk$columns[[1L]], "220826_neg repetiton3_R1")
     expect_true(is.na(blk$num[3L, 5L]))
-    expect_equal(blk$num[4L, 6L], 0)
-    expect_equal(blk$chr[3L, 5L], "")
+    expect_equal(unname(blk$num[4L, 6L]), 0)
+    expect_equal(unname(blk$chr[3L, 5L]), "")
 })
 
 test_that("(T165-1) a block row with a value in another block is refused", {
