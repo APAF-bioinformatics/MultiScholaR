@@ -27,10 +27,18 @@ res <- tryCatch({
     df <- as.data.frame(rep)
     k295Write(df[, intersect(c("test", "nb", "failed", "skipped", "error", "warning"), names(df))],
               file.path(out, sprintf("p-%d-tests.tsv", n)))
+    bad <- unlist(lapply(rep, function(tt) lapply(tt$results, function(r) {
+        if (inherits(r, c("expectation_failure", "expectation_error"))) {
+            sprintf("%s | %s | %s", tt$test, class(r)[[1L]], substr(gsub("[\r\n]+", " ", conditionMessage(r)), 1L, 500L))
+        }
+    })), use.names = FALSE)
+    writeLines(as.character(bad), file.path(out, sprintf("p-%d-test-failures.txt", n)))
     sprintf("tests=%d failed=%d errors=%d skipped=%d", nrow(df), sum(df$failed), sum(df$error),
             sum(df$skipped))
 }, error = function(e) paste("test runner error:", class(e)[[1L]], conditionMessage(e)))
 note("ticket_tests", if (grepl("failed=0 errors=0", res)) "pass" else "not_pass", t1, res)
+
+if (identical(args[3], "tests")) quit(status = 0L)   # tests-only: the failure messages of the ticket tests
 
 # 2. fetch
 t2 <- Sys.time()
