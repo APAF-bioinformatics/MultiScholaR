@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-303 stage 2 counted limpa run, cells C0,C2,C4, 230 runs each (re-cost gate passed at the lifecycle: 5.9 core-hours < 10.0)",
+  "label": "KIT-303 counted limpa C0,C2,C4 5310d812",
+  "package_commit": "5310d8122e6eff283bc1d11fc9c8543ef38e7232",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303-limpa.R",
+      "args": [
+        "k303-limpa1",
+        "230",
+        "230",
+        "4",
+        "C0,C2,C4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_JOB": "limpa1"
+      },
+      "out": "k303-limpa1",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
