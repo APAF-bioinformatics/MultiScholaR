@@ -892,7 +892,7 @@ k237WJSteps <- function(G, label, id) {
     step <- vapply(rows, function(r) k233Clean(r$step), character(1))
     outcome <- vapply(rows, function(r) k233Clean(r$outcome), character(1))
     counted <- grepl("^S(1|2|3|5|6|7|8|10)(\\.[0-9A-Za-z]+)?$", step)
-    if (id %in% c("lipid_canonical", "metab_lc")) counted <- counted & step != "S5.4"
+    if (id %in% c("lipid_canonical", "lipid_auto", "metab_lc")) counted <- counted & step != "S5.4"
     not_complete <- counted & outcome != "complete"
     k237Criterion(G, "WJ-2", sprintf("%s: every step S1 to S8 and S10 is complete (S9 and the K12 refusal excepted)", label),
         any(counted) && !any(not_complete), sprintf("%d steps counted; not complete: %s", sum(counted),
@@ -975,7 +975,7 @@ k237WJprime <- function(G, request) {
             d <- S$enrich_download
             guard("WJ-3", k237Criterion(G, "WJ-3", sprintf("%s: the S9 results download is a zip that opens", label),
                 isTRUE(d$opens), if (is.null(d)) "no S9 download recorded" else d$note))
-        } else if (id %in% c("lipid_canonical", "metab_lc")) {
+        } else if (id %in% c("lipid_canonical", "lipid_auto", "metab_lc")) {
             s61 <- Filter(function(r) identical(r$step, "S6.1"), rows)
             again <- Filter(function(r) identical(r$step, "S6.1w"), rows)
             guard("WJ-4", k237Criterion(G, "WJ-4", sprintf("%s: S6.1 complete at its first press, with no second press", label),
@@ -1132,6 +1132,19 @@ k237Runs <- function(G, fixtures, request) {
     lapply(stats::setNames(names(G$routes), names(G$routes)), function(id) {
         function(label) K237_RUNS[[id]](G, file.path(fixtures, request$inputs[[id]]$dir), label)
     })
+}
+
+#' KIT-237 rehearsal follow-up: one observation row that reads the RUV controls back from the rendered page (the mode radio
+#' and, where the page has one, the design selector that KIT-304 makes visible), so the record shows what was in force and
+#' not only what a script set. `ids` is a named character vector (name = label, value = element id); an absent element
+#' is written "absent", never as a value.
+k237ObserveRuvControls <- function(S, what, ids) {
+    vals <- vapply(names(ids), function(n) {
+        v <- tryCatch(k233InputValue(S, ids[[n]]), error = function(e) NULL)
+        if (is.null(v) || length(v) == 0L || is.na(v[[1L]])) "absent" else k233Clean(v)
+    }, character(1))
+    k233Observation(S$G, S$label, what, paste(sprintf("%s=%s", names(vals), vals), collapse = " "))
+    invisible(vals)
 }
 
 k237WriteEnvironment <- function(G, request, rebound) {
