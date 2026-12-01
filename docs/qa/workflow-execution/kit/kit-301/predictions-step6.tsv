@@ -1,0 +1,4 @@
+step	item	prediction
+6	test-kit301-ruv-missing-fill.R, head 75d7ee98 (refusal text as approved)	67 passed, 0 failed, 0 errors (the new-text assertions "at least 5 samples and 5 measured features", "too few samples", "at least 4 samples and 4 measured features", "too few features" pass)
+6	test-prot-ruv-levels.R, head 75d7ee98	29 passed, 2 failed, 1 error (as step 4's head: the expected moves; the error is the classed ruv_nipals_ncomp_too_large, now with the approved text; no new failure)
+6	test-prot-ruv-replicate-structure.R, head 75d7ee98	19 passed, 0 failed, 1 error (as step 4's head: the classed error)
