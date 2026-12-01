@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-285 4(b): Linux GUI-entry lanes at the port's staging base (6ecd3a53), the before-side of the lane-level oracle-difference comparison with the port's ubuntu-22.04 lanes (run 46563474111); instrument reading only",
+  "label": "KIT-285 4(b): GUI-entry lanes at staging 6ecd3a53, differences from the stored oracles per lane, step, field, key, kind",
+  "package_commit": "6ecd3a5320a69e612f3ad530ed906be0336d6d7a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "packaging/verify/run-lanes.R",
+      "args": [
+        ".",
+        "docs",
+        "k285-lanes-base",
+        "prot_dia",
+        "prot_dia_limpa",
+        "prot_tmt",
+        "prot_lfq",
+        "prot_lfq_fragpipe",
+        "metab_lc",
+        "metab_gc",
+        "metab_combined",
+        "lipid_canonical",
+        "trx_screen"
+      ],
+      "env": {},
+      "out": "k285-lanes-base",
+      "out_pattern": "\\.(tsv|log)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
