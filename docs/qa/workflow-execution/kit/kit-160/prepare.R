@@ -614,6 +614,7 @@ buildBaselineQuant <- function(rows, run_to_sample) {
 #' @return data.frame(mix, k562, ecoli, hela, yeast, ratio), one row per mix of SHEET_MIXES.
 #' @noRd
 readSheetAmounts <- function(path) {
+    force(path)  # the input's own refusal (val_spec_invalid) must not be caught by the reader's handler
     raw <- tryCatch(
         readxl::read_excel(
             path, sheet = SHEET_NAME, range = SHEET_RANGE, col_names = FALSE,
