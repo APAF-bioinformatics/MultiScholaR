@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-292 final scoring (score-k292.R over counted/ and KIT-188's rows: X1, X3, X4, B2, B3, observables); ceiling 1.33; running ceiling 31.93",
+  "label": "KIT-292 scoring 3f6158d4",
+  "package_commit": "3f6158d4d9f315c234144a17499e5999e522e7ca",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-292/score-k292.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-292/counted",
+        "docs/qa/workflow-execution/kit/kit-188/counted/rows",
+        "k292-score"
+      ],
+      "env": {},
+      "out": "k292-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
