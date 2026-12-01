@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-305 (VAL-494): R CMD check, head vs base",
+  "label": "KIT-305 R CMD check, head vs base",
+  "package_commit": "f233bb5d1a1d4205396bc0e96a307032bed4bf96",
+  "base_commit": "cf61aea4699abda0ff8fb83146f3a404470fd577",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
