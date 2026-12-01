@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-301 step 2 re-send (instrument defect, test mechanics, 1 of 3): the new test file on A and on head",
+  "label": "KIT-301 step 2b test-kit301 base A vs head b8f71384",
+  "package_commit": "b8f7138470cfe768b07d56ea25b7e8829321e2b2",
+  "base_commit": "03990dddcd3cdcebfd2eb43ed914361aa98d09f0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit301-ruv-missing-fill.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
