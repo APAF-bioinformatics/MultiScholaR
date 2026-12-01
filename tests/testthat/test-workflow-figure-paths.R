@@ -719,6 +719,35 @@ test_that("the protein QC publication draws the limpa figures in a short folder:
     expect_identical(vapply(file.path(paths$protein_qc_dir, names), figurePathPublishedFigure, "", USE.NAMES = FALSE), names)
 })
 
+# KIT-285 (the hang of the Windows enrichment lane's second session, run 46601191430): the correlation filter's publication drew its
+# figures straight into the action staging folder, the one in-process drawing call site without `withWorkflowShortStaging`; from 260
+# characters the PNG device wrote nothing, the publication stayed `outputs_pending` and the Normalisation step stayed pending.
+test_that("the correlation filter's publication draws in a short folder: from a long staging path no figure is lost", {
+    manager <- figurePathManager()
+    paths <- figurePathLongProject()
+    manager$.context$experiment_paths <- paths
+    testthat::local_mocked_bindings(
+        readDIAStateMetadata = function(manager, reference = NULL) list(data = list(components = list(protein_quant_table = "table"))),
+        readDIAProteinProgress = function(manager, reference) "summary",
+        updateProteinFiltering = function(summary, step_label, omic_type, experiment_label, overwrite, return_grid, project_dirs) {
+            figurePathRagg(file.path(project_dirs[[1L]]$time_dir, paste0(step_label, "_combined_plots.png")))
+            "filtering plot"
+        },
+        resolveDIAReferenceQcPlot = function(...) ggplot2::ggplot(),
+        stripProtNormQcPlotOwners = function(plot) plot,
+        resolveProtNormCorrelationTableNames = function(...) list(tsvFilename = "normalised_results_cln_with_replicates.tsv"),
+        writeDIADesignTable = function(manager, table, path, writer) writeLines("table", path),
+        .package = "MultiScholaR")
+    norm_data <- new.env()
+    figure <- "12_correlation_filtered_combined_plots.png"
+    expect_gte(nchar(file.path(paths$source_dir, ".workflow-export", strrep("a", 18L), "f", "time_dir", figure)), 260L)
+    publishDIAReferenceCorrelation(manager, list(pairs = "pairs", final = list(entity_id = "final")), new.env(), norm_data, paths,
+        0.5, FALSE, "proteomics", "fixture", function() list())
+    expect_identical(figurePathPublishedFigure(file.path(paths$time_dir, figure)), figure)
+    expect_true(file.exists(file.path(paths$protein_qc_dir, "normalised_results_cln_with_replicates.tsv")))
+    expect_true(manager$.context$snapshot$completed_outputs[[getDIAStateReference(manager)$entity_id]]$correlation)
+})
+
 # KIT-052 (KIT-134 run 44379470655): with long paths disabled and a project root of 91 characters the proteomics Summary
 # wrote no report. Its save refreshes the session archive; R's tar (Windows, no GNU tar) staged the archive's members in
 # the export's request folder, `<source_dir>/.workflow-export/native-export-<12>/archive-stage-<12>/`, where a DA entity's

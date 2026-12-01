@@ -1,7 +1,5 @@
 # The DuckDB extension is a separate installed artifact, built by configure.
-# KIT-285 step 5: a test-only Windows object; empty on every other platform (OS is Windows_NT, or WIN is set, only on Windows).
-WIN_TEST = $(if $(or $(filter Windows_NT,$(OS)),$(WIN)),kit285_x87_win.o,)
-OBJECTS = init.o workflow_memory.o workflow_dia_exact_sum.o workflow_dia_ordered_reduce.o $(WIN_TEST)
+OBJECTS = init.o workflow_memory.o workflow_dia_exact_sum.o workflow_dia_ordered_reduce.o
 PKG_CFLAGS = -fno-fast-math
 PKG_LIBS = $(if $(filter Linux,$(shell uname -s)),-ldl,)
 
@@ -12,7 +10,4 @@ workflow_dia_exact_sum.o: workflow_dia_exact_sum.c duckdb.h
 	$(CC) $(ALL_CPPFLAGS) -std=c11 -O2 -fPIC -fno-fast-math -Wall -Wextra -Werror -c $< -o $@
 
 workflow_dia_ordered_reduce.o: workflow_dia_ordered_reduce.c
-	$(CC) $(ALL_CPPFLAGS) -std=c11 -O2 -fPIC -fno-fast-math -Wall -Wextra -Werror -c $< -o $@
-
-kit285_x87_win.o: kit285_x87_win.c
 	$(CC) $(ALL_CPPFLAGS) -std=c11 -O2 -fPIC -fno-fast-math -Wall -Wextra -Werror -c $< -o $@

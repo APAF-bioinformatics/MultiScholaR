@@ -1,0 +1,648 @@
+check	cell	rep	condition	value	threshold	pass	note
+E12_patterns	lipid msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid lipidsearch	0	format default	^IS_|ISTD|Internal|_IS	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+E4	constructed	0	family	NA	exact	TRUE	differ: ; s5 without the feature 0; oracle s5 1
+E4b	constructed	0	ties	NA	exact	TRUE	share 1 block 3 jaccard 0.333333333333333; no-tie share 0
+E3	lipid	0	defaults	NA	equal to 2.1 and 18.4	TRUE	differ: ; labelled names matching an ITSD pattern: ; markers off their current token: ; import pattern as shipped TRUE; replay markers missing at this commit:  | auto_min=1; auto_max=20; metric=max_difference; penalty=0.5; adaptive=TRUE; correlation=0.5; method=cyclicloess; offset=0; itsd=median; ru
+E3	metab	0	defaults	NA	equal to 2.1 and 18.4	TRUE	differ: ; labelled names matching an ITSD pattern: ; markers off their current token: ; import pattern as shipped TRUE; replay markers missing at this commit:  | auto_min=1; auto_max=20; metric=max_difference; penalty=0.5; adaptive=TRUE; correlation=0.5; method=cyclicloess; offset=0; itsd=median; ru
+E6	M168	401	E0	1.776e-15	1e-12	TRUE	
+X3	M168	401	E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	401	E0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	401	E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	401	E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 none MC	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 none MC	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	E0 none MC	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 none MC	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	401	E0 none	0	byte-equal DA tables	TRUE	rows 417 and 417; largest |dlogFC| 0
+ID-C	M168	401	E0 none	0	byte-equal DA tables	TRUE	rows 417 and 417; largest |dlogFC| 0
+ID-X	M168	401	E0 none	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+S2_helper	M168	401	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+X3	M168	401	E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 vd20 A0	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	401	E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 vd20 A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 vd20 A0f	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	401	E0 vd20 A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	E0 vd20 A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 vd20 A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 vd20 A0c	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	401	E0 vd20 A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	401	E0 vd20 A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 vd20 X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 vd20 X	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	401	E0 vd20 X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	401	E0 vd20 X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	E0 vd20 OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	E0 vd20 OR	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	401	E0 vd20 OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	401	E0 vd20 OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	401	E0 vd20	0	byte-equal DA tables	TRUE	rows 453 and 453; largest |dlogFC| 0
+ID-C	M168	401	E0 vd20	0	byte-equal DA tables	TRUE	rows 453 and 453; largest |dlogFC| 0
+ID-X	M168	401	E0 vd20	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 453 and 453; same calls TRUE; judged
+S2_helper	M168	401	E0 vd20	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	M168	401	N0	1.776e-15	1e-12	TRUE	
+X3	M168	401	N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	401	N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	N0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	401	N0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	401	N0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	401	N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	401	N0 none MC	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	401	N0 none MC	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	401	N0 none MC	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	401	N0 none MC	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	401	N0 none	0	byte-equal DA tables	TRUE	rows 411 and 411; largest |dlogFC| 0
+ID-C	M168	401	N0 none	0	byte-equal DA tables	TRUE	rows 411 and 411; largest |dlogFC| 0
+ID-X	M168	401	N0 none	2.665e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+S2_helper	M168	401	N0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	M168	402	E0	1.776e-15	1e-12	TRUE	
+X3	M168	402	E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	402	E0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	402	E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	402	E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 none MC	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 none MC	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	E0 none MC	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 none MC	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	402	E0 none	0	byte-equal DA tables	TRUE	rows 417 and 417; largest |dlogFC| 0
+ID-C	M168	402	E0 none	0	byte-equal DA tables	TRUE	rows 417 and 417; largest |dlogFC| 0
+ID-X	M168	402	E0 none	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+S2_helper	M168	402	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+X3	M168	402	E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 vd20 A0	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	402	E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 vd20 A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 vd20 A0f	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	402	E0 vd20 A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	E0 vd20 A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 vd20 A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 vd20 A0c	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	402	E0 vd20 A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	402	E0 vd20 A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 vd20 X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 vd20 X	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	402	E0 vd20 X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	402	E0 vd20 X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	E0 vd20 OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	E0 vd20 OR	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	402	E0 vd20 OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	402	E0 vd20 OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	402	E0 vd20	0	byte-equal DA tables	TRUE	rows 447 and 447; largest |dlogFC| 0
+ID-C	M168	402	E0 vd20	0	byte-equal DA tables	TRUE	rows 447 and 447; largest |dlogFC| 0
+ID-X	M168	402	E0 vd20	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 447 and 447; same calls TRUE; judged
+S2_helper	M168	402	E0 vd20	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	M168	402	N0	1.776e-15	1e-12	TRUE	
+X3	M168	402	N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	402	N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	N0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	402	N0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	402	N0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	402	N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	402	N0 none MC	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	402	N0 none MC	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	402	N0 none MC	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	402	N0 none MC	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	402	N0 none	0	byte-equal DA tables	TRUE	rows 414 and 414; largest |dlogFC| 0
+ID-C	M168	402	N0 none	0	byte-equal DA tables	TRUE	rows 414 and 414; largest |dlogFC| 0
+ID-X	M168	402	N0 none	1.776e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+S2_helper	M168	402	N0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	M168	403	E0	1.776e-15	1e-12	TRUE	
+X3	M168	403	E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	403	E0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	403	E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	403	E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 none MC	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 none MC	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	E0 none MC	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 none MC	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	403	E0 none	0	byte-equal DA tables	TRUE	rows 414 and 414; largest |dlogFC| 0
+ID-C	M168	403	E0 none	0	byte-equal DA tables	TRUE	rows 414 and 414; largest |dlogFC| 0
+ID-X	M168	403	E0 none	2.665e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+S2_helper	M168	403	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+X3	M168	403	E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 vd20 A0	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	403	E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 vd20 A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 vd20 A0f	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	403	E0 vd20 A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	E0 vd20 A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 vd20 A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 vd20 A0c	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	403	E0 vd20 A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	403	E0 vd20 A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 vd20 X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 vd20 X	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	403	E0 vd20 X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	403	E0 vd20 X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	E0 vd20 OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	E0 vd20 OR	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	M168	403	E0 vd20 OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	403	E0 vd20 OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	403	E0 vd20	0	byte-equal DA tables	TRUE	rows 450 and 450; largest |dlogFC| 0
+ID-C	M168	403	E0 vd20	0	byte-equal DA tables	TRUE	rows 450 and 450; largest |dlogFC| 0
+ID-X	M168	403	E0 vd20	2.665e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 450 and 450; same calls TRUE; judged
+S2_helper	M168	403	E0 vd20	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	M168	403	N0	1.776e-15	1e-12	TRUE	
+X3	M168	403	N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168	403	N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none A0f	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	N0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none A0c	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants partitioned,whole,whole,partitioned,whole
+DA_reached	M168	403	N0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	403	N0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168	403	N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168	403	N0 none MC	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168	403	N0 none MC	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	M168	403	N0 none MC	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	M168	403	N0 none MC	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	M168	403	N0 none	0	byte-equal DA tables	TRUE	rows 414 and 414; largest |dlogFC| 0
+ID-C	M168	403	N0 none	0	byte-equal DA tables	TRUE	rows 414 and 414; largest |dlogFC| 0
+ID-X	M168	403	N0 none	2.22e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+S2_helper	M168	403	N0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	L64	401	E0	3.553e-15	1e-12	TRUE	
+X3	L64	401	E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	401	E0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none I	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 none IT	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	401	E0 none	0	byte-equal DA tables	TRUE	rows 512 and 512; largest |dlogFC| 0
+ID-C	L64	401	E0 none	0	byte-equal DA tables	TRUE	rows 512 and 512; largest |dlogFC| 0
+ID-I	L64	401	E0 none	3.553e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-X	L64	401	E0 none	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+S2_helper	L64	401	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+X3	L64	401	E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 vd20 A0	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	401	E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 vd20 A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 vd20 A0f	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	401	E0 vd20 A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 vd20 A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 vd20 A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 vd20 A0c	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	401	E0 vd20 A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	401	E0 vd20 A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 vd20 I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 vd20 I	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	401	E0 vd20 I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	401	E0 vd20 I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 vd20 X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 vd20 X	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	401	E0 vd20 X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	E0 vd20 X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	E0 vd20 OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	E0 vd20 OR	3	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	401	E0 vd20 OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	E0 vd20 OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	401	E0 vd20	0	byte-equal DA tables	TRUE	rows 560 and 560; largest |dlogFC| 0
+ID-C	L64	401	E0 vd20	0	byte-equal DA tables	TRUE	rows 560 and 560; largest |dlogFC| 0
+ID-I	L64	401	E0 vd20	0.01965	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-X	L64	401	E0 vd20	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 560 and 560; same calls TRUE; judged
+S2_helper	L64	401	E0 vd20	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	L64	401	N0	7.105e-15	1e-12	TRUE	
+X3	L64	401	N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	N0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	401	N0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none I	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	401	N0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	N0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	N0 none IT	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	401	N0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	401	N0 none	0	byte-equal DA tables	TRUE	rows 515 and 515; largest |dlogFC| 0
+ID-C	L64	401	N0 none	0	byte-equal DA tables	TRUE	rows 515 and 515; largest |dlogFC| 0
+ID-I	L64	401	N0 none	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	L64	401	N0 none	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+S2_helper	L64	401	N0 none	5.55e-17	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	L64	402	E0	7.105e-15	1e-12	TRUE	
+X3	L64	402	E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	402	E0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none I	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 none IT	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	402	E0 none	0	byte-equal DA tables	TRUE	rows 515 and 515; largest |dlogFC| 0
+ID-C	L64	402	E0 none	0	byte-equal DA tables	TRUE	rows 515 and 515; largest |dlogFC| 0
+ID-I	L64	402	E0 none	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	L64	402	E0 none	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+S2_helper	L64	402	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+X3	L64	402	E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 vd20 A0	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	402	E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 vd20 A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 vd20 A0f	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	402	E0 vd20 A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 vd20 A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 vd20 A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 vd20 A0c	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	402	E0 vd20 A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	402	E0 vd20 A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 vd20 I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 vd20 I	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	402	E0 vd20 I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	402	E0 vd20 I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 vd20 X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 vd20 X	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	402	E0 vd20 X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	E0 vd20 X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	E0 vd20 OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	E0 vd20 OR	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	402	E0 vd20 OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	E0 vd20 OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	402	E0 vd20	0	byte-equal DA tables	TRUE	rows 558 and 558; largest |dlogFC| 0
+ID-C	L64	402	E0 vd20	0	byte-equal DA tables	TRUE	rows 558 and 558; largest |dlogFC| 0
+ID-I	L64	402	E0 vd20	0.02317	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls TRUE; reported only
+ID-X	L64	402	E0 vd20	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 558 and 558; same calls TRUE; judged
+S2_helper	L64	402	E0 vd20	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	L64	402	N0	3.553e-15	1e-12	TRUE	
+X3	L64	402	N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	N0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	402	N0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none I	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	402	N0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	N0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	N0 none IT	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	402	N0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	402	N0 none	0	byte-equal DA tables	TRUE	rows 515 and 515; largest |dlogFC| 0
+ID-C	L64	402	N0 none	0	byte-equal DA tables	TRUE	rows 515 and 515; largest |dlogFC| 0
+ID-I	L64	402	N0 none	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	L64	402	N0 none	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+S2_helper	L64	402	N0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	L64	403	E0	3.553e-15	1e-12	TRUE	
+X3	L64	403	E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	403	E0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none I	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	403	E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	403	E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 none IT	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	403	E0 none	0	byte-equal DA tables	TRUE	rows 514 and 514; largest |dlogFC| 0
+ID-C	L64	403	E0 none	0	byte-equal DA tables	TRUE	rows 514 and 514; largest |dlogFC| 0
+ID-I	L64	403	E0 none	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 514 and 514; same calls TRUE; judged
+ID-X	L64	403	E0 none	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 514 and 514; same calls TRUE; judged
+S2_helper	L64	403	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+X3	L64	403	E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 vd20 A0	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	403	E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 vd20 A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 vd20 A0f	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	403	E0 vd20 A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 vd20 A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 vd20 A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 vd20 A0c	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	403	E0 vd20 A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	403	E0 vd20 A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 vd20 I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 vd20 I	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	403	E0 vd20 I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	403	E0 vd20 I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 vd20 X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 vd20 X	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	403	E0 vd20 X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	403	E0 vd20 X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	E0 vd20 OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	E0 vd20 OR	1	lost 0 and the DA family equals T	FALSE	family equals T: TRUE
+X5	L64	403	E0 vd20 OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	403	E0 vd20 OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	403	E0 vd20	0	byte-equal DA tables	TRUE	rows 557 and 557; largest |dlogFC| 0
+ID-C	L64	403	E0 vd20	0	byte-equal DA tables	TRUE	rows 557 and 557; largest |dlogFC| 0
+ID-I	L64	403	E0 vd20	0.02072	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 557 and 557; same calls TRUE; reported only
+ID-X	L64	403	E0 vd20	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 557 and 557; same calls TRUE; judged
+S2_helper	L64	403	E0 vd20	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E6	L64	403	N0	7.105e-15	1e-12	TRUE	
+X3	L64	403	N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none A0	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none A0f	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none A0f	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none A0f	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	N0 none A0f	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none A0c	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none A0c	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none A0c	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation; variants partitioned,whole,whole,whole,partitioned,whole
+DA_reached	L64	403	N0 none A0c	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none I	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	403	N0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none X	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	403	N0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none OR	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	403	N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none Qn	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none Sc	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	403	N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	403	N0 none IT	0	lost 0 and the DA family equals T	TRUE	family equals T: TRUE
+X5	L64	403	N0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	403	N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+ID-F	L64	403	N0 none	0	byte-equal DA tables	TRUE	rows 521 and 521; largest |dlogFC| 0
+ID-C	L64	403	N0 none	0	byte-equal DA tables	TRUE	rows 521 and 521; largest |dlogFC| 0
+ID-I	L64	403	N0 none	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 521 and 521; same calls TRUE; judged
+ID-X	L64	403	N0 none	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 521 and 521; same calls TRUE; judged
+S2_helper	L64	403	N0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction
+E15_silence	all	0	every journey of the run	0	0 instrument rows, 0 itsd_ok or norm_ok FALSE, 0 failing E14 rows	TRUE	6 units

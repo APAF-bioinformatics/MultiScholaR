@@ -1,0 +1,20 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-omic-norm-module.R	583	56	0	0	failed	581	58	0	0	failed	new-failure	new-failure: (a) the lipid, metab and trx-profile norm UIs keep their HTML, ids, test ids and tab titles; counts: (a) the lipid, metab and trx-profile norm UIs keep their HTML, ids, test ids and tab titles (passed 16 -> 14, skipped 0 -> 0)	
+test-kit129-run-path.R	687	6	0	1	failed	687	6	0	1	failed	same		
+test-gui-entry-metabolomics.R	57	48	0	0	failed	57	48	0	0	failed	same		
+test-gui-entry-lipidomics.R	19	16	0	0	failed	19	16	0	0	failed	same		
+test-workflow-omics-residency.R	97	0	0	0	ok	97	0	0	0	ok	same		
+test-module-ci-trx-norm.R	59	2	0	0	failed	59	2	0	0	failed	same		
+test-omic-norm-ruv-design.R	1153	0	0	0	ok	1153	0	0	0	ok	same		
+test-module-ci-lipid-norm.R	156	0	0	0	ok	156	0	0	0	ok	same		
+test-module-ci-metab-norm.R	158	0	0	0	ok	158	0	0	0	ok	same		
+test-lipid-12-norm-module-contracts.R	0	0	0	0	ok	0	0	0	0	ok	same		
+test-lipid-12a-norm-module-characterization.R	5	0	0	5	ok	5	0	0	5	ok	same		
+test-metab-03d-norm-module-characterization.R	13	0	0	3	ok	13	0	0	3	ok	same		
+test-workflow-omics-sessions.R	150	0	0	0	ok	150	0	0	0	ok	same		
+test-omic-gui-config.R	1909	2	0	0	failed	1911	0	0	0	ok	fixed	fixed: the norm group holds today's values for lipid and metab, trx has one (KIT-110) and proteomics' is NULL; counts: the norm group holds today's values for lipid and metab, trx has one (KIT-110) and proteomics' is NULL (passed 54 -> 56, skipped 0 -> 0)	
+test-kit222-replicate-keys.R	456	0	0	0	ok	456	0	0	0	ok	same		
+test-kit172-log2-rule.R	212	0	0	0	ok	212	0	0	0	ok	same		
+test-kit174-ruv-grouping.R	77	0	0	0	ok	77	0	0	0	ok	same		
+test-workflow-ui-shared.R	178	0	0	0	ok	178	0	0	0	ok	same		
+test-kit294-lipid-metab-ruv-default.R	56	4	0	0	failed	60	0	0	0	ok	fixed	fixed: KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes; counts: KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes (passed 2 -> 6, skipped 0 -> 0)	

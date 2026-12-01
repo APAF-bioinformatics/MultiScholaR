@@ -1,0 +1,2 @@
+check	cell	rep	condition	value	threshold	pass	note
+ID-I	L64	34	E0 vd20	0.03659	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls FALSE; reported only

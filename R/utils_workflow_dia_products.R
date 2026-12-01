@@ -2098,8 +2098,11 @@ publishDIAReferenceCorrelation <- function(manager, run, workflow, norm_data, pa
     norm_data$correlation_threshold <- if (skipped) 0 else threshold
     spec <- readDIAStateMetadata(manager, final)$data
     accepted <- getDIAStateReference(manager)
+    # KIT-052 (KIT-285): drawn in a short folder and copied into the action staging folder (`withWorkflowShortStaging`), as the
+    # normalisation, the RUV covariates and the DA are; drawn in the staging folder itself, the filter's figures and its table were
+    # lost from 260 characters on Windows and the publication stayed pending (the enrichment lane's second session, run 46601191430).
     display <- publishDIAActionOutputs(manager, accepted, "correlation",
-        paths[c("protein_qc_dir", "time_dir")], function(staged) {
+        paths[c("protein_qc_dir", "time_dir")], function(staging) withWorkflowShortStaging(staging, function(staged) {
             summary <- readDIAProteinProgress(manager, final)
             directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                 publication_graphs_dir = paths$publication_graphs_dir)),
@@ -2117,7 +2120,7 @@ publishDIAReferenceCorrelation <- function(manager, run, workflow, norm_data, pa
             writeDIADesignTable(manager, spec$components$protein_quant_table,
                 file.path(staged$protein_qc_dir, names$tsvFilename), readr::write_tsv)
             list(filtering_plot = filtering_plot, qc_plot = qc_plot)
-        }, identity = list(result = final$entity_id, skipped = skipped, threshold = threshold,
+        }, "the correlation filter's files could not be copied into the project's staging folder"), identity = list(result = final$entity_id, skipped = skipped, threshold = threshold,
             aesthetics = aesthetics(), output_schema = 2L))
     norm_data$final_filtering_plot <- display$filtering_plot
     norm_data$final_qc_plot <- display$qc_plot

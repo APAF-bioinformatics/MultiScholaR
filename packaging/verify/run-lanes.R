@@ -230,6 +230,11 @@ printRecordLeaves <- function(label, node, path = "") {
         return(emit("d", text))
     }
     text <- gsub("[\r\n]+", " ", as.character(node))
+    # KIT-285 diagnostic: the session summary's masked text, uncapped, in chunks under 1,600 characters (a masking check; text only).
+    if (nchar(text) > 200L && grepl("session_summary-session_summary", path, fixed = TRUE)) {
+        pieces <- substring(text, seq(1L, nchar(text), by = 1200L), pmin(nchar(text), seq(1200L, by = 1200L, length.out = ceiling(nchar(text) / 1200L))))
+        for (k in seq_along(pieces)) cat(sprintf("FPRINT %s TEXT %s chunk=%d/%d %s\n", label, substr(path, 1L, 300L), k, length(pieces), pieces[[k]]))
+    }
     if (nchar(text) > 200L) emit("h", sprintf("sha256:%s len:%d", digest::digest(text, algo = "sha256", serialize = FALSE), nchar(text))) else emit("x", text)
 }
 
@@ -283,6 +288,9 @@ for (lane in lanes) {
                 runner = truncate(conditionMessage(e)), oracle = "", stringsAsFactors = FALSE))
     }
     tryCatch(fingerprintTables(label, oracle), error = function(e) cat(sprintf("FPRINT %s failed: %s\n", label, conditionMessage(e))))
+    # KIT-285 diagnostics written by the recorder during the lane (DIAG and ROLLUP lines): printed here, where the log reaches them.
+    diag_file <- file.path(out_dir, "records", paste0(lane, ".diag"))
+    if (file.exists(diag_file)) { writeLines(readLines(diag_file, warn = FALSE)); unlink(diag_file) }
     if (lane %in% c("prot_dia", "prot_dia_limpa") && file.exists(record_path)) tryCatch(
         printRecordLeaves(label, jsonlite::read_json(record_path, simplifyVector = FALSE)$steps),
         error = function(e) cat(sprintf("FPRINT %s LEAF failed %s\n", label, conditionMessage(e))))

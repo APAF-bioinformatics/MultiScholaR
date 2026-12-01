@@ -63,6 +63,10 @@ on:
         description: "KIT-282 (VAL-410): stage full on windows only; the installer is uploaded encrypted to the laptop-only key (1 day)"
         type: boolean
         default: false
+      k285_e2e_only:
+        description: "KIT-285 diagnosis: windows only; the GUI-entry lanes and the figure-path steps are skipped and the e2e step runs the proteomics-enrichment lane alone, with its observation files printed (no upload)"
+        type: boolean
+        default: false
       k285_memory:
         description: "KIT-285 step 8: windows only; after the internal-package check, measure the native rollup and the physical sample filter on synthetic stores (log lines only, no upload)"
         type: boolean
@@ -1190,7 +1194,7 @@ jobs:
       # shell's environment; the network is cut for the installed programs by the lifecycle step's rules.
       - name: "Lanes: the GUI-entry lanes including DIA with the installed application's R (reduced environment, network cut)"
         id: lanes
-        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_gui_entry == 'true') }}
+        if: ${{ !cancelled() && inputs.k285_e2e_only != true && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_gui_entry == 'true') }}
         timeout-minutes: 90
         run: |
           New-Item -ItemType Directory -Force "$env:OUT\lanes" | Out-Null
@@ -1219,9 +1223,12 @@ jobs:
         id: e2e
         if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.lifecycle.outcome != 'skipped' && steps.install.outcome == 'success' && (needs.plan.outputs.stage != 'journey' || needs.plan.outputs.journey_e2e == 'true') }}
         timeout-minutes: 120
+        env:
+          K285_E2E_ONLY: ${{ inputs.k285_e2e_only }}
         run: |
           New-Item -ItemType Directory -Force "$env:OUT\e2e" | Out-Null
-          & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script packaging\verify\run-e2e.R -NoBundleArgument -Arguments $env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:OUT\e2e", lipidomics-canonical, metabolomics-lc-gc, transcriptomics-screen, proteomics-dia, proteomics-dia-limpa, proteomics-enrichment, proteomics-tmt-lfq *> "$env:OUT\e2e.log"
+          $e2e_lanes = if ($env:K285_E2E_ONLY -eq 'true') { @('proteomics-enrichment') } else { @('lipidomics-canonical', 'metabolomics-lc-gc', 'transcriptomics-screen', 'proteomics-dia', 'proteomics-dia-limpa', 'proteomics-enrichment', 'proteomics-tmt-lfq') }
+          & packaging\verify\windows-clean-run.ps1 -Bundle "$env:APP_FOLDER\resources\runtime" -Script packaging\verify\run-e2e.R -NoBundleArgument -Arguments (@($env:GITHUB_WORKSPACE, $env:TEST_TOOLS, "$env:OUT\e2e") + $e2e_lanes) *> "$env:OUT\e2e.log"
           $status = $LASTEXITCODE
           $lines = @('### Browser e2e lanes, installed application (windows-2025)', '```')
           if (Test-Path "$env:OUT\e2e\e2e-summary.tsv") {
@@ -1235,6 +1242,9 @@ jobs:
           $lines += '```'
           $lines | Out-File -Append $env:GITHUB_STEP_SUMMARY
           $lines
+          # KIT-285 diagnosis: the observation files the enrichment lane wrote (processes, files, logs, the app's state), printed whole; text only
+          Get-ChildItem "$env:OUT\e2e" -Filter *.diag -ErrorAction SilentlyContinue | Sort-Object Name | ForEach-Object {
+            "E2EDIAG ----- $($_.Name)"; Get-Content $_.FullName | ForEach-Object { "E2EDIAG $_" } }
           if ($status -ne 0) { throw "the e2e lanes did not pass (exit $status)" }
 
       # KIT-282 (VAL-410): the one upload from the Windows build besides parity-results: the two encrypted files, after
@@ -1297,7 +1307,7 @@ jobs:
       # figures with its message (RAISED lines).
       - name: "Figure paths (KIT-052), long paths as the runner has them"
         id: figures
-        if: ${{ !cancelled() && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' && needs.plan.outputs.stage != 'journey' }}
+        if: ${{ !cancelled() && inputs.k285_e2e_only != true && steps.testtools.outcome == 'success' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' && needs.plan.outputs.stage != 'journey' }}
         timeout-minutes: 120
         run: |
           $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem'

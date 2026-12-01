@@ -1,0 +1,22 @@
+cell	job	arm	arm_scale	scenario	mask	status	class	n
+L64	q2	A0		E0	none	ok		40
+L64	q2	A0v_Q-d1		E0	none	ok		1
+L64	q2	A0v_Q-dall-025		E0	none	ok		1
+L64	q2	A0v_Q-dall-05		E0	none	ok		1
+L64	q2	A0v_Q-dall-10		E0	none	ok		1
+L64	q2	A0v_Q-dall-25		E0	none	ok		1
+L64	q2	A0v_Q-k1		E0	none	ok		1
+L64	q2	A0v_Q-k2		E0	none	ok		1
+L64	q2	A0v_Q-k2d1		E0	none	ok		1
+L64	q2	A0v_Q-n2		E0	none	ok		1
+L64	q2	I		E0	none	ok		1
+L64	q2	Q-d1		E0	none	ok		40
+L64	q2	Q-dall-025		E0	none	ok		40
+L64	q2	Q-dall-05		E0	none	ok		40
+L64	q2	Q-dall-10		E0	none	ok		40
+L64	q2	Q-dall-25		E0	none	ok		40
+L64	q2	Q-k1		E0	none	ok		40
+L64	q2	Q-k2		E0	none	ok		40
+L64	q2	Q-k2d1		E0	none	ok		40
+L64	q2	Q-n2		E0	none	ok		40
+L64	q2	S0		E0	none	ok		5

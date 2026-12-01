@@ -60,6 +60,9 @@ for (lane in lanes) {
         quit(save = "no", status = 2L)
     }
     started <- Sys.time()
+    obs_file <- file.path(out_dir, paste0(lane, ".obs"))
+    unlink(obs_file)
+    Sys.setenv(MULTISCHOLAR_E2E_OBS_FILE = obs_file)
     reporter <- testthat::ListReporter$new()
     outcome <- tryCatch({
         testthat::test_file(file, reporter = reporter, stop_on_failure = FALSE, package = "MultiScholaR", load_package = "installed")
@@ -76,7 +79,9 @@ for (lane in lanes) {
         failed = sum(classes == "expectation_failure"), errors = sum(classes == "expectation_error"),
         skipped = sum(classes == "expectation_skip"), laptop_passed = laptop,
         seconds = round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1),
-        run_error = truncate(outcome, 300L), stringsAsFactors = FALSE)
+        run_error = truncate(outcome, 300L),
+        # KIT-285: the lane's observation lines (written by the wait functions that were asked to observe), on one line
+        observation = if (file.exists(obs_file)) truncate(readLines(obs_file, warn = FALSE), 100000L) else "", stringsAsFactors = FALSE)
     cat(sprintf("E2E %s: pass %d fail %d error %d skip %d; the laptop's recorded pass count %s; %.0f s\n", lane,
         summaries[[lane]]$passed, summaries[[lane]]$failed, summaries[[lane]]$errors, summaries[[lane]]$skipped,
         laptop, summaries[[lane]]$seconds))

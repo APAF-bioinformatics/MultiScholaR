@@ -1,0 +1,26 @@
+cell	job	rep	scenario	mask	wall_seconds	unit_seconds	exit	error	rows	rows_sha256	fault	e7
+Ln6	n0	1	all	all	120.5	114.4	0		12	NA	FALSE	FALSE
+Ln6	n0	2	all	all	120.6	114.5	0		12	NA	FALSE	FALSE
+Ln6	n0	3	all	all	120.5	114.4	0		12	NA	FALSE	FALSE
+Ln6	n0	4	all	all	120.5	114.4	0		12	NA	FALSE	FALSE
+Ln6	n0	5	all	all	122.2	116.2	0		12	NA	FALSE	FALSE
+Ln6	n0	6	all	all	122.1	116	0		12	NA	FALSE	FALSE
+Ln6	n0	7	all	all	121.8	115.7	0		12	NA	FALSE	FALSE
+Ln6	n0	8	all	all	121.7	115.7	0		12	NA	FALSE	FALSE
+Ln6	n0	9	all	all	129.3	122.9	0		12	NA	FALSE	FALSE
+Ln6	n0	10	all	all	129.2	122.9	0		12	NA	FALSE	FALSE
+Ln6	n0	11	all	all	128.8	122.7	0		12	NA	FALSE	FALSE
+Ln6	n0	12	all	all	128	121.9	0		12	NA	FALSE	FALSE
+Ln6	n0	13	all	all	130.7	124.4	0		12	NA	FALSE	FALSE
+Ln6	n0	14	all	all	129.3	123.1	0		12	NA	FALSE	FALSE
+Ln6	n0	15	all	all	128.6	122.5	0		12	NA	FALSE	FALSE
+Ln6	n0	16	all	all	128.1	121.9	0		12	NA	FALSE	FALSE
+Ln6	n0	17	all	all	130.7	124.4	0		12	NA	FALSE	FALSE
+Ln6	n0	18	all	all	129.5	123.3	0		12	NA	FALSE	FALSE
+Ln6	n0	19	all	all	129.2	123	0		12	NA	FALSE	FALSE
+Ln6	n0	20	all	all	126.1	120.1	0		12	NA	FALSE	FALSE
+Ln6	n0	21	all	all	129.9	123.8	0		12	NA	FALSE	FALSE
+Ln6	n0	22	all	all	125.9	120.1	0		12	NA	FALSE	FALSE
+Ln6	n0	23	all	all	126.4	120.4	0		12	NA	FALSE	FALSE
+Ln6	n0	24	all	all	124.7	118.7	0		12	NA	FALSE	FALSE
+Ln6	n0	25	all	all	86	81.7	0		12	NA	FALSE	FALSE

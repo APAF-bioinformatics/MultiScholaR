@@ -1,0 +1,7 @@
+file	test	predicted_on_old_code	note
+test-kit294-lipid-metab-ruv-default.R	KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes	fail	by value: default "automatic" and the checked radio "automatic" where "skip" is expected (one failing test, four failing expectations: default and rendered radio, per omic)
+test-kit294-lipid-metab-ruv-default.R	KIT-294 T2: proteomics, DIA and transcriptomics keep Automatic as their default	pass	
+test-kit294-lipid-metab-ruv-default.R	KIT-294 T3: a recorded Automatic lipidomics step replays with Automatic	pass	guard; the optimiser stub receives "automatic"
+test-kit294-lipid-metab-ruv-default.R	KIT-294 T3: a recorded Automatic metabolomics step replays with Automatic	pass	guard
+test-kit294-lipid-metab-ruv-default.R	KIT-294 T4: each mode and its parameters are still offered and still reach the run settings	pass	guard
+test-omic-gui-config.R	the norm configuration pin of lipidomics and metabolomics (T5, :890-895)	fail	by value: modes labels and default "automatic" on the old code; every other test of the file passes (1911 passed on the base in earlier runs)

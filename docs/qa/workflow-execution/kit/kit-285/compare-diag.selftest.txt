@@ -1,0 +1,6 @@
+identical                                  expected equal got equal ok
+a last-digit difference inside the rule    expected A     got A     ok
+column 2 sign-flipped                      expected B     got B     ok
+a value outside the rule                   expected D     got D     ok
+a text leaf differs                        expected C     got C     ok
+selftest: every planted case classified correctly
