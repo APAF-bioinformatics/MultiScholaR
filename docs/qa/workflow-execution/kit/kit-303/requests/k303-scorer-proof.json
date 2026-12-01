@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-303 scorer proof: score-k303.R self-test on planted data and on the lifecycle rows (mechanics only); predictions in scorer-proof-predictions.md",
-  "label": "KIT-303 scorer proof (pre-commit head)",
-  "package_commit": "699c6bc24d30ecb6e44cc1713d89576fa6bed04a",
+  "label": "KIT-303 scorer proof 0539f2fb",
+  "package_commit": "0539f2fb6f9b7ffe6dd41d60635c3a34d74b9a22",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
