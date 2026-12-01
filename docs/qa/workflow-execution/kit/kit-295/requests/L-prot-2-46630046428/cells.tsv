@@ -1,0 +1,3 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+cox-full_none	cox-full	cox-full_none	none	completed	NA	NA	NA	190.352277994156	FALSE	2090.0859375	a01	FALSE
+cox-full_supplied_controls	cox-full	cox-full_supplied_controls	supplied_controls	completed	NA	NA	NA	340.05073928833	FALSE	2308.390625	a01	FALSE
