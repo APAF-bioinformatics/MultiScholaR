@@ -1,3 +1,4 @@
 step	run_name	run_id	package_commit	purpose	result	observed	job_minutes	core_hours	ceiling_core_hours	running_ceiling_core_hours
 S1-read	kit303-stage1-read (local stdlib python3 -I reads of committed files; no runner)	-	772ef79b8	stage 1 reads	stage 1 reads done (see stage1/stage1-summary.md)	-	0	0	1.0	1.0 of 100 (stop line)
 ceiling-ruling	stages 1 to 3 ceiling raised to 104.6, stop line 105 (coordinator, 2026-12-02): L1 and M1 reported cells, expected +3.4, ceiling +4.9	-	772ef79b8	budget ruling, not a change to obtain a pass	decided	-	0	0	104.6	104.6 of 105 (stop line)
+L-ceiling	kit303 lifecycle running-ceiling check before the send	-	e76e68c4ff7b422869a386752c598028acc4f9a6	running ceiling: 0 spent + lifecycle ceilings 8.0 (KIT-210 cells) + 2.0 (limpa) = 10.0 of the 105 stop line	ok to send	-	0	0	10.0	10.0 of 105
