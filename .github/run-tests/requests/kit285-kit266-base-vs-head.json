@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-285 repair: test-kit266 timed out on head and ran on base in run 46612313676; this request runs the file alone on both to separate a regression from shard load",
+  "label": "KIT-285: test-kit266-limpa-combined-qc-figure.R alone, base 6477910f against head ca492c1a",
+  "package_commit": "ca492c1a19b2bf83042ec4157d57cdb1b2e4b1e3",
+  "base_commit": "6477910f0c74182c6e34714eb6fb35a6c4fa3881",
+  "tools_ref": "",
+  "tests": [
+    "test-kit266-limpa-combined-qc-figure.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
