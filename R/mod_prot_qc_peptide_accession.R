@@ -163,6 +163,7 @@ mod_prot_qc_peptide_accession_server <- function(id, workflow_data, omic_type, e
 
     shiny::observeEvent(input$apply_peptide_accession, {
       if (!is.null(workflowSessionApplication(session))) {
+        if (!protQcManagedApplyAllowed(workflow_data, "peptide accession cleanup", "peptide_accession_cleaned", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
         return(invisible(NULL))
       }

@@ -217,6 +217,8 @@ trxDeTables <- function(de_annotated, top_de) list(de_table = de_annotated, top_
 
 #' The notebook's Glimma volcano inputs (rmd:674-686), the annotation aligned to `qlf`'s feature order (the order
 #' glimmaVolcano binds it in). KIT-095 writes the HTML and records its outcome.
+#' KIT-288: `display_columns` no longer names `GeneID` (rmd:684 still does, until the harness revision): the ids are the
+#' annotation's row names, which Glimma shows as its own `gene` column, so a `GeneID` entry showed blank.
 #' @param de_annotated trxAnnotateDe's `de_annotated`.
 #' @param qlf trxDaContrast's `qlf`.
 #' @param contrast_name The contrast name.
@@ -226,7 +228,7 @@ trxGlimmaInputs <- function(de_annotated, qlf, contrast_name) {
     glimma_anno <- de_annotated |>
         dplyr::select(dplyr::all_of(c("GeneID", "GeneName", "DisplaySymbol"))) |>
         tibble::column_to_rownames("GeneID")
-    list(anno = glimma_anno[rownames(qlf$table), , drop = FALSE], display_columns = c("GeneID", "GeneName", "DisplaySymbol"),
+    list(anno = glimma_anno[rownames(qlf$table), , drop = FALSE], display_columns = c("GeneName", "DisplaySymbol"),
         main = paste(contrast_name, "(RUVs QL-FTest)"), lfc = 1, fdr = 0.05)
 }
 

@@ -1,0 +1,26 @@
+run	ref	what	core_hours	outcome
+46374380392	kit-285	P1 probe (library, windows)	0.95	valid; workers at 64-bit
+46384779375	kit-285	dispatch (a) (library, windows)	0.73	green
+46389888150	kit-285	(b) first lifecycle (library, both)	1.85	forced check could not plant
+46392734665	kit-285	(b) diagnostic	1.67	outcome B; D2 broken by my variable name
+46395467895	kit-285	(b) final instrument run	1.4	syntax error of mine; no result
+46398096715	run-tests	7a Linux regression	1.1	identical to M1
+46400065914	kit-285	(b) combined with memory (library, both)	2.0	lifecycle green; memory step argument fault
+46402861655	kit-285	memory step first send (library, windows)	2.5	table; in-run sum() check defect
+46408981299	kit-285	memory step re-send	2.6	green, 0 mismatches
+46555895778	kit-285	(d) first send (full, both), cancelled for the pin	8	partial
+46563474111	kit-285	(d) (full, both)	19.4	S-4 findings
+46584241628	run-tests	4(b) before: lanes at staging 6ecd3a53	1.4	reading
+46588489891	run-tests	4(b) after: lanes at the port a9a40a47	1.4	identical to before
+46584244111	kit-285	diagnostic send (full, both), cancelled after the Windows e2e step	15.5	enrichment hang; DIAG lines lost (mine)
+46601191430	kit-285	hang diagnosis (full, windows, e2e only)	3.3	missed KIT-052 call site
+46610134511	run-tests	failing-first test at 6477910f	1	1 failed as predicted
+46612313676	run-tests	repair base against head with dependents	3	figure-paths fixed; kit266 timeout (shard load); kit247 timeout on both
+46625138936	run-tests	kit266 alone base against head	1.5	210 and 210
+46623571938	kit-285	stage full both after the repair	18.1	enrichment 98; ruv_covariates A; rollup sha equal
+46653774543	run-tests	merge checkpoint run 1 (head only, 20 shards); shard 11 library install failed (CRAN source missing for nanoarrow 0.9.0): 27 files without result	60.7	instrument failure in one shard; 521 files read
+46669022990	run-tests	merge checkpoint rerun: 27 files of shard 11 and kit276, omic-norm-module, prot-norm-core, trx-publication, base 54719afb against head, 3 shards per side	16.1	success; checkpoint total 76.8 of 90; kit276 fails on head only (T8f), the other failures also on base
+46668782254	run-tests	checkpoint rerun first send: requested_by over 300 characters, plan refused (instrument fault, no test ran)	0	fixed and re-sent
+46682285101	run-tests	kit276 T8f proof, head side (script, 4 repeats of T8f alone, archive names printed)	1.25	4 of 4 passed (12/0)
+46682279395	run-tests	kit276 T8f proof, base side (same script on 54719afb plus the script)	1.34	3 of 4 passed; repeat 1 failed (11/1) with same-second names
+46686753266	run-tests	kit276 T8f fix confirmation, head 99614aa7: kit276 file once, figure-paths, T8f x4	2.7	all pass: kit276 230/0, figure-paths 185/0, T8f 13/0 x4

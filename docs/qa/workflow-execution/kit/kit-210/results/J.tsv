@@ -1,0 +1,1577 @@
+candidate	route_class	cell	mask	mech	rate	realised_share	J	deciding
+S	legacy	L1	mcar0.5	mcar	0.005	0.00496720034	not safe	TRUE
+S	legacy	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+S	legacy	L1	mcar2	mcar	0.02	0.01998331355	harmful	TRUE
+S	legacy	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+S	legacy	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+S	legacy	L1	vd10	vd	0.1	0.093923145225	harmful	TRUE
+S	legacy	L1	vd2	vd	0.02	0.010716464305	not safe	TRUE
+S	legacy	L1	vd25	vd	0.25	0.24739377975	harmful	TRUE
+S	legacy	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+S	legacy	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+S	legacy	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+S	legacy	L1b	bb25	bb	0.25	0.14806998725	not safe	TRUE
+S	legacy	L1b	vd10	vd	0.1	0.09445642345	harmful	TRUE
+S	legacy	L1b	vd2	vd	0.02	0.011113793785	not safe	TRUE
+S	legacy	L2	mcar0.5	mcar	0.005	0.005107490125	not safe	TRUE
+S	legacy	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+S	legacy	L2	mcar2	mcar	0.02	0.0200993409	harmful	TRUE
+S	legacy	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+S	legacy	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+S	legacy	L2	vd10	vd	0.1	0.085960275925	not safe	TRUE
+S	legacy	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+S	legacy	L2	vd25	vd	0.25	0.22007080075	harmful	TRUE
+S	legacy	L2	vd50	vd	0.5	0.395198927	harmful	TRUE
+S	legacy	M1	mcar0.5	mcar	0.005	0.00502323587	harmful	TRUE
+S	legacy	M1	mcar10	mcar	0.1	0.100354297925	refused	TRUE
+S	legacy	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+S	legacy	M1	vd0.1	vd	0.001	0.000373932916775	not safe	TRUE
+S	legacy	M1	vd0.5	vd	0.005	0.00205270008875	not safe	TRUE
+S	legacy	M1	vd10	vd	0.1	0.095036778025	harmful	TRUE
+S	legacy	M1	vd2	vd	0.02	0.0105494154	harmful	TRUE
+S	legacy	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+S	legacy	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+S	legacy	M1b	bb10	bb	0.1	0.097601199225	harmful	TRUE
+S	legacy	M1b	bb2	bb	0.02	0.012579859005	not safe	TRUE
+S	legacy	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+S	legacy	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+S	legacy	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+S	legacy	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+S	legacy	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+S	legacy	M2	mcar2	mcar	0.02	0.020008780275	harmful	TRUE
+S	legacy	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+S	legacy	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+S	legacy	M2	vd10	vd	0.1	0.0820853443	not safe	TRUE
+S	legacy	M2	vd2	vd	0.02	0.01112249908	not safe	TRUE
+S	legacy	M2	vd25	vd	0.25	0.20328645175	harmful	TRUE
+S	legacy	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+S	legacy	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+S	legacy	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+S	legacy	P0	mcar2	mcar	0.02	0.01999305545	not safe	TRUE
+S	legacy	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+S	legacy	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+S	legacy	P0	vd10	vd	0.1	0.081580648	not safe	TRUE
+S	legacy	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+S	legacy	P0	vd25	vd	0.25	0.17032121175	harmful	TRUE
+S	legacy	P0	vd50	vd	0.5	0.282261403	harmful	TRUE
+S	legacy	P0hi	mcar0.5	mcar	0.005	0.00503625	not safe	FALSE
+S	legacy	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+S	legacy	P0hi	mcar2	mcar	0.02	0.02015888895	not safe	FALSE
+S	legacy	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+S	legacy	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+S	legacy	P0hi	vd10	vd	0.1	0.08150186545	not safe	FALSE
+S	legacy	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+S	legacy	P0hi	vd25	vd	0.25	0.1702353105	harmful	FALSE
+S	legacy	P0hi	vd50	vd	0.5	0.2818473855	harmful	FALSE
+S	legacy	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+S	legacy	P0lo	mcar10	mcar	0.1	0.10024977305	not safe	FALSE
+S	legacy	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+S	legacy	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+S	legacy	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+S	legacy	P0lo	vd10	vd	0.1	0.081274005	harmful	FALSE
+S	legacy	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+S	legacy	P0lo	vd25	vd	0.25	0.1702313335	harmful	FALSE
+S	legacy	P0lo	vd50	vd	0.5	0.281900673	harmful	FALSE
+S	legacy	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+S	legacy	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+S	legacy	P0r	mcar2	mcar	0.02	0.01997680585	not safe	TRUE
+S	legacy	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+S	legacy	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+S	legacy	P0r	vd10	vd	0.1	0.0813363515	harmful	TRUE
+S	legacy	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+S	legacy	P0r	vd25	vd	0.25	0.17012791225	harmful	TRUE
+S	legacy	P0r	vd50	vd	0.5	0.2818399025	harmful	TRUE
+S	legacy	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+S	legacy	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+S	legacy	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+S	legacy	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+S	legacy	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+S	legacy	P1	vd10	vd	0.1	0.06618632595	harmful	TRUE
+S	legacy	P1	vd2	vd	0.02	0.01718400505	safe	TRUE
+S	legacy	P1	vd25	vd	0.25	0.1284658695	harmful	TRUE
+S	legacy	P1	vd50	vd	0.5	0.2036209695	harmful	TRUE
+S	legacy	P2	mcar0.5	mcar	0.005	0.004931815935	not safe	TRUE
+S	legacy	P2	mcar10	mcar	0.1	0.0832210269	harmful	TRUE
+S	legacy	P2	mcar2	mcar	0.02	0.01913243465	harmful	TRUE
+S	legacy	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+S	legacy	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+S	legacy	P2	vd10	vd	0.1	0.047682574	not safe	TRUE
+S	legacy	P2	vd2	vd	0.02	0.01418342255	not safe	TRUE
+S	legacy	P2	vd25	vd	0.25	0.086802331875	harmful	TRUE
+S	legacy	P2	vd50	vd	0.5	0.13229696	harmful	TRUE
+S	legacy	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+S	legacy	P3	mcar10	mcar	0.1	0.099994208525	harmful	TRUE
+S	legacy	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+S	legacy	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+S	legacy	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+S	legacy	P3	vd10	vd	0.1	0.089389877325	not safe	TRUE
+S	legacy	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+S	legacy	P3	vd25	vd	0.25	0.19533839675	harmful	TRUE
+S	legacy	P3	vd50	vd	0.5	0.33152759425	harmful	TRUE
+S	legacy	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+S	legacy	P4	mcar10	mcar	0.1	0.09998617	harmful	TRUE
+S	legacy	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+S	legacy	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+S	legacy	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+S	legacy	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+S	legacy	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+S	legacy	P4	vd25	vd	0.25	0.2324843855	harmful	TRUE
+S	legacy	P4	vd50	vd	0.5	0.4268717525	harmful	TRUE
+S	legacy	P4b	bb10	bb	0.1	0.09270881215	not safe	TRUE
+S	legacy	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+S	legacy	P4b	bb25	bb	0.25	0.21328919975	harmful	TRUE
+S	legacy	P4b	vd10	vd	0.1	0.097657300625	not safe	TRUE
+S	legacy	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+S	legacy	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+S	legacy	P5	mcar10	mcar	0.1	0.099892207325	harmful	TRUE
+S	legacy	P5	mcar2	mcar	0.02	0.019945104	not safe	TRUE
+S	legacy	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+S	legacy	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+S	legacy	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+S	legacy	P5	vd2	vd	0.02	0.019421324725	not safe	TRUE
+S	legacy	P5	vd25	vd	0.25	0.19099755675	harmful	TRUE
+S	legacy	P5	vd50	vd	0.5	0.32531372975	harmful	TRUE
+S	declared	L1	mcar0.5	mcar	0.005	0.00496720034	safe	TRUE
+S	declared	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+S	declared	L1	mcar2	mcar	0.02	0.01998331355	not safe	TRUE
+S	declared	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+S	declared	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+S	declared	L1	vd10	vd	0.1	0.093923145225	not safe	TRUE
+S	declared	L1	vd2	vd	0.02	0.010716464305	safe	TRUE
+S	declared	L1	vd25	vd	0.25	0.24739377975	not safe	TRUE
+S	declared	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+S	declared	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+S	declared	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+S	declared	L1b	bb25	bb	0.25	0.14806998725	safe	TRUE
+S	declared	L1b	vd10	vd	0.1	0.09445642345	not safe	TRUE
+S	declared	L1b	vd2	vd	0.02	0.011113793785	safe	TRUE
+S	declared	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+S	declared	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+S	declared	L2	mcar2	mcar	0.02	0.0200993409	not safe	TRUE
+S	declared	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+S	declared	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+S	declared	L2	vd10	vd	0.1	0.085960275925	safe	TRUE
+S	declared	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+S	declared	L2	vd25	vd	0.25	0.22007080075	not safe	TRUE
+S	declared	L2	vd50	vd	0.5	0.395198927	not safe	TRUE
+S	declared	M1	mcar0.5	mcar	0.005	0.00502323587	not safe	TRUE
+S	declared	M1	mcar10	mcar	0.1	0.100354297925	refused	TRUE
+S	declared	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+S	declared	M1	vd0.1	vd	0.001	0.000373932916775	safe	TRUE
+S	declared	M1	vd0.5	vd	0.005	0.00205270008875	safe	TRUE
+S	declared	M1	vd10	vd	0.1	0.095036778025	not safe	TRUE
+S	declared	M1	vd2	vd	0.02	0.0105494154	not safe	TRUE
+S	declared	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+S	declared	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+S	declared	M1b	bb10	bb	0.1	0.097601199225	not safe	TRUE
+S	declared	M1b	bb2	bb	0.02	0.012579859005	safe	TRUE
+S	declared	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+S	declared	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+S	declared	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+S	declared	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+S	declared	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+S	declared	M2	mcar2	mcar	0.02	0.020008780275	not safe	TRUE
+S	declared	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+S	declared	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+S	declared	M2	vd10	vd	0.1	0.0820853443	not safe	TRUE
+S	declared	M2	vd2	vd	0.02	0.01112249908	safe	TRUE
+S	declared	M2	vd25	vd	0.25	0.20328645175	not safe	TRUE
+S	declared	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+S	declared	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+S	declared	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+S	declared	P0	mcar2	mcar	0.02	0.01999305545	not safe	TRUE
+S	declared	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+S	declared	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+S	declared	P0	vd10	vd	0.1	0.081580648	safe	TRUE
+S	declared	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+S	declared	P0	vd25	vd	0.25	0.17032121175	safe	TRUE
+S	declared	P0	vd50	vd	0.5	0.282261403	safe	TRUE
+S	declared	P0hi	mcar0.5	mcar	0.005	0.00503625	not safe	FALSE
+S	declared	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+S	declared	P0hi	mcar2	mcar	0.02	0.02015888895	not safe	FALSE
+S	declared	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+S	declared	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+S	declared	P0hi	vd10	vd	0.1	0.08150186545	safe	FALSE
+S	declared	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+S	declared	P0hi	vd25	vd	0.25	0.1702353105	safe	FALSE
+S	declared	P0hi	vd50	vd	0.5	0.2818473855	safe	FALSE
+S	declared	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+S	declared	P0lo	mcar10	mcar	0.1	0.10024977305	not safe	FALSE
+S	declared	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+S	declared	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+S	declared	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+S	declared	P0lo	vd10	vd	0.1	0.081274005	safe	FALSE
+S	declared	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+S	declared	P0lo	vd25	vd	0.25	0.1702313335	safe	FALSE
+S	declared	P0lo	vd50	vd	0.5	0.281900673	safe	FALSE
+S	declared	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+S	declared	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+S	declared	P0r	mcar2	mcar	0.02	0.01997680585	not safe	TRUE
+S	declared	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+S	declared	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+S	declared	P0r	vd10	vd	0.1	0.0813363515	safe	TRUE
+S	declared	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+S	declared	P0r	vd25	vd	0.25	0.17012791225	safe	TRUE
+S	declared	P0r	vd50	vd	0.5	0.2818399025	safe	TRUE
+S	declared	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+S	declared	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+S	declared	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+S	declared	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+S	declared	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+S	declared	P1	vd10	vd	0.1	0.06618632595	safe	TRUE
+S	declared	P1	vd2	vd	0.02	0.01718400505	safe	TRUE
+S	declared	P1	vd25	vd	0.25	0.1284658695	safe	TRUE
+S	declared	P1	vd50	vd	0.5	0.2036209695	safe	TRUE
+S	declared	P2	mcar0.5	mcar	0.005	0.004931815935	not safe	TRUE
+S	declared	P2	mcar10	mcar	0.1	0.0832210269	not safe	TRUE
+S	declared	P2	mcar2	mcar	0.02	0.01913243465	not safe	TRUE
+S	declared	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+S	declared	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+S	declared	P2	vd10	vd	0.1	0.047682574	safe	TRUE
+S	declared	P2	vd2	vd	0.02	0.01418342255	not safe	TRUE
+S	declared	P2	vd25	vd	0.25	0.086802331875	safe	TRUE
+S	declared	P2	vd50	vd	0.5	0.13229696	safe	TRUE
+S	declared	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+S	declared	P3	mcar10	mcar	0.1	0.099994208525	not safe	TRUE
+S	declared	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+S	declared	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+S	declared	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+S	declared	P3	vd10	vd	0.1	0.089389877325	safe	TRUE
+S	declared	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+S	declared	P3	vd25	vd	0.25	0.19533839675	safe	TRUE
+S	declared	P3	vd50	vd	0.5	0.33152759425	safe	TRUE
+S	declared	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+S	declared	P4	mcar10	mcar	0.1	0.09998617	not safe	TRUE
+S	declared	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+S	declared	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+S	declared	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+S	declared	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+S	declared	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+S	declared	P4	vd25	vd	0.25	0.2324843855	safe	TRUE
+S	declared	P4	vd50	vd	0.5	0.4268717525	safe	TRUE
+S	declared	P4b	bb10	bb	0.1	0.09270881215	safe	TRUE
+S	declared	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+S	declared	P4b	bb25	bb	0.25	0.21328919975	safe	TRUE
+S	declared	P4b	vd10	vd	0.1	0.097657300625	safe	TRUE
+S	declared	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+S	declared	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+S	declared	P5	mcar10	mcar	0.1	0.099892207325	not safe	TRUE
+S	declared	P5	mcar2	mcar	0.02	0.019945104	not safe	TRUE
+S	declared	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+S	declared	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+S	declared	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+S	declared	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+S	declared	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+S	declared	P5	vd50	vd	0.5	0.32531372975	not safe	TRUE
+C3	legacy	L1	mcar0.5	mcar	0.005	0.00496720034	not safe	TRUE
+C3	legacy	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C3	legacy	L1	mcar2	mcar	0.02	0.01998331355	harmful	TRUE
+C3	legacy	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C3	legacy	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C3	legacy	L1	vd10	vd	0.1	0.093923145225	harmful	TRUE
+C3	legacy	L1	vd2	vd	0.02	0.010716464305	not safe	TRUE
+C3	legacy	L1	vd25	vd	0.25	0.24739377975	refused	TRUE
+C3	legacy	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C3	legacy	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C3	legacy	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C3	legacy	L1b	bb25	bb	0.25	0.14806998725	not safe	TRUE
+C3	legacy	L1b	vd10	vd	0.1	0.09445642345	harmful	TRUE
+C3	legacy	L1b	vd2	vd	0.02	0.011113793785	not safe	TRUE
+C3	legacy	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C3	legacy	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+C3	legacy	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C3	legacy	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C3	legacy	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C3	legacy	L2	vd10	vd	0.1	0.085960275925	harmful	TRUE
+C3	legacy	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C3	legacy	L2	vd25	vd	0.25	0.22007080075	harmful	TRUE
+C3	legacy	L2	vd50	vd	0.5	0.395198927	refused	TRUE
+C3	legacy	M1	mcar0.5	mcar	0.005	0.00502323587	harmful	TRUE
+C3	legacy	M1	mcar10	mcar	0.1	0.100354297925	refused	TRUE
+C3	legacy	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C3	legacy	M1	vd0.1	vd	0.001	0.000373932916775	not safe	TRUE
+C3	legacy	M1	vd0.5	vd	0.005	0.00205270008875	not safe	TRUE
+C3	legacy	M1	vd10	vd	0.1	0.095036778025	refused	TRUE
+C3	legacy	M1	vd2	vd	0.02	0.0105494154	harmful	TRUE
+C3	legacy	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C3	legacy	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C3	legacy	M1b	bb10	bb	0.1	0.097601199225	harmful	TRUE
+C3	legacy	M1b	bb2	bb	0.02	0.012579859005	not safe	TRUE
+C3	legacy	M1b	bb25	bb	0.25	0.24321417975	refused	TRUE
+C3	legacy	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C3	legacy	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C3	legacy	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+C3	legacy	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+C3	legacy	M2	mcar2	mcar	0.02	0.020008780275	not safe	TRUE
+C3	legacy	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C3	legacy	M2	vd0.5	vd	0.005	0.00223054219275	not safe	TRUE
+C3	legacy	M2	vd10	vd	0.1	0.0820853443	harmful	TRUE
+C3	legacy	M2	vd2	vd	0.02	0.01112249908	not safe	TRUE
+C3	legacy	M2	vd25	vd	0.25	0.20328645175	harmful	TRUE
+C3	legacy	M2	vd50	vd	0.5	0.354754301	refused	TRUE
+C3	legacy	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C3	legacy	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+C3	legacy	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C3	legacy	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C3	legacy	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C3	legacy	P0	vd10	vd	0.1	0.081580648	harmful	TRUE
+C3	legacy	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C3	legacy	P0	vd25	vd	0.25	0.17032121175	harmful	TRUE
+C3	legacy	P0	vd50	vd	0.5	0.282261403	harmful	TRUE
+C3	legacy	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C3	legacy	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+C3	legacy	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C3	legacy	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C3	legacy	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C3	legacy	P0hi	vd10	vd	0.1	0.08150186545	harmful	FALSE
+C3	legacy	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C3	legacy	P0hi	vd25	vd	0.25	0.1702353105	harmful	FALSE
+C3	legacy	P0hi	vd50	vd	0.5	0.2818473855	harmful	FALSE
+C3	legacy	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C3	legacy	P0lo	mcar10	mcar	0.1	0.10024977305	harmful	FALSE
+C3	legacy	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C3	legacy	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C3	legacy	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C3	legacy	P0lo	vd10	vd	0.1	0.081274005	harmful	FALSE
+C3	legacy	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C3	legacy	P0lo	vd25	vd	0.25	0.1702313335	harmful	FALSE
+C3	legacy	P0lo	vd50	vd	0.5	0.281900673	harmful	FALSE
+C3	legacy	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C3	legacy	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+C3	legacy	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C3	legacy	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C3	legacy	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C3	legacy	P0r	vd10	vd	0.1	0.0813363515	harmful	TRUE
+C3	legacy	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C3	legacy	P0r	vd25	vd	0.25	0.17012791225	harmful	TRUE
+C3	legacy	P0r	vd50	vd	0.5	0.2818399025	harmful	TRUE
+C3	legacy	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C3	legacy	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+C3	legacy	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+C3	legacy	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C3	legacy	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C3	legacy	P1	vd10	vd	0.1	0.06618632595	harmful	TRUE
+C3	legacy	P1	vd2	vd	0.02	0.01718400505	not safe	TRUE
+C3	legacy	P1	vd25	vd	0.25	0.1284658695	harmful	TRUE
+C3	legacy	P1	vd50	vd	0.5	0.2036209695	harmful	TRUE
+C3	legacy	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C3	legacy	P2	mcar10	mcar	0.1	0.0832210269	harmful	TRUE
+C3	legacy	P2	mcar2	mcar	0.02	0.01913243465	not safe	TRUE
+C3	legacy	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C3	legacy	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C3	legacy	P2	vd10	vd	0.1	0.047682574	harmful	TRUE
+C3	legacy	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C3	legacy	P2	vd25	vd	0.25	0.086802331875	harmful	TRUE
+C3	legacy	P2	vd50	vd	0.5	0.13229696	harmful	TRUE
+C3	legacy	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C3	legacy	P3	mcar10	mcar	0.1	0.099994208525	not safe	TRUE
+C3	legacy	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C3	legacy	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C3	legacy	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C3	legacy	P3	vd10	vd	0.1	0.089389877325	not safe	TRUE
+C3	legacy	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C3	legacy	P3	vd25	vd	0.25	0.19533839675	harmful	TRUE
+C3	legacy	P3	vd50	vd	0.5	0.33152759425	harmful	TRUE
+C3	legacy	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C3	legacy	P4	mcar10	mcar	0.1	0.09998617	refused	TRUE
+C3	legacy	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C3	legacy	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C3	legacy	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C3	legacy	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C3	legacy	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C3	legacy	P4	vd25	vd	0.25	0.2324843855	harmful	TRUE
+C3	legacy	P4	vd50	vd	0.5	0.4268717525	harmful	TRUE
+C3	legacy	P4b	bb10	bb	0.1	0.09270881215	not safe	TRUE
+C3	legacy	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C3	legacy	P4b	bb25	bb	0.25	0.21328919975	harmful	TRUE
+C3	legacy	P4b	vd10	vd	0.1	0.097657300625	not safe	TRUE
+C3	legacy	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C3	legacy	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C3	legacy	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C3	legacy	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C3	legacy	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C3	legacy	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C3	legacy	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+C3	legacy	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C3	legacy	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+C3	legacy	P5	vd50	vd	0.5	0.32531372975	harmful	TRUE
+C3	declared	L1	mcar0.5	mcar	0.005	0.00496720034	safe	TRUE
+C3	declared	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C3	declared	L1	mcar2	mcar	0.02	0.01998331355	not safe	TRUE
+C3	declared	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C3	declared	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C3	declared	L1	vd10	vd	0.1	0.093923145225	not safe	TRUE
+C3	declared	L1	vd2	vd	0.02	0.010716464305	safe	TRUE
+C3	declared	L1	vd25	vd	0.25	0.24739377975	refused	TRUE
+C3	declared	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C3	declared	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C3	declared	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C3	declared	L1b	bb25	bb	0.25	0.14806998725	safe	TRUE
+C3	declared	L1b	vd10	vd	0.1	0.09445642345	not safe	TRUE
+C3	declared	L1b	vd2	vd	0.02	0.011113793785	safe	TRUE
+C3	declared	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C3	declared	L2	mcar10	mcar	0.1	0.100741902725	safe	TRUE
+C3	declared	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C3	declared	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C3	declared	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C3	declared	L2	vd10	vd	0.1	0.085960275925	safe	TRUE
+C3	declared	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C3	declared	L2	vd25	vd	0.25	0.22007080075	not safe	TRUE
+C3	declared	L2	vd50	vd	0.5	0.395198927	refused	TRUE
+C3	declared	M1	mcar0.5	mcar	0.005	0.00502323587	not safe	TRUE
+C3	declared	M1	mcar10	mcar	0.1	0.100354297925	refused	TRUE
+C3	declared	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C3	declared	M1	vd0.1	vd	0.001	0.000373932916775	safe	TRUE
+C3	declared	M1	vd0.5	vd	0.005	0.00205270008875	safe	TRUE
+C3	declared	M1	vd10	vd	0.1	0.095036778025	refused	TRUE
+C3	declared	M1	vd2	vd	0.02	0.0105494154	safe	TRUE
+C3	declared	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C3	declared	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C3	declared	M1b	bb10	bb	0.1	0.097601199225	not safe	TRUE
+C3	declared	M1b	bb2	bb	0.02	0.012579859005	safe	TRUE
+C3	declared	M1b	bb25	bb	0.25	0.24321417975	refused	TRUE
+C3	declared	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C3	declared	M1b	vd2	vd	0.02	0.01115515834	not safe	TRUE
+C3	declared	M2	mcar0.5	mcar	0.005	0.00500873168175	safe	TRUE
+C3	declared	M2	mcar10	mcar	0.1	0.100528276975	not safe	TRUE
+C3	declared	M2	mcar2	mcar	0.02	0.020008780275	safe	TRUE
+C3	declared	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C3	declared	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+C3	declared	M2	vd10	vd	0.1	0.0820853443	not safe	TRUE
+C3	declared	M2	vd2	vd	0.02	0.01112249908	safe	TRUE
+C3	declared	M2	vd25	vd	0.25	0.20328645175	not safe	TRUE
+C3	declared	M2	vd50	vd	0.5	0.354754301	refused	TRUE
+C3	declared	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C3	declared	P0	mcar10	mcar	0.1	0.0999569739	safe	TRUE
+C3	declared	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C3	declared	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C3	declared	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C3	declared	P0	vd10	vd	0.1	0.081580648	safe	TRUE
+C3	declared	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C3	declared	P0	vd25	vd	0.25	0.17032121175	safe	TRUE
+C3	declared	P0	vd50	vd	0.5	0.282261403	safe	TRUE
+C3	declared	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C3	declared	P0hi	mcar10	mcar	0.1	0.09999703925	safe	FALSE
+C3	declared	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C3	declared	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C3	declared	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C3	declared	P0hi	vd10	vd	0.1	0.08150186545	safe	FALSE
+C3	declared	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C3	declared	P0hi	vd25	vd	0.25	0.1702353105	safe	FALSE
+C3	declared	P0hi	vd50	vd	0.5	0.2818473855	safe	FALSE
+C3	declared	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C3	declared	P0lo	mcar10	mcar	0.1	0.10024977305	safe	FALSE
+C3	declared	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C3	declared	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C3	declared	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C3	declared	P0lo	vd10	vd	0.1	0.081274005	safe	FALSE
+C3	declared	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C3	declared	P0lo	vd25	vd	0.25	0.1702313335	safe	FALSE
+C3	declared	P0lo	vd50	vd	0.5	0.281900673	safe	FALSE
+C3	declared	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C3	declared	P0r	mcar10	mcar	0.1	0.0998105348	safe	TRUE
+C3	declared	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C3	declared	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C3	declared	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C3	declared	P0r	vd10	vd	0.1	0.0813363515	safe	TRUE
+C3	declared	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C3	declared	P0r	vd25	vd	0.25	0.17012791225	safe	TRUE
+C3	declared	P0r	vd50	vd	0.5	0.2818399025	safe	TRUE
+C3	declared	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C3	declared	P1	mcar10	mcar	0.1	0.0976587726	safe	TRUE
+C3	declared	P1	mcar2	mcar	0.02	0.019984464175	safe	TRUE
+C3	declared	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C3	declared	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C3	declared	P1	vd10	vd	0.1	0.06618632595	safe	TRUE
+C3	declared	P1	vd2	vd	0.02	0.01718400505	safe	TRUE
+C3	declared	P1	vd25	vd	0.25	0.1284658695	safe	TRUE
+C3	declared	P1	vd50	vd	0.5	0.2036209695	safe	TRUE
+C3	declared	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C3	declared	P2	mcar10	mcar	0.1	0.0832210269	safe	TRUE
+C3	declared	P2	mcar2	mcar	0.02	0.01913243465	safe	TRUE
+C3	declared	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C3	declared	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C3	declared	P2	vd10	vd	0.1	0.047682574	safe	TRUE
+C3	declared	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C3	declared	P2	vd25	vd	0.25	0.086802331875	safe	TRUE
+C3	declared	P2	vd50	vd	0.5	0.13229696	safe	TRUE
+C3	declared	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C3	declared	P3	mcar10	mcar	0.1	0.099994208525	safe	TRUE
+C3	declared	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C3	declared	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C3	declared	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C3	declared	P3	vd10	vd	0.1	0.089389877325	safe	TRUE
+C3	declared	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C3	declared	P3	vd25	vd	0.25	0.19533839675	safe	TRUE
+C3	declared	P3	vd50	vd	0.5	0.33152759425	safe	TRUE
+C3	declared	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C3	declared	P4	mcar10	mcar	0.1	0.09998617	refused	TRUE
+C3	declared	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C3	declared	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C3	declared	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C3	declared	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C3	declared	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C3	declared	P4	vd25	vd	0.25	0.2324843855	safe	TRUE
+C3	declared	P4	vd50	vd	0.5	0.4268717525	safe	TRUE
+C3	declared	P4b	bb10	bb	0.1	0.09270881215	safe	TRUE
+C3	declared	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C3	declared	P4b	bb25	bb	0.25	0.21328919975	safe	TRUE
+C3	declared	P4b	vd10	vd	0.1	0.097657300625	safe	TRUE
+C3	declared	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C3	declared	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C3	declared	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C3	declared	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C3	declared	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C3	declared	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C3	declared	P5	vd10	vd	0.1	0.08782439485	safe	TRUE
+C3	declared	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C3	declared	P5	vd25	vd	0.25	0.19099755675	safe	TRUE
+C3	declared	P5	vd50	vd	0.5	0.32531372975	safe	TRUE
+C4a	legacy	L1	mcar0.5	mcar	0.005	0.00496720034	not safe	TRUE
+C4a	legacy	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C4a	legacy	L1	mcar2	mcar	0.02	0.01998331355	harmful	TRUE
+C4a	legacy	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C4a	legacy	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C4a	legacy	L1	vd10	vd	0.1	0.093923145225	harmful	TRUE
+C4a	legacy	L1	vd2	vd	0.02	0.010716464305	not safe	TRUE
+C4a	legacy	L1	vd25	vd	0.25	0.24739377975	harmful	TRUE
+C4a	legacy	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C4a	legacy	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C4a	legacy	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C4a	legacy	L1b	bb25	bb	0.25	0.14806998725	not safe	TRUE
+C4a	legacy	L1b	vd10	vd	0.1	0.09445642345	harmful	TRUE
+C4a	legacy	L1b	vd2	vd	0.02	0.011113793785	not safe	TRUE
+C4a	legacy	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C4a	legacy	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+C4a	legacy	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C4a	legacy	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C4a	legacy	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C4a	legacy	L2	vd10	vd	0.1	0.085960275925	harmful	TRUE
+C4a	legacy	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C4a	legacy	L2	vd25	vd	0.25	0.22007080075	harmful	TRUE
+C4a	legacy	L2	vd50	vd	0.5	0.395198927	harmful	TRUE
+C4a	legacy	M1	mcar0.5	mcar	0.005	0.00502323587	harmful	TRUE
+C4a	legacy	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C4a	legacy	M1	vd0.1	vd	0.001	0.000373932916775	not safe	TRUE
+C4a	legacy	M1	vd0.5	vd	0.005	0.00205270008875	not safe	TRUE
+C4a	legacy	M1	vd10	vd	0.1	0.095036778025	harmful	TRUE
+C4a	legacy	M1	vd2	vd	0.02	0.0105494154	harmful	TRUE
+C4a	legacy	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C4a	legacy	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C4a	legacy	M1b	bb10	bb	0.1	0.097601199225	harmful	TRUE
+C4a	legacy	M1b	bb2	bb	0.02	0.012579859005	not safe	TRUE
+C4a	legacy	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+C4a	legacy	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C4a	legacy	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C4a	legacy	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+C4a	legacy	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+C4a	legacy	M2	mcar2	mcar	0.02	0.020008780275	not safe	TRUE
+C4a	legacy	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C4a	legacy	M2	vd0.5	vd	0.005	0.00223054219275	not safe	TRUE
+C4a	legacy	M2	vd10	vd	0.1	0.0820853443	harmful	TRUE
+C4a	legacy	M2	vd2	vd	0.02	0.01112249908	not safe	TRUE
+C4a	legacy	M2	vd25	vd	0.25	0.20328645175	harmful	TRUE
+C4a	legacy	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+C4a	legacy	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C4a	legacy	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+C4a	legacy	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C4a	legacy	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C4a	legacy	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C4a	legacy	P0	vd10	vd	0.1	0.081580648	harmful	TRUE
+C4a	legacy	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C4a	legacy	P0	vd25	vd	0.25	0.17032121175	harmful	TRUE
+C4a	legacy	P0	vd50	vd	0.5	0.282261403	harmful	TRUE
+C4a	legacy	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C4a	legacy	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+C4a	legacy	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C4a	legacy	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C4a	legacy	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C4a	legacy	P0hi	vd10	vd	0.1	0.08150186545	harmful	FALSE
+C4a	legacy	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C4a	legacy	P0hi	vd25	vd	0.25	0.1702353105	harmful	FALSE
+C4a	legacy	P0hi	vd50	vd	0.5	0.2818473855	harmful	FALSE
+C4a	legacy	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C4a	legacy	P0lo	mcar10	mcar	0.1	0.10024977305	harmful	FALSE
+C4a	legacy	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C4a	legacy	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C4a	legacy	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C4a	legacy	P0lo	vd10	vd	0.1	0.081274005	harmful	FALSE
+C4a	legacy	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C4a	legacy	P0lo	vd25	vd	0.25	0.1702313335	harmful	FALSE
+C4a	legacy	P0lo	vd50	vd	0.5	0.281900673	harmful	FALSE
+C4a	legacy	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C4a	legacy	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+C4a	legacy	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C4a	legacy	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C4a	legacy	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C4a	legacy	P0r	vd10	vd	0.1	0.0813363515	harmful	TRUE
+C4a	legacy	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C4a	legacy	P0r	vd25	vd	0.25	0.17012791225	harmful	TRUE
+C4a	legacy	P0r	vd50	vd	0.5	0.2818399025	harmful	TRUE
+C4a	legacy	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C4a	legacy	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+C4a	legacy	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+C4a	legacy	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C4a	legacy	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C4a	legacy	P1	vd10	vd	0.1	0.06618632595	harmful	TRUE
+C4a	legacy	P1	vd2	vd	0.02	0.01718400505	not safe	TRUE
+C4a	legacy	P1	vd25	vd	0.25	0.1284658695	harmful	TRUE
+C4a	legacy	P1	vd50	vd	0.5	0.2036209695	harmful	TRUE
+C4a	legacy	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C4a	legacy	P2	mcar10	mcar	0.1	0.0832210269	harmful	TRUE
+C4a	legacy	P2	mcar2	mcar	0.02	0.01913243465	not safe	TRUE
+C4a	legacy	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C4a	legacy	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C4a	legacy	P2	vd10	vd	0.1	0.047682574	harmful	TRUE
+C4a	legacy	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C4a	legacy	P2	vd25	vd	0.25	0.086802331875	harmful	TRUE
+C4a	legacy	P2	vd50	vd	0.5	0.13229696	harmful	TRUE
+C4a	legacy	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C4a	legacy	P3	mcar10	mcar	0.1	0.099994208525	not safe	TRUE
+C4a	legacy	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C4a	legacy	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C4a	legacy	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C4a	legacy	P3	vd10	vd	0.1	0.089389877325	not safe	TRUE
+C4a	legacy	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C4a	legacy	P3	vd25	vd	0.25	0.19533839675	harmful	TRUE
+C4a	legacy	P3	vd50	vd	0.5	0.33152759425	harmful	TRUE
+C4a	legacy	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C4a	legacy	P4	mcar10	mcar	0.1	0.09998617	harmful	TRUE
+C4a	legacy	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C4a	legacy	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C4a	legacy	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C4a	legacy	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C4a	legacy	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C4a	legacy	P4	vd25	vd	0.25	0.2324843855	harmful	TRUE
+C4a	legacy	P4	vd50	vd	0.5	0.4268717525	harmful	TRUE
+C4a	legacy	P4b	bb10	bb	0.1	0.09270881215	not safe	TRUE
+C4a	legacy	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C4a	legacy	P4b	bb25	bb	0.25	0.21328919975	harmful	TRUE
+C4a	legacy	P4b	vd10	vd	0.1	0.097657300625	not safe	TRUE
+C4a	legacy	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C4a	legacy	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C4a	legacy	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C4a	legacy	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C4a	legacy	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C4a	legacy	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C4a	legacy	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+C4a	legacy	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C4a	legacy	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+C4a	legacy	P5	vd50	vd	0.5	0.32531372975	harmful	TRUE
+C4a	declared	L1	mcar0.5	mcar	0.005	0.00496720034	safe	TRUE
+C4a	declared	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C4a	declared	L1	mcar2	mcar	0.02	0.01998331355	not safe	TRUE
+C4a	declared	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C4a	declared	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C4a	declared	L1	vd10	vd	0.1	0.093923145225	not safe	TRUE
+C4a	declared	L1	vd2	vd	0.02	0.010716464305	safe	TRUE
+C4a	declared	L1	vd25	vd	0.25	0.24739377975	harmful	TRUE
+C4a	declared	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C4a	declared	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C4a	declared	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C4a	declared	L1b	bb25	bb	0.25	0.14806998725	safe	TRUE
+C4a	declared	L1b	vd10	vd	0.1	0.09445642345	not safe	TRUE
+C4a	declared	L1b	vd2	vd	0.02	0.011113793785	safe	TRUE
+C4a	declared	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C4a	declared	L2	mcar10	mcar	0.1	0.100741902725	safe	TRUE
+C4a	declared	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C4a	declared	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C4a	declared	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C4a	declared	L2	vd10	vd	0.1	0.085960275925	safe	TRUE
+C4a	declared	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C4a	declared	L2	vd25	vd	0.25	0.22007080075	not safe	TRUE
+C4a	declared	L2	vd50	vd	0.5	0.395198927	harmful	TRUE
+C4a	declared	M1	mcar0.5	mcar	0.005	0.00502323587	not safe	TRUE
+C4a	declared	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C4a	declared	M1	vd0.1	vd	0.001	0.000373932916775	safe	TRUE
+C4a	declared	M1	vd0.5	vd	0.005	0.00205270008875	safe	TRUE
+C4a	declared	M1	vd10	vd	0.1	0.095036778025	harmful	TRUE
+C4a	declared	M1	vd2	vd	0.02	0.0105494154	not safe	TRUE
+C4a	declared	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C4a	declared	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C4a	declared	M1b	bb10	bb	0.1	0.097601199225	not safe	TRUE
+C4a	declared	M1b	bb2	bb	0.02	0.012579859005	safe	TRUE
+C4a	declared	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+C4a	declared	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C4a	declared	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C4a	declared	M2	mcar0.5	mcar	0.005	0.00500873168175	safe	TRUE
+C4a	declared	M2	mcar10	mcar	0.1	0.100528276975	not safe	TRUE
+C4a	declared	M2	mcar2	mcar	0.02	0.020008780275	safe	TRUE
+C4a	declared	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C4a	declared	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+C4a	declared	M2	vd10	vd	0.1	0.0820853443	not safe	TRUE
+C4a	declared	M2	vd2	vd	0.02	0.01112249908	safe	TRUE
+C4a	declared	M2	vd25	vd	0.25	0.20328645175	not safe	TRUE
+C4a	declared	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+C4a	declared	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C4a	declared	P0	mcar10	mcar	0.1	0.0999569739	safe	TRUE
+C4a	declared	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C4a	declared	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C4a	declared	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C4a	declared	P0	vd10	vd	0.1	0.081580648	safe	TRUE
+C4a	declared	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C4a	declared	P0	vd25	vd	0.25	0.17032121175	safe	TRUE
+C4a	declared	P0	vd50	vd	0.5	0.282261403	safe	TRUE
+C4a	declared	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C4a	declared	P0hi	mcar10	mcar	0.1	0.09999703925	safe	FALSE
+C4a	declared	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C4a	declared	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C4a	declared	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C4a	declared	P0hi	vd10	vd	0.1	0.08150186545	safe	FALSE
+C4a	declared	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C4a	declared	P0hi	vd25	vd	0.25	0.1702353105	safe	FALSE
+C4a	declared	P0hi	vd50	vd	0.5	0.2818473855	safe	FALSE
+C4a	declared	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C4a	declared	P0lo	mcar10	mcar	0.1	0.10024977305	safe	FALSE
+C4a	declared	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C4a	declared	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C4a	declared	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C4a	declared	P0lo	vd10	vd	0.1	0.081274005	safe	FALSE
+C4a	declared	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C4a	declared	P0lo	vd25	vd	0.25	0.1702313335	safe	FALSE
+C4a	declared	P0lo	vd50	vd	0.5	0.281900673	safe	FALSE
+C4a	declared	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C4a	declared	P0r	mcar10	mcar	0.1	0.0998105348	safe	TRUE
+C4a	declared	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C4a	declared	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C4a	declared	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C4a	declared	P0r	vd10	vd	0.1	0.0813363515	safe	TRUE
+C4a	declared	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C4a	declared	P0r	vd25	vd	0.25	0.17012791225	safe	TRUE
+C4a	declared	P0r	vd50	vd	0.5	0.2818399025	safe	TRUE
+C4a	declared	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C4a	declared	P1	mcar10	mcar	0.1	0.0976587726	safe	TRUE
+C4a	declared	P1	mcar2	mcar	0.02	0.019984464175	safe	TRUE
+C4a	declared	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C4a	declared	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C4a	declared	P1	vd10	vd	0.1	0.06618632595	safe	TRUE
+C4a	declared	P1	vd2	vd	0.02	0.01718400505	safe	TRUE
+C4a	declared	P1	vd25	vd	0.25	0.1284658695	safe	TRUE
+C4a	declared	P1	vd50	vd	0.5	0.2036209695	safe	TRUE
+C4a	declared	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C4a	declared	P2	mcar10	mcar	0.1	0.0832210269	safe	TRUE
+C4a	declared	P2	mcar2	mcar	0.02	0.01913243465	safe	TRUE
+C4a	declared	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C4a	declared	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C4a	declared	P2	vd10	vd	0.1	0.047682574	safe	TRUE
+C4a	declared	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C4a	declared	P2	vd25	vd	0.25	0.086802331875	safe	TRUE
+C4a	declared	P2	vd50	vd	0.5	0.13229696	safe	TRUE
+C4a	declared	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C4a	declared	P3	mcar10	mcar	0.1	0.099994208525	safe	TRUE
+C4a	declared	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C4a	declared	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C4a	declared	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C4a	declared	P3	vd10	vd	0.1	0.089389877325	safe	TRUE
+C4a	declared	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C4a	declared	P3	vd25	vd	0.25	0.19533839675	safe	TRUE
+C4a	declared	P3	vd50	vd	0.5	0.33152759425	safe	TRUE
+C4a	declared	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C4a	declared	P4	mcar10	mcar	0.1	0.09998617	not safe	TRUE
+C4a	declared	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C4a	declared	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C4a	declared	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C4a	declared	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C4a	declared	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C4a	declared	P4	vd25	vd	0.25	0.2324843855	safe	TRUE
+C4a	declared	P4	vd50	vd	0.5	0.4268717525	safe	TRUE
+C4a	declared	P4b	bb10	bb	0.1	0.09270881215	safe	TRUE
+C4a	declared	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C4a	declared	P4b	bb25	bb	0.25	0.21328919975	safe	TRUE
+C4a	declared	P4b	vd10	vd	0.1	0.097657300625	safe	TRUE
+C4a	declared	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C4a	declared	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C4a	declared	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C4a	declared	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C4a	declared	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C4a	declared	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C4a	declared	P5	vd10	vd	0.1	0.08782439485	safe	TRUE
+C4a	declared	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C4a	declared	P5	vd25	vd	0.25	0.19099755675	safe	TRUE
+C4a	declared	P5	vd50	vd	0.5	0.32531372975	safe	TRUE
+C4b	legacy	L1	mcar0.5	mcar	0.005	0.00496720034	not safe	TRUE
+C4b	legacy	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C4b	legacy	L1	mcar2	mcar	0.02	0.01998331355	harmful	TRUE
+C4b	legacy	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C4b	legacy	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C4b	legacy	L1	vd10	vd	0.1	0.093923145225	harmful	TRUE
+C4b	legacy	L1	vd2	vd	0.02	0.010716464305	not safe	TRUE
+C4b	legacy	L1	vd25	vd	0.25	0.24739377975	refused	TRUE
+C4b	legacy	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C4b	legacy	L1b	bb10	bb	0.1	0.070171757925	not safe	TRUE
+C4b	legacy	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C4b	legacy	L1b	bb25	bb	0.25	0.14806998725	not safe	TRUE
+C4b	legacy	L1b	vd10	vd	0.1	0.09445642345	harmful	TRUE
+C4b	legacy	L1b	vd2	vd	0.02	0.011113793785	not safe	TRUE
+C4b	legacy	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C4b	legacy	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+C4b	legacy	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C4b	legacy	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C4b	legacy	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C4b	legacy	L2	vd10	vd	0.1	0.085960275925	harmful	TRUE
+C4b	legacy	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C4b	legacy	L2	vd25	vd	0.25	0.22007080075	harmful	TRUE
+C4b	legacy	L2	vd50	vd	0.5	0.395198927	refused	TRUE
+C4b	legacy	M1	mcar0.5	mcar	0.005	0.00502323587	harmful	TRUE
+C4b	legacy	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C4b	legacy	M1	vd0.1	vd	0.001	0.000373932916775	not safe	TRUE
+C4b	legacy	M1	vd0.5	vd	0.005	0.00205270008875	not safe	TRUE
+C4b	legacy	M1	vd10	vd	0.1	0.095036778025	refused	TRUE
+C4b	legacy	M1	vd2	vd	0.02	0.0105494154	harmful	TRUE
+C4b	legacy	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C4b	legacy	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C4b	legacy	M1b	bb10	bb	0.1	0.097601199225	harmful	TRUE
+C4b	legacy	M1b	bb2	bb	0.02	0.012579859005	not safe	TRUE
+C4b	legacy	M1b	bb25	bb	0.25	0.24321417975	refused	TRUE
+C4b	legacy	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C4b	legacy	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C4b	legacy	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+C4b	legacy	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+C4b	legacy	M2	mcar2	mcar	0.02	0.020008780275	not safe	TRUE
+C4b	legacy	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C4b	legacy	M2	vd0.5	vd	0.005	0.00223054219275	not safe	TRUE
+C4b	legacy	M2	vd10	vd	0.1	0.0820853443	harmful	TRUE
+C4b	legacy	M2	vd2	vd	0.02	0.01112249908	not safe	TRUE
+C4b	legacy	M2	vd25	vd	0.25	0.20328645175	harmful	TRUE
+C4b	legacy	M2	vd50	vd	0.5	0.354754301	refused	TRUE
+C4b	legacy	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C4b	legacy	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+C4b	legacy	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C4b	legacy	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C4b	legacy	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C4b	legacy	P0	vd10	vd	0.1	0.081580648	harmful	TRUE
+C4b	legacy	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C4b	legacy	P0	vd25	vd	0.25	0.17032121175	harmful	TRUE
+C4b	legacy	P0	vd50	vd	0.5	0.282261403	harmful	TRUE
+C4b	legacy	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C4b	legacy	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+C4b	legacy	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C4b	legacy	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C4b	legacy	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C4b	legacy	P0hi	vd10	vd	0.1	0.08150186545	harmful	FALSE
+C4b	legacy	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C4b	legacy	P0hi	vd25	vd	0.25	0.1702353105	harmful	FALSE
+C4b	legacy	P0hi	vd50	vd	0.5	0.2818473855	harmful	FALSE
+C4b	legacy	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C4b	legacy	P0lo	mcar10	mcar	0.1	0.10024977305	harmful	FALSE
+C4b	legacy	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C4b	legacy	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C4b	legacy	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C4b	legacy	P0lo	vd10	vd	0.1	0.081274005	harmful	FALSE
+C4b	legacy	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C4b	legacy	P0lo	vd25	vd	0.25	0.1702313335	harmful	FALSE
+C4b	legacy	P0lo	vd50	vd	0.5	0.281900673	harmful	FALSE
+C4b	legacy	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C4b	legacy	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+C4b	legacy	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C4b	legacy	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C4b	legacy	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C4b	legacy	P0r	vd10	vd	0.1	0.0813363515	harmful	TRUE
+C4b	legacy	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C4b	legacy	P0r	vd25	vd	0.25	0.17012791225	harmful	TRUE
+C4b	legacy	P0r	vd50	vd	0.5	0.2818399025	harmful	TRUE
+C4b	legacy	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C4b	legacy	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+C4b	legacy	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+C4b	legacy	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C4b	legacy	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C4b	legacy	P1	vd10	vd	0.1	0.06618632595	harmful	TRUE
+C4b	legacy	P1	vd2	vd	0.02	0.01718400505	not safe	TRUE
+C4b	legacy	P1	vd25	vd	0.25	0.1284658695	harmful	TRUE
+C4b	legacy	P1	vd50	vd	0.5	0.2036209695	harmful	TRUE
+C4b	legacy	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C4b	legacy	P2	mcar10	mcar	0.1	0.0832210269	harmful	TRUE
+C4b	legacy	P2	mcar2	mcar	0.02	0.01913243465	not safe	TRUE
+C4b	legacy	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C4b	legacy	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C4b	legacy	P2	vd10	vd	0.1	0.047682574	harmful	TRUE
+C4b	legacy	P2	vd2	vd	0.02	0.01418342255	not safe	TRUE
+C4b	legacy	P2	vd25	vd	0.25	0.086802331875	harmful	TRUE
+C4b	legacy	P2	vd50	vd	0.5	0.13229696	harmful	TRUE
+C4b	legacy	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C4b	legacy	P3	mcar10	mcar	0.1	0.099994208525	not safe	TRUE
+C4b	legacy	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C4b	legacy	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C4b	legacy	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C4b	legacy	P3	vd10	vd	0.1	0.089389877325	harmful	TRUE
+C4b	legacy	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C4b	legacy	P3	vd25	vd	0.25	0.19533839675	harmful	TRUE
+C4b	legacy	P3	vd50	vd	0.5	0.33152759425	harmful	TRUE
+C4b	legacy	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C4b	legacy	P4	mcar10	mcar	0.1	0.09998617	refused	TRUE
+C4b	legacy	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C4b	legacy	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C4b	legacy	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C4b	legacy	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C4b	legacy	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C4b	legacy	P4	vd25	vd	0.25	0.2324843855	harmful	TRUE
+C4b	legacy	P4	vd50	vd	0.5	0.4268717525	harmful	TRUE
+C4b	legacy	P4b	bb10	bb	0.1	0.09270881215	harmful	TRUE
+C4b	legacy	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C4b	legacy	P4b	bb25	bb	0.25	0.21328919975	harmful	TRUE
+C4b	legacy	P4b	vd10	vd	0.1	0.097657300625	not safe	TRUE
+C4b	legacy	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C4b	legacy	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C4b	legacy	P5	mcar10	mcar	0.1	0.099892207325	not safe	TRUE
+C4b	legacy	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C4b	legacy	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C4b	legacy	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C4b	legacy	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+C4b	legacy	P5	vd2	vd	0.02	0.019421324725	not safe	TRUE
+C4b	legacy	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+C4b	legacy	P5	vd50	vd	0.5	0.32531372975	harmful	TRUE
+C4b	declared	L1	mcar0.5	mcar	0.005	0.00496720034	safe	TRUE
+C4b	declared	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C4b	declared	L1	mcar2	mcar	0.02	0.01998331355	safe	TRUE
+C4b	declared	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C4b	declared	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C4b	declared	L1	vd10	vd	0.1	0.093923145225	safe	TRUE
+C4b	declared	L1	vd2	vd	0.02	0.010716464305	safe	TRUE
+C4b	declared	L1	vd25	vd	0.25	0.24739377975	refused	TRUE
+C4b	declared	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C4b	declared	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C4b	declared	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C4b	declared	L1b	bb25	bb	0.25	0.14806998725	safe	TRUE
+C4b	declared	L1b	vd10	vd	0.1	0.09445642345	safe	TRUE
+C4b	declared	L1b	vd2	vd	0.02	0.011113793785	safe	TRUE
+C4b	declared	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C4b	declared	L2	mcar10	mcar	0.1	0.100741902725	safe	TRUE
+C4b	declared	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C4b	declared	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C4b	declared	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C4b	declared	L2	vd10	vd	0.1	0.085960275925	safe	TRUE
+C4b	declared	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C4b	declared	L2	vd25	vd	0.25	0.22007080075	not safe	TRUE
+C4b	declared	L2	vd50	vd	0.5	0.395198927	refused	TRUE
+C4b	declared	M1	mcar0.5	mcar	0.005	0.00502323587	safe	TRUE
+C4b	declared	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C4b	declared	M1	vd0.1	vd	0.001	0.000373932916775	safe	TRUE
+C4b	declared	M1	vd0.5	vd	0.005	0.00205270008875	safe	TRUE
+C4b	declared	M1	vd10	vd	0.1	0.095036778025	refused	TRUE
+C4b	declared	M1	vd2	vd	0.02	0.0105494154	safe	TRUE
+C4b	declared	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C4b	declared	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C4b	declared	M1b	bb10	bb	0.1	0.097601199225	safe	TRUE
+C4b	declared	M1b	bb2	bb	0.02	0.012579859005	safe	TRUE
+C4b	declared	M1b	bb25	bb	0.25	0.24321417975	refused	TRUE
+C4b	declared	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C4b	declared	M1b	vd2	vd	0.02	0.01115515834	safe	TRUE
+C4b	declared	M2	mcar0.5	mcar	0.005	0.00500873168175	safe	TRUE
+C4b	declared	M2	mcar10	mcar	0.1	0.100528276975	safe	TRUE
+C4b	declared	M2	mcar2	mcar	0.02	0.020008780275	safe	TRUE
+C4b	declared	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C4b	declared	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+C4b	declared	M2	vd10	vd	0.1	0.0820853443	safe	TRUE
+C4b	declared	M2	vd2	vd	0.02	0.01112249908	safe	TRUE
+C4b	declared	M2	vd25	vd	0.25	0.20328645175	safe	TRUE
+C4b	declared	M2	vd50	vd	0.5	0.354754301	refused	TRUE
+C4b	declared	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C4b	declared	P0	mcar10	mcar	0.1	0.0999569739	safe	TRUE
+C4b	declared	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C4b	declared	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C4b	declared	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C4b	declared	P0	vd10	vd	0.1	0.081580648	safe	TRUE
+C4b	declared	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C4b	declared	P0	vd25	vd	0.25	0.17032121175	safe	TRUE
+C4b	declared	P0	vd50	vd	0.5	0.282261403	safe	TRUE
+C4b	declared	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C4b	declared	P0hi	mcar10	mcar	0.1	0.09999703925	safe	FALSE
+C4b	declared	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C4b	declared	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C4b	declared	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C4b	declared	P0hi	vd10	vd	0.1	0.08150186545	safe	FALSE
+C4b	declared	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C4b	declared	P0hi	vd25	vd	0.25	0.1702353105	safe	FALSE
+C4b	declared	P0hi	vd50	vd	0.5	0.2818473855	not safe	FALSE
+C4b	declared	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C4b	declared	P0lo	mcar10	mcar	0.1	0.10024977305	safe	FALSE
+C4b	declared	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C4b	declared	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C4b	declared	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C4b	declared	P0lo	vd10	vd	0.1	0.081274005	safe	FALSE
+C4b	declared	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C4b	declared	P0lo	vd25	vd	0.25	0.1702313335	not safe	FALSE
+C4b	declared	P0lo	vd50	vd	0.5	0.281900673	not safe	FALSE
+C4b	declared	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C4b	declared	P0r	mcar10	mcar	0.1	0.0998105348	safe	TRUE
+C4b	declared	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C4b	declared	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C4b	declared	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C4b	declared	P0r	vd10	vd	0.1	0.0813363515	safe	TRUE
+C4b	declared	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C4b	declared	P0r	vd25	vd	0.25	0.17012791225	safe	TRUE
+C4b	declared	P0r	vd50	vd	0.5	0.2818399025	not safe	TRUE
+C4b	declared	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C4b	declared	P1	mcar10	mcar	0.1	0.0976587726	safe	TRUE
+C4b	declared	P1	mcar2	mcar	0.02	0.019984464175	safe	TRUE
+C4b	declared	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C4b	declared	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C4b	declared	P1	vd10	vd	0.1	0.06618632595	safe	TRUE
+C4b	declared	P1	vd2	vd	0.02	0.01718400505	not safe	TRUE
+C4b	declared	P1	vd25	vd	0.25	0.1284658695	safe	TRUE
+C4b	declared	P1	vd50	vd	0.5	0.2036209695	not safe	TRUE
+C4b	declared	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C4b	declared	P2	mcar10	mcar	0.1	0.0832210269	safe	TRUE
+C4b	declared	P2	mcar2	mcar	0.02	0.01913243465	safe	TRUE
+C4b	declared	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C4b	declared	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C4b	declared	P2	vd10	vd	0.1	0.047682574	safe	TRUE
+C4b	declared	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C4b	declared	P2	vd25	vd	0.25	0.086802331875	safe	TRUE
+C4b	declared	P2	vd50	vd	0.5	0.13229696	not safe	TRUE
+C4b	declared	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C4b	declared	P3	mcar10	mcar	0.1	0.099994208525	safe	TRUE
+C4b	declared	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C4b	declared	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C4b	declared	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C4b	declared	P3	vd10	vd	0.1	0.089389877325	safe	TRUE
+C4b	declared	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C4b	declared	P3	vd25	vd	0.25	0.19533839675	safe	TRUE
+C4b	declared	P3	vd50	vd	0.5	0.33152759425	not safe	TRUE
+C4b	declared	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C4b	declared	P4	mcar10	mcar	0.1	0.09998617	refused	TRUE
+C4b	declared	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C4b	declared	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C4b	declared	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C4b	declared	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C4b	declared	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C4b	declared	P4	vd25	vd	0.25	0.2324843855	safe	TRUE
+C4b	declared	P4	vd50	vd	0.5	0.4268717525	safe	TRUE
+C4b	declared	P4b	bb10	bb	0.1	0.09270881215	safe	TRUE
+C4b	declared	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C4b	declared	P4b	bb25	bb	0.25	0.21328919975	safe	TRUE
+C4b	declared	P4b	vd10	vd	0.1	0.097657300625	safe	TRUE
+C4b	declared	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C4b	declared	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C4b	declared	P5	mcar10	mcar	0.1	0.099892207325	not safe	TRUE
+C4b	declared	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C4b	declared	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C4b	declared	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C4b	declared	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+C4b	declared	P5	vd2	vd	0.02	0.019421324725	not safe	TRUE
+C4b	declared	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+C4b	declared	P5	vd50	vd	0.5	0.32531372975	not safe	TRUE
+C6	legacy	L1	mcar0.5	mcar	0.005	0.00496720034	not safe	TRUE
+C6	legacy	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C6	legacy	L1	mcar2	mcar	0.02	0.01998331355	harmful	TRUE
+C6	legacy	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C6	legacy	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C6	legacy	L1	vd10	vd	0.1	0.093923145225	harmful	TRUE
+C6	legacy	L1	vd2	vd	0.02	0.010716464305	not safe	TRUE
+C6	legacy	L1	vd25	vd	0.25	0.24739377975	harmful	TRUE
+C6	legacy	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C6	legacy	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C6	legacy	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C6	legacy	L1b	bb25	bb	0.25	0.14806998725	not safe	TRUE
+C6	legacy	L1b	vd10	vd	0.1	0.09445642345	harmful	TRUE
+C6	legacy	L1b	vd2	vd	0.02	0.011113793785	not safe	TRUE
+C6	legacy	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C6	legacy	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+C6	legacy	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C6	legacy	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C6	legacy	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C6	legacy	L2	vd10	vd	0.1	0.085960275925	harmful	TRUE
+C6	legacy	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C6	legacy	L2	vd25	vd	0.25	0.22007080075	harmful	TRUE
+C6	legacy	L2	vd50	vd	0.5	0.395198927	harmful	TRUE
+C6	legacy	M1	mcar0.5	mcar	0.005	0.00502323587	harmful	TRUE
+C6	legacy	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C6	legacy	M1	vd0.1	vd	0.001	0.000373932916775	not safe	TRUE
+C6	legacy	M1	vd0.5	vd	0.005	0.00205270008875	not safe	TRUE
+C6	legacy	M1	vd10	vd	0.1	0.095036778025	harmful	TRUE
+C6	legacy	M1	vd2	vd	0.02	0.0105494154	harmful	TRUE
+C6	legacy	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C6	legacy	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C6	legacy	M1b	bb10	bb	0.1	0.097601199225	harmful	TRUE
+C6	legacy	M1b	bb2	bb	0.02	0.012579859005	not safe	TRUE
+C6	legacy	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+C6	legacy	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C6	legacy	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C6	legacy	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+C6	legacy	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+C6	legacy	M2	mcar2	mcar	0.02	0.020008780275	not safe	TRUE
+C6	legacy	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C6	legacy	M2	vd0.5	vd	0.005	0.00223054219275	not safe	TRUE
+C6	legacy	M2	vd10	vd	0.1	0.0820853443	harmful	TRUE
+C6	legacy	M2	vd2	vd	0.02	0.01112249908	not safe	TRUE
+C6	legacy	M2	vd25	vd	0.25	0.20328645175	harmful	TRUE
+C6	legacy	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+C6	legacy	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C6	legacy	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+C6	legacy	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C6	legacy	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C6	legacy	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C6	legacy	P0	vd10	vd	0.1	0.081580648	harmful	TRUE
+C6	legacy	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C6	legacy	P0	vd25	vd	0.25	0.17032121175	harmful	TRUE
+C6	legacy	P0	vd50	vd	0.5	0.282261403	harmful	TRUE
+C6	legacy	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C6	legacy	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+C6	legacy	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C6	legacy	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C6	legacy	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C6	legacy	P0hi	vd10	vd	0.1	0.08150186545	harmful	FALSE
+C6	legacy	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C6	legacy	P0hi	vd25	vd	0.25	0.1702353105	harmful	FALSE
+C6	legacy	P0hi	vd50	vd	0.5	0.2818473855	harmful	FALSE
+C6	legacy	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C6	legacy	P0lo	mcar10	mcar	0.1	0.10024977305	harmful	FALSE
+C6	legacy	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C6	legacy	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C6	legacy	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C6	legacy	P0lo	vd10	vd	0.1	0.081274005	harmful	FALSE
+C6	legacy	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C6	legacy	P0lo	vd25	vd	0.25	0.1702313335	harmful	FALSE
+C6	legacy	P0lo	vd50	vd	0.5	0.281900673	harmful	FALSE
+C6	legacy	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C6	legacy	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+C6	legacy	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C6	legacy	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C6	legacy	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C6	legacy	P0r	vd10	vd	0.1	0.0813363515	harmful	TRUE
+C6	legacy	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C6	legacy	P0r	vd25	vd	0.25	0.17012791225	harmful	TRUE
+C6	legacy	P0r	vd50	vd	0.5	0.2818399025	harmful	TRUE
+C6	legacy	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C6	legacy	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+C6	legacy	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+C6	legacy	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C6	legacy	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C6	legacy	P1	vd10	vd	0.1	0.06618632595	harmful	TRUE
+C6	legacy	P1	vd2	vd	0.02	0.01718400505	not safe	TRUE
+C6	legacy	P1	vd25	vd	0.25	0.1284658695	harmful	TRUE
+C6	legacy	P1	vd50	vd	0.5	0.2036209695	harmful	TRUE
+C6	legacy	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C6	legacy	P2	mcar10	mcar	0.1	0.0832210269	harmful	TRUE
+C6	legacy	P2	mcar2	mcar	0.02	0.01913243465	not safe	TRUE
+C6	legacy	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C6	legacy	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C6	legacy	P2	vd10	vd	0.1	0.047682574	harmful	TRUE
+C6	legacy	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C6	legacy	P2	vd25	vd	0.25	0.086802331875	harmful	TRUE
+C6	legacy	P2	vd50	vd	0.5	0.13229696	harmful	TRUE
+C6	legacy	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C6	legacy	P3	mcar10	mcar	0.1	0.099994208525	not safe	TRUE
+C6	legacy	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C6	legacy	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C6	legacy	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C6	legacy	P3	vd10	vd	0.1	0.089389877325	not safe	TRUE
+C6	legacy	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C6	legacy	P3	vd25	vd	0.25	0.19533839675	harmful	TRUE
+C6	legacy	P3	vd50	vd	0.5	0.33152759425	harmful	TRUE
+C6	legacy	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C6	legacy	P4	mcar10	mcar	0.1	0.09998617	harmful	TRUE
+C6	legacy	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C6	legacy	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C6	legacy	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C6	legacy	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C6	legacy	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C6	legacy	P4	vd25	vd	0.25	0.2324843855	harmful	TRUE
+C6	legacy	P4	vd50	vd	0.5	0.4268717525	harmful	TRUE
+C6	legacy	P4b	bb10	bb	0.1	0.09270881215	not safe	TRUE
+C6	legacy	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C6	legacy	P4b	bb25	bb	0.25	0.21328919975	harmful	TRUE
+C6	legacy	P4b	vd10	vd	0.1	0.097657300625	not safe	TRUE
+C6	legacy	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C6	legacy	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C6	legacy	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C6	legacy	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C6	legacy	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C6	legacy	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C6	legacy	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+C6	legacy	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C6	legacy	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+C6	legacy	P5	vd50	vd	0.5	0.32531372975	harmful	TRUE
+C6	declared	L1	mcar0.5	mcar	0.005	0.00496720034	safe	TRUE
+C6	declared	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C6	declared	L1	mcar2	mcar	0.02	0.01998331355	not safe	TRUE
+C6	declared	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C6	declared	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C6	declared	L1	vd10	vd	0.1	0.093923145225	not safe	TRUE
+C6	declared	L1	vd2	vd	0.02	0.010716464305	safe	TRUE
+C6	declared	L1	vd25	vd	0.25	0.24739377975	not safe	TRUE
+C6	declared	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C6	declared	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C6	declared	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C6	declared	L1b	bb25	bb	0.25	0.14806998725	safe	TRUE
+C6	declared	L1b	vd10	vd	0.1	0.09445642345	not safe	TRUE
+C6	declared	L1b	vd2	vd	0.02	0.011113793785	safe	TRUE
+C6	declared	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C6	declared	L2	mcar10	mcar	0.1	0.100741902725	safe	TRUE
+C6	declared	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C6	declared	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C6	declared	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C6	declared	L2	vd10	vd	0.1	0.085960275925	safe	TRUE
+C6	declared	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C6	declared	L2	vd25	vd	0.25	0.22007080075	not safe	TRUE
+C6	declared	L2	vd50	vd	0.5	0.395198927	not safe	TRUE
+C6	declared	M1	mcar0.5	mcar	0.005	0.00502323587	not safe	TRUE
+C6	declared	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C6	declared	M1	vd0.1	vd	0.001	0.000373932916775	safe	TRUE
+C6	declared	M1	vd0.5	vd	0.005	0.00205270008875	safe	TRUE
+C6	declared	M1	vd10	vd	0.1	0.095036778025	not safe	TRUE
+C6	declared	M1	vd2	vd	0.02	0.0105494154	not safe	TRUE
+C6	declared	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C6	declared	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C6	declared	M1b	bb10	bb	0.1	0.097601199225	not safe	TRUE
+C6	declared	M1b	bb2	bb	0.02	0.012579859005	safe	TRUE
+C6	declared	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+C6	declared	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C6	declared	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C6	declared	M2	mcar0.5	mcar	0.005	0.00500873168175	safe	TRUE
+C6	declared	M2	mcar10	mcar	0.1	0.100528276975	not safe	TRUE
+C6	declared	M2	mcar2	mcar	0.02	0.020008780275	safe	TRUE
+C6	declared	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C6	declared	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+C6	declared	M2	vd10	vd	0.1	0.0820853443	not safe	TRUE
+C6	declared	M2	vd2	vd	0.02	0.01112249908	safe	TRUE
+C6	declared	M2	vd25	vd	0.25	0.20328645175	not safe	TRUE
+C6	declared	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+C6	declared	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C6	declared	P0	mcar10	mcar	0.1	0.0999569739	safe	TRUE
+C6	declared	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C6	declared	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C6	declared	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C6	declared	P0	vd10	vd	0.1	0.081580648	safe	TRUE
+C6	declared	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C6	declared	P0	vd25	vd	0.25	0.17032121175	safe	TRUE
+C6	declared	P0	vd50	vd	0.5	0.282261403	safe	TRUE
+C6	declared	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C6	declared	P0hi	mcar10	mcar	0.1	0.09999703925	safe	FALSE
+C6	declared	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C6	declared	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C6	declared	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C6	declared	P0hi	vd10	vd	0.1	0.08150186545	safe	FALSE
+C6	declared	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C6	declared	P0hi	vd25	vd	0.25	0.1702353105	safe	FALSE
+C6	declared	P0hi	vd50	vd	0.5	0.2818473855	safe	FALSE
+C6	declared	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C6	declared	P0lo	mcar10	mcar	0.1	0.10024977305	safe	FALSE
+C6	declared	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C6	declared	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C6	declared	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C6	declared	P0lo	vd10	vd	0.1	0.081274005	safe	FALSE
+C6	declared	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C6	declared	P0lo	vd25	vd	0.25	0.1702313335	safe	FALSE
+C6	declared	P0lo	vd50	vd	0.5	0.281900673	safe	FALSE
+C6	declared	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C6	declared	P0r	mcar10	mcar	0.1	0.0998105348	safe	TRUE
+C6	declared	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C6	declared	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C6	declared	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C6	declared	P0r	vd10	vd	0.1	0.0813363515	safe	TRUE
+C6	declared	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C6	declared	P0r	vd25	vd	0.25	0.17012791225	safe	TRUE
+C6	declared	P0r	vd50	vd	0.5	0.2818399025	safe	TRUE
+C6	declared	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C6	declared	P1	mcar10	mcar	0.1	0.0976587726	safe	TRUE
+C6	declared	P1	mcar2	mcar	0.02	0.019984464175	safe	TRUE
+C6	declared	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C6	declared	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C6	declared	P1	vd10	vd	0.1	0.06618632595	safe	TRUE
+C6	declared	P1	vd2	vd	0.02	0.01718400505	safe	TRUE
+C6	declared	P1	vd25	vd	0.25	0.1284658695	safe	TRUE
+C6	declared	P1	vd50	vd	0.5	0.2036209695	safe	TRUE
+C6	declared	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C6	declared	P2	mcar10	mcar	0.1	0.0832210269	safe	TRUE
+C6	declared	P2	mcar2	mcar	0.02	0.01913243465	safe	TRUE
+C6	declared	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C6	declared	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C6	declared	P2	vd10	vd	0.1	0.047682574	safe	TRUE
+C6	declared	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C6	declared	P2	vd25	vd	0.25	0.086802331875	safe	TRUE
+C6	declared	P2	vd50	vd	0.5	0.13229696	safe	TRUE
+C6	declared	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C6	declared	P3	mcar10	mcar	0.1	0.099994208525	safe	TRUE
+C6	declared	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C6	declared	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C6	declared	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C6	declared	P3	vd10	vd	0.1	0.089389877325	safe	TRUE
+C6	declared	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C6	declared	P3	vd25	vd	0.25	0.19533839675	safe	TRUE
+C6	declared	P3	vd50	vd	0.5	0.33152759425	safe	TRUE
+C6	declared	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C6	declared	P4	mcar10	mcar	0.1	0.09998617	not safe	TRUE
+C6	declared	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C6	declared	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C6	declared	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C6	declared	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C6	declared	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C6	declared	P4	vd25	vd	0.25	0.2324843855	safe	TRUE
+C6	declared	P4	vd50	vd	0.5	0.4268717525	safe	TRUE
+C6	declared	P4b	bb10	bb	0.1	0.09270881215	safe	TRUE
+C6	declared	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C6	declared	P4b	bb25	bb	0.25	0.21328919975	safe	TRUE
+C6	declared	P4b	vd10	vd	0.1	0.097657300625	safe	TRUE
+C6	declared	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C6	declared	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C6	declared	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C6	declared	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C6	declared	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C6	declared	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C6	declared	P5	vd10	vd	0.1	0.08782439485	safe	TRUE
+C6	declared	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C6	declared	P5	vd25	vd	0.25	0.19099755675	safe	TRUE
+C6	declared	P5	vd50	vd	0.5	0.32531372975	not safe	TRUE
+C7	legacy	L1	mcar0.5	mcar	0.005	0.00496720034	not safe	TRUE
+C7	legacy	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C7	legacy	L1	mcar2	mcar	0.02	0.01998331355	harmful	TRUE
+C7	legacy	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C7	legacy	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C7	legacy	L1	vd10	vd	0.1	0.093923145225	harmful	TRUE
+C7	legacy	L1	vd2	vd	0.02	0.010716464305	not safe	TRUE
+C7	legacy	L1	vd25	vd	0.25	0.24739377975	harmful	TRUE
+C7	legacy	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C7	legacy	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C7	legacy	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C7	legacy	L1b	bb25	bb	0.25	0.14806998725	not safe	TRUE
+C7	legacy	L1b	vd10	vd	0.1	0.09445642345	harmful	TRUE
+C7	legacy	L1b	vd2	vd	0.02	0.011113793785	not safe	TRUE
+C7	legacy	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C7	legacy	L2	mcar10	mcar	0.1	0.100741902725	harmful	TRUE
+C7	legacy	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C7	legacy	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C7	legacy	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C7	legacy	L2	vd10	vd	0.1	0.085960275925	harmful	TRUE
+C7	legacy	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C7	legacy	L2	vd25	vd	0.25	0.22007080075	harmful	TRUE
+C7	legacy	L2	vd50	vd	0.5	0.395198927	harmful	TRUE
+C7	legacy	M1	mcar0.5	mcar	0.005	0.00502323587	harmful	TRUE
+C7	legacy	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C7	legacy	M1	vd0.1	vd	0.001	0.000373932916775	not safe	TRUE
+C7	legacy	M1	vd0.5	vd	0.005	0.00205270008875	not safe	TRUE
+C7	legacy	M1	vd10	vd	0.1	0.095036778025	harmful	TRUE
+C7	legacy	M1	vd2	vd	0.02	0.0105494154	harmful	TRUE
+C7	legacy	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C7	legacy	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C7	legacy	M1b	bb10	bb	0.1	0.097601199225	harmful	TRUE
+C7	legacy	M1b	bb2	bb	0.02	0.012579859005	not safe	TRUE
+C7	legacy	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+C7	legacy	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C7	legacy	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C7	legacy	M2	mcar0.5	mcar	0.005	0.00500873168175	not safe	TRUE
+C7	legacy	M2	mcar10	mcar	0.1	0.100528276975	harmful	TRUE
+C7	legacy	M2	mcar2	mcar	0.02	0.020008780275	not safe	TRUE
+C7	legacy	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C7	legacy	M2	vd0.5	vd	0.005	0.00223054219275	not safe	TRUE
+C7	legacy	M2	vd10	vd	0.1	0.0820853443	harmful	TRUE
+C7	legacy	M2	vd2	vd	0.02	0.01112249908	not safe	TRUE
+C7	legacy	M2	vd25	vd	0.25	0.20328645175	harmful	TRUE
+C7	legacy	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+C7	legacy	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C7	legacy	P0	mcar10	mcar	0.1	0.0999569739	harmful	TRUE
+C7	legacy	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C7	legacy	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C7	legacy	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C7	legacy	P0	vd10	vd	0.1	0.081580648	harmful	TRUE
+C7	legacy	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C7	legacy	P0	vd25	vd	0.25	0.17032121175	harmful	TRUE
+C7	legacy	P0	vd50	vd	0.5	0.282261403	harmful	TRUE
+C7	legacy	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C7	legacy	P0hi	mcar10	mcar	0.1	0.09999703925	harmful	FALSE
+C7	legacy	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C7	legacy	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C7	legacy	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C7	legacy	P0hi	vd10	vd	0.1	0.08150186545	harmful	FALSE
+C7	legacy	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C7	legacy	P0hi	vd25	vd	0.25	0.1702353105	harmful	FALSE
+C7	legacy	P0hi	vd50	vd	0.5	0.2818473855	harmful	FALSE
+C7	legacy	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C7	legacy	P0lo	mcar10	mcar	0.1	0.10024977305	harmful	FALSE
+C7	legacy	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C7	legacy	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C7	legacy	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C7	legacy	P0lo	vd10	vd	0.1	0.081274005	harmful	FALSE
+C7	legacy	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C7	legacy	P0lo	vd25	vd	0.25	0.1702313335	harmful	FALSE
+C7	legacy	P0lo	vd50	vd	0.5	0.281900673	harmful	FALSE
+C7	legacy	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C7	legacy	P0r	mcar10	mcar	0.1	0.0998105348	harmful	TRUE
+C7	legacy	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C7	legacy	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C7	legacy	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C7	legacy	P0r	vd10	vd	0.1	0.0813363515	harmful	TRUE
+C7	legacy	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C7	legacy	P0r	vd25	vd	0.25	0.17012791225	harmful	TRUE
+C7	legacy	P0r	vd50	vd	0.5	0.2818399025	harmful	TRUE
+C7	legacy	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C7	legacy	P1	mcar10	mcar	0.1	0.0976587726	harmful	TRUE
+C7	legacy	P1	mcar2	mcar	0.02	0.019984464175	not safe	TRUE
+C7	legacy	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C7	legacy	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C7	legacy	P1	vd10	vd	0.1	0.06618632595	harmful	TRUE
+C7	legacy	P1	vd2	vd	0.02	0.01718400505	not safe	TRUE
+C7	legacy	P1	vd25	vd	0.25	0.1284658695	harmful	TRUE
+C7	legacy	P1	vd50	vd	0.5	0.2036209695	harmful	TRUE
+C7	legacy	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C7	legacy	P2	mcar10	mcar	0.1	0.0832210269	harmful	TRUE
+C7	legacy	P2	mcar2	mcar	0.02	0.01913243465	not safe	TRUE
+C7	legacy	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C7	legacy	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C7	legacy	P2	vd10	vd	0.1	0.047682574	harmful	TRUE
+C7	legacy	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C7	legacy	P2	vd25	vd	0.25	0.086802331875	harmful	TRUE
+C7	legacy	P2	vd50	vd	0.5	0.13229696	harmful	TRUE
+C7	legacy	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C7	legacy	P3	mcar10	mcar	0.1	0.099994208525	not safe	TRUE
+C7	legacy	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C7	legacy	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C7	legacy	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C7	legacy	P3	vd10	vd	0.1	0.089389877325	not safe	TRUE
+C7	legacy	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C7	legacy	P3	vd25	vd	0.25	0.19533839675	harmful	TRUE
+C7	legacy	P3	vd50	vd	0.5	0.33152759425	harmful	TRUE
+C7	legacy	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C7	legacy	P4	mcar10	mcar	0.1	0.09998617	harmful	TRUE
+C7	legacy	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C7	legacy	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C7	legacy	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C7	legacy	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C7	legacy	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C7	legacy	P4	vd25	vd	0.25	0.2324843855	harmful	TRUE
+C7	legacy	P4	vd50	vd	0.5	0.4268717525	harmful	TRUE
+C7	legacy	P4b	bb10	bb	0.1	0.09270881215	not safe	TRUE
+C7	legacy	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C7	legacy	P4b	bb25	bb	0.25	0.21328919975	harmful	TRUE
+C7	legacy	P4b	vd10	vd	0.1	0.097657300625	not safe	TRUE
+C7	legacy	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C7	legacy	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C7	legacy	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C7	legacy	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C7	legacy	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C7	legacy	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C7	legacy	P5	vd10	vd	0.1	0.08782439485	not safe	TRUE
+C7	legacy	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C7	legacy	P5	vd25	vd	0.25	0.19099755675	not safe	TRUE
+C7	legacy	P5	vd50	vd	0.5	0.32531372975	harmful	TRUE
+C7	declared	L1	mcar0.5	mcar	0.005	0.00496720034	safe	TRUE
+C7	declared	L1	mcar10	mcar	0.1	0.100140242275	refused	TRUE
+C7	declared	L1	mcar2	mcar	0.02	0.01998331355	not safe	TRUE
+C7	declared	L1	vd0.1	vd	0.001	0.00035130890525	safe	TRUE
+C7	declared	L1	vd0.5	vd	0.005	0.00201787174	safe	TRUE
+C7	declared	L1	vd10	vd	0.1	0.093923145225	not safe	TRUE
+C7	declared	L1	vd2	vd	0.02	0.010716464305	safe	TRUE
+C7	declared	L1	vd25	vd	0.25	0.24739377975	not safe	TRUE
+C7	declared	L1	vd50	vd	0.5	0.48212025375	refused	TRUE
+C7	declared	L1b	bb10	bb	0.1	0.070171757925	safe	TRUE
+C7	declared	L1b	bb2	bb	0.02	0.015533410805	safe	TRUE
+C7	declared	L1b	bb25	bb	0.25	0.14806998725	safe	TRUE
+C7	declared	L1b	vd10	vd	0.1	0.09445642345	not safe	TRUE
+C7	declared	L1b	vd2	vd	0.02	0.011113793785	safe	TRUE
+C7	declared	L2	mcar0.5	mcar	0.005	0.005107490125	safe	TRUE
+C7	declared	L2	mcar10	mcar	0.1	0.100741902725	safe	TRUE
+C7	declared	L2	mcar2	mcar	0.02	0.0200993409	safe	TRUE
+C7	declared	L2	vd0.1	vd	0.001	0.000369833849	safe	TRUE
+C7	declared	L2	vd0.5	vd	0.005	0.00215118963	safe	TRUE
+C7	declared	L2	vd10	vd	0.1	0.085960275925	safe	TRUE
+C7	declared	L2	vd2	vd	0.02	0.0112483985	safe	TRUE
+C7	declared	L2	vd25	vd	0.25	0.22007080075	not safe	TRUE
+C7	declared	L2	vd50	vd	0.5	0.395198927	not safe	TRUE
+C7	declared	M1	mcar0.5	mcar	0.005	0.00502323587	not safe	TRUE
+C7	declared	M1	mcar2	mcar	0.02	0.020130402225	refused	TRUE
+C7	declared	M1	vd0.1	vd	0.001	0.000373932916775	safe	TRUE
+C7	declared	M1	vd0.5	vd	0.005	0.00205270008875	safe	TRUE
+C7	declared	M1	vd10	vd	0.1	0.095036778025	not safe	TRUE
+C7	declared	M1	vd2	vd	0.02	0.0105494154	not safe	TRUE
+C7	declared	M1	vd25	vd	0.25	0.24957900475	refused	TRUE
+C7	declared	M1	vd50	vd	0.5	0.49285997275	refused	TRUE
+C7	declared	M1b	bb10	bb	0.1	0.097601199225	not safe	TRUE
+C7	declared	M1b	bb2	bb	0.02	0.012579859005	safe	TRUE
+C7	declared	M1b	bb25	bb	0.25	0.24321417975	harmful	TRUE
+C7	declared	M1b	vd10	vd	0.1	0.098807082475	refused	TRUE
+C7	declared	M1b	vd2	vd	0.02	0.01115515834	harmful	TRUE
+C7	declared	M2	mcar0.5	mcar	0.005	0.00500873168175	safe	TRUE
+C7	declared	M2	mcar10	mcar	0.1	0.100528276975	not safe	TRUE
+C7	declared	M2	mcar2	mcar	0.02	0.020008780275	safe	TRUE
+C7	declared	M2	vd0.1	vd	0.001	0.00041585440575	safe	TRUE
+C7	declared	M2	vd0.5	vd	0.005	0.00223054219275	safe	TRUE
+C7	declared	M2	vd10	vd	0.1	0.0820853443	not safe	TRUE
+C7	declared	M2	vd2	vd	0.02	0.01112249908	safe	TRUE
+C7	declared	M2	vd25	vd	0.25	0.20328645175	not safe	TRUE
+C7	declared	M2	vd50	vd	0.5	0.354754301	harmful	TRUE
+C7	declared	P0	mcar0.5	mcar	0.005	0.0050156944375	safe	TRUE
+C7	declared	P0	mcar10	mcar	0.1	0.0999569739	safe	TRUE
+C7	declared	P0	mcar2	mcar	0.02	0.01999305545	safe	TRUE
+C7	declared	P0	vd0.1	vd	0.001	0.0010054880085	safe	TRUE
+C7	declared	P0	vd0.5	vd	0.005	0.00492675239	safe	TRUE
+C7	declared	P0	vd10	vd	0.1	0.081580648	safe	TRUE
+C7	declared	P0	vd2	vd	0.02	0.01890290485	safe	TRUE
+C7	declared	P0	vd25	vd	0.25	0.17032121175	safe	TRUE
+C7	declared	P0	vd50	vd	0.5	0.282261403	safe	TRUE
+C7	declared	P0hi	mcar0.5	mcar	0.005	0.00503625	safe	FALSE
+C7	declared	P0hi	mcar10	mcar	0.1	0.09999703925	safe	FALSE
+C7	declared	P0hi	mcar2	mcar	0.02	0.02015888895	safe	FALSE
+C7	declared	P0hi	vd0.1	vd	0.001	0.0010108348995	safe	FALSE
+C7	declared	P0hi	vd0.5	vd	0.005	0.00491645532	safe	FALSE
+C7	declared	P0hi	vd10	vd	0.1	0.08150186545	safe	FALSE
+C7	declared	P0hi	vd2	vd	0.02	0.01885277945	safe	FALSE
+C7	declared	P0hi	vd25	vd	0.25	0.1702353105	safe	FALSE
+C7	declared	P0hi	vd50	vd	0.5	0.2818473855	safe	FALSE
+C7	declared	P0lo	mcar0.5	mcar	0.005	0.005020000015	safe	FALSE
+C7	declared	P0lo	mcar10	mcar	0.1	0.10024977305	safe	FALSE
+C7	declared	P0lo	mcar2	mcar	0.02	0.02000236075	safe	FALSE
+C7	declared	P0lo	vd0.1	vd	0.001	0.0010163950545	safe	FALSE
+C7	declared	P0lo	vd0.5	vd	0.005	0.00496873758	safe	FALSE
+C7	declared	P0lo	vd10	vd	0.1	0.081274005	safe	FALSE
+C7	declared	P0lo	vd2	vd	0.02	0.0189051985	safe	FALSE
+C7	declared	P0lo	vd25	vd	0.25	0.1702313335	safe	FALSE
+C7	declared	P0lo	vd50	vd	0.5	0.281900673	safe	FALSE
+C7	declared	P0r	mcar0.5	mcar	0.005	0.0049925000175	safe	TRUE
+C7	declared	P0r	mcar10	mcar	0.1	0.0998105348	safe	TRUE
+C7	declared	P0r	mcar2	mcar	0.02	0.01997680585	safe	TRUE
+C7	declared	P0r	vd0.1	vd	0.001	0.00099500001775	safe	TRUE
+C7	declared	P0r	vd0.5	vd	0.005	0.004929199815	safe	TRUE
+C7	declared	P0r	vd10	vd	0.1	0.0813363515	safe	TRUE
+C7	declared	P0r	vd2	vd	0.02	0.01894220955	safe	TRUE
+C7	declared	P0r	vd25	vd	0.25	0.17012791225	safe	TRUE
+C7	declared	P0r	vd50	vd	0.5	0.2818399025	safe	TRUE
+C7	declared	P1	mcar0.5	mcar	0.005	0.0049947417225	safe	TRUE
+C7	declared	P1	mcar10	mcar	0.1	0.0976587726	safe	TRUE
+C7	declared	P1	mcar2	mcar	0.02	0.019984464175	safe	TRUE
+C7	declared	P1	vd0.1	vd	0.001	0.0009941315295	safe	TRUE
+C7	declared	P1	vd0.5	vd	0.005	0.0047487489	safe	TRUE
+C7	declared	P1	vd10	vd	0.1	0.06618632595	safe	TRUE
+C7	declared	P1	vd2	vd	0.02	0.01718400505	safe	TRUE
+C7	declared	P1	vd25	vd	0.25	0.1284658695	safe	TRUE
+C7	declared	P1	vd50	vd	0.5	0.2036209695	safe	TRUE
+C7	declared	P2	mcar0.5	mcar	0.005	0.004931815935	safe	TRUE
+C7	declared	P2	mcar10	mcar	0.1	0.0832210269	safe	TRUE
+C7	declared	P2	mcar2	mcar	0.02	0.01913243465	safe	TRUE
+C7	declared	P2	vd0.1	vd	0.001	0.0009509538955	safe	TRUE
+C7	declared	P2	vd0.5	vd	0.005	0.0042913038575	safe	TRUE
+C7	declared	P2	vd10	vd	0.1	0.047682574	safe	TRUE
+C7	declared	P2	vd2	vd	0.02	0.01418342255	safe	TRUE
+C7	declared	P2	vd25	vd	0.25	0.086802331875	safe	TRUE
+C7	declared	P2	vd50	vd	0.5	0.13229696	safe	TRUE
+C7	declared	P3	mcar0.5	mcar	0.005	0.00500697916	safe	TRUE
+C7	declared	P3	mcar10	mcar	0.1	0.099994208525	safe	TRUE
+C7	declared	P3	mcar2	mcar	0.02	0.02000104175	safe	TRUE
+C7	declared	P3	vd0.1	vd	0.001	0.00100381283175	safe	TRUE
+C7	declared	P3	vd0.5	vd	0.005	0.0049840271	safe	TRUE
+C7	declared	P3	vd10	vd	0.1	0.089389877325	safe	TRUE
+C7	declared	P3	vd2	vd	0.02	0.0195836091	safe	TRUE
+C7	declared	P3	vd25	vd	0.25	0.19533839675	safe	TRUE
+C7	declared	P3	vd50	vd	0.5	0.33152759425	safe	TRUE
+C7	declared	P4	mcar0.5	mcar	0.005	0.00498825	safe	TRUE
+C7	declared	P4	mcar10	mcar	0.1	0.09998617	not safe	TRUE
+C7	declared	P4	mcar2	mcar	0.02	0.01998369	safe	TRUE
+C7	declared	P4	vd0.1	vd	0.001	0.00099965	safe	TRUE
+C7	declared	P4	vd0.5	vd	0.005	0.0049935645675	safe	TRUE
+C7	declared	P4	vd10	vd	0.1	0.097672652175	safe	TRUE
+C7	declared	P4	vd2	vd	0.02	0.0199359029	safe	TRUE
+C7	declared	P4	vd25	vd	0.25	0.2324843855	safe	TRUE
+C7	declared	P4	vd50	vd	0.5	0.4268717525	safe	TRUE
+C7	declared	P4b	bb10	bb	0.1	0.09270881215	safe	TRUE
+C7	declared	P4b	bb2	bb	0.02	0.019666394575	safe	TRUE
+C7	declared	P4b	bb25	bb	0.25	0.21328919975	safe	TRUE
+C7	declared	P4b	vd10	vd	0.1	0.097657300625	safe	TRUE
+C7	declared	P4b	vd2	vd	0.02	0.01995381755	safe	TRUE
+C7	declared	P5	mcar0.5	mcar	0.005	0.0049791145875	safe	TRUE
+C7	declared	P5	mcar10	mcar	0.1	0.099892207325	safe	TRUE
+C7	declared	P5	mcar2	mcar	0.02	0.019945104	safe	TRUE
+C7	declared	P5	vd0.1	vd	0.001	0.00099989640075	safe	TRUE
+C7	declared	P5	vd0.5	vd	0.005	0.00497592586	safe	TRUE
+C7	declared	P5	vd10	vd	0.1	0.08782439485	safe	TRUE
+C7	declared	P5	vd2	vd	0.02	0.019421324725	safe	TRUE
+C7	declared	P5	vd25	vd	0.25	0.19099755675	safe	TRUE
+C7	declared	P5	vd50	vd	0.5	0.32531372975	safe	TRUE

@@ -1,0 +1,30 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-prot-norm-core.R	1543	319	0	0	failed	1543	319	0	0	failed	same		
+test-prot-norm-input-current.R	321	0	0	0	ok	321	0	0	0	ok	same		
+test-kit276-ruv-superseded.R	228	0	0	0	ok	228	0	0	0	ok	same		
+test-kit257-norm-own-files.R	133	0	0	0	ok	133	0	0	0	ok	same		
+test-omic-da-module.R	1288	81	0	0	failed	1288	81	0	0	failed	same		
+test-prot-design-log2.R	226	0	0	0	ok	226	0	0	0	ok	same		
+test-workflow-trx-declarations.R	313	31	0	0	failed	313	31	0	0	failed	same		
+test-kit244-limpa-pass-through.R	204	0	0	0	ok	204	0	0	0	ok	same		
+test-workflow-omics-application-reads.R	230	0	0	0	ok	230	0	0	0	ok	same		
+test-kit252-managed-failure-text.R	72	0	0	0	ok	72	0	0	0	ok	same		
+test-kit271-limpa-table-name.R	78	0	0	0	ok	78	0	0	0	ok	same		
+test-kit273-limpa-ruv-delivery.R	130	0	0	0	ok	130	0	0	0	ok	same		
+test-trx-publication.R	96	87	0	0	failed	101	82	0	0	failed	message-changed	message-changed: KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars; fixed: KIT-288 N1: the display columns are the two annotation columns, without GeneID; fixed: KIT-288 N2: every display column is a column of the annotation; fixed: KIT-288 N4: the widget's own column list names only columns of its table; counts: KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars (passed 10 -> 11, skipped 0 -> 0); counts: KIT-288 N1: the display columns are the two annotation columns, without GeneID (passed 0 -> 1, skipped 0 -> 0); counts: KIT-288 N2: every display column is a column of the annotation (passed 0 -> 1, skipped 0 -> 0); counts: KIT-288 N4: the widget's own column list names only columns of its table (passed 0 -> 2, skipped 0 -> 0)	
+test-kit289-failure-notice-hints.R	10	16	0	0	failed	26	0	0	0	ok	fixed	fixed: KIT-289 N1: the normalisation notice shows the hint lines; fixed: KIT-289 N2: the correlation notice shows the hint lines; fixed: KIT-289 N3: the covariates notice and its summary box show the hint lines; fixed: KIT-289 N4: the removed-files sentence stays on the first line and the hint lines follow; fixed: KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does; fixed: KIT-289 N7: colour codes are stripped from the notice; counts: KIT-289 N1: the normalisation notice shows the hint lines (passed 1 -> 3, skipped 0 -> 0); counts: KIT-289 N2: the correlation notice shows the hint lines (passed 0 -> 2, skipped 0 -> 0); counts: KIT-289 N3: the covariates notice and its summary box show the hint lines (passed 0 -> 4, skipped 0 -> 0); counts: KIT-289 N4: the removed-files sentence stays on the first line and the hint lines follow (passed 2 -> 4, skipped 0 -> 0); counts: KIT-289 N6: an error raised with a parent also carries the 'Caused by' lines, as the worker path does (passed 0 -> 3, skipped 0 -> 0); counts: KIT-289 N7: colour codes are stripped from the notice (passed 0 -> 3, skipped 0 -> 0)	
+test-kit259-pearson-histogram-figure-failure.R	85	0	0	0	ok	85	0	0	0	ok	same		
+test-kit220-da-threshold-consumers.R	79	0	0	0	ok	79	0	0	0	ok	same		
+test-module-ci-trx-da.R	52	1	0	0	failed	52	1	0	0	failed	same		
+test-gui-entry-transcriptomics.R	16	13	0	0	failed	16	13	0	0	failed	message-changed	message-changed: KIT-101 entry lane trx_screen: the KIT-040 count corpus, 12 samples, 300 genes	
+test-kit174-ruv-grouping.R	77	0	0	0	ok	77	0	0	0	ok	same		
+test-workflow-saved-qc.R	120	0	0	0	ok	120	0	0	0	ok	same		
+test-trx-kernels.R	238	144	0	0	failed	238	144	0	0	failed	same		
+test-workflow-gui-memory-lifetimes.R	81	0	0	11	ok	81	0	0	11	ok	same		
+test-omic-norm-ruv-design.R	1153	0	0	0	ok	1153	0	0	0	ok	same		
+test-module-ci-trx-app.R	50	0	0	0	ok	50	0	0	0	ok	same		
+test-prot-05b-norm-module-contracts.R	440	0	0	22	ok	440	0	0	22	ok	same		
+test-workflow-kit-harness.R	734	1	0	0	failed	734	1	0	0	failed	same		
+test-prot-05d-norm-module-characterization.R	82	0	0	10	ok	82	0	0	10	ok	same		
+test-omics-module-globals.R	14	0	0	0	ok	14	0	0	0	ok	same		
+test-module-ci-prot-dia-limpa.R	38	0	0	2	ok	38	0	0	2	ok	same		

@@ -1,0 +1,6 @@
+label	rows_compared	columns	columns_differ	differ	pass
+A0 L64 against KIT-292 A0	80	91	0		TRUE
+A0 M168s against KIT-292 A0 (M168)	120	91	0		TRUE
+S0 L64 against KIT-292 IT	10	91	0		TRUE
+A0u L64 (d7) against KIT-292 A0	80	91	0		TRUE
+A0 L64 (q2) against KIT-292 A0	80	91	0		TRUE

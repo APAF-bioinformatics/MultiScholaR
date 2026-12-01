@@ -1,0 +1,4 @@
+check	cell	rep	condition	value	threshold	pass	note
+ID-I	L64	4	E0 none	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 513 and 513; same calls TRUE; judged
+ID-X	L64	4	E0 none	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 513 and 513; same calls TRUE; judged
+S2_helper	L64	4	E0 none	0	1e-12	TRUE	the helper's feature s2 has median 0.25 by construction

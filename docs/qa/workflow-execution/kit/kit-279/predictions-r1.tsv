@@ -1,0 +1,17 @@
+file	test	predicted_on_old_code
+test-kit279-history-superseded.R	KIT-279 N1	fail
+test-kit279-history-superseded.R	KIT-279 N2	fail
+test-kit279-history-superseded.R	KIT-279 N3	fail
+test-kit279-history-superseded.R	KIT-279 N3 (managed)	fail
+test-kit279-history-superseded.R	KIT-279 N4	fail
+test-kit279-history-superseded.R	KIT-279 N5	fail
+test-kit279-history-superseded.R	KIT-279 N12	fail
+test-kit279-history-superseded.R	KIT-279 N9	fail
+test-kit279-history-superseded.R	KIT-279 N10	fail
+test-kit279-history-superseded.R	KIT-279 N6	fail
+test-kit279-history-superseded.R	KIT-279 N7	fail
+test-kit279-history-superseded.R	KIT-279 N7 (managed)	fail
+test-kit279-history-superseded.R	KIT-279 N8	fail
+test-kit279-history-superseded.R	KIT-279 N8b	fail (skipped when limpa or mixOmics is not installed)
+test-kit279-history-superseded.R	KIT-279 N13	fail
+test-kit279-history-superseded.R	KIT-279 N14	pass

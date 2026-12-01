@@ -1,0 +1,4 @@
+L64 A0 vs KIT-188 NO mine 40 k188 120 compared 40 cols 92 differ {}
+L64 OR vs KIT-188 OR mine 40 k188 120 compared 40 cols 92 differ {}
+M168 A0 vs KIT-188 NO mine 60 k188 180 compared 60 cols 92 differ {}
+M168 OR vs KIT-188 OR mine 60 k188 180 compared 60 cols 92 differ {}
