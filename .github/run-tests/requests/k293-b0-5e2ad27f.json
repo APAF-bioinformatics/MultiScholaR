@@ -1,0 +1,49 @@
+{
+  "requested_by": "KIT-293 B0 blind lifecycle, 12 cells x jobs e0,n0,q2,d7,vd, data sets 401-402, with the parse check, X7' and scorer self-test X6 first; predictions committed in lifecycle/predictions.md; timeout 150; priced ceiling 6.63, running ceiling 84.96 of 85",
+  "label": "KIT-293 B0 5e2ad27f",
+  "package_commit": "5e2ad27f4e8de77700e2449dad987f9224d6a64f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-293/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "k293-parse",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-293/sim-k293.R",
+      "args": [
+        "L",
+        "Ln6,Ln12,Ln64,Lsh5,Lsh40,Lsh40up,Lf100,Lf400,L64,Mn6,Mn20,M168s",
+        "401",
+        "402",
+        "k293-b0"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_LIFECYCLE": "1",
+        "K188_JOBS": "e0,n0,q2,d7,vd",
+        "K188_JOB": "b0",
+        "K188_WORKERS": "4"
+      },
+      "out": "k293-b0",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
