@@ -86,6 +86,14 @@
 
 ### Fixes
 
+ * (DRAFT, for the owner's wording; KIT-303) Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode:
+   the test now accounts for the unwanted factors that were removed from each feature before testing, in its degrees of freedom and in its variance estimate. Before, it treated
+   the corrected values as if nothing had been removed and reported too many differences (in simulations about 8 to 19 of 100 true non-differences at 5 expected, in designs of 6 to 12 samples).
+   With 10 % or more missing values the option still reports about 6 to 7 false differences in 100 (5 expected); the default, which puts the unwanted factors into the test itself, is better there.
+   Features left with no residual degree of freedom are listed as not tested. Designs with technical replicates are not adjusted (a log note says so). The option is refused when the model has
+   a term besides the groups that RUV did not take into account (for example a batch), with a message that points to the default. Results of earlier analyses are replayed as they were made.
+   Tested on simulated data only.
+
  * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
    figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
    named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).
