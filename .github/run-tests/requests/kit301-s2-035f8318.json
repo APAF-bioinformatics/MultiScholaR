@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-301 step 2: new test file on the unchanged code (base A) and on head, plus R CMD check of both",
+  "label": "KIT-301 step 2 test-kit301 base A 03990ddd vs head 035f8318",
+  "package_commit": "035f831894bee4cf93172b0fda6b7074180d168f",
+  "base_commit": "03990dddcd3cdcebfd2eb43ed914361aa98d09f0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit301-ruv-missing-fill.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
