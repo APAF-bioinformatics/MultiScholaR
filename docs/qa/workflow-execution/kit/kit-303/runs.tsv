@@ -1,2 +1,2 @@
 step	run_name	run_id	package_commit	purpose	result	observed	job_minutes	core_hours	ceiling_core_hours	running_ceiling_core_hours
-S1-read	kit303-stage1-read (local stdlib python3 -I reads of committed files; no runner)	-	772ef79b8	stage 1 reads	pending	-	0	0	1.0	1.0 of 100 (stop line)
+S1-read	kit303-stage1-read (local stdlib python3 -I reads of committed files; no runner)	-	772ef79b8	stage 1 reads	stage 1 reads done (see stage1/stage1-summary.md)	-	0	0	1.0	1.0 of 100 (stop line)
