@@ -1,0 +1,4 @@
+check	journeys	failing	reported	pass
+X3	550	0	FALSE	TRUE
+X3_B3 (reported)	750	0	TRUE	TRUE
+X4	3140	0	FALSE	TRUE

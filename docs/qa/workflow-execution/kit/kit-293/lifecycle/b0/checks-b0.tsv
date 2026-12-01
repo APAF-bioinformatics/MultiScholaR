@@ -1,0 +1,1265 @@
+check	cell	rep	condition	value	threshold	pass	note
+E12_patterns	lipid msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid lipidsearch	0	format default	^IS_|ISTD|Internal|_IS	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+SEED_C	all	0	cells	12,13,14,15,16,17,18,19,20,21	new cells c >= 12 and distinct; M168s = M168's c	TRUE	Ln6,Ln12,Ln64,Lsh5,Lsh40,Lsh40up,Lf100,Lf400,Mn6,Mn20
+BLOCKS_DIVIDE_PER	all	0	cells	NA	blocks divides per in every new cell	TRUE	
+E4	constructed	0	family	NA	exact	TRUE	differ: ; s5 without the feature 0; oracle s5 1
+E4b	constructed	0	ties	NA	exact	TRUE	share 1 block 3 jaccard 0.333333333333333; no-tie share 0
+E3	lipid	0	defaults	NA	equal to 2.1 and 18.4	TRUE	differ: ; labelled names matching an ITSD pattern: ; markers off their current token: ; import pattern as shipped TRUE; replay markers missing at this commit:  | auto_min=1; auto_max=20; metric=max_difference; penalty=0.5; adaptive=TRUE; correlation=0.5; method=cyclicloess; offset=0; itsd=median; ru
+E3	metab	0	defaults	NA	equal to 2.1 and 18.4	TRUE	differ: ; labelled names matching an ITSD pattern: ; markers off their current token: ; import pattern as shipped TRUE; replay markers missing at this commit:  | auto_min=1; auto_max=20; metric=max_difference; penalty=0.5; adaptive=TRUE; correlation=0.5; method=cyclicloess; offset=0; itsd=median; ru
+E6	L64	401	E0	3.553e-15	1e-12	TRUE	
+X9	L64	401	q2 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	401	q2 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-k1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-k1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-k1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-k1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-k2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-k2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-k2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-k2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-n2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-n2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-n2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-n2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-k2d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-k2d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-k2d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-k2d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-dall-025	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-dall-025	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-dall-025	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-dall-025	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-dall-05	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-dall-05	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-dall-05	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-dall-05	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-dall-10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-dall-10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-dall-10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-dall-10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none Q-dall-25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none Q-dall-25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none Q-dall-25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none Q-dall-25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none S0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none S0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none S0	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none S0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-k1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-k1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-k1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-k1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-k2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-k2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-k2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-k2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-n2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-n2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-n2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-n2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-k2d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-k2d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-k2d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-k2d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-dall-025	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-dall-025	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-dall-025	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-dall-025	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-dall-05	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-dall-05	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-dall-05	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-dall-05	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-dall-10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-dall-10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-dall-10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-dall-10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	q2 E0 none A0v_Q-dall-25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	q2 E0 none A0v_Q-dall-25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	q2 E0 none A0v_Q-dall-25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	q2 E0 none A0v_Q-dall-25	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	L64	401	q2 E0 none I	3.553e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-k1	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-k2	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-n2	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-d1	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-k2d1	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-dall-025	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-dall-05	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-dall-10	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-I_Q2	L64	401	q2 E0 none A0v_Q-dall-25	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+E6	L64	402	E0	7.105e-15	1e-12	TRUE	
+X9	L64	402	q2 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	402	q2 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-k1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-k1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-k1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-k1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-k2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-k2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-k2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-k2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-n2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-n2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-n2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-n2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-k2d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-k2d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-k2d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-k2d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-dall-025	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-dall-025	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-dall-025	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-dall-025	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-dall-05	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-dall-05	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-dall-05	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-dall-05	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-dall-10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-dall-10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-dall-10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-dall-10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none Q-dall-25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none Q-dall-25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none Q-dall-25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none Q-dall-25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none S0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none S0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none S0	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none S0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-k1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-k1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-k1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-k1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-k2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-k2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-k2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-k2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-n2	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-n2	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-n2	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-n2	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-k2d1	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-k2d1	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-k2d1	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-k2d1	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-dall-025	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-dall-025	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-dall-025	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-dall-025	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-dall-05	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-dall-05	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-dall-05	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-dall-05	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-dall-10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-dall-10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-dall-10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-dall-10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	q2 E0 none A0v_Q-dall-25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	q2 E0 none A0v_Q-dall-25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	q2 E0 none A0v_Q-dall-25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	q2 E0 none A0v_Q-dall-25	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	L64	402	q2 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-k1	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-k2	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-n2	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-d1	3.197e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-k2d1	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-dall-025	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-dall-05	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-dall-10	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-I_Q2	L64	402	q2 E0 none A0v_Q-dall-25	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	L64	401	E0	3.553e-15	1e-12	TRUE	
+X9	L64	401	d7 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	401	d7 E0 none A0u	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none A0u	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none A0u	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none A0u	ok	the arm reaches the DA	TRUE	NA NA
+D7_level	L64	401	d7 E0 none all	1	finite levels; z of the features has mean 0 and SD 1	TRUE	
+D7_applied	L64	401	d7 E0 none d10	2.846	the distortion changed the values	TRUE	
+X3	L64	401	d7 E0 none A0d10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none A0d10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none A0d10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none A0d10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	d7 E0 none ITd10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none ITd10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none ITd10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none ITd10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	d7 E0 none Qnd10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none Qnd10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none Qnd10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none Qnd10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	d7 E0 none Scd10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none Scd10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none Scd10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none Scd10	ok	the arm reaches the DA	TRUE	NA NA
+D7_applied	L64	401	d7 E0 none d25	7.116	the distortion changed the values	TRUE	
+X3	L64	401	d7 E0 none A0d25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none A0d25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none A0d25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none A0d25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	d7 E0 none ITd25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none ITd25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none ITd25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none ITd25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	d7 E0 none Qnd25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none Qnd25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none Qnd25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none Qnd25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	d7 E0 none Scd25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	d7 E0 none Scd25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	d7 E0 none Scd25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	d7 E0 none Scd25	ok	the arm reaches the DA	TRUE	NA NA
+E6	L64	402	E0	7.105e-15	1e-12	TRUE	
+X9	L64	402	d7 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	402	d7 E0 none A0u	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none A0u	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none A0u	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none A0u	ok	the arm reaches the DA	TRUE	NA NA
+D7_level	L64	402	d7 E0 none all	1	finite levels; z of the features has mean 0 and SD 1	TRUE	
+D7_applied	L64	402	d7 E0 none d10	2.17	the distortion changed the values	TRUE	
+X3	L64	402	d7 E0 none A0d10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none A0d10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none A0d10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none A0d10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	d7 E0 none ITd10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none ITd10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none ITd10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none ITd10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	d7 E0 none Qnd10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none Qnd10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none Qnd10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none Qnd10	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	d7 E0 none Scd10	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none Scd10	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none Scd10	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none Scd10	ok	the arm reaches the DA	TRUE	NA NA
+D7_applied	L64	402	d7 E0 none d25	5.424	the distortion changed the values	TRUE	
+X3	L64	402	d7 E0 none A0d25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none A0d25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none A0d25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none A0d25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	d7 E0 none ITd25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none ITd25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none ITd25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none ITd25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	d7 E0 none Qnd25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none Qnd25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none Qnd25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none Qnd25	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	d7 E0 none Scd25	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	d7 E0 none Scd25	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	d7 E0 none Scd25	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	d7 E0 none Scd25	ok	the arm reaches the DA	TRUE	NA NA
+E6	L64	401	E0	3.553e-15	1e-12	TRUE	
+X9	L64	401	vd E0 vd20 all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	401	vd E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	vd E0 vd20 A0	3	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 3
+X5	L64	401	vd E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	vd E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	vd E0 vd20 IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	vd E0 vd20 IT	3	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 3
+X5	L64	401	vd E0 vd20 IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	vd E0 vd20 IT	ok	the arm reaches the DA	TRUE	NA NA
+E6	L64	402	E0	7.105e-15	1e-12	TRUE	
+X9	L64	402	vd E0 vd20 all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	402	vd E0 vd20 A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	vd E0 vd20 A0	1	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 1
+X5	L64	402	vd E0 vd20 A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	vd E0 vd20 A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	vd E0 vd20 IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	vd E0 vd20 IT	1	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 1
+X5	L64	402	vd E0 vd20 IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	vd E0 vd20 IT	ok	the arm reaches the DA	TRUE	NA NA
+E6	M168s	401	E0	1.776e-15	1e-12	TRUE	
+X9	M168s	401	e0 E0 none all	168	n_runs equals groups x per	TRUE	4 x 42
+D3_identical	M168s	401	E0	5	features, labelled controls, oracle, theta, l, U, groups and the random state identical; 5 standards against 0	TRUE	
+X3	M168s	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168s	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	e0 E0 none A0s	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	e0 E0 none A0s	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	e0 E0 none A0s	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	M168s	401	e0 E0 none A0s	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	M168s	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X8	M168s	401	e0 E0 none A0s	8.882e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+ID-X	M168s	401	e0 E0 none OR	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+E6	M168s	402	E0	1.776e-15	1e-12	TRUE	
+X9	M168s	402	e0 E0 none all	168	n_runs equals groups x per	TRUE	4 x 42
+D3_identical	M168s	402	E0	5	features, labelled controls, oracle, theta, l, U, groups and the random state identical; 5 standards against 0	TRUE	
+X3	M168s	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168s	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	e0 E0 none A0s	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	e0 E0 none A0s	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	e0 E0 none A0s	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	M168s	402	e0 E0 none A0s	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	M168s	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X8	M168s	402	e0 E0 none A0s	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+ID-X	M168s	402	e0 E0 none OR	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+E6	M168s	401	N0	1.776e-15	1e-12	TRUE	
+X9	M168s	401	n0 N0 none all	168	n_runs equals groups x per	TRUE	4 x 42
+D3_identical	M168s	401	N0	5	features, labelled controls, oracle, theta, l, U, groups and the random state identical; 5 standards against 0	TRUE	
+X3	M168s	401	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168s	401	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	401	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	401	n0 N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	401	n0 N0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	401	n0 N0 none IT	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	M168s	401	n0 N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+E6	M168s	402	N0	1.776e-15	1e-12	TRUE	
+X9	M168s	402	n0 N0 none all	168	n_runs equals groups x per	TRUE	4 x 42
+D3_identical	M168s	402	N0	5	features, labelled controls, oracle, theta, l, U, groups and the random state identical; 5 standards against 0	TRUE	
+X3	M168s	402	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	M168s	402	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	M168s	402	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	M168s	402	n0 N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	M168s	402	n0 N0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	M168s	402	n0 N0 none IT	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	M168s	402	n0 N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+E6	L64	401	E0	3.553e-15	1e-12	TRUE	
+X9	L64	401	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	L64	401	e0 E0 none I	3.553e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-X	L64	401	e0 E0 none OR	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+E6	L64	402	E0	7.105e-15	1e-12	TRUE	
+X9	L64	402	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	L64	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	L64	402	e0 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	L64	402	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	L64	401	N0	7.105e-15	1e-12	TRUE	
+X9	L64	401	n0 N0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	401	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	401	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	401	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	401	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	401	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	401	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+E6	L64	402	N0	3.553e-15	1e-12	TRUE	
+X9	L64	402	n0 N0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	L64	402	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	L64	402	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	L64	402	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	L64	402	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	L64	402	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	L64	402	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+E6	Ln64	401	E0	7.105e-15	1e-12	TRUE	
+X9	Ln64	401	e0 E0 none all	128	n_runs equals groups x per	TRUE	2 x 64
+X3	Ln64	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln64	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln64	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Ln64	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln64	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Ln64	401	e0 E0 none I	3.908e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	Ln64	401	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	Ln64	402	E0	7.105e-15	1e-12	TRUE	
+X9	Ln64	402	e0 E0 none all	128	n_runs equals groups x per	TRUE	2 x 64
+X3	Ln64	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln64	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln64	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln64	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Ln64	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln64	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln64	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln64	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln64	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Ln64	402	e0 E0 none I	3.197e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	Ln64	402	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	Lf400	401	E0	3.553e-15	1e-12	TRUE	
+X9	Lf400	401	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lf400	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf400	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf400	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lf400	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf400	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lf400	401	e0 E0 none I	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 739 and 739; same calls TRUE; judged
+ID-X	Lf400	401	e0 E0 none OR	1.421e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 739 and 739; same calls TRUE; judged
+E6	Lf400	402	E0	3.553e-15	1e-12	TRUE	
+X9	Lf400	402	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lf400	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf400	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf400	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf400	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lf400	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf400	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf400	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf400	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf400	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lf400	402	e0 E0 none I	3.197e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 741 and 741; same calls TRUE; judged
+ID-X	Lf400	402	e0 E0 none OR	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 741 and 741; same calls TRUE; judged
+E6	Mn20	401	E0	1.776e-15	1e-12	TRUE	
+X9	Mn20	401	e0 E0 none all	80	n_runs equals groups x per	TRUE	4 x 20
+X3	Mn20	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	Mn20	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn20	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn20	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn20	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn20	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn20	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-X	Mn20	401	e0 E0 none OR	1.776e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+E6	Mn20	402	E0	1.776e-15	1e-12	TRUE	
+X9	Mn20	402	e0 E0 none all	80	n_runs equals groups x per	TRUE	4 x 20
+X3	Mn20	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	Mn20	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn20	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn20	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn20	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn20	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn20	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn20	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn20	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn20	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-X	Mn20	402	e0 E0 none OR	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 420 and 420; same calls TRUE; judged
+E6	Lsh5	401	E0	7.105e-15	1e-12	TRUE	
+X9	Lsh5	401	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lsh5	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh5	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh5	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh5	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lsh5	401	e0 E0 none I	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	Lsh5	401	e0 E0 none OR	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	Lsh5	402	E0	3.553e-15	1e-12	TRUE	
+X9	Lsh5	402	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lsh5	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh5	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh5	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lsh5	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh5	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh5	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh5	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh5	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lsh5	402	e0 E0 none I	3.553e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	Lsh5	402	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	Lsh40	401	E0	7.105e-15	1e-12	TRUE	
+X9	Lsh40	401	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lsh40	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lsh40	401	e0 E0 none I	3.197e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 513 and 513; same calls TRUE; judged
+ID-X	Lsh40	401	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 513 and 513; same calls TRUE; judged
+E6	Lsh40	402	E0	7.105e-15	1e-12	TRUE	
+X9	Lsh40	402	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lsh40	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lsh40	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lsh40	402	e0 E0 none I	3.197e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 518 and 518; same calls TRUE; judged
+ID-X	Lsh40	402	e0 E0 none OR	1.421e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 518 and 518; same calls TRUE; judged
+E6	Lsh40up	401	E0	3.553e-15	1e-12	TRUE	
+X9	Lsh40up	401	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lsh40up	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40up	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40up	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40up	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lsh40up	401	e0 E0 none I	2.487e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+ID-X	Lsh40up	401	e0 E0 none OR	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 512 and 512; same calls TRUE; judged
+E6	Lsh40up	402	E0	7.105e-15	1e-12	TRUE	
+X9	Lsh40up	402	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lsh40up	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40up	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40up	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lsh40up	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lsh40up	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lsh40up	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lsh40up	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lsh40up	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lsh40up	402	e0 E0 none I	2.842e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	Lsh40up	402	e0 E0 none OR	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	Ln12	401	E0	3.553e-15	1e-12	TRUE	
+X9	Ln12	401	e0 E0 none all	24	n_runs equals groups x per	TRUE	2 x 12
+X3	Ln12	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln12	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln12	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Ln12	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln12	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Ln12	401	e0 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 510 and 510; same calls TRUE; judged
+ID-X	Ln12	401	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 510 and 510; same calls TRUE; judged
+E6	Ln12	402	E0	7.105e-15	1e-12	TRUE	
+X9	Ln12	402	e0 E0 none all	24	n_runs equals groups x per	TRUE	2 x 12
+X3	Ln12	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln12	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln12	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln12	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Ln12	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln12	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln12	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln12	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln12	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Ln12	402	e0 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+ID-X	Ln12	402	e0 E0 none OR	1.066e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 515 and 515; same calls TRUE; judged
+E6	Ln6	401	E0	3.553e-15	1e-12	TRUE	
+X9	Ln6	401	e0 E0 none all	12	n_runs equals groups x per	TRUE	2 x 6
+X3	Ln6	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Ln6	401	e0 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 507 and 507; same calls TRUE; judged
+ID-X	Ln6	401	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 507 and 507; same calls TRUE; judged
+E6	Ln6	402	E0	3.553e-15	1e-12	TRUE	
+X9	Ln6	402	e0 E0 none all	12	n_runs equals groups x per	TRUE	2 x 6
+X3	Ln6	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Ln6	402	e0 E0 none I	1.776e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 514 and 514; same calls TRUE; judged
+ID-X	Ln6	402	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 514 and 514; same calls TRUE; judged
+E6	Ln6	401	N0	7.105e-15	1e-12	TRUE	
+X9	Ln6	401	n0 N0 none all	12	n_runs equals groups x per	TRUE	2 x 6
+X3	Ln6	401	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	n0 N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	n0 N0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	n0 N0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	n0 N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	n0 N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	n0 N0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	n0 N0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	n0 N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	n0 N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	n0 N0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	n0 N0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	401	n0 N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	401	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	401	n0 N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	401	n0 N0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	401	n0 N0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	401	n0 N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+E6	Ln6	402	N0	3.553e-15	1e-12	TRUE	
+X9	Ln6	402	n0 N0 none all	12	n_runs equals groups x per	TRUE	2 x 6
+X3	Ln6	402	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	n0 N0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	n0 N0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	n0 N0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	n0 N0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	n0 N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	n0 N0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	n0 N0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	n0 N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	n0 N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	n0 N0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	n0 N0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Ln6	402	n0 N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	402	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Ln6	402	n0 N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Ln6	402	n0 N0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Ln6	402	n0 N0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Ln6	402	n0 N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+E6	Lf100	401	E0	3.553e-15	1e-12	TRUE	
+X9	Lf100	401	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lf100	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf100	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf100	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lf100	401	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf100	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lf100	401	e0 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 190 and 190; same calls TRUE; judged
+ID-X	Lf100	401	e0 E0 none OR	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 190 and 190; same calls TRUE; judged
+E6	Lf100	402	E0	3.553e-15	1e-12	TRUE	
+X9	Lf100	402	e0 E0 none all	64	n_runs equals groups x per	TRUE	2 x 32
+X3	Lf100	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops lipid_intensity_filter,lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants partitioned,whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_itsd_normalisation,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Lf100	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf100	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf100	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none I	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none I	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none I	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation,lipid_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Lf100	402	e0 E0 none I	ok	the arm reaches the DA	TRUE	NA NA
+X3	Lf100	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Lf100	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Lf100	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops lipid_duplicate_resolution,lipid_qc_finalize,lipid_log2,lipid_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Lf100	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+ID-I	Lf100	402	e0 E0 none I	2.132e-14	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 192 and 192; same calls TRUE; judged
+ID-X	Lf100	402	e0 E0 none OR	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 192 and 192; same calls TRUE; judged
+E6	Mn6	401	E0	1.776e-15	1e-12	TRUE	
+X9	Mn6	401	e0 E0 none all	24	n_runs equals groups x per	TRUE	4 x 6
+X3	Mn6	401	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	401	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	401	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none A0s	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none A0s	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none A0s	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	e0 E0 none A0s	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	401	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X8	Mn6	401	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 420 and 420; same calls TRUE; judged
+ID-X	Mn6	401	e0 E0 none OR	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 420 and 420; same calls TRUE; judged
+E6	Mn6	402	E0	1.776e-15	1e-12	TRUE	
+X9	Mn6	402	e0 E0 none all	24	n_runs equals groups x per	TRUE	4 x 6
+X3	Mn6	402	e0 E0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	e0 E0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	e0 E0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	e0 E0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	402	e0 E0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	402	e0 E0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none A0s	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none A0s	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none A0s	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	e0 E0 none A0s	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none IT	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none IT	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none IT	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_itsd_normalisation,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	e0 E0 none IT	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	e0 E0 none X	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	e0 E0 none X	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	e0 E0 none X	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	402	e0 E0 none X	ok	the arm reaches the DA	TRUE	NA NA
+X8	Mn6	402	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+ID-X	Mn6	402	e0 E0 none OR	2.665e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+E6	Mn6	401	N0	1.776e-15	1e-12	TRUE	
+X9	Mn6	401	n0 N0 none all	24	n_runs equals groups x per	TRUE	4 x 6
+X3	Mn6	401	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	n0 N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	n0 N0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	n0 N0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	n0 N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	n0 N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	n0 N0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	n0 N0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	401	n0 N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	401	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	401	n0 N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	401	n0 N0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	401	n0 N0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	401	n0 N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+E6	Mn6	402	N0	1.776e-15	1e-12	TRUE	
+X9	Mn6	402	n0 N0 none all	24	n_runs equals groups x per	TRUE	4 x 6
+X3	Mn6	402	n0 N0 none A0	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	n0 N0 none A0	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	n0 N0 none A0	NA	every step as declared for the arm	TRUE	ops metab_intensity_filter,metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants partitioned,whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	n0 N0 none A0	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	n0 N0 none Qn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	n0 N0 none Qn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	n0 N0 none Qn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	n0 N0 none Qn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	n0 N0 none Sc	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	n0 N0 none Sc	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	n0 N0 none Sc	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation,metab_pearson_selection; variants whole,whole,partitioned,whole,whole
+DA_reached	Mn6	402	n0 N0 none Sc	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	n0 N0 none Nn	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	n0 N0 none Nn	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	n0 N0 none Nn	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	402	n0 N0 none Nn	ok	the arm reaches the DA	TRUE	NA NA
+X3	Mn6	402	n0 N0 none OR	0	0 samples removed, no one-assay removal	TRUE	
+X4	Mn6	402	n0 N0 none OR	0	per family the tested set equals the reference arm's and the DA family equals T	TRUE	family equals T: TRUE; tested sets equal the reference's: TRUE; lost 0
+X5	Mn6	402	n0 N0 none OR	NA	every step as declared for the arm	TRUE	ops metab_duplicate_resolution,metab_qc_finalize,metab_log2,metab_between_sample_normalisation; variants whole,whole,partitioned,whole
+DA_reached	Mn6	402	n0 N0 none OR	ok	the arm reaches the DA	TRUE	NA NA
+E15_silence	all	0	every journey of the run	0	0 instrument rows, 0 itsd_ok or norm_ok FALSE, 0 failing E14 rows	TRUE	38 units

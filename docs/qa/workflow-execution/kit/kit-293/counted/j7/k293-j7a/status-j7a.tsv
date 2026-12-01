@@ -1,0 +1,5 @@
+cell	job	arm	arm_scale	scenario	mask	status	class	n
+M168s	e0	A0		E0	none	ok		40
+M168s	e0	A0s		E0	none	ok		40
+M168s	e0	IT		E0	none	ok		40
+M168s	e0	Nn		E0	none	ok		40

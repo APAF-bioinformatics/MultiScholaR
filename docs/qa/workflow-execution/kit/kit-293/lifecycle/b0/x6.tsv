@@ -1,0 +1,46 @@
+case	expected	got	pass
+z(26) = 3.102	3.102	3.102	TRUE
+z(9) = 2.773	2.773	2.773	TRUE
+z(18) = 2.991	2.991	2.991	TRUE
+z(8) = 2.734	2.734	2.734	TRUE
+z(3) = 2.394	2.394	2.394	TRUE
+S1 meets (0.05 +- 0.005, n 25)	meets	meets	TRUE
+S1 fails (0.12 +- 0.005, n 25)	fails	fails	TRUE
+S1 not determined (0.075 +- 0.01, n 25)	not determined	not determined	TRUE
+inadmissible by S1	S1 fails at N0 L-base	S1 fails at N0 L-base	TRUE
+inadmissible by power (gap -0.06)	mean power 0.060 below the oracle's	mean power 0.060 below the oracle's	TRUE
+admissible			TRUE
+order: IT, Qn, CL when separated	IT,Qn,CL	IT,Qn,CL	TRUE
+step holds (IT ahead of Qn)	holds	holds	TRUE
+step tied (0.0005 apart, half-width 0.002)	tied	tied	TRUE
+tied methods shown in the app's current order (CL before IT)	CL,IT	CL,IT	TRUE
+tied methods are not separated	FALSE,FALSE	FALSE,FALSE	TRUE
+order depends on the design (B ahead in c2, behind in c1, pooled A ahead? pooled B is lower)	B,A	B,A	TRUE
+pair label of the crossing	order depends on the design	order depends on the design	TRUE
+sign pattern of the crossing (c1 A ahead, c2 B ahead, both resolved)	-! +!	-! +!	TRUE
+inadmissible placed after the admissible	B,A	B,A	TRUE
+scaling rises (0.07 +- 0.01 against 0.01 +- 0.01, n 40)	rises	rises	TRUE
+scaling falls	falls	falls	TRUE
+scaling not resolved	not resolved	not resolved	TRUE
+Q2 IT ahead	ahead	ahead	TRUE
+Q2 IT worse	worse	worse	TRUE
+Q2 not resolved	not resolved	not resolved	TRUE
+Q2 excess meets	meets	meets	TRUE
+Q2 excess fails	fails	fails	TRUE
+verdict robust	robust	robust	TRUE
+verdict degraded	degraded	degraded	TRUE
+verdict degraded (not determined)	degraded	degraded	TRUE
+verdict breaks	breaks	breaks	TRUE
+verdict not classified (meets, not resolved)	not classified	not classified	TRUE
+D7 IT ahead of A0 (family 8)	ahead	ahead	TRUE
+D7 IT worse than A0 (family 8)	worse	worse	TRUE
+D7 not resolved (family 8)	not resolved	not resolved	TRUE
+vd20 IT ahead of A0 (family 3)	ahead	ahead	TRUE
+vd20 not resolved (family 3)	not resolved	not resolved	TRUE
+pipeline: L order starts with IT (constructed: IT 0, Sc 0.017, Qn 0.05, CL 0.07)	IT	IT	TRUE
+pipeline: L has no inadmissible method	0	0	TRUE
+pipeline: M0 methods tied (constructed: CL, Qn, Sc, Nn within 0.001)	CL,Qn,Sc,Nn	CL,Qn,Sc,Nn	TRUE
+pipeline: Q2 verdict of Q-dall-25 (constructed: IT worse)	breaks	breaks	TRUE
+pipeline: Q2 verdict of Q-k1 (constructed: meets and ahead)	robust	robust	TRUE
+pipeline: break-even drift	Q-dall-25	Q-dall-25	TRUE
+pipeline: scaling of CL rises	rises	rises	TRUE
