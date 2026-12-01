@@ -39,9 +39,11 @@ TAXON_SPECIES <- c("9606" = "human", "559292" = "yeast", "83333" = "ecoli")
 
 # Run name of section 2.1: T20240509_LS_QPT015_4_{SPD}_DIA_{load}_{Mix}_{plate-well}_1_{runno}.d
 # The SPD token may carry the letters "SPD" and the name may carry ".d" or not: neither is stated
-# by the ticket (OPEN CHOICE: tolerated, not required).
+# by the ticket (OPEN CHOICE: tolerated, not required). The deposited report writes the mix with an
+# underscore (`..._DIA_15_H1E_F_S2-B9_1_4115`, found by the lifecycle, request 46666826231), the ticket
+# with a hyphen: both are read, and the mix is held with the underscore.
 RUN_PATTERN <- paste0(
-    "^T20240509_LS_QPT015_4_([0-9]+)(?:[Ss][Pp][Dd])?_DIA_(15|3|1_5|075)_(H[1-4]E-[A-F])_",
+    "^T20240509_LS_QPT015_4_([0-9]+)(?:[Ss][Pp][Dd])?_DIA_(15|3|1_5|075)_(H[1-4]E[-_][A-F])_",
     "([A-Za-z]+[0-9]+)-([A-Z])([0-9]+)_1_([0-9]+)(?:\\.d)?$"
 )
 LOAD_TOKENS <- c("15" = 15, "3" = 3, "1_5" = 1.5, "075" = 0.75)

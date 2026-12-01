@@ -145,6 +145,10 @@ test_that("(a) the run-name parser reads 12 hand-written names and refuses a mal
         prep$parseRunNames(runName(200, "20", "H1E-B", "S3", "E", 6, 4099)),
         class = "val_spec_invalid"
     )
+    underscore <- "T20240509_LS_QPT015_4_200_DIA_15_H1E_F_S2-B9_1_4115"   # the deposited spelling of the mix
+    got_u <- prep$parseRunNames(underscore)
+    expect_equal(got_u$mix, "H1E_F")
+    expect_equal(c(got_u$plate, got_u$well_row, got_u$well_col, got_u$run_number), c("S2", "B", "9", "4115"))
     expect_error(prep$parseRunNames(c(runs[[1L]], "not_a_run.d")), class = "val_spec_invalid")
     expect_error(prep$parseRunNames(c(runs[[1L]], runs[[1L]])), class = "val_spec_invalid")
 })
