@@ -14,3 +14,7 @@ run	ref	what	core_hours	outcome
 46588489891	run-tests	4(b) after: lanes at the port a9a40a47	1.4	identical to before
 46584244111	kit-285	diagnostic send (full, both), cancelled after the Windows e2e step	15.5	enrichment hang; DIAG lines lost (mine)
 46601191430	kit-285	hang diagnosis (full, windows, e2e only)	3.3	missed KIT-052 call site
+46610134511	run-tests	failing-first test at 6477910f	1	1 failed as predicted
+46612313676	run-tests	repair base against head with dependents	3	figure-paths fixed; kit266 timeout (shard load); kit247 timeout on both
+46625138936	run-tests	kit266 alone base against head	1.5	210 and 210
+46623571938	kit-285	stage full both after the repair	18.1	enrichment 98; ruv_covariates A; rollup sha equal

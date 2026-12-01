@@ -64,3 +64,10 @@ CI run 46389700860 on `d4e7c4e0` (the README commit): build and tests passed on 
 The lists of differences from the stored oracles are identical: 1,751 rows in each, in 218 groups (lane, step, field, key, kind, and the runner and oracle values, digests included): **every group equal in key, count and value; none differs**. So the port changes no lane-level Linux output
 (the digest differences against the laptop oracles come from staging's own changes since 25 November, as run 46563474111's non-DIA lanes showed). One group appeared only in the distributable run (`prot_dia_limpa`, a `da_proteins_...long_annot.tsv` digest, 6 rows) and not in run-tests' base: a difference of the environment (the bundle against run-tests' library), absent when both sides run in run-tests.
 Together with 7a (identical to M1 at S3, S5, F3, F5) and the unchanged Linux code path, A4 is closed at the lane level.
+
+## State after the repair send (run 46623571938, 2026-12-01)
+- The Windows enrichment hang: a missed KIT-052 call site, repaired (`publishDIAReferenceCorrelation` draws in a short folder), test failing first on Linux, then passing; the Windows lane passes 98.
+- D-1: the rollup's `writeBin` sha256 is equal across Windows, ubuntu-22.04 and ubuntu-24.04 for both DIA lanes (contract item 1 met on the DIA lanes' inputs).
+- `ruv_covariates`: outcome A, the largest relative difference 6.58e-10 (inside 1e-6); the 9 differing digests are that state's, a rounding-boundary effect.
+- The session-summary masking effect is fixed (Windows only); the "+2" differences are gone.
+- Remaining before merge: the Windows and Linux lanes' differences from the stored laptop oracles (staging's drift; the end-of-project re-record); a final merge of staging into kit-285 and the K286-48 content check on KIT-285's own delta; the NEWS line is in; the ledger row; the owner's items (RUV factors' digest wording is not needed: outcome A; the guard sentence; the local-disk limit wording; the claim wording); the owner's word, then the merge.
