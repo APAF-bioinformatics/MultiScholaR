@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-294 R1: tests-only commit 9d8159b5, new file and test-omic-gui-config.R, head-only, failing first; predictions in docs/qa/workflow-execution/kit/kit-294/predictions-r1.tsv; expected 0.8 core-hours, ceiling 1.5",
+  "label": "KIT-294 R1 tests-only 9d8159b5 head-only",
+  "package_commit": "9d8159b516ceb2cdc993352a08747a434916fd83",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit294-lipid-metab-ruv-default.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
