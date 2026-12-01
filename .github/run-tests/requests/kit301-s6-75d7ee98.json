@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-301 step 6: the refusal text as approved, head only (prediction committed first on kit-301)",
+  "label": "KIT-301 step 6 refusal text head 75d7ee98",
+  "package_commit": "75d7ee98ab63ecb4c2642272dcc702c2c3cc2fb3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit301-ruv-missing-fill.R",
+    "test-prot-ruv-levels.R",
+    "test-prot-ruv-replicate-structure.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
