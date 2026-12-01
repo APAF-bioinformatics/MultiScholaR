@@ -1,0 +1,17 @@
+step	item	prediction
+5	the 15 files that reach the real method only on complete fixtures, base 772ef79b8 against head b8f71384	verdict same in every file (equal counts, no new failure, no message change); failures present on both sides unchanged
+5	test-prot-norm-core.R	same
+5	test-prot-norm-input-current.R	same
+5	test-prot-norm-worker-figures.R	same
+5	test-workflow-native-session.R	same
+5	test-workflow-omics-worker.R	same
+5	test-kit255-omics-correlation-assays.R	same
+5	test-kit280-prot-threshold-values.R	same
+5	test-workflow-operations.R	same
+5	test-kit252-managed-failure-text.R	same
+5	test-workflow-metab-declarations.R	same
+5	test-workflow-saved-qc.R	same
+5	test-workflow-omics-binding-steps.R	same
+5	test-workflow-lipid-declarations.R	same
+5	test-kit279-history-superseded.R	same
+5	test-kit174-ruv-grouping.R	same
