@@ -1,0 +1,71 @@
+{
+  "requested_by": "KIT-303 stage 2 lifecycle (main): L-1 to L-9 on P0, P2, L2, M2, L1, M1 and P5 at seeds 1 to 3; predictions-stage2.md; measurement bound to staging 772ef79b8 (this head is code-identical)",
+  "label": "KIT-303 lifecycle main e76e68c4",
+  "package_commit": "e76e68c4ff7b422869a386752c598028acc4f9a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303.R",
+      "args": [
+        "A",
+        "P0,P2,L2,M2,L1,M1",
+        "1",
+        "3",
+        "k303-l1-main"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_CHECKS": "1",
+        "K303_JOB": "l1-main",
+        "K303_L8_CELLS": "P0,P2,L2,M2,L1,M1"
+      },
+      "out": "k303-l1-main",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303.R",
+      "args": [
+        "A",
+        "P5",
+        "1",
+        "3",
+        "k303-l1-main"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_CHECKS": "1",
+        "K303_JOB": "l1-p5",
+        "K303_L8_CELLS": "none"
+      },
+      "out": "k303-l1-main",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/quad-k303.R",
+      "args": [
+        "k303-l1-quad"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k303-l1-quad",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
