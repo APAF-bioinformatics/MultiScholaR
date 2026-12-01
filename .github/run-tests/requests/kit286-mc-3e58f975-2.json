@@ -1,0 +1,66 @@
+{
+  "requested_by": "KIT-286 merge-check line (CK-04 chains, K286-71 check); expected ~245 job-min, ceiling 320 (21.3 core-h); re-send 1 of 3: first had a long requested_by",
+  "label": "KIT-286 merge-check line, kit-286 3e58f975",
+  "package_commit": "3e58f975d60f95c7e985856e9cecb32874a5940a",
+  "base_commit": "4367251eb757069124aad1eaa70169b50d5c04a9",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-dia-size-ceiling.R",
+    "test-kit286-qvalue-result.R",
+    "test-workflow-checkpoint-dia-state.R",
+    "test-workflow-saved-qc-rollup.R",
+    "test-workflow-partitions.R",
+    "test-workflow-figure-paths.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mc1",
+        "out=k286-mc1"
+      ],
+      "env": {},
+      "out": "k286-mc1",
+      "timeout_minutes": 100,
+      "out_pattern": "\\.(tsv|json|txt|log)$"
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mc2",
+        "out=k286-mc2"
+      ],
+      "env": {},
+      "out": "k286-mc2",
+      "timeout_minutes": 110,
+      "out_pattern": "\\.(tsv|json|txt|log)$"
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mc3",
+        "out=k286-mc3"
+      ],
+      "env": {},
+      "out": "k286-mc3",
+      "timeout_minutes": 135,
+      "out_pattern": "\\.(tsv|json|txt|log)$"
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
