@@ -6,6 +6,8 @@
 # Usage:
 #   Rscript score-k293.R selftest <out dir>                                       X6: the rules on constructed values (one case per class of 6.4 to 6.7) and
 #                                                                                 the whole pipeline on a constructed pool
+#   Rscript score-k293.R reader <KIT-292 rows dir> <KIT-188 rows dir> <out dir>        the reader check (R.3 to four decimals; exit 1 on a mismatch)
+#   Rscript score-k293.R x1 <rows dir> <KIT-292 rows dir> <out dir>                    X1 of a counted request (L64 A0 against KIT-292's A0)
 #   Rscript score-k293.R <rows dir> <KIT-188 rows dir> <KIT-292 rows dir> <out dir>   the scoring (KIT-292's rows are the reused rows of the two bases)
 # Writes: checks-scoring.tsv, journeys.tsv, x1.tsv, dataset.tsv, ordering-<regime>.tsv, pairs-<regime>.tsv, s1.tsv, scaling.tsv, sweeps.tsv, q2.tsv, d7.tsv,
 # vd.tsv, power.tsv, outcome-lines.txt.
@@ -16,8 +18,8 @@
 #                 and the power rule: mean power over the scored E0 conditions more than 0.05 below the oracle's
 #   scaling      family 9 (z 2.773); Q2 family 18 (z 2.991 for IT against cyclic loess; the excess class as KIT-292: t, Bonferroni, family 18); D7 family 8
 #                 (z 2.734); L-vd20 family 3 (z 2.394)
-#   Q2 verdicts  robust = meets and IT ahead; degraded = does not meet (fails or not determined) and IT ahead; breaks = IT worse than cyclic loess; a variant
-#                 that is none of the three (IT not worse and not ahead) is "not classified" (the ticket names no word for it: it counts as not robust)
+#   Q2 verdicts  robust = meets and IT ahead; degraded = does not meet (fails or not determined) and IT ahead; breaks = IT worse than cyclic loess;
+#                 "advantage not shown" = IT neither resolvably ahead nor resolvably worse (post-B0 ruling: not robust, toward the degradation point only)
 options(warnPartialMatchDollar = TRUE)
 globalCallingHandlers(warning = function(w) {
     if (grepl("partial match of", tolower(conditionMessage(w)), fixed = TRUE)) stop(paste("partial-match guard:", conditionMessage(w)), call. = FALSE)
@@ -76,11 +78,13 @@ scaleClass <- function(big, small, family) {
     se <- sqrt(stats::var(big) / length(big) + stats::var(small) / length(small))
     list(diff = diff, se = se, class = if (diff - Z(family) * se > 0) "rises" else if (diff + Z(family) * se < 0) "falls" else "not resolved")
 }
-#' 6.6: the verdict of a Q2 variant from its excess class and its class against cyclic loess.
+#' 6.6: the verdict of a Q2 variant from its excess class and its class against cyclic loess. Post-B0 (2026-12-01, coordinator): a variant whose IT is neither
+#' resolvably ahead of nor resolvably worse than cyclic loess is "advantage not shown": reported, never robust, counted toward the degradation point (the mildest
+#' not-robust variant) and not toward the break point (IT worse).
 q2Verdict <- function(excess_class, against) {
     if (identical(against, "worse")) "breaks"
-    else if (identical(excess_class, "meets") && identical(against, "ahead")) "robust"
-    else if (identical(excess_class, "meets") || !identical(against, "ahead")) "not classified"
+    else if (!identical(against, "ahead")) "advantage not shown"
+    else if (identical(excess_class, "meets")) "robust"
     else "degraded"
 }
 
@@ -214,7 +218,9 @@ runSelftest <- function(out_dir) {
     add("verdict degraded", "degraded", q2Verdict("fails", "ahead"))
     add("verdict degraded (not determined)", "degraded", q2Verdict("not determined", "ahead"))
     add("verdict breaks", "breaks", q2Verdict("meets", "worse"))
-    add("verdict not classified (meets, not resolved)", "not classified", q2Verdict("meets", "not resolved"))
+    add("verdict advantage not shown (meets, not resolved)", "advantage not shown", q2Verdict("meets", "not resolved"))
+    add("verdict advantage not shown (fails, not resolved)", "advantage not shown", q2Verdict("fails", "not resolved"))
+    add("verdict advantage not shown (not determined, not resolved)", "advantage not shown", q2Verdict("not determined", "not resolved"))
     # 6.7 D7 and L-vd20 classes
     add("D7 IT ahead of A0 (family 8)", "ahead", aheadClass(alt(-0.04, 0.01, 40), FAM_D7))
     add("D7 IT worse than A0 (family 8)", "worse", aheadClass(alt(0.04, 0.01, 40), FAM_D7))
@@ -375,6 +381,96 @@ scoreAll <- function(pool) {
         stringsAsFactors = FALSE)
     list(orders = orders, admissibility = do.call(rbind, adm_all), scaling = scaling, sweeps = sweeps, q2 = q2, q2_summary = q2_summary, d7 = d7, vd = vd)
 }
+readTable <- function(f) utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA", colClasses = "character")
+readDir <- function(dir) {
+    files <- list.files(dir, pattern = "\\.tsv\\.gz$", full.names = TRUE, recursive = TRUE)
+    files <- files[!startsWith(basename(files), "mech-")]
+    stopifnot(length(files) > 0L)
+    do.call(rbind, lapply(files, readTable))
+}
+numeric_columns <- c("rep", "n_T", "n_tested", "lost", "n_null", "null_p05", "null_p01", "calls", "false_calls", "true_calls", "n_planted", "samples_removed")
+perDataSet <- function(x) {
+    pooled <- function(a, b) if (sum(b, na.rm = TRUE) > 0) sum(a, na.rm = TRUE) / sum(b, na.rm = TRUE) else NA_real_
+    key <- c("cell", "job", "scenario", "mask", "rep", "arm")
+    do.call(rbind, lapply(split(x, x[key], drop = TRUE), function(g) data.frame(g[1L, key],
+        S1 = pooled(g$null_p05 * g$n_null, g$n_null), S3 = if (sum(g$calls, na.rm = TRUE) > 0) sum(g$false_calls, na.rm = TRUE) / sum(g$calls, na.rm = TRUE) else 0,
+        power = pooled(g$true_calls, g$n_planted), has_da = !any(g$status %in% c("crashed", "refused", "no_da", "not_run")), stringsAsFactors = FALSE)))
+}
+read188 <- function(cell, rows188_dir) {
+    all <- list.files(rows188_dir, pattern = "\\.tsv\\.gz$", full.names = TRUE, recursive = TRUE)
+    all <- all[grepl("deciding", all, fixed = TRUE) & grepl(sprintf("(^|/)(l|part)-%s-", cell), all)]
+    x <- do.call(rbind, lapply(all, function(f) {
+        t <- readTable(f)
+        t[t$job %in% "deciding" & t$cell == cell & t$scoreset %in% "T" & t$arm %in% "OR", , drop = FALSE]
+    }))
+    for (column in numeric_columns) x[[column]] <- num(x[[column]])
+    x
+}
+
+# ---- the reader check (post-B0, coordinator 2026-12-01): the row reading and pairing code on KIT-292's B3 rows and KIT-188's oracle rows must reproduce
+# RESULT-KIT-292 R.3 to four decimals (FDP excess over OR at E0 none, data sets 1-100; S1 at N0 none, data sets 1-25; mean power of the arm and of OR). A mismatch
+# exits 1 before the simulation script of the same request.
+READER_EXPECTED <- data.frame(
+    cell = c("L64", "L64", "L64", "M168", "M168", "M168"), arm = c("Qn", "Sc", "IT", "Qn", "Sc", "MC"),
+    excess = c(0.0531, 0.0173, 0.0012, 0.0590, 0.0969, 0.0562), s1 = c(0.0491, 0.0481, 0.0468, 0.0521, 0.0526, 0.0534),
+    power = c(0.9965, 0.9984, 0.9982, 0.9964, 0.9911, 0.9989), power_or = c(0.9983, 0.9983, 0.9983, 0.9993, 0.9993, 0.9993), stringsAsFactors = FALSE)
+runReader <- function(rows292_dir, rows188_dir, out_dir) {
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    r292 <- readDir(rows292_dir)
+    for (column in numeric_columns) r292[[column]] <- num(r292[[column]])
+    r292 <- r292[r292$scoreset %in% "T" & r292$arm %in% c("A0", "Qn", "Sc", "IT", "MC") & r292$job %in% c("b13", "b3e", "b3n"), , drop = FALSE]
+    k292 <- perDataSet(r292)
+    k188 <- do.call(rbind, lapply(c("L64", "M168"), function(cell) perDataSet(read188(cell, rows188_dir))))
+    out <- do.call(rbind, lapply(seq_len(nrow(READER_EXPECTED)), function(i) {
+        x <- READER_EXPECTED[i, ]
+        e0 <- k292[k292$cell == x$cell & k292$arm == x$arm & k292$scenario == "E0" & k292$mask == "none" & k292$has_da, , drop = FALSE]
+        n0 <- k292[k292$cell == x$cell & k292$arm == x$arm & k292$scenario == "N0" & k292$mask == "none" & k292$has_da, , drop = FALSE]
+        o <- k188[k188$cell == x$cell & k188$arm == "OR" & k188$scenario == "E0" & k188$mask == "none", , drop = FALSE]
+        d <- merge(e0[c("rep", "S3", "power")], o[c("rep", "S3", "power")], by = "rep", suffixes = c("", "_or"))
+        got <- c(excess = mean(d$S3 - d$S3_or), s1 = mean(n0$S1), power = mean(d$power), power_or = mean(d$power_or))
+        want <- c(excess = x$excess, s1 = x$s1, power = x$power, power_or = x$power_or)
+        data.frame(cell = x$cell, arm = x$arm, n_e0 = nrow(d), n_n0 = nrow(n0), metric = names(got), got = round(unname(got), 4), expected = unname(want),
+            pass = abs(round(unname(got), 4) - unname(want)) < 1e-9 & nrow(d) == 100L & nrow(n0) == 25L, stringsAsFactors = FALSE)
+    }))
+    utils::write.table(out, file.path(out_dir, "reader-check.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    cat(sprintf("KIT-293 reader check: %d of %d values reproduce RESULT-KIT-292 R.3 to four decimals\n", sum(out$pass), nrow(out)))
+    if (!all(out$pass)) {
+        print(out[!out$pass, ])
+        quit(save = "no", status = 1L)
+    }
+    quit(save = "no", status = 0L)
+}
+#' X1 on a counted request (read on the first counted job): the L64 A0 rows of the request equal KIT-292's A0 rows on the written columns (0 differing columns).
+runX1 <- function(rows_dir, rows292_dir, out_dir) {
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    a <- readDir(rows_dir)
+    b <- readDir(rows292_dir)
+    a <- a[a$cell == "L64" & a$arm == "A0" & a$job == "e0" & a$scoreset %in% "T" & a$scenario == "E0" & a$mask == "none", , drop = FALSE]
+    b <- b[b$cell == "L64" & b$arm == "A0" & b$scoreset %in% "T" & b$scenario == "E0" & b$mask == "none" & b$job %in% c("b13", "b3e"), , drop = FALSE]
+    drop <- c("job", "seconds", "warnings", "warning_classes", "smoke", "arm", "n_common", "s5", "gross1_common", "or_gross1_common", "mamp_sigma_min", "mamp_e_max",
+        "mamp_planted_share", "mamp_slope", "mamp_cf_n", "mamp_cf_singular", "mamp_cf_log10kappa", "mdf_null05", "mdf_null05_reduced", "mdf_df_le_k", "mdf_tested", "cell")
+    key <- c("scenario", "mask", "rep", "assay", "contrast")
+    ka <- do.call(paste, a[key])
+    kb <- do.call(paste, b[key])
+    b <- b[kb %in% ka, , drop = FALSE]
+    a <- a[ka %in% do.call(paste, b[key]), , drop = FALSE]
+    a <- a[do.call(order, a[key]), , drop = FALSE]
+    b <- b[do.call(order, b[key]), , drop = FALSE]
+    columns <- setdiff(intersect(names(a), names(b)), drop)
+    differ <- vapply(columns, function(cn) {
+        x <- as.character(a[[cn]])
+        y <- as.character(b[[cn]])
+        sum(is.na(x) != is.na(y) | (!is.na(x) & !is.na(y) & x != y))
+    }, 0L)
+    out <- data.frame(rows_compared = nrow(a), columns = length(columns), columns_differ = sum(differ > 0L), differ = paste(columns[differ > 0L], collapse = ","),
+        pass = nrow(a) > 0L && !any(differ > 0L), stringsAsFactors = FALSE)
+    utils::write.table(out, file.path(out_dir, "x1-request.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+    cat(sprintf("KIT-293 X1: %d rows compared, %d columns, %d differ: %s\n", out$rows_compared, out$columns, out$columns_differ, if (out$pass) "pass" else "FAIL"))
+    quit(save = "no", status = if (out$pass) 0L else 1L)
+}
+if (length(args) >= 4L && identical(args[[1L]], "reader")) runReader(args[[2L]], args[[3L]], args[[4L]])
+if (length(args) >= 4L && identical(args[[1L]], "x1")) runX1(args[[2L]], args[[3L]], args[[4L]])
+
 if (length(args) >= 1L && identical(args[[1L]], "selftest")) {
     stopifnot(length(args) >= 2L)
     runSelftest(args[[2L]])
@@ -387,14 +483,6 @@ rows188_dir <- args[[2L]]
 rows292_dir <- args[[3L]]
 out_dir <- args[[4L]]
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-readTable <- function(f) utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA", colClasses = "character")
-readDir <- function(dir) {
-    files <- list.files(dir, pattern = "\\.tsv\\.gz$", full.names = TRUE, recursive = TRUE)
-    files <- files[!startsWith(basename(files), "mech-")]
-    stopifnot(length(files) > 0L)
-    do.call(rbind, lapply(files, readTable))
-}
-numeric_columns <- c("rep", "n_T", "n_tested", "lost", "n_null", "null_p05", "null_p01", "calls", "false_calls", "true_calls", "n_planted", "samples_removed")
 rows <- readDir(rows_dir)
 if ("smoke" %in% names(rows) && any(rows$smoke %in% "1")) stop("KIT-293 scoring refuses: an input carries the smoke flag")
 if (any(grepl("partial-match guard", rows$class, fixed = TRUE))) stop("KIT-293 scoring stops: a partial-match guard stop (an instrument defect, VAL-54)")
@@ -431,13 +519,6 @@ utils::write.table(checks, file.path(out_dir, "checks-scoring.tsv"), sep = "\t",
 utils::write.table(x34, file.path(out_dir, "journeys.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
 if (any(!checks$pass & !checks$reported)) stop(sprintf("KIT-293 scoring stops: %s failed (an instrument failure: nothing is scored around it)", paste(checks$check[!checks$pass & !checks$reported], collapse = ", ")))
 
-perDataSet <- function(x) {
-    pooled <- function(a, b) if (sum(b, na.rm = TRUE) > 0) sum(a, na.rm = TRUE) / sum(b, na.rm = TRUE) else NA_real_
-    key <- c("cell", "job", "scenario", "mask", "rep", "arm")
-    do.call(rbind, lapply(split(x, x[key], drop = TRUE), function(g) data.frame(g[1L, key],
-        S1 = pooled(g$null_p05 * g$n_null, g$n_null), S3 = if (sum(g$calls, na.rm = TRUE) > 0) sum(g$false_calls, na.rm = TRUE) / sum(g$calls, na.rm = TRUE) else 0,
-        power = pooled(g$true_calls, g$n_planted), has_da = !any(g$status %in% c("crashed", "refused", "no_da", "not_run")), stringsAsFactors = FALSE)))
-}
 mine <- perDataSet(rows)
 rownames(mine) <- NULL
 utils::write.table(mine, file.path(out_dir, "dataset.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
@@ -448,17 +529,7 @@ for (column in numeric_columns) rows292[[column]] <- num(rows292[[column]])
 rows292 <- rows292[rows292$scoreset %in% "T" & rows292$arm %in% c("A0", "Qn", "Sc", "IT") & rows292$job %in% c("b1", "b13", "b3e", "b3n"), , drop = FALSE]
 k292 <- perDataSet(rows292)
 rownames(k292) <- NULL
-read188 <- function(cell) {
-    all <- list.files(rows188_dir, pattern = "\\.tsv\\.gz$", full.names = TRUE, recursive = TRUE)
-    all <- all[grepl("deciding", all, fixed = TRUE) & grepl(sprintf("(^|/)(l|part)-%s-", cell), all)]
-    x <- do.call(rbind, lapply(all, function(f) {
-        t <- readTable(f)
-        t[t$job %in% "deciding" & t$cell == cell & t$scoreset %in% "T" & t$arm %in% "OR", , drop = FALSE]
-    }))
-    for (column in numeric_columns) x[[column]] <- num(x[[column]])
-    x
-}
-k188 <- do.call(rbind, lapply(c("L64", "M168"), function(cell) perDataSet(read188(cell))))
+k188 <- do.call(rbind, lapply(c("L64", "M168"), function(cell) perDataSet(read188(cell, rows188_dir))))
 rownames(k188) <- NULL
 
 # X1 (8): the replay of KIT-292's rows (A0 at both bases, IT at L64 as S0, A0 as A0u in the d7 job) on the written columns except those E5_DROP names

@@ -1998,7 +1998,8 @@ runConditionK292 <- function(sim, mask, job, d, lifecycle, first_condition) {
 # variants). d7: A0u (undistorted, gives T) and A0, IT, Qn, Sc at each sigma, named <arm>d10 and <arm>d25 (sigma 0.1 and 0.25).
 K293_JOBS <- c("e0", "n0", "q2", "d7", "vd")
 K293_ID_TOL <- 1e-6 # ID-I, X8 and ID-X: the largest absolute difference of logFC
-K293_IDI_SETS <- 5L # ID-I (also at the Q2 variants) and S0: data sets 1 to 5 of a counted request; every data set of a lifecycle run
+K293_IDI_SETS <- 1L # ID-I (also at the Q2 variants): the first data set of a counted request (post-B0, coordinator 2026-12-01); every data set of a lifecycle run
+K293_S0_SETS <- 5L # S0 (the unchanged standards, a check against KIT-292's IT rows): data sets 1 to 5 of a counted request
 K293_SIGMAS <- c(d10 = 0.1, d25 = 0.25)
 K293_NEW <- c("Ln6", "Ln12", "Ln64", "Lsh5", "Lsh40", "Lsh40up", "Lf100", "Lf400", "Mn6", "Mn20")
 K293_Q2 <- list(
@@ -2022,7 +2023,7 @@ k293Arms <- function(job, cell, lifecycle, r) {
         extra <- if (e0) c(if (lipid && idi) "I", if (lifecycle) c("X", if (!"OR" %in% core) "OR"))
         return(c(core, extra))
     }
-    if (identical(job, "q2")) return(c("A0", names(K293_Q2), if (idi) c("S0", "I", paste0("A0v_", names(K293_Q2)))))
+    if (identical(job, "q2")) return(c("A0", names(K293_Q2), if (lifecycle || r <= K293_S0_SETS) "S0", if (idi) c("I", paste0("A0v_", names(K293_Q2)))))
     if (identical(job, "d7")) return(c("A0u", unlist(lapply(names(K293_SIGMAS), function(s) paste0(c("A0", "IT", "Qn", "Sc"), s)))))
     c("A0", "IT") # vd
 }

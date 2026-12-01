@@ -101,3 +101,11 @@ Every check against its prediction (records in `lifecycle/b0/`; nothing was re-r
 | 12 | blindness | as predicted: every BLIND column NA in the 604 rows; the rows' SHA-256 in `timing-b0.tsv` |
 | 13 | seconds recorded | recorded in `journey-seconds.tsv`; **far below the model**: unit seconds 7,211 against the estimated 13,100 (0.55), journey seconds 6,982; L64 A0 34.7 s (model 59.6), M168s A0 43.5 s (model 75.1), Ln64 A0 59.7 s; runner AMD EPYC 9V45, 4 cores |
 | 14 | cost 4.31 expected, 5.25 KIT-188 basis, 6.63 ceiling | measured: scripts job 38.5 min, plan 0.4, results 0.5: 39.4 minutes = 2.63 core-hours, below the expected |
+
+## Post-B0 structural changes (2026-12-01, the coordinator's rulings on the auditor's B0 read; no estimand, edge or rule moves)
+
+1. ID-I count: the 20-against-18 is a prediction-count error (the q2 unit holds A0 and I, so the generic ID-I also fires there); recorded, not a verdict.
+2. ID-I and ID-I_Q2 run on 1 data set per L design and per variant in the counted jobs (`K293_IDI_SETS` 1); S0 stays on data sets 1 to 5 (`K293_S0_SETS`).
+3. Q2 class "advantage not shown" (IT neither resolvably ahead nor resolvably worse than cyclic loess): reported, never robust, toward the degradation point and not the break point; X6 now has 47 cases.
+4. Tie display order CL, Qn, Sc, IT, Nn (M0: CL, Qn, Sc, Nn): `R/utils_omic_gui_config.R:1306-1307`, `R/mod_omic_norm_panels.R:49`.
+5. Reader check (`score-k293.R reader`) and the request-level X1 (`score-k293.R x1`), run as scripts of the first counted request.
