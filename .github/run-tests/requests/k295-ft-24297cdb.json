@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-295 FT: fixture test of the cell runner readers on the e2e fixtures; predictions.md third dispatch; expected 1.3, running ceiling 3",
+  "label": "k295-ft-24297cdb",
+  "package_commit": "24297cdb5f146a268b71375b72313a71f03f9180",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

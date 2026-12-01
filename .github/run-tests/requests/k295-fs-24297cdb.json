@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-295 FS: gate F-S, ExFold table inside the job only (VAL-47); predictions.md; expected 1.2, running ceiling 3",
+  "label": "k295-fs-24297cdb",
+  "package_commit": "24297cdb5f146a268b71375b72313a71f03f9180",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fs-gate.R",
+      "args": [
+        "k295-fs"
+      ],
+      "env": {},
+      "out": "k295-fs",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
