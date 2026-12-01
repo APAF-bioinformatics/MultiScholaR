@@ -1,0 +1,59 @@
+{
+  "requested_by": "KIT-293 counted request 8 (declaration.md at 487c6c83); running ceiling 60.63 of 85",
+  "label": "KIT-293 j8 487c6c83",
+  "package_commit": "487c6c83049405fc65e917db7e82a2767d966449",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-293/sim-k293.R",
+      "args": [
+        "L",
+        "L64",
+        "1",
+        "40",
+        "k293-j8a"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "d7",
+        "K188_JOB": "j8a",
+        "K188_WORKERS": "4"
+      },
+      "out": "k293-j8a",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 180
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-293/sim-k293.R",
+      "args": [
+        "L",
+        "L64",
+        "1",
+        "40",
+        "k293-j8b"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "vd",
+        "K188_JOB": "j8b",
+        "K188_WORKERS": "4"
+      },
+      "out": "k293-j8b",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
