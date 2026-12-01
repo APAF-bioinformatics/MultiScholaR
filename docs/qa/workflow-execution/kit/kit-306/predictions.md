@@ -30,3 +30,18 @@ reads as FALSE). Browser and e2e lanes (Module CI) are not run.
 ## R CMD check
 
 No new finding against base (3 warnings and 3 notes on both in the KIT-305 record).
+
+## Observed in the first pass (AUDIT-KIT-306 F06 a, b)
+
+- The stop rule fired: `test-omic-norm-ruv-design.R:906` asserted the refused request's notice exactly and moved (1153/0 base, 1152/1 head); it was not predicted ("No difference predicted" above). The one correction pass was used on the expectation (e52c5510). The expectation now also pins draft wording.
+- `test-omic-norm-module.R` was named above as a dependent failing on both builds; it was not in the request. `test-workflow-operation-registry.R` (1107 passed, 2 failed on both) was not predicted and is unchanged.
+
+## Repair pass, rows added to the new file (AUDIT-KIT-306 F01 to F04; written before any run)
+
+T10 and T11 (F01 guards: a failure after the RUV state is committed, in process and managed, is not a failed request), T12 (a failure cleared by a later delivered result whose combined figure fails), T13 (F03 input refusals mark), T14 (F02 export refused, guard exports), T15 (restore clears the marker). 53 expectations in total (35 + 18).
+
+Head: 53 passed, 0 failed.
+
+Base tree plus file: 27 passed, 26 failed (the 18 above, plus T12 1, T13 3, T14 3, T15 1, all by value; T10, T11, the T14 guard and the T15 clear pass on base because base never sets the marker).
+
+Dependents, check: as in the first pass, plus the seven files of F07 and the four Summary files; predicted `same` (no existing test produces a failed RUV covariates request with a RUV head or exports under a marker). Summary rows and the marker rename (C1 to C3) follow KIT-305's merge.
