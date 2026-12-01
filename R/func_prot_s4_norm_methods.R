@@ -278,13 +278,26 @@ setMethod(
       .ruv_replicate_block
     )
 
-    cln_mat <- RUVIII_C_Varying(
-      k = k,
-      Y = Y,
-      M = M,
-      toCorrect = colnames(Y),
-      potentialControls = names(ctrl[which(ctrl)])
-    )
+    # KIT-301 (VAL-484): with missing values, the directions come from the NIPALS-filled matrix. The fill uses 5
+    # components, the number of the Automatic sweep (`findBestNegCtrlPercentage`, `num_components_to_impute`).
+    cln_mat <- if (ruvIIICNeedsFill(Y, k)) {
+      ruvIIICCorrect(
+        k = k,
+        Y = Y,
+        M = M,
+        toCorrect = colnames(Y),
+        potentialControls = names(ctrl[which(ctrl)]),
+        ncomp = 5L
+      )
+    } else {
+      RUVIII_C_Varying(
+        k = k,
+        Y = Y,
+        M = M,
+        toCorrect = colnames(Y),
+        potentialControls = names(ctrl[which(ctrl)])
+      )
+    }
 
     cln_mat_4 <- orientProtRuvCorrectedMatrix(
       correctedMatrix = cln_mat,
