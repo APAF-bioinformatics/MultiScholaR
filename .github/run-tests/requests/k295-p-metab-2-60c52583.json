@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 PREVIEW (uncounted) metabolomics re-send after fix 1 (preview at 9452eec5); running ceiling 8",
+  "label": "k295-p-metab-2-60c52583",
+  "package_commit": "60c52583c5ad03370fd6ad2f629284b649e8a53f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "metabolomics",
+        "166",
+        "metab_lc",
+        "Z168",
+        "sets=Z",
+        "k295-p-metab2",
+        "opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none;designb=technical_replicates,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-p-metab2",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
