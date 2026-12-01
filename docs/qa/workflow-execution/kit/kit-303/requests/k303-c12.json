@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-303 stage 2 counted run, P3 replicates 35 to 67 (declaration: predictions.md, predictions-stage2.md; bound to staging 772ef79b8, this head is code-identical)",
+  "label": "KIT-303 counted P3 35-67 5310d812",
+  "package_commit": "5310d8122e6eff283bc1d11fc9c8543ef38e7232",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303.R",
+      "args": [
+        "A",
+        "P3",
+        "35",
+        "67",
+        "k303-c12"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_JOB": "c12",
+        "K303_L8_CELLS": "none"
+      },
+      "out": "k303-c12",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

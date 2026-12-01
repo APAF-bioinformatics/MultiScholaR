@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-303 lifecycle repair send: L-2 and L-3b instrument defects (VAL-54, 1 of 3); checks only, P2 and P0 seeds 1 to 2",
+  "label": "KIT-303 lifecycle repair L-2 L-3b 5310d812",
+  "package_commit": "5310d8122e6eff283bc1d11fc9c8543ef38e7232",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303.R",
+      "args": [
+        "A",
+        "P2,P0",
+        "1",
+        "2",
+        "k303-l1-repair"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_CHECKS": "1",
+        "K303_JOB": "l1-repair",
+        "K303_L8_CELLS": "none"
+      },
+      "out": "k303-l1-repair",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
