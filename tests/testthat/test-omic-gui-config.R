@@ -1085,7 +1085,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     # D2: TMM/logCPM, the RUV grid and the actions; the grid's defaults (mod_trx_norm.R:26-47).
     expect_identical(names(norm$panels), c("tmm_logcpm", "ruv_grid", "actions"))
     expect_identical(norm$panels$tmm_logcpm, list())
-    expect_identical(norm$panels$ruv_grid, list(modes = c("Automatic (recommended)" = "automatic",
+    expect_identical(norm$panels$ruv_grid, list(modes = c("Automatic" = "automatic",
         "Manual (advanced users)" = "manual"), default = "automatic", percentage_min = 5, percentage_max = 30,
         percentage_step = 5, k_penalty_weight = 0.05, percentage = 10, k = 2))
     expect_identical(norm$panels$actions, list())
@@ -2059,7 +2059,7 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
     expect_identical(norm$panels$between_sample[c("methods", "default")], list(methods = c("Cyclic Loess" = "cyclicloess",
         "Quantile" = "quantile", "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"))
     expect_identical(norm$panels$ruv_iii[c("modes", "default", "percentage", "k", "noun")], list(
-        modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual",
+        modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
             "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins"))
     expect_identical(names(norm$panels$ruv_iii$help), c("grouping", "automatic", "range", "metric", "penalty", "adaptive",
         "manual_k", "skip", "skip_alternative"))
