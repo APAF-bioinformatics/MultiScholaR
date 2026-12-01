@@ -18,4 +18,5 @@ run	ref	what	core_hours	outcome
 46612313676	run-tests	repair base against head with dependents	3	figure-paths fixed; kit266 timeout (shard load); kit247 timeout on both
 46625138936	run-tests	kit266 alone base against head	1.5	210 and 210
 46623571938	kit-285	stage full both after the repair	18.1	enrichment 98; ruv_covariates A; rollup sha equal
-46653774543	run-tests	merge checkpoint: full suite on head only, 20 shards, one process per file; checkpoint line (not line F), ceiling 90 core-hours for the request and its reruns, this request expected 62, ceiling 70	0	sent 2026-12-01 13:11 UTC; running
+46653774543	run-tests	merge checkpoint run 1 (head only, 20 shards); shard 11 library install failed (CRAN source missing for nanoarrow 0.9.0): 27 files without result	60.7	instrument failure in one shard; 521 files read
+PENDING	run-tests	merge checkpoint rerun: the 27 files of shard 11 and kit276, omic-norm-module, prot-norm-core, trx-publication, base 54719afb against head, 3 shards per side; expected 17, ceiling 25 (checkpoint total ceiling 90)	0	not sent
