@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-304 R1: tests-only commit, new file and edited pins, head only, failing first on the old code (predictions-r1.tsv)",
+  "label": "KIT-304 R1 tests-only ae1b6f87",
+  "package_commit": "ae1b6f8715542d13c76f13b91ed1341bd1addb84",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit304-prot-ruv-default.R",
+    "test-omic-gui-config.R",
+    "test-kit294-lipid-metab-ruv-default.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
