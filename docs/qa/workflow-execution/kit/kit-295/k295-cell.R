@@ -149,7 +149,10 @@ k295OmicsK <- function(manager, route) {
     f <- function(v) if (is.null(v)) NA_character_ else paste(format(unlist(v)), collapse = ",")
     ns$withWorkflowStateScope(manager, function() {
         ref <- tryCatch(ns$getWorkflowStateReference(manager, paste0(prefix, "_ruv_corrected")), error = function(e) NULL)
-        if (is.null(ref)) return(list(note = paste0("no ", prefix, "_ruv_corrected state")))
+        if (is.null(ref)) {      # no corrected state: the legacy arm applied no RUV (Z168 legacy Manual, L-metab-5); the norm step's message is in the record
+            return(list(source = "state", k = "NA", applied = "FALSE",
+                        reason = paste0("no ", prefix, "_ruv_corrected state: RUV not applied; the norm step's message is in the record")))
+        }
         rec <- tryCatch(ns$readWorkflowStateMetadata(manager, ref), error = function(e) NULL)
         for (nm in names(rec$data$products)) {
             p <- rec$data$products[[nm]]
