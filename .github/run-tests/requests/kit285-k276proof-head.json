@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-285: proof of the kit276 T8f reading, head side, 4 repeats of T8f alone; ceiling 2 core-hours per side",
+  "label": "KIT-285 kit276 T8f x4, head",
+  "package_commit": "8e74ea4deaefc4f68018ac082c15d720f7ab56dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "packaging/verify/repeat-kit276.R",
+      "args": [
+        "head",
+        "4"
+      ],
+      "env": {},
+      "out": "",
+      "out_pattern": "",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
