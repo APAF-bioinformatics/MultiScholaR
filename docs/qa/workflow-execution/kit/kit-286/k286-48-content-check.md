@@ -60,3 +60,18 @@ The re-run of the named rows is about 220 to 245 job-minutes before the post-mer
 left covers the declared post-merge check (25) and nothing of the CK-04 rows. No run was sent. A decision is needed from the coordinator: raise the series
 ceiling for the CK-04 re-run (and by how much), or narrow the rows (for example the V4 DIA chain and the V4L chain only, about 38 job-minutes, with J3's
 completion judged on a different row), or amend K286-48 after all.
+
+## Coordinator's ruling on the budget (2026-12-02) and the pin check (stop)
+
+Ruling: option 1 as a separate merge-check line (the J series stays closed at 670.1 of 700, not reopened); the line covers the CK-04 chains (J1 V4 DIA, J1 V4DL,
+V4L, J3 V4, V5a, V4DL, V5aDL, J3's completion) and the declared K286-71 check; expected about 245 job-minutes (16.3 core-hours), ceiling 320 (21.3). Coverage of
+the other chains that reach the correlation step (V0 to V3, V6, V7, V5, V5DL) rests on an INFERENCE: the repair adds one copy of the step's files, which grows with
+data size, so the largest chains bound the smaller ones for the 900 s and 6 GiB gate; if a re-run row moves more than 10 percent above its recorded step time or peak,
+stop and report. Condition before sending: the pins are tree-identical.
+
+Pin check (GitHub API, commit objects), 2026-12-02:
+- fast_limpa_dpc 0ad8c527 and 1e0c919a: commit tree 96ea6f49487c5b471eb65f5e844f7508d53b2fb9 for both. Identical.
+- fast_duckdb d4e7c4e0 commit tree 886d114f..., b757f100 commit tree 3dca7cf4...: DIFFERENT. The package subtree `fastduckdb/` also differs (db9e1e78 against c23e7b77).
+  Compare d4e7c4e0...b757f100: 4 commits ahead, 8 files: .gitignore, .zenodo.json (added), CITATION.cff (added), README.md, `fastduckdb/DESCRIPTION` (1 line), `fastduckdb/NEWS.md`
+  (+16 -1), references.md, scripts/zenodo_deposit.py (added). No file under `fastduckdb/R` or `fastduckdb/src` appears in the list, but the trees are not identical.
+Per the ruling, no request was sent; reported to the coordinator.
