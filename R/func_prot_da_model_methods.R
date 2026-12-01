@@ -359,6 +359,23 @@ setMethod(
       }
       dpcDEFn <- limpa::dpcDE
       dpc_fit <- dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
+      # KIT-303 (VAL-501, VAL-492, VAL-500): limpa's correction mode (the EList corrected by RUV-III, no W in the design) is the
+      # legacy test on corrected values: the removed factors are taken from the residual degrees of freedom and the variance
+      # is rescaled; refused when the formula has terms outside RUV's replicate sets; not adjusted with technical replicates
+      limpa_adjustment <- list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
+      if (identical(ruv_mode, "correction")) {
+        limpa_adjustment <- ruvDaAdjustmentStatus(theObject@design_matrix, formula_string,
+          as.integer(theObject@args$ruvCovariates$k %||% 0L),
+          theObject@args$ruvCovariates$ruv_grouping_variable %||% theObject@group_id,
+          theObject@group_id, theObject@technical_replicate_id, omic = "limpa")
+        if (limpa_adjustment$k_apply > 0L) dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
+        if (limpa_adjustment$k_recorded > 0L) {
+          message("   differentialAbundanceAnalysisHelper: ", limpa_adjustment$note)
+          message("   differentialAbundanceAnalysisHelper: WARNING - the correction mode subtracts the unwanted variation and then tests ",
+            "the corrected values; even with this adjustment its p-values stay somewhat optimistic when only a few samples are ",
+            "measured. The default covariates mode puts the unwanted factors into the test itself and is better.")
+        }
+      }
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
       # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before.
       contrasts_results <- if (length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
@@ -381,6 +398,7 @@ setMethod(
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
         block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical),
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
+      if (limpa_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note")]
     } else {
     # KIT-126: the classic route's factors-in-the-model design. An object that declares it (`attachProtRuvModelFactors`)
     # is tested on its stored normalised matrix (`args$ruv_uncorrected_quant`), every protein of it, with the design's
@@ -399,6 +417,14 @@ setMethod(
         tested_proteins = nrow(protein_quant_matrix), no_corrected_intensity = ruv_model$no_corrected_intensity,
         ruv_design = ruv_model$declaration$ruv_design, exact_standard_errors = !isFALSE(ruv_model$exact)))
     }
+    # KIT-303: the legacy route (RUV-III-C corrected values, no W in the model) takes the removed factors from the test's
+    # degrees of freedom; refused when the formula has terms outside RUV's replicate sets (VAL-492), not adjusted for
+    # technical-replicate designs (VAL-500)
+    ruv_adjustment <- if (is.null(ruv_model)) {
+      ruvDaAdjustmentStatus(theObject@design_matrix, formula_string, ruvRecordedK(theObject@args),
+        ruvRecordedGrouping(theObject@args, theObject@group_id), theObject@group_id, theObject@technical_replicate_id, omic = "proteomics")
+    } else list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
+    if (!is.na(ruv_adjustment$note)) message("   differentialAbundanceAnalysisHelper: ", ruv_adjustment$note)
     # Decision M29: the factors-in-the-model design forms each comparison's standard error exactly per protein; the
     # legacy design keeps runTestsContrasts unchanged.
     contrasts_results <- if (!is.null(ruv_model)) {
@@ -415,12 +441,16 @@ setMethod(
         weights = NA,
         treat_lfc_cutoff = as.double(treat_lfc_cutoff),
         eBayes_trend = as.logical(eBayes_trend),
-        eBayes_robust = as.logical(eBayes_robust)
+        eBayes_robust = as.logical(eBayes_robust),
+        ruv_removed_k = ruv_adjustment$k_apply # KIT-303 (VAL-499): 0 unless the legacy RUV-III-C route removed factors
       )
     }
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
-    if (is.null(ruv_model)) da_model <- c(da_model, workflowTreatModerationRecord())
+    if (is.null(ruv_model)) {
+      da_model <- c(da_model, workflowTreatModerationRecord())
+      if (ruv_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- ruv_adjustment[c("status", "k_apply", "k_recorded", "note")]
+    }
     }
 
 

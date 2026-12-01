@@ -1,0 +1,116 @@
+# ----------------------------------------------------------------------------
+# KIT-303: the legacy (subtract-then-test) differential-abundance test on RUV-III-C corrected values
+# ----------------------------------------------------------------------------
+# RUV-III-C fits k directions out of every corrected feature, so the corrected values have k fewer residual
+# dimensions than the test counts and a residual sum of squares that is too small by (d - k) / d, d being the
+# feature's residual degrees of freedom. VAL-499 (the owner's choice, from the measured table of KIT-303): the
+# legacy test subtracts k from the residual degrees of freedom and rescales sigma by sqrt(d / (d - k)) before
+# the empirical-Bayes step ("(a1)"). VAL-500: no adjustment for designs that declare technical replicates (a log
+# note). VAL-492: the legacy route is refused when the model's formula has terms outside RUV's replicate sets.
+# VAL-490: after runs were removed post-RUV the adjustment is still df - k, with a recorded note (conservative).
+
+#' The number of factors the RUV-III-C step recorded on an object
+#'
+#' Proteomics records `ruv_number_k` under the method's name (`updateParamInObject`); lipidomics and metabolomics
+#' record it at the top of `args`, a single number or a list by assay.
+#' @param args The object's `args` list.
+#' @param assay An assay name (lipidomics, metabolomics) or NULL.
+#' @return A non-negative integer; 0 when no RUV step is recorded.
+#' @noRd
+ruvRecordedK <- function(args, assay = NULL) {
+  record <- args[["ruvIII_C_Varying"]][["ruv_number_k"]] %||% args[["ruv_number_k"]]
+  if (is.null(record)) return(0L)
+  if (is.list(record)) record <- if (!is.null(assay)) record[[assay]] else NULL
+  k <- suppressWarnings(as.integer(record))
+  if (length(k) != 1L || is.na(k) || k < 0L) 0L else k
+}
+
+#' The replicate-set variable the RUV-III-C step recorded
+#' @param args The object's `args` list.
+#' @param default Used when none is recorded (the group column).
+#' @noRd
+ruvRecordedGrouping <- function(args, default) {
+  record <- args[["ruvIII_C_Varying"]][["ruv_grouping_variable"]] %||% args[["ruv_grouping_variable"]]
+  if (is.character(record) && length(record) == 1L && !is.na(record) && nzchar(record)) record else default
+}
+
+#' Adjust an uncontrasted limma fit for the factors RUV-III-C removed
+#'
+#' df.residual becomes d - k and sigma is multiplied by sqrt(d / (d - k)), so that the variance is the corrected
+#' residual sum of squares over d - k. A feature with d - k < 1 has nothing left to test: its `Amean` becomes NA,
+#' so that the moderation step leaves it out and it is listed as not tested (KIT-200's mechanism), or, with
+#' `drop = TRUE`, it is removed from the fit.
+#' @param fit An `MArrayLM` from `limma::lmFit`.
+#' @param k The number of removed factors.
+#' @param drop Remove the untestable features instead of marking them.
+#' @return The fit; `ruv_removed_k` and `ruv_not_tested` (feature names) are set on it.
+#' @noRd
+ruvAdjustFitForRemovedFactors <- function(fit, k, drop = FALSE) {
+  k <- as.integer(k)
+  if (!is.finite(k) || k < 1L) return(fit)
+  d <- fit$df.residual
+  bad <- !is.finite(d) | d - k < 1
+  ok <- !bad
+  fit$sigma[ok] <- fit$sigma[ok] * sqrt(d[ok] / (d[ok] - k))
+  fit$df.residual[ok] <- d[ok] - k
+  names_bad <- rownames(fit$coefficients)[bad]
+  if (isTRUE(drop)) {
+    if (any(bad)) fit <- fit[ok, ]
+  } else if (any(bad)) {
+    fit$sigma[bad] <- NA_real_
+    fit$df.residual[bad] <- 0
+    fit$Amean[bad] <- NA_real_
+  }
+  fit$ruv_removed_k <- k
+  fit$ruv_not_tested <- names_bad
+  fit
+}
+
+#' Decide what the legacy test does with the factors RUV-III-C removed
+#'
+#' The guard of KIT-303: one place for the four conditions under which the adjustment is exact or not.
+#' (1) A formula term outside the RUV replicate sets (for example a batch): refused with the class
+#' `ruv_legacy_formula_outside_replicate_sets` (VAL-492); (2) runs removed after RUV: the adjustment is df - k
+#' anyway, with a note (VAL-490); (3) a design with technical replicates: no adjustment, with a note (VAL-500);
+#' (4) otherwise the adjustment applies.
+#' @param design The design table (one row per sample).
+#' @param formula_string The test's formula.
+#' @param k The removed factors the RUV step recorded (0: no RUV step, nothing to decide).
+#' @param grouping The recorded replicate-set variable.
+#' @param group_id,technical_replicate_id The object's group and technical-replicate columns.
+#' @param omic `"proteomics"`, `"limpa"`, `"lipidomics"` or `"metabolomics"`: where the refusal points the user.
+#' @return `list(status, k_apply, k_recorded, note)`; `status` is `none`, `applied` or
+#'   `technical_replicates_no_adjustment`.
+#' @noRd
+ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id, technical_replicate_id,
+                                  omic = "proteomics") {
+  k <- as.integer(k %||% 0L)
+  if (!is.finite(k) || k < 1L) return(list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_))
+  design <- as.data.frame(design)
+  grouping <- if (!is.null(grouping) && grouping %in% colnames(design)) grouping else group_id
+  terms <- intersect(all.vars(stats::as.formula(formula_string)), colnames(design))
+  outside <- Filter(function(term) {
+    if (identical(term, grouping)) return(FALSE)
+    counts <- tapply(as.character(design[[term]]), as.character(design[[grouping]]), function(x) length(unique(x[!is.na(x)])))
+    any(counts > 1L, na.rm = TRUE)
+  }, terms)
+  if (length(outside)) {
+    pointer <- if (omic %in% c("lipidomics", "metabolomics")) {
+      "Please run the analysis without RUV, or use the option that puts the unwanted factors into the test itself where it is offered, or take the term out of the model."
+    } else {
+      "Please use the default option, which puts the unwanted factors into the test itself, or take the term out of the model."
+    }
+    cli::cli_abort(c(
+      paste0("This analysis cannot use the remove-then-test option, because the model includes {.val {outside}} besides the groups."),
+      i = "The unwanted-variation correction does not take {?this term/these terms} into account, so testing the corrected values would give p-values that cannot be trusted.",
+      i = pointer), class = "ruv_legacy_formula_outside_replicate_sets")
+  }
+  technical <- tryCatch(isTRUE(resolveProtTechnicalReplicateBlock(design, group_id, technical_replicate_id)$technical),
+    error = function(e) FALSE)
+  if (technical) {
+    return(list(status = "technical_replicates_no_adjustment", k_apply = 0L, k_recorded = k,
+      note = sprintf("RUV removed %d factor%s; the design declares technical replicates, so the test is not adjusted for them (measured: the unadjusted test is not inflated there, an adjustment would be over-conservative).", k, if (k == 1L) "" else "s")))
+  }
+  list(status = "applied", k_apply = k, k_recorded = k,
+    note = sprintf("RUV removed %d factor%s: the test's residual degrees of freedom are reduced by %d and its variance rescaled. If runs were removed after RUV the adjustment is conservative.", k, if (k == 1L) "" else "s", k))
+}

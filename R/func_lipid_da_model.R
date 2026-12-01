@@ -9,7 +9,7 @@
 #'   `technical_replicate_id` it also carries `block_reason`, `uses_duplicate_correlation` and `consensus_correlation`.
 #' @noRd
 fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_col = "Run", group_id = NULL,
-                                 technical_replicate_id = NULL) {
+                                 technical_replicate_id = NULL, ruv_removed_k = 0L) {
     # Prepare design matrix with sample IDs as rownames
     dm <- design_matrix
     if (sample_id_col %in% colnames(dm)) {
@@ -33,7 +33,8 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     logger::log_info(sprintf("   data_subset dims = %d x %d", nrow(data_subset), ncol(data_subset)))
 
     logger::log_info("   Running lmFit...")
-    if (is.null(technical_replicate_id)) return(limma::lmFit(data_subset, design = design_m))
+    # KIT-303 (VAL-499): the legacy route's removed RUV factors leave the residual degrees of freedom (0: unchanged)
+    if (is.null(technical_replicate_id)) return(ruvAdjustFitForRemovedFactors(limma::lmFit(data_subset, design = design_m), ruv_removed_k))
     # KIT-128: the rule proteomics uses, on the design rows of the fitted samples.
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
     refuseNoBiologicalReplication(replicate, as.data.frame(dm)[common_samples, group_id])
@@ -54,7 +55,7 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     fit$block_reason <- replicate$reason
     fit$uses_duplicate_correlation <- isTRUE(replicate$technical)
     fit$consensus_correlation <- correlation
-    fit
+    ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
 }
 
 # KIT-076: the contrast half of `runTestsContrastsLipidDA`, moved unchanged: the terms checked against the model, then
@@ -267,6 +268,7 @@ applyLipidDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
 #' @importFrom dplyr mutate rename
 #' @importFrom rlang ensym as_name
 #' @importFrom purrr map
+#' @param ruv_removed_k The number of factors the RUV-III-C step removed from the corrected values being tested (the legacy route): the residual degrees of freedom are reduced by it and the variance rescaled before the empirical-Bayes step (KIT-303, VAL-499). `0` (the default) changes nothing.
 #' @export
 runTestsContrastsLipidDA <- function(
   data,
@@ -278,7 +280,8 @@ runTestsContrastsLipidDA <- function(
   eBayes_trend = TRUE,
   eBayes_robust = TRUE,
   group_id = NULL,
-  technical_replicate_id = NULL
+  technical_replicate_id = NULL,
+  ruv_removed_k = 0L
 ) {
     logger::log_info("--- Entering runTestsContrastsLipidDA ---")
     logger::log_info(sprintf(
@@ -288,7 +291,8 @@ runTestsContrastsLipidDA <- function(
     logger::log_info(sprintf("   contrasts = %s", paste(contrast_strings, collapse = ", ")))
 
     # KIT-076: the two halves, in the order they ran.
-    fit <- fitLipidDaAssayModel(data, design_matrix, formula_string, sample_id_col, group_id, technical_replicate_id)
+    fit <- fitLipidDaAssayModel(data, design_matrix, formula_string, sample_id_col, group_id, technical_replicate_id,
+        ruv_removed_k = ruv_removed_k)
     results <- applyLipidDaContrasts(fit, contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust)
     logger::log_info("--- Exiting runTestsContrastsLipidDA ---")
 
@@ -503,6 +507,8 @@ runLipidsDA <- function(
     # KIT-127: an object the factors kernel has corrected is not tested with the factors as well.
     if (!is.null(ruv_factors)) refuseOmicsRuvCorrectedObject(theObject)
     ruv_not_tested <- list()
+    # KIT-303: the legacy route's adjustment for the factors RUV-III-C removed, by assay (VAL-499, VAL-500)
+    ruv_df_adjustments <- list()
     ruv_not_observed <- list()
 
     # Initialize results storage
@@ -541,6 +547,19 @@ runLipidsDA <- function(
             da_formula <- da_input$formula_string
         }
 
+        # KIT-303 (VAL-499, VAL-492, VAL-500): an assay corrected by the legacy RUV-III-C route (no factors in the model) is
+        # tested with the removed factors taken from its residual degrees of freedom; refused when the formula has terms
+        # outside RUV's replicate sets; not adjusted for technical-replicate designs. Outside the tryCatch: a refusal is not
+        # a failed assay.
+        ruv_df_adjustment <- if (is.null(ruv_factors)) {
+            ruvDaAdjustmentStatus(da_design, da_formula, ruvRecordedK(theObject@args, assay_name),
+                ruvRecordedGrouping(theObject@args, group_col), group_col, theObject@technical_replicate_id, omic = "lipidomics")
+        } else list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
+        if (ruv_df_adjustment$k_recorded > 0L) {
+            ruv_df_adjustments[[assay_name]] <- ruv_df_adjustment
+            logger::log_info(paste0("   Assay '", assay_name, "': ", ruv_df_adjustment$note))
+        }
+
         # Run limma DE
         tryCatch(
             {
@@ -562,7 +581,8 @@ runLipidsDA <- function(
                         eBayes_robust = eBayes_robust,
                         # KIT-128: the declared technical replicates, for the block.
                         group_id = group_col,
-                        technical_replicate_id = theObject@technical_replicate_id
+                        technical_replicate_id = theObject@technical_replicate_id,
+                        ruv_removed_k = ruv_df_adjustment$k_apply
                     )
                 }, if (!is.null(ruv_factors)) ruv_factors[[assay_name]])
 
@@ -640,6 +660,8 @@ runLipidsDA <- function(
         treat_lfc_cutoff = treat_lfc_cutoff
     )
     if (length(failed_assays) > 0) result$failed_assays <- failed_assays
+    # KIT-303: present only when a legacy RUV-III-C step is recorded, by assay
+    if (length(ruv_df_adjustments) > 0) result$ruv_df_adjustment <- ruv_df_adjustments
     # KIT-196: present only when some assay had features without values, as `failed_assays` is.
     if (length(features_without_values) > 0) result$features_without_values <- features_without_values
     # KIT-127: with RUV factors, what was not tested and what was not observed in a whole group, by assay.
