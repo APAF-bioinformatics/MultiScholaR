@@ -891,8 +891,10 @@ test_that("the norm group holds today's values for lipid and metab, trx has one 
             "Scale (Median Absolute Values)" = "scale", "None" = "none"))
         expect_identical(norm$panels$between_sample$default, "cyclicloess")
         expect_identical(norm$panels$ruv_iii[c("modes", "default", "percentage", "k")], list(
-            modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual", "Skip RUV" = "skip"),
-            default = "automatic", percentage = 5, k = 2))
+            # KIT-294 (VAL-458): RUV off is the pre-selected mode for the 0.9.1 alpha; Automatic is no longer labelled
+            # "recommended" (draft labels, the owner's wording pass VAL-41).
+            modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual", "Skip RUV (default)" = "skip"),
+            default = "skip", percentage = 5, k = 2))
         expect_identical(norm$panels$export$button, "export_session")
         # The QC tabs, the stage grid and the RUV tab's texts (buildLipidNormQcTabsetPanel, :285-307).
         expect_identical(norm$plot_tabs, c("itsd", "ruv", "pca", "density", "rle", "correlation", "correlation_filter", "log"))

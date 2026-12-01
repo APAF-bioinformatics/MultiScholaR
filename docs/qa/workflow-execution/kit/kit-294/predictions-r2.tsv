@@ -1,0 +1,22 @@
+file	predicted_verdict	note
+test-kit294-lipid-metab-ruv-default.R	fixed	T1 fails on base by value (4 expectations) and passes on head; T2 to T4 pass on both; head 60 passed 0 failed
+test-omic-gui-config.R	fixed	the T5 pin fails on base (2 expectations) and passes on head; head 1911 passed 0 failed
+test-omic-norm-module.R	new-failure	exactly +2 failing expectations, in test (a) "the lipid, metab and trx-profile norm UIs keep their HTML, ids, test ids and tab titles": `lipid html` and `metab html`; nothing else; failures already on both sides (if any) identical (ledger VAL-<kit294-digests>)
+test-omic-norm-ruv-design.R	same	
+test-module-ci-lipid-norm.R	same	
+test-module-ci-metab-norm.R	same	
+test-lipid-12-norm-module-contracts.R	same	
+test-lipid-12a-norm-module-characterization.R	same	
+test-metab-03d-norm-module-characterization.R	same	
+test-gui-entry-lipidomics.R	same	
+test-gui-entry-metabolomics.R	same	
+test-workflow-omics-sessions.R	same	
+test-kit129-run-path.R	same	
+test-kit174-ruv-grouping.R	same	
+test-kit222-replicate-keys.R	same	
+test-kit172-log2-rule.R	same	
+test-module-ci-trx-norm.R	same	
+test-workflow-omics-residency.R	same	
+test-workflow-ui-shared.R	same	
+check	identical on both sides (findings only on head: none; only on base: none)	
+stop	any other file with a verdict other than same, any count or message beyond the two predicted expectations, a differing check, or an unpredicted verdict
