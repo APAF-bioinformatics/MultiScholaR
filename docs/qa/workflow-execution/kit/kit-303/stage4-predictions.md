@@ -8,7 +8,7 @@ after RUV: df - k with a recorded note). OQ-5 (the per-omic wording of the refus
 
 ## What is predicted
 
-1. **The new file `test-kit303-legacy-da-adjustment.R` (13 tests: a1 value tests, e1 to e4, the lipidomics S4 route, the refusal).** On the base commit every test fails or errors
+1. **The new file `test-kit303-legacy-da-adjustment.R` (11 tests: a1 value tests, e1 to e4, the lipidomics S4 route, the refusal).** On the base commit every test fails or errors
    (`ruvAdjustFitForRemovedFactors`, `ruvDaAdjustmentStatus`, `ruvRecordedK` and the argument `ruv_removed_k` do not exist; the lipidomics integration test finds no
    `ruv_df_adjustment`). On the head every test passes. A test that passes on base is not accepted.
 2. **Complete-data and no-RUV behaviour unchanged.** With no RUV step recorded (`k = 0`) every route calls its code exactly as before: `ruv_removed_k = 0L` returns the fit untouched,
