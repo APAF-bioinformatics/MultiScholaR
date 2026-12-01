@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-293 final scoring of counted/ against KIT-188 and KIT-292 rows (score-k293.R once); running ceiling 55.31 of 85",
+  "label": "KIT-293 score 9a7c3e9d",
+  "package_commit": "9a7c3e9da41d72c760a2b8035f8abcbd89ddb5d8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-293/score-k293.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-293/counted",
+        "docs/qa/workflow-execution/kit/kit-188/counted/rows",
+        "docs/qa/workflow-execution/kit/kit-292/counted",
+        "k293-score"
+      ],
+      "env": {},
+      "out": "k293-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
