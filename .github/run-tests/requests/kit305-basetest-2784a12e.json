@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-305 (VAL-494): failing-first, the new test file on the base tree",
+  "label": "KIT-305 new file on base tree (cf61aea4 + file)",
+  "package_commit": "2784a12eee15eb26979052b9be6e869b6f95a96e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit305-ruv-failed-run-stops.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
