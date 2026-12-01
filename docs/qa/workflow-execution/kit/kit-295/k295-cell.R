@@ -86,8 +86,9 @@ k295TrxRuv <- function(manager) {
     o <- st$ruvs$outcomes
     f <- function(v) paste(format(v), collapse = ",")
     c(list(k = f(st$ruvs$k), applied = f(st$applied)),
-      lapply(o[intersect(c("ruv_design", "ruv_k_rule", "ruv_k", "ruv_k_estimate", "ruv_applied", "ruv_control_count"),
-                         names(o))], f))
+      lapply(o[intersect(c("ruv_design", "ruv_k_rule", "ruv_k", "ruv_k_estimate", "ruv_applied", "ruv_control_count",
+                           "ruv_not_applied_reason", "reason"), names(o))], f),
+      list(reason = f(o[["ruv_not_applied_reason"]] %||% o[["reason"]])))
 }
 
 #' Proteomics: the RUV step's saved value, read directly (the read `workflowRecordStepOutcomes` makes). Classic
@@ -124,17 +125,68 @@ k295ProtRuv <- function(manager) {
     })
 }
 
-#' The counted-request guard (lifecycle read 3, point 4): was the k of a completed RUV cell read? `value` is the
-#' hook's value. TRUE when the reader returned a record with a `best_k` field (NA is fine: RUV not applied, with the
-#' reason beside it), or for lipidomics and metabolomics when the cell read an assay without factors or the
-#' kernel's `ruv.tsv` is the source (those omics are read from `ruv.tsv`, not here). FALSE when the reader returned a
-#' note, an error, or nothing: the request must stop and record it.
+#' DIA with limpa, correction mode: the app commits `ruv_corrected` after the RUV step, but msrval's action script
+#' declares `ruv_covariates` as that step's head for every mode but skip (scripts.R:244), so the cell ended
+#' `did_not_complete / unexpected_state` with no message (FT-3, lifecycle read 4 (B)). The ticket-side runner sets
+#' the declared head to `ruv_corrected` for that option (the LC-01 pattern: the script is plain data; msrval unedited).
+k295AdjustScript <- function(script, route, option) {
+    if (identical(route, "prot_dia_limpa") && identical(option, "legacy_correction")) {
+        for (i in seq_along(script$steps)) {
+            if (identical(script$steps[[i]]$id, "ruv_covariates")) script$steps[[i]]$declared$head <- "ruv_corrected"
+        }
+    }
+    script
+}
+
+k295IsNa <- function(x) is.null(x) || !length(x) || all(is.na(x) | x %in% c("NA", ""))
+k295AllFalse <- function(x) !k295IsNa(x) && all(trimws(strsplit(paste(x, collapse = ","), ",", fixed = TRUE)[[1L]]) == "FALSE")
+
+#' Lipidomics and metabolomics legacy arms: the step value's `best_k` (R/utils_workflow_omics_declarations.R:928-931),
+#' read from the product of the state `<prefix>_ruv_corrected`; the designs read `ruv.tsv` (see `k295Hook`).
+k295OmicsK <- function(manager, route) {
+    ns <- asNamespace("MultiScholaR")
+    prefix <- if (route == "lipid_canonical") "lipid" else "metab"
+    f <- function(v) if (is.null(v)) NA_character_ else paste(format(unlist(v)), collapse = ",")
+    ns$withWorkflowStateScope(manager, function() {
+        ref <- tryCatch(ns$getWorkflowStateReference(manager, paste0(prefix, "_ruv_corrected")), error = function(e) NULL)
+        if (is.null(ref)) return(list(note = paste0("no ", prefix, "_ruv_corrected state")))
+        rec <- tryCatch(ns$readWorkflowStateMetadata(manager, ref), error = function(e) NULL)
+        for (nm in names(rec$data$products)) {
+            p <- rec$data$products[[nm]]
+            if (!isTRUE(ns$isSavedWorkflowReference(p))) next
+            hyd <- tryCatch(ns$hydrateSavedWorkflowEntity(manager$.context$store, p), error = function(e) NULL)
+            v <- if (is.list(hyd$value)) hyd$value else hyd
+            if (is.list(v) && "best_k" %in% names(v)) {
+                return(list(source = "step value", product = nm, k = f(v$best_k), applied = f(v$ruv_applied),
+                            reason = f(v$ruv_not_applied_reason)))
+            }
+        }
+        list(note = "no product with best_k")
+    })
+}
+
+#' The counted-request guard (lifecycle read 3 point 4, tightened in read 4): was the k of a completed RUV cell read?
+#' `value` is the hook's value. k passes only when its VALUE is not NA, or RUV is recorded as not applied with a
+#' reason. Proteomics: `best_k` of the saved value (or `ruv_applied` FALSE with `ruv_not_applied_reason`);
+#' transcriptomics: `k` (or `applied` FALSE with a reason); lipidomics and metabolomics: `ruv.tsv`'s k for the
+#' designs, the step value's `best_k` for the legacy arms, or an assay the kernel refused (read as `off`, the refusal
+#' recorded). A note, an error or a missing record never passes.
 k295KFound <- function(value, route) {
     if (is.null(value)) return(FALSE)
-    if (route %in% c("lipid_canonical", "metab_lc")) return(TRUE)
-    rec <- if (startsWith(route, "prot")) value$k_proteomics else value$k_trx
+    if (route %in% c("lipid_canonical", "metab_lc")) {
+        if (isTRUE(value$assay_without_factors)) return(TRUE)
+        ko <- value$k_omics
+        if (is.null(ko) || !is.null(ko$note) || !is.null(ko$error)) return(FALSE)
+        return(!k295IsNa(ko$k) || (k295AllFalse(ko$applied) && !k295IsNa(ko$reason)))
+    }
+    if (startsWith(route, "prot")) {
+        rec <- value$k_proteomics
+        if (is.null(rec) || !is.null(rec$note) || !is.null(rec$error)) return(FALSE)
+        return(!k295IsNa(rec$best_k) || (k295AllFalse(rec$ruv_applied) && !k295IsNa(rec$ruv_not_applied_reason)))
+    }
+    rec <- value$k_trx
     if (is.null(rec) || !is.null(rec$note) || !is.null(rec$error)) return(FALSE)
-    if (startsWith(route, "prot")) "best_k" %in% names(rec) else "k" %in% names(rec)
+    !k295IsNa(rec$k) || (k295AllFalse(rec$applied) && !k295IsNa(rec$reason))
 }
 
 #' Record a guard stop: the first completed RUV cell without a readable k stops the request (the sentinel is read
@@ -175,12 +227,22 @@ k295Hook <- function(ctx, route, option, cell_dir) {
                                      q_thresh = num("-da_q_val_thresh", 0.05),
                                      lfc_cutoff = num("-treat_lfc_cutoff", 0), model_state = head,
                                      itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA)
+    k_omics <- if (route %in% c("lipid_canonical", "metab_lc") && !identical(used, "off")) {
+        tryCatch({
+            if (identical(used, "factors_in_model")) {
+                r <- utils::read.delim(file.path(cell_dir, "ruv.tsv"), stringsAsFactors = FALSE)
+                list(source = "ruv.tsv", k = paste(unique(as.character(r$k)), collapse = ","))
+            } else {
+                k295OmicsK(ctx$manager, route)
+            }
+        }, error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
+    }
     k_prot <- if (omic_tag == "proteomics") tryCatch(k295ProtRuv(ctx$manager),
         error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
     k_trx <- if (omic_tag == "transcriptomics") tryCatch(k295TrxRuv(ctx$manager),
         error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
     list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors,
-         k_proteomics = k_prot, k_trx = k_trx, tables = names(tabs))
+         k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
 }
 
 k295RunCell <- function(cell) {
@@ -211,6 +273,7 @@ k295RunCell <- function(cell) {
         attr(forced, "reason") <- paste(c(why, "KIT-166 G-M6: the data set declares no internal standard; ITSD normalisation off"), collapse = "; ")
     }
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
+    script <- k295AdjustScript(script, cell$route, cell$option)
     warn <- character()
     hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir)
     res <- withCallingHandlers(

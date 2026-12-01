@@ -11,6 +11,7 @@ fixtureCell <- utils::getFromNamespace("valFixtureCell", "msrval")
 runFixture <- function(route, option, roles = list(), cell = NULL) {
     cell <- cell %||% fixtureCell(route, root)
     built <- k295Arm(option, route)
+    cell$script <- k295AdjustScript(cell$script, route, option)
     out <- withr::local_tempdir(.local_envir = parent.frame())
     res <- msrval::valRunWorkflow(
         cell$script, cell$files, cell$design, arm = built$arm, helpers = msrval::valGuiHelpers(root),
@@ -20,7 +21,9 @@ runFixture <- function(route, option, roles = list(), cell = NULL) {
         on_complete = function(ctx) k295Hook(ctx, route, option, out), record_messages = TRUE)
     list(res = res, out = out)
 }
-info <- function(r) paste(r$res$steps$step, r$res$steps$outcome, r$res$steps$message, collapse = "; ")
+info <- function(r) paste(r$res$steps$step, r$res$steps$outcome, r$res$steps$head, r$res$steps$message, collapse = "; ")
+# FT-4: print each step's head (the heads of FT-3's limpa runs were not shown)
+printHeads <- function(r, label) message("heads ", label, ": ", paste(r$res$steps$step, r$res$steps$outcome, r$res$steps$head, sep = "=", collapse = "; "))
 
 test_that("LC-06: legacy arms are 'either' on lipidomics and metabolomics, 'applied' elsewhere", {
     for (route in c("lipid_canonical", "metab_lc")) {
@@ -129,6 +132,7 @@ test_that("LC-01: the forced lipid identifier column lets the real custom import
 
 test_that("lifecycle read 3: DIA with limpa's RUV product is read (covariates and correction modes)", {
     r <- runFixture("prot_dia_limpa", "legacy_covariates")
+    printHeads(r, "limpa legacy_covariates")
     expect_identical(r$res$exit, "completed", info = info(r))
     k <- r$res$value$k_proteomics
     expect_null(k$note, info = paste(utils::capture.output(utils::str(k)), collapse = " "))
@@ -138,6 +142,7 @@ test_that("lifecycle read 3: DIA with limpa's RUV product is read (covariates an
     expect_true(k295KFound(r$res$value, "prot_dia_limpa"))
     for (option in c("legacy_correction", "groups_all_features")) {
         r2 <- runFixture("prot_dia_limpa", option)
+        printHeads(r2, paste("limpa", option))
         expect_true(r2$res$exit %in% c("completed", "refused"), info = info(r2))
         if (identical(r2$res$exit, "completed")) {
             k2 <- r2$res$value$k_proteomics
@@ -150,19 +155,59 @@ test_that("lifecycle read 3: DIA with limpa's RUV product is read (covariates an
     }
 })
 
-test_that("lifecycle read 3: the counted-request guard", {
+test_that("lifecycle read 4: the counted-request guard accepts a value, or 'not applied' with a reason", {
     expect_true(k295KFound(list(k_proteomics = list(best_k = "1")), "prot_lfq"))
-    expect_true(k295KFound(list(k_proteomics = list(best_k = "NA", ruv_applied = "FALSE")), "prot_lfq"))
+    expect_false(k295KFound(list(k_proteomics = list(best_k = "NA")), "prot_lfq"))
+    expect_false(k295KFound(list(k_proteomics = list(best_k = "NA", ruv_applied = "FALSE")), "prot_lfq"))
+    expect_true(k295KFound(list(k_proteomics = list(best_k = "NA", ruv_applied = "FALSE",
+                                                    ruv_not_applied_reason = "the k rule found no unwanted factor")), "prot_lfq"))
     expect_false(k295KFound(list(k_proteomics = list(note = "no RUV product found")), "prot_lfq"))
     expect_false(k295KFound(list(k_proteomics = list(error = "x")), "prot_dia_limpa"))
     expect_false(k295KFound(list(k_proteomics = NULL), "prot_tmt"))
     expect_false(k295KFound(NULL, "prot_lfq"))
     expect_true(k295KFound(list(k_trx = list(k = "2")), "trx_screen"))
+    expect_false(k295KFound(list(k_trx = list(k = "NA")), "trx_screen"))
+    expect_true(k295KFound(list(k_trx = list(k = "NA", applied = "FALSE", reason = "k = 0")), "trx_screen"))
     expect_false(k295KFound(list(k_trx = list(note = "no trx_ruvs state")), "trx_screen"))
-    expect_true(k295KFound(list(), "metab_lc"))
+    expect_false(k295KFound(list(), "metab_lc"))
+    expect_true(k295KFound(list(assay_without_factors = TRUE), "metab_lc"))
+    expect_true(k295KFound(list(k_omics = list(source = "ruv.tsv", k = "4")), "metab_lc"))
+    expect_false(k295KFound(list(k_omics = list(source = "ruv.tsv", k = "NA")), "lipid_canonical"))
+    expect_false(k295KFound(list(k_omics = list(note = "no product with best_k")), "lipid_canonical"))
+    expect_true(k295KFound(list(k_omics = list(k = "NA,NA", applied = "FALSE,FALSE", reason = "no_factor_supported,no_usable_controls")), "metab_lc"))
     out <- withr::local_tempdir()
     withr::local_envvar(K295_OUT = out)
     path <- k295GuardStop("run1", "prot_lfq", "groups_all_features", list(k_proteomics = list(note = "none")))
     expect_true(file.exists(path))
     expect_error(k295RunCell(list(run = "run2", option = "none")), "k295_guard_stopped")
+})
+
+test_that("lifecycle read 4: limpa legacy_correction completes after the head declaration and its k is read", {
+    r <- runFixture("prot_dia_limpa", "legacy_correction")
+    printHeads(r, "limpa legacy_correction (strict)")
+    expect_identical(r$res$exit, "completed", info = info(r))
+    k <- r$res$value$k_proteomics
+    expect_null(k$note, info = paste(utils::capture.output(utils::str(k)), collapse = " "))
+    expect_identical(k$state, "ruv_corrected")
+    expect_identical(k$product, "ruv_covariates_science")
+    expect_false(is.na(k$best_k))
+    expect_true(k295KFound(r$res$value, "prot_dia_limpa"))
+    heads <- r$res$steps$head[r$res$steps$step == "ruv_covariates"]
+    expect_identical(heads, "ruv_corrected")
+})
+
+test_that("lifecycle read 4: the omics guard on the metab_lc fixture (legacy arm, refused design)", {
+    cell <- fixtureCell("metab_lc", root)
+    legacy <- runFixture("metab_lc", "legacy_automatic", cell = cell)
+    printHeads(legacy, "metab legacy_automatic")
+    message("metab legacy_automatic: ", legacy$res$exit, "; k_omics: ",
+            paste(utils::capture.output(utils::str(legacy$res$value$k_omics)), collapse = " "))
+    if (identical(legacy$res$exit, "completed") && !isTRUE(legacy$res$value$assay_without_factors)) {
+        expect_true(k295KFound(legacy$res$value, "metab_lc"), info = info(legacy))
+    }
+    base <- runFixture("metab_lc", "none", cell = cell)
+    pre <- utils::read.delim(file.path(base$out, "matrix_pre_ruv.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
+    r <- runFixture("metab_lc", "supplied_controls", roles = list(controls = unique(pre$feature_id)[1:2]), cell = cell)
+    expect_identical(r$res$exit, "completed", info = info(r))
+    expect_true(k295KFound(r$res$value, "metab_lc"))
 })
