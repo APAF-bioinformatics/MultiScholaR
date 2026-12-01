@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-305 repair pass (VAL-494): the six added dependents, base",
+  "label": "KIT-305 repair: the six added dependents, base",
+  "package_commit": "cf61aea4699abda0ff8fb83146f3a404470fd577",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit252-managed-failure-text.R",
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-omics-worker.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omic-da-module.R",
+    "test-omic-summary-module.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

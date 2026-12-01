@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-305 repair pass (VAL-494): R CMD check, head",
+  "label": "KIT-305 repair: R CMD check, head",
+  "package_commit": "08f4b348803cb606b713f3eba23970a6763a225f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
