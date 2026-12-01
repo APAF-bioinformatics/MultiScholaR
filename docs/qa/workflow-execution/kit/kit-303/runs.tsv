@@ -36,3 +36,6 @@ counted	k303-c27	46734173283	5310d8122e6eff283bc1d11fc9c8543ef38e7232	counted ch
 counted	k303-l1-repair	46734178838	5310d8122e6eff283bc1d11fc9c8543ef38e7232	repaired L-2 and L-3b checks (VAL-54 send 1 of 3): L-2, L-2u, L-3, L-3b, L-4, L-5, L-6, L-1 all pass	ok (exit 0, no crashed unit, da_errors 0)	-	16.2	1.08	-	70.7 of 105 (running actual)
 scorer-proof-2	k303-scorer-proof-2	46745078415	3fe55a0192feb50f28d20df462aae2e3dca4f083	scorer proof send 2 of 3 (send 1 46734409227: summ() names defect, no result)	selftest 6 of 6 pass; the scorer ran on the lifecycle rows and wrote all six tables (mechanics only)	-	-	-	-	70.7 of 105
 SC-ceiling	kit303 counted scoring: running-ceiling check	-	(head at send)	running actual 70.7 + proof about 1 + SC ceiling 2.0 = 73.7 of 105	ok to send	-	0	0	2.0	73.7 of 105
+proof-1	k303-scorer-proof	46734409227	0539f2fb6f9b7ffe6dd41d60635c3a34d74b9a22	scorer proof send 1 of 3	instrument defect, no result (summ() names)	-	13.0	0.87	-	71.6 of 105
+proof-2	k303-scorer-proof-2	46745078415	3fe55a0192feb50f28d20df462aae2e3dca4f083	scorer proof send 2	pass	-	13.1	0.87	-	72.4 of 105
+SC	k303-sc	46748044685	af3ba579b76f	counted scoring (3600 units, 27 chunks)	completed (26 s script); tables in stage3/	-	12.8	0.85	2.0	73.3 of 105 (running actual; ceiling 104.6)
