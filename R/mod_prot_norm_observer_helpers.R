@@ -28,6 +28,7 @@ registerProtNormServerObservers <- function(
   observeEventFn = shiny::observeEvent,
   updateRadioButtonsFn = shiny::updateRadioButtons,
   hideFn = shinyjs::hide,
+  showFn = shinyjs::show,
   renderUIFn = shiny::renderUI,
   runRuvCovariatesObserverFn = runProtNormRuvCovariatesObserver
 ) {
@@ -77,8 +78,9 @@ registerProtNormServerObservers <- function(
     manager <- workflowData$state_manager
     # KIT-304 (K304-05): under the RUV design section the limpa mode comes from the chosen design's row (`legacy` gives
     # covariates, `legacy_correction` gives correction, `none` gives skip), so the inner mode radio is not shown.
-    if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") && omicGuiRuvDesignEnabled("proteomics")) {
-      hideFn(id = "ruv_mode")
+    # A workflow type that is not limpa shows the radio again (a new import in the same app session, I-04).
+    if (omicGuiRuvDesignEnabled("proteomics")) {
+      if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) hideFn(id = "ruv_mode") else showFn(id = "ruv_mode")
     }
     if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
         !(shiny::isolate(input$ruv_mode) %||% "") %in% c("covariates", "correction", "skip")) { # KIT-056: correction

@@ -820,6 +820,15 @@
 
 ### Scientific changes
 
+ * (DRAFT, the owner's wording) Proteomics (DIA, label-free, TMT, and DIA with limpa) and transcriptomics: the normalisation tab now opens
+   with the recommended way of handling unwanted variation, in which the estimated factors are included in the
+   differential test instead of being subtracted from the values first; the corrected values are still calculated
+   for the plots, the exported tables and the multi-omics integration. The earlier approach remains available under
+   'Approach of earlier versions', with the measured false discovery rates beside it. Estimating the number of
+   factors needs the R package sva (included in the installers). Saved analyses replay as they were made; scripts
+   that name no approach still run the earlier one, and scripts that name an approach now get it (proteomics and
+   transcriptomics). Lipidomics and metabolomics are unchanged (KIT-304, VAL-491, VAL-495). Simulated data only.
+
  * Lipidomics and metabolomics: the normalisation tab now opens with RUV switched off ("Skip RUV"), so a run started
    without touching the RUV control no longer applies RUV-III. Automatic and Manual are still available from the same
    control. Replaying a saved analysis record that used Automatic reproduces it with Automatic; a new run starts from
