@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-295 request A: parse check, S0 liveness and hashes, gate F-R (IonStar zip by byte range); predictions in kit-295/predictions.md; no ceiling, expected 0.4 core-hours",
+  "label": "KIT-295 A 8f051cac",
+  "package_commit": "8f051cac289b717d5a8a40b4dea3b68c95d59170",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "k295-parse",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/s0.R",
+      "args": [
+        "k295-s0"
+      ],
+      "env": {},
+      "out": "k295-s0",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fr.R",
+      "args": [
+        "k295-fr"
+      ],
+      "env": {},
+      "out": "k295-fr",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
