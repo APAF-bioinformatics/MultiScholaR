@@ -1,0 +1,5 @@
+test	nb	failed	skipped	error	warning
+not applied is accepted only on the app's message AND a head history without a corrected state	9	0	FALSE	FALSE	0
+a missing corrected state alone never passes the guard; the app's notice does	2	0	FALSE	FALSE	0
+the limpa correction read takes the analysis record's step outcomes	7	0	FALSE	FALSE	0
+the analysis record check withholds feature-level values and replaces control id lists by their count	6	0	FALSE	FALSE	0
