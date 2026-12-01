@@ -506,6 +506,9 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         omicNormStatusSetter(workflowData)("normalization", "pending")
         workflowData$ruv_run_failed <- TRUE
     }
+    # KIT-305 (audit R1-03): the Summary's marker also clears where the RUV result of a later run is delivered, so a later run whose
+    # figure fails does not leave an earlier stop's marker on a corrected head.
+    on_delivered <- function() workflowData$ruv_run_failed <- FALSE
     runner <- workflowOmicsManagedActions(binding$omic_type)
     if (!is.null(runner)) {
         aesthetics <- getPlotAesthetics()
@@ -520,7 +523,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
                 # as in process. (KIT-305: the stop sentence is shown by the core, once.)
                 if (omicGuiRuvDesignEnabled()) shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error")
-            }, on_stopped = on_stopped))
+            }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
         logOffset = config$norm$panels$log2$offset %||% 0), list(experiment_paths = experimentPaths))
@@ -528,7 +531,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         config$norm$run$in_process(binding, manager, settings, normData, workflowData$config_list, addLog,
             advance = function(detail) shiny::incProgress(1 / 6, detail = detail),
             notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
-            on_stopped = on_stopped)
+            on_stopped = on_stopped, on_delivered = on_delivered)
     })
 }
 

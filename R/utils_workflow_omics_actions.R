@@ -398,7 +398,7 @@ omicsBetweenSampleReportResult <- function(value, addLog, warn) {
 #' @param failed `function(error)`, the tab's handling of a failure.
 #' @noRd
 runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, settings, normData, config, addLog, finish, failed,
-    on_stopped = NULL) {
+    on_stopped = NULL, on_delivered = NULL) {
     prefix <- binding$prefix
     # KIT-305: set where the RUV result is delivered; a failure after it is not a RUV failure.
     ruv_delivered <- FALSE
@@ -457,6 +457,9 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         figures("post_norm", "Post-normalization QC plots generated")))
     if (ruv) {
         actions <- c(actions, list(omicsManagedCommit(omicsRuvStep(binding, settings$ruv_parameters), config, function(result) {
+            # KIT-305: the RUV result is delivered; a failure from here on is not a RUV stop, and an earlier stop's marker is stale.
+            ruv_delivered <<- TRUE
+            if (is.function(on_delivered)) on_delivered()
             # KIT-129 fourth pass item 3: what a new design's run did, for the RUV design section (nothing with the gate off).
             omicNormSetRuvDesignResult(normData, omicsRuvDesignResult(result$value))
             # A new design's product has no sweep (KIT-129 integration item 1).
@@ -469,7 +472,6 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
                 paste(names(result$value$best_k), "=", unlist(result$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- result$stateReference
             normData$ruv_complete <- TRUE
-            ruv_delivered <<- TRUE
             addLog(omicsRuvAppliedText(result$value))
         }, function() {
             advance("Running RUV-III batch correction...")
@@ -570,7 +572,7 @@ omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, not
 #' @return TRUE, or FALSE after a failure (logged and notified), invisibly.
 #' @noRd
 runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, normData, config, addLog, advance, notify, finish,
-    itsd_table, on_stopped = NULL) {
+    itsd_table, on_stopped = NULL, on_delivered = NULL) {
     # KIT-305: set once the RUV result is delivered; a failure after it is not a RUV failure.
     ruv_delivered <- FALSE
     normData$ruv_run_stopped <- FALSE
@@ -628,6 +630,9 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         if (!identical(settings$ruv_mode, "skip")) {
             addLog(paste("Running RUV-III (mode:", settings$ruv_mode, ")"))
             ruv <- runWorkflowOmicsReferenceRuv(binding, manager, settings$ruv_parameters, config)
+            # KIT-305: the RUV result is delivered; a failure from here on is not a RUV stop, and an earlier stop's marker is stale.
+            ruv_delivered <- TRUE
+            if (is.function(on_delivered)) on_delivered()
             omicNormSetRuvDesignResult(normData, omicsRuvDesignResult(ruv$value))
             normData$ruv_optimization_results <- omicsRuvAnnotateResults(ruv$optimisation, ruv$value)
             # KIT-190 I01: the cap's notice and the Manual warning reach the tab through its notification.
@@ -636,7 +641,6 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
                 paste(names(ruv$value$best_k), "=", unlist(ruv$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- ruv$reference
             normData$ruv_complete <- TRUE
-            ruv_delivered <- TRUE
             addLog(omicsRuvAppliedText(ruv$value))
             advance("Generating RUV QC plots...")
             figures(readWorkflowOmicsState(binding, manager, normData$ruv_corrected_obj), "ruv_corrected", "RUV QC plots generated")

@@ -30,3 +30,18 @@ test file: branch kit-305-basetest. VAL-54: instrument fix 2 of 3 is this pass's
    test-omic-summary-module.R) never set `ruv_run_failed`, so the new guard line does not fire there.
 9. R tree, instrument fixes: this pass used instrument fix 2 (the test rewrite) and fix 3 (an error that stopped later
    assertions; the DA's current_state_name set by the harness); none remains.
+
+## Addendum 2 (audit Re-check 1; committed before the runs)
+
+10. Observed, not predicted (R1-02): `test-prot-norm-core.R` passes 1499 on head against 1483 on base with the same 379 failures.
+    Cause: `omicNormReactiveState()` gains the field `ruv_run_stopped`, and proteomics' tab runs on the shared frame, so
+    `protNormW3ExpectSame` compares one more field per case (8 + 4 + 4 = 16 more passes). It is deterministic, harmless, moves no
+    stored reference. Prediction for the final head: 1499 passed, 379 failed, the same failures by name and kind.
+11. R1-03 repair: the cores call `on_delivered` where the RUV result is delivered, and `ruv_delivered` is set right after the RUV
+    step returns. T11 (both omics): a failed Manual run (Summary refused), then a Manual k = 1 run whose RUV is delivered and
+    whose RUV figure fails: the head is `_ruv_corrected`, flags TRUE, the marker FALSE, the Summary's guard, Save, report and
+    export allow. On the base tree T11 fails by value at the first refusal (no marker exists there); on the head of f3a3de42
+    (before this repair) it would fail at "marker FALSE".
+12. New-file run on head: all rows pass (T1-T11). On the base tree: the failures of the earlier base run plus T11. The
+    dependents are not re-run: the changes since f3a3de42 are two optional arguments of the cores and one callback of the tab
+    that is called only at RUV delivery.
