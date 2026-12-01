@@ -20,10 +20,7 @@ limpa 16.3 job-min = 1.09 core-hours; 2.5 against 3.9 + 1.0 expected (8.0 + 2.0 
 
 The identity (a1) = (b) on complete data predicted equality to 1e-8. It holds to about 1e-4 in p (largest 1.1e-3), not to 1e-8. This is
 a result, not a mechanics defect: the instrument ran, both tables exist, and the check can pass (it is the same code path as L-1).
-Inference, not tested: Tb's W comes from `computeProtRuvModelFactors` / `runOmicsRuvFactors` (the controls CENTRED, the declared design),
-whereas the shipped correction's W (`RUVIII_C_Varying`) is formed from the controls' raw values and so contains their group-mean part
-(the same part that, in L1 and M1, the auditor's leak explanation points to); the contrasts are therefore near but not identical.
-The consequence for the ticket: (a1) and (b) are NOT identical on complete data in practice; they agree to about 1e-4 in p. The
+Cause: OPEN (result audit R-02: the earlier inference that Tb's W is built from centred controls cannot explain it, because centring each control on its own mean changes W only along the intercept, which no group contrast sees and which lies inside the model's span). The gap is immaterial: null rates differ by at most 0.0002 (L1, M1) and the P-7 contrasts are at most 0.003. The consequence for the ticket: On complete data (a1) and (b) agree to about 1e-4 in p, not exactly. The
 prediction "Tb equals Ta1 to 1e-8" of `predictions-stage2.md` (L1 and M1 reported cells) fails as stated and is judged as failed in the table.
 
 ## Timing and the limpa re-cost gate

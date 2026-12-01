@@ -1,0 +1,8 @@
+# KIT-303 stage 2 and 3: outcome notes (result audit R-01 to R-05 applied; text only, no run)
+
+- **R-01.** `limpa-PL303.tsv` (the scorer's output) has six rows: C4 is missing (an NA in the wide reshape dropped the global-null cell, inferred). The table with C4 is in `DECISION-TABLE.md`: C4 T0 - Ta1 = 0.0143 against 0.014 (pass), Ta1 - ceiling = +0.016 (fail). P-L is 7 of 7; Ta1-limpa is above the ceiling by more than 0.010 in **5 of 7** cells (C0, C2, C4, S1, S4). The committed scorer outputs are not edited.
+- **R-02.** L-8: on complete data (a1) and (b) agree to about 1e-4 in p; the stated cause (centred controls) was wrong and is withdrawn; the cause is open and the gap immaterial. `lifecycle/lifecycle-record.md` is corrected.
+- **R-03.** P-3 under missingness is **not judged**: the committed design (ticket section 7.2) added the null rate by bin of d' = n_obs - rank - k, but `sim-k303.R` recorded the fitted priors by bin and not the null rates by bin (an omitted output, not a weakened rule). No re-reading of the committed rows can recover it. P-3 at `none` (one bin) is judged: 12 of 12 pass. It changes no decision; what is lost is the per-stratum explanation of why Ta1 stays inflated under missingness.
+- **R-04.** `DECISION-TABLE.md` now carries the Tc ((a1) + (d1)) column, the restated recommendation (rule 7.7: P-5 failed on the incomplete strata) and the M2 precision note.
+- **R-05.** `DECISION-TABLE.md` carries the P5 table and its reading (OQ-2 condition 3).
+- Adjacent, for the owner, beyond KIT-303 (audit R-06): the `groups_all_features` design with all-feature controls is anti-conservative in lipid/metab shapes with many runs and few features (L1, M1); with controls without group effects it is calibrated.
