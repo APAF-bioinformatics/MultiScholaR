@@ -64,3 +64,14 @@ test_that("the analysis record check withholds feature-level values and replaces
     expect_identical(clean$parameters$ruv_k, 1)
     expect_true(k295RecordCheck(clean)$ok)
 })
+
+test_that("the record sanitiser keeps NULL elements and the order of a record (the preview hook error)", {
+    rec <- list(a = NULL, b = list(ruv_control_ids = sprintf("X%02d", 1:5), c = NULL, d = 1), e = list(NULL, 2), f = "x")
+    clean <- k295RecordSanitise(rec)
+    expect_identical(names(clean), c("a", "b", "e", "f"))
+    expect_identical(clean$b$ruv_control_ids$count, 5L)
+    expect_identical(clean$f, "x")
+    expect_length(clean$e, 2L)
+    expect_true(k295RecordCheck(clean)$ok)
+    expect_identical(k295RecordSanitise(NULL), NULL)
+})
