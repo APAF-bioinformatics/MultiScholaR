@@ -1,0 +1,44 @@
+file	predicted_verdict	note
+test-kit304-prot-ruv-default.R	fixed	T1 to T5 fail on base (the tests-only commit) and pass on head; T6 passes on both
+test-omic-gui-config.R	fixed	the two label pins fail on base and pass on head
+test-kit294-lipid-metab-ruv-default.R	fixed	T2's labels
+test-omic-norm-ruv-design.R	fixed	the per-omic gate test; every other test of the file same
+test-omic-norm-module.R	new-failure	+1 failing expectation at most: the transcriptomics norm UI html digest (:171) of test (a); lipid (:109) and metab (:140) digests do not move; failures already on both sides identical
+test-omic-da-module.R	new-failure	the proteomics DA UI digest (:329) and the transcriptomics DA digest, and possibly frozen server captures (OMIC_DA_FROZEN_START) that count outputs; lipid and metab digests do not move (classified from the R2 compare)
+test-module-ci-trx-norm.R	new-failure or same	renders the trx norm UI whose RUV section changes (design section by default); base has 2 failing expectations already; uncertain, classified from the R2 compare
+test-module-ci-prot-norm.R	new-failure or same	renders the proteomics norm UI; uncertain, classified from the R2 compare
+test-prot-05b-norm-module-contracts.R	new-failure or same	renders the proteomics norm UI; uncertain
+test-prot-05c-norm-module-seams.R	new-failure or same	seams of the proteomics norm module; uncertain
+test-prot-05d-norm-module-characterization.R	new-failure or same	characterisation of the proteomics norm module; uncertain
+test-module-ci-trx-da.R	same	option-independent unless the DA layout is pinned; uncertain
+test-module-ci-prot-da.R	same	idem
+test-module-ci-prot-dia-limpa.R	same	reads the limpa tab; uncertain
+test-trx-norm-module.R	new-failure or same	trx norm module; uncertain
+test-kit129-run-path.R	same	the five NULL spellings are FALSE; the 6 failures already on the base identical
+test-kit174-ruv-grouping.R	same	sets the option explicitly
+test-kit196-da-no-value-features.R	same	sets the option explicitly
+test-kit200-prot-da-no-value-proteins.R	same	sets the option explicitly
+test-kit224-ruv-feature-levels.R	same	sets the option explicitly (complete fixture; must not move)
+test-kit255-omics-correlation-assays.R	same	sets the option explicitly
+test-kit257-norm-own-files.R	same	sets the option explicitly
+test-kit264-trx-export-current.R	same	sets the option explicitly
+test-kit274-trx-no-ruv-export.R	same	sets the option explicitly
+test-ruv-control-anova-grouping.R	same	sets the option explicitly
+test-trx-da-without-ruv.R	same	sets the option explicitly
+test-integration-input-lipid-metab.R	same	sets the option explicitly
+test-module-ci-trx-summary.R	same	sets the option explicitly
+test-gui-entry-proteomics.R	same	runs under the scoped option FALSE (helper-gui-entry.R); must not move
+test-gui-entry-transcriptomics.R	same	idem
+test-gui-entry-lipidomics.R	same	idem; pre-existing failures identical
+test-gui-entry-metabolomics.R	same	idem; pre-existing failures identical
+test-prot-norm-core.R	same	computation only
+test-trx-norm-core.R	same	computation only
+test-dia-limpa-ruv-rules.R	same	rules of the limpa route; the default of the request is not read
+test-prot-ruv-factors-in-model.R	same	computation of the declared route
+test-kit273-limpa-ruv-delivery.R	same	delivery after a run
+test-workflow-ui-shared.R	same	stubbed sub-UIs
+test-workflow-omics-residency.R	same	lipid and metab guard
+test-module-ci-lipid-norm.R	same	lipid guard (byte-identical tab)
+test-module-ci-metab-norm.R	same	metab guard
+test-workflow-dia-products.R	same	computation; the gate readers take "proteomics" only with a design named
+test-kit222-replicate-keys.R	same	lipid and metab replicate keys

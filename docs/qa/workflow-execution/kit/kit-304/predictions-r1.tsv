@@ -1,0 +1,13 @@
+file	test	predicted_on_old_code	note
+test-kit304-prot-ruv-default.R	KIT-304 T1: classic proteomics and transcriptomics tabs pre-select groups_all_features with the option unset	fail	old code: no per-omic gate (omicGuiRuvDesignEnabled takes no argument): error or by value (no norm-ruv_design input)
+test-kit304-prot-ruv-default.R	KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and the table pre-selects groups_all_features	fail	old code: the registrar has no hideFn argument (unused-argument error); the table selection itself passes on both
+test-kit304-prot-ruv-default.R	KIT-304 T1c: lipidomics and metabolomics keep today's tab and the per-omic gate is as decided	fail	old code: omicGuiRuvDesignEnabled(omic) is an unused-argument error; the Skip defaults pass on both
+test-kit304-prot-ruv-default.R	KIT-304 T2: a run from the rendered defaults names groups_all_features with the estimated k, classic and trx	fail	old code: omicNormRuvDesignChoice takes no omic argument
+test-kit304-prot-ruv-default.R	KIT-304 T2b: on DIA with limpa the default gives covariates, all proteins as controls and the estimated k	fail	old code: same, no omic argument
+test-kit304-prot-ruv-default.R	KIT-304 T3: the legacy choices stay selectable, per route, and map to today's modes	fail	old code: no omic argument (error); the mappings themselves are unchanged and pass on head
+test-kit304-prot-ruv-default.R	KIT-304 T4a: lipidomics and metabolomics tabs are today's	fail	old code: the proteomics and trx DA tabs lack the ruv_association_warning slot (gate off); the lipid and metab checks pass on both
+test-kit304-prot-ruv-default.R	KIT-304 T5: the labels and legacy texts	fail	old code: the labels still read "(recommended)" and the legacy rows have no tooltips
+test-kit304-prot-ruv-default.R	KIT-304 T6: the transcriptomics legacy test already has W in its model and reads the counts	pass	guard; settles section 5 of the ticket (skipped without edgeR)
+test-omic-gui-config.R	the norm configuration pins of proteomics (:2062) and transcriptomics (:1088), label "Automatic"	fail	by value: 2 expectations expect "Automatic" where the old code says "Automatic (recommended)"; every other test of the file passes
+test-kit294-lipid-metab-ruv-default.R	KIT-294 T2: proteomics, DIA and transcriptomics keep Automatic as their default	fail	by value: the two label expectations; the default expectations pass; T1, T3, T4 pass
+test-omic-norm-ruv-design.R	the gate is per omic (KIT-304)	fail	old code: proteomics and transcriptomics are not enabled by default and omicGuiRuvDesignEnabled takes no argument; the rest of the file passes as on the base (the five NULL spellings are now FALSE)
