@@ -25,3 +25,5 @@ RUNNING-CEILING	after the V4L failing-first run: 569.7 job-min spent (557.7 + 12
 RUNNING-CEILING	before the combined request: 569.7 spent; this request 60 declared = 629.7; ahead: J4 head-only 55 = 684.7 of 700					
 run-46539938664	combined request: V4L chain (15 steps), V1 chain (hashes vs J0), criterion-2 counts (V2, V3, V4, V7); runner CPU AMD EPYC 9V45	36.2	2.41	4.0	within	all predictions held; V4L Q-value value 4.30 MiB; criterion 2 all PASS
 RUNNING-CEILING	after the combined request: 605.9 spent (569.7 + 36.2); J4 head-only declared 55 = 660.9 of 700					
+run-46545303167	J4 head-only on the final build (14 test files, R CMD check, install); CPUs AMD EPYC 9V74 (shards 1, 2) and 7763 (shard 3 and the check)	64.2	4.28	3.7	OVERRUN of the declared 55 job-min by 9.2 (17 percent)	every file ok; check 0 ERRORs, 3 WARNINGs, 3 NOTEs; test-workflow-partitions.R took 458 s on one shard
+RUNNING-CEILING	after J4: 670.1 job-min spent (605.9 + 64.2) of the series ceiling 700; remaining 29.9; the J4 overran its declared 55					
