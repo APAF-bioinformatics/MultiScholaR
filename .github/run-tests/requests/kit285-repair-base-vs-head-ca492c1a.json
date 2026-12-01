@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-285 repair: test-workflow-figure-paths.R and the files that run the correlation filter's publication, the repaired head against the unrepaired test commit (base)",
+  "label": "KIT-285: the correlation publication's repair, test file and dependents, base 6477910f against head",
+  "package_commit": "ca492c1a19b2bf83042ec4157d57cdb1b2e4b1e3",
+  "base_commit": "6477910f0c74182c6e34714eb6fb35a6c4fa3881",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-figure-paths.R",
+    "test-kit248-correlation-skip-record.R",
+    "test-kit254-omics-correlation-skip.R",
+    "test-kit257-norm-own-files.R",
+    "test-kit225-prot-norm-reset-source.R",
+    "test-kit206-prot-norm-export-guard.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-kit273-limpa-ruv-delivery.R",
+    "test-kit259-pearson-histogram-figure-failure.R",
+    "test-kit247-design-resave.R",
+    "test-kit280-prot-threshold-values.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
