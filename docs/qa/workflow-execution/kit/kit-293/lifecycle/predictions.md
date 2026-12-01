@@ -80,3 +80,24 @@ Any estimand (FDP, power, null rate, slopes, `err_med`); the value of the larges
 ## Amendments
 
 (none yet; a mechanics fix is committed with this file amended first, VAL-54, at most three re-sends per item)
+
+## Result of B0 (run 46567394563, request k293-b0-5e2ad27f, package commit 5e2ad27f4e8de77700e2449dad987f9224d6a64f; recorded 2026-12-01, before any counted job)
+
+Every check against its prediction (records in `lifecycle/b0/`; nothing was re-run or amended):
+
+| # | Prediction | Observed |
+|---|---|---|
+| 1 | parse 3 of 3 ok, X7' TRUE (156 lines, D1 2, D3 10), X6 45 of 45, exit 0 | as predicted: 3 of 3 `ok`; X7' TRUE (D1 2, D3 10, block 156 lines); `KIT-293 X6: 45 of 45 cases pass`; exit 0 (scripts.tsv: parse 0 s ok) |
+| 2 | 38 units, 0 errors, exit 0 | as predicted: 38 units, 0 with an error, wall 30.8 min (1,848 s), exit 0 |
+| 3 | 274 journeys, 604 rows by cell, all `ok`; `lost` 0 at mask none | as predicted: 274 journeys; rows L64 156, Ln6 56, Mn6 78, M168s 54, Mn20 36, Ln12/Ln64/Lsh5/Lsh40/Lsh40up/Lf100/Lf400 32 each (604); all `ok`; `lost` > 0 only in 6 of the 8 `vd` rows (E0 VD 20 %, allowed by the prediction) |
+| 4 | X9 38 rows pass | as predicted: 38 pass (n_runs equals groups x per at every design) |
+| 5 | ID-I 18 rows pass; ID-I_Q2 18 rows pass | **count differs, verdict as predicted:** ID-I has 20 rows, all pass (largest |dlogFC| 3.9e-14); the 2 extra are the q2 unit's own A0 against I (the q2 arm list holds both), which the count of 18 left out. ID-I_Q2: 18 pass (largest about 3.6e-14) |
+| 6 | X8 4 rows pass | as predicted: 4 pass (M168s 8.9e-15 and 7.1e-15, Mn6 4.4e-15 and 5.3e-15): the metabolomics ITSD step accepted the five `IS_` standards, M1 is feasible |
+| 7 | ID-X 24 rows pass | as predicted: 24 pass |
+| 8 | X3, X4, X5, DA_reached 274 each pass; no T_same | as predicted: 274 each, all pass; no `T_same` row; `E15_silence` passes (no instrument row, no itsd_ok or norm_ok FALSE) |
+| 9 | D3_identical 4 pass | as predicted: 4 pass |
+| 10 | D7_level 2, D7_applied 4 pass | as predicted |
+| 11 | SEED_C, BLOCKS_DIVIDE_PER pass; E6 38 pass | as predicted: pass; E6 38 pass; E3 (lipid, metab), E4, E4b, E12_patterns 9 pass |
+| 12 | blindness | as predicted: every BLIND column NA in the 604 rows; the rows' SHA-256 in `timing-b0.tsv` |
+| 13 | seconds recorded | recorded in `journey-seconds.tsv`; **far below the model**: unit seconds 7,211 against the estimated 13,100 (0.55), journey seconds 6,982; L64 A0 34.7 s (model 59.6), M168s A0 43.5 s (model 75.1), Ln64 A0 59.7 s; runner AMD EPYC 9V45, 4 cores |
+| 14 | cost 4.31 expected, 5.25 KIT-188 basis, 6.63 ceiling | measured: scripts job 38.5 min, plan 0.4, results 0.5: 39.4 minutes = 2.63 core-hours, below the expected |
