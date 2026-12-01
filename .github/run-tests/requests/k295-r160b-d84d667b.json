@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-295 request R160b: KIT-160 ticket tests only after fix 3 (last of the item); predictions.md amendment; expected 0.9 core-hours",
+  "label": "k295-r160b-d84d667b",
+  "package_commit": "d84d667b4f10531212726fa978213bc6b4719e51",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/prep-run.R",
+      "args": [
+        "160",
+        "k295-p-160",
+        "tests"
+      ],
+      "env": {},
+      "out": "k295-p-160",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
