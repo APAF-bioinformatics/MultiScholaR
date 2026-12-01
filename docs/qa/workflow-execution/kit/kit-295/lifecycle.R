@@ -39,6 +39,7 @@ if (n == 160L) {
     log_file <- list.files(d0, "log[.]txt$", recursive = TRUE, full.names = TRUE)[[1L]]
     txt <- paste(readLines(log_file, warn = FALSE), collapse = "\n")
     nm <- unique(regmatches(txt, gregexpr("T20240509_LS_QPT015_4_[A-Za-z0-9_-]+", txt, perl = TRUE))[[1L]])
+    nm <- unique(sub("_d$", "", nm))   # the log also writes each run with its ".d" turned into "_d": fold to the run name
     got <- tryCatch(env$parseRunNames(nm), error = function(e) e)
     k295Write(data.frame(names_in_log = length(nm), parsed = if (inherits(got, "error")) 0L else nrow(got),
                          refused = inherits(got, "error"), first_refused = if (inherits(got, "error")) substr(conditionMessage(got), 1L, 200L) else ""),
