@@ -38,4 +38,5 @@ C-limpa-5 (infrastructure failure at set-up)	46687055732	0.86	job minutes x 4 / 
 C-limpa-5 (rerun of the failed job)	46687055732	2.95	job minutes x 4 / 60 (set-up included)
 C-dia-5	46687049018	3.42	job minutes x 4 / 60 (set-up included)
 FT-3	46701814013	2.30	job minutes x 4 / 60 (set-up included)
-TOTAL		67.73	
+FT-4	46710184139	3.22	job minutes x 4 / 60 (set-up included)
+TOTAL		70.95	
