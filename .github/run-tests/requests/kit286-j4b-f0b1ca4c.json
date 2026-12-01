@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-286 J4 head-only on the final build (limits N 40,000 / M 240,000, V4L repair; staging 12f6b865 + kit-285 merged), kit-286 f0b1ca4c: 14 test files, R CMD check, install; ceiling 55 job-min; running ceiling 660.9 of 700",
+  "label": "KIT-286 J4 head-only, final build, f0b1ca4c",
+  "package_commit": "f0b1ca4cbd67176d89151c74c219ed1b070c3705",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit286-dia-size-ceiling.R",
+    "test-kit286-qvalue-result.R",
+    "test-perf-103.R",
+    "test-perf-105.R",
+    "test-perf-106.R",
+    "test-perf106-repair-v2.R",
+    "test-workflow-checkpoint-dia-state.R",
+    "test-workflow-memory-mechanism-member.R",
+    "test-workflow-saved-qc-rollup.R",
+    "test-workflow-bulk-relational.R",
+    "test-workflow-partitions.R",
+    "test-prot-annotation-uniprot-empty.R",
+    "test-prot-design-core.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
