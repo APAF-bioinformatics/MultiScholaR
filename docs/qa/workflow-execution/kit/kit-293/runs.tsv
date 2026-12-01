@@ -10,3 +10,4 @@ ceiling	-	k293-j4-487c6c83	487c6c83049405fc65e917db7e82a2767d966449	counted requ
 run	46584844097	k293-j3-487c6c83	487c6c83049405fc65e917db7e82a2767d966449	counted request 3: Lsh5, Lsh40, Lsh40up e0 1-30	139.4	9.29	90 units, 0 errors; ID-I 3 pass; no failure row; unit seconds 29,269	23.33	-	-	-
 ceiling	-	k293-j5-487c6c83	487c6c83049405fc65e917db7e82a2767d966449	counted request 5 (jobs j5); priced ceiling 10.00	-	-	planned	23.33	36.06 priced at the ceiling for the requests not yet sent (4,6,7,8) plus scoring 1.33	10.00	69.39
 run	46595449205	k293-j4-487c6c83	487c6c83049405fc65e917db7e82a2767d966449	counted request 4: Lf100, Lf400 e0 1-30	88.8	5.92	60 units, 0 errors; ID-I 2 pass; no failure row; unit seconds 17,881	29.25	-	-	-
+ceiling	-	k293-j6-487c6c83	487c6c83049405fc65e917db7e82a2767d966449	counted request 6 (jobs j6a, j6b); priced ceiling 8.76	-	-	planned	29.25	28.80 priced at the ceiling for the requests not yet sent (5,7,8) plus scoring 1.33	8.76	66.81
