@@ -59,6 +59,7 @@ library(testthat)
   project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
   project_base <- e2e_project_base_dir(project_root, case_id)
+  options(multischolar.e2e.diag_roots = c(project_root, dirname(tempdir())))  # KIT-285 diagnosis: folders scanned for worker and lock files
   paths <- e2e_proteomics_project_paths(project_root, case_id)
   organism_taxid <- if (identical(backend, "gprofiler2")) "9606" else "999999"
 
@@ -88,8 +89,10 @@ library(testthat)
     e2e_run_prot_dia_qc(driver, timeout = 180000L)
     e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
 
-    e2e_run_prot_dia_normalization_export(driver, timeout = 240000L)
-    e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
+    # KIT-285 diagnostic (test tooling): this lane's normalisation wait is 900 s (it was 240 s; Windows timed out at 240 s in run 46563474111)
+    # with a status poll every 30 s and the processes' CPU seconds sampled, to tell a slow normalisation from a hang.
+    e2e_run_prot_dia_normalization_export(driver, timeout = 900000L)
+    e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L, observe = TRUE)
     session_artifacts <- e2e_assert_prot_filtered_session_artifacts(project_base)
     expect_identical(session_artifacts$session_data$workflow_type, "DIA")
 

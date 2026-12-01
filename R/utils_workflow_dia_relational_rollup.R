@@ -1,5 +1,23 @@
 # DIA-025 qualified relational implementation; automatic selection remains gated.
 
+#' The platform of the native DIA route: its manifest folder, or NULL where it is not qualified.
+#' Linux x86_64 and Windows x86-64 (R reports the machine as "x86-64" there; "x86_64" is accepted too), both with
+#' 80-bit long double (the exact sum is defined by that accumulation, CORE-015).
+#' @param info,longdouble_digits Platform facts; the defaults are this process's.
+#' @return "linux_amd64", "windows_amd64" or NULL.
+#' @noRd
+diaNativePlatform <- function(info = Sys.info(), longdouble_digits = .Machine$longdouble.digits) {
+    folder <- if (identical(info[["sysname"]], "Linux") && identical(info[["machine"]], "x86_64")) "linux_amd64" else
+        if (identical(info[["sysname"]], "Windows") && info[["machine"]] %in% c("x86-64", "x86_64")) "windows_amd64"
+    if (is.null(folder) || !isTRUE(longdouble_digits == 64)) NULL else folder
+}
+
+#' The folder of fastduckdb's query module in an installed package: `libs`, with R's architecture folder where there is one.
+#' @param arch `.Platform$r_arch` (empty on Linux, "x64" on Windows).
+#' @return The sub-folder name for `system.file()`.
+#' @noRd
+diaQueryLibsFolder <- function(arch = .Platform$r_arch) if (nzchar(arch)) file.path("libs", arch) else "libs"
+
 #' Resolve the source-bound native provider and fastduckdb query capability.
 #' @return Native provider DLL path and execution binding; not activation authority.
 #' @noRd
@@ -8,11 +26,11 @@ diaRollupNativeInfo <- function() {
         class = "dia_rollup_unavailable")
     # The exact sum is defined by 80-bit long-double accumulation (moved here from the removed
     # extension check, CORE-015).
-    if (!identical(Sys.info()[["sysname"]], "Linux") || !identical(Sys.info()[["machine"]], "x86_64") ||
-        !isTRUE(.Machine$longdouble.digits == 64)) cli::cli_abort(
-        "native DIA rollup requires Linux x86_64 with 80-bit long double", class = "dia_rollup_unavailable")
+    folder <- diaNativePlatform()
+    if (is.null(folder)) cli::cli_abort(
+        "native DIA rollup requires Linux x86_64 or Windows x86-64 with 80-bit long double", class = "dia_rollup_unavailable")
     writer <- workflowFastWriterInfo()
-    path <- system.file("duckdb", "linux_amd64", "manifest.rds", package = "MultiScholaR")
+    path <- system.file("duckdb", folder, "manifest.rds", package = "MultiScholaR")
     manifest <- readRDS(path)
     native <- manifest$native_query
     query_path <- system.file("query-manifest.rds", package = "fastduckdb")
@@ -24,7 +42,8 @@ diaRollupNativeInfo <- function() {
         !identical(native$registration, "dia_ordered_sum_v1") ||
         !identical(native$unsigned_loading, FALSE) ||
         !identical(digest::digest(file = query_path, algo = "sha256"), native$query_manifest_sha256)) fail()
-    query_binary <- system.file("libs", paste0("fastduckdb_query", .Platform$dynlib.ext), package = "fastduckdb")
+    query_binary <- system.file(diaQueryLibsFolder(), paste0("fastduckdb_query", .Platform$dynlib.ext),
+        package = "fastduckdb")
     if (!nzchar(query_binary) || !identical(digest::digest(file = query_binary, algo = "sha256"),
         native$query_binary_sha256)) fail()
     capability <- readRDS(query_path)

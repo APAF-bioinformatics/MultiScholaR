@@ -4,6 +4,9 @@
 
 ### New features
 
+ * DIA (including DIA with limpa) now runs on Windows by the same routes as on Linux: the native precursor rollup with its exact
+   long-double sum, and the fast Parquet writer, on Windows x86-64 (previously Windows refused the rollup). On Windows, the exact summing code sets the processor to extended precision (a 64-bit significand, the 80-bit arithmetic used on Linux) around each sum, checks that the setting took, stops with an error if it did not, and restores the previous setting afterwards. The guard verifies the setting, not the arithmetic. The eight threads observed in one probe run (seven of them DuckDB workers) and R's main thread in later runs were already at that precision; the guard has not been seen correcting a lowered setting.
+   Windows: keep the project on a local NTFS disk. The writer publishes a table by a hard link, which USB drives, memory cards (FAT32, exFAT) and some network or synchronised folders may not allow. Keep the project folder path short, because the application's own folders add depth below it and a total path of 260 characters can stop a step; if a step stops with a message about the path, move the project to a folder with a shorter path or enable Windows long paths.
  * Multi-omics integration (MOFA2) is now part of the application: the Integration tile on the home page opens six tabs
    (Import, Sample Matching, Model, Results, Enrichment, Record) that combine two or more omics processed in the same
    project and saved for integration at their Summary tab. The installers include MOFA2 and the Python it uses. From R,
@@ -83,6 +86,9 @@
 
 ### Fixes
 
+ * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
+   figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
+   named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).
  * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
    GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
  * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III

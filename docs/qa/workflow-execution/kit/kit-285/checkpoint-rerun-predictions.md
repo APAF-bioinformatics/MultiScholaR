@@ -1,0 +1,5 @@
+# KIT-285 merge checkpoint rerun: predictions (before the request is sent)
+Files: the 27 whose shard failed to install (list in the request) and `test-kit276-ruv-superseded.R`, `test-omic-norm-module.R`, `test-prot-norm-core.R`, `test-trx-publication.R`; base 54719afb against head 25d118f8 (docs-only difference from the commit that holds this file), 3 shards per side, check off, same timeouts as run 1.
+- The 27 files: each gives its train 40 head result on both sides (`checkpoint-predictions.tsv`), base equal to head (KIT-285 changes no behaviour of these files).
+- The four: base equal to head, file by file: kit276 228/1, omic-norm-module 581/58, prot-norm-core 1,483/379, trx-publication 101/82. If base is equal to head, the differences from train 40 are staging's (the 49 product files since), a staging finding reported separately; a difference between base and head would be KIT-285's.
+- Cost: expected 17 core-hours (file time about 3 hours over both sides plus six library installs of about 11 minutes), ceiling 25; checkpoint total so far 60.7.

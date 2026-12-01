@@ -1,0 +1,32 @@
+file	base	head	predicted(train40 head)	class
+test-dia-limpa-ruv-rules.R	333/1/0/0 failed	333/1/0/0 failed	333/1/0/0	c failing on both, same counts
+test-general-filemgmt-config-roundtrip-contracts.R	24/0/0/0 ok	24/0/0/0 ok	24/0/0/0	a equal, passing
+test-gui-entry-proteomics.R	79/114/0/0 failed	79/114/0/0 failed	79/114/0/0	c failing on both, same counts
+test-integration-record.R	209/0/0/0 ok	209/0/0/0 ok	209/0/0/0	a equal, passing
+test-kit196-da-no-value-features.R	540/0/0/0 ok	540/0/0/0 ok	540/0/0/0	a equal, passing
+test-kit224-ruv-feature-levels.R	69/0/0/0 ok	69/0/0/0 ok	69/0/0/0	a equal, passing
+test-kit250-organism-dialog.R	119/0/0/0 ok	119/0/0/0 ok	119/0/0/0	a equal, passing
+test-kit271-limpa-table-name.R	78/0/0/0 ok	78/0/0/0 ok	78/0/0/0	a equal, passing
+test-kit276-ruv-superseded.R	229/0/0/0 ok	228/1/0/0 failed	none (not in train 40's suite)	b head only
+test-lipid-01d-qc-intensity-module-seams.R	0/0/0/0 ok	0/0/0/0 ok	0/0/0/0	a equal, passing
+test-lipid-11-s4-assay-class.R	6/0/0/0 ok	6/0/0/0 ok	6/0/0/0	a equal, passing
+test-metab-01b-qc-filtering-helpers-characterization.R	9/0/0/0 ok	9/0/0/0 ok	9/0/0/0	a equal, passing
+test-metab-01v-qc-itsd-wrapper-characterization.R	3/0/0/0 ok	3/0/0/0 ok	3/0/0/0	a equal, passing
+test-metab-02p-da-analysis-characterization.R	18/0/0/0 ok	18/0/0/0 ok	18/0/0/0	a equal, passing
+test-metab-da-heatmap-shared.R	18/0/0/0 ok	18/0/0/0 ok	18/0/0/0	a equal, passing
+test-module-ci-lipid-norm.R	156/0/0/0 ok	156/0/0/0 ok	156/0/0/0	a equal, passing
+test-module-ci-release-gate.R	67/0/0/0 ok	67/0/0/0 ok	67/0/0/0	a equal, passing
+test-omic-norm-module.R	581/58/0/0 failed	581/58/0/0 failed	583/56/0/0	c failing on both, same counts
+test-omics-audit-carry-overs.R	20/0/0/0 ok	20/0/0/0 ok	20/0/0/0	a equal, passing
+test-perf-106.R	193/0/0/0 ok	193/0/0/0 ok	193/0/0/0	a equal, passing
+test-prot-02-qc-filtering.R	4/0/0/1 ok	4/0/0/1 ok	4/0/0/1	a equal, passing
+test-prot-02r-qc-reporting-helpers-shared.R	56/0/0/0 ok	56/0/0/0 ok	56/0/0/0	a equal, passing
+test-prot-07c-da-results-characterization.R	23/0/0/0 ok	23/0/0/0 ok	23/0/0/0	a equal, passing
+test-prot-design-save-preflight.R	8/0/0/0 ok	8/0/0/0 ok	8/0/0/0	a equal, passing
+test-prot-norm-core.R	1483/379/0/0 failed	1483/379/0/0 failed	1543/319/0/0	c failing on both, same counts
+test-prot-qc-support-direct-shared.R	13/0/0/0 ok	13/0/0/0 ok	13/0/0/0	a equal, passing
+test-reference-mapping-workflow.R	64/0/0/0 ok	64/0/0/0 ok	64/0/0/0	a equal, passing
+test-trx-publication.R	101/82/0/0 failed	101/82/0/0 failed	92/82/0/0	c failing on both, same counts
+test-workflow-checkpoints.R	120/0/0/0 ok	120/0/0/0 ok	120/0/0/0	a equal, passing
+test-workflow-metab-declarations.R	259/0/0/0 ok	259/0/0/0 ok	259/0/0/0	a equal, passing
+test-workflow-perf101-diagnostic.R	12/0/1/0 failed	12/0/1/0 failed	12/0/1/0	c failing on both, same counts

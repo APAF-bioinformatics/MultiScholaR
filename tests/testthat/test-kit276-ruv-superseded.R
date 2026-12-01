@@ -823,8 +823,11 @@ k276Export <- function(fixture, norm, input) {
 }
 
 #' The metadata of the newest session archive in the source folder, opened into a private folder (k206Archive's way).
-k276NewestArchive <- function(fixture) {
-    archives <- sort(list.files(fixture$paths$source_dir, pattern = "^filtered_session_.*[.]msdia[.]tar$", full.names = TRUE))
+k276NewestArchive <- function(fixture, archive = NULL) {
+    # `archive`: the one archive known to be new (the names carry a time stamp to the second and a random id, so two archives
+    # written in the same second do not sort in writing order); without it, the last of the sorted names.
+    archives <- if (is.null(archive)) sort(list.files(fixture$paths$source_dir, pattern = "^filtered_session_.*[.]msdia[.]tar$",
+        full.names = TRUE)) else archive
     root <- tempfile("k276-archive-")
     dir.create(root)
     imported <- k276Quiet(openDIANativeSession(utils::tail(archives, 1L), root))
@@ -950,7 +953,10 @@ test_that("KIT-276 T8f (VAL-409, AUDIT-KIT-276-impl closure check): export at th
     shown <- k276Quiet(withDIAStateScope(reopened$manager, function() protSummaryRefreshArchive(reopened$workflow,
         reopened$paths$source_dir)))
     after <- k276Archives(reopened)
-    newest <- k276NewestArchive(reopened)
+    # the archive the refresh wrote is the one new since the export (not the last by name: same-second names sort by their random id)
+    fresh <- setdiff(after, exported)
+    expect_lte(length(fresh), 1L)
+    newest <- k276NewestArchive(reopened, if (length(fresh) == 1L) fresh else NULL)
     cat(sprintf("KIT-276 T8f refresh_text=%s file_back=%s new_archives=%d archive_ruv_mode=%s archive_sweep_present=%s\n",
         if (is.null(shown)) "<NULL: refreshed>" else shown, file.exists(planted), length(setdiff(after, exported)),
         format(newest$ruv_mode), !is.null(newest$ruv_optimization_result)))

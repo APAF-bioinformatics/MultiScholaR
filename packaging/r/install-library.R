@@ -45,7 +45,7 @@ AT_LOCK <- list(
 )
 # The internal packages, named explicitly (a GitHub reference names its repository, not the package
 # inside it) at the commits DESCRIPTION's Remotes pin on v0.9-staging (formerly performance-v2) since 3ec13e95: fastduckdb 0.2.0
-# at fast_duckdb a3c31a3c (the same files as e724f90b before that repository's history was rewritten on 2026-11-30, VAL-440; the package code of 2694b972 = 0e7d0dc8; Cargo goes offline only with vendored crates)
+# KIT-285: at fast_duckdb b757f100 = main after the merge of pull request #1 (the Windows port, 0.2.1.9000; its fastduckdb/ code and tests equal d4e7c4e0, the evidence pin). Before it: a3c31a3c (the same files as e724f90b before that repository's history was rewritten on 2026-11-30, VAL-440; the package code of 2694b972 = 0e7d0dc8; Cargo goes offline only with vendored crates)
 # and fastlimpadpc at fast_limpa_dpc 1e0c919a (branch portable-x86-64-v3: 5e79171a, which declares Imports limpa and
 # methods, built for x86-64-v3 instead of the building CPU, KIT-157; the same files as 0ad8c527 and 87a90b89 before that
 # repository's history was rewritten on 2026-12-01 to the no-reply author address, VAL-463). The checkout's
@@ -56,7 +56,7 @@ AT_LOCK <- list(
 # temporary folder: never in the output directory, never printed; only the INTERNAL result line is.
 INTERNAL_REMOTES <- list(
     fastduckdb = list(user = "APAF-bioinformatics", repo = "fast_duckdb", subdir = "fastduckdb",
-        sha = "a3c31a3c9c90a9f8d03b844a366c1c4937d0e5d9"),
+        sha = "b757f1001818f86fb04dc546af6acc1f9d3b34e6"),
     fastlimpadpc = list(user = "APAF-bioinformatics", repo = "fast_limpa_dpc", subdir = "",
         sha = "1e0c919abcac4d4ff2f5747fb43349075ada5259")
 )

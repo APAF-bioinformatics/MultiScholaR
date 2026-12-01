@@ -1,0 +1,167 @@
+diff --git a/packaging/verify/check-dia-query.R b/packaging/verify/check-dia-query.R
+index cbc9aa1f5..e8dccfdbd 100644
+--- a/packaging/verify/check-dia-query.R
++++ b/packaging/verify/check-dia-query.R
+@@ -8,52 +8,22 @@
+ #
+ # Usage: sourced by check-internal.R (defines d1_run) or run as `D1_CHILD=1 Rscript --vanilla check-dia-query.R` (prints the D1 lines).
+ two53 <- 2^53
+-d1_run <- function(force53 = FALSE) {
+-    ns <- asNamespace("MultiScholaR")
+-    x87 <- get0("C_kit285_x87", envir = ns, inherits = FALSE)
+-    word <- function(value = NA_integer_) .Call(x87, as.integer(value))
++d1_run <- function() {
+     expected <- vapply(c(2, 4, 6, 8), function(n) sum(c(two53, rep(1, n), rep(0, 9 - n))), numeric(1))
+     lines <- character()
+     add <- function(...) lines <<- c(lines, sprintf(...))
+-    ok <- c(registered = FALSE, equal_to_sum = FALSE, groups = FALSE, restored = TRUE, forced = TRUE, forced_arithmetic = TRUE, arithmetic_back = TRUE)
+-    old <- NULL
+-    if (force53) {
+-        if (is.null(x87)) {
+-            add("D1 forced 53-bit run not possible: C_kit285_x87 is absent")
+-            ok[c("forced", "restored")] <- FALSE
+-            return(list(lines = lines, ok = ok))
+-        }
+-        old <- word()
+-        on.exit(word(old), add = TRUE)
+-        word(bitwOr(bitwAnd(old, 0xFCFF), 0x0200))
+-        now <- word()
+-        add("D1 R main thread forced to 53 bits: control word 0x%04x -> 0x%04x (precision bits %d)", old, now, bitwAnd(bitwShiftR(now, 8L), 3L))
+-        ok[["forced"]] <- bitwAnd(bitwShiftR(now, 8L), 3L) == 2L
+-    }
++    ok <- c(registered = FALSE, equal_to_sum = FALSE, groups = FALSE)
+     scope <- fastduckdb::open_query_fast()
+     on.exit(fastduckdb::close_query_fast(scope), add = TRUE)
+     registered <- tryCatch({ fastduckdb::register_query_native_fast(scope, "MultiScholaR", "dia_ordered_sum_v1"); TRUE },
+         error = function(e) { add("D1 registration refused: %s", conditionMessage(e)); FALSE })
+     ok[["registered"]] <- registered
+     if (!registered) return(list(lines = lines, ok = ok))
+-    if (force53) {
+-        # K285I-01: every callback must run on THIS thread (at 53 bits): one DuckDB thread, so the guard is what makes the sums right.
+-        fastduckdb::execute_query_fast(scope, "SET threads = 1")
+-        planted <- sum(c(two53, 1, 1))
+-        ok[["forced_arithmetic"]] <- identical(planted, two53)
+-        add("D1 forced state changes the arithmetic: R sum(c(2^53, 1, 1)) = %.0f while forced (53-bit value 9007199254740992), DuckDB threads set to 1", planted)
+-    }
+     fastduckdb::execute_query_fast(scope, paste0("CREATE TEMP VIEW t AS SELECT g::BIGINT AS g, o::INTEGER AS o, ",
+         "CASE WHEN o = 0 THEN CAST(9007199254740992 AS DOUBLE) WHEN o <= 2 * (1 + (g % 4)) THEN CAST(1 AS DOUBLE) ",
+         "ELSE CAST(0 AS DOUBLE) END AS v FROM range(200000) a(g), range(10) b(o) ORDER BY hash(g * 10 + o)"))
+     result <- fastduckdb::query_data_fast(scope, paste0("SELECT CAST(2 * (1 + (g % 4)) AS BIGINT) AS n, CAST(count(*) AS BIGINT) AS groups, ",
+         "min(s) AS lo, max(s) AS hi FROM (SELECT g, dia_r_sum(list(v ORDER BY o)) AS s FROM t GROUP BY g) GROUP BY n ORDER BY n"))
+-    if (force53) {
+-        after <- word()
+-        add("D1 R main thread after the provider's query: control word 0x%04x (precision bits %d; the entry word must be restored)", after,
+-            bitwAnd(bitwShiftR(after, 8L), 3L))
+-        ok[["restored"]] <- bitwAnd(bitwShiftR(after, 8L), 3L) == 2L
+-    }
+     n <- as.numeric(result$n)
+     ok[["groups"]] <- identical(n, c(2, 4, 6, 8)) && identical(as.numeric(result$groups), rep(50000, 4))
+     ok[["equal_to_sum"]] <- identical(as.numeric(result$lo), expected) && identical(as.numeric(result$hi), expected)
+@@ -62,12 +32,6 @@ d1_run <- function(force53 = FALSE) {
+     add("D1 provider sum, largest per n:  %s", paste(sprintf("%.0f", as.numeric(result$hi)), collapse = ", "))
+     add("D1 R sum() of the same lists:    %s", paste(sprintf("%.0f", expected), collapse = ", "))
+     add("D1 bit-identical to sum() (identical() on every group's value): %s", if (ok[["equal_to_sum"]]) "yes" else "NO")
+-    if (force53) {
+-        word(old)
+-        back <- sum(c(two53, 1, 1))
+-        ok[["arithmetic_back"]] <- identical(back, two53 + 2)
+-        add("D1 after the restore: R sum(c(2^53, 1, 1)) = %.0f (64-bit value 9007199254740994)", back)
+-    }
+     list(lines = lines, ok = ok)
+ }
+-if (identical(Sys.getenv("D1_CHILD"), "1")) writeLines(d1_run(FALSE)$lines)
++if (identical(Sys.getenv("D1_CHILD"), "1")) writeLines(d1_run()$lines)
+diff --git a/packaging/verify/check-internal.R b/packaging/verify/check-internal.R
+index 06f28afd5..66daf13b0 100644
+--- a/packaging/verify/check-internal.R
++++ b/packaging/verify/check-internal.R
+@@ -101,18 +101,12 @@ dia_required <- required || is_windows
+         check("D1 the lifecycle script loads", FALSE, conditionMessage(e)); FALSE })
+     if (d1_loaded) {
+         failed_run <- function(e) list(lines = paste("D1 error:", conditionMessage(e)), ok = c(error = FALSE))
+-        plain <- tryCatch(d1$d1_run(FALSE), error = failed_run)
++        plain <- tryCatch(d1$d1_run(), error = failed_run)
+         for (line in plain$lines) check(line, FALSE, "", counts = FALSE)
+         check("D1 the provider's sum equals R's sum() bit for bit on every discriminating group", all(plain$ok),
+             paste(names(plain$ok)[!plain$ok], collapse = ", "))
+         check("D1 the comparison separates the 53-bit values from the 64-bit ones (it can fail)",
+             !identical(rep(2^53, 4L), vapply(c(2, 4, 6, 8), function(n) sum(c(2^53, rep(1, n), rep(0, 9 - n))), numeric(1))))
+-        if (is_windows) {
+-        forced <- tryCatch(d1$d1_run(TRUE), error = failed_run)
+-        for (line in forced$lines) check(line, FALSE, "", counts = FALSE)
+-        check("D1 with R's main thread forced to 53 bits and one DuckDB thread, the provider's guard gives the 64-bit sums, the word is restored, the plant changed R's own sum() and the restore changed it back",
+-            all(forced$ok), paste(names(forced$ok)[!forced$ok], collapse = ", "))
+-        }
+         child <- tryCatch(strsplit(processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", d1_script),
+             env = c("current", D1_CHILD = "1"), error_on_status = FALSE)$stdout, "\n")[[1L]], error = function(e) conditionMessage(e))
+         check("D1 the child R's lines equal this process's", identical(sub("\r$", "", child), plain$lines),
+diff --git a/src/Makevars b/src/Makevars
+index a11707cee..5c00491de 100644
+--- a/src/Makevars
++++ b/src/Makevars
+@@ -1,7 +1,5 @@
+ # The DuckDB extension is a separate installed artifact, built by configure.
+-# KIT-285 step 5: a test-only Windows object; empty on every other platform (OS is Windows_NT, or WIN is set, only on Windows).
+-WIN_TEST = $(if $(or $(filter Windows_NT,$(OS)),$(WIN)),kit285_x87_win.o,)
+-OBJECTS = init.o workflow_memory.o workflow_dia_exact_sum.o workflow_dia_ordered_reduce.o $(WIN_TEST)
++OBJECTS = init.o workflow_memory.o workflow_dia_exact_sum.o workflow_dia_ordered_reduce.o
+ PKG_CFLAGS = -fno-fast-math
+ PKG_LIBS = $(if $(filter Linux,$(shell uname -s)),-ldl,)
+ 
+@@ -13,6 +11,3 @@ workflow_dia_exact_sum.o: workflow_dia_exact_sum.c duckdb.h
+ 
+ workflow_dia_ordered_reduce.o: workflow_dia_ordered_reduce.c
+ 	$(CC) $(ALL_CPPFLAGS) -std=c11 -O2 -fPIC -fno-fast-math -Wall -Wextra -Werror -c $< -o $@
+-
+-kit285_x87_win.o: kit285_x87_win.c
+-	$(CC) $(ALL_CPPFLAGS) -std=c11 -O2 -fPIC -fno-fast-math -Wall -Wextra -Werror -c $< -o $@
+diff --git a/src/init.c b/src/init.c
+index 774ae68fa..94cab65fa 100644
+--- a/src/init.c
++++ b/src/init.c
+@@ -10,9 +10,6 @@ extern SEXP workflow_allocator_snapshot(void);
+ extern SEXP workflow_dia_ordered_new(void);
+ extern SEXP workflow_dia_ordered_push(SEXP, SEXP, SEXP);
+ extern SEXP workflow_dia_ordered_close(SEXP);
+-#ifdef _WIN32
+-extern SEXP kit285_x87(SEXP); /* KIT-285 step 5, test only */
+-#endif
+ static const R_CallMethodDef call_methods[] = {
+     {"workflow_reclaim_pages", (DL_FUNC) &workflow_reclaim_pages, 1},
+     {"workflow_release_file_pages", (DL_FUNC) &workflow_release_file_pages, 4},
+@@ -20,9 +17,6 @@ static const R_CallMethodDef call_methods[] = {
+     {"workflow_dia_ordered_new", (DL_FUNC) &workflow_dia_ordered_new, 0},
+     {"workflow_dia_ordered_push", (DL_FUNC) &workflow_dia_ordered_push, 3},
+     {"workflow_dia_ordered_close", (DL_FUNC) &workflow_dia_ordered_close, 1},
+-#ifdef _WIN32
+-    {"kit285_x87", (DL_FUNC) &kit285_x87, 1},
+-#endif
+     {NULL, NULL, 0}
+ };
+ 
+diff --git a/src/kit285_x87_win.c b/src/kit285_x87_win.c
+deleted file mode 100644
+index 1c1d21232..000000000
+--- a/src/kit285_x87_win.c
++++ /dev/null
+@@ -1,20 +0,0 @@
+-/* KIT-285 step 5, TEST ONLY, Windows only: read, and optionally set, the x87 control word of the CALLING thread (R's main
+- * thread), so the lifecycle check can force that thread to 53 bits, run the provider's callbacks (DuckDB's calling thread
+- * executes some of them), and read the word back afterwards. LGPL-3.0-or-later. Whole file under _WIN32; not compiled elsewhere. */
+-#ifdef _WIN32
+-#define R_NO_REMAP
+-#include <R.h>
+-#include <Rinternals.h>
+-
+-/* kit285_x87(NA) returns the control word; kit285_x87(w) sets it and returns the previous word. */
+-SEXP kit285_x87(SEXP value) {
+-    unsigned short before = 0;
+-    __asm__ __volatile__("fnstcw %0" : "=m"(before) : : "memory");
+-    int wanted = Rf_asInteger(value);
+-    if (wanted != NA_INTEGER) {
+-        unsigned short word = (unsigned short)wanted;
+-        __asm__ __volatile__("fldcw %0" : : "m"(word) : "memory");
+-    }
+-    return Rf_ScalarInteger((int)before);
+-}
+-#endif

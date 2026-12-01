@@ -1,0 +1,39 @@
+file	predicted	result	status	seconds
+test-dia-limpa-ruv-rules.R	333/1/0/0	0/0/0/0	crashed	
+test-general-filemgmt-config-roundtrip-contracts.R	24/0/0/0	0/0/0/0	crashed	
+test-gui-entry-proteomics.R	79/114/0/0	0/0/0/0	crashed	
+test-integration-record.R	209/0/0/0	0/0/0/0	crashed	
+test-kit196-da-no-value-features.R	540/0/0/0	0/0/0/0	crashed	
+test-kit224-ruv-feature-levels.R	69/0/0/0	0/0/0/0	crashed	
+test-kit250-organism-dialog.R	119/0/0/0	0/0/0/0	crashed	
+test-kit271-limpa-table-name.R	78/0/0/0	0/0/0/0	crashed	
+test-kit276-ruv-superseded.R	none (not in train 40's suite)	228/1/0/0	failed	613.5
+test-kit279-history-superseded.R	none (not in train 40's suite)	207/0/0/0	ok	688.4
+test-kit285-windows-dia-gate.R	none (not in train 40's suite)	21/0/0/0	ok	6.9
+test-kit289-failure-notice-hints.R	none (not in train 40's suite)	26/0/0/0	ok	8.1
+test-kit290-worker-result-write-failure.R	none (not in train 40's suite)	42/0/0/0	ok	7.3
+test-kit294-lipid-metab-ruv-default.R	none (not in train 40's suite)	60/0/0/0	ok	39.6
+test-lipid-01d-qc-intensity-module-seams.R	0/0/0/0	0/0/0/0	crashed	
+test-lipid-11-s4-assay-class.R	6/0/0/0	0/0/0/0	crashed	
+test-metab-01b-qc-filtering-helpers-characterization.R	9/0/0/0	0/0/0/0	crashed	
+test-metab-01v-qc-itsd-wrapper-characterization.R	3/0/0/0	0/0/0/0	crashed	
+test-metab-02p-da-analysis-characterization.R	18/0/0/0	0/0/0/0	crashed	
+test-metab-da-heatmap-shared.R	18/0/0/0	0/0/0/0	crashed	
+test-module-ci-lipid-norm.R	156/0/0/0	0/0/0/0	crashed	
+test-module-ci-release-gate.R	67/0/0/0	0/0/0/0	crashed	
+test-omic-norm-module.R	583/56/0/0	581/58/0/0	failed	282.3
+test-omics-audit-carry-overs.R	20/0/0/0	0/0/0/0	crashed	
+test-perf-106.R	193/0/0/0	0/0/0/0	crashed	
+test-prot-02-qc-filtering.R	4/0/0/1	0/0/0/0	crashed	
+test-prot-02r-qc-reporting-helpers-shared.R	56/0/0/0	0/0/0/0	crashed	
+test-prot-07c-da-results-characterization.R	23/0/0/0	0/0/0/0	crashed	
+test-prot-design-save-preflight.R	8/0/0/0	0/0/0/0	crashed	
+test-prot-norm-core.R	1543/319/0/0	1483/379/0/0	failed	1937.1
+test-prot-qc-support-direct-shared.R	13/0/0/0	0/0/0/0	crashed	
+test-reference-mapping-workflow.R	64/0/0/0	0/0/0/0	crashed	
+test-trx-publication.R	92/82/0/0	101/82/0/0	failed	57.1
+test-workflow-checkpoints.R	120/0/0/0	0/0/0/0	crashed	
+test-workflow-figure-paths.R	181/0/0/0	185/0/0/0	ok	62.6
+test-workflow-integration-input.R	240/0/0/0	241/0/0/0	ok	115.2
+test-workflow-metab-declarations.R	259/0/0/0	0/0/0/0	crashed	
+test-workflow-perf101-diagnostic.R	12/0/1/0	0/0/0/0	crashed	

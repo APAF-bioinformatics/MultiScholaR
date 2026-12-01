@@ -1,0 +1,7 @@
+planted $a$count   expected differ   got differ   ok
+planted $a$na      expected differ   got differ   ok
+planted $a$q       expected outside  got outside  ok
+planted $a$rollup  expected differ   got differ   ok
+planted $a$small   expected within   got within   ok
+the equal leaf is not reported: ok
+selftest: all planted differences reported correctly
