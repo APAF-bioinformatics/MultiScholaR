@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-304 R6: head-only run of the new file after the W-1 and W-2 text fixes (predictions-r6.tsv)",
+  "label": "KIT-304 R6 head-only 6aadb61d",
+  "package_commit": "6aadb61d15c33e8906ba16135201b76a8220c707",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
