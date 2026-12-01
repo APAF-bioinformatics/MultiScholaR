@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 PREVIEW (uncounted) limpa re-send after fix 1 (preview at 9452eec5); running ceiling 19.5",
+  "label": "k295-p-limpa-2-60c52583",
+  "package_commit": "60c52583c5ad03370fd6ad2f629284b649e8a53f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia_limpa",
+        "lc-full",
+        "datasets=lc",
+        "k295-p-limpa2",
+        "opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-p-limpa2",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
