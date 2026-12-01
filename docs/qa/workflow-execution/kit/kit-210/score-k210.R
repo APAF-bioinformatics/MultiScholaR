@@ -339,6 +339,8 @@ if (identical(mode, "score") || identical(mode, "--scale")) {
         E5ref <- NULL
         if (!is.null(score_columns) && !is.null(E5rows)) {
             e5_files <- list.files(file.path(records, "rows"), pattern = "^a-.*[0-9]\\.tsv\\.gz$", full.names = TRUE)
+            # only the files of the E5 cells are read (their names are a-<cell>-<first>-<last>.tsv.gz)
+            e5_files <- e5_files[Reduce(`|`, lapply(unique(E5rows$cell), function(cell) startsWith(basename(e5_files), paste0("a-", cell, "-"))))]
             E5ref <- do.call(rbind, lapply(e5_files, function(f) {
                 x <- utils::read.delim(gzfile(f), stringsAsFactors = FALSE, na.strings = "NA")
                 x[x$cell %in% unique(E5rows$cell) & x$rep %in% unique(E5rows$rep) & x$variant == "base", , drop = FALSE]
