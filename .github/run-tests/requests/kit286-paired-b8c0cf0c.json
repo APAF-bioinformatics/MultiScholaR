@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-286 paired check of the correlation-step repair (arm A head, arm B without it, one job); expected ~70 job-min, ceiling 90 (6 core-h)",
+  "label": "KIT-286 paired repair check, kit-286 b8c0cf0c",
+  "package_commit": "b8c0cf0c7f8da60584597d3347afb8ad5962c511",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/paired-arms.R",
+      "args": [],
+      "env": {},
+      "out": "k286-paired",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 85
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
