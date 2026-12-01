@@ -1,0 +1,43 @@
+{
+  "job": "c-B-M1b-51-100",
+  "part": "B",
+  "cells": "M1b",
+  "replicates": [51, 100],
+  "lifecycle": false,
+  "fault": false,
+  "presence_cells": [],
+  "variants": "base",
+  "workers": 4,
+  "commit": "b1976e024fd87aaf07c0d7792a2b6ef4e2487047",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "blas": "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0",
+  "lapack": "/usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3.10.0",
+  "omp_threads": "1",
+  "runner_image": "ubuntu22 20261122.372.1",
+  "processor": "Intel(R) Xeon(R) 6973P-C",
+  "seed_rule": "set.seed(210000000 + 10000 * cell index + replicate, kind = 'Mersenne-Twister', normal.kind = 'Inversion', sample.kind = 'Rejection')",
+  "candidates": true,
+  "cell_index": 16,
+  "key_packages": {
+    "MultiScholaR": "0.9.0",
+    "RUVIIIC": "1.0.19",
+    "ruv": "0.9.7.1",
+    "RSpectra": "0.16-2",
+    "limma": "3.68.4",
+    "qvalue": "2.44.0",
+    "progress": "1.2.3",
+    "sva": "3.60.0",
+    "dplyr": "1.2.1",
+    "tidyr": "1.3.2"
+  },
+  "script_sha256": ["a42a268bfc6ca76ca4c776681c25b3f5f7e9e4fa365dda712764f20623e5b246", "61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add"],
+  "started": "2026-12-01T09:19:15+0000",
+  "finished": "2026-12-01T09:32:03+0000",
+  "units": 50,
+  "units_crashed": 0,
+  "exit_status": 0,
+  "tables_sha256": {
+    "rows/b-M1b-51-100.tsv.gz": "4047cbceeb519d43687f55e80f1bd796f40474c99d63efd724222fd1e21bd8a2",
+    "timing-c-B-M1b-51-100.tsv": "c61f8a6d98b1c20834f13aa1a3a58cc4e5f3bdfa611eac4c5368a214bb68b855"
+  }
+}

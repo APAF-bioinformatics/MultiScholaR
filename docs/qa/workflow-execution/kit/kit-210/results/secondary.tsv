@@ -1,0 +1,681 @@
+candidate	cell	mask	J_without_fdp	fdp_harm	fdp_harm_shared_by_C3_C4a_C4b
+S	L1	mcar0.5	safe	FALSE	FALSE
+S	L1	mcar10	not safe	FALSE	FALSE
+S	L1	mcar2	not safe	TRUE	TRUE
+S	L1	vd0.1	safe	FALSE	FALSE
+S	L1	vd0.5	safe	FALSE	FALSE
+S	L1	vd10	not safe	TRUE	TRUE
+S	L1	vd2	safe	TRUE	TRUE
+S	L1	vd25	not safe	TRUE	TRUE
+S	L1	vd50	harmful	TRUE	FALSE
+S	L1b	bb10	safe	FALSE	FALSE
+S	L1b	bb2	safe	FALSE	FALSE
+S	L1b	bb25	safe	FALSE	FALSE
+S	L1b	vd10	not safe	TRUE	TRUE
+S	L1b	vd2	safe	FALSE	FALSE
+S	L2	mcar0.5	not safe	FALSE	FALSE
+S	L2	mcar10	harmful	FALSE	TRUE
+S	L2	mcar2	harmful	FALSE	FALSE
+S	L2	vd0.1	safe	FALSE	FALSE
+S	L2	vd0.5	safe	FALSE	FALSE
+S	L2	vd10	safe	TRUE	TRUE
+S	L2	vd2	safe	FALSE	FALSE
+S	L2	vd25	not safe	TRUE	TRUE
+S	L2	vd50	not safe	TRUE	TRUE
+S	M1	mcar0.5	not safe	TRUE	TRUE
+S	M1	mcar10	not safe	FALSE	FALSE
+S	M1	mcar2	harmful	TRUE	FALSE
+S	M1	vd0.1	safe	FALSE	FALSE
+S	M1	vd0.5	safe	FALSE	FALSE
+S	M1	vd10	not safe	TRUE	TRUE
+S	M1	vd2	not safe	TRUE	TRUE
+S	M1	vd25	harmful	TRUE	FALSE
+S	M1	vd50	harmful	TRUE	FALSE
+S	M1b	bb10	not safe	TRUE	TRUE
+S	M1b	bb2	safe	FALSE	FALSE
+S	M1b	bb25	harmful	TRUE	FALSE
+S	M1b	vd10	harmful	TRUE	FALSE
+S	M1b	vd2	harmful	FALSE	TRUE
+S	M2	mcar0.5	not safe	FALSE	FALSE
+S	M2	mcar10	harmful	FALSE	TRUE
+S	M2	mcar2	harmful	FALSE	FALSE
+S	M2	vd0.1	safe	FALSE	FALSE
+S	M2	vd0.5	safe	FALSE	FALSE
+S	M2	vd10	not safe	FALSE	TRUE
+S	M2	vd2	not safe	FALSE	FALSE
+S	M2	vd25	not safe	TRUE	TRUE
+S	M2	vd50	harmful	TRUE	FALSE
+S	P0	mcar0.5	safe	FALSE	FALSE
+S	P0	mcar10	harmful	FALSE	TRUE
+S	P0	mcar2	not safe	FALSE	FALSE
+S	P0	vd0.1	safe	FALSE	FALSE
+S	P0	vd0.5	safe	FALSE	FALSE
+S	P0	vd10	safe	TRUE	TRUE
+S	P0	vd2	safe	FALSE	FALSE
+S	P0	vd25	safe	TRUE	TRUE
+S	P0	vd50	safe	TRUE	TRUE
+S	P0r	mcar0.5	safe	FALSE	FALSE
+S	P0r	mcar10	harmful	FALSE	TRUE
+S	P0r	mcar2	not safe	FALSE	FALSE
+S	P0r	vd0.1	safe	FALSE	FALSE
+S	P0r	vd0.5	safe	FALSE	FALSE
+S	P0r	vd10	safe	TRUE	TRUE
+S	P0r	vd2	safe	FALSE	FALSE
+S	P0r	vd25	safe	TRUE	TRUE
+S	P0r	vd50	safe	TRUE	TRUE
+S	P1	mcar0.5	safe	FALSE	FALSE
+S	P1	mcar10	harmful	FALSE	TRUE
+S	P1	mcar2	not safe	FALSE	TRUE
+S	P1	vd0.1	safe	FALSE	FALSE
+S	P1	vd0.5	safe	FALSE	FALSE
+S	P1	vd10	safe	TRUE	TRUE
+S	P1	vd2	safe	FALSE	TRUE
+S	P1	vd25	safe	TRUE	TRUE
+S	P1	vd50	safe	TRUE	TRUE
+S	P2	mcar0.5	not safe	FALSE	FALSE
+S	P2	mcar10	harmful	FALSE	TRUE
+S	P2	mcar2	harmful	FALSE	TRUE
+S	P2	vd0.1	safe	FALSE	FALSE
+S	P2	vd0.5	safe	FALSE	FALSE
+S	P2	vd10	safe	TRUE	TRUE
+S	P2	vd2	not safe	FALSE	FALSE
+S	P2	vd25	safe	TRUE	TRUE
+S	P2	vd50	safe	TRUE	TRUE
+S	P3	mcar0.5	safe	FALSE	FALSE
+S	P3	mcar10	harmful	FALSE	TRUE
+S	P3	mcar2	safe	FALSE	FALSE
+S	P3	vd0.1	safe	FALSE	FALSE
+S	P3	vd0.5	safe	FALSE	FALSE
+S	P3	vd10	safe	TRUE	TRUE
+S	P3	vd2	safe	FALSE	FALSE
+S	P3	vd25	safe	TRUE	TRUE
+S	P3	vd50	safe	TRUE	TRUE
+S	P4	mcar0.5	safe	FALSE	FALSE
+S	P4	mcar10	not safe	TRUE	TRUE
+S	P4	mcar2	safe	FALSE	FALSE
+S	P4	vd0.1	safe	FALSE	FALSE
+S	P4	vd0.5	safe	FALSE	FALSE
+S	P4	vd10	safe	FALSE	FALSE
+S	P4	vd2	safe	FALSE	FALSE
+S	P4	vd25	safe	TRUE	TRUE
+S	P4	vd50	safe	TRUE	TRUE
+S	P4b	bb10	safe	FALSE	FALSE
+S	P4b	bb2	safe	FALSE	FALSE
+S	P4b	bb25	safe	TRUE	TRUE
+S	P4b	vd10	safe	TRUE	TRUE
+S	P4b	vd2	safe	FALSE	FALSE
+S	P5	mcar0.5	safe	FALSE	FALSE
+S	P5	mcar10	harmful	FALSE	FALSE
+S	P5	mcar2	not safe	FALSE	FALSE
+S	P5	vd0.1	safe	FALSE	FALSE
+S	P5	vd0.5	safe	FALSE	FALSE
+S	P5	vd10	not safe	FALSE	FALSE
+S	P5	vd2	not safe	FALSE	FALSE
+S	P5	vd25	harmful	FALSE	FALSE
+S	P5	vd50	harmful	FALSE	FALSE
+C3	L1	mcar0.5	safe	FALSE	FALSE
+C3	L1	mcar10	not safe	FALSE	FALSE
+C3	L1	mcar2	not safe	TRUE	TRUE
+C3	L1	vd0.1	safe	FALSE	FALSE
+C3	L1	vd0.5	safe	FALSE	FALSE
+C3	L1	vd10	not safe	TRUE	TRUE
+C3	L1	vd2	safe	TRUE	TRUE
+C3	L1	vd25	not safe	TRUE	TRUE
+C3	L1	vd50	not safe	FALSE	FALSE
+C3	L1b	bb10	safe	FALSE	FALSE
+C3	L1b	bb2	safe	FALSE	FALSE
+C3	L1b	bb25	safe	FALSE	FALSE
+C3	L1b	vd10	not safe	TRUE	TRUE
+C3	L1b	vd2	safe	FALSE	FALSE
+C3	L2	mcar0.5	safe	FALSE	FALSE
+C3	L2	mcar10	safe	TRUE	TRUE
+C3	L2	mcar2	safe	FALSE	FALSE
+C3	L2	vd0.1	safe	FALSE	FALSE
+C3	L2	vd0.5	safe	FALSE	FALSE
+C3	L2	vd10	safe	TRUE	TRUE
+C3	L2	vd2	safe	FALSE	FALSE
+C3	L2	vd25	not safe	TRUE	TRUE
+C3	L2	vd50	not safe	TRUE	TRUE
+C3	M1	mcar0.5	not safe	TRUE	TRUE
+C3	M1	mcar10	not safe	FALSE	FALSE
+C3	M1	mcar2	not safe	FALSE	FALSE
+C3	M1	vd0.1	safe	FALSE	FALSE
+C3	M1	vd0.5	safe	FALSE	FALSE
+C3	M1	vd10	not safe	TRUE	TRUE
+C3	M1	vd2	safe	TRUE	TRUE
+C3	M1	vd25	not safe	FALSE	FALSE
+C3	M1	vd50	not safe	FALSE	FALSE
+C3	M1b	bb10	not safe	TRUE	TRUE
+C3	M1b	bb2	safe	FALSE	FALSE
+C3	M1b	bb25	not safe	FALSE	FALSE
+C3	M1b	vd10	not safe	FALSE	FALSE
+C3	M1b	vd2	not safe	TRUE	TRUE
+C3	M2	mcar0.5	safe	FALSE	FALSE
+C3	M2	mcar10	not safe	TRUE	TRUE
+C3	M2	mcar2	safe	FALSE	FALSE
+C3	M2	vd0.1	safe	FALSE	FALSE
+C3	M2	vd0.5	safe	FALSE	FALSE
+C3	M2	vd10	not safe	TRUE	TRUE
+C3	M2	vd2	safe	FALSE	FALSE
+C3	M2	vd25	not safe	TRUE	TRUE
+C3	M2	vd50	not safe	FALSE	FALSE
+C3	P0	mcar0.5	safe	FALSE	FALSE
+C3	P0	mcar10	safe	TRUE	TRUE
+C3	P0	mcar2	safe	FALSE	FALSE
+C3	P0	vd0.1	safe	FALSE	FALSE
+C3	P0	vd0.5	safe	FALSE	FALSE
+C3	P0	vd10	safe	TRUE	TRUE
+C3	P0	vd2	safe	FALSE	FALSE
+C3	P0	vd25	safe	TRUE	TRUE
+C3	P0	vd50	safe	TRUE	TRUE
+C3	P0r	mcar0.5	safe	FALSE	FALSE
+C3	P0r	mcar10	safe	TRUE	TRUE
+C3	P0r	mcar2	safe	FALSE	FALSE
+C3	P0r	vd0.1	safe	FALSE	FALSE
+C3	P0r	vd0.5	safe	FALSE	FALSE
+C3	P0r	vd10	safe	TRUE	TRUE
+C3	P0r	vd2	safe	FALSE	FALSE
+C3	P0r	vd25	safe	TRUE	TRUE
+C3	P0r	vd50	safe	TRUE	TRUE
+C3	P1	mcar0.5	safe	FALSE	FALSE
+C3	P1	mcar10	safe	TRUE	TRUE
+C3	P1	mcar2	safe	TRUE	TRUE
+C3	P1	vd0.1	safe	FALSE	FALSE
+C3	P1	vd0.5	safe	FALSE	FALSE
+C3	P1	vd10	safe	TRUE	TRUE
+C3	P1	vd2	safe	TRUE	TRUE
+C3	P1	vd25	safe	TRUE	TRUE
+C3	P1	vd50	safe	TRUE	TRUE
+C3	P2	mcar0.5	safe	FALSE	FALSE
+C3	P2	mcar10	safe	TRUE	TRUE
+C3	P2	mcar2	safe	TRUE	TRUE
+C3	P2	vd0.1	safe	FALSE	FALSE
+C3	P2	vd0.5	safe	FALSE	FALSE
+C3	P2	vd10	safe	TRUE	TRUE
+C3	P2	vd2	safe	FALSE	FALSE
+C3	P2	vd25	safe	TRUE	TRUE
+C3	P2	vd50	safe	TRUE	TRUE
+C3	P3	mcar0.5	safe	FALSE	FALSE
+C3	P3	mcar10	safe	TRUE	TRUE
+C3	P3	mcar2	safe	FALSE	FALSE
+C3	P3	vd0.1	safe	FALSE	FALSE
+C3	P3	vd0.5	safe	FALSE	FALSE
+C3	P3	vd10	safe	TRUE	TRUE
+C3	P3	vd2	safe	FALSE	FALSE
+C3	P3	vd25	safe	TRUE	TRUE
+C3	P3	vd50	safe	TRUE	TRUE
+C3	P4	mcar0.5	safe	FALSE	FALSE
+C3	P4	mcar10	not safe	TRUE	TRUE
+C3	P4	mcar2	safe	FALSE	FALSE
+C3	P4	vd0.1	safe	FALSE	FALSE
+C3	P4	vd0.5	safe	FALSE	FALSE
+C3	P4	vd10	safe	FALSE	FALSE
+C3	P4	vd2	safe	FALSE	FALSE
+C3	P4	vd25	safe	TRUE	TRUE
+C3	P4	vd50	safe	TRUE	TRUE
+C3	P4b	bb10	safe	FALSE	FALSE
+C3	P4b	bb2	safe	FALSE	FALSE
+C3	P4b	bb25	safe	TRUE	TRUE
+C3	P4b	vd10	safe	TRUE	TRUE
+C3	P4b	vd2	safe	FALSE	FALSE
+C3	P5	mcar0.5	safe	FALSE	FALSE
+C3	P5	mcar10	safe	FALSE	FALSE
+C3	P5	mcar2	safe	FALSE	FALSE
+C3	P5	vd0.1	safe	FALSE	FALSE
+C3	P5	vd0.5	safe	FALSE	FALSE
+C3	P5	vd10	not safe	FALSE	FALSE
+C3	P5	vd2	safe	FALSE	FALSE
+C3	P5	vd25	not safe	FALSE	FALSE
+C3	P5	vd50	harmful	FALSE	FALSE
+C4a	L1	mcar0.5	safe	FALSE	FALSE
+C4a	L1	mcar10	not safe	FALSE	FALSE
+C4a	L1	mcar2	not safe	TRUE	TRUE
+C4a	L1	vd0.1	safe	FALSE	FALSE
+C4a	L1	vd0.5	safe	FALSE	FALSE
+C4a	L1	vd10	not safe	TRUE	TRUE
+C4a	L1	vd2	safe	TRUE	TRUE
+C4a	L1	vd25	harmful	TRUE	TRUE
+C4a	L1	vd50	harmful	TRUE	FALSE
+C4a	L1b	bb10	safe	FALSE	FALSE
+C4a	L1b	bb2	safe	FALSE	FALSE
+C4a	L1b	bb25	safe	FALSE	FALSE
+C4a	L1b	vd10	not safe	TRUE	TRUE
+C4a	L1b	vd2	safe	FALSE	FALSE
+C4a	L2	mcar0.5	safe	FALSE	FALSE
+C4a	L2	mcar10	safe	TRUE	TRUE
+C4a	L2	mcar2	safe	FALSE	FALSE
+C4a	L2	vd0.1	safe	FALSE	FALSE
+C4a	L2	vd0.5	safe	FALSE	FALSE
+C4a	L2	vd10	safe	TRUE	TRUE
+C4a	L2	vd2	safe	FALSE	FALSE
+C4a	L2	vd25	not safe	TRUE	TRUE
+C4a	L2	vd50	not safe	TRUE	TRUE
+C4a	M1	mcar0.5	not safe	TRUE	TRUE
+C4a	M1	mcar2	harmful	FALSE	FALSE
+C4a	M1	vd0.1	safe	FALSE	FALSE
+C4a	M1	vd0.5	safe	FALSE	FALSE
+C4a	M1	vd10	harmful	TRUE	TRUE
+C4a	M1	vd2	not safe	TRUE	TRUE
+C4a	M1	vd25	harmful	FALSE	FALSE
+C4a	M1	vd50	harmful	FALSE	FALSE
+C4a	M1b	bb10	not safe	TRUE	TRUE
+C4a	M1b	bb2	safe	FALSE	FALSE
+C4a	M1b	bb25	harmful	TRUE	FALSE
+C4a	M1b	vd10	harmful	FALSE	FALSE
+C4a	M1b	vd2	harmful	TRUE	TRUE
+C4a	M2	mcar0.5	safe	FALSE	FALSE
+C4a	M2	mcar10	not safe	TRUE	TRUE
+C4a	M2	mcar2	safe	FALSE	FALSE
+C4a	M2	vd0.1	safe	FALSE	FALSE
+C4a	M2	vd0.5	safe	FALSE	FALSE
+C4a	M2	vd10	not safe	TRUE	TRUE
+C4a	M2	vd2	safe	FALSE	FALSE
+C4a	M2	vd25	not safe	TRUE	TRUE
+C4a	M2	vd50	harmful	TRUE	FALSE
+C4a	P0	mcar0.5	safe	FALSE	FALSE
+C4a	P0	mcar10	safe	TRUE	TRUE
+C4a	P0	mcar2	safe	FALSE	FALSE
+C4a	P0	vd0.1	safe	FALSE	FALSE
+C4a	P0	vd0.5	safe	FALSE	FALSE
+C4a	P0	vd10	safe	TRUE	TRUE
+C4a	P0	vd2	safe	FALSE	FALSE
+C4a	P0	vd25	safe	TRUE	TRUE
+C4a	P0	vd50	safe	TRUE	TRUE
+C4a	P0r	mcar0.5	safe	FALSE	FALSE
+C4a	P0r	mcar10	safe	TRUE	TRUE
+C4a	P0r	mcar2	safe	FALSE	FALSE
+C4a	P0r	vd0.1	safe	FALSE	FALSE
+C4a	P0r	vd0.5	safe	FALSE	FALSE
+C4a	P0r	vd10	safe	TRUE	TRUE
+C4a	P0r	vd2	safe	FALSE	FALSE
+C4a	P0r	vd25	safe	TRUE	TRUE
+C4a	P0r	vd50	safe	TRUE	TRUE
+C4a	P1	mcar0.5	safe	FALSE	FALSE
+C4a	P1	mcar10	safe	TRUE	TRUE
+C4a	P1	mcar2	safe	TRUE	TRUE
+C4a	P1	vd0.1	safe	FALSE	FALSE
+C4a	P1	vd0.5	safe	FALSE	FALSE
+C4a	P1	vd10	safe	TRUE	TRUE
+C4a	P1	vd2	safe	TRUE	TRUE
+C4a	P1	vd25	safe	TRUE	TRUE
+C4a	P1	vd50	safe	TRUE	TRUE
+C4a	P2	mcar0.5	safe	FALSE	FALSE
+C4a	P2	mcar10	safe	TRUE	TRUE
+C4a	P2	mcar2	safe	TRUE	TRUE
+C4a	P2	vd0.1	safe	FALSE	FALSE
+C4a	P2	vd0.5	safe	FALSE	FALSE
+C4a	P2	vd10	safe	TRUE	TRUE
+C4a	P2	vd2	safe	FALSE	FALSE
+C4a	P2	vd25	safe	TRUE	TRUE
+C4a	P2	vd50	safe	TRUE	TRUE
+C4a	P3	mcar0.5	safe	FALSE	FALSE
+C4a	P3	mcar10	safe	TRUE	TRUE
+C4a	P3	mcar2	safe	FALSE	FALSE
+C4a	P3	vd0.1	safe	FALSE	FALSE
+C4a	P3	vd0.5	safe	FALSE	FALSE
+C4a	P3	vd10	safe	TRUE	TRUE
+C4a	P3	vd2	safe	FALSE	FALSE
+C4a	P3	vd25	safe	TRUE	TRUE
+C4a	P3	vd50	safe	TRUE	TRUE
+C4a	P4	mcar0.5	safe	FALSE	FALSE
+C4a	P4	mcar10	not safe	TRUE	TRUE
+C4a	P4	mcar2	safe	FALSE	FALSE
+C4a	P4	vd0.1	safe	FALSE	FALSE
+C4a	P4	vd0.5	safe	FALSE	FALSE
+C4a	P4	vd10	safe	FALSE	FALSE
+C4a	P4	vd2	safe	FALSE	FALSE
+C4a	P4	vd25	safe	TRUE	TRUE
+C4a	P4	vd50	safe	TRUE	TRUE
+C4a	P4b	bb10	safe	FALSE	FALSE
+C4a	P4b	bb2	safe	FALSE	FALSE
+C4a	P4b	bb25	safe	TRUE	TRUE
+C4a	P4b	vd10	safe	TRUE	TRUE
+C4a	P4b	vd2	safe	FALSE	FALSE
+C4a	P5	mcar0.5	safe	FALSE	FALSE
+C4a	P5	mcar10	safe	FALSE	FALSE
+C4a	P5	mcar2	safe	FALSE	FALSE
+C4a	P5	vd0.1	safe	FALSE	FALSE
+C4a	P5	vd0.5	safe	FALSE	FALSE
+C4a	P5	vd10	not safe	FALSE	FALSE
+C4a	P5	vd2	safe	FALSE	FALSE
+C4a	P5	vd25	not safe	FALSE	FALSE
+C4a	P5	vd50	harmful	FALSE	FALSE
+C4b	L1	mcar0.5	safe	FALSE	FALSE
+C4b	L1	mcar10	not safe	FALSE	FALSE
+C4b	L1	mcar2	safe	TRUE	TRUE
+C4b	L1	vd0.1	safe	FALSE	FALSE
+C4b	L1	vd0.5	safe	FALSE	FALSE
+C4b	L1	vd10	safe	TRUE	TRUE
+C4b	L1	vd2	safe	TRUE	TRUE
+C4b	L1	vd25	safe	TRUE	TRUE
+C4b	L1	vd50	not safe	FALSE	FALSE
+C4b	L1b	bb10	safe	FALSE	FALSE
+C4b	L1b	bb2	safe	FALSE	FALSE
+C4b	L1b	bb25	safe	TRUE	FALSE
+C4b	L1b	vd10	safe	TRUE	TRUE
+C4b	L1b	vd2	safe	FALSE	FALSE
+C4b	L2	mcar0.5	safe	FALSE	FALSE
+C4b	L2	mcar10	safe	TRUE	TRUE
+C4b	L2	mcar2	safe	FALSE	FALSE
+C4b	L2	vd0.1	safe	FALSE	FALSE
+C4b	L2	vd0.5	safe	FALSE	FALSE
+C4b	L2	vd10	safe	TRUE	TRUE
+C4b	L2	vd2	safe	FALSE	FALSE
+C4b	L2	vd25	not safe	TRUE	TRUE
+C4b	L2	vd50	not safe	TRUE	TRUE
+C4b	M1	mcar0.5	safe	TRUE	TRUE
+C4b	M1	mcar2	not safe	FALSE	FALSE
+C4b	M1	vd0.1	safe	FALSE	FALSE
+C4b	M1	vd0.5	safe	FALSE	FALSE
+C4b	M1	vd10	safe	TRUE	TRUE
+C4b	M1	vd2	safe	TRUE	TRUE
+C4b	M1	vd25	not safe	FALSE	FALSE
+C4b	M1	vd50	not safe	FALSE	FALSE
+C4b	M1b	bb10	safe	TRUE	TRUE
+C4b	M1b	bb2	safe	FALSE	FALSE
+C4b	M1b	bb25	not safe	FALSE	FALSE
+C4b	M1b	vd10	not safe	FALSE	FALSE
+C4b	M1b	vd2	safe	TRUE	TRUE
+C4b	M2	mcar0.5	safe	FALSE	FALSE
+C4b	M2	mcar10	safe	TRUE	TRUE
+C4b	M2	mcar2	safe	FALSE	FALSE
+C4b	M2	vd0.1	safe	FALSE	FALSE
+C4b	M2	vd0.5	safe	FALSE	FALSE
+C4b	M2	vd10	safe	TRUE	TRUE
+C4b	M2	vd2	safe	FALSE	FALSE
+C4b	M2	vd25	safe	TRUE	TRUE
+C4b	M2	vd50	not safe	FALSE	FALSE
+C4b	P0	mcar0.5	safe	FALSE	FALSE
+C4b	P0	mcar10	safe	TRUE	TRUE
+C4b	P0	mcar2	safe	FALSE	FALSE
+C4b	P0	vd0.1	safe	FALSE	FALSE
+C4b	P0	vd0.5	safe	FALSE	FALSE
+C4b	P0	vd10	safe	TRUE	TRUE
+C4b	P0	vd2	safe	FALSE	FALSE
+C4b	P0	vd25	safe	TRUE	TRUE
+C4b	P0	vd50	safe	TRUE	TRUE
+C4b	P0r	mcar0.5	safe	FALSE	FALSE
+C4b	P0r	mcar10	safe	TRUE	TRUE
+C4b	P0r	mcar2	safe	FALSE	FALSE
+C4b	P0r	vd0.1	safe	FALSE	FALSE
+C4b	P0r	vd0.5	safe	FALSE	FALSE
+C4b	P0r	vd10	safe	TRUE	TRUE
+C4b	P0r	vd2	safe	FALSE	FALSE
+C4b	P0r	vd25	safe	TRUE	TRUE
+C4b	P0r	vd50	not safe	TRUE	TRUE
+C4b	P1	mcar0.5	safe	FALSE	FALSE
+C4b	P1	mcar10	safe	TRUE	TRUE
+C4b	P1	mcar2	safe	TRUE	TRUE
+C4b	P1	vd0.1	safe	FALSE	FALSE
+C4b	P1	vd0.5	safe	FALSE	FALSE
+C4b	P1	vd10	safe	TRUE	TRUE
+C4b	P1	vd2	not safe	TRUE	TRUE
+C4b	P1	vd25	safe	TRUE	TRUE
+C4b	P1	vd50	not safe	TRUE	TRUE
+C4b	P2	mcar0.5	safe	FALSE	FALSE
+C4b	P2	mcar10	safe	TRUE	TRUE
+C4b	P2	mcar2	safe	TRUE	TRUE
+C4b	P2	vd0.1	safe	FALSE	FALSE
+C4b	P2	vd0.5	safe	FALSE	FALSE
+C4b	P2	vd10	safe	TRUE	TRUE
+C4b	P2	vd2	safe	TRUE	FALSE
+C4b	P2	vd25	safe	TRUE	TRUE
+C4b	P2	vd50	not safe	TRUE	TRUE
+C4b	P3	mcar0.5	safe	FALSE	FALSE
+C4b	P3	mcar10	safe	TRUE	TRUE
+C4b	P3	mcar2	safe	FALSE	FALSE
+C4b	P3	vd0.1	safe	FALSE	FALSE
+C4b	P3	vd0.5	safe	FALSE	FALSE
+C4b	P3	vd10	safe	TRUE	TRUE
+C4b	P3	vd2	safe	FALSE	FALSE
+C4b	P3	vd25	safe	TRUE	TRUE
+C4b	P3	vd50	not safe	TRUE	TRUE
+C4b	P4	mcar0.5	safe	FALSE	FALSE
+C4b	P4	mcar10	safe	TRUE	TRUE
+C4b	P4	mcar2	safe	FALSE	FALSE
+C4b	P4	vd0.1	safe	FALSE	FALSE
+C4b	P4	vd0.5	safe	FALSE	FALSE
+C4b	P4	vd10	safe	FALSE	FALSE
+C4b	P4	vd2	safe	FALSE	FALSE
+C4b	P4	vd25	safe	TRUE	TRUE
+C4b	P4	vd50	safe	TRUE	TRUE
+C4b	P4b	bb10	safe	TRUE	FALSE
+C4b	P4b	bb2	safe	FALSE	FALSE
+C4b	P4b	bb25	safe	TRUE	TRUE
+C4b	P4b	vd10	safe	TRUE	TRUE
+C4b	P4b	vd2	safe	FALSE	FALSE
+C4b	P5	mcar0.5	safe	FALSE	FALSE
+C4b	P5	mcar10	not safe	FALSE	FALSE
+C4b	P5	mcar2	safe	FALSE	FALSE
+C4b	P5	vd0.1	safe	FALSE	FALSE
+C4b	P5	vd0.5	safe	FALSE	FALSE
+C4b	P5	vd10	not safe	FALSE	FALSE
+C4b	P5	vd2	not safe	FALSE	FALSE
+C4b	P5	vd25	not safe	FALSE	FALSE
+C4b	P5	vd50	harmful	FALSE	FALSE
+C6	L1	mcar0.5	safe	FALSE	FALSE
+C6	L1	mcar10	not safe	FALSE	FALSE
+C6	L1	mcar2	not safe	TRUE	TRUE
+C6	L1	vd0.1	safe	FALSE	FALSE
+C6	L1	vd0.5	safe	FALSE	FALSE
+C6	L1	vd10	not safe	TRUE	TRUE
+C6	L1	vd2	safe	TRUE	TRUE
+C6	L1	vd25	not safe	TRUE	TRUE
+C6	L1	vd50	harmful	TRUE	FALSE
+C6	L1b	bb10	safe	FALSE	FALSE
+C6	L1b	bb2	safe	FALSE	FALSE
+C6	L1b	bb25	safe	FALSE	FALSE
+C6	L1b	vd10	not safe	TRUE	TRUE
+C6	L1b	vd2	safe	FALSE	FALSE
+C6	L2	mcar0.5	safe	FALSE	FALSE
+C6	L2	mcar10	safe	TRUE	TRUE
+C6	L2	mcar2	safe	FALSE	FALSE
+C6	L2	vd0.1	safe	FALSE	FALSE
+C6	L2	vd0.5	safe	FALSE	FALSE
+C6	L2	vd10	safe	TRUE	TRUE
+C6	L2	vd2	safe	FALSE	FALSE
+C6	L2	vd25	not safe	TRUE	TRUE
+C6	L2	vd50	not safe	TRUE	TRUE
+C6	M1	mcar0.5	not safe	TRUE	TRUE
+C6	M1	mcar2	harmful	TRUE	FALSE
+C6	M1	vd0.1	safe	FALSE	FALSE
+C6	M1	vd0.5	safe	FALSE	FALSE
+C6	M1	vd10	not safe	TRUE	TRUE
+C6	M1	vd2	not safe	TRUE	TRUE
+C6	M1	vd25	harmful	TRUE	FALSE
+C6	M1	vd50	harmful	TRUE	FALSE
+C6	M1b	bb10	not safe	TRUE	TRUE
+C6	M1b	bb2	safe	FALSE	FALSE
+C6	M1b	bb25	harmful	TRUE	FALSE
+C6	M1b	vd10	harmful	TRUE	FALSE
+C6	M1b	vd2	harmful	TRUE	TRUE
+C6	M2	mcar0.5	safe	FALSE	FALSE
+C6	M2	mcar10	not safe	TRUE	TRUE
+C6	M2	mcar2	safe	FALSE	FALSE
+C6	M2	vd0.1	safe	FALSE	FALSE
+C6	M2	vd0.5	safe	FALSE	FALSE
+C6	M2	vd10	not safe	TRUE	TRUE
+C6	M2	vd2	safe	FALSE	FALSE
+C6	M2	vd25	not safe	TRUE	TRUE
+C6	M2	vd50	harmful	TRUE	FALSE
+C6	P0	mcar0.5	safe	FALSE	FALSE
+C6	P0	mcar10	safe	TRUE	TRUE
+C6	P0	mcar2	safe	FALSE	FALSE
+C6	P0	vd0.1	safe	FALSE	FALSE
+C6	P0	vd0.5	safe	FALSE	FALSE
+C6	P0	vd10	safe	TRUE	TRUE
+C6	P0	vd2	safe	FALSE	FALSE
+C6	P0	vd25	safe	TRUE	TRUE
+C6	P0	vd50	safe	TRUE	TRUE
+C6	P0r	mcar0.5	safe	FALSE	FALSE
+C6	P0r	mcar10	safe	TRUE	TRUE
+C6	P0r	mcar2	safe	FALSE	FALSE
+C6	P0r	vd0.1	safe	FALSE	FALSE
+C6	P0r	vd0.5	safe	FALSE	FALSE
+C6	P0r	vd10	safe	TRUE	TRUE
+C6	P0r	vd2	safe	FALSE	FALSE
+C6	P0r	vd25	safe	TRUE	TRUE
+C6	P0r	vd50	safe	TRUE	TRUE
+C6	P1	mcar0.5	safe	FALSE	FALSE
+C6	P1	mcar10	safe	TRUE	TRUE
+C6	P1	mcar2	safe	TRUE	TRUE
+C6	P1	vd0.1	safe	FALSE	FALSE
+C6	P1	vd0.5	safe	FALSE	FALSE
+C6	P1	vd10	safe	TRUE	TRUE
+C6	P1	vd2	safe	TRUE	TRUE
+C6	P1	vd25	safe	TRUE	TRUE
+C6	P1	vd50	safe	TRUE	TRUE
+C6	P2	mcar0.5	safe	FALSE	FALSE
+C6	P2	mcar10	safe	TRUE	TRUE
+C6	P2	mcar2	safe	TRUE	TRUE
+C6	P2	vd0.1	safe	FALSE	FALSE
+C6	P2	vd0.5	safe	FALSE	FALSE
+C6	P2	vd10	safe	TRUE	TRUE
+C6	P2	vd2	safe	FALSE	FALSE
+C6	P2	vd25	safe	TRUE	TRUE
+C6	P2	vd50	safe	TRUE	TRUE
+C6	P3	mcar0.5	safe	FALSE	FALSE
+C6	P3	mcar10	safe	TRUE	TRUE
+C6	P3	mcar2	safe	FALSE	FALSE
+C6	P3	vd0.1	safe	FALSE	FALSE
+C6	P3	vd0.5	safe	FALSE	FALSE
+C6	P3	vd10	safe	TRUE	TRUE
+C6	P3	vd2	safe	FALSE	FALSE
+C6	P3	vd25	safe	TRUE	TRUE
+C6	P3	vd50	safe	TRUE	TRUE
+C6	P4	mcar0.5	safe	FALSE	FALSE
+C6	P4	mcar10	not safe	TRUE	TRUE
+C6	P4	mcar2	safe	FALSE	FALSE
+C6	P4	vd0.1	safe	FALSE	FALSE
+C6	P4	vd0.5	safe	FALSE	FALSE
+C6	P4	vd10	safe	FALSE	FALSE
+C6	P4	vd2	safe	FALSE	FALSE
+C6	P4	vd25	safe	TRUE	TRUE
+C6	P4	vd50	safe	TRUE	TRUE
+C6	P4b	bb10	safe	FALSE	FALSE
+C6	P4b	bb2	safe	FALSE	FALSE
+C6	P4b	bb25	safe	TRUE	TRUE
+C6	P4b	vd10	safe	TRUE	TRUE
+C6	P4b	vd2	safe	FALSE	FALSE
+C6	P5	mcar0.5	safe	FALSE	FALSE
+C6	P5	mcar10	safe	FALSE	FALSE
+C6	P5	mcar2	safe	FALSE	FALSE
+C6	P5	vd0.1	safe	FALSE	FALSE
+C6	P5	vd0.5	safe	FALSE	FALSE
+C6	P5	vd10	not safe	FALSE	FALSE
+C6	P5	vd2	safe	FALSE	FALSE
+C6	P5	vd25	not safe	FALSE	FALSE
+C6	P5	vd50	harmful	FALSE	FALSE
+C7	L1	mcar0.5	safe	FALSE	FALSE
+C7	L1	mcar10	not safe	FALSE	FALSE
+C7	L1	mcar2	not safe	TRUE	TRUE
+C7	L1	vd0.1	safe	FALSE	FALSE
+C7	L1	vd0.5	safe	FALSE	FALSE
+C7	L1	vd10	not safe	TRUE	TRUE
+C7	L1	vd2	safe	TRUE	TRUE
+C7	L1	vd25	not safe	TRUE	TRUE
+C7	L1	vd50	harmful	TRUE	FALSE
+C7	L1b	bb10	safe	FALSE	FALSE
+C7	L1b	bb2	safe	FALSE	FALSE
+C7	L1b	bb25	safe	FALSE	FALSE
+C7	L1b	vd10	not safe	TRUE	TRUE
+C7	L1b	vd2	safe	FALSE	FALSE
+C7	L2	mcar0.5	safe	FALSE	FALSE
+C7	L2	mcar10	safe	TRUE	TRUE
+C7	L2	mcar2	safe	FALSE	FALSE
+C7	L2	vd0.1	safe	FALSE	FALSE
+C7	L2	vd0.5	safe	FALSE	FALSE
+C7	L2	vd10	safe	TRUE	TRUE
+C7	L2	vd2	safe	FALSE	FALSE
+C7	L2	vd25	not safe	TRUE	TRUE
+C7	L2	vd50	not safe	TRUE	TRUE
+C7	M1	mcar0.5	not safe	TRUE	TRUE
+C7	M1	mcar2	harmful	TRUE	FALSE
+C7	M1	vd0.1	safe	FALSE	FALSE
+C7	M1	vd0.5	safe	FALSE	FALSE
+C7	M1	vd10	not safe	TRUE	TRUE
+C7	M1	vd2	not safe	TRUE	TRUE
+C7	M1	vd25	harmful	TRUE	FALSE
+C7	M1	vd50	harmful	TRUE	FALSE
+C7	M1b	bb10	not safe	TRUE	TRUE
+C7	M1b	bb2	safe	FALSE	FALSE
+C7	M1b	bb25	harmful	TRUE	FALSE
+C7	M1b	vd10	harmful	TRUE	FALSE
+C7	M1b	vd2	harmful	TRUE	TRUE
+C7	M2	mcar0.5	safe	FALSE	FALSE
+C7	M2	mcar10	not safe	TRUE	TRUE
+C7	M2	mcar2	safe	FALSE	FALSE
+C7	M2	vd0.1	safe	FALSE	FALSE
+C7	M2	vd0.5	safe	FALSE	FALSE
+C7	M2	vd10	not safe	TRUE	TRUE
+C7	M2	vd2	safe	FALSE	FALSE
+C7	M2	vd25	not safe	TRUE	TRUE
+C7	M2	vd50	harmful	TRUE	FALSE
+C7	P0	mcar0.5	safe	FALSE	FALSE
+C7	P0	mcar10	safe	TRUE	TRUE
+C7	P0	mcar2	safe	FALSE	FALSE
+C7	P0	vd0.1	safe	FALSE	FALSE
+C7	P0	vd0.5	safe	FALSE	FALSE
+C7	P0	vd10	safe	TRUE	TRUE
+C7	P0	vd2	safe	FALSE	FALSE
+C7	P0	vd25	safe	TRUE	TRUE
+C7	P0	vd50	safe	TRUE	TRUE
+C7	P0r	mcar0.5	safe	FALSE	FALSE
+C7	P0r	mcar10	safe	TRUE	TRUE
+C7	P0r	mcar2	safe	FALSE	FALSE
+C7	P0r	vd0.1	safe	FALSE	FALSE
+C7	P0r	vd0.5	safe	FALSE	FALSE
+C7	P0r	vd10	safe	TRUE	TRUE
+C7	P0r	vd2	safe	FALSE	FALSE
+C7	P0r	vd25	safe	TRUE	TRUE
+C7	P0r	vd50	safe	TRUE	TRUE
+C7	P1	mcar0.5	safe	FALSE	FALSE
+C7	P1	mcar10	safe	TRUE	TRUE
+C7	P1	mcar2	safe	TRUE	TRUE
+C7	P1	vd0.1	safe	FALSE	FALSE
+C7	P1	vd0.5	safe	FALSE	FALSE
+C7	P1	vd10	safe	TRUE	TRUE
+C7	P1	vd2	safe	TRUE	TRUE
+C7	P1	vd25	safe	TRUE	TRUE
+C7	P1	vd50	safe	TRUE	TRUE
+C7	P2	mcar0.5	safe	FALSE	FALSE
+C7	P2	mcar10	safe	TRUE	TRUE
+C7	P2	mcar2	safe	TRUE	TRUE
+C7	P2	vd0.1	safe	FALSE	FALSE
+C7	P2	vd0.5	safe	FALSE	FALSE
+C7	P2	vd10	safe	TRUE	TRUE
+C7	P2	vd2	safe	FALSE	FALSE
+C7	P2	vd25	safe	TRUE	TRUE
+C7	P2	vd50	safe	TRUE	TRUE
+C7	P3	mcar0.5	safe	FALSE	FALSE
+C7	P3	mcar10	safe	TRUE	TRUE
+C7	P3	mcar2	safe	FALSE	FALSE
+C7	P3	vd0.1	safe	FALSE	FALSE
+C7	P3	vd0.5	safe	FALSE	FALSE
+C7	P3	vd10	safe	TRUE	TRUE
+C7	P3	vd2	safe	FALSE	FALSE
+C7	P3	vd25	safe	TRUE	TRUE
+C7	P3	vd50	safe	TRUE	TRUE
+C7	P4	mcar0.5	safe	FALSE	FALSE
+C7	P4	mcar10	not safe	TRUE	TRUE
+C7	P4	mcar2	safe	FALSE	FALSE
+C7	P4	vd0.1	safe	FALSE	FALSE
+C7	P4	vd0.5	safe	FALSE	FALSE
+C7	P4	vd10	safe	FALSE	FALSE
+C7	P4	vd2	safe	FALSE	FALSE
+C7	P4	vd25	safe	TRUE	TRUE
+C7	P4	vd50	safe	TRUE	TRUE
+C7	P4b	bb10	safe	FALSE	FALSE
+C7	P4b	bb2	safe	FALSE	FALSE
+C7	P4b	bb25	safe	TRUE	TRUE
+C7	P4b	vd10	safe	TRUE	TRUE
+C7	P4b	vd2	safe	FALSE	FALSE
+C7	P5	mcar0.5	safe	FALSE	FALSE
+C7	P5	mcar10	safe	FALSE	FALSE
+C7	P5	mcar2	safe	FALSE	FALSE
+C7	P5	vd0.1	safe	FALSE	FALSE
+C7	P5	vd0.5	safe	FALSE	FALSE
+C7	P5	vd10	not safe	FALSE	FALSE
+C7	P5	vd2	safe	FALSE	FALSE
+C7	P5	vd25	not safe	FALSE	FALSE
+C7	P5	vd50	harmful	FALSE	FALSE
