@@ -1,0 +1,7 @@
+file	predicted	observed	match
+test-omic-gui-config.R	fixed 1909/2 -> 1911/0	fixed 1909/2 -> 1911/0	yes
+test-omic-norm-module.R	new-failure 581/58 -> 572/67	new-failure 581/58 -> 572/67	yes
+test-omic-da-module.R	new-failure 1288/81 -> 1254/115	new-failure 1288/81 -> 1254/115	yes
+test-trx-norm-module.R	new-failure 109/0 -> 93/16	new-failure 109/0 -> 93/16	yes
+test-gui-entry-proteomics.R	same 79/114	same 79/114	yes
+test-prot-norm-core.R	same 1483/379	message-changed 1483/379 -> 1495/379 (+12 passed, same 379 failures)	NO (not corrected; reported)
