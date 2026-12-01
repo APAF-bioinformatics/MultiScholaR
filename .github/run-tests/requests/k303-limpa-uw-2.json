@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-303 limpa unit-weights check (NOT YET RELEASED; predictions-limpa-uw.md committed first), cells C1,C7,S1,S4, 230 runs each; ceiling 8.0 core-hours for both requests",
+  "label": "KIT-303 limpa unit weights C1,C7,S1,S4 a79382ad",
+  "package_commit": "a79382adbf95a685e9d8cd0c1ca9f449943136d3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/sim-k303-limpa-uw.R",
+      "args": [
+        "k303-limpa-uw2",
+        "230",
+        "230",
+        "4",
+        "C1,C7,S1,S4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K303_JOB": "limpa-uw2"
+      },
+      "out": "k303-limpa-uw2",
+      "out_pattern": "\\.(tsv|gz|json|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
