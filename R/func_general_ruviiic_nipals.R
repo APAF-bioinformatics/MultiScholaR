@@ -166,8 +166,11 @@ ruvIIICFillMatrix <- function(block, ncomp) {
   if (length(too_small) > 0L) {
     cli::cli_abort(
       c(
-        "the correction for unwanted variation needs at least {ncomp} samples and {ncomp} measured features when some values are missing",
-        i = "this data set has {dimensions[['samples']]} sample{?s} and {dimensions[['features']]} measured feature{?s}: too few {too_small}"
+        paste0(
+          "The correction for unwanted variation needs at least {ncomp} samples and {ncomp} measured features when some ",
+          "values are missing; this data set has {dimensions[['samples']]} samples and {dimensions[['features']]} measured ",
+          "features: too few {too_small}. Use a larger data set, or run without the correction."
+        )
       ),
       class = "ruv_nipals_ncomp_too_large"
     )

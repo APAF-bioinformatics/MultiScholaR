@@ -1,6 +1,6 @@
-# KIT-301: wording for the owner (DRAFT; the owner sets the final words)
+# KIT-301: wording for the owner (FINAL, approved by the owner on 2026-12-02: "yes")
 
-Three texts. Each has a one-line note on what it tells the user. Code and NEWS change together once the words are set.
+Three texts, approved as written on 2026-12-02. Each has a one-line note on what it tells the user. The code (log line, refusal message) and NEWS carry exactly these words.
 
 ## 1. Log line (lipidomics and metabolomics, when values are missing)
 
