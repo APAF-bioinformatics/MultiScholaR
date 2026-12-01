@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-293 counted request 3 (declaration.md at 487c6c83); running ceiling 76.72 of 85",
+  "label": "KIT-293 j3 487c6c83",
+  "package_commit": "487c6c83049405fc65e917db7e82a2767d966449",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-293/sim-k293.R",
+      "args": [
+        "L",
+        "Lsh5,Lsh40,Lsh40up",
+        "1",
+        "30",
+        "k293-j3"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K188_JOBS": "e0",
+        "K188_JOB": "j3",
+        "K188_WORKERS": "4"
+      },
+      "out": "k293-j3",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
