@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 C-trx: lifecycle transcriptomics airway-full core; predictions.md; expected 0.9, running ceiling 3.0",
+  "label": "k295-c-trx-core-2812711f",
+  "package_commit": "2812711f337304e336e0bdea4dc79b72d5abd7e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "transcriptomics",
+        "168",
+        "trx_screen",
+        "airway-full",
+        "-",
+        "k295-c-trx",
+        "core"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-c-trx",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

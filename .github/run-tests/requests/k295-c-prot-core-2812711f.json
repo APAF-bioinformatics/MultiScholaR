@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 C-prot: lifecycle proteomics cox-full core (none, legacy_automatic, groups_all_features, induced failure); predictions.md; expected 1.2, running ceiling 3.5",
+  "label": "k295-c-prot-core-2812711f",
+  "package_commit": "2812711f337304e336e0bdea4dc79b72d5abd7e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "cox-full",
+        "datasets=cox",
+        "k295-c-prot",
+        "core"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-c-prot",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 C-tmt: lifecycle TMT R0-full, all options, first send of the route; predictions.md; expected 11, running ceiling 20",
+  "label": "k295-c-tmt-2812711f",
+  "package_commit": "2812711f337304e336e0bdea4dc79b72d5abd7e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "R0-full",
+        "datasets=tmt",
+        "k295-c-tmt",
+        ""
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-c-tmt",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

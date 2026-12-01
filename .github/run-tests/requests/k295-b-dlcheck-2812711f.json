@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-295 B: KIT-160 provenance, second clean download with 64 MiB chunk hashes; predictions.md; expected 1.7, running ceiling 5.0 core-hours",
+  "label": "k295-b-dlcheck-2812711f",
+  "package_commit": "2812711f337304e336e0bdea4dc79b72d5abd7e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/dl-check.R",
+      "args": [
+        "160",
+        "diann_report",
+        "k295-dl160b"
+      ],
+      "env": {},
+      "out": "k295-dl160b",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
