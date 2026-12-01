@@ -1,0 +1,16 @@
+run	ref	what	core_hours	outcome
+46374380392	kit-285	P1 probe (library, windows)	0.95	valid; workers at 64-bit
+46384779375	kit-285	dispatch (a) (library, windows)	0.73	green
+46389888150	kit-285	(b) first lifecycle (library, both)	1.85	forced check could not plant
+46392734665	kit-285	(b) diagnostic	1.67	outcome B; D2 broken by my variable name
+46395467895	kit-285	(b) final instrument run	1.4	syntax error of mine; no result
+46398096715	run-tests	7a Linux regression	1.1	identical to M1
+46400065914	kit-285	(b) combined with memory (library, both)	2.0	lifecycle green; memory step argument fault
+46402861655	kit-285	memory step first send (library, windows)	2.5	table; in-run sum() check defect
+46408981299	kit-285	memory step re-send	2.6	green, 0 mismatches
+46555895778	kit-285	(d) first send (full, both), cancelled for the pin	8	partial
+46563474111	kit-285	(d) (full, both)	19.4	S-4 findings
+46584241628	run-tests	4(b) before: lanes at staging 6ecd3a53	1.4	reading
+46588489891	run-tests	4(b) after: lanes at the port a9a40a47	1.4	identical to before
+46584244111	kit-285	diagnostic send (full, both), cancelled after the Windows e2e step	15.5	enrichment hang; DIAG lines lost (mine)
+46601191430	kit-285	hang diagnosis (full, windows, e2e only)	3.3	missed KIT-052 call site
