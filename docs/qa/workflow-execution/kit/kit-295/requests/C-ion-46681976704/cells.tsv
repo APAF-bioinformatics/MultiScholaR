@@ -1,0 +1,9 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+ion1-full_none_alone	ion1-full	ion1-full_none_alone	none	completed	NA	NA	NA	272.044003486633	FALSE	2072.69921875	a01	FALSE
+ion1-full_legacy_automatic	ion1-full	ion1-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	575.775745868683	FALSE	1921.2109375	a01	FALSE
+ion1-full_legacy_manual	ion1-full	ion1-full_legacy_manual	legacy_manual	completed	NA	NA	NA	482.000562429428	FALSE	1925.11328125	a02	FALSE
+ion1-full_groups_all_features	ion1-full	ion1-full_groups_all_features	groups_all_features	completed	NA	NA	NA	609.653736591339	FALSE	2316.8984375	a03	FALSE
+ion1-full_first_pass_nulls	ion1-full	ion1-full_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	614.149777412415	FALSE	2305.9609375	a04	FALSE
+ion1-full_none	ion1-full	ion1-full_none	none	completed	NA	NA	NA	331.229093551636	FALSE	2699.625	a01	FALSE
+ion1-full_none_failure	ion1-full	ion1-full_none_failure	none	refused	NA	design	unclassed	82.5449974536896	FALSE	2206.453125	a02	FALSE
+ion1-full_supplied_controls	ion1-full	ion1-full_supplied_controls	supplied_controls	completed	NA	NA	NA	420.452069997787	FALSE	2317.68359375	a01	FALSE
