@@ -1,0 +1,45 @@
+check	cell	rep	mask	value	threshold	pass	note
+L-2	constructed	0	constructed	NaN	1e-10 (moderated, recorded prior)	FALSE	
+L-2u	constructed	0	constructed	4.44089209850063e-16	1e-12 (sigma^2 = RSS/(d - k))	TRUE	
+L-1	P5	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P5	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P5	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P5	1	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	P5	1	none	2	Tb ran with W	TRUE	NA
+L-6	P5	1	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P5	1	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P5	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P5	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P5	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P5	1	vd10	2	Tb ran with W	TRUE	NA
+L-4	P5	1	vd25	192	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P5	1	vd25	2	Tb ran with W	TRUE	NA
+L-5	P5	1	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	P5	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P5	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P5	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P5	2	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	P5	2	none	2	Tb ran with W	TRUE	NA
+L-6	P5	2	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P5	2	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P5	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P5	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P5	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P5	2	vd10	2	Tb ran with W	TRUE	NA
+L-4	P5	2	vd25	208	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P5	2	vd25	2	Tb ran with W	TRUE	NA
+L-5	P5	2	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	P5	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P5	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P5	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P5	3	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	P5	3	none	2	Tb ran with W	TRUE	NA
+L-6	P5	3	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P5	3	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P5	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P5	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P5	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P5	3	vd10	2	Tb ran with W	TRUE	NA
+L-4	P5	3	vd25	174	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P5	3	vd25	2	Tb ran with W	TRUE	NA
+L-5	P5	3	all	39	strata sum to n_tested for every arm	TRUE	

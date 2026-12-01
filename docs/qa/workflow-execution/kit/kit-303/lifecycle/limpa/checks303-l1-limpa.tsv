@@ -1,0 +1,13 @@
+check	cell	run	value	threshold	pass	note
+L-L3	C0	1	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-L2	C0	1	TRUE	sigma^2 = RSS/(d - k), df d - k	TRUE	
+L-L4	C0	1	0	d - k < 1 gives df 0 and sigma NaN	TRUE	
+L-L1	C0	1	0	max |p(T0-limpa) - p(package correction-mode call)| <= 1e-8 (driven through the store)	TRUE	sweep k 2
+L-L3	C2	1	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-L2	C2	1	TRUE	sigma^2 = RSS/(d - k), df d - k	TRUE	
+L-L4	C2	1	0	d - k < 1 gives df 0 and sigma NaN	TRUE	
+L-L1	C2	1	0	max |p(T0-limpa) - p(package correction-mode call)| <= 1e-8 (driven through the store)	TRUE	sweep k 2
+L-L3	S1	1	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-L2	S1	1	TRUE	sigma^2 = RSS/(d - k), df d - k	TRUE	
+L-L4	S1	1	0	d - k < 1 gives df 0 and sigma NaN	TRUE	
+L-L1	S1	1	0	max |p(T0-limpa) - p(package correction-mode call)| <= 1e-8 (driven through the store)	TRUE	sweep k 1

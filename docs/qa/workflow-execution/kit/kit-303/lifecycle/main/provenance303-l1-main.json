@@ -1,0 +1,27 @@
+{
+  "job": "l1-main",
+  "cells": ["P0", "P2", "L2", "M2", "L1", "M1"],
+  "replicates": [1, 3],
+  "checks": true,
+  "workers": 4,
+  "commit": "e76e68c4ff7b422869a386752c598028acc4f9a6",
+  "r_version": "R version 4.6.1 (2026-06-24)",
+  "blas": "/usr/lib/x86_64-linux-gnu/blas/libblas.so.3.10.0",
+  "omp_threads": "1",
+  "runner_image": "ubuntu22 20261122.372.1",
+  "processor": "AMD EPYC 7763 64-Core Processor",
+  "key_packages": {
+    "MultiScholaR": "0.9.0",
+    "RUVIIIC": "1.0.19",
+    "ruv": "0.9.7.1",
+    "limma": "3.68.4",
+    "qvalue": "2.44.0",
+    "sva": "3.60.0"
+  },
+  "script_sha256": ["ad46a9c71af57e12c3da6975a7fc07e3fcab15dd0aac8d1cf71744905757c839", "a42a268bfc6ca76ca4c776681c25b3f5f7e9e4fa365dda712764f20623e5b246", "61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add"],
+  "units": 18,
+  "units_crashed": 0,
+  "seed_base": 210000000,
+  "started": "2026-12-01T19:50:17+0000",
+  "finished": "2026-12-01T19:54:48+0000"
+}

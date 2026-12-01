@@ -182,6 +182,7 @@ checkL2 <- function() {
     g <- factor(rep(c("a", "b"), each = 6L))
     X <- stats::model.matrix(~ 0 + g)
     Y <- matrix(stats::rnorm(200L * n), 200L, dimnames = list(sprintf("f%03d", 1:200), sprintf("s%02d", 1:n)))
+    Y <- Y * exp(stats::rnorm(200L, 0, 0.5))   # per-feature scales: a finite eBayes prior (the first send had df.prior = Inf and p = NaN)
     fit0 <- K303$orig$lmFit(Y, X)
     K303$mode <- "Ta1"; K303$k <- 2L
     fit <- adjustFit303(fit0)
@@ -312,11 +313,12 @@ unit303 <- function(cellname, r) {
                 m <- mats$C7[use, sim$runs, drop = FALSE]
                 a <- tryCatch(daTest303(sim, mat = m, mode = "T0", k = 0L), error = function(e) NULL)
                 b <- tryCatch(daTest303(sim, mat = m, mode = "Ta1", k = 0L), error = function(e) NULL)
-                c4 <- tryCatch(daTest303(sim, mat = m, mode = "Ta1", k = 4L), error = function(e) NULL)
+                kw <- if (k >= 2L) k - 1L else k + 1L   # a wrong k that leaves df (the first send used k + 2 = 4 = d in P2: nothing testable)
+                c4 <- tryCatch(daTest303(sim, mat = m, mode = "Ta1", k = kw), error = function(e) NULL)
                 same <- !is.null(a) && !is.null(b) && identical(a$p, b$p[match(a$id, b$id)])
                 differs <- !is.null(a) && !is.null(c4) && any(abs(a$p - c4$p[match(a$id, c4$id)]) > 1e-12, na.rm = TRUE)
                 addCheck303("L-3", cellname, r, mask, same, "Ta1 at k = 0 identical to T0", same)
-                addCheck303("L-3b", cellname, r, mask, differs, "Ta1 at k = 4 differs from T0", differs)
+                addCheck303("L-3b", cellname, r, mask, differs, "Ta1 at a wrong k differs from T0", differs)
             }
             # L-4: a feature with d - k < 1 is not tested by Ta1 (absent from its table), tested by Td
             if (identical(mask, "vd25")) {

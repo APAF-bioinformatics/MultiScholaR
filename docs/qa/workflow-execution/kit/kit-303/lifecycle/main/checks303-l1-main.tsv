@@ -1,0 +1,249 @@
+check	cell	rep	mask	value	threshold	pass	note
+L-2	constructed	0	constructed	NaN	1e-10 (moderated, recorded prior)	FALSE	
+L-2u	constructed	0	constructed	4.44089209850063e-16	1e-12 (sigma^2 = RSS/(d - k))	TRUE	
+L-1	P0	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P0	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P0	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P0	1	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	P0	1	none	2	Tb ran with W	TRUE	NA
+L-8	P0	1	none	8.2e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	3000 features compared
+L-6	P0	1	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P0	1	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P0	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P0	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P0	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P0	1	vd10	2	Tb ran with W	TRUE	NA
+L-4	P0	1	vd25	41	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P0	1	vd25	2	Tb ran with W	TRUE	NA
+L-5	P0	1	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	P0	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P0	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P0	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P0	2	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	P0	2	none	2	Tb ran with W	TRUE	NA
+L-8	P0	2	none	1.88e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	3000 features compared
+L-6	P0	2	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P0	2	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P0	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P0	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P0	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P0	2	vd10	2	Tb ran with W	TRUE	NA
+L-4	P0	2	vd25	50	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P0	2	vd25	2	Tb ran with W	TRUE	NA
+L-5	P0	2	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	P0	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P0	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P0	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P0	3	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	P0	3	none	2	Tb ran with W	TRUE	NA
+L-8	P0	3	none	2.29e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	3000 features compared
+L-6	P0	3	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P0	3	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P0	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P0	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P0	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P0	3	vd10	2	Tb ran with W	TRUE	NA
+L-4	P0	3	vd25	57	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P0	3	vd25	2	Tb ran with W	TRUE	NA
+L-5	P0	3	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	P2	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P2	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P2	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P2	1	none	FALSE	Ta1 at k = 4 differs from T0	FALSE	
+L-6	P2	1	none	2	Tb ran with W	TRUE	NA
+L-8	P2	1	none	6.92e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	3000 features compared
+L-6	P2	1	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P2	1	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P2	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P2	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P2	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P2	1	vd10	2	Tb ran with W	TRUE	NA
+L-4	P2	1	vd25	219	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P2	1	vd25	2	Tb ran with W	TRUE	NA
+L-5	P2	1	all	34	strata sum to n_tested for every arm	TRUE	
+L-1	P2	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P2	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P2	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P2	2	none	FALSE	Ta1 at k = 4 differs from T0	FALSE	
+L-6	P2	2	none	2	Tb ran with W	TRUE	NA
+L-8	P2	2	none	3.61e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	3000 features compared
+L-6	P2	2	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P2	2	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P2	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P2	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P2	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P2	2	vd10	2	Tb ran with W	TRUE	NA
+L-4	P2	2	vd25	241	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P2	2	vd25	2	Tb ran with W	TRUE	NA
+L-5	P2	2	all	34	strata sum to n_tested for every arm	TRUE	
+L-1	P2	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	P2	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	P2	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	P2	3	none	FALSE	Ta1 at k = 4 differs from T0	FALSE	
+L-6	P2	3	none	2	Tb ran with W	TRUE	NA
+L-8	P2	3	none	0.000433	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	3000 features compared
+L-6	P2	3	mcar2	2	Tb ran with W	TRUE	NA
+L-6	P2	3	mcar10	2	Tb ran with W	TRUE	NA
+L-1	P2	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	P2	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	P2	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	P2	3	vd10	2	Tb ran with W	TRUE	NA
+L-4	P2	3	vd25	237	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	P2	3	vd25	2	Tb ran with W	TRUE	NA
+L-5	P2	3	all	34	strata sum to n_tested for every arm	TRUE	
+L-1	L2	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	L2	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	L2	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	L2	1	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	L2	1	none	4	Tb ran with W	TRUE	NA
+L-8	L2	1	none	0.000562	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	459 features compared
+L-6	L2	1	mcar2	4	Tb ran with W	TRUE	NA
+L-6	L2	1	mcar10	4	Tb ran with W	TRUE	NA
+L-1	L2	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	L2	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	L2	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	L2	1	vd10	4	Tb ran with W	TRUE	NA
+L-4	L2	1	vd25	15	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	L2	1	vd25	4	Tb ran with W	TRUE	NA
+L-5	L2	1	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	L2	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	L2	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	L2	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	L2	2	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	L2	2	none	4	Tb ran with W	TRUE	NA
+L-8	L2	2	none	0.00113	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	461 features compared
+L-6	L2	2	mcar2	4	Tb ran with W	TRUE	NA
+L-6	L2	2	mcar10	4	Tb ran with W	TRUE	NA
+L-1	L2	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	L2	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	L2	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	L2	2	vd10	4	Tb ran with W	TRUE	NA
+L-4	L2	2	vd25	20	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	L2	2	vd25	4	Tb ran with W	TRUE	NA
+L-5	L2	2	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	L2	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	L2	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	L2	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	L2	3	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	L2	3	none	4	Tb ran with W	TRUE	NA
+L-8	L2	3	none	0.000371	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	457 features compared
+L-6	L2	3	mcar2	4	Tb ran with W	TRUE	NA
+L-6	L2	3	mcar10	4	Tb ran with W	TRUE	NA
+L-1	L2	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	L2	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	L2	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	L2	3	vd10	4	Tb ran with W	TRUE	NA
+L-4	L2	3	vd25	25	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	L2	3	vd25	4	Tb ran with W	TRUE	NA
+L-5	L2	3	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	M2	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	M2	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	M2	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	M2	1	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	M2	1	none	2	Tb ran with W	TRUE	NA
+L-8	M2	1	none	8.84e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	136 features compared
+L-6	M2	1	mcar2	2	Tb ran with W	TRUE	NA
+L-6	M2	1	mcar10	2	Tb ran with W	TRUE	NA
+L-1	M2	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	M2	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	M2	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	M2	1	vd10	2	Tb ran with W	TRUE	NA
+L-4	M2	1	vd25	6	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	M2	1	vd25	2	Tb ran with W	TRUE	NA
+L-5	M2	1	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	M2	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	M2	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	M2	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	M2	2	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	M2	2	none	2	Tb ran with W	TRUE	NA
+L-8	M2	2	none	0.000322	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	139 features compared
+L-6	M2	2	mcar2	2	Tb ran with W	TRUE	NA
+L-6	M2	2	mcar10	2	Tb ran with W	TRUE	NA
+L-1	M2	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	M2	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	M2	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	M2	2	vd10	2	Tb ran with W	TRUE	NA
+L-4	M2	2	vd25	7	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	M2	2	vd25	2	Tb ran with W	TRUE	NA
+L-5	M2	2	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	M2	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	M2	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	M2	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	M2	3	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	M2	3	none	2	Tb ran with W	TRUE	NA
+L-8	M2	3	none	0.000568	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	139 features compared
+L-6	M2	3	mcar2	2	Tb ran with W	TRUE	NA
+L-6	M2	3	mcar10	2	Tb ran with W	TRUE	NA
+L-1	M2	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	M2	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	M2	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	M2	3	vd10	2	Tb ran with W	TRUE	NA
+L-4	M2	3	vd25	10	Ta1 omits, Td tests (needs at least one d - k < 1 feature)	TRUE	
+L-6	M2	3	vd25	2	Tb ran with W	TRUE	NA
+L-5	M2	3	all	39	strata sum to n_tested for every arm	TRUE	
+L-1	L1	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	L1	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	L1	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	L1	1	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	L1	1	none	4	Tb ran with W	TRUE	NA
+L-8	L1	1	none	0.000597	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	464 features compared
+L-1	L1	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	L1	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	L1	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	L1	1	vd10	4	Tb ran with W	TRUE	NA
+L-5	L1	1	all	23	strata sum to n_tested for every arm	TRUE	
+L-1	L1	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	L1	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	L1	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	L1	2	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	L1	2	none	4	Tb ran with W	TRUE	NA
+L-8	L1	2	none	0.000495	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	461 features compared
+L-1	L1	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	L1	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	L1	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	L1	2	vd10	4	Tb ran with W	TRUE	NA
+L-5	L1	2	all	23	strata sum to n_tested for every arm	TRUE	
+L-1	L1	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	L1	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	L1	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	L1	3	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	L1	3	none	4	Tb ran with W	TRUE	NA
+L-8	L1	3	none	5.15e-05	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	458 features compared
+L-1	L1	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	L1	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	L1	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	L1	3	vd10	4	Tb ran with W	TRUE	NA
+L-5	L1	3	all	23	strata sum to n_tested for every arm	TRUE	
+L-1	M1	1	none	S	identical to KIT-210's committed row	TRUE	
+L-1	M1	1	none	O	identical to KIT-210's committed row	TRUE	
+L-3	M1	1	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	M1	1	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	M1	1	none	2	Tb ran with W	TRUE	NA
+L-8	M1	1	none	0.000406	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	139 features compared
+L-1	M1	1	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	M1	1	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	M1	1	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	M1	1	vd10	2	Tb ran with W	TRUE	NA
+L-5	M1	1	all	23	strata sum to n_tested for every arm	TRUE	
+L-1	M1	2	none	S	identical to KIT-210's committed row	TRUE	
+L-1	M1	2	none	O	identical to KIT-210's committed row	TRUE	
+L-3	M1	2	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	M1	2	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	M1	2	none	2	Tb ran with W	TRUE	NA
+L-8	M1	2	none	0.000108	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	139 features compared
+L-1	M1	2	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	M1	2	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	M1	2	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	M1	2	vd10	2	Tb ran with W	TRUE	NA
+L-5	M1	2	all	23	strata sum to n_tested for every arm	TRUE	
+L-1	M1	3	none	S	identical to KIT-210's committed row	TRUE	
+L-1	M1	3	none	O	identical to KIT-210's committed row	TRUE	
+L-3	M1	3	none	TRUE	Ta1 at k = 0 identical to T0	TRUE	
+L-3b	M1	3	none	TRUE	Ta1 at k = 4 differs from T0	TRUE	
+L-6	M1	3	none	2	Tb ran with W	TRUE	NA
+L-8	M1	3	none	0.000137	max |p(Ta1 on S) - p(Tb on N)| <= 1e-8	FALSE	141 features compared
+L-1	M1	3	vd10	S	identical to KIT-210's committed row	TRUE	
+L-1	M1	3	vd10	O	identical to KIT-210's committed row	TRUE	
+L-1	M1	3	vd10	N	identical to KIT-210's committed row	TRUE	
+L-6	M1	3	vd10	2	Tb ran with W	TRUE	NA
+L-5	M1	3	all	23	strata sum to n_tested for every arm	TRUE	
