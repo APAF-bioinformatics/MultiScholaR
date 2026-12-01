@@ -1,0 +1,2 @@
+step	run_name	run_id	package_commit	purpose	result	observed	jobs	job_minutes	core_hours	ceiling_core_hours
+A	k295-a-8f051cac	(not yet started)	8f051cac289b717d5a8a40b4dea3b68c95d59170	parse check of 14 preparation files and 5 runner files; S0 liveness and hashes; gate F-R (IonStar zip by range)	request about to be pushed	predictions.md request A	1 (scripts)			no ceiling (VAL-471 (2)); expected 0.4
