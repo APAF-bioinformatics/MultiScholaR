@@ -43,6 +43,7 @@ k295Curl <- function(args, dest = NULL) {
 #' every attempt is logged to `K295_DL_LOG`.
 k295Download <- function(url, destfile) {
     want <- getOption("k295.expected")[url]
+    if (!length(want)) want <- NA_character_      # no declared hash: no check
     log_to <- Sys.getenv("K295_DL_LOG", file.path(k295Tmp(), "dl.log"))
     say <- function(...) cat(k295Now(), basename(destfile), sprintf(...), "\n", file = log_to, append = TRUE)
     resume_ok <- TRUE
