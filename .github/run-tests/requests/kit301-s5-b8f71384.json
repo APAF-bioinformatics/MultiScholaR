@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-301 step 5: the 15 test files that reach the real method only on complete fixtures, base staging 772ef79b8 against head b8f71384 (prediction: same in every file, committed first at 29f8cce4)",
+  "label": "KIT-301 step 5 complete-fixture files base 772ef79b vs head b8f71384",
+  "package_commit": "b8f7138470cfe768b07d56ea25b7e8829321e2b2",
+  "base_commit": "772ef79b8efa713ae9bc225c1a86449635cecc47",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R",
+    "test-prot-norm-input-current.R",
+    "test-prot-norm-worker-figures.R",
+    "test-workflow-native-session.R",
+    "test-workflow-omics-worker.R",
+    "test-kit255-omics-correlation-assays.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-workflow-operations.R",
+    "test-kit252-managed-failure-text.R",
+    "test-workflow-metab-declarations.R",
+    "test-workflow-saved-qc.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-workflow-lipid-declarations.R",
+    "test-kit279-history-superseded.R",
+    "test-kit174-ruv-grouping.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {
+    "test-prot-norm-core.R": 90,
+    "test-prot-norm-input-current.R": 60
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
