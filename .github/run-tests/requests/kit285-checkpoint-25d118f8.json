@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-285 merge checkpoint (coordinator's option 3, 2026-12-02): FULL SUITE on the head only, 20 shards, one process per file; predictions in checkpoint-predictions.md at the package commit; checkpoint ceiling 90 core-hours (this request expected 62, ceiling 70)",
+  "label": "KIT-285 checkpoint full suite head 25d118f8 (no base)",
+  "package_commit": "25d118f815346a3244ef964f8699ecf596f1d59c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": "all",
+  "shards": 20,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 280,
+    "test-kit277-resave-carried-through.R": 90,
+    "test-kit266-limpa-combined-qc-figure.R": 90,
+    "test-prot-norm-core.R": 90,
+    "test-gui-entry-proteomics.R": 120,
+    "test-gui-entry-lipidomics.R": 120,
+    "test-gui-entry-metabolomics.R": 120,
+    "test-gui-entry-transcriptomics.R": 120,
+    "test-prot-missing-value-counts.R": 60,
+    "test-prot-norm-input-current.R": 60,
+    "test-kit129-run-path.R": 60
+  },
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
