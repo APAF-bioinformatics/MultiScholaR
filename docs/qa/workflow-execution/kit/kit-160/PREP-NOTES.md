@@ -1,0 +1,52 @@
+# KIT-160 preparation notes (for the KIT-295 ticket-side runner)
+
+Nothing here was run: there is no R on the writing machine. `prepare.R`, `tests/test-prepare.R` and `inputs.tsv` were written blind against the harness at `docs/qa/workflow-execution/kit/kit-159/harness`, and the first job that sources them is also their first test (ticket tests, failing first, on a runner).
+
+## Files
+
+| File | What it is |
+|---|---|
+| `inputs.tsv` | The six inputs of ticket 4.1 in the harness schema, generated from `data/benchmark/public/MANIFEST.tsv` (URL, accession, bytes, SHA-256 exactly as there). All `data`, `permitted`, CC0, `commit = FALSE` (the ticket commits the design sheet and log as hashes only; nothing large is committed). |
+| `prepare.R` | `prepareInputs`, `buildTruth`, `featureKey`, `inTaxon` (the harness contract), and two helpers for the runner: `workflowCall`, `suppliedControls`. |
+| `tests/test-prepare.R` | testthat file with synthetic fixtures only: ticket tests (a) to (e), (g), (h), (m), (o) and the preparation's refusals. Tests (f), (i) to (l), (n), (p) belong to `score-k160.R` and are not here. |
+| `frozen-rules.md`, `build_frozen_rules.py`, `prelook.md` | The freeze record (KIT-295 7.0). |
+
+R packages used (all in `packaging/multischolar.lock.json`): arrow, dplyr, readxl, janitor, cli, checkmate; tests also writexl, withr, testthat. The ticket's `data.table` is not used. `msrval` is used for `valUnitsDropReplicate` (leave-one-slot-out designs) and `valInputPath` (the harness's input registry, with a folder fallback), and in tests for `valBlindTruth`; those tests skip when msrval is not installed (it is, under `val-tests.R --ticket`).
+
+## How the runner calls it
+
+1. `source` it into an isolated environment (`msrval::valTicketEnv("prepare.R")` does it; it skips `tests/`).
+2. `prep <- env$prepareInputs(data_dir, work_dir, datasets = "p15")`. The harness calls it with two arguments and then builds every data set (11 units: a scan of the 1.23 GB report for each data set and one parquet file per unit); the KIT-295 runner asks for `"p15"` only (a third, optional argument). `datasets` may name any of `p15`, `p15ce`, `p3`, `p075`, `vbg`, `lc`.
+3. `prep$units` is a named list. For the stage only `p15-full` is needed: `p15-full` (16 runs, six contrasts, the primary `H1E_E-H1E_C` first). The other units exist for the ticket's own runs: `p15-del1` to `p15-del4`, `p15ce-full`, `p3-full`, `p075-full`, `vbg-full`, `lc-full` (the blind lifecycle runs), `lc-del1`.
+4. Each unit carries what `msrval::valRunWorkflow` and the harness cell runner read (the names are those of `phases.R` `valRunWorkflowCell` and `valRunCell`): `files` (`search_results` = the unit's `report.parquet`, `fasta` = the concatenated search FASTA, `baseline_quant` = the baselines' input table), `design` (`sample`, `group`, `replicate`, `run`), `design_path`, `contrasts` (`<group>-<group>` strings), `contrast_pairs`, `import_tool = "diann"`, `import_values = list()`, `assays = NULL`, `accessions`.
+5. For `valRunWorkflow` use `env$workflowCall(unit, route)` with `route` `"prot_dia"` or `"prot_dia_limpa"`. It returns `script_args` (for `valActionScript(route, import_tool, import_values, contrasts = <pairs>)`), `files` (`search_results`, `fasta`), `design` (`sample`, `group`) and `forced_inputs` (`mixed_species_fasta = TRUE`, with its reason, ticket 5.4). The runner supplies the arm, the seed (one per set), the UniProt cache and the annotation rule (`accessions` from the unit, `in_taxon = env$inTaxon`), `roles` for supplied controls, and `technical_replicates = FALSE` (no technical-replicate structure is declared, ticket 5.4). The harness's own cell runner merges the unit's `forced_inputs` with the arm's; `prepareInputs` therefore leaves `forced_inputs` out of the unit so that the setting is declared once, in the arm or by `workflowCall`, not twice.
+6. Supplied controls (KIT-295 4.6): `env$suppliedControls(feature_ids)` takes the feature identifiers of the pre-RUV state (wave 1 `matrix_pre_ruv.tsv`) and returns `table` (every feature with `key`, `status`, `species`, `is_control`, `reason`), `controls` (the identifiers to supply), `n_matched` and `share_matched`. A control is a feature that maps to exactly one protein group of the E. coli species; groups of more than one species, features that map to no group or to several, and features not in the search FASTA are listed with their reason, none dropped silently. The runner records the count, the share and the list's hash. It needs `prepareInputs` or `buildTruth` to have run in the same process (the key tables are process state).
+7. Scoring: `buildTruth(data_dir)` returns one truth table per contrast, named by the contrast id (`H1E_E-H1E_C`, ...; ten tables: the six pairwise, `H4E_E-H1E_C`, and the three lifecycle contrasts). The harness's `expected` is one number per key, so a table must be scored on its own contrast only; the runner (or the ticket's scoring code) selects the table of the contrast it scores. The key universe is every `Protein.Group` of the whole report (`prep$features`, assay `"all"`).
+8. `featureKey(feature_id, arm)`: baselines and the universe (`arm` NA or starting `baseline`) are the identity; a workflow arm's identifier is mapped by accession to the protein groups that contain it (ticket 5.3.4), with `unmapped` and `ambiguous` as the ticket says. The mapping reads process state; it must run in the process that ran `prepareInputs`/`buildTruth` (the harness's scoring process does; the cell runner processes do not need it).
+
+## Units and files written (under `work_dir`)
+
+`search.fasta`; `key-species.tsv` (key, species by the rule, species by the group string only, truth status, reason); `prepare-counts.tsv`; and per unit `<dataset>/<unit>/report.parquet` (the report rows of the unit's runs, all columns, no row filtered), `baseline-quant.tsv` (`PG.MaxLFQ` per `Protein.Group` and sample after DIA-NN's protein filter, ticket 5.5.4; both baselines use it), `design.tsv`, `contrasts.tsv`. Designs: sample = `janitor::make_clean_names` of the run (what the import page's sanitisation produces), group = the mix with the hyphen written as an underscore, replicate = rank of the well within (SPD, load, mix).
+
+## Counts the preparation records, and the print-size check
+
+`prepare-counts.tsv` holds `runs_parsed`, `protein_groups` (the number of keys of the whole report), the keys by species, `keys_ambiguous`, `keys_excluded`, `keys_class_changes_group_string_only` (the declared sensitivity of ticket 5.3.3) and the number of units. **`prepareInputs` prints nothing**, including these counts; they are in the file and in the returned `counts`. KIT-295 9.5 item 21 assumes at most 8,335 protein groups for PXD055981 (the library's count, ticket 2.1): the runner must read `protein_groups` from `prepare-counts.tsv` and check it against 8,335 before the print-size regression check; the ticket gives 6,621 at global q 0.01 over all 288 runs, so the whole-report count is expected below 8,335 but this is not measured. IonStar and TMT are other tickets' preparations.
+
+## Assumptions that cannot be checked without the data
+
+These are the points where a wrong guess makes the preparation refuse or misread; each refuses loudly rather than continuing.
+
+1. **Run names.** The pattern is the one of ticket 2.1; the `Run` column of the deposited report may or may not carry `.d`, and the SPD token may or may not carry the letters `SPD` (both tolerated). The plate-well token is read as `<plate>-<row letter><column number>` (for example `S3-E6`); an unexpected token refuses all 288 names (`val_spec_invalid`).
+2. **Report column names.** `Run`, `Protein.Group`, `Protein.Ids`, `Q.Value`, `Global.Q.Value`, `Global.PG.Q.Value`, `PG.Q.Value`, `PG.MaxLFQ` (DIA-NN 1.9 names as the ticket's 5.5.4 and 5.3.3 use them). A missing column fails in the arrow scan.
+3. **Sheet layout.** Sheet `Sample preparation`, range `J49:N60`, columns K562, E. coli, HeLa, yeast, yeast over E. coli, rows in the mix order of ticket 2.1. The ticket states neither the sheet for this block nor the orientation; `checkAmounts` refuses (`val_truth_invalid`) unless the five mixes of ticket 5.3.1 reproduce to 1e-12, and `checkLifecycleAmounts` unless the lifecycle yeast values read -1.522 and +0.005 to 1e-3. A refusal here means the layout guess was wrong, not that the data are.
+4. **FASTA headers.** UniProt style `>sp|ACC|...` or `>tr|ACC|...`; anything else refuses. The FASTAs hold canonical accessions, so isoform suffixes are removed from the report's accessions before matching.
+5. **Memory and time.** The whole-report scan holds the distinct (`Protein.Group`, `Protein.Ids`) pairs in memory; the largest object is the unit-set table of at most about 0.66 M rows for `p15` (ticket 4.3). Not measured.
+6. **`dplyr::distinct()` on an arrow dataset and `dplyr::compute()` on a filtered table** are used as arrow supports them (arrow 24.0.0 in the lockfile); not run.
+
+## Choices the ticket leaves open (also in the last section of `frozen-rules.md`)
+
+Group labels with an underscore; sheet layout (3 above); one truth table per contrast with the contrast id as table id; the human truth of a lifecycle contrast as (K562 plus HeLa) over E. coli, with a human key `null` when its expected value is 0 and `changed` otherwise; precedence of `ambiguous` over `excluded` for a key with both defects; plate ordered by its number; unit ids (`<dataset>-full`, `<dataset>-del<r>`) and the data set id `lc` for the lifecycle; the primary contrast listed first; `accessions` for the annotation rule set to the distinct accessions of the whole report (not the `Protein.Group` strings), because the annotation share is counted over cache `Entry` values, which are accessions; `sanitizeProtImportRunNames` takes a workflow object and not names, so `janitor::make_clean_names` (the function it applies) is used directly. `ultra-lfq-libgen.log.txt` is not in `inputs.tsv`; the `uniprot_cache` row of ticket 4.1 is built by R0 and has no URL or hash to list.
+
+## Not done here
+
+`score-k160.R`, `tests/test-score-k160.R`, `tests/test-coverage-k160.R`, the declarations, R0, `draft-inputs.tsv`, the UniProt cache and the unit table (`units-<dataset>.tsv`): outside this work item. No R was run, so the tests have not been shown to fail before `prepare.R` exists or to pass after it; the first request that runs `val-tests.R --ticket` does both.
