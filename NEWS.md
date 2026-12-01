@@ -814,6 +814,12 @@
 
 ### Scientific changes
 
+ * Lipidomics and metabolomics: the normalisation tab now opens with RUV switched off ("Skip RUV"), so a run started
+   without touching the RUV control no longer applies RUV-III. Automatic and Manual are still available from the same
+   control. Replaying a saved analysis record that used Automatic reproduces it with Automatic; a new run starts from
+   the tab's choices. This is the starting choice for the first alpha while the final default is decided; proteomics,
+   DIA and transcriptomics are unchanged (KIT-294). The wording is a draft for the owner's review.
+
  * Proteomics (DIA, label-free, TMT): the protein missing-value filter no longer counts a value at or below the
    intensity threshold (the 1st percentile of all values, by default) as missing; before, it did while the
    differential analysis used the value. A value counts as missing only when it is absent. The clean-up after RUV and
