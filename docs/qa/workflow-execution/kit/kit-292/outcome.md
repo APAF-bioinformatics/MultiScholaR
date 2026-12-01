@@ -32,7 +32,7 @@ A0's null features carry an intensity-dependent shift (L64) and a shift tied to 
 | M168 MC (median centring) | 0.0562 | 0.0736 / 0.0302 | fails | 0.0534 | 0.0593 / 0.0444 | meets | does not avoid the excess | 0.9989 / 0.9993 |
 
 ## Reading
-At these designs the excess is not specific to cyclic loess among the app's options in M168: quantile, scale and location-only median centring all show it there (fail). At L64 quantile fails; ITSD alone and scale avoid it (both classifications meet). Median centring and scale at M168 are harness or ill-posed references (Scale crosses zero there). No default or wording is changed: any change returns to the owner.
+At M168 quantile, scale and location-only median centring all show the excess (all fail), so it is not specific to cyclic loess there. At L64 quantile fails; ITSD alone and scale avoid it (both classifications meet). Scale is ill-posed at M168 (values cross zero) and median centring is a harness reference the app does not offer. No default or wording is changed: any change returns to the owner.
 
 ## Limits
 Synthetic data, two cells, effects of +1 or -1 log2 on 20 % of the features, E0; RUV off; the exact removal of the generator's per-sample shift as the oracle's handling; B3 compares whole alternative routes with OR under KIT-188's rules in these designs only; data sets 1-100 reused (K292-11). B0's blindness did not match its enumerated outputs at the ID-I VD 20 % row (declaration ruling 2).
