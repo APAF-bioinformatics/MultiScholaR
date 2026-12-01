@@ -5,6 +5,9 @@
 # marked change (KIT-210 candidate C7, KIT-301): the cross-product that gives the directions is formed from
 # `imputeNipalsMatrix()` of the runs and features that have a value, in place of the matrix with every missing value
 # set to 0. Targets, controls, alpha, W and the corrected values are taken from the observed values as upstream does.
+# The code follows the KIT-210 reference (docs/qa/workflow-execution/kit/kit-210/ruviiic-ref210.R, directions = "nipals"),
+# including its marked change (2): upstream's `ncol(Msubset) < 2 || nrow(Msubset) < 2 ||` condition is not part of the rule,
+# so that a feature observed in one replicate set is corrected as the compiled routine corrects it.
 # The compiled routine of the package is still used for every matrix that needs no fill (see `ruvIIICNeedsFill()`).
 #
 # Copyright (c) 2020 Children's Medical Research Institute
@@ -125,6 +128,14 @@ ruvIIICCorrect <- function(k, Y, M, toCorrect, potentialControls, ncomp) {
 }
 
 #' The corrected values of the targets that share one pattern of observed runs
+#'
+#' @param k Number of unwanted factors.
+#' @param replicate_sets Replicate matrix of the pattern's runs, reduced to the sets that have a run.
+#' @param residual_dimensions Runs minus replicate sets.
+#' @param cross_rows The cross-product of the filled matrix on the pattern's runs.
+#' @param targets Observed values of the targets (runs of the pattern by targets).
+#' @param control_values Values of the controls observed on every run of the pattern.
+#' @return The corrected values, runs of the pattern by targets.
 #' @noRd
 ruvIIICAdjustPattern <- function(k, replicate_sets, residual_dimensions, cross_rows, targets, control_values) {
   if (residual_dimensions == k) {

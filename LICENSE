@@ -5,7 +5,7 @@ The files of inst/extdata/reference_mapping/ (UniProt reference proteomes and th
 under the Creative Commons Attribution 4.0 International licence (CC BY 4.0; see ATTRIBUTION.txt there), not the
 package licence.
 
-The function `ruvIIICCorrect()` in R/func_general_ruviiic_nipals.R is derived from the R reference implementation of the
+The functions of R/func_general_ruviiic_nipals.R (`ruvIIICNeedsFill()`, `ruvIIICCorrect()`, `ruvIIICAdjustPattern()` and `ruvIIICFillMatrix()`) are derived from the R reference implementation of the
 RUVIIIC package, version 1.0.19 (authors Rohan Shah, Sean Peters and Qing Zhong), which is under the MIT licence:
 
 Copyright (c) 2020 Children's Medical Research Institute

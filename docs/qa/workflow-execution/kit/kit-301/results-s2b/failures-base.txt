@@ -1,0 +1,112 @@
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): ruvIIICCorrect equals the KIT-210 reference's C7 (directions = nipals) to 1e-8
+kind: error
+message:
+  Error in `ruvIIICCorrect(k = k, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = intersect(input$controls, colnames(Y)), ncomp = ncomp)`: could not find function "ruvIIICCorrect"
+trace (first lines):
+      ▆
+   1. └─k301Port(input, k) at test-kit301-ruv-missing-fill.R:66:9
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): NaN is written where the library writes NaN (missing cells, targets not corrected)
+kind: error
+message:
+  Error in `ruvIIICCorrect(k = k, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = intersect(input$controls, colnames(Y)), ncomp = ncomp)`: could not find function "ruvIIICCorrect"
+trace (first lines):
+      ▆
+   1. └─k301Port(input, 2L) at test-kit301-ruv-missing-fill.R:87:5
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): the GLS branch (residual dimensions equal k), the uncorrected branch and a failed pattern
+kind: error
+message:
+  Error in `ruvIIICCorrect(6L, Y, M, colnames(Y), controls, ncomp = 5L)`: could not find function "ruvIIICCorrect"
+trace (first lines):
+  ▆
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): a run with no value leaves the other runs as without it, and its row is NaN
+kind: error
+message:
+  Error in `ruvIIICCorrect(k = k, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = intersect(input$controls, colnames(Y)), ncomp = ncomp)`: could not find function "ruvIIICCorrect"
+trace (first lines):
+      ▆
+   1. └─k301Port(input, 2L, Y = Yr) at test-kit301-ruv-missing-fill.R:125:5
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (b): the ncomp error names the number and the dimension that is too small
+kind: error
+message:
+  Error in `ruvIIICCorrect(1L, few_samples, input$M[1:4, , drop = FALSE], colnames(few_samples), input$controls, ncomp = 5L)`: could not find function "ruvIIICCorrect"
+trace (first lines):
+      ▆
+   1. └─base::tryCatch(...) at test-kit301-ruv-missing-fill.R:134:5
+   2.   └─base (local) tryCatchList(expr, classes, parentenv, handlers)
+   3.     └─base (local) tryCatchOne(expr, names, parentenv, handlers[[1L]])
+   4.       └─base (local) doTryCatch(return(expr), name, parentenv, handler)
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301: the fill is needed only when a run or feature that has a value has a missing cell, and k is at least 1
+kind: error
+message:
+  Error in `ruvIIICNeedsFill(input$Y, 2L)`: could not find function "ruvIIICNeedsFill"
+trace (first lines):
+      ▆
+   1. └─testthat::expect_true(ruvIIICNeedsFill(input$Y, 2L)) at test-kit301-ruv-missing-fill.R:149:5
+   2.   └─testthat::quasi_label(enquo(object), label)
+   3.     └─rlang::eval_bare(expr, quo_get_env(quo))
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (c): the proteomics S4 method with missing values gives the reference's C7 values, level kept (fails on the shipped code)
+kind: failure
+message:
+  Expected package minus the reference's C7, largest spread within a protein, k 1 < 1e-08.
+  Actual comparison: 4.55352490 >= 0.00000001
+  Difference: 4.55352489 >= 0
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (c): the proteomics S4 method with missing values gives the reference's C7 values, level kept (fails on the shipped code)
+kind: failure
+message:
+  Expected package minus the library, largest spread within a protein, k 1 > 1e-06.
+  Actual comparison: 0.000000000000004 <= 0.000001000000000
+  Difference: -0.000000999999996 <= 0
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (c): the proteomics S4 method with missing values gives the reference's C7 values, level kept (fails on the shipped code)
+kind: failure
+message:
+  Expected package minus the reference's C7, largest spread within a protein, k 2 < 1e-08.
+  Actual comparison: 0.90830485 >= 0.00000001
+  Difference: 0.90830484 >= 0
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (c): the proteomics S4 method with missing values gives the reference's C7 values, level kept (fails on the shipped code)
+kind: failure
+message:
+  Expected package minus the library, largest spread within a protein, k 2 > 1e-06.
+  Actual comparison: 0.000000000000004 <= 0.000001000000000
+  Difference: -0.000000999999996 <= 0
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301 (a): complete data and data needing no fill are the library's call (the port is not called)
+kind: error
+message:
+  Error in `testthat::local_mocked_bindings(ruvIIICCorrect = function(...) stop("the port was called"), .package = "MultiScholaR")`: Can't find binding for `ruvIIICCorrect`
+trace (first lines):
+      ▆
+   1. └─testthat::local_mocked_bindings(...) at test-kit301-ruv-missing-fill.R:210:5
+   2.   └─cli::cli_abort("Can't find binding for {.arg {missing}}")
+   3.     └─rlang::abort(...)
+
+file: test-kit301-ruv-missing-fill.R
+test: KIT-301: lipidomics and metabolomics fill with the stored ruvCancor components, else 2
+kind: error
+message:
+  Error in `testthat::local_mocked_bindings(ruvIIICCorrect = function(k, Y, M, toCorrect, potentialControls, ncomp) {     seen[[length(seen) + 1L]] <<- ncomp     matrix(1, nrow(Y), length(toCorrect), dimnames = list(rownames(Y), toCorrect)) }, .package = "MultiScholaR")`: Can't find binding for `ruvIIICCorrect`
+trace (first lines):
+      ▆
+   1. └─testthat::local_mocked_bindings(...) at test-kit301-ruv-missing-fill.R:246:9
+   2.   └─cli::cli_abort("Can't find binding for {.arg {missing}}")
+   3.     └─rlang::abort(...)
+
