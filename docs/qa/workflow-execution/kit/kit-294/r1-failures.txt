@@ -1,0 +1,72 @@
+file: test-kit294-lipid-metab-ruv-default.R
+test: KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes
+kind: failure
+message:
+  Expected `ruv$default` to be identical to "skip".
+  Differences:
+  `actual`:   "automatic"
+  `expected`: "skip"     
+  
+  lipidomics
+
+file: test-kit294-lipid-metab-ruv-default.R
+test: KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes
+kind: failure
+message:
+  Expected `omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_mode"]]` to be identical to "skip".
+  Differences:
+  `actual`:   "automatic"
+  `expected`: "skip"     
+  
+  lipidomics
+
+file: test-kit294-lipid-metab-ruv-default.R
+test: KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes
+kind: failure
+message:
+  Expected `ruv$default` to be identical to "skip".
+  Differences:
+  `actual`:   "automatic"
+  `expected`: "skip"     
+  
+  metabolomics
+
+file: test-kit294-lipid-metab-ruv-default.R
+test: KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and still offer the three modes
+kind: failure
+message:
+  Expected `omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_mode"]]` to be identical to "skip".
+  Differences:
+  `actual`:   "automatic"
+  `expected`: "skip"     
+  
+  metabolomics
+
+file: test-omic-gui-config.R
+test: the norm group holds today's values for lipid and metab, trx has one (KIT-110) and proteomics' is NULL
+kind: failure
+message:
+  Expected `norm$panels$ruv_iii[c("modes", "default", "percentage", "k")]` to be identical to `list(...)`.
+  Differences:
+      names(actual$modes)       | names(expected$modes)        
+  [1] "Automatic (recommended)" - "Automatic"               [1]
+  [2] "Manual (advanced users)" | "Manual (advanced users)" [2]
+  [3] "Skip RUV"                - "Skip RUV (default)"      [3]
+  
+  `actual$default`:   "automatic"
+  `expected$default`: "skip"     
+
+file: test-omic-gui-config.R
+test: the norm group holds today's values for lipid and metab, trx has one (KIT-110) and proteomics' is NULL
+kind: failure
+message:
+  Expected `norm$panels$ruv_iii[c("modes", "default", "percentage", "k")]` to be identical to `list(...)`.
+  Differences:
+      names(actual$modes)       | names(expected$modes)        
+  [1] "Automatic (recommended)" - "Automatic"               [1]
+  [2] "Manual (advanced users)" | "Manual (advanced users)" [2]
+  [3] "Skip RUV"                - "Skip RUV (default)"      [3]
+  
+  `actual$default`:   "automatic"
+  `expected$default`: "skip"     
+

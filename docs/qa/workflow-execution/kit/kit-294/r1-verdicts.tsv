@@ -1,0 +1,7 @@
+file	test	predicted	observed	match
+test-kit294-lipid-metab-ruv-default.R	T1 (4 expectations: default and rendered radio, per omic)	fail	fail (4 failed, all by value: "automatic" where "skip" expected)	yes
+test-kit294-lipid-metab-ruv-default.R	T2	pass	pass	yes
+test-kit294-lipid-metab-ruv-default.R	T3 lipidomics	pass	pass	yes
+test-kit294-lipid-metab-ruv-default.R	T3 metabolomics	pass	pass	yes
+test-kit294-lipid-metab-ruv-default.R	T4	pass	pass	yes
+test-omic-gui-config.R	T5 (norm configuration pin, 2 expectations: lipid and metab)	fail	fail (2 failed by value: labels and default); 1909 passed	yes

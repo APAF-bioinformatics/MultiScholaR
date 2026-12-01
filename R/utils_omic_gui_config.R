@@ -1305,8 +1305,10 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             log2 = list(offset = 0),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
                 "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"),
-            ruv_iii = list(modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual",
-                "Skip RUV" = "skip"), default = "automatic", percentage = 5, k = 2, noun = noun),
+            # KIT-294 (VAL-458): RUV off is the pre-selected mode for the 0.9.1 alpha, Automatic is no longer labelled
+            # "recommended" (draft labels, the owner's wording pass VAL-41); the final default (VAL-446) is open.
+            ruv_iii = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
+                "Skip RUV (default)" = "skip"), default = "skip", percentage = 5, k = 2, noun = noun),
             actions = list(), export = list(button = "export_session")),
         plot_tabs = c("itsd", "ruv", "pca", "density", "rle", "correlation", "correlation_filter", "log"),
         stage_labels = c("Post-Filtering", "Post-Normalization", "RUV-Corrected"), assay_slots = 2L,
