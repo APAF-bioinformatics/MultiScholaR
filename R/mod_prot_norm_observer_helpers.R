@@ -95,7 +95,7 @@ registerProtNormServerObservers <- function(
     shiny::tagList(
       shiny::br(),
       shiny::h5("RUV-III Factors as Covariates (DIA with limpa)"),
-      shiny::helpText("After the correlation filter the approach chosen above estimates the factors; under the approach of earlier versions the negative-control sweep chooses k and the controls. Covariates: the W factors are appended to the design for the DA model and the quantified matrix is not corrected. Correction: the quantified matrix and the DPC EList are corrected (Y - W alpha) and the DA model carries no W terms."),
+      shiny::helpText("After the correlation filter the negative-control sweep chooses k and the controls. Covariates: the W factors are appended to the design for the DA model and the quantified matrix is not corrected. Correction: the quantified matrix and the DPC EList are corrected (Y - W alpha) and the DA model carries no W terms."),
       shiny::actionButton(ns("apply_ruv_covariates"), "Compute RUV-III Covariates", class = "btn-primary", width = "100%", icon = shiny::icon("play")),
       shiny::br(), shiny::br(),
       shiny::verbatimTextOutput(ns("ruv_covariates_summary")))
