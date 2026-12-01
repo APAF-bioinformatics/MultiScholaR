@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-295 request R160: KIT-160 dl-check (one clean download vs manifest) and ticket tests with the sheet reader message; predictions.md amendment; expected 2.2 core-hours",
+  "label": "k295-r160-585247d0",
+  "package_commit": "585247d08f15a810788e3827557b61513e01051d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/prep-run.R",
+      "args": [
+        "160",
+        "k295-p-160",
+        "tests"
+      ],
+      "env": {},
+      "out": "k295-p-160",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/dl-check.R",
+      "args": [
+        "160",
+        "diann_report",
+        "k295-dl160"
+      ],
+      "env": {},
+      "out": "k295-dl160",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
