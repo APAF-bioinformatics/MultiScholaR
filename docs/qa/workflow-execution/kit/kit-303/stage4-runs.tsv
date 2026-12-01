@@ -1,2 +1,11 @@
 k303i-ceiling	KIT-303 stage 4 running-ceiling check	-	774a602cbab8a142b252af1c3a96878627858796	targeted 2 x about 12 job-min = 1.6; dependents and check ceiling 36.4; stage 4 total ceiling 40 (coordinator)	ok to send	-	0	0	38.0	38.0 of 40
 k303i-resend	KIT-303 stage 4 re-send (install defect: Collate)	-	eb2c509b8c4d66750856c8427d2142a726be954e	the first sends cost about 1.5 core-hours (installs only); re-send within the stage 4 ceiling of 40	ok	-	0	0	38.0	38.0 of 40
+run	request	run_id	job_minutes	core_hours	outcome
+r1	k303i-t1 (send 1)	46756731415	17.3	1.15	install failed: the new file missing from DESCRIPTION's Collate (product defect, no test ran)
+r2	k303i-dep (send 1)	46756726295	430.6	28.71	cancelled by me; every shard job had already started and failed at install: the cost of one product defect times 41 jobs
+r3	k303i-t1-2	46759423801	28.9	1.93	head 38 passed, 2 errored (cli pluralisation in the refusal message): product defect, repaired
+r4	k303i-dep-2	46759419354	0.1	0.01	plan refused: requested_by over 300 characters (instrument defect)
+r5	k303i-tb (the new file on the base code)	46764632013	12.7	0.85	11 of 11 tests fail on the base code (failing-first evidence)
+r6	k303i-t1-3 (head)	46764627536	10.8	0.72	all pass (49 expectations)
+r7	k303i-dep-3 (dependents base vs head, check)	46764623361	716.6	47.77	93 files: 91 same, 2 moved (expected); R CMD check identical to base
+total			1217.2	81.1	above the stage 4 ceiling of 40 (see STAGE4-OUTCOME.md)
