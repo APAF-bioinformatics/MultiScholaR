@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-301 step 3: timing of the proteomics S4 method, head build (representative and wide, default and one thread)",
+  "label": "KIT-301 step 3 timing head b8f71384",
+  "package_commit": "b8f7138470cfe768b07d56ea25b7e8829321e2b2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-301/timing.R",
+      "args": [],
+      "env": {},
+      "out": "timing-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-301/timing.R",
+      "args": [],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "timing-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
