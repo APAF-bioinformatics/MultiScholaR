@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-304 R5: the repair run after the implementation audit (I-02, I-04, I-05), four files, base versus head, predictions-r5.tsv",
+  "label": "KIT-304 R5 repair 87b86d78 vs tests-only ae1b6f87",
+  "package_commit": "87b86d7817f148072caebb8eaf160ac813aec493",
+  "base_commit": "ae1b6f8715542d13c76f13b91ed1341bd1addb84",
+  "tools_ref": "",
+  "tests": [
+    "test-kit247-design-resave.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 120,
+    "test-kit277-resave-carried-through.R": 120
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
