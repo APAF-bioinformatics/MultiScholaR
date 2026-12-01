@@ -21,3 +21,5 @@ run	ref	what	core_hours	outcome
 46653774543	run-tests	merge checkpoint run 1 (head only, 20 shards); shard 11 library install failed (CRAN source missing for nanoarrow 0.9.0): 27 files without result	60.7	instrument failure in one shard; 521 files read
 46669022990	run-tests	merge checkpoint rerun: 27 files of shard 11 and kit276, omic-norm-module, prot-norm-core, trx-publication, base 54719afb against head, 3 shards per side	16.1	success; checkpoint total 76.8 of 90; kit276 fails on head only (T8f), the other failures also on base
 46668782254	run-tests	checkpoint rerun first send: requested_by over 300 characters, plan refused (instrument fault, no test ran)	0	fixed and re-sent
+46682285101	run-tests	kit276 T8f proof, head side (script, 4 repeats of T8f alone, archive names printed)	1.25	4 of 4 passed (12/0)
+46682279395	run-tests	kit276 T8f proof, base side (same script on 54719afb plus the script)	1.34	3 of 4 passed; repeat 1 failed (11/1) with same-second names
