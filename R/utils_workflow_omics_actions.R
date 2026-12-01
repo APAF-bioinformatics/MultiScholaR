@@ -397,8 +397,12 @@ omicsBetweenSampleReportResult <- function(value, addLog, warn) {
 #' @param finish Function run after the last action: the composite figure and the tab's completion.
 #' @param failed `function(error)`, the tab's handling of a failure.
 #' @noRd
-runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, settings, normData, config, addLog, finish, failed) {
+runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, settings, normData, config, addLog, finish, failed,
+    on_stopped = NULL) {
     prefix <- binding$prefix
+    # KIT-305: set where the RUV result is delivered; a failure after it is not a RUV failure.
+    ruv_delivered <- FALSE
+    normData$ruv_run_stopped <- FALSE
     progress <- runner$progress("Running normalization pipeline...")
     total <- 6
     advance <- function(detail) progress$inc(1 / total, detail = detail)
@@ -465,6 +469,7 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
                 paste(names(result$value$best_k), "=", unlist(result$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- result$stateReference
             normData$ruv_complete <- TRUE
+            ruv_delivered <<- TRUE
             addLog(omicsRuvAppliedText(result$value))
         }, function() {
             advance("Running RUV-III batch correction...")
@@ -498,30 +503,48 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
             })
     }, failed = function(error) {
         progress$close()
-        omicsRuvRunStopped(normData, settings, addLog)
         failed(error)
+        omicsRuvRunStopped(normData, settings, addLog, error, ruv_delivered,
+            function(text) shiny::showNotification(text, type = "error", duration = NULL), on_stopped)
     })
     invisible(TRUE)
 }
 
-#' KIT-305 (VAL-494; DRAFT wording, VAL-41): the sentence shown when a run that asked for RUV stopped.
+#' KIT-305 (VAL-494; DRAFT wording, VAL-41): the sentence shown when a run that asked for RUV stopped. The advice on the
+#' controls is given only when the failure is the correction's own.
+#' @param ruv_cause Whether the failure is the RUV correction's.
 #' @noRd
-omicsRuvStoppedText <- function() {
-    paste("The normalisation is not finished: the correction for unwanted variation (RUV) did not run, so the data have not",
-        "been corrected. Choose fewer unwanted factors, a larger set of control features, or another RUV option (Skip RUV runs",
+omicsRuvStoppedText <- function(ruv_cause = TRUE) {
+    if (!isTRUE(ruv_cause)) {
+        return(paste("The normalisation is not finished: a step of the run failed (the error is shown above), so the next steps",
+            "stay unavailable. Run the normalisation again."))
+    }
+    paste("The normalisation is not finished: the correction for unwanted variation (RUV) could not be applied, so the data have",
+        "not been corrected. Choose fewer unwanted factors, a larger set of control features, or another RUV option (Skip RUV runs",
         "the normalisation without correction), then run the normalisation again. The next steps stay unavailable until it has run.")
 }
 
-#' KIT-305 (VAL-494): a run that asked for RUV and failed is not a completed normalisation. The tab's completion flags,
-#' set by the run before its RUV step, are cleared, so the correlation filter, Skip and the export refuse until a run
-#' succeeds. A run that did not ask for RUV keeps its flags.
-#' @return TRUE when the flags were cleared, else FALSE (invisibly).
+#' KIT-305 (VAL-494): a run that asked for RUV and failed before its RUV result was delivered is not a completed
+#' normalisation. The tab's completion flags, set by the run before its RUV step, are cleared, the tab's normalisation
+#' status goes back to pending (`on_stopped`), and the sentence is logged and shown. A run that did not ask for RUV (mode
+#' `skip`, or the design `none`), or whose RUV result was delivered, keeps its flags.
+#' @param error The failure.
+#' @param delivered Whether the run delivered its RUV result.
+#' @param notify `function(text)`.
+#' @param on_stopped NULL or `function()`.
+#' @return TRUE when the run was stopped here, else FALSE (invisibly).
 #' @noRd
-omicsRuvRunStopped <- function(normData, settings, addLog) {
-    if (identical(settings$ruv_mode, "skip")) return(invisible(FALSE))
+omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, notify, on_stopped = NULL) {
+    if (isTRUE(delivered) || settings$ruv_mode %in% c("skip", "none")) return(invisible(FALSE))
     normData$normalization_complete <- FALSE
     normData$ruv_complete <- FALSE
-    addLog(omicsRuvStoppedText())
+    normData$ruv_run_stopped <- TRUE
+    ruv_cause <- inherits(error, c("omics_ruv_insufficient_controls", "omics_ruv_failed")) ||
+        grepl("RUV-III", conditionMessage(error), fixed = TRUE)
+    text <- omicsRuvStoppedText(ruv_cause)
+    addLog(text)
+    notify(text)
+    if (is.function(on_stopped)) on_stopped()
     invisible(TRUE)
 }
 
@@ -547,7 +570,10 @@ omicsRuvRunStopped <- function(normData, settings, addLog) {
 #' @return TRUE, or FALSE after a failure (logged and notified), invisibly.
 #' @noRd
 runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, normData, config, addLog, advance, notify, finish,
-    itsd_table) {
+    itsd_table, on_stopped = NULL) {
+    # KIT-305: set once the RUV result is delivered; a failure after it is not a RUV failure.
+    ruv_delivered <- FALSE
+    normData$ruv_run_stopped <- FALSE
     figures <- function(object, stage, done) {
         binding$qc_plots(theObject = object, experiment_paths = settings$experiment_paths, stage = stage,
             grouping_variable = settings$grouping_variable, shape_variable = settings$shape_variable)
@@ -610,6 +636,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
                 paste(names(ruv$value$best_k), "=", unlist(ruv$value$best_k), collapse = ", ")))
             normData$ruv_corrected_obj <- ruv$reference
             normData$ruv_complete <- TRUE
+            ruv_delivered <- TRUE
             addLog(omicsRuvAppliedText(ruv$value))
             advance("Generating RUV QC plots...")
             figures(readWorkflowOmicsState(binding, manager, normData$ruv_corrected_obj), "ruv_corrected", "RUV QC plots generated")
@@ -626,7 +653,8 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         addLog(paste("ERROR:", message))
         logger::log_error(paste("Normalization pipeline error:", message))
         notify(paste("Error:", message), type = "error")
-        if (omicsRuvRunStopped(normData, settings, addLog)) notify(omicsRuvStoppedText(), type = "error")
+        omicsRuvRunStopped(normData, settings, addLog, e, ruv_delivered,
+            function(text) notify(text, type = "error", duration = NULL), on_stopped)
         invisible(FALSE)
     })
 }

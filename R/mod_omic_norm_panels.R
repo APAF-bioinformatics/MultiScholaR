@@ -1030,7 +1030,7 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
 #' @noRd
 omicNormReactiveState <- function() {
     shiny::reactiveValues(assay_names = NULL, itsd_selections = list(), pre_norm_qc_generated = FALSE,
-        normalization_complete = FALSE, ruv_complete = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
+        normalization_complete = FALSE, ruv_complete = FALSE, ruv_run_stopped = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
         post_filter_obj = NULL, post_itsd_obj = NULL, post_log2_obj = NULL, post_norm_obj = NULL, ruv_corrected_obj = NULL,
         correlation_filtered_obj = NULL, ruv_optimization_results = list(), correlation_results = list(),
         plot_refresh_trigger = 0, normalization_log = character(0))
