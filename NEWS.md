@@ -6,8 +6,8 @@
 
  * DIA (including DIA with limpa) now runs on Windows by the same routes as on Linux: the native precursor rollup with its exact
    long-double sum, and the fast Parquet writer, on Windows x86-64 (previously Windows refused the rollup). The exact sum is made
-   independent of the thread's floating-point precision setting: the provider sets 64-bit precision around each calculation and restores
-   it. On Windows, keep the project on a local NTFS disk: the writer publishes a table by a hard link, which USB drives, memory cards and
+   independent of the thread's floating-point precision setting: the provider sets extended precision (64-bit significand) around each calculation, checks that the setting took, and restores
+   the previous one. On Windows, keep the project on a local NTFS disk: the writer publishes a table by a hard link, which USB drives, memory cards and
    some network or synced folders do not allow.
  * Multi-omics integration (MOFA2) is now part of the application: the Integration tile on the home page opens six tabs
    (Import, Sample Matching, Model, Results, Enrichment, Record) that combine two or more omics processed in the same
@@ -89,8 +89,8 @@
 ### Fixes
 
  * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
-   figures and table are now drawn in a short folder and copied into the project, as the other steps' are (they were lost without a message from a path of 260
-   characters, which a project name of about 45 characters under the default temporary folder reaches).
+   figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
+   named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).
  * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
    GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
  * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III
