@@ -126,3 +126,43 @@ test_that("LC-01: the forced lipid identifier column lets the real custom import
     imp0 <- without$steps[without$steps$step == "import", ]
     expect_false(identical(imp0$outcome, "ok"))
 })
+
+test_that("lifecycle read 3: DIA with limpa's RUV product is read (covariates and correction modes)", {
+    r <- runFixture("prot_dia_limpa", "legacy_covariates")
+    expect_identical(r$res$exit, "completed", info = info(r))
+    k <- r$res$value$k_proteomics
+    expect_null(k$note, info = paste(utils::capture.output(utils::str(k)), collapse = " "))
+    expect_identical(k$product, "ruv_covariates_science")
+    expect_identical(k$state, "ruv_covariates")
+    expect_false(is.na(k$best_k))
+    expect_true(k295KFound(r$res$value, "prot_dia_limpa"))
+    for (option in c("legacy_correction", "groups_all_features")) {
+        r2 <- runFixture("prot_dia_limpa", option)
+        expect_true(r2$res$exit %in% c("completed", "refused"), info = info(r2))
+        if (identical(r2$res$exit, "completed")) {
+            k2 <- r2$res$value$k_proteomics
+            expect_null(k2$note, info = option)
+            expect_false(is.na(k2$best_k), info = option)
+            if (identical(option, "legacy_correction")) expect_identical(k2$state, "ruv_corrected")
+            if (identical(option, "groups_all_features")) expect_identical(k2$ruv_k_rule, "num_sv_be")
+        }
+        message("limpa fixture, ", option, ": ", r2$res$exit)
+    }
+})
+
+test_that("lifecycle read 3: the counted-request guard", {
+    expect_true(k295KFound(list(k_proteomics = list(best_k = "1")), "prot_lfq"))
+    expect_true(k295KFound(list(k_proteomics = list(best_k = "NA", ruv_applied = "FALSE")), "prot_lfq"))
+    expect_false(k295KFound(list(k_proteomics = list(note = "no RUV product found")), "prot_lfq"))
+    expect_false(k295KFound(list(k_proteomics = list(error = "x")), "prot_dia_limpa"))
+    expect_false(k295KFound(list(k_proteomics = NULL), "prot_tmt"))
+    expect_false(k295KFound(NULL, "prot_lfq"))
+    expect_true(k295KFound(list(k_trx = list(k = "2")), "trx_screen"))
+    expect_false(k295KFound(list(k_trx = list(note = "no trx_ruvs state")), "trx_screen"))
+    expect_true(k295KFound(list(), "metab_lc"))
+    out <- withr::local_tempdir()
+    withr::local_envvar(K295_OUT = out)
+    path <- k295GuardStop("run1", "prot_lfq", "groups_all_features", list(k_proteomics = list(note = "none")))
+    expect_true(file.exists(path))
+    expect_error(k295RunCell(list(run = "run2", option = "none")), "k295_guard_stopped")
+})

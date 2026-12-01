@@ -171,6 +171,9 @@ checks <- data.frame(
                    allc$exit != "completed"),
                if (family == "lipidomics") any(rt$induced == "refusal") else NA),
     n_cells_compared = c(nrow(main), nrow(main), NA, NA), stringsAsFactors = FALSE)
+guard <- file.path(rec_out, "guard-stop.txt")
+checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))
+if (file.exists(guard)) file.copy(guard, file.path(out, "guard-stop.txt"), overwrite = TRUE)
 k295Write(checks, file.path(out, "checks.tsv"))
 a_s <- if (is.null(alone)) NA_real_ else alone$seconds[[1L]]
 w1 <- attr(wave1, "wall")

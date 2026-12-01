@@ -90,31 +90,63 @@ k295TrxRuv <- function(manager) {
                          names(o))], f))
 }
 
-#' Classic proteomics: the normalisation step's saved value, read directly (R/utils_workflow_dia_products.R:455-527;
-#' the same read `workflowRecordStepOutcomes` makes): `best_k`, the k rule and estimate, whether RUV was applied.
-#' The product is on the state that carries it (`ruv_corrected` when applied, else `normalized`).
+#' Proteomics: the RUV step's saved value, read directly (the read `workflowRecordStepOutcomes` makes). Classic
+#' proteomics: `normalization_science` (R/utils_workflow_dia_products.R:455-527); DIA with limpa: the covariates
+#' step's own product `ruv_covariates_science` on `ruv_covariates` (covariates mode) or `ruv_corrected` (correction
+#' mode), R/utils_workflow_analysis_record.R:202-221. `best_k`, the k rule and estimate, whether RUV was applied.
 k295ProtRuv <- function(manager) {
     ns <- asNamespace("MultiScholaR")
     f <- function(v) if (is.null(v)) NA_character_ else paste(format(v), collapse = ",")
     ns$withWorkflowStateScope(manager, function() {
-        for (st in c("ruv_corrected", "normalized")) {
+        for (st in c("ruv_covariates", "ruv_corrected", "normalized")) {
             ref <- tryCatch(ns$getWorkflowStateReference(manager, st), error = function(e) NULL)
             if (is.null(ref)) next
             rec <- tryCatch(ns$readWorkflowStateMetadata(manager, ref), error = function(e) NULL)
-            product <- rec$data$products$normalization_science
+            products <- rec$data$products
+            product_name <- if (!is.null(products$ruv_covariates_science)) "ruv_covariates_science" else "normalization_science"
+            product <- products[[product_name]]
             if (is.null(product) || !isTRUE(ns$isSavedWorkflowReference(product))) next
             hyd <- ns$hydrateSavedWorkflowEntity(manager$.context$store, product)
             saved <- if (is.list(hyd$value)) hyd$value else hyd
             r <- saved$ruv_result
             ctl <- saved$controls
-            return(list(state = st, best_k = f(saved$best_k), percentage = f(saved$percentage),
-                        ruv_mode = f(saved$parameters$ruv_mode), ruv_design = f(saved$parameters$ruv_design),
-                        ruv_k_rule = f(r$ruv_k_rule), ruv_k_estimate = f(r$ruv_k_estimate),
-                        ruv_applied = f(r$ruv_applied), ruv_not_applied_reason = f(r$ruv_not_applied_reason),
-                        control_count = if (is.logical(ctl)) f(sum(ctl, na.rm = TRUE)) else f(length(ctl))))
+            return(list(state = st, product = product_name, best_k = f(saved$best_k), percentage = f(saved$percentage),
+                        ruv_mode = f(saved$parameters$ruv_mode %||% saved$ruv_mode),
+                        ruv_design = f(saved$parameters$ruv_design %||% saved$ruv_control_rule),
+                        ruv_k_rule = f(r$ruv_k_rule %||% saved$ruv_k_rule),
+                        ruv_k_estimate = f(r$ruv_k_estimate %||% saved$ruv_k_estimate),
+                        ruv_applied = f(r$ruv_applied %||% saved$ruv_applied),
+                        ruv_not_applied_reason = f(r$ruv_not_applied_reason),
+                        control_count = if (!is.null(saved$control_count)) f(saved$control_count) else
+                            if (is.logical(ctl)) f(sum(ctl, na.rm = TRUE)) else f(length(ctl))))
         }
-        list(note = "no normalisation product found")
+        list(note = "no RUV product found")
     })
+}
+
+#' The counted-request guard (lifecycle read 3, point 4): was the k of a completed RUV cell read? `value` is the
+#' hook's value. TRUE when the reader returned a record with a `best_k` field (NA is fine: RUV not applied, with the
+#' reason beside it), or for lipidomics and metabolomics when the cell read an assay without factors or the
+#' kernel's `ruv.tsv` is the source (those omics are read from `ruv.tsv`, not here). FALSE when the reader returned a
+#' note, an error, or nothing: the request must stop and record it.
+k295KFound <- function(value, route) {
+    if (is.null(value)) return(FALSE)
+    if (route %in% c("lipid_canonical", "metab_lc")) return(TRUE)
+    rec <- if (startsWith(route, "prot")) value$k_proteomics else value$k_trx
+    if (is.null(rec) || !is.null(rec$note) || !is.null(rec$error)) return(FALSE)
+    if (startsWith(route, "prot")) "best_k" %in% names(rec) else "k" %in% names(rec)
+}
+
+#' Record a guard stop: the first completed RUV cell without a readable k stops the request (the sentinel is read
+#' at the start of every later cell and by the request's driver)
+k295GuardStop <- function(run, route, option, value) {
+    path <- file.path(Sys.getenv("K295_OUT"), "guard-stop.txt")
+    if (!file.exists(path)) {
+        writeLines(c(k295Now(), paste("run", run), paste("route", route), paste("option", option),
+                     "the first completed RUV cell has no readable k: the request is stopped (lifecycle read 3, point 4)",
+                     utils::capture.output(utils::str(value$k_proteomics %||% value$k_trx))), path)
+    }
+    invisible(path)
 }
 
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
@@ -153,6 +185,9 @@ k295Hook <- function(ctx, route, option, cell_dir) {
 
 k295RunCell <- function(cell) {
     t0 <- Sys.time()
+    if (file.exists(file.path(Sys.getenv("K295_OUT"), "guard-stop.txt"))) {
+        stop("k295_guard_stopped: an earlier cell of this request had no readable k", call. = FALSE)
+    }
     run <- cell$run
     cell_dir <- file.path(Sys.getenv("K295_WORK"), run)
     rec_dir <- file.path(Sys.getenv("K295_OUT"), run)
@@ -186,6 +221,10 @@ k295RunCell <- function(cell) {
                                roles = roles, pkg_root = ".", record_messages = TRUE),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") })
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
+    if (identical(res$exit, "completed") && cell$option != "none" && !is.null(res$value) &&
+            !isTRUE(res$value$assay_without_factors) && !k295KFound(res$value, cell$route)) {
+        k295GuardStop(run, cell$route, cell$option, res$value)
+    }
     steps <- if (is.data.frame(res$steps)) res$steps[, intersect(c("step", "outcome", "class", "message_sha256", "message"), names(res$steps))] else NULL
     tabs <- list.files(cell_dir, "[.]tsv$", full.names = TRUE)
     tinfo <- do.call(rbind, c(list(data.frame(table = character(), columns = character(), rows = integer(),
