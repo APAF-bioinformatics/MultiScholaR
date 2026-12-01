@@ -1920,6 +1920,73 @@ e2e_obs <- function(...) {
   invisible()
 }
 
+#' KIT-285 diagnosis (test tooling only; nothing here changes the application or a result). Writes one `<lane>-<n>-<tag>.diag` file next to the
+#' observation file, for run-e2e.R's step to print: every process with its parent, age, CPU seconds and command line; the files under the lane's
+#' project folder and the temporary folder that match worker, request, lock, pid, session, journal, handoff or log, with size and mtime, the text of
+#' the small ones and the tail of the logs; the application's state digest (its notifications, history and step status); the browser driver's log.
+#' `options(multischolar.e2e.diag_roots)` names the folders to scan (the lane sets it).
+e2e_diag_dump <- function(driver, tag) {
+  obs <- Sys.getenv("MULTISCHOLAR_E2E_OBS_FILE")
+  if (!nzchar(obs)) return(invisible())
+  n <- getOption("multischolar.e2e.obs_n", 0L)
+  out <- file.path(dirname(obs), sprintf("%s-%d-%s.diag", sub("[.]obs$", "", basename(obs)), n, tag))
+  lines <- character()
+  add <- function(...) lines <<- c(lines, sprintf(...))
+  squash <- function(x, n = 600L) { x <- gsub("[\r\n\t]+", " ", paste(as.character(x), collapse = " ")); if (nchar(x) > n) paste0(substr(x, 1L, n), "...") else x }
+  add("time %s; tag %s; session %d", format(Sys.time(), "%H:%M:%S"), tag, n)
+  add("== processes (pid, ppid, name, age s, cpu s, command line)")
+  try(local({
+    processes <- ps::ps()
+    keep <- grepl("^(R|Rscript|Rterm|Rgui|rsession|chrome|chromium|chrome-headless-shell|node|MultiScholaR|cmd|powershell|pwsh|conhost)([.]exe)?$", processes$name, ignore.case = TRUE)
+    for (i in which(keep)) {
+      handle <- processes$ps_handle[[i]]
+      command <- tryCatch(paste(ps::ps_cmdline(handle), collapse = " "), error = function(e) "<no access>")
+      age <- tryCatch(round(as.numeric(difftime(Sys.time(), ps::ps_create_time(handle), units = "secs"))), error = function(e) NA)
+      if (grepl("chrome", processes$name[[i]], ignore.case = TRUE) && !grepl("--type=renderer|--headless", command) && processes$user[[i]] + processes$system[[i]] < 5) next
+      add("%d %d %s %s %.0f %s", processes$pid[[i]], processes$ppid[[i]], processes$name[[i]], age, processes$user[[i]] + processes$system[[i]], squash(command, 500L))
+    }
+  }), silent = TRUE)
+  roots <- unique(c(getOption("multischolar.e2e.diag_roots", character()), tempdir()))
+  # the machine's temporary folder holds browser profiles with many thousands of files: only its R, application and worker folders are scanned
+  roots <- unique(unlist(lapply(roots[dir.exists(roots)], function(root) {
+    if (!identical(tolower(basename(root)), "temp") && !identical(basename(root), "tmp")) return(root)
+    children <- list.dirs(root, recursive = FALSE, full.names = TRUE)
+    c(children[grepl("Rtmp|multischolar|wfx|E2E|worker|MultiScholaR", basename(children))])
+  })))
+  add("== files under %s (name matches worker|request|lock|pid|session|journal|handoff|accepted|pending|proposed|monitor|[.]log; size, mtime)", squash(roots, 300L))
+  shown <- 0L
+  for (root in roots[dir.exists(roots)]) {
+    files <- list.files(root, recursive = TRUE, all.files = TRUE, full.names = TRUE, include.dirs = FALSE)
+    files <- files[grepl("worker|request|lock|[.]pid|session|journal|handoff|accepted|pending|proposed|monitor|[.]log$", basename(files), ignore.case = TRUE)]
+    files <- files[!grepl("[.]duckdb|[.]parquet|[.]qs2|[.]png|[.]pdf|[.]docx|[.]xlsx", files)]
+    for (file in utils::head(files[order(file.mtime(files), decreasing = TRUE)], 120L)) {
+      info <- file.info(file)
+      add("%s | %d bytes | %s", sub(root, "<root>", file, fixed = TRUE), info$size, format(info$mtime, "%H:%M:%S"))
+      shown <- shown + 1L
+      if (info$size > 0 && info$size < 20000) {
+        if (grepl("[.](log|json|txt|pid)$|lock", file, ignore.case = TRUE)) {
+          text <- tryCatch(utils::tail(readLines(file, warn = FALSE), 60L), error = function(e) "<unreadable>")
+          for (line in text) add("    %s", squash(line, 400L))
+        } else if (grepl("[.]rds$", file)) {
+          text <- tryCatch(utils::capture.output(utils::str(readRDS(file), max.level = 2L, vec.len = 3L, give.attr = FALSE)), error = function(e) "<unreadable>")
+          for (line in utils::head(text, 40L)) add("    %s", squash(line, 300L))
+        }
+      }
+    }
+  }
+  add("== state digest of the application")
+  digest <- tryCatch(e2e_state_digest(driver, timeout = 20000L), error = function(e) paste("<error>", conditionMessage(e)))
+  json <- tryCatch(jsonlite::toJSON(digest, auto_unbox = TRUE, null = "null"), error = function(e) paste("<unprintable>", conditionMessage(e)))
+  for (piece in substring(as.character(json), seq(1L, max(1L, nchar(json)), by = 1500L), seq(1500L, max(1500L, nchar(json) + 1499L), by = 1500L))) add("%s", piece)
+  add("== browser driver log (last 150 entries: location level message)")
+  logs <- tryCatch(e2e_call_driver_method(driver, "get_logs", required = FALSE), error = function(e) NULL)
+  if (is.data.frame(logs) && nrow(logs)) {
+    for (i in utils::tail(seq_len(nrow(logs)), 150L)) add("%s %s %s", as.character(logs$location[[i]]), as.character(logs$level[[i]]), squash(logs$message[[i]], 500L))
+  } else add("%s", squash(utils::capture.output(utils::str(logs)), 300L))
+  writeLines(lines, out)
+  invisible()
+}
+
 e2e_wait_for_step_status <- function(
     driver,
     omic,
@@ -1934,7 +2001,12 @@ e2e_wait_for_step_status <- function(
   last_status <- NULL
   next_poll <- 0
   samples <- 0L
-  if (observe) e2e_obs("wait %s/%s start; processes %s", omic, step, e2e_obs_processes())
+  if (observe) {
+    options(multischolar.e2e.obs_n = getOption("multischolar.e2e.obs_n", 0L) + 1L)
+    e2e_obs("wait %s/%s start; processes %s", omic, step, e2e_obs_processes())
+    e2e_diag_dump(driver, "start")
+  }
+  dumped <- character()
 
   repeat {
     digest <- tryCatch(e2e_state_digest(driver, timeout = timeout), error = function(e) NULL)
@@ -1954,13 +2026,17 @@ e2e_wait_for_step_status <- function(
         samples <- samples + 1L
       }
       next_poll <- next_poll + 30
+      for (mark in c(120, 300)) if (elapsed >= mark && !(as.character(mark) %in% dumped)) { dumped <- c(dumped, as.character(mark)); e2e_diag_dump(driver, sprintf("t%d", mark)) }
     }
     if (Sys.time() >= deadline) {
       break
     }
     Sys.sleep(interval)
   }
-  if (observe) e2e_obs("wait %s/%s: still %s at %.0f s; processes %s", omic, step, last_status %||% "<NULL>", as.numeric(difftime(Sys.time(), started, units = "secs")), e2e_obs_processes())
+  if (observe) {
+    e2e_obs("wait %s/%s: still %s at %.0f s; processes %s", omic, step, last_status %||% "<NULL>", as.numeric(difftime(Sys.time(), started, units = "secs")), e2e_obs_processes())
+    e2e_diag_dump(driver, "end")
+  }
 
   testthat::fail(sprintf(
     "Timed out waiting for %s/%s to become %s; last status was %s",

@@ -59,6 +59,7 @@ library(testthat)
   project_root <- file.path(tempdir(), paste0(case_id, "-", Sys.getpid()))
   dir.create(project_root, recursive = TRUE, showWarnings = FALSE)
   project_base <- e2e_project_base_dir(project_root, case_id)
+  options(multischolar.e2e.diag_roots = c(project_root, dirname(tempdir())))  # KIT-285 diagnosis: folders scanned for worker and lock files
   paths <- e2e_proteomics_project_paths(project_root, case_id)
   organism_taxid <- if (identical(backend, "gprofiler2")) "9606" else "999999"
 

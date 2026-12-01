@@ -81,7 +81,7 @@ for (lane in lanes) {
         seconds = round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1),
         run_error = truncate(outcome, 300L),
         # KIT-285: the lane's observation lines (written by the wait functions that were asked to observe), on one line
-        observation = if (file.exists(obs_file)) truncate(readLines(obs_file, warn = FALSE), 3000L) else "", stringsAsFactors = FALSE)
+        observation = if (file.exists(obs_file)) truncate(readLines(obs_file, warn = FALSE), 100000L) else "", stringsAsFactors = FALSE)
     cat(sprintf("E2E %s: pass %d fail %d error %d skip %d; the laptop's recorded pass count %s; %.0f s\n", lane,
         summaries[[lane]]$passed, summaries[[lane]]$failed, summaries[[lane]]$errors, summaries[[lane]]$skipped,
         laptop, summaries[[lane]]$seconds))
