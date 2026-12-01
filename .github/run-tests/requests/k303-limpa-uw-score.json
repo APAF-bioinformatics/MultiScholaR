@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-303 limpa unit-weights check: scoring against P-UW1 to P-UW3 and the verdict rule exactly as committed (score-limpa-uw.R)",
+  "label": "KIT-303 limpa uw scoring",
+  "package_commit": "0af9ea48e5efdf553e32ad7b00304470a136c849",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-303/score-limpa-uw.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-303/rows-uw",
+        "docs/qa/workflow-execution/kit/kit-303/rows",
+        "k303-uw-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k303-uw-score",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
