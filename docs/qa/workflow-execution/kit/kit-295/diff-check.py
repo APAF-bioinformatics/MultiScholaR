@@ -28,6 +28,8 @@ OBSERVED = {
     # prot_dia, prot_dia_limpa: new items on the bound commit (Q-prot-001); lipid_canonical: owner's send pending
 }
 
+# Bound commit (VAL-486, 489, 491, 492, 493): the staging head after KIT-285, KIT-286, KIT-301 (C7), KIT-303 (legacy test fix and a
+# refusal for formulas with terms outside RUV's replicate sets) and KIT-304 (the proteomics default becomes factors in the model).
 # KIT-301 (C7, the RUV-III-C missing-value remedy, VAL-484; the owner's VAL-486 of 2026-12-02: it lands before the
 # counted runs): its four RUV-III-C call sites count as changed for every route that uses RUV-III-C: proteomics (all
 # routes, peptide level included), metabolomics and lipidomics. Transcriptomics is unaffected. Lifecycle evidence from
