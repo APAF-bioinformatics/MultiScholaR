@@ -46,6 +46,7 @@ cells_work <- file.path(k295Tmp(), "val-private", "cells")
 rec_out <- file.path(out, "records")
 Sys.setenv(K295_ROOT = root, K295_UNITS = units_rds, K295_PREP = file.path(kit, "prepare.R"),
            K295_WORK = cells_work, K295_OUT = rec_out)
+if (family == "lipidomics") Sys.setenv(K295_MESSAGES = "1")   # diagnostic: masked step messages in the record
 set_id <- if (!is.null(unit$dataset)) as.character(unit$dataset) else unit_id
 opts <- switch(family,
     proteomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),

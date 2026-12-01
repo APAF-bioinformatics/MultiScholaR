@@ -77,17 +77,18 @@ k295RunCell <- function(cell) {
     built <- k295Arm(cell$option, cell$route)
     roles <- list()
     if (nzchar(cell$controls_file)) roles$controls <- readLines(cell$controls_file)
+    forced <- wc$forced_inputs %||% list()
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     warn <- character()
     res <- withCallingHandlers(
         msrval::valRunWorkflow(script, wc$files, wc$design, arm = built$arm,
-                               helpers = msrval::valGuiHelpers("."), forced_inputs = wc$forced_inputs %||% list(),
+                               helpers = msrval::valGuiHelpers("."), forced_inputs = forced,
                                seed = as.integer(cell$seed), annotation = list(expected = "none"),
                                tables_dir = cell_dir, work_dir = file.path(cell_dir, "work"), roles = roles,
-                               pkg_root = ".", record_messages = FALSE),
+                               pkg_root = ".", record_messages = nzchar(Sys.getenv("K295_MESSAGES"))),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") })
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
-    steps <- if (is.data.frame(res$steps)) res$steps[, intersect(c("step", "outcome", "class", "message_sha256"), names(res$steps))] else NULL
+    steps <- if (is.data.frame(res$steps)) res$steps[, intersect(c("step", "outcome", "class", "message_sha256", "message"), names(res$steps))] else NULL
     tabs <- list.files(cell_dir, "[.]tsv$", full.names = TRUE)
     tinfo <- do.call(rbind, c(list(data.frame(table = character(), columns = character(), rows = integer(),
                                               sha256 = character())), lapply(tabs, function(f) {
