@@ -1902,30 +1902,65 @@ e2e_wait_for_r6_state <- function(
   ))
 }
 
+#' KIT-285 observation (test tooling): the R, Rscript, chrome, node and app processes alive, with their CPU seconds, as one line.
+e2e_obs_processes <- function() {
+  if (!requireNamespace("ps", quietly = TRUE)) return("ps unavailable")
+  processes <- tryCatch(ps::ps(), error = function(e) NULL)
+  if (is.null(processes)) return("ps failed")
+  keep <- grepl("^(R|Rscript|Rterm|Rgui|rsession|chrome|chromium|chrome-headless-shell|node|MultiScholaR)([.]exe)?$", processes$name, ignore.case = TRUE)
+  processes <- processes[keep, , drop = FALSE]
+  if (!nrow(processes)) return("none")
+  paste(sprintf("%s:%d:%.0fs", processes$name, processes$pid, processes$user + processes$system), collapse = ",")
+}
+
+#' Append one observation line to MULTISCHOLAR_E2E_OBS_FILE (set by run-e2e.R); nothing when it is not set.
+e2e_obs <- function(...) {
+  path <- Sys.getenv("MULTISCHOLAR_E2E_OBS_FILE")
+  if (nzchar(path)) cat(sprintf(...), "\n", sep = "", file = path, append = TRUE)
+  invisible()
+}
+
 e2e_wait_for_step_status <- function(
     driver,
     omic,
     step,
     status,
     timeout = .E2E_BROWSER_DEFAULT_TIMEOUT,
-    interval = 0.25
+    interval = 0.25,
+    observe = FALSE
 ) {
-  deadline <- Sys.time() + (timeout / 1000)
+  started <- Sys.time()
+  deadline <- started + (timeout / 1000)
   last_status <- NULL
+  next_poll <- 0
+  samples <- 0L
+  if (observe) e2e_obs("wait %s/%s start; processes %s", omic, step, e2e_obs_processes())
 
   repeat {
     digest <- tryCatch(e2e_state_digest(driver, timeout = timeout), error = function(e) NULL)
     if (!is.null(digest)) {
       last_status <- e2e_digest_step_status(digest, omic, step)
       if (identical(last_status, status)) {
+        if (observe) e2e_obs("wait %s/%s: %s after %.0f s", omic, step, status, as.numeric(difftime(Sys.time(), started, units = "secs")))
         return(invisible(digest))
       }
+    }
+    elapsed <- as.numeric(difftime(Sys.time(), started, units = "secs"))
+    if (observe && elapsed >= next_poll) {
+      # a status poll every 30 s; after 240 s two samples of the processes' CPU seconds, 60 s apart
+      e2e_obs("wait %s/%s t=%.0f s status=%s", omic, step, elapsed, last_status %||% "<NULL>")
+      if (elapsed >= 240 && samples < 2L && elapsed >= 240 + 60 * samples) {
+        e2e_obs("wait %s/%s t=%.0f s processes %s", omic, step, elapsed, e2e_obs_processes())
+        samples <- samples + 1L
+      }
+      next_poll <- next_poll + 30
     }
     if (Sys.time() >= deadline) {
       break
     }
     Sys.sleep(interval)
   }
+  if (observe) e2e_obs("wait %s/%s: still %s at %.0f s; processes %s", omic, step, last_status %||% "<NULL>", as.numeric(difftime(Sys.time(), started, units = "secs")), e2e_obs_processes())
 
   testthat::fail(sprintf(
     "Timed out waiting for %s/%s to become %s; last status was %s",

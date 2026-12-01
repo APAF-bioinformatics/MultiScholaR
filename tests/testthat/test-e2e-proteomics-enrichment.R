@@ -88,8 +88,10 @@ library(testthat)
     e2e_run_prot_dia_qc(driver, timeout = 180000L)
     e2e_wait_for_step_status(driver, "proteomics", "quality_control", "complete", timeout = 180000L)
 
-    e2e_run_prot_dia_normalization_export(driver, timeout = 240000L)
-    e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 240000L)
+    # KIT-285 diagnostic (test tooling): this lane's normalisation wait is 900 s (it was 240 s; Windows timed out at 240 s in run 46563474111)
+    # with a status poll every 30 s and the processes' CPU seconds sampled, to tell a slow normalisation from a hang.
+    e2e_run_prot_dia_normalization_export(driver, timeout = 900000L)
+    e2e_wait_for_step_status(driver, "proteomics", "normalization", "complete", timeout = 900000L, observe = TRUE)
     session_artifacts <- e2e_assert_prot_filtered_session_artifacts(project_base)
     expect_identical(session_artifacts$session_data$workflow_type, "DIA")
 

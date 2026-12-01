@@ -230,6 +230,11 @@ printRecordLeaves <- function(label, node, path = "") {
         return(emit("d", text))
     }
     text <- gsub("[\r\n]+", " ", as.character(node))
+    # KIT-285 diagnostic: the session summary's masked text, uncapped, in chunks under 1,600 characters (a masking check; text only).
+    if (nchar(text) > 200L && grepl("session_summary-session_summary", path, fixed = TRUE)) {
+        pieces <- substring(text, seq(1L, nchar(text), by = 1200L), pmin(nchar(text), seq(1200L, by = 1200L, length.out = ceiling(nchar(text) / 1200L))))
+        for (k in seq_along(pieces)) cat(sprintf("FPRINT %s TEXT %s chunk=%d/%d %s\n", label, substr(path, 1L, 300L), k, length(pieces), pieces[[k]]))
+    }
     if (nchar(text) > 200L) emit("h", sprintf("sha256:%s len:%d", digest::digest(text, algo = "sha256", serialize = FALSE), nchar(text))) else emit("x", text)
 }
 
