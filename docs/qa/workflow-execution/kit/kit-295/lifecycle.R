@@ -13,7 +13,9 @@ k295_sink <- file(k295_private_log, open = "wt")
 sink(k295_sink, type = "output"); sink(k295_sink, type = "message")
 options(error = function() {      # a failed script still says what failed (the error line only, masked to 300 characters)
     try(sink(type = "message"), silent = TRUE); try(sink(type = "output"), silent = TRUE)
-    ln <- grep("^Error|^Execution|rror in|rror:", readLines(k295_private_log, warn = FALSE), value = TRUE)
+    all_ln <- readLines(k295_private_log, warn = FALSE)
+    at <- grep("^Error|rror in|rror:", all_ln)
+    ln <- if (length(at)) all_ln[unique(pmin(length(all_ln), c(at, at + 1L)))] else character()
     # the error lines only; written to the output too for the data sets whose inputs may be shown (KIT-160, 162, 168)
     msg <- substr(utils::tail(ln, 6L), 1L, 400L)
     cat(msg, sep = "\n")
@@ -175,14 +177,16 @@ k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cel
 # checks: identity of the pre-RUV state across completed options, columns, files
 recs <- lapply(list.files(rec_out, "record.json", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
                simplifyVector = FALSE)
+one <- function(x, default = NA) if (is.null(x) || !length(x)) default else unlist(x)[[1L]]   # a field of any length becomes one value
 rt <- do.call(rbind, c(list(data.frame(run = character(), option = character(), induced = character(), variant = character(), design = character(),
                                        outcome = character(), pre_state = character(), pre_sha256 = character(),
                                        matrix_pre_sha256 = character(), samples_retained = integer(),
                                        seconds = numeric())), lapply(recs, function(r) data.frame(
-    run = r$run, option = r$option, induced = r$induced, variant = r$variant %||% "N1", design = r$design %||% "A", outcome = r$outcome,
-    pre_state = r$pre_ruv$state %||% NA, pre_sha256 = r$pre_ruv$sha256 %||% NA,
-    matrix_pre_sha256 = if (length(r$matrix_pre_ruv_sha256)) r$matrix_pre_ruv_sha256[[1L]] else NA,
-    samples_retained = r$samples_retained %||% NA, seconds = r$seconds, stringsAsFactors = FALSE))))
+    run = one(r$run), option = one(r$option), induced = one(r$induced, ""), variant = one(r$variant, "N1"),
+    design = one(r$design, "A"), outcome = one(r$outcome),
+    pre_state = one(r$pre_ruv$state), pre_sha256 = one(r$pre_ruv$sha256),
+    matrix_pre_sha256 = one(r$matrix_pre_ruv_sha256), samples_retained = one(r$samples_retained),
+    seconds = one(r$seconds), stringsAsFactors = FALSE))))
 k295Write(rt, file.path(out, "records-summary.tsv"))
 main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed" & rt$variant == "N1" & rt$design == "A", ]
 checks <- data.frame(

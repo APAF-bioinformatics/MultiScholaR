@@ -244,10 +244,12 @@ k295RecordSanitise <- function(x) {
     if (is.list(x) && !is.data.frame(x)) {
         nm <- names(x)
         for (i in seq_along(x)) {
+            # `x[i] <- list(...)`, not `x[[i]] <- ...`: assigning NULL with [[<- deletes the element and shifts the
+            # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
             if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control_(ids|list)$|^ruv_control_ids$", nm[[i]]) && length(x[[i]]) > 1L) {
-                x[[i]] <- list(count = length(unlist(x[[i]])))
+                x[i] <- list(list(count = length(unlist(x[[i]]))))
             } else {
-                x[[i]] <- k295RecordSanitise(x[[i]])
+                x[i] <- list(k295RecordSanitise(x[[i]]))
             }
         }
     }
@@ -397,6 +399,10 @@ k295RunCell <- function(cell) {
             app_refusal_continued <- TRUE
             res$value$k_omics <- list(source = "app notice and head history", k = "NA", applied = "FALSE", reason = ev$class)
         }
+    }
+    if (identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
+        # a completed RUV cell whose hook failed has no readable k either: the request stops (preview runs: the hook error was silent)
+        k295GuardStop(run, cell$route, cell$option, list(k_proteomics = list(error = paste("hook", res$hook$class %||% "no value"))))
     }
     if (identical(res$exit, "completed") && cell$option != "none" && !is.null(res$value) &&
             !isTRUE(res$value$assay_without_factors) && !k295KFound(res$value, cell$route)) {
