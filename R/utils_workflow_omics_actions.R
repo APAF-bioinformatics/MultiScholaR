@@ -498,8 +498,30 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
             })
     }, failed = function(error) {
         progress$close()
+        omicsRuvRunStopped(normData, settings, addLog)
         failed(error)
     })
+    invisible(TRUE)
+}
+
+#' KIT-305 (VAL-494; DRAFT wording, VAL-41): the sentence shown when a run that asked for RUV stopped.
+#' @noRd
+omicsRuvStoppedText <- function() {
+    paste("The normalisation is not finished: the correction for unwanted variation (RUV) did not run, so the data have not",
+        "been corrected. Choose fewer unwanted factors, a larger set of control features, or another RUV option (Skip RUV runs",
+        "the normalisation without correction), then run the normalisation again. The next steps stay unavailable until it has run.")
+}
+
+#' KIT-305 (VAL-494): a run that asked for RUV and failed is not a completed normalisation. The tab's completion flags,
+#' set by the run before its RUV step, are cleared, so the correlation filter, Skip and the export refuse until a run
+#' succeeds. A run that did not ask for RUV keeps its flags.
+#' @return TRUE when the flags were cleared, else FALSE (invisibly).
+#' @noRd
+omicsRuvRunStopped <- function(normData, settings, addLog) {
+    if (identical(settings$ruv_mode, "skip")) return(invisible(FALSE))
+    normData$normalization_complete <- FALSE
+    normData$ruv_complete <- FALSE
+    addLog(omicsRuvStoppedText())
     invisible(TRUE)
 }
 
@@ -604,6 +626,7 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
         addLog(paste("ERROR:", message))
         logger::log_error(paste("Normalization pipeline error:", message))
         notify(paste("Error:", message), type = "error")
+        if (omicsRuvRunStopped(normData, settings, addLog)) notify(omicsRuvStoppedText(), type = "error")
         invisible(FALSE)
     })
 }
