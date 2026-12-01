@@ -1,0 +1,15 @@
+role	member	status
+counts		verified
+ref_fc		verified
+ref_qc		verified
+published_code		verified
+published_code_mg		verified
+seqc_tarball		verified
+primepcr		verified
+rapaport_counts		verified
+wt_counts		verified
+snf2_counts		verified
+exclude		verified
+gs_edgerglm		verified
+gs_deseq2		verified
+gs_limma		verified

@@ -1,0 +1,5 @@
+member	status	bytes	sha_ok
+IonStar_Results-FragPipe/IonQuant_Normed_Pip1/combined_protein.tsv	verified	4095566	TRUE
+IonStar_Results-FragPipe/IonQuant_Normed_Pip1/experiment_annotation.tsv	verified	2244	TRUE
+IonStar_Results-FragPipe/IonQuant_Normed_NoPip/combined_protein.tsv	verified	3836981	TRUE
+IonStar_Results-FragPipe/IonQuant_Normed_NoPip/experiment_annotation.tsv	verified	2244	TRUE

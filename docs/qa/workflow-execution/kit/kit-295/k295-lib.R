@@ -37,22 +37,36 @@ k295Curl <- function(args, dest = NULL) {
 
 #' Download with resume: bytes already received are kept and continued with an HTTP Range request
 #' (the README records that PRIDE and NGDC dropped connections many times). Passed to
-#' `msrval::valFetchInputs(download = )`; the SHA-256 check is the harness's.
+#' `msrval::valFetchInputs(download = )`. When `options(k295.expected = c(<url> = <sha256>))` names the
+#' file, the result is hashed here: a resumed file that does not match is deleted and fetched again
+#' without resume (instrument defect found at request P1: SHA-256 differed after a resumed download);
+#' every attempt is logged to `K295_DL_LOG`.
 k295Download <- function(url, destfile) {
-    for (i in 1:6) {
+    want <- getOption("k295.expected")[url]
+    log_to <- Sys.getenv("K295_DL_LOG", file.path(k295Tmp(), "dl.log"))
+    say <- function(...) cat(k295Now(), basename(destfile), sprintf(...), "\n", file = log_to, append = TRUE)
+    resume_ok <- TRUE
+    for (i in 1:8) {
         have <- if (file.exists(destfile)) file.size(destfile) else 0
-        r <- k295Curl(c("-L", "--fail", "--max-time", "3300", if (have > 0) c("-C", "-"), url),
-                      destfile)
-        if (r$status == 0L) return(invisible(TRUE))
-        # exit 33: range not satisfiable (file complete) or no resume support
-        if (r$status == 33L && have > 0) {
+        use_resume <- resume_ok && have > 0
+        r <- k295Curl(c("-L", "--fail", "--max-time", "3300", if (use_resume) c("-C", "-"), url), destfile)
+        got <- if (file.exists(destfile)) file.size(destfile) else 0
+        say("attempt %d resume=%s from=%.0f curl_exit=%d now=%.0f", i, use_resume, have, r$status, got)
+        if (r$status == 33L && have > 0) {          # range not satisfiable: complete, or no resume support
             h <- k295Head(url)
-            if (!is.na(h$length) && file.size(destfile) == h$length) return(invisible(TRUE))
-            unlink(destfile)
+            if (is.na(h$length) || got != h$length) { unlink(destfile); resume_ok <- FALSE; next }
+        } else if (r$status != 0L) {
+            Sys.sleep(15 * i)
+            next
         }
-        Sys.sleep(15 * i)
+        if (is.na(want)) return(invisible(TRUE))
+        sha <- k295Sha256(destfile)
+        say("sha256 %s expected %s", substr(sha, 1L, 12L), substr(want, 1L, 12L))
+        if (identical(unname(want), sha)) return(invisible(TRUE))
+        unlink(destfile)                             # a bad resume: fetch again from zero
+        resume_ok <- FALSE
     }
-    stop(sprintf("download failed after resume attempts (curl exit %d)", r$status), call. = FALSE)
+    stop("download failed after the attempts (see the download log)", call. = FALSE)
 }
 
 #' HEAD (or a one-byte range GET where HEAD is refused): status, length, ranges
@@ -192,6 +206,7 @@ k295FetchTicket <- function(n) {
     for (i in seq_len(nrow(man))) {
         if (nzchar(man$members[[i]]) && !file.exists(file.path(kit, man$members[[i]]))) man$members[[i]] <- ""
     }
+    options(k295.expected = stats::setNames(man$sha256, man$url))
     msrval::valFetchInputs(man, dest, members_dir = kit, download = k295Download)
     if (n == 161L) {
         z <- m[m$role == "ionstar_zip", ]

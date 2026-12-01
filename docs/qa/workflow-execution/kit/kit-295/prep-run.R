@@ -53,10 +53,12 @@ man <- m[m$role %in% roles, ]
 for (i in seq_len(nrow(man))) {                         # a members file not yet recorded: blank it (airway)
     if (nzchar(man$members[[i]]) && !file.exists(file.path(members_dir, man$members[[i]]))) man$members[[i]] <- ""
 }
+options(k295.expected = stats::setNames(man$sha256, man$url))
 fetched <- tryCatch(msrval::valFetchInputs(man, dest, members_dir = members_dir, download = k295Download),
                     error = function(e) e)
 if (inherits(fetched, "error")) {
     note("fetch", "failed", t2, paste(class(fetched)[[1L]], conditionMessage(fetched)))
+    if (file.exists(file.path(k295Tmp(), "dl.log"))) file.copy(file.path(k295Tmp(), "dl.log"), file.path(out, sprintf("p-%d-download.log", n)))
     quit(status = 1L)
 }
 k295Write(fetched[, intersect(c("role", "member", "status"), names(fetched))],
@@ -73,6 +75,7 @@ if (n == 161L) {
         quit(status = 1L)
     }
 }
+if (file.exists(file.path(k295Tmp(), "dl.log"))) file.copy(file.path(k295Tmp(), "dl.log"), file.path(out, sprintf("p-%d-download.log", n)))
 note("fetch", "verified", t2, sprintf("%d rows", nrow(fetched)))
 
 # 3. the preparation
