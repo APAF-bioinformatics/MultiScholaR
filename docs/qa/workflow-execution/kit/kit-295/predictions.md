@@ -142,3 +142,9 @@ Counts after read 2 (auditor's table, taken as the coordinator's): KIT-160 step 
 ## FS first run (46676688030) and its re-send (own commit, before the fix and the send)
 
 FS ended with exit 1 after 16 s: `k295Download` read an unset expected-hash table (`options(k295.expected = NULL)` gives `NULL[url]`, then `is.na(NULL)`), a defect of the download helper's handling of a file with no declared hash (instrument; no result). Fix 1 of 3 for FS: a missing hash means "no check". Prediction for the re-send: as for FS above (Thermo URL answers; 92 rows; subgroups A to D with 23 each; SEQC ERCC ids 92; ratio-1 in SEQC 23). Spend about 1.2 core-hours; running ceiling 3.
+
+## FT first run (46676697333): result and the one-line fix; FT-2 prediction (own commit, before the fix and the sends)
+
+FT ran 22.8 minutes of job (728 s of script) and found the predictions held on 4 of 5 groups: LC-06 11 of 11; transcriptomics 12 of 12 (k found for both options); LC-02 6 of 6 (on the `metab_lc` fixture the two-id supplied list is refused: the assay is read as `off`, the DA tables are written); LC-01 3 of 3 (the import step is `ok` with the forced `lipid_id_col_custom` and not `ok` without it); proteomics 13 of 14: the `none` expectation compared `best_k` to NA, but the reader writes it as the text "NA". Test defect, fix 1 of 3 for FT: the expectation accepts "NA". The k fields of `groups_all_features` and `legacy_automatic` were found (`best_k` present, `ruv_design` and `ruv_k_rule` as predicted). FT-2 (the same script after the fix) predicts 5 of 5 groups pass; spend about 1.3.
+
+The DIA, limpa and IonStar sends follow with the readers as they are (the reader code is unchanged by this fix): their predictions are those written in the third-dispatch section.
