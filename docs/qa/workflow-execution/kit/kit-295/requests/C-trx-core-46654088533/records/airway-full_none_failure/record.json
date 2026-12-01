@@ -1,0 +1,79 @@
+{
+ "run": "airway-full_none_failure",
+ "set": "airway",
+ "unit": "airway-full",
+ "option": "none",
+ "route": "trx_screen",
+ "induced": "failure",
+ "seed": 20261201,
+ "outcome": "refused",
+ "exit": "refused",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_finalize",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "da",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "ade5d278bfc10d94ff74212a177048795406ccee230bb356b510698136ba224b",
+   "message": "Analysis error: the contrast 'groupZZ-groupuntrt' is not estimable: object 'groupZZ' not found"
+  }
+ ],
+ "hook": null,
+ "ruv_record": null,
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "trx_qc_complete",
+  "held": [
+   "initial",
+   "trx_raw_data_s4",
+   "trx_expression_filtered",
+   "trx_qc_complete",
+   "trx_ruvs"
+  ],
+  "sha256": "9bc66a81109fee3c3984afa6f5038e81d2b41407b59384ea4343c6af4c3b972a"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [
+  "da de-run_da_analysis de-treat_lfc_cutoff 0 ui_default ui"
+ ],
+ "controls_sha256": "NA",
+ "seconds": 41.3733282089233
+}

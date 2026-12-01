@@ -1,0 +1,43 @@
+{
+ "run": "cox-full_none_failure",
+ "set": "cox",
+ "unit": "cox-full",
+ "option": "none",
+ "route": "prot_lfq",
+ "induced": "failure",
+ "seed": 20261201,
+ "outcome": "refused",
+ "exit": "refused",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "d3bac3a653b92a34c99e04345e5bc12e8c66863b94aeffd6158c2f86b952552f",
+   "message": "Invalid proteomics design: Proteomics DA contrast 'groupZZ-groupL' references terms absent from the model matrix: groupZZ"
+  }
+ ],
+ "hook": null,
+ "ruv_record": null,
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "protein_replicate_filtered",
+  "held": "initial",
+  "sha256": "NA"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [],
+ "controls_sha256": "NA",
+ "seconds": 101.258943557739
+}

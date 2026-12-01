@@ -1,0 +1,5 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+cox-full_legacy_automatic	cox-full	cox-full_legacy_automatic	legacy_automatic	completed	NA	NA	NA	380.338653326035	FALSE	1978.29296875	a01	FALSE
+cox-full_groups_all_features	cox-full	cox-full_groups_all_features	groups_all_features	completed	NA	NA	NA	407.317202091217	FALSE	2301.8125	a02	FALSE
+cox-full_none	cox-full	cox-full_none	none	completed	NA	NA	NA	281.781285762787	FALSE	2054.66796875	a03	FALSE
+cox-full_none_failure	cox-full	cox-full_none_failure	none	refused	NA	design	unclassed	101.306651592255	FALSE	1139.7421875	a04	FALSE
