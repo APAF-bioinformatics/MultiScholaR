@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-285 4(b): Linux GUI-entry lanes at the port commit (a9a40a47), the after-side in the same run-tests environment as the base run kit285-lanes-base-6ecd3a53; instrument reading only",
+  "label": "KIT-285 4(b): GUI-entry lanes at the port a9a40a47, differences from the stored oracles per lane, step, field, key, kind",
+  "package_commit": "a9a40a474d078459b80831cbb36e847482627a9c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "packaging/verify/run-lanes.R",
+      "args": [
+        ".",
+        "docs",
+        "k285-lanes-port",
+        "prot_dia",
+        "prot_dia_limpa",
+        "prot_tmt",
+        "prot_lfq",
+        "prot_lfq_fragpipe",
+        "metab_lc",
+        "metab_gc",
+        "metab_combined",
+        "lipid_canonical",
+        "trx_screen"
+      ],
+      "env": {},
+      "out": "k285-lanes-port",
+      "out_pattern": "\\.(tsv|log)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
