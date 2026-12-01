@@ -2084,7 +2084,10 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
         `normalization-auto_percentage_max` = 20, `normalization-auto_percentage_min` = 1,
         `normalization-color_variable` = "group", `normalization-k_penalty_weight` = 0.5,
         `normalization-min_pearson_correlation_threshold` = 0.5, `normalization-norm_method` = "cyclicloess",
-        `normalization-ruv_grouping_variable` = "group", `normalization-ruv_mode` = "automatic",
+        # KIT-304: the design section is on by default for proteomics, so its four inputs render with their defaults.
+        `normalization-ruv_design` = "groups_all_features",
+        `normalization-ruv_grouping_variable` = "group", `normalization-ruv_k_rule` = "num_sv_be",
+        `normalization-ruv_k_seed` = 20261118, `normalization-ruv_k_user` = NA_real_, `normalization-ruv_mode` = "automatic",
         `normalization-ruv_percentage` = 5, `normalization-separation_metric` = "max_difference",
         `normalization-shape_variable` = "group"))
 })
