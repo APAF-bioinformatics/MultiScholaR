@@ -1,0 +1,26 @@
+cell	job	rep	scenario	mask	wall_seconds	unit_seconds	exit	error	rows	rows_sha256	fault	e7
+L64	n0	1	all	all	72.4	67.1	0		4	NA	FALSE	FALSE
+L64	n0	2	all	all	72.3	67	0		4	NA	FALSE	FALSE
+L64	n0	3	all	all	72.5	67	0		4	NA	FALSE	FALSE
+L64	n0	4	all	all	72.7	67.4	0		4	NA	FALSE	FALSE
+L64	n0	5	all	all	72.4	67.1	0		4	NA	FALSE	FALSE
+L64	n0	6	all	all	72.2	66.9	0		4	NA	FALSE	FALSE
+L64	n0	7	all	all	72.4	67	0		4	NA	FALSE	FALSE
+L64	n0	8	all	all	72.2	66.9	0		4	NA	FALSE	FALSE
+L64	n0	9	all	all	72.6	67.3	0		4	NA	FALSE	FALSE
+L64	n0	10	all	all	73.1	67.8	0		4	NA	FALSE	FALSE
+L64	n0	11	all	all	72.9	67.7	0		4	NA	FALSE	FALSE
+L64	n0	12	all	all	72.6	67.1	0		4	NA	FALSE	FALSE
+L64	n0	13	all	all	73.3	67.9	0		4	NA	FALSE	FALSE
+L64	n0	14	all	all	73	67.7	0		4	NA	FALSE	FALSE
+L64	n0	15	all	all	73.5	68.1	0		4	NA	FALSE	FALSE
+L64	n0	16	all	all	73.1	67.8	0		4	NA	FALSE	FALSE
+L64	n0	17	all	all	73.6	68.3	0		4	NA	FALSE	FALSE
+L64	n0	18	all	all	74.3	68.9	0		4	NA	FALSE	FALSE
+L64	n0	19	all	all	73.7	68.4	0		4	NA	FALSE	FALSE
+L64	n0	20	all	all	73.6	68.3	0		4	NA	FALSE	FALSE
+L64	n0	21	all	all	72.3	66.8	0		4	NA	FALSE	FALSE
+L64	n0	22	all	all	72.3	67	0		4	NA	FALSE	FALSE
+L64	n0	23	all	all	72.4	67.1	0		4	NA	FALSE	FALSE
+L64	n0	24	all	all	72.3	67	0		4	NA	FALSE	FALSE
+L64	n0	25	all	all	46.4	42.6	0		4	NA	FALSE	FALSE
