@@ -78,6 +78,11 @@ k295RunCell <- function(cell) {
     roles <- list()
     if (nzchar(cell$controls_file)) roles$controls <- readLines(cell$controls_file)
     forced <- wc$forced_inputs %||% list()
+    if (identical(cell$route, "metab_lc")) {        # KIT-166 G-M6: ITSD refusing with no match -> ITSD normalisation off, every arm
+        why <- attr(forced, "reason")
+        forced[["norm-apply_itsd"]] <- FALSE
+        attr(forced, "reason") <- paste(c(why, "KIT-166 G-M6: the data set declares no internal standard; ITSD normalisation off"), collapse = "; ")
+    }
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     warn <- character()
     res <- withCallingHandlers(
