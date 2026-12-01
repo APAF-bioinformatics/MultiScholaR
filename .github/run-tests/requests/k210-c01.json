@@ -1,0 +1,140 @@
+{
+  "requested_by": "KIT-210 counted run k210-c01 (declaration.md at the bound commit d4cf1a5b; job list counted-plan.tsv); result read only at scoring",
+  "label": "KIT-210 counted k210-c01 5e3cb004",
+  "package_commit": "5e3cb004f92ab9eabe4be6389053982ad38441e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "A",
+        "L2",
+        "1",
+        "400",
+        "c-A-L2-1-400"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-A-L2-1-400"
+      },
+      "out": "c-A-L2-1-400",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 66
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "B",
+        "L2",
+        "1",
+        "100",
+        "c-B-L2-1-100"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-B-L2-1-100"
+      },
+      "out": "c-B-L2-1-100",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 42
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "A",
+        "M2",
+        "1",
+        "400",
+        "c-A-M2-1-400"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-A-M2-1-400"
+      },
+      "out": "c-A-M2-1-400",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 36
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "S",
+        "M2",
+        "1",
+        "200",
+        "c-S-M2-1-200"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-S-M2-1-200"
+      },
+      "out": "c-S-M2-1-200",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 36
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "B",
+        "L1b",
+        "1",
+        "100",
+        "c-B-L1b-1-100"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-B-L1b-1-100"
+      },
+      "out": "c-B-L1b-1-100",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 33
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "R",
+        "L2",
+        "1",
+        "400",
+        "c-R-L2-1-400"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-R-L2-1-400"
+      },
+      "out": "c-R-L2-1-400",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 29
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "R",
+        "M2",
+        "1",
+        "400",
+        "c-R-M2-1-400"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-R-M2-1-400"
+      },
+      "out": "c-R-M2-1-400",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 16
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
