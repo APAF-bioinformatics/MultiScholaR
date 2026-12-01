@@ -88,6 +88,9 @@
 
 ### Fixes
 
+ * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
+   figures and table are now drawn in a short folder and copied into the project, as the other steps' are (they were lost without a message from a path of 260
+   characters, which a project name of about 45 characters under the default temporary folder reaches).
  * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
    GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
  * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III
