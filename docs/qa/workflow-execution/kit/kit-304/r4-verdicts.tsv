@@ -5,3 +5,4 @@ test-omic-da-module.R	new-failure 1288/81 -> 1254/115	new-failure 1288/81 -> 125
 test-trx-norm-module.R	new-failure 109/0 -> 93/16	new-failure 109/0 -> 93/16	yes
 test-gui-entry-proteomics.R	same 79/114	same 79/114	yes
 test-prot-norm-core.R	same 1483/379	message-changed 1483/379 -> 1495/379 (+12 passed, same 379 failures)	NO (not corrected; reported)
+CORRECTION 2026-12-02 (audit I-01)	test-prot-norm-core.R is on the expected-to-move list: by design (norm_fields gains ruv_design_result), deferred to VAL-410		

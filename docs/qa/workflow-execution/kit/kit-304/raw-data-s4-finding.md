@@ -8,3 +8,12 @@ Read from `failures-base.txt` and `failures.txt` of the run (lane `KIT-101 entry
 - test-prot-norm-core.R: the same 379 failing expectations on both sides; head differs in the KIT-111 captures of `ruv_covariates_panel` (23 mentions on head, 1 on base).
 
 Finding: the cause of the added difference is the panel text only. The raw_data_s4 difference is pre-existing and not caused by KIT-304. The sentence edit is reverted out of commit 1 (coordinator's ruling); the two files should come back `same`.
+
+## Correction (2026-12-02, implementation audit I-01, AUDIT-KIT-304-impl-20261202)
+
+The attribution above is incomplete for `test-prot-norm-core.R`. The panel sentence was not its only cause: with the proteomics gate on by default,
+`omicNormSetRuvDesignResult(..., "proteomics")` stores the panel's "what the last run did" after every proteomics run, so the KIT-111 capture element
+`norm_fields` (a digest of every field of the tab's `normData`) gains the field `ruv_design_result` (legacy result digest `7738a40299c7adf3`; legacy
+correction `89c275930a5ca01c`). That field was present in R2 and was missed; after the sentence revert (R4) it is the only cause. The finding on
+`raw_data_s4` (pre-existing on the base) stands. Moved by design (VAL-491), deferred to the VAL-410 re-record, nothing edited: `test-prot-norm-core.R`
+1483/379 to 1495/379 (five message-changed KIT-111 blocks: W1 (a) DIA, W1 (a) DIA_LIMPA, W2 DIA, W2 DIA_LIMPA, W2 (R7); two count-changed W3 blocks, +8 and +4 passed).

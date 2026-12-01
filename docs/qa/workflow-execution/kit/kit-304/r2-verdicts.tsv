@@ -10,3 +10,4 @@ test-gui-entry-proteomics.R	same	message-changed 79/114 -> 77/116: lane prot_dia
 test-prot-norm-core.R	same	message-changed 1483/379 -> 1495/379: KIT-111 captures of the DIA_LIMPA ruv_covariates_panel and counts (+12 passed); 379 failures already on base	NO	unpredicted: same cause (panel sentence)
 all other files	same	same	yes	test-kit129-run-path.R 687/6 both sides; gui-entry transcriptomics, lipidomics, metabolomics, module-ci-*, kit174/196/200/224/255/257/264/274, residency etc. identical
 check	identical	identical: 0 errors, 3 warnings, 3 notes both sides	yes
+CORRECTION 2026-12-02 (audit I-01)	test-prot-norm-core.R: the R2 attribution to the panel sentence alone is incomplete; the field norm_fields gains ruv_design_result (see raw-data-s4-finding.md); the file is expected to move by design (1483/379 to 1495/379), deferred to VAL-410			
