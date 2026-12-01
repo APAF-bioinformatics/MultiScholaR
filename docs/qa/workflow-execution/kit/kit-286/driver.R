@@ -5,7 +5,7 @@
 # is the series `proof` (a small store through the chain in both launches and one refused step).
 # Every input store is built by gen-store.R in its own process; every measured run gets a FRESH copy of its store and
 # its own R process in its own cgroup scope (run-scoped.sh).
-# Usage: Rscript docs/qa/workflow-execution/kit/kit-286/driver.R series=<proof|j0|j1|j2|j2c|j3|mc1|mc2|mc3> out=<dir>
+# Usage: Rscript docs/qa/workflow-execution/kit/kit-286/driver.R series=<proof|j0|j1|j2|j2c|j3|mc1|mc2|mc3|mcpa|mcpb> out=<dir>
 # Results: <out>/results.tsv (one row per measured run, rewritten after every run), <out>/runs/*.json,
 # <out>/stores.tsv (generation seconds per store), <out>/chain-steps.tsv (one row per chain step), <out>/env.txt.
 source("docs/qa/workflow-execution/kit/kit-286/common.R")
@@ -129,6 +129,10 @@ series <- function(name) {
             ch("V4", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L), ch("V4L", "DIA", "inprocess", ruv = "default")),
         "mc2" = rbind(ch("V4", "DIA", "managed", ruv = "default"), ch("V5a", "DIA", "managed", ruv = "default")),
         "mc3" = rbind(ch("V4", "DIA_LIMPA", "managed", ruv = "default"), ch("V5a", "DIA_LIMPA", "managed", ruv = "default")),
+        # The paired check of the correlation-step repair (paired-arms.R): the V4 DIA chain of J1 to the correlation step, in process, default RUV; the same rows
+        # under two names, one per arm, so that no store is reused between the arms.
+        "mcpa" = ch("V4", "DIA", "inprocess", stop_after = "correlation", ruv = "default"),
+        "mcpb" = ch("V4", "DIA", "inprocess", stop_after = "correlation", ruv = "default"),
         stop("unknown series"))
 }
 
