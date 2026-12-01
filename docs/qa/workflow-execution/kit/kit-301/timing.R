@@ -5,6 +5,7 @@
 # the library). The S4 method is limited to 1.5 x the rule's threshold + 30 s so that a run cannot exceed its ceiling; a
 # fit that hits the limit is recorded as "limit". Output: timing-out/timing.tsv.
 suppressMessages(library(MultiScholaR))
+ProteinQuantitativeData <- utils::getFromNamespace("ProteinQuantitativeData", "MultiScholaR")
 recipes <- list(representative = c(p = 10000, n = 48, groups = 8, seed = 902002), wide = c(p = 8000, n = 256, groups = 16, seed = 902004))
 dir.create("timing-out", showWarnings = FALSE)
 rows <- list()
