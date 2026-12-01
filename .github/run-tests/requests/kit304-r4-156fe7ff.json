@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-304 R4: the one correction pass (VAL-54) for the six files that moved or were mispredicted in R2, base versus head, predictions-r3.tsv",
+  "label": "KIT-304 R4 correction 156fe7ff vs tests-only ae1b6f87",
+  "package_commit": "156fe7ffbdd3b9af3fd46e57eeb3b852c63c17aa",
+  "base_commit": "ae1b6f8715542d13c76f13b91ed1341bd1addb84",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-omic-da-module.R",
+    "test-prot-norm-core.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 90,
+    "test-omic-da-module.R": 60,
+    "test-prot-norm-core.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
