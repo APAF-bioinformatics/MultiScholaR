@@ -6,6 +6,17 @@
 # Usage: Rscript lifecycle.R <family> <ticket> <route> <unit> <dataset args as key=value;...> <out dir>
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 k295Prelude()
+# LC-10: the app's console output goes to a private file; only the summary at the end is printed
+k295_private_log <- file.path(k295Tmp(), "val-private", "console.log")
+dir.create(dirname(k295_private_log), recursive = TRUE, showWarnings = FALSE)
+k295_sink <- file(k295_private_log, open = "wt")
+sink(k295_sink, type = "output"); sink(k295_sink, type = "message")
+options(error = function() {      # a failed script still says what failed (the error line only, masked to 300 characters)
+    try(sink(type = "message"), silent = TRUE); try(sink(type = "output"), silent = TRUE)
+    ln <- grep("^Error", readLines(k295_private_log, warn = FALSE), value = TRUE)
+    cat(substr(utils::tail(ln, 3L), 1L, 300L), sep = "\n")
+    quit(status = 1L)
+})
 a <- commandArgs(trailingOnly = TRUE)
 family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]]; extra_s <- a[[5L]]; out <- a[[6L]]
 only <- if (length(a) >= 7L) a[[7L]] else ""   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
@@ -52,7 +63,11 @@ opts <- switch(family,
     proteomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),
     transcriptomics = c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"),
     c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"))
-wants_supplied <- family %in% c("proteomics", "lipidomics", "metabolomics")
+if (startsWith(only, "opts=")) opts <- strsplit(sub("^opts=", "", only), ",", fixed = TRUE)[[1L]]
+wants_supplied <- family %in% c("proteomics", "lipidomics", "metabolomics") && !identical(only, "core")
+if (identical(only, "core")) opts <- c("legacy_automatic", "groups_all_features", "none")   # none, a legacy and a design cell: the k reader
+if (startsWith(only, "opts=") && !("supplied_controls" %in% opts)) wants_supplied <- FALSE
+opts <- setdiff(opts, "supplied_controls")
 seed <- 20261201L
 runname <- function(u, o, induced = "") {
     gsub("[^A-Za-z0-9_.-]", "_", paste0(u, "@", o, ifelse(nzchar(induced), paste0("@", induced), "")))
@@ -74,6 +89,9 @@ run_cells <- function(cells, k, tag) {
 if (identical(only, "supplied")) {
     alone <- NULL
     wave1 <- run_cells(mk(unit_id, "none"), 1L, "wave1")
+} else if (identical(only, "core")) {      # the failure path and the k reader (lifecycle read 1, LC-03, LC-05)
+    alone <- NULL
+    wave1 <- run_cells(rbind(mk(unit_id, opts), mk(unit_id, "none", induced = "failure", absent = "ZZ")), 4L, "wave1")
 } else {
     alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
     wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
@@ -98,6 +116,9 @@ if (wants_supplied) {
             writeLines(as.character(ctl), ctl_file)
             k295Write(data.frame(matched = length(ctl), share = sc$share_matched %||% NA_real_,
                                  list_sha256 = k295Sha256(ctl_file)), file.path(out, "controls-record.tsv"))
+            # KIT-295 4.6: unmatched controls are named, never dropped silently (the names are the ticket's public tables')
+            un <- as.character(unlist(sc$unmatched %||% character()))
+            k295Write(data.frame(unmatched = un), file.path(out, "controls-unmatched.tsv"))
             wave2 <- run_cells(mk(unit_id, "supplied_controls", ctl = ctl_file), 1L, "wave2")
         } else {
             k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else "no controls matched"),
@@ -137,4 +158,5 @@ k295Write(data.frame(family = family, unit = unit_id, A_alone_seconds = a_s, wav
                      wave1_max_vmhwm_mib = max(wave1$vmhwm_mib, na.rm = TRUE),
                      job_seconds = as.numeric(difftime(Sys.time(), t_start, units = "secs"))),
           file.path(out, "journey-seconds.tsv"))
+sink(type = "message"); sink(type = "output")
 print(checks, row.names = FALSE); print(rt[, c("option", "induced", "outcome", "seconds")], row.names = FALSE)

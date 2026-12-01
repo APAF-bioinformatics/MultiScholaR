@@ -20,3 +20,8 @@ KIT-166	tests/test-prepare.R	c56d8d8d46f4ba8cbcf15eb766eb5631f846769d88c8f530d76
 KIT-168	prepare.R	b4695d2b186717e744d6c66ec5f53e897c0c30734fee8c67f36111066d8f095a	at the commit of this file
 KIT-168	inputs.tsv	13f73944ba4f45b0561a3fa4efaa8087703516584d5fd55571ecd690decc245f	at the commit of this file
 KIT-168	tests/test-prepare.R	0af96e0c1799ab15ac968e6724288bdfe9eac234db2dbb4e8bf276aa590a8a6d	at the commit of this file
+KIT-160	prepare.R	e94b59d84db2336f1dd48e2103d19736dd97d3ec468f5815bbe0c5f600b6d58f	2026-12-02 pin: changed after the 2026-12-01 pin twice (8709ae886: the design-sheet refusal carries the reader's message; d84d667b4: the sheet path is forced before the reader's tryCatch); mechanics, before any KIT-160 result
+KIT-160	tests/test-prepare.R	a967d5e5d35f09bacc0a618808bb61147aba1e07377dad8279d180912eff898c	2026-12-02 pin: unchanged since the first pin
+KIT-162	prepare.R	57cab188782ebafe417d92adb765f3bf1028518f7a8572f7fd13cef963249007	2026-12-02 pin: plexTable keeps Accession for a plex without rows (2fa2b963, fix 1), after the 2026-12-01 pin
+KIT-165	prepare.R	47d3c8696dae43abd452a066fb24866a180b77c1b5c48d914a28a424ca3ecdf8	2026-12-02 pin: workflowCall forces lipid_id_col_custom and drops the metabolomics id from IMPORT_VALUES (LC-01), mechanics, before any lipid result
+KIT-165	tests/test-prepare.R	ab7cb1cf2a5313144f4e543de04cc55e25e02e2397e8f8df69d2c24a078393f9	2026-12-02 pin: fixture keys per polarity and unnamed comparisons (fix 1); forced-input expectations (LC-01)

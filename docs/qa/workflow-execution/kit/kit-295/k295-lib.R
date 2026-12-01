@@ -46,6 +46,7 @@ k295Download <- function(url, destfile) {
     log_to <- Sys.getenv("K295_DL_LOG", file.path(k295Tmp(), "dl.log"))
     say <- function(...) cat(k295Now(), basename(destfile), sprintf(...), "\n", file = log_to, append = TRUE)
     resume_ok <- TRUE
+    fresh_bad <- 0L
     for (i in 1:8) {
         have <- if (file.exists(destfile)) file.size(destfile) else 0
         use_resume <- resume_ok && have > 0
@@ -64,6 +65,10 @@ k295Download <- function(url, destfile) {
         say("sha256 %s expected %s", substr(sha, 1L, 12L), substr(want, 1L, 12L))
         if (identical(unname(want), sha)) return(invisible(TRUE))
         unlink(destfile)                             # a bad resume: fetch again from zero
+        if (!use_resume) {                           # LC-11: a fresh, non-resumed mismatch twice is a stop, not a retry loop
+            fresh_bad <- fresh_bad + 1L
+            if (fresh_bad >= 2L) stop("two fresh downloads differ from the manifest SHA-256 (see the download log)", call. = FALSE)
+        }
         resume_ok <- FALSE
     }
     stop("download failed after the attempts (see the download log)", call. = FALSE)

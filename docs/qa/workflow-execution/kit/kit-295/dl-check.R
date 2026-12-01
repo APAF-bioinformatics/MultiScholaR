@@ -17,4 +17,19 @@ res <- data.frame(role = z$role, curl_exit = r$status, seconds = as.numeric(diff
                   declared_sha256 = z$sha256, got_sha256 = sha, sha_equal = identical(sha, z$sha256),
                   magic_head = if (!is.na(size)) magic(dest, 0) else NA, magic_tail = if (!is.na(size)) magic(dest, size - 4) else NA)
 k295Write(res, file.path(a[[3L]], "dl-check.tsv"))
+# 64 MiB chunk hashes (dd bs=64M, index from 0, the last chunk partial), for the comparison with the laptop copy
+if (file.exists(dest)) {
+    con <- file(dest, "rb")
+    chunk <- 64 * 1024^2
+    idx <- 0L
+    rows <- list()
+    repeat {
+        b <- readBin(con, "raw", chunk)
+        if (!length(b)) break
+        rows[[length(rows) + 1L]] <- data.frame(index = idx, sha256 = digest::digest(b, algo = "sha256", serialize = FALSE))
+        idx <- idx + 1L
+    }
+    close(con)
+    k295Write(do.call(rbind, rows), file.path(a[[3L]], "chunks.tsv"))
+}
 print(res, row.names = FALSE)
