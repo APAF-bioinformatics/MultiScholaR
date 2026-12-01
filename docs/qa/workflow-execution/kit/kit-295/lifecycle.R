@@ -8,6 +8,7 @@ source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 k295Prelude()
 a <- commandArgs(trailingOnly = TRUE)
 family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]]; extra_s <- a[[5L]]; out <- a[[6L]]
+only <- if (length(a) >= 7L) a[[7L]] else ""   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 root <- normalizePath(".")
 kit <- file.path(root, K295_KIT, sprintf("kit-%d", n))
@@ -52,8 +53,11 @@ opts <- switch(family,
     c("legacy_automatic", "legacy_manual", "groups_all_features", "first_pass_nulls", "none"))
 wants_supplied <- family %in% c("proteomics", "lipidomics", "metabolomics")
 seed <- 20261201L
+runname <- function(u, o, induced = "") {
+    gsub("[^A-Za-z0-9_.-]", "_", paste0(u, "@", o, ifelse(nzchar(induced), paste0("@", induced), "")))
+}
 mk <- function(u, o, induced = "", absent = "", ctl = "", tag = "") {
-    run <- gsub("[^A-Za-z0-9_.-]", "_", paste(u, o, if (nzchar(induced)) induced, sep = "@"))
+    run <- runname(u, o, induced)
     data.frame(cell = run, unit = u, run = run, arm = o, seed = seed, set = set_id, option = o, route = route,
                controls_file = ctl, absent_group = absent, induced = induced, stringsAsFactors = FALSE)
 }
@@ -66,16 +70,21 @@ run_cells <- function(cells, k, tag) {
     res
 }
 # A alone (one process) for f, then wave 1 in four chunks
-alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
-wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
-                         mk(unit_id, "none", induced = "failure", absent = "ZZ"),
-                         if (family == "lipidomics") mk(paste0(unit_id, "-few"), "groups_all_features", induced = "refusal")),
-                   4L, "wave1")
+if (identical(only, "supplied")) {
+    alone <- NULL
+    wave1 <- run_cells(mk(unit_id, "none"), 1L, "wave1")
+} else {
+    alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
+    wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
+                             mk(unit_id, "none", induced = "failure", absent = "ZZ"),
+                             if (family == "lipidomics") mk(paste0(unit_id, "-few"), "groups_all_features", induced = "refusal")),
+                       4L, "wave1")
+}
 # wave 2: supplied controls from the pre-RUV matrix of wave 1's none
 wave2 <- NULL
 ctl_file <- ""
 if (wants_supplied) {
-    pre <- file.path(cells_work, gsub("[^A-Za-z0-9_.-]", "_", paste(unit_id, "none", sep = "@")), "matrix_pre_ruv.tsv")
+    pre <- file.path(cells_work, runname(unit_id, "none"), "matrix_pre_ruv.tsv")
     if (file.exists(pre)) {
         ids <- utils::read.delim(pre, check.names = FALSE, stringsAsFactors = FALSE, quote = "")[[1L]]
         sc <- tryCatch({
@@ -110,13 +119,14 @@ main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed", ]
 checks <- data.frame(
     check = c("pre_ruv_state_identical_across_completed_options", "matrix_pre_ruv_identical_across_completed_options",
               "induced_failure_recorded_failed", "induced_refusal_recorded"),
-    result = c(length(unique(main$pre_sha256[!is.na(main$pre_sha256)])) <= 1L,
-               length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
-               any(rt$induced == "failure" & rt$outcome != "completed"),
+    result = c(if (nrow(main) < 2L) NA else length(unique(main$pre_sha256[!is.na(main$pre_sha256)])) <= 1L,
+               if (nrow(main) < 2L) NA else length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
+               any(allc$cell %in% runname(unit_id, "none", "failure") &
+                   allc$exit != "completed"),
                if (family == "lipidomics") any(rt$induced == "refusal") else NA),
     n_cells_compared = c(nrow(main), nrow(main), NA, NA), stringsAsFactors = FALSE)
 k295Write(checks, file.path(out, "checks.tsv"))
-a_s <- alone$seconds[[1L]]
+a_s <- if (is.null(alone)) NA_real_ else alone$seconds[[1L]]
 w1 <- attr(wave1, "wall")
 k295Write(data.frame(family = family, unit = unit_id, A_alone_seconds = a_s, wave1_cells = nrow(wave1),
                      wave1_wall_seconds = w1, f_estimate = nrow(wave1) * a_s / w1,

@@ -50,6 +50,16 @@ k295PreRuv <- function(work_dir, route) {
 }
 
 runCell <- function(cell) {
+    withCallingHandlers(k295RunCell(cell), error = function(e) {
+        d <- file.path(Sys.getenv("K295_OUT"), cell$run)
+        dir.create(d, recursive = TRUE, showWarnings = FALSE)
+        tr <- paste(utils::head(vapply(sys.calls(), function(cl) substr(paste(deparse(cl)[[1L]], collapse = ""), 1L, 100L), ""), 25L), collapse = " <- ")
+        writeLines(c(paste(class(e), collapse = " "), substr(gsub("[\r\n]+", " ", conditionMessage(e)), 1L, 400L), tr),
+                   file.path(d, "error.txt"))
+    })
+}
+
+k295RunCell <- function(cell) {
     t0 <- Sys.time()
     run <- cell$run
     cell_dir <- file.path(Sys.getenv("K295_WORK"), run)
