@@ -90,13 +90,16 @@
 
  * DIA and DIA with limpa: the Q-value filter's hand-back from the worker no longer carries the per-protein table twice (it was returned both as the counts and as the progress summary, and only the summary is used), so a study with long Protein.Ids entries (about 40 characters at 40,000 entries) is no longer stopped by the 8 MiB limit on what one step can hand back; no result changes (KIT-286).
  * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limits are now 40,000 different entries in the
-   Protein.Ids column (and 40,000 protein groups in the annotation steps) and 240,000 different peptide sequences, still 10,000 runs; they
-   are the sizes verified on simulated data on Linux (16 GB runners; not yet tested on Windows or on real DIA-NN reports). A study above a
-   limit is refused with a sentence that says what is counted and the limit, and nothing from the step is saved. Times at these sizes:
-   with DIA with limpa and the default RUV the covariates step takes about 13 minutes in process and about 19 to 20 minutes in a managed
-   session, against the 30-minute limit per step (a margin of about 1.5 times); for DIA the RUV takes about 8.5 minutes in process and about
-   13 managed; the times depend on the processor, and a computer about 1.5 times slower could reach the limit in a managed session. The
-   peptide counts are recomputed once, after this change, the next time a step needs them; their values do not change (KIT-286, VAL-456).
+   Protein.Ids column (and 40,000 protein groups in the annotation steps) and 240,000 different peptide sequences, still 10,000 runs. They
+   are the sizes verified on simulated data on Linux (16 GB runners) in 12 runs: "verified" means that every step from the Q-value filter
+   to the protein rollup (IQ, or DPC for DIA with limpa), run in process, took at most 15 minutes and at most 6 GiB above R's start; the
+   later steps at these sizes were shown to finish in a managed session, not timed in process. Not yet tested on Windows, on real DIA-NN
+   reports, or under the desktop worker's memory and time limits. A study above a limit is refused with a sentence that says what is
+   counted and the limit, and nothing from the step is saved. Times at these sizes: with DIA with limpa and the default RUV the covariates
+   step takes about 13 minutes in process and about 19 to 20 minutes in a managed session, against the 30-minute limit per step (a margin
+   of about 1.5 times); for DIA the RUV takes about 8.5 minutes in process and about 13 managed; the times depend on the processor, and a
+   computer about 1.5 times slower could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
+   the next time a step needs them; their values do not change (KIT-286, VAL-456; draft wording for the owner's wording pass).
 
  * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
    GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)

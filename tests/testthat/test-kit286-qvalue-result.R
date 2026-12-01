@@ -2,9 +2,13 @@
 # `computeDIAReferenceQvalue` returned the accumulator's counts as well as the same table under `summary`
 # (R/utils_workflow_dia_state.R:2974-2982), so at 40,000 groups with entries of about 40 characters the value was charged
 # twice against the 8 MiB hand-back bound (J2, V4L). Only `summary` is used downstream: the controller's finishing step
-# (`finishDIAReferenceQvalueStep`) reads the saved counts product, not `value$counts`. Written before the change: the first
+# (`finishDIAReferenceQvalueStep`) reads no counts at all; the counts product is saved by the compute half
+# (`summarizeSavedDIAFiltering`) and rooted through the checkpoint's dependencies. Written before the change: the first
 # expectation of T1 fails on the old code by value (a `counts` element is present); T2 passes on both, guarding that the
-# Q-value step still commits without it.
+# Q-value step still commits without it. The file reports 12 testthat warnings (6 in each test): they are the kernel's own
+# messages "Parameter '...' not found under 'srlQvalueProteotypicPeptideClean' in global config list 'config_list'. Adding it.",
+# printed because the private configuration the kernel seeds from the saved state's (empty) configuration has no such section
+# (R/utils_workflow_dia_state.R, `updateConfigParameter`); the same lines appear in every chain's Q-value step. Harmless.
 
 kit286QvalueFixture <- function(env = parent.frame()) {
     root <- withr::local_tempdir(.local_envir = env)
