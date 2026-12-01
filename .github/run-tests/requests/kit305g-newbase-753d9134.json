@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-305 re-check 1 repairs (R1-02, R1-03): new file on the base tree",
+  "label": "KIT-305 re-check: new file on the base tree",
+  "package_commit": "753d9134637c2002abe00c5fed2368b308ca56ff",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit305-ruv-failed-run-stops.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
