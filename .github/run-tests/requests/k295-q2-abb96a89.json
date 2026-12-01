@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-295 step Q2: ticket tests only for KIT-162 and KIT-165 after fix 1; predictions.md amendment; expected 1.1 core-hours",
+  "label": "k295-q2-abb96a89",
+  "package_commit": "abb96a89c069ba10f4c35943a4f2ca44821d3a5a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/prep-run.R",
+      "args": [
+        "162",
+        "k295-p-162",
+        "tests"
+      ],
+      "env": {},
+      "out": "k295-p-162",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/prep-run.R",
+      "args": [
+        "165",
+        "k295-p-165",
+        "tests"
+      ],
+      "env": {},
+      "out": "k295-p-165",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
