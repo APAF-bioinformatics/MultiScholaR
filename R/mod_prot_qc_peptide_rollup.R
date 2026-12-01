@@ -231,6 +231,7 @@ mod_prot_qc_peptide_rollup_server <- function(id, workflow_data, omic_type, expe
     # Step 2: Precursor Rollup (chunk 11)
     shiny::observeEvent(input$apply_rollup, {
       if (!is.null(workflowSessionApplication(session))) {
+        if (!protQcManagedApplyAllowed(workflow_data, "precursor rollup", "precursor_rollup", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
         managed_step$apply(list())
         return(invisible(NULL))
       }

@@ -1,0 +1,8 @@
+run	file_or_test	predicted
+R1b	test-kit279-history-superseded.R, tests N1 to N8b, N10, N12, N13, N6, N7	fail on the old code, as in R1 (r1-verdicts.tsv)
+R1b	KIT-279 N9	fail BY VALUE on the old code: the replay equalities (the one-run record, then the older two-run record) differ, because the RUV run (cyclicloess) is replayed on the skip run's quantile output; the history precondition fails as well
+R1b	KIT-279 N14	pass
+R2b	test-kit279-history-superseded.R	only-on-head, 198 passed 0 failed (196 + the one failure now passing + the provenance expectation added)
+R2b	test-kit276-ruv-superseded.R	228/0/0/0 to 229/0/0/0 count-changed (T16 edit adds one expectation; already seen in run 46364001149)
+R2b	test-kit216-prot-session-after-enrichment.R	same 152/0/0/1
+R2b	other 121 files and R CMD check	not rerun: package code is identical on both sides of run 46364001149 and the correction touches only the new test file
