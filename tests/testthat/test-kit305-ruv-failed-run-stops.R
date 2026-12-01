@@ -128,9 +128,9 @@ for (class in c("metab", "lipid")) for (route in c("in_process", "managed")) {
     expect_true(length(at_error) >= 1L && length(at_sentence) == 1L && min(at_error) < at_sentence)
     seen <- kit305Seen(notes, kit305Sentence)
     expect_length(seen, 1L)
-    expect_identical(seen[[1L]]$duration, "NULL")
-    expect_identical(seen[[1L]]$type, "error")
-    expect_true(grepl("larger set of control features", seen[[1L]]$message, fixed = TRUE))
+    expect_identical(vapply(seen, function(n) n$duration, ""), "NULL")
+    expect_identical(vapply(seen, function(n) n$type, ""), "error")
+    expect_true(all(grepl("larger set of control features", vapply(seen, function(n) n$message, ""), fixed = TRUE)) && length(seen) == 1L)
     # The refusals, each with its reason.
     skipped <- kit305Skip(fixture, class, run$normData)
     expect_s3_class(skipped, "shiny.silent.error")
@@ -184,7 +184,7 @@ test_that("KIT-305 T6b: a run that asked for RUV and fails before RUV is stopped
   expect_identical(run$status, "pending")
   seen <- kit305Seen(notes, kit305Sentence)
   expect_length(seen, 1L)
-  expect_false(grepl("control features", seen[[1L]]$message, fixed = TRUE))
+  expect_false(any(grepl("control features", vapply(seen, function(n) n$message, ""), fixed = TRUE)))
 })
 
 test_that("KIT-305 T7 (guard): RUV succeeds and its figure fails: the flags stay, the head is the corrected state, nothing is called a stop", {
@@ -232,7 +232,7 @@ kit305JourneyServer <- function(fixture, omic, probe) {
     shiny::observeEvent(input$run_normalization, runOmicNormPipeline(input, workflow, fixture$paths, normData, addLog, aesthetics, config))
     shiny::observeEvent(input$skip_correlation_filter, skipOmicNormCorrelation(workflow, normData, addLog, config))
     shiny::observeEvent(input$run_da_analysis, {
-      daData$current_state_name <- workflow$state_manager$current_state
+      # As the application: no session was loaded, so the DA falls back to the head, which the tab's status gates.
       runOmicDaAnalysis(input, session, workflow, daData, fixture$paths, config$da, binding)
     })
   }
