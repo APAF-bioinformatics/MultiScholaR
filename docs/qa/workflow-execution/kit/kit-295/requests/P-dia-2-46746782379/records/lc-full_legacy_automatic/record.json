@@ -1,0 +1,260 @@
+{
+ "run": "lc-full_legacy_automatic",
+ "set": "lc",
+ "unit": "lc-full",
+ "option": "legacy_automatic",
+ "route": "prot_dia",
+ "induced": "",
+ "variant": "N1",
+ "design": "A",
+ "app_refusal_continued": false,
+ "seed": 20261201,
+ "outcome": "completed",
+ "exit": "completed",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_qvalue_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_protein_peptide_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_rollup",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_intensity_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_sample_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_replicate_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_imputation",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_protein_rollup",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_protein_cleanup",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_protein_intensity_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_protein_duplicate_removal",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_protein_replicate_filter",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "correlation",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "da",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  }
+ ],
+ "hook": {
+  "status": "ok"
+ },
+ "ruv_record": {
+  "ruv_wanted": "correction",
+  "ruv_read_as": "correction",
+  "assay_without_factors": false,
+  "no_corrected_state": false,
+  "history": [
+   "initial",
+   "raw_data_s4",
+   "qvalue_filtered",
+   "protein_peptide_filtered",
+   "precursor_rollup",
+   "intensity_filtered",
+   "sample_filtered",
+   "replicate_filtered",
+   "imputed",
+   "protein_s4_created",
+   "protein_accession_cleaned",
+   "protein_intensity_filtered",
+   "duplicates_removed",
+   "protein_replicate_filtered",
+   "ruv_corrected",
+   "correlation_filtered"
+  ],
+  "analysis_record": "written",
+  "k_proteomics": {
+   "state": "ruv_corrected",
+   "product": "normalization_science",
+   "best_k": "1",
+   "percentage": "1",
+   "ruv_mode": "automatic",
+   "ruv_design": "NA",
+   "ruv_k_rule": "NA",
+   "ruv_k_estimate": "NA",
+   "ruv_applied": "NA",
+   "ruv_not_applied_reason": "NA",
+   "control_count": "51"
+  },
+  "k_trx": null,
+  "k_omics": null,
+  "tables": [
+   "da",
+   "matrix_pre_ruv",
+   "matrix",
+   "features",
+   "ruv"
+  ]
+ },
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "protein_replicate_filtered",
+  "held": [
+   "initial",
+   "raw_data_s4",
+   "qvalue_filtered",
+   "protein_peptide_filtered",
+   "precursor_rollup",
+   "intensity_filtered",
+   "sample_filtered",
+   "replicate_filtered",
+   "imputed",
+   "protein_s4_created",
+   "protein_accession_cleaned",
+   "protein_intensity_filtered",
+   "duplicates_removed",
+   "protein_replicate_filtered",
+   "ruv_corrected",
+   "correlation_filtered"
+  ],
+  "sha256": "8e6bc4df7635c2d1026273fddbfb9ab7d65e4f6539fc053666a9ccc556ba6a74"
+ },
+ "matrix_pre_ruv_sha256": "cb66740f04e5c5568401a034961e0f950ca502e0ce1b500c489e43c0fc74eaa5",
+ "samples_retained": 16,
+ "tables": [
+  {
+   "table": "da.tsv",
+   "columns": "feature_id,assay,contrast,log2fc,p,s_own,call_statistic,called_own,mean_expression",
+   "rows": 15342,
+   "sha256": "767557837f5ede7770ffa340ef76d3fabeec4153ca5fcbd172d31400b3ec8942"
+  },
+  {
+   "table": "features.tsv",
+   "columns": "feature_id,assay,in_matrix_pre_ruv,in_matrix,tested",
+   "rows": 5114,
+   "sha256": "552804c0e42d9b3a3318e657ffe11d4d1ab0fb610d94219fe8e2b341f54ad57a"
+  },
+  {
+   "table": "matrix_pre_ruv.tsv",
+   "columns": "feature_id,assay,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b10_1_4116,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b11_1_4117,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b12_1_4118,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b9_1_4115,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c1_1_4119,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c2_1_4120,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c3_1_4121,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c4_1_4122,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c5_1_4123,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c6_1_4124,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c7_1_4125,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c8_1_4126,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d1_1_4131,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d2_1_4132,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d3_1_4133,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d4_1_4134",
+   "rows": 5114,
+   "sha256": "cb66740f04e5c5568401a034961e0f950ca502e0ce1b500c489e43c0fc74eaa5"
+  },
+  {
+   "table": "matrix.tsv",
+   "columns": "feature_id,assay,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b10_1_4116,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b11_1_4117,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b12_1_4118,t20240509_ls_qpt015_4_200_dia_15_h1e_f_s2_b9_1_4115,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c1_1_4119,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c2_1_4120,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c3_1_4121,t20240509_ls_qpt015_4_200_dia_15_h2e_a_s2_c4_1_4122,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c5_1_4123,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c6_1_4124,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c7_1_4125,t20240509_ls_qpt015_4_200_dia_15_h2e_e_s2_c8_1_4126,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d1_1_4131,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d2_1_4132,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d3_1_4133,t20240509_ls_qpt015_4_200_dia_15_h3e_e_s2_d4_1_4134",
+   "rows": 5114,
+   "sha256": "52f933380a8c60a0d89131d4baba95ae647864966cde5463589f99240910450c"
+  },
+  {
+   "table": "ruv.tsv",
+   "columns": "assay,design,k,controls_n,controls_share,features_tested,fallback,sample,factor,w",
+   "rows": 1,
+   "sha256": "00fa10591d4c2369d9a8da8a41f08faf1ce1cf54ee4bfec6b677925ebf0cdb2e"
+  }
+ ],
+ "ruv": [
+  {
+   "assay": "all",
+   "design": "NA",
+   "k": "NA",
+   "controls_n": "NA",
+   "controls_share": "NA",
+   "features_tested": "NA",
+   "fallback": "not_recorded",
+   "factor": "NA"
+  }
+ ],
+ "treat_ledger": [
+  "da differential_expression-run_da_analysis differential_expression-treat_lfc_cutoff 0 ui_default ui"
+ ],
+ "controls_sha256": "NA",
+ "seconds": 1001.31004023552
+}
