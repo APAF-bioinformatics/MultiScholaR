@@ -300,10 +300,24 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
         if (length(v) != 1L || is.na(v)) default else v
     }
     itsd <- names(vals)[endsWith(names(vals), "-apply_itsd")]
-    tabs <- msrval::valReadArmTables(ctx$manager, ctx$paths, route, cell_dir, ruv = used,
+    read_tables <- function(ruv_arg) msrval::valReadArmTables(ctx$manager, ctx$paths, route, cell_dir, ruv = ruv_arg,
                                      q_thresh = num("-da_q_val_thresh", 0.05),
                                      lfc_cutoff = num("-treat_lfc_cutoff", 0), model_state = head,
                                      itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA)
+    # Limpa correction mode (preview request 46746789606): the harness reads the matrix that entered RUV from the
+    # `ruv_covariates` state's own record (valProtRuvInput), a state that does not exist in correction mode
+    # (the app commits `ruv_corrected`), so the read refused (val_spec_invalid). The tables are then read as "off":
+    # the matrix is the corrected one (model_state = head) and matrix_pre_ruv comes from `peptide_count_filtered`
+    # (the state before the correlation filter), recorded as `pre_matrix_source`.
+    pre_matrix_source <- "harness default"
+    tabs <- tryCatch(read_tables(used), error = function(e) {
+        if (identical(route, "prot_dia_limpa") && identical(option, "legacy_correction") && inherits(e, "val_spec_invalid")) {
+            pre_matrix_source <<- "peptide_count_filtered (the harness' ruv_covariates read is absent in correction mode)"
+            read_tables("off")
+        } else {
+            stop(e)
+        }
+    })
     k_omics <- if (route %in% c("lipid_canonical", "metab_lc") && !identical(used, "off")) {
         tryCatch({
             if (identical(used, "factors_in_model")) {
@@ -340,6 +354,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
     }
     list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors,
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
+         pre_matrix_source = pre_matrix_source,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
 }
 
