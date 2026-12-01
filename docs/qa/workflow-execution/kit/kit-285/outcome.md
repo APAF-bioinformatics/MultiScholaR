@@ -71,3 +71,11 @@ Together with 7a (identical to M1 at S3, S5, F3, F5) and the unchanged Linux cod
 - `ruv_covariates`: outcome A, the largest relative difference 6.58e-10 (inside 1e-6); the 9 differing digests are that state's, a rounding-boundary effect.
 - The session-summary masking effect is fixed (Windows only); the "+2" differences are gone.
 - Remaining before merge: the Windows and Linux lanes' differences from the stored laptop oracles (staging's drift; the end-of-project re-record); a final merge of staging into kit-285 and the K286-48 content check on KIT-285's own delta; the NEWS line is in; the ledger row; the owner's items (RUV factors' digest wording is not needed: outcome A; the guard sentence; the local-disk limit wording; the claim wording); the owner's word, then the merge.
+
+## Final merge of staging and K286-48 content check on KIT-285's own delta (2026-12-01)
+Merged origin/v0.9-staging 54719afbe into kit-285 (merge commit 9656b2a92); no conflicts, no ledger conflict markers. Own delta checked blob by blob against staging and the audited tree 58780472:
+- Equal to staging's blobs: `src/Makevars`, `src/init.c` (the test entry is gone; `src/kit285_x87_win.c` does not exist).
+- Equal to the audited blobs (58780472): `R/utils_workflow_dia_relational_rollup.R` (6e4f671f), `R/utils_workflow_saved_table_codec.R` (c93c0b4f), `configure.win` (284b9335), `src/build_dia_rsum.R` (436cee8e), `src/workflow_dia_exact_sum.c` (35d97d96).
+- Differs from staging only in the two pins (DESCRIPTION, `packaging/r/install-library.R`: fast_duckdb b757f100; fast_limpa_dpc unchanged).
+- Own delta beyond those files: `R/utils_workflow_dia_products.R` (the repair), NEWS.md, the workflow file, the verification scripts, the test helpers and tests listed in this record, and records; nothing else in R/ or src/ differs from staging.
+Ledger placeholder row: VAL-478.
