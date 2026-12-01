@@ -19,3 +19,13 @@ Predictions (the preparations and their tests were written without running R, so
 - `prepareInputs`: completes for 160 (p15), 161, 162, 163, 165, 166, 168. An unpredicted refusal that names a data fact (a column, a count) is a stop for that item, not a fix: for example KIT-162 gate F0 (the Proteome Discoverer protein export exists), KIT-165 G-L2's expected counts, KIT-166 G-M1.
 - Counts recorded: PXD055981 protein groups at most 8,335; Cox 6,694; IonStar `ion1` and TMT protein groups under 10,000; ST002402 block rows positive 342 and negative 212; Quartet RNA rows five-digit; ERCC row counts recorded for Quartet, SEQC and Schurch (no prediction of their value: it decides the supplied-control rows).
 - Time and spend: P1 about 40 minutes of scripts (1.2 GB report, parquet read) plus 12 set-up = 52 minutes, 3.5 core-hours; P2 about 30 plus 12 = 42, 2.8; P3 about 25 plus 12 = 37, 2.5. Total about 8.8 core-hours, attribution "step P, preparations and their tests, for KIT-1NN".
+
+## Amendment after P1 to P3 (before requests P1b and Q): spend and verdicts
+
+Spend of P1 to P3 was 4.94 core-hours (1.92, 1.68, 1.34), against 8.8 predicted. Outcomes: KIT-161, 163, 166 and 168 passed their tests and completed `prepareInputs`; KIT-165 completed it with 2 failed and 2 errored of 29 tests; KIT-162 completed it with 7 of 14 tests erroring; KIT-160 (P1) stopped at fetch: the DIA-NN report's SHA-256 differed after a resumed download (instrument defect, VAL-54 item KIT-160, defect 1 of 3).
+
+Fix 1 (commit alone, before this request): `k295Download` hashes each file against the manifest as it is received, and a resumed file that does not match is deleted and fetched again from zero; every attempt is logged (`p-160-download.log`). `prep-run.R` writes the failure messages of the ticket tests (`p-NNN-test-failures.txt`; fixtures are synthetic, so the messages hold no data).
+
+Request P1b (KIT-160 only, same script): predictions: the fetch verifies; if the SHA-256 still differs after a fresh non-resumed download, the deposited file differs from MANIFEST and that is a stop for the owner (not a fix). The ticket tests give 1 error as at P1 (its message is not yet known). Spend about 29 minutes, 1.9 core-hours.
+
+Request Q (tests only, `prep-run.R <n> <out> tests`, KIT-162 and KIT-165): predictions: the failures are defects of the blind-written tests or code (a diagnostic run: no fix is claimed by it). Spend about 16 minutes, 1.1 core-hours. The fixes follow in their own commits, each with this file amended first, and are re-sent with one more request.
