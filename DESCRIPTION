@@ -555,5 +555,5 @@ Remotes:
     cran/RUVIIIC,
     APAF-bioinformatics/GlimmaV2,
     fastduckdb=github::APAF-bioinformatics/fast_duckdb/fastduckdb@a3c31a3c9c90a9f8d03b844a366c1c4937d0e5d9,
-    fastlimpadpc=github::APAF-bioinformatics/fast_limpa_dpc@0ad8c5271da97605af3a1c8048d7b10fdfc0745b
+    fastlimpadpc=github::APAF-bioinformatics/fast_limpa_dpc@1e0c919abcac4d4ff2f5747fb43349075ada5259
 Config/roxygen2/version: 8.0.0
