@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-306 (VAL-498): failing-first pair for the new test file, base tree plus the file versus head; ceiling 40 core-hours for the ticket",
+  "label": "KIT-306 new file 5bc890a2 vs base+file 871f3f94",
+  "package_commit": "5bc890a2846339cb96f4a94bc371a71d492c5361",
+  "base_commit": "871f3f941011516cdf3e05bf95ab4f3766045fc5",
+  "tools_ref": "",
+  "tests": [
+    "test-kit306-limpa-ruv-failed-stops.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

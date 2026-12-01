@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-306 (VAL-498): R CMD check, head versus staging base",
+  "label": "KIT-306 check 5bc890a2 vs 0a17e2d5",
+  "package_commit": "5bc890a2846339cb96f4a94bc371a71d492c5361",
+  "base_commit": "0a17e2d526bedd05763e85eb72b68d3bb1fe8baa",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
