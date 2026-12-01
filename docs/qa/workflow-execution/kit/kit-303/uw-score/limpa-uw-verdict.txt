@@ -1,0 +1,3 @@
+P-UW1 holds in 2 of 7 cells; P-UW2 in 2 of 7; P-UW3 in 5 of 7
+T0u lower than the weighted T0 by at least 0.008 in all of C0, C2, C4, S1, S4: FALSE; within 0.005 of it in all five: TRUE
+verdict: the weights are not the cause (the candidate is refuted); the cause stays open
