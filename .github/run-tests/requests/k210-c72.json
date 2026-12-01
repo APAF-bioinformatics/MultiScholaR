@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-210 counted run k210-c72 (declaration.md at the bound commit d4cf1a5b; job list counted-plan.tsv); result read only at scoring",
+  "label": "KIT-210 counted k210-c72 5e3cb004",
+  "package_commit": "5e3cb004f92ab9eabe4be6389053982ad38441e9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/sim-k210.R",
+      "args": [
+        "A",
+        "L1b",
+        "1",
+        "400",
+        "c-A-L1b-1-400"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K210_JOB": "c-A-L1b-1-400"
+      },
+      "out": "c-A-L1b-1-400",
+      "out_pattern": "\\.(tsv|gz|json|txt|md)$",
+      "timeout_minutes": 113
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
