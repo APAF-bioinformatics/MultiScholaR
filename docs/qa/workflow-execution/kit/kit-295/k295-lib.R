@@ -201,19 +201,20 @@ k295Now <- function() format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
 
 #' Fetch the declared inputs of one benchmark ticket's inputs.tsv into RUNNER_TEMP (resume, MANIFEST
 #' SHA-256 through msrval::valFetchInputs); IonStar's zip by range. Returns the data folder.
-k295FetchTicket <- function(n) {
+k295FetchTicket <- function(n, roles = NULL) {
     kit <- sprintf("%s/kit-%d", K295_KIT, n)
     dest <- file.path(k295Tmp(), "val-data", n)
     dir.create(dest, recursive = TRUE, showWarnings = FALSE)
     m <- utils::read.delim(file.path(kit, "inputs.tsv"), colClasses = "character",
                            na.strings = character(), quote = "")
     man <- m[!(n == 161L & m$role == "ionstar_zip"), ]
+    if (!is.null(roles)) man <- man[man$role %in% roles, ]
     for (i in seq_len(nrow(man))) {
         if (nzchar(man$members[[i]]) && !file.exists(file.path(kit, man$members[[i]]))) man$members[[i]] <- ""
     }
     options(k295.expected = stats::setNames(man$sha256, man$url))
     msrval::valFetchInputs(man, dest, members_dir = kit, download = k295Download)
-    if (n == 161L) {
+    if (n == 161L && (is.null(roles) || "ionstar_zip" %in% roles)) {
         z <- m[m$role == "ionstar_zip", ]
         got <- k295FetchZipMembers(z$url, as.numeric(z$bytes), file.path(kit, "members-ionstar_zip.tsv"),
                                    file.path(dest, "pxd057758", "ionstar_zip-members"))

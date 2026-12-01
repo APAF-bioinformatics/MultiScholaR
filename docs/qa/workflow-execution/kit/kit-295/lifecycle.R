@@ -31,8 +31,21 @@ writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "start
 root <- normalizePath(".")
 kit <- file.path(root, K295_KIT, sprintf("kit-%d", n))
 t_start <- Sys.time()
-data_dir <- k295FetchTicket(n)
 env <- msrval::valTicketEnv(file.path(kit, "prepare.R"))
+if (n == 160L) {
+    # Lifecycle read 2, point 3: the run names of the deposited DIA-NN log (CC0, names only) are parsed with the
+    # preparation's own parser before the 1.2 GB report is fetched or any cell runs; a refused name stops the job here
+    d0 <- k295FetchTicket(160L, roles = "diann_log")
+    log_file <- list.files(d0, "log[.]txt$", recursive = TRUE, full.names = TRUE)[[1L]]
+    txt <- paste(readLines(log_file, warn = FALSE), collapse = "\n")
+    nm <- unique(regmatches(txt, gregexpr("T20240509_LS_QPT015_4_[A-Za-z0-9_-]+", txt, perl = TRUE))[[1L]])
+    got <- tryCatch(env$parseRunNames(nm), error = function(e) e)
+    k295Write(data.frame(names_in_log = length(nm), parsed = if (inherits(got, "error")) 0L else nrow(got),
+                         refused = inherits(got, "error"), first_refused = if (inherits(got, "error")) substr(conditionMessage(got), 1L, 200L) else ""),
+              file.path(out, "run-names-check.tsv"))
+    if (inherits(got, "error") || !length(nm)) stop("run-name check failed before any cell: ", if (inherits(got, "error")) conditionMessage(got) else "no names in the log")
+}
+data_dir <- k295FetchTicket(n)
 work_prep <- file.path(k295Tmp(), "val-private", sprintf("prep-%d", n))
 extra <- list()
 if (nzchar(extra_s) && extra_s != "-") {

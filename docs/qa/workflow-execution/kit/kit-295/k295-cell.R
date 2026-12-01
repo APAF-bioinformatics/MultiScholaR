@@ -3,8 +3,8 @@
 # Environment (set by the parent): K295_ROOT (package root), K295_UNITS (rds of the prepared units),
 # K295_PREP (the preparation's prepare.R), K295_WORK (private cell folders), K295_OUT (records).
 root <- Sys.getenv("K295_ROOT")
-setwd(root)
-source(file.path(root, "docs/qa/workflow-execution/kit/kit-295/k295-lib.R"))
+if (nzchar(root)) setwd(root)            # unset in the fixture test, which runs from the package root
+source(file.path(if (nzchar(root)) root else ".", "docs/qa/workflow-execution/kit/kit-295/k295-lib.R"))
 
 K295_PRE_STATE <- c(prot_dia = "protein_replicate_filtered", prot_dia_limpa = "correlation_filtered",
                     prot_lfq = "protein_replicate_filtered", prot_lfq_fragpipe = "protein_replicate_filtered",
@@ -77,39 +77,6 @@ k295CellRuv <- function(route, option) {
     "correction"
 }
 
-#' Find the RUV records the app keeps (LC-05): proteomics `best_k`, `ruv_k_rule`, `ruv_k_estimate`,
-#' `ruv_applied`; transcriptomics the design record (`k`, `k_rule`, `applied`, `reason`). A bounded
-#' search of lists and S4 slots; what is found is recorded as text, what is not found stays absent.
-k295FindRuv <- function(...) {
-    roots <- list(...)
-    out <- list()
-    take <- function(slot, x, fields) {         # fill the fields not yet found from every list that holds some
-        if (is.null(out[[slot]])) out[[slot]] <<- list()
-        for (f in intersect(fields, names(x))) {
-            if (is.null(out[[slot]][[f]])) out[[slot]][[f]] <<- paste(format(x[[f]]), collapse = ",")
-        }
-    }
-    walk <- function(x, depth) {
-        if (depth > 6L) return(invisible())
-        if (isS4(x)) {
-            for (sn in methods::slotNames(x)) walk(methods::slot(x, sn), depth + 1L)
-        } else if (is.list(x) && !is.data.frame(x)) {
-            nm <- names(x)
-            if (!is.null(nm)) {
-                if (any(c("best_k", "ruv_k_rule") %in% nm)) {
-                    take("proteomics", x, c("best_k", "best_percentage", "ruv_k_rule", "ruv_k_estimate",
-                                            "ruv_applied", "ruv_not_applied_reason", "ruv_design"))
-                }
-                if (all(c("k", "k_rule", "applied") %in% nm)) take("trx", x, c("id", "k", "k_rule", "applied", "reason"))
-            }
-            for (e in x) walk(e, depth + 1L)
-        }
-        invisible()
-    }
-    for (r in roots) walk(r, 0L)
-    out
-}
-
 #' Transcriptomics: the app's own RUV state reader for the integration input (`trxIntegrationRuvState`), whose
 #' `ruvs` carries k and the design record
 k295TrxRuv <- function(manager) {
@@ -121,6 +88,67 @@ k295TrxRuv <- function(manager) {
     c(list(k = f(st$ruvs$k), applied = f(st$applied)),
       lapply(o[intersect(c("ruv_design", "ruv_k_rule", "ruv_k", "ruv_k_estimate", "ruv_applied", "ruv_control_count"),
                          names(o))], f))
+}
+
+#' Classic proteomics: the normalisation step's saved value, read directly (R/utils_workflow_dia_products.R:455-527;
+#' the same read `workflowRecordStepOutcomes` makes): `best_k`, the k rule and estimate, whether RUV was applied.
+#' The product is on the state that carries it (`ruv_corrected` when applied, else `normalized`).
+k295ProtRuv <- function(manager) {
+    ns <- asNamespace("MultiScholaR")
+    f <- function(v) if (is.null(v)) NA_character_ else paste(format(v), collapse = ",")
+    ns$withWorkflowStateScope(manager, function() {
+        for (st in c("ruv_corrected", "normalized")) {
+            ref <- tryCatch(ns$getWorkflowStateReference(manager, st), error = function(e) NULL)
+            if (is.null(ref)) next
+            rec <- tryCatch(ns$readWorkflowStateMetadata(manager, ref), error = function(e) NULL)
+            product <- rec$data$products$normalization_science
+            if (is.null(product) || !isTRUE(ns$isSavedWorkflowReference(product))) next
+            hyd <- ns$hydrateSavedWorkflowEntity(manager$.context$store, product)
+            saved <- if (is.list(hyd$value)) hyd$value else hyd
+            r <- saved$ruv_result
+            ctl <- saved$controls
+            return(list(state = st, best_k = f(saved$best_k), percentage = f(saved$percentage),
+                        ruv_mode = f(saved$parameters$ruv_mode), ruv_design = f(saved$parameters$ruv_design),
+                        ruv_k_rule = f(r$ruv_k_rule), ruv_k_estimate = f(r$ruv_k_estimate),
+                        ruv_applied = f(r$ruv_applied), ruv_not_applied_reason = f(r$ruv_not_applied_reason),
+                        control_count = if (is.logical(ctl)) f(sum(ctl, na.rm = TRUE)) else f(length(ctl))))
+        }
+        list(note = "no normalisation product found")
+    })
+}
+
+#' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
+#' that an assay the kernel refused is read as "off" (LC-02), and records the k fields (LC-05).
+k295Hook <- function(ctx, route, option, cell_dir) {
+    omic_tag <- if (startsWith(route, "prot")) "proteomics" else if (route == "trx_screen") "transcriptomics" else "other"
+    want <- k295CellRuv(route, option)
+    used <- want
+    head <- ctx$observe()$head
+    ns <- asNamespace("MultiScholaR")
+    obj <- tryCatch(ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState(head)),
+                    error = function(e) NULL)
+    no_factors <- FALSE
+    if (want == "factors_in_model" && route %in% c("lipid_canonical", "metab_lc")) {
+        unc <- tryCatch(obj@args$ruv_uncorrected_assays, error = function(e) NULL)
+        if (is.null(unc)) { used <- "off"; no_factors <- TRUE }   # an assay the kernel refused keeps no factors
+    }
+    vals <- ctx$inputs$values
+    num <- function(suffix, default) {
+        id <- names(vals)[endsWith(names(vals), suffix)]
+        v <- if (length(id)) suppressWarnings(as.numeric(vals[[id[[1L]]]])) else NA
+        if (length(v) != 1L || is.na(v)) default else v
+    }
+    itsd <- names(vals)[endsWith(names(vals), "-apply_itsd")]
+    tabs <- msrval::valReadArmTables(ctx$manager, ctx$paths, route, cell_dir, ruv = used,
+                                     q_thresh = num("-da_q_val_thresh", 0.05),
+                                     lfc_cutoff = num("-treat_lfc_cutoff", 0), model_state = head,
+                                     itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA)
+    k_prot <- if (omic_tag == "proteomics") tryCatch(k295ProtRuv(ctx$manager),
+        error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
+    k_trx <- if (omic_tag == "transcriptomics") tryCatch(k295TrxRuv(ctx$manager),
+        error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
+    list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors,
+         k_proteomics = k_prot, k_trx = k_trx, tables = names(tabs))
 }
 
 k295RunCell <- function(cell) {
@@ -149,39 +177,7 @@ k295RunCell <- function(cell) {
     }
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     warn <- character()
-    omic_tag <- if (startsWith(cell$route, "prot")) "proteomics" else if (cell$route == "trx_screen") "transcriptomics" else "other"
-    hook <- function(ctx) {
-        want <- k295CellRuv(cell$route, cell$option)
-        used <- want
-        head <- ctx$observe()$head
-        ns <- asNamespace("MultiScholaR")
-        obj <- tryCatch(ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState(head)),
-                        error = function(e) NULL)
-        no_factors <- FALSE
-        if (want == "factors_in_model" && cell$route %in% c("lipid_canonical", "metab_lc")) {
-            unc <- tryCatch(obj@args$ruv_uncorrected_assays, error = function(e) NULL)
-            if (is.null(unc)) { used <- "off"; no_factors <- TRUE }   # an assay the kernel refused keeps no factors
-        }
-        vals <- ctx$inputs$values
-        num <- function(suffix, default) {
-            id <- names(vals)[endsWith(names(vals), suffix)]
-            v <- if (length(id)) suppressWarnings(as.numeric(vals[[id[[1L]]]])) else NA
-            if (length(v) != 1L || is.na(v)) default else v
-        }
-        itsd <- names(vals)[endsWith(names(vals), "-apply_itsd")]
-        tabs <- msrval::valReadArmTables(ctx$manager, ctx$paths, cell$route, cell_dir, ruv = used,
-                                         q_thresh = num("-da_q_val_thresh", 0.05),
-                                         lfc_cutoff = num("-treat_lfc_cutoff", 0), model_state = head,
-                                         itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA)
-        trx_obj <- if (omic_tag == "transcriptomics") tryCatch(
-            ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState("trx_ruvs")), error = function(e) NULL)
-        trx_k <- if (omic_tag == "transcriptomics") tryCatch(k295TrxRuv(ctx$manager),
-                                                              error = function(e) list(error = class(e)[[1L]], message = substr(conditionMessage(e), 1L, 200L)))
-        found <- tryCatch(k295FindRuv(shiny::isolate(shiny::reactiveValuesToList(ctx$workflow_data)), trx_obj, obj),
-                          error = function(e) list(error = class(e)[[1L]]))
-        list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors, found = found, trx_state = trx_k,
-             tables = names(tabs))
-    }
+    hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir)
     res <- withCallingHandlers(
         msrval::valRunWorkflow(script, wc$files, wc$design, arm = built$arm,
                                helpers = msrval::valGuiHelpers("."), forced_inputs = forced,
