@@ -78,7 +78,6 @@ LBL_NAMES <- list(
 # harness fixture (`valFixtureCell`, driver.R:502-505) and the structural pattern of
 # `valOmicsScript` (scripts.R). OPEN CHOICE: the ticket lists the settings, not the ids.
 IMPORT_VALUES <- list(
-    `import-metabolite_id_col_custom` = "feature_id",
     `import-annotation_col_custom` = "annotation",
     `import-sample_cols_pattern` = "^S_R[0-9]{2}$",
     `import-is_pattern` = "^ITSD_"
@@ -916,6 +915,12 @@ workflowCall <- function(unit, route = "lipid_canonical") {
         ),
         files = unit$files[c("assay1", "assay2")],
         design = unit$design[, c("sample", "group")],
-        forced_inputs = list()
+        # LC-01 (lifecycle read 1): the lipidomics custom import names its identifier column by
+        # `lipid_id_col_custom`; the harness's import step admits only the metabolomics id among the
+        # structural inputs, so the lipid one is forced (applyForced matches the id's suffix)
+        forced_inputs = structure(
+            list(lipid_id_col_custom = "feature_id"),
+            reason = "the harness's import step admits no lipid custom identifier column"
+        )
     )
 }

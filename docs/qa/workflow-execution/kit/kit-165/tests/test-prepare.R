@@ -570,5 +570,7 @@ test_that("workflowCall gives the files, the design and the import settings of a
     expect_equal(names(call$files), c("assay1", "assay2"))
     expect_true(all(file.exists(unlist(call$files))))
     expect_equal(names(call$design), c("sample", "group"))
-    expect_equal(call$forced_inputs, list())
+    expect_equal(names(call$forced_inputs), "lipid_id_col_custom")
+    expect_equal(call$forced_inputs[["lipid_id_col_custom"]], "feature_id")
+    expect_false("import-metabolite_id_col_custom" %in% names(call$script_args$import_values))
 })

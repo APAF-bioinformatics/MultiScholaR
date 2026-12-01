@@ -54,3 +54,7 @@ This sentence has the form of KIT-161's (its 2.3 item 5). It adds no restriction
 The scoring code (RC1-06 (d)): VAL-11 says each ticket's scoring code is pinned by its declaration; the benchmark tickets' scoring code does not exist yet and will be written after this look. Each benchmark ticket's implementation audit must check its scoring code against the frozen text.
 
 For KIT-166 that code is `score-k166.R`, `plot-pca-k166.R` and `coverage-k166.R` (ticket 7.1) and the ticket tests `tests/testthat/test-k166-*.R` (ticket 10): none exists at this commit. The preparation (`prepare.R`, `inputs.tsv`) is not scoring code and is pinned by the freeze (7.0 item 3).
+
+## Seen during the lifecycle (added 2026-12-02, before any counted run)
+
+- The lifecycle (requests L-metab to L-metab-4) ran the route on the lifecycle-only set `Z168` (not a counted unit). One value of the first RUV factor W of one sample of `Z168` was printed in an agent's local console while reading a request's record. W is not a declared measure of this stage or of the KIT-166 verdicts, and `Z168` is not a counted unit; the committed lifecycle records carry no W values.
