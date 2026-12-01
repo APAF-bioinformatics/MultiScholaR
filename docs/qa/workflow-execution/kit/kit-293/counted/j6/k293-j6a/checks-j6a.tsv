@@ -1,0 +1,50 @@
+check	cell	rep	condition	value	threshold	pass	note
+E12_patterns	lipid msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid lipidsearch	0	format default	^IS_|ISTD|Internal|_IS	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+X8	Mn6	1	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	2	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	3	e0 E0 none A0s	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	4	e0 E0 none A0s	6.217e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	5	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	6	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 423 and 423; same calls TRUE; judged
+X8	Mn6	7	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	8	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	9	e0 E0 none A0s	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	10	e0 E0 none A0s	7.994e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	11	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	12	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	13	e0 E0 none A0s	8.882e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 420 and 420; same calls TRUE; judged
+X8	Mn6	14	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	15	e0 E0 none A0s	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	16	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	17	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	18	e0 E0 none A0s	8.882e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 408 and 408; same calls TRUE; judged
+X8	Mn6	19	e0 E0 none A0s	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	20	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	21	e0 E0 none A0s	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	22	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	23	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	24	e0 E0 none A0s	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	25	e0 E0 none A0s	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	26	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	27	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	28	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	29	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	30	e0 E0 none A0s	3.553e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	31	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 420 and 420; same calls TRUE; judged
+X8	Mn6	32	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	33	e0 E0 none A0s	7.105e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	34	e0 E0 none A0s	4.441e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 420 and 420; same calls TRUE; judged
+X8	Mn6	35	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 411 and 411; same calls TRUE; judged
+X8	Mn6	36	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	37	e0 E0 none A0s	6.217e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 417 and 417; same calls TRUE; judged
+X8	Mn6	38	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 423 and 423; same calls TRUE; judged
+X8	Mn6	39	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged
+X8	Mn6	40	e0 E0 none A0s	5.329e-15	largest |dlogFC| <= 1e-6 and the same calls	TRUE	rows 414 and 414; same calls TRUE; judged

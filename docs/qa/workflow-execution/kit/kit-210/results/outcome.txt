@@ -1,0 +1,4 @@
+terminal outcome legacy: T2
+terminal outcome declared: T1
+(T5 applies instead if a gate stopped the run; the gates are not judged here)
+deciding units scored per candidate: 114

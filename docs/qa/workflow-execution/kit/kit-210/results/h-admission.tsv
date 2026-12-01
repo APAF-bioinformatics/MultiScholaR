@@ -1,0 +1,8 @@
+rule	route_class	validated	units	units_failing	failing	pooled_units	pooled_ok	admitted_share	held_share	kappa_star
+H-rate	legacy	TRUE	19	0		3	TRUE	0.124978070175439	0.875021929824561	NA
+H-rate	declared	TRUE	19	0		3	TRUE	0.124978070175439	0.875021929824561	NA
+H-kappa	legacy	NA	NA	NA	kappa* none: not supported	NA	NA	NA	NA	NA
+H-kappa	declared	TRUE	14	0		7	TRUE	0.0792543859649123	0.920745614035088	0.210573468
+H-kappa out of design: P0lo/P0hi	declared	FALSE	2	2	P0lo base vd0.1; P0lo base vd0.5	2	FALSE	NA	NA	0.210573468
+H-kappa out of design: sensitivity	declared	NA	0	0		0	NA	NA	NA	0.210573468
+H-kappa out of design: run-aligned	declared	NA	0	0		0	NA	NA	NA	0.210573468

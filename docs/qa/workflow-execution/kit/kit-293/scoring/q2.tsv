@@ -1,0 +1,10 @@
+variant	excess	excess_class	against_a0	verdict	power_gap
+Q-k2	0.00251305187096666	meets	ahead	robust	0.000249948464234179
+Q-k1	0.0167727793903721	not determined	ahead	degraded	0.000269201448446732
+Q-n2	0.0330529616930347	not determined	not resolved	advantage not shown	-0.000242808661926308
+Q-d1	0.127706306348904	fails	worse	breaks	1.44300144300169e-05
+Q-k2d1	0.762610740662494	fails	worse	breaks	-0.0825357750686982
+Q-dall-025	0.0171376290249817	not determined	ahead	degraded	0
+Q-dall-05	0.0530213107478208	fails	not resolved	advantage not shown	-0.000238095238095237
+Q-dall-10	0.217403141656385	fails	worse	breaks	0.000269532055246344
+Q-dall-25	0.69610008655556	fails	worse	breaks	0.00173616547576325

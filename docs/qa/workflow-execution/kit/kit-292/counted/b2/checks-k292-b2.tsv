@@ -1,0 +1,110 @@
+check	cell	rep	condition	value	threshold	pass	note
+E12_patterns	lipid msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	lipid lipidsearch	0	format default	^IS_|ISTD|Internal|_IS	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab msdial	0	format default	^IS_|_d[0-9]+$|ISTD|^IS-|\(d[0-9]+\)	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab progenesis	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab xcms	0	format default	^IS_|ISTD	matches exactly the IS_ rows	TRUE	5 rows matched
+E12_patterns	metab compound_discoverer	0	format default	^IS_|ISTD|Internal	matches exactly the IS_ rows	TRUE	5 rows matched
+ID-I	L64	1	E0 vd20	0.05644	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	2	E0 vd20	0.01877	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls FALSE; reported only
+ID-I	L64	3	E0 vd20	0.04771	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	4	E0 vd20	0.04083	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	5	E0 vd20	0.02316	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls TRUE; reported only
+ID-I	L64	6	E0 vd20	0.0583	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	7	E0 vd20	0.04068	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	8	E0 vd20	0.04971	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls FALSE; reported only
+ID-I	L64	9	E0 vd20	0.02583	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	10	E0 vd20	0.02799	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 564 and 564; same calls FALSE; reported only
+ID-I	L64	11	E0 vd20	0.03747	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls FALSE; reported only
+ID-I	L64	12	E0 vd20	0.123	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	13	E0 vd20	0.03794	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	14	E0 vd20	0.02713	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	15	E0 vd20	0.08132	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	16	E0 vd20	0.03318	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	17	E0 vd20	0.01565	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	18	E0 vd20	0.06599	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	19	E0 vd20	0.03661	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls FALSE; reported only
+ID-I	L64	20	E0 vd20	0.01905	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	21	E0 vd20	0.02856	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 554 and 554; same calls TRUE; reported only
+ID-I	L64	22	E0 vd20	0.1611	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	23	E0 vd20	0.03149	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	24	E0 vd20	0.01303	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls FALSE; reported only
+ID-I	L64	25	E0 vd20	0.04248	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	26	E0 vd20	0.03007	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls FALSE; reported only
+ID-I	L64	27	E0 vd20	0.02439	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	28	E0 vd20	0.01983	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 557 and 557; same calls TRUE; reported only
+ID-I	L64	29	E0 vd20	0.01556	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	30	E0 vd20	0.0345	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	31	E0 vd20	0.04499	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 564 and 564; same calls FALSE; reported only
+ID-I	L64	32	E0 vd20	0.01894	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	33	E0 vd20	0.04351	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 556 and 556; same calls FALSE; reported only
+ID-I	L64	34	E0 vd20	0.03659	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls FALSE; reported only
+ID-I	L64	35	E0 vd20	0.02365	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls FALSE; reported only
+ID-I	L64	36	E0 vd20	0.01359	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	37	E0 vd20	0.04089	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	38	E0 vd20	0.04215	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls TRUE; reported only
+ID-I	L64	39	E0 vd20	0.07963	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	40	E0 vd20	0.02196	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 557 and 557; same calls TRUE; reported only
+ID-I	L64	41	E0 vd20	0.0644	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	42	E0 vd20	0.03847	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls TRUE; reported only
+ID-I	L64	43	E0 vd20	0.0867	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls TRUE; reported only
+ID-I	L64	44	E0 vd20	0.01387	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	45	E0 vd20	0.02433	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	46	E0 vd20	0.01377	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	47	E0 vd20	0.02045	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	48	E0 vd20	0.01725	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	49	E0 vd20	0.01292	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	50	E0 vd20	0.02116	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	51	E0 vd20	0.0282	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	52	E0 vd20	0.03214	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	53	E0 vd20	0.02244	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	54	E0 vd20	0.02558	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls FALSE; reported only
+ID-I	L64	55	E0 vd20	0.017	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	56	E0 vd20	0.02953	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	57	E0 vd20	0.04751	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	58	E0 vd20	0.0653	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	59	E0 vd20	0.03823	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	60	E0 vd20	0.03804	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	61	E0 vd20	0.03748	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 557 and 557; same calls FALSE; reported only
+ID-I	L64	62	E0 vd20	0.03632	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	63	E0 vd20	0.02407	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 557 and 557; same calls TRUE; reported only
+ID-I	L64	64	E0 vd20	0.03079	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls TRUE; reported only
+ID-I	L64	65	E0 vd20	0.02096	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls TRUE; reported only
+ID-I	L64	66	E0 vd20	0.07249	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	67	E0 vd20	0.03198	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	68	E0 vd20	0.02051	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls FALSE; reported only
+ID-I	L64	69	E0 vd20	0.06421	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 564 and 564; same calls FALSE; reported only
+ID-I	L64	70	E0 vd20	0.02629	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	71	E0 vd20	0.07517	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	72	E0 vd20	0.03579	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	73	E0 vd20	0.02695	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls TRUE; reported only
+ID-I	L64	74	E0 vd20	0.02305	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 556 and 556; same calls TRUE; reported only
+ID-I	L64	75	E0 vd20	0.03317	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls TRUE; reported only
+ID-I	L64	76	E0 vd20	0.02784	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	77	E0 vd20	0.09567	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	78	E0 vd20	0.01794	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	79	E0 vd20	0.09075	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls TRUE; reported only
+ID-I	L64	80	E0 vd20	0.03706	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	81	E0 vd20	0.02795	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls FALSE; reported only
+ID-I	L64	82	E0 vd20	0.08615	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	83	E0 vd20	0.01948	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 563 and 563; same calls FALSE; reported only
+ID-I	L64	84	E0 vd20	0.03306	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls FALSE; reported only
+ID-I	L64	85	E0 vd20	0.01745	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	86	E0 vd20	0.1104	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls TRUE; reported only
+ID-I	L64	87	E0 vd20	0.01616	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	88	E0 vd20	0.07161	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	89	E0 vd20	0.0171	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	90	E0 vd20	0.01758	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	91	E0 vd20	0.04858	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	92	E0 vd20	0.05958	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 558 and 558; same calls FALSE; reported only
+ID-I	L64	93	E0 vd20	0.01545	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls TRUE; reported only
+ID-I	L64	94	E0 vd20	0.0566	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls TRUE; reported only
+ID-I	L64	95	E0 vd20	0.03929	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	96	E0 vd20	0.03283	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 561 and 561; same calls FALSE; reported only
+ID-I	L64	97	E0 vd20	0.04727	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls TRUE; reported only
+ID-I	L64	98	E0 vd20	0.02633	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 559 and 559; same calls FALSE; reported only
+ID-I	L64	99	E0 vd20	0.02613	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 560 and 560; same calls FALSE; reported only
+ID-I	L64	100	E0 vd20	0.04865	both arms reach the DA (the difference is B2's estimand)	TRUE	rows 562 and 562; same calls FALSE; reported only
