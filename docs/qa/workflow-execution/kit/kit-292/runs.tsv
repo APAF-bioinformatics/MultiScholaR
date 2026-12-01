@@ -15,3 +15,4 @@ run	46539679184	k292-b3n-b97137f8	b97137f87b73f47f9d641c27de9b8d7a4e449b44	B3 at
 run	46539670585	k292-b3e-l64-b97137f8	b97137f87b73f47f9d641c27de9b8d7a4e449b44	B3 at E0 none, L64, data sets 21-100	91.2	6.08	80 units 0 errors, wall 78.7 min; 320 journeys ok; no failure row	22.53	-	-	-
 run	46539674869	k292-b3e-m168-b97137f8	b97137f87b73f47f9d641c27de9b8d7a4e449b44	B3 at E0 none, M168, data sets 21-100	121.0	8.07	80 units 0 errors, wall 107.7 min; 320 journeys ok; no failure row	30.60	-	-	-
 ceiling	-	k292-score-<final commit>	-	final scoring request (score-k292.R on counted/ with KIT-188 rows), timeout 10; ceiling 1.33	-	-	planned	30.60	0 (all counted runs spent)	1.33	31.93
+run	46556609507	k292-score-3f6158d4	3f6158d4d9f315c234144a17499e5999e522e7ca	final scoring of counted/ against KIT-188 rows	12.9	0.86	scored once: X1 0 differences, X3, X4 pass, B2 less than half, B3 six arms; no defect	31.46	0	-	31.46

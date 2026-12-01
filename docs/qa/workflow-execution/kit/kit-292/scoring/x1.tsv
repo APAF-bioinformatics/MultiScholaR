@@ -1,0 +1,5 @@
+cell	arm	against	rows_compared	rows_k188	columns	columns_differ	differ	pass
+L64	A0	KIT-188 NO	240	240	92	0		TRUE
+L64	OR	KIT-188 OR	40	40	92	0		TRUE
+M168	A0	KIT-188 NO	60	60	92	0		TRUE
+M168	OR	KIT-188 OR	60	60	92	0		TRUE
