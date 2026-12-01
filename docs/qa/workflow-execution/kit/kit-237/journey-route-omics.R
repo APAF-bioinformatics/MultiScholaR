@@ -42,7 +42,7 @@
 K237_ROUTES <- if (exists("K237_ROUTES", inherits = FALSE)) K237_ROUTES else list()
 K237_RUNS <- if (exists("K237_RUNS", inherits = FALSE)) K237_RUNS else list()
 
-k237OmicRoute <- function(id, omic, prefix, qc_tabset, trx = FALSE) {
+k237OmicRoute <- function(id, omic, prefix, qc_tabset, trx = FALSE, ruv_mode = NULL) {
     steps <- list(
         list(id = "S1", name = "home and project (the rendered default base directory kept)", fn = "k237StepHome",
             tile = paste0("tile-", omic), omic = omic, tab_testid = paste0(prefix, "-tab-import")),
@@ -55,10 +55,12 @@ k237OmicRoute <- function(id, omic, prefix, qc_tabset, trx = FALSE) {
         list(id = "S8", name = "differential analysis", fn = "k237StepDaOmic"),
         list(id = "S10", name = "summary", fn = "k237StepSummaryOmic")))
     list(id = id, omic = omic, prefix = prefix, trx = trx, tabs_id = sprintf("%s_workflow-%s_tabs", omic, omic),
-        qc_tabset = qc_tabset, steps = steps)
+        qc_tabset = qc_tabset, steps = steps, ruv_mode = ruv_mode)
 }
 
 K237_ROUTES$lipid_canonical <- k237OmicRoute("LIPIDOMICS", "lipidomics", "lipid", "lipid_qc_tabs")
+# KIT-294 ruling K294-02: the one explicit Automatic lipidomics run (the rendered default is now Skip RUV).
+K237_ROUTES$lipid_auto <- k237OmicRoute("LIPIDOMICS", "lipidomics", "lipid", "lipid_qc_tabs", ruv_mode = "automatic")
 K237_ROUTES$metab_lc <- k237OmicRoute("METABOLOMICS", "metabolomics", "metab", "metab_qc_tabs")
 K237_ROUTES$trx_screen <- k237OmicRoute("TRANSCRIPTOMICS", "transcriptomics", "trx", "trx_qc_tabs", trx = TRUE)
 
@@ -121,6 +123,8 @@ K237_RUNS$lipid_canonical <- k237OmicRun("lipid_canonical", "lipidomics", "lipid
         list(kind = "set", input = "assay2_name", value = "LCMS_Neg"),
         list(kind = "upload", input = "assay2_file_std", value = file.path(dir, "lipidsearch_lcms_neg.txt"))),
     c("lipid_summary.xlsx", "differential_abundance.xlsx"))
+
+K237_RUNS$lipid_auto <- K237_RUNS$lipid_canonical
 
 K237_RUNS$metab_lc <- k237OmicRun("metab_lc", "metabolomics", "metab_lc", c("KO", "WT"),
     function(dir) list(
@@ -436,6 +440,8 @@ k237StepNormOmic <- function(S, R, step, route) {
         # KIT-261's hand-off H-1 and H-2 (KIT-237 section 22), lipidomics and metabolomics: this runs after the tab is
         # activated and before the press.
         if (!route$trx) k237WaitRunEnabled(S, route)
+        # K294-02: the explicit Automatic run sets the mode a user would pick, before the one press.
+        if (!is.null(route$ruv_mode)) k233Set(S, "S6.1", norm("ruv_mode"), route$ruv_mode)
         NULL
     }
     lane <- function(S) {

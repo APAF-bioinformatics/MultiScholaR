@@ -1,0 +1,3 @@
+run	ref	what	job_minutes	core_hours	ceiling_job_min	outcome
+pending	v0.9-staging	(a) rehearsal at cf61aea46: installer stage full windows, encrypted option	-	-	150	not yet dispatched
+pending	run-k237-journey	(b) rehearsal at cf61aea46: journey WJprime prot_lfq + lipid_auto	-	-	130	not yet dispatched
