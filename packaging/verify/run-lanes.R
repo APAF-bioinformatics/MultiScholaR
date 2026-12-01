@@ -288,6 +288,9 @@ for (lane in lanes) {
                 runner = truncate(conditionMessage(e)), oracle = "", stringsAsFactors = FALSE))
     }
     tryCatch(fingerprintTables(label, oracle), error = function(e) cat(sprintf("FPRINT %s failed: %s\n", label, conditionMessage(e))))
+    # KIT-285 diagnostics written by the recorder during the lane (DIAG and ROLLUP lines): printed here, where the log reaches them.
+    diag_file <- file.path(out_dir, "records", paste0(lane, ".diag"))
+    if (file.exists(diag_file)) { writeLines(readLines(diag_file, warn = FALSE)); unlink(diag_file) }
     if (lane %in% c("prot_dia", "prot_dia_limpa") && file.exists(record_path)) tryCatch(
         printRecordLeaves(label, jsonlite::read_json(record_path, simplifyVector = FALSE)$steps),
         error = function(e) cat(sprintf("FPRINT %s LEAF failed %s\n", label, conditionMessage(e))))

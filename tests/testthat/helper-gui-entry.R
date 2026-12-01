@@ -48,12 +48,26 @@ guiEntryLane <- function(lane_id) {
 # Normalisation and digests.
 # --------------------------------------------------------------------------------------------------------------------
 
+#' KIT-285: the forms in which a folder can appear in text on Windows (backslashes or forward slashes, the long and the 8.3 short name), longest first.
+#' On every other platform it is the folder itself, so no Linux or macOS masked text changes.
+guiEntryRootForms <- function(root) {
+  forms <- root
+  if (identical(.Platform$OS.type, "windows") && length(root) == 1L && nzchar(root)) {
+    long <- tryCatch(normalizePath(root, winslash = "\\", mustWork = FALSE), error = function(e) root)
+    short <- tryCatch(utils::shortPathName(root), error = function(e) root)
+    forms <- c(root, long, short)
+    forms <- c(forms, gsub("\\", "/", forms, fixed = TRUE))
+  }
+  forms <- unique(forms[nzchar(forms)])
+  forms[order(-nchar(forms))]
+}
+
 guiEntryMask <- function(text, roots = character()) {
   text <- paste(as.character(text), collapse = "\n")
-  for (root in unique(roots[nzchar(roots)])) text <- gsub(root, "<ROOT>", text, fixed = TRUE)
+  for (root in unique(unlist(lapply(unique(roots[nzchar(roots)]), guiEntryRootForms)))) text <- gsub(root, "<ROOT>", text, fixed = TRUE)
   package_root <- system.file(package = "MultiScholaR")
   if (nzchar(package_root)) text <- gsub(package_root, "<PKG>", text, fixed = TRUE)
-  text <- gsub(normalizePath(tempdir(), mustWork = FALSE), "<TMP>", text, fixed = TRUE)
+  for (temporary in guiEntryRootForms(normalizePath(tempdir(), mustWork = FALSE))) text <- gsub(temporary, "<TMP>", text, fixed = TRUE)
   text <- gsub("/tmp/Rtmp[A-Za-z0-9]+", "<TMP>", text)
   text <- gsub("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "<UUID>", text)
   # Hexadecimal identifiers of 10 or more characters: tempfile suffixes in file names, htmlwidget and plotly ids.
@@ -125,10 +139,21 @@ guiEntryDigest <- function(x) digest::digest(guiEntryCanonical(x), algo = "sha25
 #   FPRINT <lane> ROLLUP <step> <column> n=<length> sha256 <sha256 of writeBin(column)>
 # ruv_covariates at the steps ruv_covariates and da of prot_dia_limpa; the rollup columns after qc_peptide_rollup of both DIA lanes.
 # --------------------------------------------------------------------------------------------------------------------
+#' Where the diagnostic lines go: the lane's `<lane>.diag` file in the record folder (run-lanes.R prints it after the lane, as FPRINT lines: output
+#' written by `cat` inside the lane's test is not reached by the log), or the console when no record folder is set.
+guiEntryDiagOut <- function(lane, text) {
+  dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
+  if (nzchar(dir)) {
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    cat(text, file = file.path(dir, paste0(lane, ".diag")), append = TRUE)
+  } else cat(text)
+  invisible()
+}
+
 guiEntryDiagNumber <- function(v) ifelse(is.nan(v), "NaN", ifelse(is.na(v), "NA", ifelse(is.infinite(v), ifelse(v > 0, "Inf", "-Inf"), sprintf("%.17g", v))))
 
 guiEntryDiagValue <- function(lane, step, x, path = "", depth = 0L) {
-  line <- function(kind, text) cat(sprintf("FPRINT %s DIAG %s %s %s %s\n", lane, step, kind, substr(path, 1L, 300L), text))
+  line <- function(kind, text) guiEntryDiagOut(lane, sprintf("FPRINT %s DIAG %s %s %s %s\n", lane, step, kind, substr(path, 1L, 300L), text))
   if (depth > 12L || is.null(x) || is.environment(x) || is.function(x)) return(invisible())
   node_digest <- function() line("digest", tryCatch(guiEntryDigest(x), error = function(e) "error"))
   child <- function(value, name) guiEntryDiagValue(lane, step, value, paste0(path, name), depth + 1L)
@@ -183,11 +208,11 @@ guiEntryDiagnose <- function(lane, step, manager) {
       table <- methods::slot(state, "peptide_data")
       for (column in c("Peptide.RawQuantity", "Peptide.Normalised")) {
         values <- as.double(table[[column]])
-        cat(sprintf("FPRINT %s ROLLUP %s %s n=%d sha256 %s\n", lane, step, column, length(values),
+        guiEntryDiagOut(lane, sprintf("FPRINT %s ROLLUP %s %s n=%d sha256 %s\n", lane, step, column, length(values),
           digest::digest(writeBin(values, raw()), algo = "sha256", serialize = FALSE)))
       }
     }
-  }, error = function(e) cat(sprintf("FPRINT %s DIAG %s failed %s\n", lane, step, gsub("[\r\n]+", " ", conditionMessage(e)))))
+  }, error = function(e) guiEntryDiagOut(lane, sprintf("FPRINT %s DIAG %s failed %s\n", lane, step, gsub("[\r\n]+", " ", conditionMessage(e)))))
   invisible()
 }
 
