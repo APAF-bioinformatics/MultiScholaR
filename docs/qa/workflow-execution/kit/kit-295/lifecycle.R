@@ -61,7 +61,7 @@ units <- prep$units
 if (is.null(units[[unit_id]])) stop(sprintf("unit %s not prepared", unit_id), call. = FALSE)
 unit <- units[[unit_id]]
 # the induced-refusal variant (lipidomics): the first assay cut to 15 features
-if (family == "lipidomics") {
+if (FALSE) {   # the 15-feature cut did not refuse (L-lipid-5); replaced by the fixture-proven two-id supplied list (wave 2)
     few <- unit
     f1 <- unit$files[["assay1"]]
     tab <- utils::read.delim(f1, check.names = FALSE, stringsAsFactors = FALSE, na.strings = character(),
@@ -78,6 +78,11 @@ cells_work <- file.path(k295Tmp(), "val-private", "cells")
 rec_out <- file.path(out, "records")
 Sys.setenv(K295_ROOT = root, K295_UNITS = units_rds, K295_PREP = file.path(kit, "prepare.R"),
            K295_WORK = cells_work, K295_OUT = rec_out)
+# the pure tests of the guard's evidence rule, the limpa record read and the record check run before any cell (FT is spent)
+pt <- testthat::test_file(file.path(root, K295_DIR, "tests", "test-k295-pure.R"), reporter = "silent", stop_on_failure = FALSE)
+ptd <- as.data.frame(pt)
+k295Write(ptd[, intersect(c("test", "nb", "failed", "skipped", "error", "warning"), names(ptd))], file.path(out, "pure-tests.tsv"))
+if (any(ptd$failed > 0L) || any(ptd$error)) stop("the pure tests failed before any cell: see pure-tests.tsv", call. = FALSE)
 if (family == "lipidomics") Sys.setenv(K295_MESSAGES = "1")   # diagnostic: masked step messages in the record
 set_id <- if (!is.null(unit$dataset)) as.character(unit$dataset) else unit_id
 opts <- switch(family,
@@ -126,7 +131,6 @@ if (identical(only, "supplied")) {
     alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
     wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
                              mk(unit_id, "none", induced = "failure", absent = "ZZ"),
-                             if (family == "lipidomics") mk(paste0(unit_id, "-few"), "groups_all_features", induced = "refusal"),
                              if (length(n2_opts)) mk(unit_id, n2_opts, variant = "N2"),
                              if (length(designb_opts)) mk(unit_id, designb_opts, design = "B")),
                        4L, "wave1")
@@ -134,6 +138,7 @@ if (identical(only, "supplied")) {
 # wave 2: supplied controls from the pre-RUV matrix of wave 1's none
 wave2 <- NULL
 ctl_file <- ""
+cells2 <- NULL
 if (wants_supplied) {
     pre <- file.path(cells_work, runname(unit_id, "none"), "matrix_pre_ruv.tsv")
     if (file.exists(pre)) {
@@ -151,11 +156,18 @@ if (wants_supplied) {
             # KIT-295 4.6: unmatched controls are named, never dropped silently (the names are the ticket's public tables')
             un <- as.character(unlist(sc$unmatched %||% character()))
             k295Write(data.frame(unmatched = un), file.path(out, "controls-unmatched.tsv"))
-            wave2 <- run_cells(mk(unit_id, "supplied_controls", ctl = ctl_file), 1L, "wave2")
+            cells2 <- mk(unit_id, "supplied_controls", ctl = ctl_file)
         } else {
             k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else "no controls matched"),
                       file.path(out, "controls-record.tsv"))
         }
+        # the induced refusal (lifecycle read 5, point 5): a two-id supplied list, which the kernel refuses (fixture-proven, LC-02)
+        if (family %in% c("lipidomics", "metabolomics")) {
+            ctl2_file <- file.path(k295Tmp(), "val-private", "controls-two.txt")
+            writeLines(as.character(unique(ids)[1:2]), ctl2_file)
+            cells2 <- rbind(cells2, mk(unit_id, "supplied_controls", induced = "refusal", ctl = ctl2_file))
+        }
+        if (!is.null(cells2)) wave2 <- run_cells(cells2, 2L, "wave2")
     }
 }
 allc <- rbind(alone, wave1, wave2)
@@ -175,12 +187,14 @@ k295Write(rt, file.path(out, "records-summary.tsv"))
 main <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed" & rt$variant == "N1" & rt$design == "A", ]
 checks <- data.frame(
     check = c("pre_ruv_state_identical_across_completed_options", "matrix_pre_ruv_identical_across_completed_options",
-              "induced_failure_recorded_failed", "induced_refusal_recorded"),
+              "induced_failure_recorded_failed", "induced_refusal_read_as_off"),
     result = c(if (nrow(main) < 2L) NA else length(unique(main$pre_sha256[!is.na(main$pre_sha256)])) <= 1L,
                if (nrow(main) < 2L) NA else length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
                any(allc$cell %in% runname(unit_id, "none", "failure") &
                    allc$exit != "completed"),
-               if (family == "lipidomics") any(rt$induced == "refusal") else NA),
+               # the refusal must be READ (the assay read as off), not only recorded
+               if (family %in% c("lipidomics", "metabolomics")) any(vapply(recs, function(r) identical(r$induced, "refusal") &&
+                   isTRUE(r$ruv_record$assay_without_factors), logical(1))) else NA),
     n_cells_compared = c(nrow(main), nrow(main), NA, NA), stringsAsFactors = FALSE)
 # identity inside each other (variant, design) group: N2 and design B differ from N1 and A by design
 grp <- rt[rt$induced %in% c("", "alone") & rt$outcome == "completed" & !(rt$variant == "N1" & rt$design == "A"), ]
