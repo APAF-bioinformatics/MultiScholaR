@@ -332,3 +332,72 @@ test_that("KIT-305 T9: the managed lipidomics tab, RUV action stopped: one sente
   expect_identical(unname(seen$flags), c(FALSE, FALSE))
   expect_identical(fixture$workflow$tab_status$normalization, "pending")
 })
+
+# KIT-305 (VAL-497): the Summary's three saves refuse after a stopped run, and allow again after a successful run.
+kit305SummaryText <- "asked for a correction for unwanted variation (RUV) that could not be applied"
+
+#' What the Summary's guard and its three saves say now: the guard's condition (or TRUE), and each save's notices.
+kit305SummaryProbe <- function(fixture, omic, dir) {
+  wd <- fixture$workflow
+  config <- omicGuiConfig(omic)$summary
+  dirs <- stats::setNames(list(list(base_dir = dir, source_dir = dir)), omic)
+  record <- function() {
+    messages <- character()
+    list(notify = function(message, type = "message", duration = 5) messages <<- c(messages, as.character(message)),
+      get = function() messages)
+  }
+  save <- record(); report <- record(); export <- record()
+  kit172Quiet(utils::capture.output({
+    guard <- tryCatch(assertWorkflowSummaryHeadFinal(wd, omic), error = function(e) e)
+    tryCatch(saveWorkflowSummaryParameters(config, wd, dirs, omic, "kit305", "d", save$notify, done = function(...) NULL,
+      failed = function(...) NULL, catFn = function(...) NULL), error = function(e) NULL)
+    tryCatch(renderWorkflowSummaryReport(config, wd, dirs, omic, "kit305", report$notify, progress = function(...) NULL), error = function(e) NULL)
+    tryCatch(writeWorkflowSummarySessionState(config, wd, dirs, omic, "kit305", "d", list(), export$notify), error = function(e) NULL)
+  }))
+  list(guard = guard, save = save$get(), report = report$get(), export = export$get())
+}
+
+kit305Refused <- function(probe) {
+  c(guard = inherits(probe$guard, "omic_norm_correlation_input_stale") && grepl(kit305SummaryText, conditionMessage(probe$guard), fixed = TRUE),
+    save = any(grepl(kit305SummaryText, probe$save, fixed = TRUE)), report = any(grepl(kit305SummaryText, probe$report, fixed = TRUE)),
+    export = any(grepl(kit305SummaryText, probe$export, fixed = TRUE)))
+}
+
+for (omic in c("lipidomics", "metabolomics")) {
+  test_that(paste("KIT-305 T10:", omic, "the Summary's Save, report and export are refused after a failed Manual run, and allowed after a successful run or Skip"), {
+    skip_if_not(workflowOwnerCapable())
+    notes <- kit305Notes()
+    class <- if (identical(omic, "lipidomics")) "lipid" else "metab"
+    fixture <- kit305Owner(class)
+    dir <- withr::local_tempdir()
+    probe <- new.env()
+    seen <- new.env()
+    press <- function(session, n, mode, k) {
+      session$setInputs(ruv_mode = mode, ruv_k = k, ruv_percentage = 20)
+      session$setInputs(run_normalization = n)
+      session$flushReact()
+    }
+    kit172Quiet(utils::capture.output(shiny::testServer(kit305JourneyServer(fixture, omic, probe), {
+      inputs <- omicsTabInputs()
+      inputs$apply_itsd <- FALSE
+      do.call(session$setInputs, inputs)
+      press(session, 1L, "skip", 1L)
+      seen$skip_first <- kit305SummaryProbe(fixture, omic, dir)
+      press(session, 2L, "manual", 30L)
+      seen$failed <- kit305SummaryProbe(fixture, omic, dir)
+      seen$failed_marker <- fixture$workflow$ruv_run_failed
+      press(session, 3L, "manual", 1L)
+      seen$success <- kit305SummaryProbe(fixture, omic, dir)
+      press(session, 4L, "manual", 30L)
+      seen$failed_again <- kit305SummaryProbe(fixture, omic, dir)
+      press(session, 5L, "skip", 1L)
+      seen$skip_again <- kit305SummaryProbe(fixture, omic, dir)
+    })))
+    expect_true(any(grepl("^ERROR", probe$log)), info = paste(probe$log, collapse = " | "))
+    expect_true(isTRUE(seen$failed_marker))
+    for (case in c("failed", "failed_again")) expect_identical(unname(kit305Refused(seen[[case]])), rep(TRUE, 4L), info = case)
+    for (case in c("skip_first", "success", "skip_again")) expect_identical(unname(kit305Refused(seen[[case]])), rep(FALSE, 4L), info = case)
+    # The data are not rolled back (KIT-252 G3): the head after the failed run is the normalised table.
+    expect_false(isTRUE(fixture$workflow$ruv_run_failed))
+  })
+}

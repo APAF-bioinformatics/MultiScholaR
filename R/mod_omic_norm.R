@@ -470,6 +470,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     shiny::req(workflowData$state_manager)
     addLog("Starting normalization pipeline...")
     finish <- function() {
+        workflowData$ruv_run_failed <- FALSE
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
         addLog("Normalization pipeline complete!")
         shiny::showNotification("Normalization pipeline complete!", type = "message")
@@ -499,7 +500,12 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
         addLog = addLog)
     # KIT-305: a run that asked for RUV and stopped puts the tab's normalisation status back to pending, so the DA tab (which
     # reads it) refuses the uncorrected head.
-    on_stopped <- function() omicNormStatusSetter(workflowData)("normalization", "pending")
+    # KIT-305 (VAL-497): and puts the "RUV failed in this run" marker on the shared state, which the Summary's saves read. A
+    # successful run (`finish`) or a Reset clears it; the data are not rolled back (KIT-252 G3).
+    on_stopped <- function() {
+        omicNormStatusSetter(workflowData)("normalization", "pending")
+        workflowData$ruv_run_failed <- TRUE
+    }
     runner <- workflowOmicsManagedActions(binding$omic_type)
     if (!is.null(runner)) {
         aesthetics <- getPlotAesthetics()
@@ -561,6 +567,7 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         normData$normalization_complete <- FALSE
         normData$ruv_complete <- FALSE
         normData$ruv_run_stopped <- FALSE
+        workflowData$ruv_run_failed <- FALSE
         normData$correlation_filtering_complete <- FALSE
         normData$post_norm_obj <- NULL
         normData$ruv_corrected_obj <- NULL
@@ -625,6 +632,15 @@ omicNormStoppedNotice <- function(normData) {
             "so this step is not available. Change the RUV settings and run the normalisation again."), type = "warning", duration = NULL)
     }
     invisible(NULL)
+}
+
+#' KIT-305 (VAL-497; DRAFT wording, VAL-41): why the Summary's saves (Save Workflow Arguments, the report, the session-state
+#' export) refuse after a run that asked for RUV stopped.
+#' @noRd
+omicsRuvFailedSummaryText <- function() {
+    paste("The last normalisation run asked for a correction for unwanted variation (RUV) that could not be applied, so the data",
+        "are not corrected and nothing was saved. Change the RUV settings (or choose Skip RUV) and run the normalisation again",
+        "before saving.")
 }
 
 #' The tab's completion after a correlation step: `quality_control` and `normalization` complete.
