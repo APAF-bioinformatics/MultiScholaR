@@ -1,0 +1,16 @@
+session	id	contrast	shown	saved	rule	result	where	planted
+WJ-prot_lfq	N1	proteins	400	400	equal	equal	normalization-correlation_filter_summary vs scripts/proteomics/filtered_session_summary.txt	FALSE
+WJ-prot_lfq	N1	samples	10	10	equal	equal	normalization-correlation_filter_summary vs scripts/proteomics/filtered_session_summary.txt	FALSE
+WJ-prot_lfq	N2	KO_vs_WT	19	19	equal	equal	da_summary_stats vs da_proteins_groupKO-groupWT_long_annot.tsv (fdr_qvalue < 0.05)	FALSE
+WJ-prot_lfq	N3	label	k237_wj_prot_lfq	k237_wj_prot_lfq	equal	equal	session_summary inputs vs scripts/proteomics/study_parameters.txt	FALSE
+WJ-prot_lfq	N3	description	KIT-237 label-free journey on prot_lfq_maxquant	KIT-237 label-free journey on prot_lfq_maxquant	equal	equal	session_summary inputs vs scripts/proteomics/study_parameters.txt	FALSE
+WJ-prot_lfq	N4	KO_vs_WT	19	19	equal	equal	report sentence (docx) vs N2 shown count	FALSE
+WJ-lipid_auto	N3	label	k237_wj_lipid_auto	k237_wj_lipid_auto	equal	equal	summary inputs vs scripts/lipidomics/study_parameters.txt	FALSE
+WJ-lipid_auto	N3	description	KIT-237 lipidomics journey on lipid_canonical	KIT-237 lipidomics journey on lipid_canonical	equal	equal	summary inputs vs scripts/lipidomics/study_parameters.txt	FALSE
+WP1	N1	proteins	400	400	equal	equal	normalization-correlation_filter_summary vs scripts/proteomics/filtered_session_summary.txt	FALSE
+WP1	N1	samples	10	10	equal	equal	normalization-correlation_filter_summary vs scripts/proteomics/filtered_session_summary.txt	FALSE
+WP1	N2	KO_vs_WT	19	19	equal	equal	da_summary_stats vs da_proteins_groupKO-groupWT_long_annot.tsv (fdr_qvalue < 0.05)	FALSE
+WP1	N2	KO_vs_WT (planted copy)	19	18	equal	differ	da_summary_stats vs a copy of da_proteins_groupKO-groupWT_long_annot.tsv with row 1's q moved across 0.05	TRUE
+WPu-prot_lfq	N1	proteins	400	400	equal	equal	normalization-correlation_filter_summary vs scripts/proteomics/filtered_session_summary.txt	FALSE
+WPu-prot_lfq	N1	samples	10	10	equal	equal	normalization-correlation_filter_summary vs scripts/proteomics/filtered_session_summary.txt	FALSE
+WPu-prot_lfq	N2	KO_vs_WT	19	19	equal	equal	da_summary_stats vs da_proteins_groupKO-groupWT_long_annot.tsv (fdr_qvalue < 0.05)	FALSE

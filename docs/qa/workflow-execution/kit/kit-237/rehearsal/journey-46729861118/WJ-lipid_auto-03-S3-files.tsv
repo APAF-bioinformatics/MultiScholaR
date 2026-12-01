@@ -1,0 +1,34 @@
+pattern	path	bytes	sha256	status
+^scripts/lipidomics/design_matrix\.tab$	scripts/lipidomics/design_matrix.tab	251	3b8962f51c498004b26f18b736c03fe214d377e202f942cf8d4a92f3b4cbb409	ok
+^scripts/lipidomics/contrast_strings\.tab$	scripts/lipidomics/contrast_strings.tab	17	48c561071b7789aadc2949b04b321c0a0dc9139b3d31b7971c66b53adb8ddeda	ok
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/dia-state-head.rds	1255	b2afa8d502ac679734a29f51118f6f0a75ccebdf43c4689eb7af865273668782	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac11105848/commit.json	180	24a9c5f928017c4110d226e3cb1300bc324d9ae1908588ae2c35127abd06bcc9	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac11105848/descriptor.rds	1282	7238074f8f00af468993ba74c17fd74f8d06edd8bbb9669c452ac88294b09743	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac11105848/payload.qs2	945	1d83040ab4b6e0b3f24ad0782d561e3769c165d93b6980a47e52bf77d2e198dd	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac256322a/commit.json	180	497ba12c2e9c00fe00dccbf4b90a97b470a9d47328bc42f753d864f5c03d02c8	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac256322a/descriptor.rds	1255	b2afa8d502ac679734a29f51118f6f0a75ccebdf43c4689eb7af865273668782	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac256322a/payload.rds	17296	b3c7b17c336867cd2fc6e790f794fcf6a8b256119ae1c5d5d91009e1eadd4ea7	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac493d2cd4/commit.json	180	ad459c2e22d6745fa51fc8b00e2400dbccc575e71ab626f059d0134ddfd42fd0	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac493d2cd4/descriptor.rds	1263	ec5db32b5bdc1d5d13e29843be629d9ed83747695d077212d8480d6f86624829	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac493d2cd4/payload.rds	5922	6f076b2bf474c460522e93eef4e19a62a3fe392fc708aeb3a670daaf0156c91e	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac55e07349/commit.json	180	c7b789468a3c882c820abe1d40ffbd1cca1be582950d297a54d15d9bb62b81aa	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac55e07349/descriptor.rds	1256	3847e57825cf54faa4bee265b2995009ed89f062ed1bb814d02b4a9f39e76182	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac55e07349/payload.rds	10610	3e2f7ead421fdcb486fbfcfaa83414c8e1472a33881608da6b556090a0ed1425	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac5eda4b88/commit.json	180	578e5e6427b25738713d5a6e3d7d33859c85eea3f5e6e44489d16b16d6317f0c	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac5eda4b88/descriptor.rds	1256	07c610011a36170c2e8379c2c7cd23077c9b695dec5ea369598be678e1176e92	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-state-21ac5eda4b88/payload.rds	9759	3e2aff84bb7d8094ad1bee1cf826c3455239f833c484bd6cedc06ed025981302	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac1ce60b7/commit.json	180	35e90d002ceb71fa78d1337d040c0e7a59b52d4b949f7a274049313347d619fc	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac1ce60b7/descriptor.rds	718	d7fdf2b559684b1688add964dc2b454205a95afea7b8f269c0b6940cb2162898	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac1ce60b7/payload.parquet	11631	0d04822be18062d51a6a7d6931972047bca79d4c764fd62556457c2574a1e891	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac4e977a19/commit.json	180	2256ddf06a3b5768ab2db556b567c814a4ad297f71b1584d21c8ab656f9c8b2b	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac4e977a19/descriptor.rds	716	92dc0c0d4b951bd9c2d2a92a3521c5af0cdb6aaaed1c2691fd12247f2f1f289d	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac4e977a19/payload.parquet	11623	b21e5794d9653f0eb2fd26f3a4ec90a08a3e6d129cb4117472f16c0ed6321ee8	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac6923212d/commit.json	180	79849de0decb523c54d87788929a92b94fa76a5f81fb760a44f32a84e8136578	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac6923212d/descriptor.rds	727	440e67bdbef2695d1fc852a3725f423b3a6c2e2c681f097aa18c040787d016c5	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-21ac5c9b412d/.workflow-entities/entities/dia-table-21ac6923212d/payload.parquet	12134	7474b60230537e3053ce81ade9751ab1a6b5091c634e5206e9e8572ab59b7b83	new
+(not named; written during the step)	scripts/lipidomics/assay_manifest.txt	20	74ce0672b415a1dc96a8b84ab6b8f8b50e0ff335e5ac509e7c1fcd7d115e15d7	new
+(not named; written during the step)	scripts/lipidomics/column_mapping.json	159	3f5ca2e0de291f9dde6c466ff94046f02af3f4ebbb60e49ab881e0705f1565bf	new
+(not named; written during the step)	scripts/lipidomics/config.ini	54	865d808a2dc3b59146802c9760ff91645eac043bebbd1d761873a9116f27e605	new
+(not named; written during the step)	scripts/lipidomics/data_cln_LCMS_Neg.tab	545	5b1b96cfc1208bdac8aaabbbe6db8cf6c226a6868ce475c912979f72ab75f5d2	new
+(not named; written during the step)	scripts/lipidomics/data_cln_LCMS_Pos.tab	545	e0b55c3ea26159220ca84c1447c718c9106ffaa26ba4911fa7deb6db826a1e42	new
+(not named; written during the step)	scripts/lipidomics/manifest.json	190	975a0b7e2618f1602cffd1f69995878036cdc4083281e71e19ff3dd62a146fc8	new
