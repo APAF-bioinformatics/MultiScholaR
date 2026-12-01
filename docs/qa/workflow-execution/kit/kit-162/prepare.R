@@ -404,7 +404,8 @@ summarisePlex <- function(accession, reporters, method = c("sum", "medpolish")) 
 #' columns
 #' @noRd
 plexTable <- function(mat) {
-    out <- data.frame(Accession = rownames(mat), mat, check.names = FALSE, stringsAsFactors = FALSE)
+    accession <- if (is.null(rownames(mat))) character(0L) else rownames(mat)  # a zero-row matrix has no rownames
+    out <- data.frame(Accession = accession, mat, check.names = FALSE, stringsAsFactors = FALSE)
     names(out) <- c("Accession", sprintf("Abundance: F1: %s, Sample", CHANNELS))
     rownames(out) <- NULL
     out
