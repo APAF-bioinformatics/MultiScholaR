@@ -88,7 +88,7 @@
 
  * DIA with limpa: a failed RUV-III covariates (or correction) request no longer lets the correlation step complete the normalisation tab or
    the differential analysis run on data without the RUV-III factors. The tab stays unfinished and the differential analysis refuses
-   until the RUV-III step succeeds or you choose Skip RUV. Before, the correlation step had already completed the tab, so a failed
+   until the RUV-III step succeeds, you choose Skip RUV or you reset the normalisation. The normalisation tab's session export refuses too, and a failure after the RUV-III result is already in the table does not count as a failed request. Before, the correlation step had already completed the tab, so a failed
    request left the analysis open without the correction (KIT-306, VAL-498). The lipidomics and metabolomics tabs are a separate change.
  * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
    figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
