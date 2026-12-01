@@ -40,3 +40,5 @@ proof-1	k303-scorer-proof	46734409227	0539f2fb6f9b7ffe6dd41d60635c3a34d74b9a22	s
 proof-2	k303-scorer-proof-2	46745078415	3fe55a0192feb50f28d20df462aae2e3dca4f083	scorer proof send 2	pass	-	13.1	0.87	-	72.4 of 105
 SC	k303-sc	46748044685	af3ba579b76f	counted scoring (3600 units, 27 chunks)	completed (26 s script); tables in stage3/	-	12.8	0.85	2.0	73.3 of 105 (running actual; ceiling 104.6)
 limpa-uw-ceiling	kit303 limpa unit-weights check: PREPARED, NOT SENT (released by the coordinator after the owner decides on limpa's correction mode)	-	a79382adbf95a685e9d8cd0c1ca9f449943136d3	ceiling 8.0 core-hours (2 requests x about 0.87 set-up + about 3.5 compute = about 5.2 expected); running actual 73.3 + 8.0 = 81.3 of 105	prepared	-	0	0	8.0	81.3 of 105 if sent
+limpa-uw-1	k303-limpa-uw-1	46753422147	a79382adbf95a685e9d8cd0c1ca9f449943136d3	limpa unit-weights check, C0 C2 C4	ok	-	17.2	1.15	-	74.5 of 105
+limpa-uw-2	k303-limpa-uw-2	46753427278	a79382adbf95a685e9d8cd0c1ca9f449943136d3	limpa unit-weights check, C1 C7 S1 S4	ok	-	26.4	1.76	-	76.3 of 105
