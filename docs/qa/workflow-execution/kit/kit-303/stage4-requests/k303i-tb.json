@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-303 stage 4 failing-first: the new test file on the base code (staging d1839a3bb plus the file only); every test must fail",
+  "label": "KIT-303 stage4 new file on the BASE code 31e7f3bb",
+  "package_commit": "31e7f3bb8d6ea68c1a8e674014631e0d31ea4348",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-legacy-da-adjustment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
