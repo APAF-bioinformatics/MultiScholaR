@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-306 (VAL-498): one correction pass, test-omic-norm-ruv-design.R expectation updated for the new sentence; head versus staging base",
+  "label": "KIT-306 ruv-design file e52c5510 vs 0a17e2d5",
+  "package_commit": "e52c551019b9b6dc7abb900bfddbcd571e27775a",
+  "base_commit": "0a17e2d526bedd05763e85eb72b68d3bb1fe8baa",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
