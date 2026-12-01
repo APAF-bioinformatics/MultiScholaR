@@ -1,0 +1,20 @@
+# KIT-305 repair pass: predictions (committed before any run)
+
+Code head: the commit that adds this file (the R tree is that of 93f8668f plus nothing). Base: cf61aea46. Base tree plus the
+test file: branch kit-305-basetest. VAL-54: instrument fix 2 of 3 is this pass's test rewrite (audit I04).
+
+1. New file, head: every row passes (T1-T4 x metab/lipid x in_process/managed, T5, T6, T6b, T7, T7b, T8 x 2 omics, T9).
+2. New file, base tree plus file: fails by value in T1-T4 (flags, status stays complete, no sentence, Skip commits, Apply and
+   export not refused), T6b (flags kept, no sentence), T8 (the DA is not refused), T9 (no sentence, status complete). Passes
+   on base: T5, T6, T7. T7b is skipped on base (the function is new).
+3. Dependents (the original 33 files and the six the audit lists: test-kit252-managed-failure-text.R,
+   test-workflow-omics-application-reads.R, test-workflow-omics-worker.R, test-omic-norm-ruv-design.R, test-omic-da-module.R,
+   test-omic-summary-module.R): no difference by test between base and head. Reasons: the changed lines run only after a failure of a run that asked for
+   RUV and has not delivered its RUV result; KIT-252 G3 and "E1a in a chain" fail in the RUV action of the managed lipidomics
+   chain, so they reach the changed path: their assertions are `[error 15]` notices, the head, and the absence of "Nothing was
+   saved", none of which the change alters (the new notice is "[error NULL]"). If either differs, it is listed here as
+   observed.
+4. Two files already fail identically on both trees (test-omic-norm-module.R, test-prot-norm-core.R); their counts stay equal.
+5. R CMD check: 0 errors, 3 warnings, 3 notes on both trees, identical findings.
+6. Module CI on the final push (browser and e2e lanes): no prediction beyond "no lane reports a new failure"; any failure is
+   compared with the base's last Module CI run.

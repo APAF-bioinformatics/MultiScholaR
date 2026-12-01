@@ -76,14 +76,16 @@ kit305Run <- function(fixture, class, route, ruv_mode, k, normData = kit305Flags
   settings <- list(apply_itsd = FALSE, itsd_aggregation = "median", itsd_feature_ids = NULL, log_offset = 0,
     norm_method = "cyclicloess", ruv_mode = ruv_mode, ruv_parameters = ruv, grouping_variable = "group", shape_variable = "group",
     assay_names = NULL, qc_dir = NULL, experiment_paths = list())
+  # The cores' `on_stopped` argument is new with KIT-305; the earlier cores (the base tree) are called without it.
+  stopped <- function(f) if ("on_stopped" %in% names(formals(f))) list(on_stopped = on_stopped) else list()
   kit172Quiet(if (identical(route, "in_process")) {
-    runWorkflowOmicsInProcessNormalisation(binding, fixture$owner, settings, normData, fixture$workflow$config_list, addLog,
-      advance = function(detail) NULL, notify = function(...) shiny::showNotification(...), finish = function() NULL,
-      itsd_table = NULL, on_stopped = on_stopped)
+    do.call(runWorkflowOmicsInProcessNormalisation, c(list(binding, fixture$owner, settings, normData, fixture$workflow$config_list,
+      addLog, advance = function(detail) NULL, notify = function(...) shiny::showNotification(...), finish = function() NULL,
+      itsd_table = NULL), stopped(runWorkflowOmicsInProcessNormalisation)))
   } else {
-    runWorkflowOmicsManagedNormalisation(binding, kit305Runner(fixture$owner), fixture$owner, settings, normData,
+    do.call(runWorkflowOmicsManagedNormalisation, c(list(binding, kit305Runner(fixture$owner), fixture$owner, settings, normData,
       fixture$workflow$config_list, addLog, finish = function() NULL,
-      failed = function(error) addLog(paste("ERROR:", conditionMessage(error))), on_stopped = on_stopped)
+      failed = function(error) addLog(paste("ERROR:", conditionMessage(error)))), stopped(runWorkflowOmicsManagedNormalisation)))
   })
   list(log = out$log, status = out$status, normData = normData)
 }
@@ -201,6 +203,8 @@ test_that("KIT-305 T7 (guard): RUV succeeds and its figure fails: the flags stay
 })
 
 test_that("KIT-305 T7b: the design 'none' and a delivered RUV result are not RUV stops", {
+  omicsRuvRunStopped <- get0("omicsRuvRunStopped", envir = asNamespace("MultiScholaR"), ifnotfound = NULL)
+  skip_if(is.null(omicsRuvRunStopped), "the function is new with KIT-305")
   logged <- character()
   for (case in list(list(mode = "none", delivered = FALSE), list(mode = "manual", delivered = TRUE), list(mode = "skip", delivered = FALSE))) {
     normData <- kit305Flags()
