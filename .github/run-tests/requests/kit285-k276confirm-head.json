@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-285: confirming request for the kit276 T8f test fix, head only: kit276 file, figure-paths, T8f x4; ceiling 5 core-hours",
+  "label": "KIT-285 kit276 fix confirmation, head",
+  "package_commit": "99614aa74536ea9b88e5e22c82e24067168c24e8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit276-ruv-superseded.R",
+    "test-workflow-figure-paths.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "packaging/verify/repeat-kit276.R",
+      "args": [
+        "head-fixed",
+        "4"
+      ],
+      "env": {},
+      "out": "",
+      "out_pattern": "",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
