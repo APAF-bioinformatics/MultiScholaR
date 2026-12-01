@@ -821,9 +821,11 @@
 ### Scientific changes
 
  * (DRAFT, the owner's wording) Proteomics (DIA, label-free, TMT, and DIA with limpa) and transcriptomics: the normalisation tab now opens
-   with the recommended way of handling unwanted variation, in which the estimated factors are included in the
-   differential test instead of being subtracted from the values first; the corrected values are still calculated
-   for the plots, the exported tables and the multi-omics integration. The earlier approach remains available under
+   with the recommended way of handling unwanted variation. For DIA, label-free and TMT, the estimated factors are now
+   included in the differential test instead of being subtracted from the values first. For DIA with limpa and for
+   transcriptomics the factors were already in the test; they are now estimated from all proteins or genes within the
+   groups, with their number estimated, instead of from the controls and number the earlier search chose. The
+   corrected values are still calculated for the plots, the exported tables and the multi-omics integration. The earlier approach remains available under
    'Approach of earlier versions', with the measured false discovery rates beside it. Estimating the number of
    factors needs the R package sva (included in the installers). Saved analyses replay as they were made; scripts
    that name no approach still run the earlier one, and scripts that name an approach now get it (proteomics and
