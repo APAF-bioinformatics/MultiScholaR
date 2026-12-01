@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 C-limpa re-send after instrument fix 1: lifecycle KIT-160 lc-full prot_dia_limpa; predictions.md; running ceiling 19.5",
+  "label": "k295-c-limpa-3-48420c7a",
+  "package_commit": "48420c7a792bd6243d397dcaf4c98bac32e27f4a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia_limpa",
+        "lc-full",
+        "datasets=lc",
+        "k295-c-limpa3",
+        "opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-c-limpa3",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
