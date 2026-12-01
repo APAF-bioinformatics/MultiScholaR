@@ -124,3 +124,9 @@ Base repeat 1 failed: the archives were `filtered_session_20261201_160011_native
 ### kit276 T8f fix confirmed (run 46686753266, head 99614aa7 holding fix 86d0aaac; 2026-12-02)
 Cost 40.7 job-minutes = 2.7 core-hours (expected 3.3, ceiling 5); **checkpoint total 82.1 of 90** (60.7 + 16.1 + 2.6 + 2.7). `test-kit276-ruv-superseded.R` 230 passed, 0 failed (one expectation added to T8f); `test-workflow-figure-paths.R` 185/0; T8f alone, 4 repeats: all pass, 13/0 each. In every repeat the refresh's archive was written one to two seconds after the export, so the confirmation does not by itself exercise a same-second pair; the fix's logic is the one shown by the proof's failing base repeat (the archive new since the export, not the last by name).
 The proof instrument `packaging/verify/repeat-kit276.R` is removed from the branch in its own commit (a copy: `repeat-kit276.R.txt` in this folder; sha256 80365c9ec9fb9ab3f86a4d6a3f6a0ac8ae7d71880f1b40320f248e2636510a54). The base-side branch `kit285-kit276-base` (8ec7709e) holds only that script on staging 54719afb.
+
+## Checkpoint read register (auditor, 2026-12-02; AUDIT-KIT-285-impl-20261130.md "Checkpoint read")
+- Verdict: no blocker; merge after the owner words the four drafts.
+- CK-03: the full suite ran at package commit 25d118f8, before the test fix 86d0aaac. The only later change is that test-only fix, covered by the targeted confirming run 46686753266 (kit276 whole file, figure-paths, T8f four times; all passed). No product file changed after 25d118f8.
+- CK-01, CK-02: recorded in tickets/kit/audits/DISPATCH-STATE.md (kit276 flake fixed via KIT-285; prot-norm-core drift on staging as its own item).
+- CK-04: KIT-285's delta to KIT-286 includes the publishDIAReferenceCorrelation repair and the kit276 test fix; ruled in DISPATCH-STATE.
