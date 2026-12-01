@@ -12,7 +12,7 @@ FAMILY <- 180L
 DECIDING_CELLS <- c("P0", "P1", "P2", "P3", "L2", "M2")
 BANDS <- list(fdp = c(0.010, 0.025), null_rate = c(0.010, 0.025), power_loss = c(0.02, 0.10))
 summ <- function(x) {
-    x <- x[is.finite(x)]
+    x <- unname(x[is.finite(x)])   # unnamed: a named single value gave 'mean.<name>' and broke d[["mean"]] (the proof's first send)
     n <- length(x)
     if (n < 2L) return(c(n = n, mean = if (n) x else NA_real_, sd = NA_real_, mcse = NA_real_, upper95 = NA_real_, lower_bonf = NA_real_))
     m <- mean(x); s <- stats::sd(x); se <- s / sqrt(n)
