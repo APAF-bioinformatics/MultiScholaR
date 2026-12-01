@@ -1,4 +1,5 @@
 run	purpose	binding_commit	base_commit	expected_core_hours	ceiling_core_hours	state
 R1	tests-only commit: new file, label pins, per-omic gate test, head-only, failing first on the old code (predictions-r1.tsv)	TESTS_ONLY	none	0.8	1.5	pending
-R2	code (commit 1) against the tests-only commit: 42 files, 6 shards per side, R CMD check on both sides (predictions-r2.tsv)	CODE	TESTS_ONLY	17.3	21.3	pending
-total	expected 18.1; ceiling 22.8 first pass; one correction pass allowed (45.6)
+R2	code (commit 1) against the tests-only commit: the full regression set (about 43 files), 8 shards per side, R CMD check on both sides (predictions-r2.tsv); R2 at 450 job-minutes is the first-pass ceiling	CODE	TESTS_ONLY	23.5	30.0	pending
+total	expected 24.3 (R1 0.8 + R2 23.5); first-pass ceiling 31.5 (R1 1.5 + R2 30.0, applies to the FIRST send of each); one VAL-54 correction pass ceiling about 63 (applies only to the one correction pass); the full set is kept (coordinator, R1-03)
+R3	commit (2), the final legacy text: new file, test-omic-norm-module.R and the proteomics and transcriptomics norm module files, head against commit (1), with R CMD check (K304 R1-05)	COMMIT2	COMMIT1	7	9	planned (after KIT-303 stage 4)

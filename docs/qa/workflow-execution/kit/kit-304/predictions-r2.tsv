@@ -4,7 +4,7 @@ test-omic-gui-config.R	fixed	the two label pins fail on base and pass on head
 test-kit294-lipid-metab-ruv-default.R	fixed	T2's labels
 test-omic-norm-ruv-design.R	fixed	the per-omic gate test; every other test of the file same
 test-omic-norm-module.R	new-failure	+1 failing expectation at most: the transcriptomics norm UI html digest (:171) of test (a); lipid (:109) and metab (:140) digests do not move; failures already on both sides identical
-test-omic-da-module.R	new-failure	the proteomics DA UI digest (:329) and the transcriptomics DA digest, and possibly frozen server captures (OMIC_DA_FROZEN_START) that count outputs; lipid and metab digests do not move (classified from the R2 compare)
+test-omic-da-module.R	new-failure	the transcriptomics DA UI digest (:293, block :292) and the proteomics DA UI digest (:329) only (lipid :145 and metab :219 do not move), and possibly frozen server captures (OMIC_DA_FROZEN_START) that count outputs; lipid and metab digests do not move (classified from the R2 compare)
 test-module-ci-trx-norm.R	new-failure or same	renders the trx norm UI whose RUV section changes (design section by default); base has 2 failing expectations already; uncertain, classified from the R2 compare
 test-module-ci-prot-norm.R	new-failure or same	renders the proteomics norm UI; uncertain, classified from the R2 compare
 test-prot-05b-norm-module-contracts.R	new-failure or same	renders the proteomics norm UI; uncertain
