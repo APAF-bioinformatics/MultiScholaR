@@ -85,7 +85,8 @@ for (class in c("metab", "lipid")) for (route in c("in_process", "managed")) {
     expect_false(isTRUE(run$normData$ruv_complete))
     expect_true(any(grepl("The normalisation is not finished", run$log, fixed = TRUE)))
     skipped <- kit305Skip(fixture, class, run$normData)
-    expect_s3_class(skipped, "error")
+    # The flag gate (`shiny::req`) is what refuses; any other error would be the harness, not the gate.
+    expect_s3_class(skipped, "shiny.silent.error")
     expect_identical(fixture$owner$current_state, paste0(prefix, "_normalized"))
   })
 }
