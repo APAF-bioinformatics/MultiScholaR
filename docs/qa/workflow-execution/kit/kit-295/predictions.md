@@ -45,3 +45,11 @@ Predictions:
 6. Measured, not predicted: A per journey and f. Planning values: A about 8 minutes (Cox), 5 (airway), 2 (metabolomics), 2 (lipidomics); f 2.19 (kit-159).
 7. Spend: about 3.3, 2.3, 2.0 and 1.7 core-hours (including 12 minutes of set-up each), 9.3 in all.
 8. Failure modes expected from untested code (instrument, VAL-54): `valRunCells` environment, the ledger read, the fingerprint extraction; each shows in `cells.tsv` or the console and is fixed under VAL-54.
+
+## Amendment after request Q (run 46624075628), before the fixes and request Q2
+
+Q's diagnostic verdicts (as predicted: defects of the blind-written code or tests, not data facts):
+- KIT-162, 7 errors, one cause: `plexTable` drops the `Accession` column when a plex has no rows (`rownames` of a zero-row matrix is NULL), so the names vector was one too long. Code defect, fix 1 of 3 for the KIT-162 item: `Accession` is taken as `character(0)` in that case.
+- KIT-165, 2 failures and 2 errors: (a) two expectations compare a named value with an unnamed one (test defect; fix 1 of 3: `unname`); (b) the synthetic deposit tables of the two polarities share their `m/z_RT` keys, so the ticket's own `k165_key_duplicate` refusal fires on the fixture (test defect, in the same fix commit: the fixture's keys are distinct per polarity; the preparation's refusal is the ticket's and stays).
+
+Request Q2 (tests only, KIT-162 and KIT-165, then KIT-160 with P1b's result in hand): predictions: KIT-162 14 of 14 pass and KIT-165 29 of 29 pass. Another failure is a further defect of the same item (fix 2 of 3). Spend about 16 minutes, 1.1 core-hours.
