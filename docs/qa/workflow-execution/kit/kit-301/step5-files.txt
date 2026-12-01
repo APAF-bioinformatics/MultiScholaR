@@ -1,0 +1,15 @@
+test-prot-norm-core.R
+test-prot-norm-input-current.R
+test-prot-norm-worker-figures.R
+test-workflow-native-session.R
+test-workflow-omics-worker.R
+test-kit255-omics-correlation-assays.R
+test-kit280-prot-threshold-values.R
+test-workflow-operations.R
+test-kit252-managed-failure-text.R
+test-workflow-metab-declarations.R
+test-workflow-saved-qc.R
+test-workflow-omics-binding-steps.R
+test-workflow-lipid-declarations.R
+test-kit279-history-superseded.R
+test-kit174-ruv-grouping.R
