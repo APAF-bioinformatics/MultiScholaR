@@ -18,3 +18,15 @@ test file: branch kit-305-basetest. VAL-54: instrument fix 2 of 3 is this pass's
 5. R CMD check: 0 errors, 3 warnings, 3 notes on both trees, identical findings.
 6. Module CI on the final push (browser and e2e lanes): no prediction beyond "no lane reports a new failure"; any failure is
    compared with the base's last Module CI run.
+
+## Addendum (VAL-497, committed before the final runs)
+
+7. T10 (Summary guard, Save, report and export, both omics, after a failed Manual run): on head the four refusals are present
+   after the two failed runs and absent after Skip RUV (first), the successful Manual k = 1 run and the last Skip RUV run;
+   on the base tree the refusals are never present (the guard does not exist), so T10's "refused" assertions fail by value
+   there and its "allowed" assertions pass.
+8. Dependents (39 files) and the new file are re-run on the final tree because the R code changed again (the Summary guard,
+   the marker). Prediction for the dependents unchanged: no difference by test. The Summary tests (test-kit207, 212, 243,
+   test-omic-summary-module.R) never set `ruv_run_failed`, so the new guard line does not fire there.
+9. R tree, instrument fixes: this pass used instrument fix 2 (the test rewrite) and fix 3 (an error that stopped later
+   assertions; the DA's current_state_name set by the harness); none remains.

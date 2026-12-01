@@ -397,7 +397,7 @@ for (omic in c("lipidomics", "metabolomics")) {
     expect_true(isTRUE(seen$failed_marker))
     for (case in c("failed", "failed_again")) expect_identical(unname(kit305Refused(seen[[case]])), rep(TRUE, 4L), info = case)
     for (case in c("skip_first", "success", "skip_again")) expect_identical(unname(kit305Refused(seen[[case]])), rep(FALSE, 4L), info = case)
-    # The data are not rolled back (KIT-252 G3): the head after the failed run is the normalised table.
+    # A successful run (here the last, Skip RUV) clears the marker.
     expect_false(isTRUE(fixture$workflow$ruv_run_failed))
   })
 }
