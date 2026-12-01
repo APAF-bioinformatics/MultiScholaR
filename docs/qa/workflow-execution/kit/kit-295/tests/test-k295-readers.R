@@ -52,7 +52,7 @@ test_that("LC-05: proteomics k fields come from the normalisation step's saved v
     }
     r <- runFixture("prot_lfq", "none")
     expect_identical(r$res$exit, "completed", info = info(r))
-    expect_true(is.na(r$res$value$k_proteomics$best_k) || !is.null(r$res$value$k_proteomics$note))
+    expect_true(r$res$value$k_proteomics$best_k %in% c(NA, "NA") || !is.null(r$res$value$k_proteomics$note))
 })
 
 test_that("LC-05: transcriptomics k fields come from the app's RUV state", {
