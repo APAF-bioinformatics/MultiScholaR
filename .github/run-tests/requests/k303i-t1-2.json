@@ -1,0 +1,22 @@
+{
+  "requested_by": "(send 2: the first send's head did not install, the new file was missing from DESCRIPTION's Collate) KIT-303 stage 4 targeted: the new test file on base (must fail) and head (must pass); predictions in stage4-predictions.md",
+  "label": "KIT-303 stage4 targeted eb2c509b send 2",
+  "package_commit": "eb2c509b8c4d66750856c8427d2142a726be954e",
+  "base_commit": "d1839a3bbe8d3814cbe65f75be3f0aa4d2b9acb0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-legacy-da-adjustment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
