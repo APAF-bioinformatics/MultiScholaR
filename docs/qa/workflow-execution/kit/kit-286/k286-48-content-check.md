@@ -75,3 +75,12 @@ Pin check (GitHub API, commit objects), 2026-12-02:
   Compare d4e7c4e0...b757f100: 4 commits ahead, 8 files: .gitignore, .zenodo.json (added), CITATION.cff (added), README.md, `fastduckdb/DESCRIPTION` (1 line), `fastduckdb/NEWS.md`
   (+16 -1), references.md, scripts/zenodo_deposit.py (added). No file under `fastduckdb/R` or `fastduckdb/src` appears in the list, but the trees are not identical.
 Per the ruling, no request was sent; reported to the coordinator.
+
+## Pin ruling (coordinator, 2026-12-02) and the merge-check line
+
+fastduckdb d4e7c4e0 against b757f100: code-identical by subtree hashes (R dcba9f32, src 14fb0809, NAMESPACE eeb2962d, inst 00cb34a5, man 31ed0e93, tests a5b8e21a,
+tools f2a3fbc2, vignettes 2eef16dc identical, read by the coordinator with the git/trees API); `fastduckdb/DESCRIPTION` (1 line) and `NEWS.md` differ, plus repository
+metadata outside the package; the run installs b757f100. fastlimpadpc 0ad8c527 and 1e0c919a: identical commit trees (above). The coordinator's ruling: go ahead.
+
+The merge-check line (runs.tsv, MERGE-CHECK rows): the J series stays closed at 670.1 of 700; this line is separate; expected about 245 job-minutes (16.3 core-hours),
+ceiling 320 (21.3 core-hours). Predictions: `predictions-mc.md`.

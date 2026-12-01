@@ -5,7 +5,7 @@
 # is the series `proof` (a small store through the chain in both launches and one refused step).
 # Every input store is built by gen-store.R in its own process; every measured run gets a FRESH copy of its store and
 # its own R process in its own cgroup scope (run-scoped.sh).
-# Usage: Rscript docs/qa/workflow-execution/kit/kit-286/driver.R series=<proof|j0|j1|j2|j2c|j3> out=<dir>
+# Usage: Rscript docs/qa/workflow-execution/kit/kit-286/driver.R series=<proof|j0|j1|j2|j2c|j3|mc1|mc2|mc3> out=<dir>
 # Results: <out>/results.tsv (one row per measured run, rewritten after every run), <out>/runs/*.json,
 # <out>/stores.tsv (generation seconds per store), <out>/chain-steps.tsv (one row per chain step), <out>/env.txt.
 source("docs/qa/workflow-execution/kit/kit-286/common.R")
@@ -122,6 +122,13 @@ series <- function(name) {
         # on the final build (M = 240,000).
         "j3" = rbind(ch("V4", "DIA", "managed", ruv = "default"), ch("V5a", "DIA", "managed", ruv = "default"),
             ch("V4", "DIA_LIMPA", "managed", ruv = "default"), ch("V5a", "DIA_LIMPA", "managed", ruv = "default")),
+        # The merge-check line (KIT-286 after the KIT-285 merge, CK-04): the correlation-step rows re-run with the J1, combined-request and J3 arguments,
+        # unchanged, in three scripts so that no script runs longer than one runner job allows. mc1 = J1's V4 chains (default RUV, DA published) and
+        # the combined request's V4L chain; mc2 = J3's V4 and V5a on DIA; mc3 = J3's V4 and V5a on DIA_LIMPA (managed, default RUV).
+        "mc1" = rbind(ch("V4", "DIA", "inprocess", ruv = "default", publish_da = 1L),
+            ch("V4", "DIA_LIMPA", "inprocess", ruv = "default", publish_da = 1L), ch("V4L", "DIA", "inprocess", ruv = "default")),
+        "mc2" = rbind(ch("V4", "DIA", "managed", ruv = "default"), ch("V5a", "DIA", "managed", ruv = "default")),
+        "mc3" = rbind(ch("V4", "DIA_LIMPA", "managed", ruv = "default"), ch("V5a", "DIA_LIMPA", "managed", ruv = "default")),
         stop("unknown series"))
 }
 
