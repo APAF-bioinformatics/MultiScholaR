@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-210 counted scoring SC (declaration.md; reduced column reading proven identical; one run); result read after the run",
+  "label": "KIT-210 counted scoring SC d132b570",
+  "package_commit": "d132b5706a6b274a40d5126914ce343f12abec44",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-210/score-k210.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-210",
+        "k210-results"
+      ],
+      "env": {},
+      "out": "k210-results",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
