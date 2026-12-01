@@ -94,34 +94,21 @@ dia_required <- required || is_windows
 }
 
 {
-    # KIT-285 step 5: the provider's own exact sum on discriminating groups, bit for bit against R's sum(), with the main thread
-    # forced to 53 bits (the provider's guard must give the 64-bit sums and restore the word), a refusal when the query module's hash
-    # is perturbed, and the same query in a child R (the plain launcher's route). Counting checks: a Windows bundle that cannot do
-    # the exact sum is a failed build. The lines are notes; the verdicts are the counted checks.
+    # KIT-285 step 5: the provider's own exact sum on discriminating groups (exact values 2^53 + n and R's sum(), bit for bit), the same query in a child R
+    # (the plain launcher's route), and on Windows a refusal when the query module's hash is perturbed. Counting checks: a bundle that cannot do the exact
+    # sum is a failed build. The forced 53-bit observation of dispatch (b) (outcome B) was run with a test-only entry and removed before the merge.
     d1_script <- file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[1L])), "check-dia-query.R")
     d1 <- new.env()
     d1_loaded <- tryCatch({ source(d1_script, local = d1); TRUE }, error = function(e) {
         check("D1 the lifecycle script loads", FALSE, conditionMessage(e)); FALSE })
     if (d1_loaded) {
         failed_run <- function(e) list(lines = paste("D1 error:", conditionMessage(e)), ok = c(error = FALSE))
-        plain <- tryCatch(d1$d1_run("plain"), error = failed_run)
+        plain <- tryCatch(d1$d1_run(), error = failed_run)
         for (line in plain$lines) check(line, FALSE, "", counts = FALSE)
         check("D1 the provider's sum equals the exact values 2^53 + n and R's sum() bit for bit on every discriminating group", all(plain$ok),
             paste(names(plain$ok)[!plain$ok], collapse = ", "))
         check("D1 the comparison separates the 53-bit values from the 64-bit ones (it can fail)",
             !identical(rep(2^53, 4L), vapply(c(2, 4, 6, 8), function(n) sum(c(2^53, rep(1, n), rep(0, 9 - n))), numeric(1))))
-        # Observation, recorded as note lines with every word read: R's main thread is forced to 53 bits (early: before the scope is opened; late:
-        # immediately before the query) with DuckDB on one thread. Outcome B (run 46392734665): opening the scope and the query path re-establish
-        # 64-bit precision on the calling thread, so the provider's guard cannot be exercised from R. Counted, true under B and able to fail: every word
-        # read is 0x027f or 0x037f, the word after open_query_fast() (early) and after the query is 0x037f, the sums equal 2^53 + n and R's sum().
-        if (is_windows) {
-        for (variant in c("early", "late")) {
-            forced <- tryCatch(d1$d1_run(variant), error = failed_run)
-            for (line in forced$lines) check(line, FALSE, "", counts = FALSE)
-            check(sprintf("D1 forced run (%s): sums exact, every word read 0x027f or 0x037f, word 0x037f after open_query_fast and after the query", variant),
-                all(forced$ok), paste(names(forced$ok)[!forced$ok], collapse = ", "))
-        }
-        }
         child <- tryCatch(strsplit(processx::run(file.path(R.home("bin"), "Rscript"), c("--vanilla", d1_script),
             env = c("current", D1_CHILD = "1"), error_on_status = FALSE)$stdout, "\n")[[1L]], error = function(e) conditionMessage(e))
         check("D1 the child R's lines equal this process's", identical(sub("\r$", "", child), plain$lines),
