@@ -1963,8 +1963,12 @@ e2e_diag_dump <- function(driver, tag) {
       info <- file.info(file)
       add("%s | %d bytes | %s", sub(root, "<root>", file, fixed = TRUE), info$size, format(info$mtime, "%H:%M:%S"))
       shown <- shown + 1L
-      if (info$size > 0 && info$size < 20000) {
-        if (grepl("[.](log|json|txt|pid)$|lock", file, ignore.case = TRUE)) {
+      # a log is printed by its tail whatever its size (the application's stderr log, where its errors go, is over 20,000 bytes)
+      if (info$size > 0 && grepl("[.]log$", file, ignore.case = TRUE) && info$size < 20000000) {
+        text <- tryCatch(utils::tail(readLines(file, warn = FALSE), 80L), error = function(e) "<unreadable>")
+        for (line in text) add("    %s", squash(line, 400L))
+      } else if (info$size > 0 && info$size < 20000) {
+        if (grepl("[.](json|txt|pid)$|lock", file, ignore.case = TRUE)) {
           text <- tryCatch(utils::tail(readLines(file, warn = FALSE), 60L), error = function(e) "<unreadable>")
           for (line in text) add("    %s", squash(line, 400L))
         } else if (grepl("[.]rds$", file)) {
