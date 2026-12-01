@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-305 repair pass (VAL-494): new file on the base tree, final (VAL-54 instrument fix 3 of 3)",
+  "label": "KIT-305 repair: new file on the base tree, final",
+  "package_commit": "5eb2d0bb2953a1e25c8871d3483e4b0346e4f36b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit305-ruv-failed-run-stops.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
