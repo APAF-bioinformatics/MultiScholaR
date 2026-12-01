@@ -9,3 +9,4 @@ r5	k303i-tb (the new file on the base code)	46764632013	12.7	0.85	11 of 11 tests
 r6	k303i-t1-3 (head)	46764627536	10.8	0.72	all pass (49 expectations)
 r7	k303i-dep-3 (dependents base vs head, check)	46764623361	716.6	47.77	93 files: 91 same, 2 moved (expected); R CMD check identical to base
 total			1217.2	81.1	above the stage 4 ceiling of 40 (see STAGE4-OUTCOME.md)
+r8	k303i-merged (head merged with staging, 7 files, one shard per side)	-	-	-	sent; ceiling 8
