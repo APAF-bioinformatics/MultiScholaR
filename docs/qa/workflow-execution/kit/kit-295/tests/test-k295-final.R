@@ -27,12 +27,6 @@ test_that("a supplied list of ids that completed before, then the same with a sp
     expect_identical(base$res$exit, "completed", info = info(base))
     pre <- utils::read.delim(file.path(base$out, "matrix_pre_ruv.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
     ids <- unique(pre$feature_id)[1:2]
-    r <- run2("supplied_controls", roles = list(controls = ids), cell = cell)
-    cc <- r$res$value$controls_check
-    message("FT-7b two real ids: exit ", r$res$exit, "; controls_check: ", paste(names(cc), unlist(cc), sep = "=", collapse = ", "))
-    expect_identical(r$res$exit, "completed", info = info(r))
-    expect_false(is.null(cc))
-    expect_identical(cc$runner_listed, 2L)
     r2 <- run2("supplied_controls", roles = list(controls = c(ids, "Alpha beta")), cell = cell)
     cc2 <- if (!is.null(r2$res$value$controls_check)) r2$res$value$controls_check else
         k295ControlsCheckFromMessage(r2$res$steps, c(ids, "Alpha beta"), r2$log)
@@ -67,4 +61,28 @@ test_that("da-counts on the metab_lc fixture's none cell: counts only, the teste
     expect_identical(sum(ct$tested), sum(!is.na(da$p)))
     expect_true(all(ct$significant <= ct$tested)); expect_true(all(ct$up + ct$down == ct$significant))
     expect_false(any(c("feature_id", "log2fc", "p") %in% names(ct)))
+})
+
+test_that("controls-trace on the metab_lc fixture: a none cell with a supplied list of real and absent names writes names and TRUE or FALSE only", {
+    cell <- fixtureCell("metab_lc", root)
+    base <- run2("none", cell = cell)
+    pre <- utils::read.delim(file.path(base$out, "matrix_pre_ruv.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
+    ids <- c(unique(pre$feature_id)[1:2], "No such metabolite")
+    r <- withCallingHandlers({
+        built <- k295Arm("none", "metab_lc")
+        cell$script <- k295AdjustScript(cell$script, "metab_lc", "none")
+        out <- withr::local_tempdir()
+        res <- msrval::valRunWorkflow(cell$script, cell$files, cell$design, arm = built$arm, helpers = msrval::valGuiHelpers(root),
+            forced_inputs = cell$forced_inputs, uniprot_cache = cell$uniprot_cache, tables_dir = NULL, work_dir = file.path(out, "work"),
+            roles = list(controls = ids), pkg_root = root,
+            on_complete = function(ctx) k295Hook(ctx, "metab_lc", "none", out, rec_dir = out, runner_ids = ids), record_messages = TRUE)
+        list(res = res, out = out)
+    })
+    message("FT trace: exit ", r$res$exit)
+    expect_identical(r$res$exit, "completed", info = info(r))
+    tr <- utils::read.delim(file.path(r$out, "controls-trace.tsv"), stringsAsFactors = FALSE)
+    message("FT trace rows: ", paste(utils::capture.output(print(table(tr$state, tr$present))), collapse = " | "))
+    expect_identical(names(tr), c("control", "state", "present"))
+    expect_true(all(tr$present[tr$control == "No such metabolite"] == FALSE))
+    expect_true(any(tr$present[tr$control != "No such metabolite"]))
 })

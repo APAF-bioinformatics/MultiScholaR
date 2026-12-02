@@ -1,10 +1,10 @@
 route	carry_over	reason	new_item_content
-prot_lfq	no	KIT-304 default and legacy wiring; KIT-301 and KIT-303 legacy correction and test	every arm re-observed
-prot_lfq_fragpipe	no	as prot_lfq	every arm re-observed
-prot_tmt	no	as prot_lfq	every arm re-observed (PSM roll-up kept, VAL-485)
-prot_dia	no	first completing lifecycle (KIT-286)	all options and the induced failure
-prot_dia_limpa	no	first completing lifecycle (KIT-286); KIT-303 reads correction mode	all options, the correction read from the analysis record
-metab_lc	no	KIT-301 and KIT-303 change the legacy route	design B, LC-02 on Z168, 7 unmatched names, Q-metab-003 status, real induced refusal, none, induced failure
-lipid_canonical	no	KIT-301 and KIT-303	real induced refusal, identity rule, N2
-tmt_tech	no	gate F-T first	technical_replicates and none on the 150-sample design
-trx_screen	conditional	only if the diff check records KIT-301, 303 and 304 as unused by transcriptomics (unused-record.tsv, read and dated); VAL-491 transcriptomics legacy test open with the owner	re-run if any changed file reaches it
+prot_lfq	no	new release commit: KIT-305 to KIT-308 (KIT-307's parser reaches every omic; KIT-308 reaches RUV-III-C)	every arm; supplied list; da-counts
+prot_lfq_fragpipe	no	as prot_lfq	every arm; supplied list; da-counts
+prot_tmt	no	as prot_lfq (PSM roll-up kept, VAL-485)	every arm; supplied list; da-counts
+tmt_tech	no	gate F-T: desk read holds (item 36)	technical_replicates and none on the 150-sample design (a new redo cell)
+prot_dia	no	as prot_lfq	all options and the induced failure; supplied list; da-counts
+prot_dia_limpa	no	as prot_lfq; KIT-306 and KIT-303 on limpa	all options, the correction read from the analysis record; da-counts
+metab_lc	no	as prot_lfq; KIT-307 changes the supplied list	design B, supplied list one id per line, induced two-id refusal, the controls trace (item 38), none, induced failure; da-counts
+lipid_canonical	no	as prot_lfq	per-assay induced refusal, identity rule, N2; supplied list; da-counts
+trx_screen	no	every route is a new item (KIT-307 parser; VAL-495 closed the legacy note)	all options, induced failure; da-counts

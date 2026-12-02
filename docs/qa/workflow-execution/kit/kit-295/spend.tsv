@@ -60,4 +60,6 @@ F-dia	46833870478	5.70	job minutes (scripts + results jobs) x 4 / 60; final head
 F-limpa	46833879026	5.63	job minutes (scripts + results jobs) x 4 / 60; final head, counted
 FT-7	46843528691	1.03	job minutes (scripts + results jobs) x 4 / 60; fixture proof of the revised runner, not a lifecycle
 FT-7b	46847018161	0.93	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-7
-TOTAL		131.15	
+FT-8	46981297462	1.40	job minutes (scripts + results jobs) x 4 / 60; runner proof at staging 7c41f74c (the earlier 1.26 in the note was a slip)
+FT-8b	46985518813	1.05	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-8
+TOTAL		133.60	

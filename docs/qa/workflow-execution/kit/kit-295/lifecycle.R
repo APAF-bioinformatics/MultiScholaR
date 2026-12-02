@@ -159,6 +159,11 @@ if (wants_supplied) {
             un <- as.character(unlist(sc$unmatched %||% character()))
             k295Write(data.frame(unmatched = un), file.path(out, "controls-unmatched.tsv"))
             cells2 <- mk(unit_id, "supplied_controls", ctl = ctl_file)
+            if (identical(route, "metab_lc")) {   # the names-only trace of the 11 names (the matched and the unmatched) through the states
+                all_file <- file.path(k295Tmp(), "val-private", "controls-all.txt")
+                writeLines(unique(c(as.character(ctl), un)), all_file)
+                cells2 <- rbind(cells2, mk(unit_id, "none", induced = "trace", ctl = all_file))
+            }
         } else {
             k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else "no controls matched"),
                       file.path(out, "controls-record.tsv"))
@@ -235,6 +240,15 @@ for (g in unique(paste(grp$variant, grp$design))) {
         check = sprintf("pre_ruv_state_identical_within_%s", gsub(" ", "_", g)),
         result = if (nrow(gg) < 2L) NA else length(unique(gg$pre_sha256[!is.na(gg$pre_sha256)])) <= 1L,
         n_cells_compared = nrow(gg)))
+}
+tr_files <- list.files(rec_out, "^controls-trace[.]tsv$", recursive = TRUE, full.names = TRUE)
+if (length(tr_files)) {
+    tr <- utils::read.delim(tr_files[[1L]], stringsAsFactors = FALSE, colClasses = c("character", "character", "logical"))
+    k295Write(tr, file.path(out, "controls-trace.tsv"))
+    last_present <- vapply(split(tr, tr$control), function(d) { p <- d$state[d$present]; if (length(p)) p[[length(p)]] else NA_character_ }, "")
+    first_absent <- vapply(split(tr, tr$control), function(d) { a <- d$state[!d$present]; if (length(a)) a[[1L]] else NA_character_ }, "")
+    k295Write(data.frame(control = names(last_present), last_state_present = unname(last_present),
+                         first_state_absent = unname(first_absent[names(last_present)])), file.path(out, "controls-dropout.tsv"))
 }
 # the owner's aggregate table: every completed cell's counts of tested and called features, up and down, and k (counts only)
 dac <- lapply(list.files(rec_out, "^da-counts[.]tsv$", recursive = TRUE, full.names = TRUE), utils::read.delim,

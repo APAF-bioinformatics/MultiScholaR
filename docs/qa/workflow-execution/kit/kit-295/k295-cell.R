@@ -296,6 +296,23 @@ k295DaCounts <- function(da, k = NA_character_) {
         significant = integer(), up = integer(), down = integer(), k = character(), stringsAsFactors = FALSE)
 }
 
+#' Names-only trace of a supplied control list through the states of the journey (KIT-298, the 7 of 11 controls that are not
+#' in `metab_qc_complete`): for each state the history holds, which control names are among the metabolite identifiers of the
+#' state's assays. Names and TRUE or FALSE only; the names are the public tables' (KIT-166 Table S1).
+k295ControlsTrace <- function(manager, ns, ids, history) {
+    rows <- list()
+    for (s in unique(history)) {
+        obj <- tryCatch(ns$withWorkflowStateScope(manager, function() manager$getState(s)), error = function(e) NULL)
+        if (!isS4(obj) || !methods::.hasSlot(obj, "metabolite_data")) next
+        col <- obj@metabolite_id_column
+        have <- unique(unlist(lapply(obj@metabolite_data, function(d) {
+            if (is.data.frame(d) && col %in% names(d)) as.character(d[[col]]) else character()
+        })))
+        rows[[length(rows) + 1L]] <- data.frame(control = ids, state = s, present = ids %in% have, stringsAsFactors = FALSE)
+    }
+    if (length(rows)) do.call(rbind, rows) else NULL
+}
+
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
 #' (R/utils_workflow_analysis_record.R:201-224, the operation `protein_ruv_covariates`), not a product lookup.
 k295LimpaFromRecord <- function(record) {
@@ -328,7 +345,7 @@ k295RecordSanitise <- function(x) {
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
             # lifecycle read 7: ANY element whose name contains "control", at any depth, with more than one value, is held as
             # its count and the sha256 of its sorted unique values (a scalar, such as a control count or rule, stays as it is)
-            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
+            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control|not_tested", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
                 vals <- sort(unique(as.character(unlist(x[[i]]))))
                 x[i] <- list(list(count = length(unlist(x[[i]])), sha256 = digest::digest(vals, algo = "sha256")))
             } else {
@@ -450,6 +467,10 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
         }
     }
     controls_check <- k295ControlsCheck(arec, runner_ids)
+    if (!is.null(runner_ids) && identical(route, "metab_lc") && identical(option, "none") && !is.null(rec_dir)) {
+        tr <- tryCatch(k295ControlsTrace(ctx$manager, ns, unique(runner_ids), history), error = function(e) NULL)
+        if (!is.null(tr)) k295Write(tr, file.path(rec_dir, "controls-trace.tsv"))
+    }
     list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, assay_without_factors = no_factors,
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
