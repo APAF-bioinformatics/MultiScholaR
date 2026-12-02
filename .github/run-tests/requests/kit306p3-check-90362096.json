@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-306 second repair pass: R CMD check head versus staging 1368f6f8",
+  "label": "KIT-306 p3 check 90362096 vs 1368f6f8",
+  "package_commit": "903620966716e5e8254c397ec796e947a0aa71b6",
+  "base_commit": "1368f6f8a84a253474226da63ddb8c4215edab0c",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-306 second repair pass, final text: failing-first pair for the new file (57 expectations); staging 1368f6f8 plus file versus head; pass ceiling 50 core-hours",
+  "label": "KIT-306 p3 new file 90362096 vs staging+file 1814b009",
+  "package_commit": "903620966716e5e8254c397ec796e947a0aa71b6",
+  "base_commit": "1814b00964b171efdad6bbca619745390839578c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit306-limpa-ruv-failed-stops.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
