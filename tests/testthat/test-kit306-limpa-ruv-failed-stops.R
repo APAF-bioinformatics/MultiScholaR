@@ -5,11 +5,11 @@
 
 k306Quiet <- function(code) suppressWarnings(suppressMessages(code))
 k306Texts <- function() list(
-  stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the data have not been corrected. ",
+  stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction."),
   correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
     "again, or choose Skip RUV, before the differential analysis."),
-  da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the data have not been corrected. ",
+  da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
 
 #' The bus after the correlation step completed the tab (the state a covariates request starts from).

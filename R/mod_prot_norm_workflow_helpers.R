@@ -139,7 +139,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
 #' while the request stands failed, `da` refuses the differential analysis, `export` the tab's session export, `summary` the Summary's saves.
 #' @noRd
 protNormRuvFailedTexts <- function() list(
-  stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the data have not been corrected. ",
+  stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction."),
   correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
     "again, or choose Skip RUV, before the differential analysis."),
@@ -147,7 +147,7 @@ protNormRuvFailedTexts <- function() list(
     "Compute the RUV-III covariates again, or choose Skip RUV, then export."),
   summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV, then save."),
-  da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the data have not been corrected. ",
+  da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
 
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
