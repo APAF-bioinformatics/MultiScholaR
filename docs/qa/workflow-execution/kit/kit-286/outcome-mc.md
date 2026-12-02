@@ -3,8 +3,8 @@
 Run: success; every script and every head test file ran to completion. First send (46712950997) failed at plan (requested_by too long, no result); this is re-send 1 of 3.
 Runner CPU of the scripts job: AMD EPYC 7763 (all three drivers). The recorded in-process rows ran on AMD EPYC 9V74 (J1) and 9V45 (combined request); the recorded
 managed rows (J3) ran on the 7763.
-Cost: scripts 266.9, tests base 26.7, tests head 21.3, plan 0.9, results 0.5 = 316.3 job-minutes = 21.1 core-hours. Declared expected 245 (up to 265): 19 percent over the
-upper figure on the slower CPU; ceiling 320: not exceeded (3.7 job-minutes spare). J series untouched (670.1 of 700).
+Cost: scripts 266.9, tests base 26.7, tests head 21.3, plan 0.9, results 0.5 = 316.3 job-minutes = 21.1 core-hours (316.4 with the failed first send). Declared expected 245 (up to 265): 19 percent over the
+upper figure on the slower CPU; ceiling 320: not exceeded (3.6 job-minutes spare). J series untouched (670.1 of 700).
 
 ## Chains (all 7 completed; every step completed, publish_ok TRUE; counts_sha256 and page_hash_sha256 equal the recorded value at every step of every chain)
 
@@ -18,11 +18,23 @@ upper figure on the slower CPU; ceiling 320: not exceeded (3.7 job-minutes spare
 | J3 V4DL DIA_LIMPA, managed | 7763 | 13.2 s (14.3), 0.002 | protein_ruv_covariates 1,092 s (1,155) | 0.77 (0.77) | pass |
 | J3 V5aDL DIA_LIMPA, managed | 7763 | 13.2 s (15.3), 0.003 | protein_ruv_covariates 1,123 s (1,180) | 0.99 (0.99) | pass |
 
-Peaks: no step on any chain is more than 10 percent (or 0.05 GiB) above its recorded peak; the largest differences are lower than recorded. Step times: on the same CPU
-model (the managed rows, 7763 against 7763) every compared step is equal or 3 to 14 percent FASTER than recorded and the correlation step is 0.1 to 2.1 s faster, so the repair's
-copy cost is not visible. The in-process rows (7763 against 9V74 and 9V45) are 11 to 96 percent slower on nearly every step, the correlation step by 1.3 to 3.7 s (+15, +15,
-+56 percent, the same ratio as the steps around it: V4 +11 to +26, V4DL +12 to +45, V4L +23 to +96); this is the CPU model (INFERRED: no same-model in-process comparison
-exists). The coordinator's 10 percent rule on step time is therefore tripped on the in-process rows and is reported, not judged.
+Peaks: no step on any chain is more than 10 percent (or 0.05 GiB) above its recorded peak, except two managed V5a controller-process steps (+12.5 and +13.5 percent,
++0.036 and +0.038 GiB: inside the declared larger-of rule; the plain launcher does not measure the worker). The largest in-process rise is +0.041 GiB (+3.7 percent, V4L
+Q-value step).
+
+Step times (corrected after AUDIT-KIT-286-merge-20261202, M-04):
+- Managed rows against their own records, same CPU model (7763): every step is 0.5 to 16.7 percent FASTER (50 compared steps); the correlation step is 0.1 to 2.1 s faster.
+- In-process rows (7763) against the records of other CPU models (9V74, 9V45): V4 DIA +7 percent (IQ rollup) to +44 percent (normalization-ruv); V4DL +12 to +45; V4L +23 to
+  +96. The correlation step: +18, +15 and +56 percent in step seconds, +1.5, +1.4 and +3.7 s, the same ratio as the steps around it. The 10 percent rule on step time is
+  therefore tripped on the in-process rows and was reported, not judged.
+- The same-job, same-CPU comparison (mc1 in process, mc2 and mc3 managed, one scripts job on one EPYC 7763, run in sequence): DIA RUV 733 s in process, 736 s managed (V5a 747
+  s); DIA_LIMPA covariates 1,104 s in process, 1,092 s managed (V5aDL 1,123 s); correlation 10.1 s in process against 10.7 s managed (V4) and 10.1 against 13.2 s (V4DL). The
+  managed launch adds about 4 s per small step. So the in-process slowdown against the J1 and combined-request records is the processor, not the build (the earlier text
+  "INFERRED: no same-model in-process comparison exists" understated this; the paired check of the repair itself is a separate line).
+- The Q-value step's worker value on the final build, managed (the V4L repair's effect measured, criterion 4's margin): V4 2,908,728 bytes (34.7 percent of 8 MiB), down from
+  5,635,896 (67.2 percent); V5a 3,868,728 bytes (46.1 percent), down from 7,555,896 (90.1 percent).
+
+Cost, corrected: the first send (46712950997, plan failed in 8 s, 0.13 job-minutes) is counted: the line totals 316.4 of 320 job-minutes.
 
 ## Tests, base (4367251e) against head (3e58f975); one shard each; no R CMD check
 

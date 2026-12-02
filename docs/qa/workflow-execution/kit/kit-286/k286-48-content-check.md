@@ -65,9 +65,10 @@ completion judged on a different row), or amend K286-48 after all.
 
 Ruling: option 1 as a separate merge-check line (the J series stays closed at 670.1 of 700, not reopened); the line covers the CK-04 chains (J1 V4 DIA, J1 V4DL,
 V4L, J3 V4, V5a, V4DL, V5aDL, J3's completion) and the declared K286-71 check; expected about 245 job-minutes (16.3 core-hours), ceiling 320 (21.3). Coverage of
-the other chains that reach the correlation step (V0 to V3, V6, V7, V5, V5DL) rests on an INFERENCE: the repair adds one copy of the step's files, which grows with
-data size, so the largest chains bound the smaller ones for the 900 s and 6 GiB gate; if a re-run row moves more than 10 percent above its recorded step time or peak,
-stop and report. Condition before sending: the pins are tree-identical.
+the other chains that reach the correlation step (V0 to V3, V6, V7, V5, V5DL): the reasoning is the ABSOLUTE bound (AUDIT-KIT-286-merge-20261202, M-05), not the ordering of
+the chains: the repair adds one copy of the step's files, a few MB to tens of MB, against the 900 s rule; even the longest recorded in-process correlation step (V6, 11.2 s
+on the 9V74; V6's protein table is larger than V4's, so the chains do not order by size) is about 80 times below 900 s. An INFERENCE; the paired check (predictions-paired.md)
+measures the repair's cost directly on one CPU. If any re-run row moves materially (step time or peak more than 10% above its recorded value): stop and report. Condition before sending: the pins are tree-identical.
 
 Pin check (GitHub API, commit objects), 2026-12-02:
 - fast_limpa_dpc 0ad8c527 and 1e0c919a: commit tree 96ea6f49487c5b471eb65f5e844f7508d53b2fb9 for both. Identical.
@@ -84,3 +85,13 @@ metadata outside the package; the run installs b757f100. fastlimpadpc 0ad8c527 a
 
 The merge-check line (runs.tsv, MERGE-CHECK rows): the J series stays closed at 670.1 of 700; this line is separate; expected about 245 job-minutes (16.3 core-hours),
 ceiling 320 (21.3 core-hours). Predictions: `predictions-mc.md`.
+
+## Second staging merge (KIT-301, 2e9b333b) and the KIT-301 delta (M-01, M-02)
+
+Merge commit of staging 2e9b333b into kit-286 (conflicts: `NEWS.md`, both sides kept; `docs/methods-decision-ledger.md`, VAL-483 stays between VAL-482 and VAL-484, status
+cell final). K286-71 diff check repeated: `git diff 2e9b333b HEAD -- R src DESCRIPTION NAMESPACE inst tools packaging tests` = kit-286's five R files and its two test files, nothing else.
+KIT-301's delta on the R paths (`git diff 8e563ccf 2e9b333b`): new `R/func_general_ruviiic_nipals.R`; `func_prot_s4_norm_methods.R` (the protein `ruvIII_C_Varying` takes the R-level
+NIPALS-fill path when `ruvIIICNeedsFill`, otherwise the compiled routine as before), `func_pept_s4_norm_methods.R`, `func_lipid_s4_ruv_methods.R`, `func_metab_s4_ruv_methods.R`;
+DESCRIPTION (1 line); test `test-kit301-ruv-missing-fill.R`. On KIT-286's chains only the default-RUV DIA `normalization-ruv` step can reach the changed branch (DIA_LIMPA's
+covariates step and the skip-mode chains cannot). By reading the simulated stores are complete at that step; ruled (b) by the coordinator: the observable of run
+`kit286-ruv-88e2b1b3` (predictions-ruv.md), result below when recorded.
