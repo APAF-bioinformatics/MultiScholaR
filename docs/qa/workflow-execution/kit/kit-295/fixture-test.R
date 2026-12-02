@@ -2,12 +2,14 @@
 # send: the package's own synthetic e2e fixtures and a small synthetic lipid table. Usage: Rscript fixture-test.R <out dir>
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 k295Prelude()
-out <- commandArgs(trailingOnly = TRUE)[[1L]]
+args <- commandArgs(trailingOnly = TRUE)
+out <- args[[1L]]
+test_file <- if (length(args) >= 2L) args[[2L]] else "test-k295-readers.R"   # lifecycle read 7: the final-fix test is a second file
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 Sys.setenv(K295_ROOT = normalizePath("."))
 msgs <- character()
 rep <- withCallingHandlers(
-    testthat::test_file("docs/qa/workflow-execution/kit/kit-295/tests/test-k295-readers.R", reporter = "silent",
+    testthat::test_file(file.path("docs/qa/workflow-execution/kit/kit-295/tests", test_file), reporter = "silent",
                         stop_on_failure = FALSE),
     message = function(m) { msgs <<- c(msgs, conditionMessage(m)); invokeRestart("muffleMessage") })
 df <- as.data.frame(rep)

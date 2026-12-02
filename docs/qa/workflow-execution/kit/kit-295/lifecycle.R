@@ -211,14 +211,18 @@ none_parts <- if (route == "prot_dia_limpa" && nrow(parts_rows)) {
 } else NA_character_
 checks <- data.frame(
     check = c("pre_ruv_state_identical_across_completed_options", "matrix_pre_ruv_identical_across_completed_options",
-              "induced_failure_recorded_failed", "induced_refusal_read_as_off"),
+              "induced_failure_recorded_failed", "induced_refusal_ends_at_norm_with_class"),
     result = c(if (nrow(main_state) < 2L) NA else length(unique(main_state$pre_sha256[!is.na(main_state$pre_sha256)])) <= 1L,
                if (nrow(main) < 2L) NA else length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
                any(allc$cell %in% runname(unit_id, "none", "failure") &
                    allc$exit != "completed"),
-               # the refusal must be READ (the assay read as off), not only recorded
+               # lifecycle read 7: the two-id supplied list ends at norm with a mapped class and no later step ran
                if (family %in% c("lipidomics", "metabolomics")) any(vapply(recs, function(r) identical(r$induced, "refusal") &&
-                   isTRUE(r$ruv_record$assay_without_factors), logical(1))) else NA),
+                   identical(r$outcome, "refused") && identical(as.character(r$refusal_step), "norm") &&
+                   !(as.character(r$refusal_class) %in% c("NA", NA_character_, "")) && {
+                       st <- vapply(r$steps, function(s) as.character(s$step), ""); oc <- vapply(r$steps, function(s) as.character(s$outcome), "")
+                       !any(oc[seq_along(st) > match("norm", st)] %in% c("ok", "refused"))
+                   }, logical(1))) else NA),
     n_cells_compared = c(nrow(main_state), nrow(main), NA, NA), stringsAsFactors = FALSE)
 if (route == "prot_dia_limpa") {
     checks <- rbind(checks, data.frame(check = paste0("limpa_none_state_differs_only_in:", none_parts), result = !is.na(none_parts), n_cells_compared = NA))
@@ -233,6 +237,19 @@ for (g in unique(paste(grp$variant, grp$design))) {
         n_cells_compared = nrow(gg)))
 }
 guard <- file.path(rec_out, "guard-stop.txt")
+# lifecycle read 7: on every supplied cell the app's listed count equals the runner's list (an unequal count is the app splitting or dropping entries)
+sup <- Filter(function(r) identical(r$option, "supplied_controls") && is.list(r$controls_check), recs)
+if (length(sup)) {
+    eq <- vapply(sup, function(r) {
+        n <- function(x) suppressWarnings(as.integer(x))
+        identical(n(r$controls_check$app_listed), n(r$controls_check$runner_listed))
+    }, logical(1))
+    checks <- rbind(checks, data.frame(check = "supplied_listed_count_equals_app_listed", result = all(eq), n_cells_compared = length(sup)))
+    k295Write(data.frame(run = vapply(sup, function(r) as.character(r$run), ""),
+        runner_listed = vapply(sup, function(r) as.character(r$controls_check$runner_listed), ""),
+        app_listed = vapply(sup, function(r) as.character(r$controls_check$app_listed), ""),
+        app_found = vapply(sup, function(r) as.character(r$controls_check$app_found), "")), file.path(out, "controls-app-count.tsv"))
+}
 checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))
 if (file.exists(guard)) file.copy(guard, file.path(out, "guard-stop.txt"), overwrite = TRUE)
 k295Write(checks, file.path(out, "checks.tsv"))

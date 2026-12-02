@@ -227,6 +227,45 @@ k295ClassFromMessage <- function(message, table = NULL) {
     NA_character_
 }
 
+#' The refusal of a cell that did not complete, from its steps (lifecycle read 7): the LAST step whose message matches the
+#' pattern table, whatever that step's outcome (the app shows its KIT-305 stop as a notice from a step that reports ok),
+#' excluding the ITSD step (`qc_itsd`, whose refusal is forced off by the runner on metabolomics, KIT-166 G-M6). When no
+#' message matches, a step the harness marked refused still gives the step, with class NA.
+k295MapRefusal <- function(steps, table = NULL) {
+    none <- list(step = NA_character_, class = NA_character_)
+    if (!is.data.frame(steps) || !nrow(steps) || !"message" %in% names(steps)) return(none)
+    for (i in rev(seq_len(nrow(steps)))) {
+        if (identical(as.character(steps$step[[i]]), "qc_itsd")) next
+        cls <- k295ClassFromMessage(steps$message[[i]], table)
+        if (!is.na(cls)) return(list(step = as.character(steps$step[[i]]), class = cls))
+    }
+    refused <- which(steps$outcome == "refused" & steps$step != "qc_itsd")
+    if (length(refused)) return(list(step = as.character(steps$step[[max(refused)]]), class = NA_character_))
+    none
+}
+
+#' Lifecycle read 7: the supplied list as the runner holds it against the app's own count of what it listed and found
+#' (the analysis record's `ruv_control_list_count` and `ruv_control_list_found`). A mismatch is the app splitting or
+#' dropping entries; the check is made on every supplied cell and never changes the cell's outcome.
+k295ControlsCheck <- function(arec, runner_ids = NULL) {
+    if (is.null(runner_ids)) return(NULL)
+    first <- function(name) {
+        for (st in arec$steps) { v <- st$outcomes[[name]]; if (!is.null(v) && length(v)) return(suppressWarnings(as.integer(v[[1L]]))) }
+        NA_integer_
+    }
+    list(runner_listed = length(unique(runner_ids)), app_listed = first("ruv_control_list_count"),
+         app_found = first("ruv_control_list_found"))
+}
+
+#' The same check for a cell that stopped at the app's declaration check: the app's own count is in its message
+#' ("none of the N listed control identifiers ..."; found 0).
+k295ControlsCheckFromMessage <- function(steps, runner_ids = NULL) {
+    if (is.null(runner_ids) || !is.data.frame(steps) || !"message" %in% names(steps)) return(NULL)
+    m <- regmatches(steps$message, regexpr("none of the [0-9]+ listed control identifiers", steps$message))
+    n <- if (length(m)) as.integer(sub("none of the ([0-9]+) .*", "\\1", m[[length(m)]])) else NA_integer_
+    list(runner_listed = length(unique(runner_ids)), app_listed = n, app_found = if (is.na(n)) NA_integer_ else 0L)
+}
+
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
 #' (R/utils_workflow_analysis_record.R:201-224, the operation `protein_ruv_covariates`), not a product lookup.
 k295LimpaFromRecord <- function(record) {
@@ -257,8 +296,11 @@ k295RecordSanitise <- function(x) {
         for (i in seq_along(x)) {
             # `x[i] <- list(...)`, not `x[[i]] <- ...`: assigning NULL with [[<- deletes the element and shifts the
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
-            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control_(ids|list)$|^ruv_control_ids$", nm[[i]]) && length(x[[i]]) > 1L) {
-                x[i] <- list(list(count = length(unlist(x[[i]]))))
+            # lifecycle read 7: ANY element whose name contains "control", at any depth, with more than one value, is held as
+            # its count and the sha256 of its sorted unique values (a scalar, such as a control count or rule, stays as it is)
+            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
+                vals <- sort(unique(as.character(unlist(x[[i]]))))
+                x[i] <- list(list(count = length(unlist(x[[i]])), sha256 = digest::digest(vals, algo = "sha256")))
             } else {
                 x[i] <- list(k295RecordSanitise(x[[i]]))
             }
@@ -267,22 +309,23 @@ k295RecordSanitise <- function(x) {
     x
 }
 k295RecordCheck <- function(record, max_len = 400L, max_values = 20000L) {
-    n <- 0L; longest <- 0L
-    walk <- function(x) {
+    n <- 0L; longest <- 0L; where <- NA_character_
+    walk <- function(x, path = "") {
         if (is.list(x)) {
-            for (e in x) walk(e)
+            nm <- names(x)
+            for (i in seq_along(x)) walk(x[[i]], paste0(path, "/", if (!is.null(nm) && nzchar(nm[[i]])) nm[[i]] else i))
         } else {
             n <<- n + length(x)
-            longest <<- max(longest, length(x))
+            if (length(x) > longest) { longest <<- length(x); where <<- path }
         }
     }
     walk(record)
-    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n)
+    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n, where = where)
 }
 
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
 #' that an assay the kernel refused is read as "off" (LC-02), and records the k fields (LC-05).
-k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
+k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = NULL) {
     omic_tag <- if (startsWith(route, "prot")) "proteomics" else if (route == "trx_screen") "transcriptomics" else "other"
     want <- k295CellRuv(route, option)
     used <- want
@@ -371,12 +414,13 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
                                  null = "null", na = "null", pretty = TRUE)
             record_status <- "written"
         } else {
-            writeLines(sprintf("analysis record withheld: longest vector %d, values %d", chk$longest, chk$values),
+            writeLines(sprintf("analysis record withheld: longest vector %d (at %s), values %d", chk$longest, chk$where, chk$values),
                        file.path(rec_dir, "analysis-record.withheld.txt"))
             record_status <- "withheld"
         }
     }
-    list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors,
+    controls_check <- k295ControlsCheck(arec, runner_ids)
+    list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, assay_without_factors = no_factors,
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
@@ -420,7 +464,7 @@ k295RunCell <- function(cell) {
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     script <- k295AdjustScript(script, cell$route, cell$option)
     warn <- character()
-    hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir, rec_dir)
+    hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir, rec_dir, runner_ids = roles$controls)
     res <- withCallingHandlers(
         msrval::valRunWorkflow(script, wc$files, wc$design, arm = built$arm,
                                helpers = msrval::valGuiHelpers("."), forced_inputs = forced,
@@ -430,12 +474,15 @@ k295RunCell <- function(cell) {
                                technical_replicates = isTRUE(wc$technical_replicates)),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") })
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
-    # a refused cell: the step and the class mapped from the app's message by the pattern table (KIT-305, KIT-306)
-    refused_rows <- if (is.data.frame(res$steps)) res$steps[res$steps$outcome == "refused", , drop = FALSE] else NULL
-    refusal_step <- if (!is.null(refused_rows) && nrow(refused_rows)) refused_rows$step[[nrow(refused_rows)]] else NA_character_
-    refusal_class <- if (!is.null(refused_rows) && nrow(refused_rows)) {
-        k295ClassFromMessage(refused_rows$message[[nrow(refused_rows)]])
-    } else NA_character_
+    # a cell that did not complete: the refusal step and class mapped from the steps' messages by the pattern table
+    # (KIT-305, KIT-306; lifecycle read 7: the last matching step whatever its outcome, the ITSD step excluded). The
+    # app's stop is a notice from a step the harness reports as ok, so a mapped class makes the cell `refused`.
+    refusal_step <- NA_character_; refusal_class <- NA_character_
+    if (!identical(res$exit, "completed")) {
+        mapped <- k295MapRefusal(res$steps)
+        refusal_step <- mapped$step; refusal_class <- mapped$class
+        if (!is.na(refusal_class)) outcome <- "refused"
+    }
     if (identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
         # a completed RUV cell whose hook failed has no readable k either: the request stops (preview runs: the hook error was silent)
         k295GuardStop(run, cell$route, cell$option, list(k_proteomics = list(error = paste("hook", res$hook$class %||% "no value"))))
@@ -471,14 +518,15 @@ k295RunCell <- function(cell) {
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
                 samples_retained = samples, tables = tinfo, ruv = ruv, treat_ledger = as.list(led),
+                controls_check = if (!is.null(res$value$controls_check)) res$value$controls_check else k295ControlsCheckFromMessage(res$steps, roles$controls),
                 controls_sha256 = if (nzchar(cell$controls_file)) k295Sha256(cell$controls_file) else NA_character_,
                 seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")))
     jsonlite::write_json(rec, file.path(rec_dir, "record.json"), auto_unbox = TRUE, null = "null",
                          na = "string", digits = NA)
     if (identical(outcome, "refused")) {
         s <- res$steps[res$steps$outcome == "refused", , drop = FALSE]
-        msrval::valArmRefused(s$step[[nrow(s)]] %||% "unknown",
-                              if (!is.na(refusal_class)) refusal_class else (s$class[[nrow(s)]] %||% "unclassed"))
+        msrval::valArmRefused(if (!is.na(refusal_step)) refusal_step else "unknown",
+                              if (!is.na(refusal_class)) refusal_class else (if (nrow(s)) s$class[[nrow(s)]] else "unclassed"))
     }
     if (!identical(outcome, "completed")) stop(sprintf("did_not_complete (%s)", res$reason %||% res$exit), call. = FALSE)
     list(ok = TRUE)
