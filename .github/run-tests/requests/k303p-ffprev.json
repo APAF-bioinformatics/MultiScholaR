@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-303 stage 4c failing-first: the R1-03, R1-05 tests and the DIA-store test on the previous head 7e91a7dd4 (must fail)",
+  "label": "KIT-303 stage4c failing-first on the previous head",
+  "package_commit": "95fa3d7450bdbc494c3fa0104f20d005947d6154",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-legacy-da-adjustment.R",
+    "test-kit303-dia-store.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
