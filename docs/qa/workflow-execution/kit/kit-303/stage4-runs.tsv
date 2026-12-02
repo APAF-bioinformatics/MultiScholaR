@@ -18,3 +18,8 @@ r12	k303m-dep (98 files base vs head, 10 shards, no check)	46783319367	526.0	35.
 r13	k303n-fix (11 files base vs head, 2 shards)	46792146239	77.0	5.13	lipid-08 repaired, the three new files pass (12, 28, 53), the moved file as before
 stage 4b total	-	-	-	45.0	ceiling 55 (not exceeded)
 r14	stage 4c: ceiling 18 declared; install check first, then comparison, failing-first x2 and check in parallel
+r15	k303p-install	46796845648	9.7	0.64	installs; 12 expectations pass
+r16	k303p-cmp (merged head vs staging 3ae3af273, 11 files)	46798401948	48.4	3.23	6 same, the 4 KIT-303 files pass (28, 65, 12, 6), test-prot-ruv-factors-in-model moved as before (expected)
+r17	k303p-check (R CMD check, both sides)	46798398499	35.9	2.39	identical: 0 errors, 3 warnings, 3 notes on both
+r18	k303p-ffstag, k303p-ffprev (failing-first)	46798408714, 46798405369	19.0	1.27	staging: DIA-store test errors (no record); previous head: R1-03 and R1-05 and K303I-03 fail; DIA-store passes (the record existed)
+stage 4c total	-	-	112.9	7.5	ceiling 18 (not exceeded)
