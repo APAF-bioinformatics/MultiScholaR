@@ -72,12 +72,12 @@ for (class in c("LipidomicsAssayData", "MetaboliteAssayData")) {
             direct <- function(k) {
                 v <- kit303eMessages(runTestsContrasts(fixture$y, contrast_strings = "groupB-groupA", design_matrix = dm,
                     formula_string = "~ 0 + group", treat_lfc_cutoff = 0, eBayes_trend = FALSE, eBayes_robust = FALSE, ruv_removed_k = k))$value
-                v$results[[1L]]$raw_pvalue
+                stats::setNames(v$results[[1L]]$raw_pvalue, rownames(v$results[[1L]]))
             }
             tbl <- adjusted$value@contrasts_results_table[[1L]]
             p_app <- tbl$raw_pvalue[match(rownames(fixture$y), tbl[[1L]])]
-            expect_equal(p_app, direct(2L), tolerance = 1e-10)
-            expect_false(isTRUE(all.equal(p_app, direct(0L), tolerance = 1e-6)))
+            expect_equal(p_app, direct(2L)[rownames(fixture$y)], tolerance = 1e-10)
+            expect_false(isTRUE(all.equal(p_app, direct(0L)[rownames(fixture$y)], tolerance = 1e-6)))
             # a formula term outside the replicate sets is refused through the entry point as well
             expect_error(kit303eMessages(differentialAbundanceAnalysisHelper(kit303eOmicObject(class, record),
                 contrasts_tbl = data.frame(contrasts = "groupB-groupA", stringsAsFactors = FALSE), formula_string = "~ 0 + group + Sample_ID",
