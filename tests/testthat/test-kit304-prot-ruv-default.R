@@ -155,7 +155,7 @@ test_that("KIT-304 T5: the labels and legacy texts (DRAFT wording rows, the owne
     expect_false(grepl("subtract", paste(trx$tooltip, trx$note, trx$description), ignore.case = TRUE))
     # The tooltip's committed figures (K304-07): the KIT-303 plan's null rates and KIT-124's base-round S5 and S6.
     classic <- options_of(omicGuiRuvTableClassic())[["legacy"]]$tooltip
-    for (figure in c("8, 11 or 19 in 100", "8.2 in 100", "5.1 in 100", "37 in 100", "9.9 in 100", "6.2 in 100")) {
+    for (figure in c("5.0, 5.0 or 5.1 in 100", "5.1 to 5.2 in 100", "6.0 to 6.2 in 100", "6.2 in 100 against 5")) {
         expect_match(classic, figure, fixed = TRUE)
     }
 })
@@ -167,4 +167,22 @@ test_that("KIT-304 T6: the transcriptomics legacy test already has W in its mode
     fit <- withr::with_seed(20261202L, trxDaContrasts(counts, pdata, "b_vs_a = groupb - groupa"))[[1L]]
     expect_match(fit$design_formula, "W_1", fixed = TRUE)
     expect_identical(unname(as.matrix(fit$fit$counts)), unname(counts))
+})
+
+test_that("KIT-304 T7: the limpa radio's default show and hide do nothing without a Shiny session (AUDIT-KIT-306 R1-04)", {
+    kit304Unset()
+    withr::local_options(list(MultiScholaR.ruv_design_panel = TRUE))
+    expect_null(shiny::getDefaultReactiveDomain())
+    # The defaults of the registrar's injected functions, called as the observer calls them.
+    defaults <- formals(registerProtNormServerObservers)
+    expect_no_error(eval(defaults$hideFn)(id = "ruv_mode"))
+    expect_no_error(eval(defaults$showFn)(id = "ruv_mode"))
+    # The observer itself, run with the defaults and no session, does not stop.
+    expect_no_error(registerProtNormServerObservers(input = list(), output = new.env(), session = list(ns = identity),
+        workflowData = list(state_update_trigger = NULL, state_manager = list(workflow_type = "DIA_LIMPA")),
+        normData = new.env(), experimentPaths = list(), omicType = "proteomics", experimentLabel = "x",
+        generatePreNormalizationQcFn = NULL, generatePostNormalizationQcFn = NULL, generateRuvCorrectedQcFn = NULL,
+        getPlotAestheticsFn = NULL, getRuvGroupingVariableFn = NULL,
+        observeFn = function(expr) force(expr), observeEventFn = function(...) invisible(NULL),
+        updateRadioButtonsFn = function(...) NULL, renderUIFn = function(expr) NULL))
 })

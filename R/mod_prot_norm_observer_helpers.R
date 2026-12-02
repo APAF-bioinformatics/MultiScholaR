@@ -27,8 +27,9 @@ registerProtNormServerObservers <- function(
   observeFn = shiny::observe,
   observeEventFn = shiny::observeEvent,
   updateRadioButtonsFn = shiny::updateRadioButtons,
-  hideFn = shinyjs::hide,
-  showFn = shinyjs::show,
+  # KIT-304 (R1-04 of AUDIT-KIT-306): shinyjs needs a Shiny session; without one (a call outside a running app) nothing is shown or hidden.
+  hideFn = function(id) if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::hide(id = id),
+  showFn = function(id) if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::show(id = id),
   renderUIFn = shiny::renderUI,
   runRuvCovariatesObserverFn = runProtNormRuvCovariatesObserver
 ) {
@@ -97,7 +98,7 @@ registerProtNormServerObservers <- function(
     shiny::tagList(
       shiny::br(),
       shiny::h5("RUV-III Factors as Covariates (DIA with limpa)"),
-      shiny::helpText("After the correlation filter the negative-control sweep chooses k and the controls. Covariates: the W factors are appended to the design for the DA model and the quantified matrix is not corrected. Correction: the quantified matrix and the DPC EList are corrected (Y - W alpha) and the DA model carries no W terms."),
+      shiny::helpText("With the earlier-versions option, a search over control proteins chooses the number of factors and the controls. In covariates mode the factors go into the test and your values are left unchanged; in correction mode they are subtracted from your values before the test."),
       shiny::actionButton(ns("apply_ruv_covariates"), "Compute RUV-III Covariates", class = "btn-primary", width = "100%", icon = shiny::icon("play")),
       shiny::br(), shiny::br(),
       shiny::verbatimTextOutput(ns("ruv_covariates_summary")))
