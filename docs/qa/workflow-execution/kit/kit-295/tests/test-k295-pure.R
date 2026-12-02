@@ -20,6 +20,11 @@ test_that("app messages map to classes by the pattern table (KIT-305, KIT-306; r
     # an empty pattern (a row to fill from the final wording) never matches, even an empty message
     expect_true(is.na(k295ClassFromMessage("anything", data.frame(pattern = "", class = "x", stringsAsFactors = FALSE))))
     expect_identical(k295ClassFromMessage("summary dictionary exceeds limits", tab), "saved_entity_limit")
+    expect_identical(k295ClassFromMessage("Error: summary batch exceeds read limit", tab), "saved_entity_limit")
+    expect_identical(k295ClassFromMessage("The normalisation is not finished: the correction for unwanted variation (RUV) could not be applied, so the data have not been corrected.", tab), "omics_ruv_manual_stop")
+    expect_identical(k295ClassFromMessage("The normalisation is not finished: a step of the run failed (the error is shown above), so", tab), "omics_ruv_manual_stop")
+    expect_identical(k295ClassFromMessage("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model.", tab), "limpa_ruv_failed_da_refused")
+    expect_identical(k295ClassFromMessage("This analysis cannot use the remove-then-test option, because the model includes \"batch\" besides the groups.", tab), "ruv_legacy_formula_outside_replicate_sets")
 })
 
 test_that("a completed omics legacy cell without a corrected state never passes the guard (KIT-305)", {
