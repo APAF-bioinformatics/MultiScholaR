@@ -1,0 +1,63 @@
+request	run_id	core_hours	note
+A	46616024520	0.90	job minutes x 4 / 60 (set-up included)
+P1	46618757894	1.92	job minutes x 4 / 60 (set-up included)
+P1b	46624070840	8.55	job minutes x 4 / 60 (set-up included)
+P2	46618762649	1.68	job minutes x 4 / 60 (set-up included)
+P3	46618767348	1.34	job minutes x 4 / 60 (set-up included)
+Q	46624075628	0.97	job minutes x 4 / 60 (set-up included)
+Q2	46640799782	0.77	job minutes x 4 / 60 (set-up included)
+R160	46645478668	1.59	job minutes x 4 / 60 (set-up included)
+R160b	46649876950	0.51	job minutes x 4 / 60 (set-up included)
+L-lipid	46624363330	0.71	job minutes x 4 / 60 (set-up included)
+L-metab	46624369081	1.97	job minutes x 4 / 60 (set-up included)
+L-prot	46624374809	1.90	job minutes x 4 / 60 (set-up included)
+L-trx	46624379834	1.40	job minutes x 4 / 60 (set-up included)
+L-lipid-2	46630036573	0.81	job minutes x 4 / 60 (set-up included)
+L-metab-2	46630041542	1.30	job minutes x 4 / 60 (set-up included)
+L-prot-2	46630046428	1.60	job minutes x 4 / 60 (set-up included)
+L-lipid-3	46632455688	0.71	job minutes x 4 / 60 (set-up included)
+L-metab-3	46632460985	0.83	job minutes x 4 / 60 (set-up included)
+L-lipid-4	46634938534	0.81	job minutes x 4 / 60 (set-up included)
+L-metab-4	46634944058	1.96	job minutes x 4 / 60 (set-up included)
+B	46654073715	2.01	job minutes x 4 / 60 (set-up included)
+C-prot-core	46654079122	1.55	job minutes x 4 / 60 (set-up included)
+C-trx-core	46654088533	1.42	job minutes x 4 / 60 (set-up included)
+C-tmt	46654083704	2.83	job minutes x 4 / 60 (set-up included)
+C-dia-2	46660300195	2.13	job minutes x 4 / 60 (set-up included)
+C-limpa-2	46660306055	1.85	job minutes x 4 / 60 (set-up included)
+C-dia-3	46666826231	2.39	job minutes x 4 / 60 (set-up included)
+C-limpa-3	46666832945	2.31	job minutes x 4 / 60 (set-up included)
+FT	46676697333	1.52	job minutes x 4 / 60 (set-up included)
+FS	46676688030	0.79	job minutes x 4 / 60 (set-up included)
+FS-2	46679886115	0.88	job minutes x 4 / 60 (set-up included)
+FT-2	46681989235	1.44	job minutes x 4 / 60 (set-up included)
+C-dia-4	46681969789	1.15	job minutes x 4 / 60 (set-up included)
+C-limpa-4	46681982718	0.84	job minutes x 4 / 60 (set-up included)
+C-ion	46681976704	2.86	job minutes x 4 / 60 (set-up included)
+C-limpa-5 (infrastructure failure at set-up)	46687055732	0.86	job minutes x 4 / 60 (set-up included)
+C-limpa-5 (rerun of the failed job)	46687055732	2.95	job minutes x 4 / 60 (set-up included)
+C-dia-5	46687049018	3.42	job minutes x 4 / 60 (set-up included)
+FT-3	46701814013	2.30	job minutes x 4 / 60 (set-up included)
+FT-4	46710184139	3.22	job minutes x 4 / 60 (set-up included)
+L-lipid-5	46720063850	1.44	job minutes x 4 / 60 (set-up included)
+L-metab-5	46720070502	1.42	job minutes x 4 / 60 (set-up included)
+P-lipid (preview)	46729545742	1.31	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-metab (preview)	46729553478	1.64	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-dia (preview)	46729532528	5.95	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-limpa (preview)	46729538694	5.86	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-lipid-2 (preview)	46745064818	1.31	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-metab-2 (preview)	46745069757	1.55	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-dia-2 (preview)	46746782379	5.89	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-limpa-2 (preview)	46746789606	3.79	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-limpa-3 (preview)	46764716633	5.93	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+F-cox	46833866101	2.59	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-ion	46833875408	2.01	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-tmt	46833891247	2.30	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-trx	46833895814	1.17	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-lipid	46833882990	1.24	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-metab	46833887565	1.51	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-dia	46833870478	5.70	job minutes (scripts + results jobs) x 4 / 60; final head, counted
+F-limpa	46833879026	5.63	job minutes (scripts + results jobs) x 4 / 60; final head, counted
+FT-7	46843528691	1.03	job minutes (scripts + results jobs) x 4 / 60; fixture proof of the revised runner, not a lifecycle
+FT-7b	46847018161	0.93	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-7
+TOTAL		131.15	
