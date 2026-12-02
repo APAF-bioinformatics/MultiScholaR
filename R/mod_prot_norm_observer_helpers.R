@@ -259,6 +259,7 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$correlation_filtered_obj <- getDIAStateReference(manager, "correlation_filtered")
     # GUI audit P-35 (review): a restored session's RUV covariates start from its own correlation result.
     normData$ruv_covariates_input_reference <- NULL
+    if (protNormRuvFailed(workflowData)) workflowData$ruv_run_failed <- FALSE
     active_history <- diaStateHistory(manager)
     normalized_active <- any(c("normalized", "ruv_corrected", "correlation_filtered") %in% active_history)
     normData$normalization_complete <- normalized_active && !is.null(normData$normalized_protein_obj)

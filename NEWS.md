@@ -98,6 +98,10 @@
    (a margin of about 1.5 times on the slower); for DIA the RUV takes about 8.5 minutes on the faster processor, 12-13 on the slower, either
    way of running; a computer about 1.5 times slower than the slower one could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
    the next time a step needs them; their values do not change (KIT-286, VAL-456).
+ * DIA with limpa: a failed RUV-III covariates (or correction) request no longer lets the correlation step complete the normalisation tab or
+   the differential analysis run on data without the RUV-III factors. The tab stays unfinished and the differential analysis refuses
+   until the RUV-III step succeeds, you choose Skip RUV or you reset the normalisation. The normalisation tab's session export and the Summary's saves (Save Workflow Arguments with the integration input, report, session-state export) refuse too, with a message, and a failure after the RUV-III result is already in the table does not count as a failed request. Before, the correlation step had already completed the tab, so a failed
+   request left the analysis open without the correction (KIT-306, VAL-498).
  * Correction for unwanted variation (RUV) with missing values: when some values are missing, the correction now works out the unwanted variation from a version of the table in which each missing value is replaced by a prediction made from the measured values, and the corrected table keeps these values missing. Before, missing values were treated as zero at that step, which distorted the estimate on log-scaled abundances. With missing values the proteomics correction now needs at least 5 samples and refuses smaller data sets with a message. Tables without missing values give the same result as before. Tested on simulated data only.
  * Lipidomics and metabolomics normalisation: when RUV was requested and the run stopped before its result was delivered (for
    example Manual with more unwanted factors than there are control features measured in every sample), the normalisation tab
