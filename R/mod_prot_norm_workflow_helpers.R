@@ -58,9 +58,9 @@ runProtNormBetweenSamplesStep <- function(
 protNormRuvModeChoices <- function(workflowType = NULL) {
   if (identical(workflowType, "DIA_LIMPA")) {
     # KIT-056: the DIA route's form as a second mode; the same fit, k and controls, the matrix corrected instead.
-    return(list("RUV-III factors as covariates (recommended)" = "covariates", "RUV-III correction of the quantified matrix" = "correction", "Skip RUV" = "skip"))
+    return(list("RUV-III factors as covariates (earlier controls)" = "covariates", "RUV-III correction of the quantified matrix" = "correction", "Skip RUV" = "skip"))
   }
-  list("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual", "Skip RUV (troublesome datasets)" = "skip")
+  list("Automatic" = "automatic", "Manual (advanced users)" = "manual", "Skip RUV (troublesome datasets)" = "skip")
 }
 
 #' The RUV-covariates action of the normalisation tab on the DIA_LIMPA route (KIT-041/053): after the correlation
@@ -77,11 +77,11 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
   tryCatch({
     if (!isTRUE(normData$correlation_filtering_complete)) stop("apply or skip the correlation filter first")
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice gives the mode and the rules.
-    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "DIA_LIMPA"))
+    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
     mode <- protNormDiaRuvDesignMode(choice) %||% input$ruv_mode %||% "covariates"
     if (identical(mode, "skip")) {
       # KIT-129 fourth pass item 3: under the gate the design none is what was done.
-      omicNormSetRuvDesignResult(normData, if (identical(choice$ruv_design, "none")) omicNormRuvDesignResult("none", NA, NA, NA, list()))
+      omicNormSetRuvDesignResult(normData, if (identical(choice$ruv_design, "none")) omicNormRuvDesignResult("none", NA, NA, NA, list()), "proteomics")
       # KIT-276 (VAL-346 Q1): after a covariates or correction run the Skip takes that result out of the analysis.
       if (protNormLimpaRebuildAtCorrelation(manager)) return(runProtNormRuvSkipAtRuvHead(input, output, workflowData, normData,
         experimentPaths, omicType, renderTextFn, showNotificationFn, messageFn))
@@ -690,7 +690,7 @@ runProtNormNormalizationWorkflow <- function(
     withCallingHandlers({
       # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice (the classic routes' table).
       route <- workflowData$state_manager$workflow_type
-      choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", route))
+      choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", route), "proteomics")
       settings <- applyProtNormRuvDesign(settings, choice)
       # KIT-174 (a), VAL-29: the RUV grouping warning, once the mode and the design are known.
       omicNormWarnRuvGrouping(workflowData, getRuvGroupingVariableFn(), settings$ruv_mode,

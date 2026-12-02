@@ -1,0 +1,5 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit247-design-resave.R	190	0	0	0	0	3226	ok
+test-kit277-resave-carried-through.R	252	0	0	1	0	1989.4	ok
+test-kit304-prot-ruv-default.R	69	0	0	0	2	9.3	ok
+test-omic-norm-ruv-design.R	1159	0	0	0	0	21.9	ok

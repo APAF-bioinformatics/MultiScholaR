@@ -1,0 +1,5 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit304-prot-ruv-default.R	30	28	2	0	0	10.8	failed
+test-omic-gui-config.R	1909	2	0	0	0	42	failed
+test-kit294-lipid-metab-ruv-default.R	58	2	0	0	0	35	failed
+test-omic-norm-ruv-design.R	1153	2	0	0	0	26.9	failed

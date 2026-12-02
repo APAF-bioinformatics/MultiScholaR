@@ -1,0 +1,7 @@
+file	predicted_verdict	note (base ae1b6f87 against the new head; counts passed/failed)
+test-omic-gui-config.R	fixed	1909/2 -> 1911/0 (the two label pins now pass; the KIT-120 W2 pin edited to the 16 names)
+test-omic-norm-module.R	new-failure	581/58 -> 572/67 exactly as in R2 (+9: (a) html +4, KIT-110 W3 D2 +4, D3 +1); expected to move by design (VAL-495), deferred to the VAL-410 re-record
+test-omic-da-module.R	new-failure	1288/81 -> 1254/115 exactly as in R2 (+34: W3 trx UI +1, W5 proteomics UI +2, (a) +3, trx_main +14, trx_refusals +8, trx_managed +6); expected to move by design, deferred to VAL-410
+test-trx-norm-module.R	new-failure	109/0 -> 93/16 exactly as in R2 (trx managed and in-process runs); expected to move by design, deferred to VAL-410
+test-gui-entry-proteomics.R	same	79/114 on both sides (the +2 of R2 came from the help sentence, now reverted; the raw_data_s4 digest mismatches are on the base too, raw-data-s4-finding.md)
+test-prot-norm-core.R	same	1483/379 on both sides (idem)
