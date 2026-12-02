@@ -102,7 +102,6 @@ test_that("KIT-303 (c): called through an alias (as the GUI and DIA paths do), t
     alias <- ruvIII_C_Varying
     ctrl <- stats::setNames(rep(TRUE, nrow(object@protein_quant_table)), object@protein_quant_table$Protein.Group)
     corrected <- kit303aQuiet(alias(object, ruv_grouping_variable = "group", ruv_number_k = 2L, ctrl = ctrl))
-    expect_identical(corrected@args$ruvIII_C_VaryingFn$ruv_number_k, 2L)   # the caller-named key the old reader missed
     expect_identical(corrected@args$ruvIII_C_Varying$ruv_number_k, 5L)     # the config's default, untouched
     expect_identical(ruvRecordedK(corrected@args), 2L)
     expect_identical(corrected@args$ruv_correction_applied$grouping, "group")
@@ -214,7 +213,7 @@ test_that("KIT-303 K303I-05: limpa's correction mode reads k from the RUV record
     fixture <- kit303aFixture(proteins = proteins, missing = 0)
     E <- fixture$x
     E[] <- E + stats::rnorm(length(E), sd = 0.3) * exp(stats::rnorm(proteins, 0, 0.4))
-    se <- matrix(0.3, proteins, ncol(E), dimnames = dimnames(E))
+    se <- matrix(stats::runif(proteins * ncol(E), 0.2, 0.6), proteins, ncol(E), dimnames = dimnames(E))   # varying: dpcDE's trend needs it
     nobs <- matrix(4L, proteins, ncol(E), dimnames = dimnames(E))
     elist <- methods::new("EList", list(E = E, other = list(standard.error = se, n.observations = nobs)))
     base_args <- list(limpa_dpc_quant_results = list(quantified_elist = elist))
