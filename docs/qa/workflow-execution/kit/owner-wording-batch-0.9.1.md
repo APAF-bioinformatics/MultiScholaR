@@ -358,3 +358,26 @@ Each sentence is shown after the step's own prefix "Error applying <step>: " and
 > (DRAFT, for the owner's wording; KIT-303) Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode, where the excess is reduced but not removed and the application steers you to the default covariates mode: the test now accounts for the unwanted factors that were removed from each feature before testing, in its degrees of freedom and in its variance estimate. Before, it treated the corrected values as if nothing had been removed and reported too many differences (in simulations about 8 to 19 of 100 true non-differences with complete data, and more with missing values, at 5 expected, in designs of 6 to 12 samples). With 10 % or more missing values the option still reports about 6 to 7 in 100 of the features that truly do not differ (5 expected); the default, which puts the unwanted factors into the test itself, is better there. Features left with no residual degree of freedom are listed as not tested. Designs with technical replicates are not adjusted (a log note says so). The option is refused when the model has a term besides the groups that RUV did not take into account (for example a batch), with a message that points to the default. Results of earlier analyses are replayed as they were made. Tested on simulated data only.
 - **Tells the user:** the opt-in option now allows for the removed factors, how large the excess still is, and when it refuses.
 - **Accuracy notes (AUDIT-KIT-303-impl K303I-06, VAL-507):** the draft already carries "reduced but not removed", "and more with missing values" and the steer to the covariates mode. Still open: the phrase "about 6 to 7 in 100 of the features that truly do not differ" is the owner's VAL-499 sentence; in small lipid and metabolite designs the false share among reported features reaches 10.7 to 13 % at 25 % missing, so the phrase must keep "features that truly do not differ" and not be read as the share among reported features. The sentence is also one 150-word run-on; consider splitting. The statement about the script entry points (K303I-07, VAL-508: they now take the adjustment too) is not in this NEWS entry. The refusal pointer holds only when KIT-304 has made the factors-in-model approach the default (see item 25).
+
+---
+
+## Owner decisions (2026-12-02, "thats fine" to "use proposals, rest ok"; ledger VAL-511)
+
+All items not listed below: **ok as drafted** (remove any "(DRAFT ...)" tags when applied).
+
+| Item | Decision |
+|---|---|
+| 4 | Use the suggested draft ("...so the RUV-III factors are not in the model. ...") |
+| 6 | Use the suggested draft ("...so the RUV-III factors are not in the model. ...") |
+| 19 | "With the earlier-versions option, a search over control proteins chooses the number of factors and the controls. In covariates mode the factors go into the test and your values are left unchanged; in correction mode they are subtracted from your values before the test." |
+| 20 | "The general-purpose choice. In simulation, with unwanted variation tied to the groups at a correlation of 0.3, it had 5.3% false discoveries, close to an analysis given the true unwanted factor, except with 3 samples per group, where it went past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than 10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not measured there." |
+| 21 | "The general-purpose choice. In simulation it matched an analysis given the true unwanted factor (5.2% false discoveries with unwanted variation tied to the groups at a correlation of 0.6), except with 3 samples per group and three unwanted factors, where it reported no differences." |
+| 22 | "The figures above come from simulations with up to 25% missing values and 6 or more samples per group." |
+| 23, 24 | Dropped (superseded by items 14-17 and 29). |
+| 26 | "The test allows for the k unwanted factors removed from each feature. n features were measured in too few samples to be tested after this and are listed as not tested." (k, n filled by the program) |
+| 28 | "k proteins were measured in too few samples to be tested after the correction; they are listed as not tested." (both log lines; k filled by the program) |
+| 39 | Delete the clause "the DIA with limpa route's optional RUV covariates step is not changed". |
+| 41 | Delete the sentence "The lipidomics and metabolomics tabs are a separate change." |
+| 42 | "DIA and DIA with limpa: a study with long protein identifiers is no longer stopped by an internal size limit at the Q-value filter; results do not change." |
+| 14, 16, 44 | Words ok; the figures are replaced by the post-KIT-303 figures when KIT-303 lands (same sentences, new numbers); the coordinator returns to the owner only if a sentence must change beyond its numbers. |
+| 25-29, 41 | Words ok as decided above; if the KIT-303/KIT-306 repairs change a sentence beyond the decided text, it returns to the owner. |
