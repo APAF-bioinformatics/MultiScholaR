@@ -1296,7 +1296,7 @@ trxRunProduct <- function(manager, operation, source, parameters, dependencies =
 #' @noRd
 trxNormRuvRequest <- function(settings) {
     design <- settings[["ruv_design", exact = TRUE]]
-    if (!omicGuiRuvDesignEnabled() || !is.character(design) || identical(design, "legacy")) return(list(grid = settings, design = NULL))
+    if (!omicGuiRuvDesignEnabled("transcriptomics") || !is.character(design) || identical(design, "legacy")) return(list(grid = settings, design = NULL))
     list(grid = NULL, design = trxCanonicalRuvDesignParameters(settings)[trxRuvDesignParameterNames])
 }
 

@@ -361,7 +361,7 @@ omicNormApplyRuvDesign <- function(settings, choice, grouping) {
 #' @return `list(ok, choice)`.
 #' @noRd
 omicNormReadRuvDesign <- function(input, omic, addLog, route = NULL) {
-    tryCatch(list(ok = TRUE, choice = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic, route))),
+    tryCatch(list(ok = TRUE, choice = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic, route), omic)),
         omic_norm_ruv_design_invalid = function(error) {
             addLog(paste("ERROR:", conditionMessage(error)))
             shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
@@ -522,7 +522,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                 logger::log_error(paste("Normalization pipeline error:", conditionMessage(error)))
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
                 # as in process. (KIT-305: the stop sentence is shown by the core, once.)
-                if (omicGuiRuvDesignEnabled()) shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error")
+                if (omicGuiRuvDesignEnabled(binding$omic_type)) shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error")
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,

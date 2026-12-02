@@ -318,9 +318,13 @@ test_that("the schema refuses an incomplete or inconsistent preset table by clas
 # The gate.
 # ------------------------------------------------------------------------------------------------
 
-test_that("the gate is off by default: no omic's tab shows the section, and its HTML is today's", {
+test_that("the gate is per omic (KIT-304): on by default for proteomics and transcriptomics, off for lipidomics and metabolomics; the option overrides", {
+    withr::local_options(MultiScholaR.ruv_design_panel = NULL)
     expect_null(getOption("MultiScholaR.ruv_design_panel"))
     for (omic in ruvDesignOmics) {
+        expect_identical(omicGuiConfig(omic)$norm$ruv_design$enabled, omic %in% c("proteomics", "transcriptomics"), info = omic)
+    }
+    for (omic in c("lipidomics", "metabolomics")) {
         norm <- omicGuiConfig(omic)$norm
         expect_false(norm$ruv_design$enabled, info = omic)
         html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
@@ -332,6 +336,14 @@ test_that("the gate is off by default: no omic's tab shows the section, and its 
     }
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     for (omic in ruvDesignOmics) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
+    for (omic in ruvDesignOmics) {
+        norm <- omicGuiConfig(omic)$norm
+        expect_false(norm$ruv_design$enabled, info = omic)
+        # I-05: with the option FALSE no omic's tab renders the design section.
+        html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
+        expect_false(grepl("ruv_design|ruv_k_rule|ruv_k_user|ruv_k_estimate", html), info = omic)
+    }
 })
 
 test_that("with the gate off the server registers nothing for the section", {
@@ -643,7 +655,7 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
 
 test_that("(fourth pass item 2) each omic's tab builds the run path's request from the choice; legacy builds today's; the gate off changes nothing", {
     today <- list()
-    withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), {
+    withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
         input <- ruvDesignInput()
         today$classic <- applyProtNormRuvDesign(resolveProtNormReferenceSettings(input),
             omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "LFQ")))
@@ -1053,6 +1065,6 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
         expect_lt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), regexpr('id="da-run_da_analysis"', on, fixed = TRUE),
             label = omic)
         expect_gt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), 0L, label = omic)
-        expect_identical(html(NULL), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
+        expect_identical(html(FALSE), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
     }
 })

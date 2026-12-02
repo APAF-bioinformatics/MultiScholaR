@@ -1,0 +1,7 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-gui-entry-proteomics.R	79	114	0	0	0	1190.7	failed
+test-omic-da-module.R	1288	81	0	0	0	665.3	failed
+test-prot-norm-core.R	1483	379	0	0	28	2169.2	failed
+test-omic-norm-module.R	581	58	0	0	0	264.8	failed
+test-trx-norm-module.R	109	0	0	0	0	87.8	ok
+test-omic-gui-config.R	1909	2	0	0	0	40.7	failed

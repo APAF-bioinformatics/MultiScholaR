@@ -1,0 +1,5 @@
+file	predicted	observed	match
+test-kit304-prot-ruv-default.R	fixed	fixed 30/28 (2 errors) -> 69/0	yes
+test-omic-norm-ruv-design.R	fixed	fixed 1153/2 -> 1159/0	yes
+test-kit247-design-resave.R	same	same 190/0 on both sides	yes
+test-kit277-resave-carried-through.R	same	same 252/0 on both sides	yes

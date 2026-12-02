@@ -68,10 +68,11 @@ omicDaTabState <- function() {
 #' assay in lipid/metab), one line per flagged check in the panel's words (`omicNormRuvAssociationText`). Nothing with
 #' the gate off, without a session owner, or when the record cannot be built.
 #' @param manager The bus's state manager.
+#' @param omic The tab's omic, for the gate's default.
 #' @return A character vector.
 #' @noRd
-omicDaRuvAssociationLines <- function(manager) {
-    if (!omicGuiRuvDesignEnabled() || !inherits(manager, "DIAStateAdapter")) return(character())
+omicDaRuvAssociationLines <- function(manager, omic = NULL) {
+    if (!omicGuiRuvDesignEnabled(omic) || !inherits(manager, "DIAStateAdapter")) return(character())
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
     steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "lipid_ruv", "metab_ruv", "trx_ruvs")), record$steps)
     if (!length(steps)) return(character())
@@ -111,10 +112,10 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     # KIT-129 fifth pass item 5 (ticket section 3 (3)): above the run button, the warning of the run that feeds the test
     # when its check flagged a factor, read from the recorded outcome; nothing with the gate off.
-    if (omicGuiRuvDesignEnabled()) {
+    if (omicGuiRuvDesignEnabled(omicType)) {
         output$ruv_association_warning <- shiny::renderUI({
             workflowData$state_update_trigger
-            omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager))
+            omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager, omicType))
         })
     }
     if (isTRUE(da$views$heatmap$save_note)) {
