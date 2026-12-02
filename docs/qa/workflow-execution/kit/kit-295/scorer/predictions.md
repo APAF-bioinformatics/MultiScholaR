@@ -112,3 +112,61 @@ first execution; the scorer files are unchanged.
   an absolute 0.002 (0.0005 for 0.0075). (The test's earlier `tolerance` was relative.)
 Request for the correction: one script job, all test files, about 0.75 core-hours; this is the one correction pass of the tests (VAL-54: test
 mechanics, no result judged).
+
+## Round 2 (Declaration read 2: SC-01 to SC-11, the 17 rulings, the plan file, the blind schema check), written before the code
+
+Ceiling 10 core-hours for this round (core-h = job minutes x 4 / 60); about 0.8 per request, three requests expected (a tiny check of
+the new files, all tests, one correction pass). Rulings applied as the auditor gave them; none goes to the owner. The expected answers of
+the new tests, hand computed:
+
+- **SC-01, k from the record** (`scKFromRecord`): a proteomics record with `k_proteomics$best_k = "1"` gives k = 1 for the assay `all`;
+  `k_trx$k = "3"` gives 3; `k_omics$k = "2,2"` with assays pos and neg gives 2 and 2; "2,3" gives 2 and 3 in assay order; designs with
+  `k_omics$factors` naming only pos (k 3) give pos 3 and neg 0 with the note "refused assay: kept without RUV"; `assay_without_factors`
+  gives 0 for all with that note; option `none` gives 0; a non-none option with no k anywhere gives NA with "k not in the record", and
+  S_df is then "not computed: k not in the record" while the m-PC values stay.
+- **SC-02, option class from the plan:** class `w_in_model` with no W in `ruv.tsv`: partial R^2 and the sensitivity representation are
+  "not computed: W not in the outputs" (no W-less model). Class `correcting` reads `matrix.tsv` for the test values; class
+  `w_in_model` without a display table reads `matrix_pre_ruv.tsv` (the uncorrected values) with W. On the 8-sample design (y = 3g + 2b + e)
+  with `matrix.tsv` = 2b + e (no group effect): group R^2 is 0 for `correcting` (to 1e-10) and 18/26 = 0.692308 for `w_in_model` with W =
+  the batch dummy on the pre matrix. The class never depends on file presence.
+- **SC-03, TPR numerator:** positives P1 to P3 (theta +1), all called with the right sign; the baseline tested only P1 and P2: the
+  denominator is 2, the numerator 2 (P3's true call is outside), TPR = 1; `n_true_calls` stays 3; `n_true_calls_outside_denominator` = 1.
+- **SC-04, truth keys** (`scTruthKeys`): adapter `featureKey` with a function mapping a1 to K1, a2 to K2 and a3 unmapped gives keys K1, K2,
+  NA and `n_unmapped` 1 (an unmapped row is not scored and is counted); adapter `assay_feature` gives `<assay>:<feature_id>`; `identity`
+  the feature id.
+- **SC-05, frames per option and contrast:** E. coli-centred: E. coli keys (theta 0) with log2FC 0.2, 0.3, 0.4 give offset 0.3; yeast
+  keys theta 1 with 1.5 and 1.3: uncentred errors 0.5, 0.3 (bias 0.4), centred 0.2, 0 (bias 0.1); with E. coli log2FC all 0.1 the offset is 0.1
+  (computed per option and contrast, not a plan constant); without a `species` column the centred frame is "not computed: species not
+  supplied". qPCR: tested th = 2, 4, 6 against t = 1, 2, 3: offset med(th) - med(t) = 2, centred errors -1, 0, 1, rmsd sqrt(2/3) = 0.816497,
+  uncentred bias 2, RMSE sqrt(14/3) = 2.160247, n = 3; an untested gene and a gene with no qPCR value are left out.
+- **SC-06, per-set truth rules:** Schurch (direction, no expected): S1 up, S2 up, S3 down (S4 changed with neither); N1, N2 null; calls S1 +,
+  S2 -, S3 -, N1: 4 calls, 2 false, FDP 0.5, TPR 2/3 over the three with a sign, fold-change error over positives n = 0 (direction only,
+  counted 3), S4 counted as "no sign". Quartet RNA mode: DEGs D1 (up) and D2 (down), a reference negative R1, an excluded X1; calls D1 +,
+  D2 + (wrong sign), R1, X1 and a gene Z absent from the table: calls outside the reference = R1 and Z = 2; calls on the excluded = 1;
+  wrong-sign calls on DEGs = 1 (reported apart); FDP "not applicable"; TPR 1/2. T-L4 mode: FDP not applicable, control false calls and
+  reference wrong-sign counts reported. All-null mode: TPR not applicable, false-call count and rate. Two truths of one contrast (IonStar
+  share and fold) give two sets of rows, the detail carrying the truth id. The true-null share is written only where every tested feature has a
+  class; elsewhere "not applicable: the reference defines no complete null class".
+- **SC-07, plan columns:** `scReadPlan` refuses an unknown option class or a missing required column and fills the defaults; `controls_untested`
+  reaches the control-call rows ("not tested: the option leaves them out").
+- **SC-08, nuisance:** partial R^2 is not gated by the two-per-level rule: a nuisance with one sample per level gives "not computable: no
+  residual degrees of freedom" (df 0), not an eligibility message; q is written (1 for the 8-sample design; 2 with a second independent
+  column; 1 with a second column that is a copy, by QR rank); the run rank within group of c(5, 3, 9, 1) in groups A A B B is 2, 1, 2, 1;
+  the design samples match the matrix columns exactly or after lowercasing.
+- **SC-09, the set layer:** unit median and interval of 1..10 are 5.5 and (1.225, 9.775); four units give min and max; the mean-ECDF KS of
+  two units (0.1,0.3,..,0.9) and (0.2,0.4,..,1) is 0.1 and the median of the per-unit KS is 0.15 (0.1 and 0.2); the agreement table of three
+  options has three pairs; ten draws against a full design reproduce `scSubsample` per draw with the across-draw interval; the pair
+  summary reports all pairs and the pairs sharing nothing; the exemplar table follows the declared options and sizes; the table twin carries,
+  per set and option, status, k, S_df ratio, S ratio, nuisance R^2, chance level of `none`, false and total calls, true calls and denominator;
+  PVCA is written for the option, the baseline and (with W) the sensitivity representation on a 48-sample cell (batch fraction above 0.5).
+- **SC-10, in-job execution:** `scScoreRuns` over a synthetic folder of cells writes `metrics.tsv`, `set-summary.tsv`, `exemplar.tsv`,
+  `table-twin.tsv` and `set-unpaired.tsv` (a draw whose full-design partner is not in the folder is listed there, not scored); no table
+  leaves except these.
+- **SC-11, labels:** the rows carry "linear approximation of the test's model" when the plan says so; the PVCA row of a two-level group
+  carries "two-level group: weakly estimated random effect"; a refused assay carries "refused assay: kept without RUV, scored with k = 0";
+  a route that tests its supplied controls carries "used to estimate W: few calls by construction".
+- **Blind schema check additions:** on synthetic folders: class `correcting` with equal `matrix` and `matrix_pre_ruv` hashes fails
+  ("table hash identical"), different hashes pass; class `none` expects equal; `w_in_model` with a display expects the display to differ
+  from `matrix`; design samples `S1..S8` against matrix columns `s1..s8` pass as "lowercased", a missing sample fails with the count of
+  unmatched columns; truth-key coverage writes counts only (tested, mapped, in the truth, per contrast); a contrast label missing from
+  the map fails and a mapped truth contrast without a truth file fails; no value of any table is written.
