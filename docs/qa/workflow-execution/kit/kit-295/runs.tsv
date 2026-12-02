@@ -132,3 +132,5 @@ F-limpa	k295-f-limpa-2fe37708	46833879026	383578c51e340b76233dce99cf1522a2741ee8
 FT-7	k295-ft-7-91d784cb	46843528691	91d784cbd4e692e1cd25ae1a575c85db8ed45304	(correction of the earlier row) result	mapping held; the app's N not readable from the steps (digits replaced by <n>)	-	1 (scripts)	15.4	1.03	expected 0.3; running ceiling 2
 FT-7b	k295-ft-7b-5a1ec937	(not yet recorded)	5a1ec937e0833e7920d2f7584c9657f4f9956e82	the one correction pass of FT-7	request pushed (run-tests d5a42d3f)	predictions.md	1 (scripts)			expected 0.3; running ceiling 2
 FT-7b	k295-ft-7b-5a1ec937	46847018161	5a1ec937e0833e7920d2f7584c9657f4f9956e82	(correction of the earlier row) result	log-derived count works; completed-cell path not exercised	-	1 (scripts)	13.9	0.93	expected 0.3; running ceiling 2
+FT-8	k295-ft-8-2263babf	46981297462	2263babfcb2b09998fa8f147aee26a3179591587	FT-type runner proof	pure, da-counts, trace held; masked-pattern defect found	-	1 (scripts)	21.1	1.40	ceiling 2
+FT-8b	k295-ft-8b-a495ad37	46985518813	a495ad373f67e9b7745adef3d4d6a6a2fabba1d3	the one correction pass of FT-8	all pass (pure 9, final 4 tests, 0 failed)	-	1 (scripts)	15.8	1.05	ceiling 2
