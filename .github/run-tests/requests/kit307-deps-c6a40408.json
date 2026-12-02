@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-307 (VAL-523): dependents of the control list parse, base versus head",
+  "label": "KIT-307 dependents c6a40408 vs 99be4823",
+  "package_commit": "c6a40408265128809e2d319f15aeb03c38073b70",
+  "base_commit": "99be482364bd0bbe9236f10ff62a67c5e3709a96",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-ruv-design.R",
+    "test-kit129-run-path.R",
+    "test-kit174-ruv-grouping.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit306-limpa-ruv-failed-stops.R",
+    "test-omic-gui-config.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

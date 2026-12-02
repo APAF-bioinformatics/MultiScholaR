@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-307 (VAL-523): new test file, base plus file versus head",
+  "label": "KIT-307 pair c6a40408 vs base+file",
+  "package_commit": "c6a40408265128809e2d319f15aeb03c38073b70",
+  "base_commit": "00659411354d88738ab599348cd7baaf8f54c28e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit307-ruv-control-list-lines.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
