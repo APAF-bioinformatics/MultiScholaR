@@ -71,7 +71,7 @@ k306Commits <- function(settings, workflowData, normData) {
 test_that("KIT-306 T1: a failed RUV covariates request leaves the tab unfinished and says so once", {
   bus <- k306Bus()
   seen <- k306Press(bus)
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "pending")
   expect_identical(bus$tab_status$differential_expression, "disabled")
   expect_match(seen$summary, "too few control proteins", fixed = TRUE)
@@ -134,7 +134,7 @@ test_that("KIT-306 T3: the differential analysis refuses while the failure stand
     )
     da_data <- shiny::reactiveValues(current_s4_object = list(entity_id = "in-process"))
     workflow_data <- shiny::reactiveValues(contrasts_tbl = data.frame(contrasts = "groupB-groupA"), uniprot_dat_cln = NULL,
-      ruv_covariates_failed = failed)
+      ruv_run_failed = failed)
     module <- function(id) shiny::moduleServer(id, function(input, output, session) {
       da_server_run_analysis_handler(input, output, session, session$ns, da_data, workflow_data, list())
       da_data
@@ -157,9 +157,9 @@ test_that("KIT-306 T3: the differential analysis refuses while the failure stand
 test_that("KIT-306 T4: the explicit Skip RUV ends the failure and completes the tab as the correlation step left it", {
   bus <- k306Bus()
   k306Press(bus)
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   k306Press(bus, mode = "skip")
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
   expect_identical(bus$tab_status$differential_expression, "pending")
 })
@@ -167,9 +167,9 @@ test_that("KIT-306 T4: the explicit Skip RUV ends the failure and completes the 
 test_that("KIT-306 T5: a later request that succeeds ends the failure", {
   bus <- k306Bus()
   k306Press(bus)
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   k306Press(bus, ran = function(...) invisible(NULL))
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
   expect_identical(bus$tab_status$differential_expression, "pending")
 })
@@ -177,17 +177,17 @@ test_that("KIT-306 T5: a later request that succeeds ends the failure", {
 test_that("KIT-306 T6 (guard): a request that succeeds first time changes nothing", {
   bus <- k306Bus()
   k306Press(bus, ran = function(...) invisible(NULL))
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status, list(normalization = "complete", differential_expression = "pending"))
 })
 
 test_that("KIT-306 T7 (guard): a refusal before the request (correlation not done) and a failure after the result is in are not failures", {
   bus <- k306Bus()
   k306Press(bus, correlation = FALSE)
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
   k306Press(bus, ran = k306Commits, audit = function(...) stop("audit trail could not be written"))
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
 })
 
@@ -198,17 +198,17 @@ test_that("KIT-306 T8: a managed request that fails before its result is finishe
   dispatchProtNormRuvCovariates(runner, list(ruv_mode = "covariates"), bus, list2env(list()), list(), function(...) NULL,
     function() "group", finish = function(accepted) NULL, failed = function(e) failed_with <<- conditionMessage(e))
   expect_identical(failed_with, "boom: worker stopped")
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "pending")
 })
 
 test_that("KIT-306 T9: Reset clears the failure", {
   norm_data <- new.env(parent = emptyenv())
   workflow_data <- new.env(parent = emptyenv())
-  workflow_data$ruv_covariates_failed <- TRUE
+  workflow_data$ruv_run_failed <- TRUE
   workflow_data$tab_status <- list(normalization = "pending", differential_expression = "disabled")
   resetProtNormReactiveState(normData = norm_data, workflowData = workflow_data)
-  expect_false(isTRUE(workflow_data$ruv_covariates_failed))
+  expect_false(isTRUE(workflow_data$ruv_run_failed))
 })
 
 # ---- 3. AUDIT-KIT-306 repairs: F01 (the head decides), F02 (exports), F03 (input refusals), F04 (the load's statuses) ----
@@ -219,7 +219,7 @@ test_that("KIT-306 T10 (F01, guard): a failure in the publication half after the
     k306Commits(settings, workflowData, normData)
     stop("the RUV covariates' files could not be copied into the project's staging folder")
   })
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
   expect_false(grepl("not finished", seen$summary, fixed = TRUE))
 })
@@ -236,22 +236,22 @@ test_that("KIT-306 T11 (F01, guard): a managed failure after the accepted commit
   dispatchProtNormRuvCovariates(runner, list(ruv_mode = "covariates"), bus, list2env(list()), list(), function(...) NULL,
     function() "group", finish = function(accepted) NULL, failed = function(e) failed_with <<- conditionMessage(e))
   expect_identical(failed_with, "figures action stopped")
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
 })
 
 test_that("KIT-306 T12 (F01): an earlier failure is cleared by a delivered result whose combined figure then fails", {
   bus <- k306Bus()
   k306Press(bus)
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   k306Press(bus, ran = k306Commits, build = function(...) stop("the combined figure could not be drawn"))
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "complete")
 })
 
 test_that("KIT-306 T13 (F03): the RUV design section's input refusals count as a failed request", {
   bus <- k306Bus()
   seen <- k306Press(bus, choice = function(...) rlang::abort("the typed k is missing", class = "omic_norm_ruv_design_invalid"))
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   expect_identical(bus$tab_status$normalization, "pending")
   expect_match(seen$summary, k306Texts()$stopped, fixed = TRUE)
 })
@@ -267,7 +267,7 @@ test_that("KIT-306 T14 (F02): the normalisation tab's export refuses while the f
       getDIAOwnedInput = function(...) "filtered"
     )
     bus <- k306Bus()
-    bus$ruv_covariates_failed <- failed
+    bus$ruv_run_failed <- failed
     k306Quiet(runProtNormExportObserver(list(), bus, list2env(list(correlation_filtering_complete = TRUE)), list(),
       canExportFilteredSessionFn = function(...) TRUE, resolveExportSourceDirFn = function(...) "dir",
       runExportSessionWorkflowFn = function(...) {
@@ -290,7 +290,7 @@ test_that("KIT-306 T14 (F02): the normalisation tab's export refuses while the f
 test_that("KIT-306 T15 (F02): a restored session clears the failure", {
   bus <- k306Bus()
   k306Press(bus)
-  expect_true(isTRUE(bus$ruv_covariates_failed))
+  expect_true(isTRUE(bus$ruv_run_failed))
   testthat::local_mocked_bindings(
     withDIAStateScope = function(manager, operation) operation(),
     getDIAStateReference = function(...) NULL,
@@ -298,5 +298,26 @@ test_that("KIT-306 T15 (F02): a restored session clears the failure", {
   )
   bus$state_manager <- list(workflow_type = "DIA_LIMPA", .context = list())
   k306Quiet(restoreProtNormTabState(NULL, bus, list2env(list())))
-  expect_false(isTRUE(bus$ruv_covariates_failed))
+  expect_false(isTRUE(bus$ruv_run_failed))
+})
+
+# ---- 4. the Summary's saves (VAL-504; AUDIT-KIT-306 C1 to C3) ----
+
+test_that("KIT-306 T16 (C1): the proteomics Summary's guard refuses while the failure stands, and passes without it", {
+  summary_text <- paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV, then save.")
+  bus <- k306Bus()
+  expect_true(assertWorkflowSummaryHeadFinal(bus, "proteomics"))
+  bus$ruv_run_failed <- TRUE
+  error <- tryCatch(assertWorkflowSummaryHeadFinal(bus, "proteomics"), error = identity)
+  expect_s3_class(error, "omic_norm_correlation_input_stale")
+  expect_identical(if (inherits(error, "condition")) conditionMessage(error) else NA_character_, summary_text)
+})
+
+test_that("KIT-306 T17 (C1): a failed press, then the Summary's guard refuses; the explicit Skip lifts it", {
+  bus <- k306Bus()
+  k306Press(bus)
+  expect_s3_class(tryCatch(assertWorkflowSummaryHeadFinal(bus, "proteomics"), error = identity), "omic_norm_correlation_input_stale")
+  k306Press(bus, mode = "skip")
+  expect_true(assertWorkflowSummaryHeadFinal(bus, "proteomics"))
 })

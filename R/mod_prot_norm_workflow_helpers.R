@@ -136,7 +136,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
 
 #' The texts of a failed RUV covariates request on the DIA with limpa route (KIT-306, VAL-498; DRAFTS for the owner's
 #' wording pass, VAL-41): `stopped` ends the error notice, `correlation` replaces the correlation step's "Ready" sentence
-#' while the request stands failed, `da` refuses the differential analysis.
+#' while the request stands failed, `da` refuses the differential analysis, `export` the tab's session export, `summary` the Summary's saves.
 #' @noRd
 protNormRuvFailedTexts <- function() list(
   stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the data have not been corrected. ",
@@ -145,12 +145,14 @@ protNormRuvFailedTexts <- function() list(
     "again, or choose Skip RUV, before the differential analysis."),
   export = paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
     "Compute the RUV-III covariates again, or choose Skip RUV, then export."),
+  summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV, then save."),
   da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the data have not been corrected. ",
     "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
 
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
 #' @noRd
-protNormRuvFailed <- function(workflowData) isTRUE(shiny::isolate(workflowData$ruv_covariates_failed))
+protNormRuvFailed <- function(workflowData) isTRUE(shiny::isolate(workflowData$ruv_run_failed))
 
 #' Settles the marker after a failed RUV covariates request by what the head holds (KIT-306, AUDIT-KIT-306 F01): when the head is
 #' a RUV state (`ruv_covariates`, `ruv_corrected`) the result stands and the differential analysis has its W, so the marker is
@@ -174,7 +176,7 @@ settleProtNormRuvRequest <- function(workflowData, requested) {
 #' @return NULL, invisibly.
 #' @noRd
 markProtNormRuvCovariatesFailed <- function(workflowData) {
-  workflowData$ruv_covariates_failed <- TRUE
+  workflowData$ruv_run_failed <- TRUE
   status <- workflowData$tab_status
   status$normalization <- "pending"
   status$differential_expression <- "disabled"
@@ -189,7 +191,7 @@ markProtNormRuvCovariatesFailed <- function(workflowData) {
 #' @noRd
 clearProtNormRuvCovariatesFailed <- function(workflowData) {
   if (!protNormRuvFailed(workflowData)) return(invisible(NULL))
-  workflowData$ruv_covariates_failed <- FALSE
+  workflowData$ruv_run_failed <- FALSE
   status <- workflowData$tab_status
   status$normalization <- "complete"
   status$differential_expression <- "pending"

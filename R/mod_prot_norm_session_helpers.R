@@ -423,7 +423,7 @@ resetProtNormReactiveState <- function(
 
   workflowData$ruv_normalised_for_da_analysis_obj <- NULL
   workflowData$da_analysis_results_list <- NULL
-  if (protNormRuvFailed(workflowData)) workflowData$ruv_covariates_failed <- FALSE
+  if (protNormRuvFailed(workflowData)) workflowData$ruv_run_failed <- FALSE
   workflowData$state_update_trigger <- Sys.time()
   updated_status <- workflowData$tab_status
   updated_status$normalization <- "pending"
