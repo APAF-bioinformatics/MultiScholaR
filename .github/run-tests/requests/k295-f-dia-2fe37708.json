@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 F-dia: final-head lifecycle DIA (new item, counted) on release-091 2fe37708 via run branch k295-final-run; predictions.md ninth dispatch; running ceiling 19.5",
+  "label": "k295-f-dia-2fe37708",
+  "package_commit": "383578c51e340b76233dce99cf1522a2741ee8ac",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia",
+        "lc-full",
+        "datasets=lc",
+        "k295-f-dia",
+        "opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-f-dia",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

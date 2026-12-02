@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-295 F-tmt: final-head lifecycle TMT (new item, counted) on release-091 2fe37708 via run branch k295-final-run; predictions.md ninth dispatch; running ceiling 20",
+  "label": "k295-f-tmt-2fe37708",
+  "package_commit": "383578c51e340b76233dce99cf1522a2741ee8ac",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "R0-full",
+        "datasets=tmt",
+        "k295-f-tmt",
+        ""
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-f-tmt",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 280
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
