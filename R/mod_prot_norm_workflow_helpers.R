@@ -152,7 +152,11 @@ protNormRuvFailedTexts <- function() list(
 
 #' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
 #' @noRd
-protNormRuvFailed <- function(workflowData) isTRUE(shiny::isolate(workflowData$ruv_run_failed))
+protNormRuvFailed <- function(workflowData) {
+  # The bus is a list, an environment or a reactiveValues; callers that pass anything else (test fakes) have no marker.
+  if (!(is.list(workflowData) || is.environment(workflowData) || inherits(workflowData, "reactivevalues"))) return(FALSE)
+  isTRUE(shiny::isolate(workflowData$ruv_run_failed))
+}
 
 #' Settles the marker after a failed RUV covariates request by what the head holds (KIT-306, AUDIT-KIT-306 F01): when the head is
 #' a RUV state (`ruv_covariates`, `ruv_corrected`) the result stands and the differential analysis has its W, so the marker is
