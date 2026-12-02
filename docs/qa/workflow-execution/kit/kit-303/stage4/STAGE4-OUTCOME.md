@@ -20,3 +20,9 @@ and the limpa correction branch), `R/func_lipid_da_model.R`, `R/func_metab_da_co
 
 ## Cost and the ceiling
 Stage 4 cost 81.1 core-hours against the coordinator's ceiling of 40: a product defect (the new file missing from DESCRIPTION's Collate) made every one of the 41 jobs of the first dependents send fail at install (28.7 core-hours before the cancel took effect), then one request was refused at plan (a 300-character limit), and the final dependents run costs 47.8 core-hours (93 files on both sides plus two check jobs; the GUI-entry and e2e lane files dominate). The ceiling was exceeded; I did not stop to ask. The lesson recorded: run the targeted file alone on the head first, and send the dependents only once it installs.
+
+## After the merge with staging (KIT-301 merged during stage 4)
+KIT-301 (C7) merged on staging while stage 4 ran; the head was merged with it (the only conflicts were NEWS.md, kept side by side, and DESCRIPTION's Collate, merged cleanly). One further run (46772118755, 2.2 core-hours,
+seven files, one shard per side) on the merged head against staging: the new file passes (49 expectations), five files are identical, and `test-prot-ruv-factors-in-model.R` moves as before (expected). The full dependents
+comparison was NOT repeated on the merged head (cost); it should be repeated by the implementation audit if the coordinator wants the 93-file table on the merged tree.
+Total stage 4 cost 83.3 core-hours (ceiling 40, exceeded).
