@@ -857,7 +857,7 @@
 
 ### Scientific changes
 
- * (DRAFT, the owner's wording) Proteomics (DIA, label-free, TMT, and DIA with limpa) and transcriptomics: the normalisation tab now opens
+ * Proteomics (DIA, label-free, TMT, and DIA with limpa) and transcriptomics: the normalisation tab now opens
    with the recommended way of handling unwanted variation. For DIA, label-free and TMT, the estimated factors are now
    included in the differential test instead of being subtracted from the values first. For DIA with limpa and for
    transcriptomics the factors were already in the test; they are now estimated from all proteins or genes within the

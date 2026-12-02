@@ -1821,27 +1821,28 @@ omicGuiRuvTableClassic <- function() {
         # KIT-201 (VAL-131, D2): the legacy test now gives TREAT the trend and robust settings; its figures are arm 28's.
         legacy = list(status = "measured", fdp = 0.389, fdp_where = cell[["c5"]], power = 0.92,
             test_form = "corrected_then_tested",
-            # KIT-304 (VAL-491, VAL-496): DRAFT, the owner's wording (VAL-41). The legacy figures are those of the route
-            # before KIT-301 and KIT-303 (KIT-303 plan sections 4 and 10; KIT-124 base round S1 S5 and S6, arms 3 and 7);
-            # commit 2 of KIT-304 replaces them with KIT-303 stage 2's after the merge of its stage 4.
-            tooltip = paste("Approach of earlier versions: the unwanted variation is estimated and taken out of your",
-                "values, and the groups are then compared on the cleaned values.",
-                "With few missing values: when 2 factors were removed and 12, 8 or 6 samples in two groups were compared,",
-                "8, 11 or 19 in 100 proteins that truly did not differ had a p-value below 0.05 (5 are expected).",
-                "In an earlier set of simulations without missing values, 8.2 in 100 of the proteins this approach",
-                "reported were not truly different, against 5.1 in 100 for the recommended approach, which puts the",
-                "factors in the test instead of subtracting them.",
-                "With many missing values (measured before this version's change to how missing values are handled): with 25% of the values missing, 37 in 100 proteins that truly did not differ",
-                "and had no degrees of freedom left had a p-value below 0.05; with half of the values missing (the",
-                "simulator's label; also measured before that change), 9.9 in 100 of the proteins reported were not truly different, against 6.2 in 100",
-                "for the recommended approach (5 are expected). With many missing values the recommended approach also",
-                "reported slightly more false discoveries than the target in simulation (6.2 in 100 against 5); for",
-                "lipids and metabolites measured in only a few samples its estimates could be far off, which has not",
-                "been checked for proteins.",
-                "Use it to reproduce an analysis made with an earlier version, or to compare. Simulated data only."),
+            # KIT-304 (VAL-491, VAL-496, VAL-511, VAL-518): the owner's wording (the auditor's replacement, accepted); figures from KIT-303
+            # stage 3 (docs/qa/workflow-execution/kit/kit-303/stage3/cells303.tsv, arms Ta1 and Tb; the figures are in
+            # kit-304/commit2-figures.md).
+            tooltip = paste("Approach of earlier versions: the unwanted variation is estimated and taken out of your values,",
+                "and the groups are then compared on the cleaned values. The test now allows for the factors that were removed",
+                "(designs with technical replicates are not adjusted; a model with terms other than the groups, such as batch,",
+                "is refused). In simulations where the number of factors was known and all proteins served as controls, with 2",
+                "factors removed and 12, 8 or 6 samples in two groups: without missing values, 5.0 to 5.1 in 100 proteins that",
+                "truly did not differ had a p-value below 0.05 (5 are expected), the same as the recommended approach; with 10 to",
+                "25% of the values missing (at random, or more often the low ones), 5.8 to 7.1 in 100 of the proteins it reported",
+                "were not truly different (5 are expected), and the recommended approach did better with 8 or more samples (5.0 to",
+                "5.8 in 100) but not with 6 (6.3 to 8.6 in 100). Proteins left with no degrees of freedom after the removal are",
+                "listed as not tested. The figures beside this option come from earlier simulations of the whole approach,",
+                "including its own choice of controls and number of factors, before this adjustment. With many missing values the",
+                "recommended approach also reported slightly more false discoveries than the target in simulation (6.2 in 100",
+                "against 5); for lipids and metabolites measured in only a few samples its estimates could be far off, which has",
+                "not been checked for proteins. Use it to reproduce an analysis made with an earlier version, or to compare.",
+                "Simulated data only."),
             note = paste("For comparison with the approach of earlier versions; analyses saved with earlier versions",
                 "replay unchanged. False discoveries ranged from 3% to 39% across the scenarios tested, against a target",
-                "of 5%; 10.1% in the reference scenario."),
+                "of 5%; 10.1% in the reference scenario. These figures were measured before this version adjusted the test",
+                "for the removed factors; the adjustment lowers them by an amount not measured for this approach as a whole."),
             source = "KIT-129 1a; KIT-124 S1 arm 28 (scored/exact-gha): worst cell C5 0.389, C0 0.101, power C0 0.92"),
         none = list(status = "measured", fdp = 0.052, fdp_where = cell[["c3"]], power = 0.49,
             note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
@@ -1860,12 +1861,12 @@ omicGuiRuvTableDiaLimpa <- function() {
             # proteomics only.
             needs = "no_technical_replicates",
             # Decision M42 (the user, 2026-11-21): the note states the result at a correlation of 0.6.
-            note = paste("The general-purpose choice. In every scenario tested up to a correlation of 0.3 with the groups",
-                "it did as well as an analysis that was given the true unwanted factor (5.3% false discoveries with",
-                "unwanted variation tied to the groups, correlation 0.3). With unwanted variation tied to the groups at",
-                "a correlation of 0.6 it had 6.6% false discoveries, against 4.7% for an analysis given the true",
-                "unwanted factor, and 9.4% of simulated data sets had more than 10% false discoveries, against 0.6%.",
-                "Measured with the fastlimpadpc engine; expected to hold for the limpa engine, not measured there."),
+            # VAL-511 item 20 (the owner's sentences, verbatim).
+            note = paste("The general-purpose choice. In simulation, with unwanted variation tied to the groups at a",
+                "correlation of 0.3, it had 5.3% false discoveries, close to an analysis given the true unwanted factor,",
+                "except with 3 samples per group, where it went past the limit. At a correlation of 0.6 it had 6.6%",
+                "against 4.7%, and 9.4% of simulated data sets had more than 10% false discoveries, against 0.6%.",
+                "Measured with the fastlimpadpc engine; expected to hold for limpa, not measured there."),
             source = paste("KIT-129 1b; KIT-124 S2 arm 32 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
                 "Part 1): worst cell C6 0.056, C5 0.053, power C0 0.91")),
         technical_replicates = list(status = "measured", fdp = 0.056, fdp_where = cell[["c6"]], power = 0.77,
@@ -1902,17 +1903,23 @@ omicGuiRuvTableDiaLimpa <- function() {
                 "in the reference scenario."),
             source = "KIT-129 1b; KIT-124 S2 arm 4 (scored/confirm-gha): worst cell C5 0.435, C0 0.290, power C0 0.90"),
         legacy_correction = list(status = "measured", fdp = 0.466, fdp_where = cell[["c5"]], power = 0.91,
-            # KIT-304 (VAL-491, VAL-496): DRAFT, the owner's wording. Figures: KIT-124 S2 arm 3, the route before KIT-301 and
-            # KIT-303; commit 2 of KIT-304 replaces them with KIT-303 stage 2's limpa table.
+            # KIT-304 (VAL-491, VAL-496, VAL-511, VAL-518): the owner's wording; figures from KIT-303 stage 3: Ta1 and the ceiling (A2)
+            # of limpa-PL303.tsv for C0, C1, C2, C7, S1, S4 and of the "Limpa correction mode" table of stage3/DECISION-TABLE.md for
+            # C4 (limpa-PL303.tsv leaves C4 out): null05 0.054 to 0.091, ceiling 0.048 to 0.049.
             tooltip = paste("Approach of earlier versions, correction mode: the unwanted variation is estimated and taken out",
-                "of your values, and the groups are then compared on the cleaned values. The earlier test did not count",
-                "the degrees of freedom the removal used up. In simulation, 8 to 47 in 100 of the proteins reported were",
-                "not truly different across the scenarios tested (5 are expected). With many missing values the",
+                "of your values, and the groups are then compared on the cleaned values. The test now allows for the",
+                "degrees of freedom the removal used up, which reduces the excess of false positives but does not remove it.",
+                "In simulations where the number of factors and the control proteins were known and no unwanted factor was tied",
+                "to the groups, 5.4 to 9.1 in 100 proteins that truly did not differ had a p-value below 0.05 (5 are expected;",
+                "4.8 to 4.9 with the true unwanted factor in the test), the most with 3 samples per group or three unwanted",
+                "factors (8.8 and 9.1). The figures beside this option come from earlier simulations of the whole approach,",
+                "before this adjustment. With many missing values the",
                 "recommended approach also reported slightly more false discoveries than the target in simulation; for",
                 "lipids and metabolites measured in only a few samples its estimates could be far off, which has not been",
                 "checked for proteins. Use it to reproduce an analysis made with an earlier version. Simulated data only."),
             note = paste("For reproducing analyses made with earlier versions. False discoveries ranged from 8% to",
-                "47% across the scenarios tested."),
+                "47% across the scenarios tested. These figures were measured before this version adjusted the test for the",
+                "removed factors; the adjustment lowers them by an amount not measured for this approach as a whole."),
             source = "KIT-129 1b; KIT-124 S2 arm 3 (scored/confirm-gha): worst cell C5 0.466, power C0 0.91"),
         none = list(status = "measured", fdp = 0.191, fdp_where = cell[["c5"]], power = 0.56,
             note = paste("In DIA with limpa, false discoveries do not stay at the 5% target when unwanted variation",
@@ -1929,9 +1936,10 @@ omicGuiRuvTableTrx <- function() {
     cell <- omicGuiRuvCells()
     omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg"), list(
         groups_all_features = list(status = "measured", fdp = 0.055, fdp_where = cell[["c2"]], power = 0.77,
-            note = paste("The general-purpose choice. In every scenario tested it did as well as an analysis that",
-                "was given the true unwanted factor (5.2% false discoveries with unwanted variation tied to the",
-                "groups at a correlation of 0.6)."),
+            # VAL-511 item 21 (the owner's sentence, verbatim).
+            note = paste("The general-purpose choice. In simulation it matched an analysis given the true unwanted factor",
+                "(5.2% false discoveries with unwanted variation tied to the groups at a correlation of 0.6), except with",
+                "3 samples per group and three unwanted factors, where it reported no differences."),
             source = paste("KIT-129 1c; KIT-124 S3 arm 31 (scored/exact-gha; the shipped arm 34 identical, confirmation round",
                 "Part 1): worst cell C2 0.055, power C0 0.77; arm 34 stress S3 0.052 (scored/confirm-gha)")),
         technical_replicates = list(status = "unavailable",
@@ -2203,7 +2211,7 @@ omicGuiProteomicsNorm <- function() {
         ruv_design = omicGuiRuvDesign("prot", list(classic = omicGuiRuvTableClassic(), dia_limpa = omicGuiRuvTableDiaLimpa()),
             route_tables = c(DIA_LIMPA = "dia_limpa"),
             # KIT-129 1 ("Conditions of use still open"): until the stress cells of these two simulators are scored.
-            conditions = "The simulations covered up to 25% missing values and 6 or more samples per group.",
+            conditions = "The figures above come from simulations with up to 25% missing values and 6 or more samples per group.",
             omic = "proteomics"))
 }
 

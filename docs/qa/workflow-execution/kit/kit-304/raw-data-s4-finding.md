@@ -17,3 +17,6 @@ The attribution above is incomplete for `test-prot-norm-core.R`. The panel sente
 correction `89c275930a5ca01c`). That field was present in R2 and was missed; after the sentence revert (R4) it is the only cause. The finding on
 `raw_data_s4` (pre-existing on the base) stands. Moved by design (VAL-491), deferred to the VAL-410 re-record, nothing edited: `test-prot-norm-core.R`
 1483/379 to 1495/379 (five message-changed KIT-111 blocks: W1 (a) DIA, W1 (a) DIA_LIMPA, W2 DIA, W2 DIA_LIMPA, W2 (R7); two count-changed W3 blocks, +8 and +4 passed).
+
+## Second correction (2026-12-02, AUDIT-KIT-304-impl Re-check 2, R9)
+The first correction above says the panel sentence "was not its only cause" for `test-prot-norm-core.R`. R9 (run 46803519098) shows it was no cause at all: the 23 `ruv_covariates_panel` mentions are all in `test-gui-entry-proteomics.R`, and `test-prot-norm-core.R` never mentions that output (1511/379 on both sides). Its only cause is the `ruv_design_result` field of `norm_fields`. R2's attribution of those mentions to this file belonged to the GUI-entry file.

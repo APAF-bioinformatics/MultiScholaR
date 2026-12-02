@@ -1,0 +1,2 @@
+file	predicted	note (head only, merged head with staging 8bf1414e)
+test-kit304-prot-ruv-default.R	all pass	0 failed: T5 follows the new figure strings and checks the appended note sentence; count above 71

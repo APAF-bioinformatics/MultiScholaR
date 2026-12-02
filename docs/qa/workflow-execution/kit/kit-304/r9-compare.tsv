@@ -1,0 +1,11 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-gui-entry-proteomics.R	79	114	0	0	failed	77	116	0	0	failed	message-changed	message-changed: KIT-101 entry lane prot_dia_limpa: DIA-NN, the DIA_LIMPA route; counts: KIT-101 entry lane prot_dia_limpa: DIA-NN, the DIA_LIMPA route (passed 16 -> 14, skipped 0 -> 0)	
+test-prot-norm-core.R	1511	379	0	0	failed	1511	379	0	0	failed	same		
+test-omic-norm-module.R	572	67	0	0	failed	572	67	0	0	failed	message-changed	message-changed: (a) the lipid, metab and trx-profile norm UIs keep their HTML, ids, test ids and tab titles; message-changed: KIT-110 W3 (D2): trx's norm UI from the frame and its configuration equals W1 (a)'s trx digest and ids (fails before)	
+test-trx-norm-module.R	93	16	0	0	failed	93	16	0	0	failed	same		
+test-module-ci-trx-norm.R	59	2	0	0	failed	59	2	0	0	failed	same		
+test-prot-05b-norm-module-contracts.R	429	0	1	22	failed	440	0	0	22	ok	fixed	fixed: registerProtNormServerObservers wires the observer shell through helper delegates; counts: registerProtNormServerObservers wires the observer shell through helper delegates (passed 0 -> 11, skipped 0 -> 0)	
+test-module-ci-prot-norm.R	60	0	0	4	ok	60	0	0	4	ok	same		
+test-prot-05c-norm-module-seams.R	0	0	0	4	ok	0	0	0	4	ok	same		
+test-prot-05d-norm-module-characterization.R	82	0	0	10	ok	82	0	0	10	ok	same		
+test-kit304-prot-ruv-default.R	69	0	0	0	ok	71	0	0	0	ok	count-changed	counts: KIT-304 T5: the labels and legacy texts (DRAFT wording rows, the owner's pass VAL-41) (passed 18 -> 16, skipped 0 -> 0); counts: KIT-304 T7: the limpa radio's default show and hide do nothing without a Shiny session (AUDIT-KIT-306 R1-04) (passed NA -> 4, skipped NA -> 0)	
