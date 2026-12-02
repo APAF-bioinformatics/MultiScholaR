@@ -236,6 +236,10 @@ for (g in unique(paste(grp$variant, grp$design))) {
         result = if (nrow(gg) < 2L) NA else length(unique(gg$pre_sha256[!is.na(gg$pre_sha256)])) <= 1L,
         n_cells_compared = nrow(gg)))
 }
+# the owner's aggregate table: every completed cell's counts of tested and called features, up and down, and k (counts only)
+dac <- lapply(list.files(rec_out, "^da-counts[.]tsv$", recursive = TRUE, full.names = TRUE), utils::read.delim,
+              stringsAsFactors = FALSE, colClasses = "character")
+if (length(dac)) k295Write(do.call(rbind, dac), file.path(out, "da-counts.tsv"))
 guard <- file.path(rec_out, "guard-stop.txt")
 # lifecycle read 7: on every supplied cell the app's listed count equals the runner's list (an unequal count is the app splitting or
 # dropping entries); a cell whose record carries no app count is listed as not recorded, not as a mismatch

@@ -55,3 +55,16 @@ test_that("a supplied list of ids none of which is a feature: ends at norm with 
     expect_identical(cm$runner_listed, 2L)
     expect_false(is.null(cm)); expect_false(is.na(cm$app_listed))
 })
+
+test_that("da-counts on the metab_lc fixture's none cell: counts only, the tested number equals the non-NA p of da.tsv", {
+    cell <- fixtureCell("metab_lc", root)
+    base <- run2("none", cell = cell)
+    expect_identical(base$res$exit, "completed", info = info(base))
+    da <- utils::read.delim(file.path(base$out, "da.tsv"), stringsAsFactors = FALSE, check.names = FALSE)
+    ct <- k295DaCounts(da, k295KValue(base$res$value))
+    message("FT da-counts: ", paste(utils::capture.output(print(ct)), collapse = " | "))
+    expect_identical(nrow(ct), nrow(unique(da[, c("assay", "contrast")])))
+    expect_identical(sum(ct$tested), sum(!is.na(da$p)))
+    expect_true(all(ct$significant <= ct$tested)); expect_true(all(ct$up + ct$down == ct$significant))
+    expect_false(any(c("feature_id", "log2fc", "p") %in% names(ct)))
+})

@@ -270,6 +270,32 @@ k295ControlsCheckFromMessage <- function(steps, runner_ids = NULL, log_lines = N
     list(runner_listed = length(unique(runner_ids)), app_listed = n, app_found = 0L)
 }
 
+#' The cell's k as one string, whichever reader gave it (proteomics `best_k`, transcriptomics `k`, omics `k`); NA for none.
+k295KValue <- function(value) {
+    for (v in list(value$k_proteomics$best_k, value$k_trx$k, value$k_omics$k)) {
+        if (!is.null(v) && length(v) && !is.na(v[[1L]])) return(paste(unlist(v), collapse = ","))
+    }
+    NA_character_
+}
+
+#' Counts of a cell's differential-abundance table for the owner (`da.tsv` of the harness: assay, contrast, log2fc, p,
+#' called_own, the app's own call at its own q and lfc): one row per assay and contrast with the features tested
+#' (non-NA p), those called, the up and the down among them, and k. Counts only: no identifier, no value.
+k295DaCounts <- function(da, k = NA_character_) {
+    key <- paste(da$assay, da$contrast, sep = "\r")
+    called <- as.character(da$called_own) %in% c("TRUE", "T", "true")
+    lfc <- suppressWarnings(as.numeric(da$log2fc))
+    rows <- lapply(unique(key), function(g) {
+        i <- key == g
+        data.frame(assay = as.character(da$assay[i][[1L]]), contrast = as.character(da$contrast[i][[1L]]),
+                   tested = sum(!is.na(suppressWarnings(as.numeric(da$p[i])))), significant = sum(called[i]),
+                   up = sum(called[i] & !is.na(lfc[i]) & lfc[i] > 0), down = sum(called[i] & !is.na(lfc[i]) & lfc[i] < 0),
+                   k = as.character(k), stringsAsFactors = FALSE)
+    })
+    if (length(rows)) do.call(rbind, rows) else data.frame(assay = character(), contrast = character(), tested = integer(),
+        significant = integer(), up = integer(), down = integer(), k = character(), stringsAsFactors = FALSE)
+}
+
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
 #' (R/utils_workflow_analysis_record.R:201-224, the operation `protein_ruv_covariates`), not a product lookup.
 k295LimpaFromRecord <- function(record) {
@@ -519,6 +545,11 @@ k295RunCell <- function(cell) {
         length(setdiff(names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L,
                                                check.names = FALSE)), c("feature_id", "assay")))
     } else NA_integer_
+    da_path <- file.path(cell_dir, "da.tsv")
+    if (identical(outcome, "completed") && file.exists(da_path)) {
+        counts <- k295DaCounts(utils::read.delim(da_path, stringsAsFactors = FALSE, check.names = FALSE), k295KValue(res$value))
+        k295Write(cbind(data.frame(run = rep(run, nrow(counts)), stringsAsFactors = FALSE), counts), file.path(rec_dir, "da-counts.tsv"))
+    }
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
                 induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, seed = as.integer(cell$seed), outcome = outcome,
                 exit = res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = res$value,

@@ -120,3 +120,21 @@ test_that("lifecycle read 7: the refusal is mapped from the last matching step (
     cm <- k295ControlsCheckFromMessage(data.frame(step = "norm", message = m, stringsAsFactors = FALSE), c("Taurocholic acid", "x"))
     expect_identical(cm$app_listed, 15L); expect_identical(cm$runner_listed, 2L)
 })
+
+test_that("da-counts: one row per assay and contrast, counts only, k as a string", {
+    da <- data.frame(feature_id = paste0("f", 1:8), assay = rep(c("A", "B"), each = 4), contrast = "groupKO-groupWT",
+                     log2fc = c(1, -1, 0.2, 2, -3, 0.5, NA, 1), p = c(0.001, 0.002, 0.5, NA, 0.01, 0.2, 0.3, NA),
+                     called_own = c(TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, FALSE, FALSE), stringsAsFactors = FALSE)
+    ct <- k295DaCounts(da, "2")
+    expect_identical(names(ct), c("assay", "contrast", "tested", "significant", "up", "down", "k"))
+    expect_identical(nrow(ct), 2L)
+    expect_identical(ct$tested, c(3L, 3L)); expect_identical(ct$significant, c(2L, 1L))
+    expect_identical(ct$up, c(1L, 0L)); expect_identical(ct$down, c(1L, 1L))
+    expect_true(all(ct$up + ct$down == ct$significant)); expect_true(all(ct$k == "2"))
+    expect_false("feature_id" %in% names(ct))
+    expect_identical(k295KValue(list(k_proteomics = list(best_k = "3"))), "3")
+    expect_identical(k295KValue(list(k_trx = list(k = "2"))), "2")
+    expect_identical(k295KValue(list(k_omics = list(k = "2,1"))), "2,1")
+    expect_true(is.na(k295KValue(list(k_proteomics = list(best_k = NA)))))
+    expect_identical(nrow(k295DaCounts(da[0, ], "1")), 0L)
+})
