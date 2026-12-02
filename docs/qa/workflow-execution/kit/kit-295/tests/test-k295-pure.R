@@ -6,31 +6,26 @@ stopifnot(nzchar(root))
 source(file.path(root, "docs/qa/workflow-execution/kit/kit-295/k295-cell.R"))
 
 msg <- "Error: RUV-III cannot estimate <n> factors from <n> control observed in every sample of assay \"tl<n>\". choose a smaller k"
-hist_ok <- c("initial", "metab_raw_data_s4", "metab_qc_complete", "metab_normalized", "metab_correlation_filtered")
 
-test_that("not applied is accepted only on the app's message AND a head history without a corrected state", {
-    ev <- k295NotAppliedEvidence(c(NA, msg), hist_ok, "metab_lc")
-    expect_true(ev$ok)
-    expect_identical(ev$class, "omics_ruv_insufficient_controls")
-    # no message: the instrument supplies no reason
-    expect_false(k295NotAppliedEvidence(c(NA, NA), hist_ok, "metab_lc")$ok)
-    expect_false(k295NotAppliedEvidence(character(), hist_ok, "metab_lc")$ok)
-    # another message
-    expect_false(k295NotAppliedEvidence("Error: something else", hist_ok, "metab_lc")$ok)
-    # a corrected state after the normalised one: RUV did apply
-    expect_false(k295NotAppliedEvidence(msg, c(hist_ok, "metab_ruv_corrected"), "metab_lc")$ok)
-    # no normalised state in the history (a renamed or skipped step)
-    expect_false(k295NotAppliedEvidence(msg, c("initial", "metab_qc_complete"), "metab_lc")$ok)
-    # the lipid prefix
-    expect_true(k295NotAppliedEvidence(msg, sub("metab_", "lipid_", hist_ok), "lipid_canonical")$ok)
-    expect_false(k295NotAppliedEvidence(msg, hist_ok, "lipid_canonical")$ok)
+test_that("app messages map to classes by the pattern table (KIT-305, KIT-306; rows still to fill never match)", {
+    tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"),
+                             colClasses = "character", na.strings = character(), quote = "")
+    expect_identical(k295ClassFromMessage(msg, tab), "omics_ruv_insufficient_controls")
+    expect_identical(k295ClassFromMessage(c(NA, msg), tab), "omics_ruv_insufficient_controls")
+    expect_true(is.na(k295ClassFromMessage("Error: something else", tab)))
+    expect_true(is.na(k295ClassFromMessage(character(), tab)))
+    expect_true(is.na(k295ClassFromMessage(NA_character_, tab)))
+    expect_identical(k295ClassFromMessage("Invalid proteomics design: Proteomics DA contrast 'groupZZ-groupL' references terms absent", tab),
+                     "k295_design_term_absent")
+    # an empty pattern (a row to fill from the final wording) never matches, even an empty message
+    expect_true(is.na(k295ClassFromMessage("anything", data.frame(pattern = "", class = "x", stringsAsFactors = FALSE))))
+    expect_identical(k295ClassFromMessage("summary dictionary exceeds limits", tab), "saved_entity_limit")
 })
 
-test_that("a missing corrected state alone never passes the guard; the app's notice does", {
+test_that("a completed omics legacy cell without a corrected state never passes the guard (KIT-305)", {
     expect_false(k295KFound(list(k_omics = list(note = "no metab_ruv_corrected state", no_corrected_state = TRUE)), "metab_lc"))
-    ok <- list(k_omics = list(source = "app notice and head history", k = "NA", applied = "FALSE",
-                              reason = "omics_ruv_insufficient_controls"))
-    expect_true(k295KFound(ok, "metab_lc"))
+    expect_false(k295KFound(list(k_omics = list(note = "no lipid_ruv_corrected state", no_corrected_state = TRUE)), "lipid_canonical"))
+    expect_true(k295KFound(list(k_omics = list(source = "step value", k = "2,2")), "lipid_canonical"))
 })
 
 test_that("the limpa correction read takes the analysis record's step outcomes", {
@@ -74,4 +69,16 @@ test_that("the record sanitiser keeps NULL elements and the order of a record (t
     expect_length(clean$e, 2L)
     expect_true(k295RecordCheck(clean)$ok)
     expect_identical(k295RecordSanitise(NULL), NULL)
+})
+
+test_that("the limpa correction read carries the W-group association from the analysis record", {
+    rec <- list(steps = list(list(operation = "protein_ruv_covariates",
+                                  outcomes = list(k = 1, ruv_applied = TRUE, ruv_group_association_statistic = 0.12,
+                                                  ruv_group_association_outcome = "not_tied", ruv_mode = "correction"))))
+    r <- k295LimpaFromRecord(rec)
+    expect_identical(r$best_k, "1")
+    expect_match(r$ruv_group_association, "ruv_group_association_statistic=0.12")
+    expect_match(r$ruv_group_association, "ruv_group_association_outcome=not_tied")
+    none <- k295LimpaFromRecord(list(steps = list(list(operation = "protein_ruv_covariates", outcomes = list(k = 1)))))
+    expect_true(is.na(none$ruv_group_association))
 })

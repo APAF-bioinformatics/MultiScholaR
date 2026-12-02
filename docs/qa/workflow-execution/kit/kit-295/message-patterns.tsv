@@ -1,0 +1,8 @@
+pattern	class	omic	app_source	final_wording
+RUV-III cannot estimate .*factors? from .*control	omics_ruv_insufficient_controls	lipidomics,metabolomics	R/func_metab_s4_ruv_methods.R:682-688 and the lipid twin	recheck after the final-wording commit (VAL-503); with KIT-305 the abort stops the journey
+Invalid (proteomics|lipidomics|metabolomics|transcriptomics) design: .*references terms absent	k295_design_term_absent	all	the design step's refusal of a contrast naming an absent group (the induced failure)	instrument label, the app gives no class
+the contrast .* is not estimable	k295_contrast_not_estimable	transcriptomics	the DA step of the induced failure	instrument label, the app gives no class
+summary dictionary exceeds limits	saved_entity_limit	proteomics	R/func_prot_qc_filtering_progress_helpers.R:776-777 (replaced by KIT-286's ceilings)	KIT-286 replaces this message by the VAL-456 ceiling sentences: update from its final wording
+	omics_ruv_manual_stop	lipidomics,metabolomics	KIT-305 stop message (VAL-494, VAL-497, VAL-506)	TO FILL from the final wording
+	limpa_ruv_failed_da_refused	proteomics	KIT-306 (VAL-498, VAL-504, VAL-505): the tab stays unfinished and DA refuses	TO FILL from the final wording
+	prot_ruv_term_outside_replicate_sets	proteomics	KIT-303 VAL-492: formulas with terms outside RUV's replicate sets	TO FILL from the final wording (not expected on ~ 0 + group)

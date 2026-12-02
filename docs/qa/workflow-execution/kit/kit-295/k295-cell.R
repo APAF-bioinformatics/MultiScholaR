@@ -48,8 +48,14 @@ k295PreRuv <- function(work_dir, route) {
     api <- function(name) get(name, asNamespace("MultiScholaR"))
     fp <- kit$fingerprint(dirname(dirname(store[[1L]])), api)
     st <- K295_PRE_STATE[[route]]
-    list(state = st, held = names(fp$states),
-         sha256 = if (st %in% names(fp$states)) digest::digest(fp$states[[st]], algo = "sha256") else NA_character_)
+    obj <- fp$states[[st]]
+    h <- function(x) digest::digest(x, algo = "sha256")
+    sub <- function(label, x) if (is.list(x) && length(x)) stats::setNames(lapply(x, h), paste0(label, ":", names(x) %||% seq_along(x))) else list()
+    parts <- if (is.null(obj)) list() else c(list(class = h(obj$class), rows = h(obj$rows), summary = h(obj$summary_sha256),
+                                                  fasta = h(obj$fasta_sha256)),
+                                              sub("components", obj$components), sub("support", obj$support), sub("products", obj$products))
+    list(state = st, held = names(fp$states), parts = parts,
+         sha256 = if (st %in% names(fp$states)) h(obj) else NA_character_)
 }
 
 runCell <- function(cell) {
@@ -149,7 +155,7 @@ k295OmicsK <- function(manager, route) {
     f <- function(v) if (is.null(v)) NA_character_ else paste(format(unlist(v)), collapse = ",")
     ns$withWorkflowStateScope(manager, function() {
         ref <- tryCatch(ns$getWorkflowStateReference(manager, paste0(prefix, "_ruv_corrected")), error = function(e) NULL)
-        if (is.null(ref)) {      # no corrected state: "not applied" is accepted only on the app's evidence (k295NotAppliedEvidence)
+        if (is.null(ref)) {      # no corrected state on a completed cell: never accepted as "not applied" (KIT-305: a failed RUV stops the journey, so the cell ends refused)
             return(list(note = paste0("no ", prefix, "_ruv_corrected state"), no_corrected_state = TRUE))
         }
         rec <- tryCatch(ns$readWorkflowStateMetadata(manager, ref), error = function(e) NULL)
@@ -203,21 +209,22 @@ k295GuardStop <- function(run, route, option, value) {
     invisible(path)
 }
 
-#' The app's own evidence that a legacy arm applied no RUV (lifecycle read 5, point 2): the norm step's recorded
-#' message maps to the app's class `omics_ruv_insufficient_controls` (R/func_metab_s4_ruv_methods.R:682-688 and the
-#' lipid twin: "RUV-III cannot estimate <k> factors from <c> control(s) observed in every sample"), AND the head history
-#' shows `<prefix>_normalized` with no `<prefix>_ruv_corrected` after it. Only then is "not applied" accepted; the
-#' instrument never supplies the reason. `messages` are the step messages (masked), `history` the states committed.
-k295NotAppliedEvidence <- function(messages, history, route) {
-    prefix <- if (identical(route, "lipid_canonical")) "lipid" else "metab"
-    messages <- as.character(messages[!is.na(messages)])
-    msg_ok <- any(grepl("RUV-III cannot estimate .*factors? from .*control", messages))
-    history <- as.character(history)
-    norm_at <- which(history == paste0(prefix, "_normalized"))
-    corrected_at <- which(history == paste0(prefix, "_ruv_corrected"))
-    hist_ok <- length(norm_at) > 0L && !any(corrected_at > max(norm_at))
-    list(ok = msg_ok && hist_ok, message_ok = msg_ok, history_ok = hist_ok,
-         class = if (msg_ok) "omics_ruv_insufficient_controls" else NA_character_)
+#' The class of an app message by the pattern table (`message-patterns.tsv`; the runner maps messages to classes by
+#' pattern, so the table is rechecked against the final wording before the declaration; rows with an empty pattern are
+#' still to be filled and never match). Returns NA when no pattern matches.
+k295ClassFromMessage <- function(message, table = NULL) {
+    if (is.null(table)) {
+        root <- Sys.getenv("K295_ROOT"); root <- if (nzchar(root)) root else "."
+        table <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"),
+                                   colClasses = "character", na.strings = character(), quote = "")
+    }
+    message <- as.character(message)
+    if (!length(message) || all(is.na(message))) return(NA_character_)
+    msg <- paste(message[!is.na(message)], collapse = " ")
+    for (i in seq_len(nrow(table))) {
+        if (nzchar(table$pattern[[i]]) && grepl(table$pattern[[i]], msg)) return(table$class[[i]])
+    }
+    NA_character_
 }
 
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
@@ -231,7 +238,11 @@ k295LimpaFromRecord <- function(record) {
             return(list(state = "analysis record: protein_ruv_covariates", product = "step outcomes",
                         best_k = f(o$k %||% o$ruv_k), ruv_k_rule = f(o$ruv_k_rule), ruv_k_estimate = f(o$ruv_k_estimate),
                         ruv_applied = f(o$ruv_applied), ruv_not_applied_reason = f(o$ruv_not_applied_reason),
-                        ruv_mode = f(o$ruv_mode)))
+                        ruv_mode = f(o$ruv_mode),
+                        # M2's W-group association: the off read path writes no ruv.tsv, so it comes from the record (R/utils_workflow_analysis_record.R:224)
+                        ruv_group_association = if (any(grepl("association", names(o)))) paste(
+                            sprintf("%s=%s", names(o)[grepl("association", names(o))], vapply(o[grepl("association", names(o))], f, "")),
+                            collapse = "; ") else NA_character_))
         }
     }
     list(note = "no protein_ruv_covariates step in the record")
@@ -300,19 +311,28 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
         if (length(v) != 1L || is.na(v)) default else v
     }
     itsd <- names(vals)[endsWith(names(vals), "-apply_itsd")]
+    # Limpa: the off read takes the pre-RUV matrix from `correlation_filtered`, the declared pre-RUV state on this route
+    # (KIT-295 4.3), not from msrval's default `peptide_count_filtered` (which precedes the correlation filter).
+    limpa_reader <- function(name) {
+        nm <- if (identical(name, "peptide_count_filtered")) "correlation_filtered" else name
+        ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState(nm))
+    }
     read_tables <- function(ruv_arg) msrval::valReadArmTables(ctx$manager, ctx$paths, route, cell_dir, ruv = ruv_arg,
                                      q_thresh = num("-da_q_val_thresh", 0.05),
                                      lfc_cutoff = num("-treat_lfc_cutoff", 0), model_state = head,
-                                     itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA)
+                                     itsd_applied = if (length(itsd)) isTRUE(vals[[itsd[[1L]]]]) else NA,
+                                     state_reader = if (identical(route, "prot_dia_limpa") && identical(ruv_arg, "off")) limpa_reader)
     # Limpa correction mode (preview request 46746789606): the harness reads the matrix that entered RUV from the
     # `ruv_covariates` state's own record (valProtRuvInput), a state that does not exist in correction mode
     # (the app commits `ruv_corrected`), so the read refused (val_spec_invalid). The tables are then read as "off":
     # the matrix is the corrected one (model_state = head) and matrix_pre_ruv comes from `peptide_count_filtered`
     # (the state before the correlation filter), recorded as `pre_matrix_source`.
-    pre_matrix_source <- "harness default"
+    pre_matrix_source <- if (identical(route, "prot_dia_limpa") && identical(used, "off")) "correlation_filtered" else "harness default"
+    read_path <- used
     tabs <- tryCatch(read_tables(used), error = function(e) {
         if (identical(route, "prot_dia_limpa") && identical(option, "legacy_correction") && inherits(e, "val_spec_invalid")) {
-            pre_matrix_source <<- "peptide_count_filtered (the harness' ruv_covariates read is absent in correction mode)"
+            pre_matrix_source <<- "correlation_filtered (the harness' ruv_covariates read is absent in correction mode)"
+            read_path <<- "off"
             read_tables("off")
         } else {
             stop(e)
@@ -322,7 +342,11 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
         tryCatch({
             if (identical(used, "factors_in_model")) {
                 r <- utils::read.delim(file.path(cell_dir, "ruv.tsv"), stringsAsFactors = FALSE)
-                list(source = "ruv.tsv", k = paste(unique(as.character(r$k)), collapse = ","))
+                # the factors record per assay (the estimate, the limits and the binding one), for "k 0 equals RUV off" (T-L4 design B)
+                fa <- tryCatch(obj@args$ruv_factors, error = function(e) NULL)
+                fo <- if (is.list(fa)) lapply(fa, function(a) lapply(a[vapply(a, function(x) is.atomic(x) && length(x) <= 3L, logical(1))],
+                                                                       function(x) paste(format(x), collapse = ","))) else NULL
+                list(source = "ruv.tsv", k = paste(unique(as.character(r$k)), collapse = ","), factors = fo)
             } else {
                 k295OmicsK(ctx$manager, route)
             }
@@ -354,7 +378,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
     }
     list(ruv_wanted = want, ruv_read_as = used, assay_without_factors = no_factors,
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
-         pre_matrix_source = pre_matrix_source,
+         pre_matrix_source = pre_matrix_source, read_path = read_path,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
 }
 
@@ -406,15 +430,12 @@ k295RunCell <- function(cell) {
                                technical_replicates = isTRUE(wc$technical_replicates)),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") })
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
-    app_refusal_continued <- FALSE
-    if (identical(res$exit, "completed") && !is.null(res$value) && isTRUE(res$value$no_corrected_state) &&
-            cell$route %in% c("lipid_canonical", "metab_lc")) {
-        ev <- k295NotAppliedEvidence(res$steps$message[res$steps$step == "norm"], res$value$history, cell$route)
-        if (isTRUE(ev$ok)) {     # the app refused the option and the journey continued without RUV (Q-metab-003)
-            app_refusal_continued <- TRUE
-            res$value$k_omics <- list(source = "app notice and head history", k = "NA", applied = "FALSE", reason = ev$class)
-        }
-    }
+    # a refused cell: the step and the class mapped from the app's message by the pattern table (KIT-305, KIT-306)
+    refused_rows <- if (is.data.frame(res$steps)) res$steps[res$steps$outcome == "refused", , drop = FALSE] else NULL
+    refusal_step <- if (!is.null(refused_rows) && nrow(refused_rows)) refused_rows$step[[nrow(refused_rows)]] else NA_character_
+    refusal_class <- if (!is.null(refused_rows) && nrow(refused_rows)) {
+        k295ClassFromMessage(refused_rows$message[[nrow(refused_rows)]])
+    } else NA_character_
     if (identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
         # a completed RUV cell whose hook failed has no readable k either: the request stops (preview runs: the hook error was silent)
         k295GuardStop(run, cell$route, cell$option, list(k_proteomics = list(error = paste("hook", res$hook$class %||% "no value"))))
@@ -445,7 +466,7 @@ k295RunCell <- function(cell) {
                                                check.names = FALSE)), c("feature_id", "assay")))
     } else NA_integer_
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
-                induced = cell$induced, variant = variant, design = design_id, app_refusal_continued = app_refusal_continued, seed = as.integer(cell$seed), outcome = outcome,
+                induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, seed = as.integer(cell$seed), outcome = outcome,
                 exit = res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = res$value,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
@@ -456,7 +477,8 @@ k295RunCell <- function(cell) {
                          na = "string", digits = NA)
     if (identical(outcome, "refused")) {
         s <- res$steps[res$steps$outcome == "refused", , drop = FALSE]
-        msrval::valArmRefused(s$step[[nrow(s)]] %||% "unknown", s$class[[nrow(s)]] %||% "unclassed")
+        msrval::valArmRefused(s$step[[nrow(s)]] %||% "unknown",
+                              if (!is.na(refusal_class)) refusal_class else (s$class[[nrow(s)]] %||% "unclassed"))
     }
     if (!identical(outcome, "completed")) stop(sprintf("did_not_complete (%s)", res$reason %||% res$exit), call. = FALSE)
     list(ok = TRUE)
