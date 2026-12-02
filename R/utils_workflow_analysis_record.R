@@ -88,14 +88,6 @@ workflowRecordDeclaredParameters <- function(names_declared, entry, section, arg
         in_config <- is.list(config) && name %in% names(config)
         value <- if (in_args) args[[section]][[name]] else if (in_values) values[[name]] else if (in_config) config[[name]] else NULL
         source <- if (in_args) "args" else if (in_values) "provenance" else if (in_config) "config" else "missing"
-        # KIT-308 (VAL-525): a manual RUV request that names no k runs with the kernel's default (3); the step's config holds the
-        # k that was applied, which the record shows (provenance `default`) instead of "not set".
-        applied_default <- identical(name, "ruv_k") && identical(source, "provenance") && identical(values[["ruv_mode"]], "manual") &&
-            (is.null(value) || !length(value) || all(is.na(value))) && is.list(config) && !is.null(config[["ruv_k"]]) &&
-            length(config[["ruv_k"]]) == 1L && !is.na(config[["ruv_k"]])
-        if (applied_default) {
-            return(list(name = name, source = "config", value = encodeWorkflowRecordValue(config[["ruv_k"]]), provenance = "default"))
-        }
         list(name = name, source = source, value = encodeWorkflowRecordValue(value),
             provenance = if (identical(source, "missing")) "unknown" else workflowParameterProvenance(entry$defaults[[name]], value, shipped))
     })

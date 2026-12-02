@@ -402,8 +402,11 @@ setMethod(
         table$uniprot_acc <- NULL
         table$comparison <- NULL
         table$log_intensity <- NULL # derived from AveExpr by the significance step, as for the limma tables
-        table
+        # KIT-309 (C-3, VAL-499): the proteins the correction left without a residual degree of freedom were taken out of the
+        # fit (`drop = TRUE`); they are rows without statistics, as on every other legacy route
+        appendProtDaUntestedRows(table, limpa_adjustment$not_tested)
       })
+      if (length(limpa_adjustment$not_tested)) contrasts_results$features_without_values <- limpa_adjustment$not_tested
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
         block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical),
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))

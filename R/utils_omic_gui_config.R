@@ -1613,7 +1613,7 @@ omicGuiRuvTexts <- function(features) {
         k_rule_not_available = "This rule for the number of factors is not available here:",
         # VAL-526 (owner's exact label, used through this frame); the count line below it is a DRAFT for the owner's final look
         # (VAL-41); the hint is the owner's exact text, shown by the app only when nothing in the typed list matched.
-        control_list = sprintf(paste("Your control %s: One identifier per line, exactly as it appears in your data's identifier column.",
+        control_list = sprintf(paste("Your control %s: one identifier per line, exactly as it appears in your data's identifier column.",
             "Spaces, commas and semicolons are part of the identifier."), features),
         control_list_count = "%d identifiers read from your list",
         control_list_count_one = "1 identifier read from your list",
