@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-304 R7: head-only run on the merged head (kit-304 with staging and KIT-305), five files, predictions-r7.tsv",
+  "label": "KIT-304 R7 merged head 420e7ac5",
+  "package_commit": "420e7ac5c12456739a3e75e3a9a3042a2e9b719b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R",
+    "test-omic-gui-config.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
