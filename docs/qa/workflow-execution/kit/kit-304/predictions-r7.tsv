@@ -1,0 +1,6 @@
+file	predicted	note (merged head, head only; counts passed/failed)
+test-kit304-prot-ruv-default.R	69/0	as R6
+test-kit305-ruv-failed-run-stops.R	163/0	its last recorded result
+test-omic-norm-ruv-design.R	1159/0	as R5
+test-omic-norm-module.R	572/67	as R2 and R4 (the 58 failures of the base plus the 9 expected to move by design; head only, so the count itself, not a verdict)
+test-omic-gui-config.R	1911/0	as R4
