@@ -1,6 +1,6 @@
 # KIT-237 REAL run at 2fe37708 (the 0.9.1 release head): predictions, committed before any dispatch
 
-REAL RUN at 2fe377083136ef6b31370de0b410178143913e (paper evidence). Work item: the Windows journey evidence (KIT-237 WJ') together with the Windows installer build, and the Linux bundle build, on the release commit. Files touched: this folder and the run request only; no product change. Exit: runs read, every red step classified against `../rehearsal/lane-classification.tsv` and the expected-to-move lists of KIT-301, 303, 304, 305, 306 (tickets/kit); anything new stops the work and is reported.
+REAL RUN at 2fe37708313536ef6b31370de0b410178143913e (paper evidence). Work item: the Windows journey evidence (KIT-237 WJ') together with the Windows installer build, and the Linux bundle build, on the release commit. Files touched: this folder and the run request only; no product change. Exit: runs read, every red step classified against `../rehearsal/lane-classification.tsv` and the expected-to-move lists of KIT-301, 303, 304, 305, 306 (tickets/kit); anything new stops the work and is reported.
 
 ## Dispatches (one send each; VAL-54 limit of 3 re-sends applies to mechanics failures with no result)
 - (a) `gh workflow run distributable.yml --ref v0.9-staging -f stage=full -f platform=windows -f encrypt_windows_installer=true`: installer, install, lifecycle, GUI-entry and e2e lanes, figure paths; encrypted upload to the laptop-only key (SPKI c8b2e9c6...4787); DEPS_READ_TOKEN never printed.
