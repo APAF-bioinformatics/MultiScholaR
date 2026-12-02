@@ -5,7 +5,7 @@
 # is the series `proof` (a small store through the chain in both launches and one refused step).
 # Every input store is built by gen-store.R in its own process; every measured run gets a FRESH copy of its store and
 # its own R process in its own cgroup scope (run-scoped.sh).
-# Usage: Rscript docs/qa/workflow-execution/kit/kit-286/driver.R series=<proof|j0|j1|j2|j2c|j3|mc1|mc2|mc3|mcpa|mcpb|mcr> out=<dir>
+# Usage: Rscript docs/qa/workflow-execution/kit/kit-286/driver.R series=<proof|j0|j1|j2|j2c|j3|mc1|mc2|mc3|mcpa|mcpb|mcr|m07a|m07b|m07c|m07d> out=<dir>
 # Results: <out>/results.tsv (one row per measured run, rewritten after every run), <out>/runs/*.json,
 # <out>/stores.tsv (generation seconds per store), <out>/chain-steps.tsv (one row per chain step), <out>/env.txt.
 source("docs/qa/workflow-execution/kit/kit-286/common.R")
@@ -34,9 +34,12 @@ STORES <- do.call(rbind, lapply(list(
     list("V4DL", 12, 40000, 4, "run", "plain", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
     list("V5DL", 12, 40000, 12, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
     list("V5aDL", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
-    list("V5cDL", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA")),
+    list("V5cDL", 12, 40000, 18, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA"),
+    # M-07: the V5a recipe with a declared share (the 13th field) of the protein-run cells removed (gen-store.R `missing=`).
+    list("V5aM", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA", 0.10),
+    list("V5aMDL", 12, 40000, 6, "run", "diann", "input", 0L, 0L, 1L, 0L, "DIA_LIMPA", 0.10)),
     function(x) data.frame(id = x[[1L]], samples = x[[2L]], proteins = x[[3L]], peptides = x[[4L]], order = x[[5L]],
-        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], dupprecursor = x[[11L]], type = x[[12L]], stringsAsFactors = FALSE)))
+        style = x[[6L]], stage = x[[7L]], varyids = x[[8L]], entrylen = x[[9L]], fasta = x[[10L]], dupprecursor = x[[11L]], type = x[[12L]], missing = if (length(x) >= 13L) x[[13L]] else 0, stringsAsFactors = FALSE)))
 
 stamp <- function(...) cat(format(Sys.time(), "%H:%M:%S"), sprintf(...), "\n", sep = " ")
 rscript <- file.path(R.home("bin"), "Rscript")
@@ -135,6 +138,14 @@ series <- function(name) {
         "mcpb" = ch("V4", "DIA", "inprocess", stop_after = "correlation", ruv = "default"),
         # M-02 (b): the V4 DIA chain of J1 to the RUV step on the head that carries KIT-301 (predictions-ruv.md).
         "mcr" = ch("V4", "DIA", "inprocess", stop_after = "normalization-ruv", ruv = "default"),
+        # M-07 (the RUV step at the VAL-456 sizes with scattered missing values, on the build users get): the V5a-size store with 10 percent of the
+        # protein-run cells removed (V5aM, V5aMDL), peptide imputation skipped, to the RUV step. m07a: the shipped default design (groups_all_features),
+        # DIA; m07b: the same on DIA with limpa (covariates step, control rule all_features); m07c: today's automatic RUV (legacy), DIA; m07d: today's
+        # sweep covariates, DIA with limpa.
+        "m07a" = ch("V5aM", "DIA", "inprocess", stop_after = "normalization-ruv", ruv = "design_na"),
+        "m07b" = ch("V5aM", "DIA_LIMPA", "inprocess", stop_after = "protein_ruv_covariates", ruv = "design_na"),
+        "m07c" = ch("V5aM", "DIA", "inprocess", stop_after = "normalization-ruv", ruv = "default_na"),
+        "m07d" = ch("V5aM", "DIA_LIMPA", "inprocess", stop_after = "protein_ruv_covariates", ruv = "default_na"),
         stop("unknown series"))
 }
 
@@ -153,7 +164,7 @@ buildStore <- function(spec, work) {
     log <- paste0(out, ".gen.log")
     status <- system2(rscript, c("--vanilla", KIT286_SCRIPTS[["gen"]], paste0("out=", out), paste0("samples=", spec$samples),
         paste0("proteins=", spec$proteins), paste0("peptides=", spec$peptides), paste0("order=", spec$order), paste0("style=", spec$style),
-        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta), paste0("dupprecursor=", spec$dupprecursor), paste0("type=", spec$type)), stdout = log, stderr = log)
+        paste0("stage=", spec$stage), paste0("varyids=", spec$varyids), paste0("entrylen=", spec$entrylen), paste0("fasta=", spec$fasta), paste0("dupprecursor=", spec$dupprecursor), paste0("type=", spec$type), paste0("missing=", spec$missing)), stdout = log, stderr = log)
     seconds <- proc.time()[["elapsed"]] - started
     cat(utils::tail(readLines(log, warn = FALSE), 3L), sep = "\n")
     stamp("store %s: exit %s in %.0fs", spec$id, status, seconds)

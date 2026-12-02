@@ -157,7 +157,14 @@ normalisationParameters <- function(mode) list(norm_method = "cyclicloess", ruv_
     auto_percentage_max = 20, separation_metric = "max_difference", k_penalty_weight = 0.5, adaptive_k_penalty = TRUE,
     ruv_percentage = 5, ruv_k = NULL, grouping = "group")
 
+# M-07 (KIT-286 follow-up): `ruv` may carry two more values, "default_na" (today's automatic RUV, as "default") and "design_na" (the shipped default design,
+# `ruv_design = "groups_all_features"` named explicitly with the estimated count `num_sv_be`; for DIA_LIMPA the covariates step with the control rule
+# `all_features`), both with the peptide imputation SKIPPED (the GUI's own option), so that the scattered missing protein-run cells of a store made
+# with `missing=<share>` reach the RUV step (gen-store.R). With "default" and "skip" the steps are unchanged.
 chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", ruv = "skip", publish_da = FALSE) {
+    skip_imputation <- ruv %in% c("default_na", "design_na")
+    design <- identical(ruv, "design_na")
+    if (skip_imputation) ruv <- "default"
     fasta_parameter <- if (!is.null(fasta)) list(fasta_table = fasta) else list()
     qvalue <- list(operation = "peptide_qvalue_filter", parameters = list(qvalue_threshold = 0.01,
         global_qvalue_threshold = 0.01, global_pg_qvalue_threshold = 0.01, proteotypic_only = TRUE,
@@ -176,7 +183,8 @@ chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", r
         list(operation = "protein_peptide_count_filter", parameters = list(num_peptides_per_protein_thresh = 1,
             num_peptidoforms_per_protein_thresh = 2)),
         list(operation = "correlation", parameters = list(threshold = 0.5)),
-        if (identical(ruv, "default")) omics("protein_ruv_covariates", get("resolveDIARuvCovariatesParameters", asNamespace("MultiScholaR"))(list(), "group",
+        if (identical(ruv, "default")) omics("protein_ruv_covariates", if (design) get("resolveDIARuvCovariatesParameters", asNamespace("MultiScholaR"))(list(), "group",
+            "covariates", ruv_control_rule = "all_features", ruv_k_rule = "num_sv_be") else get("resolveDIARuvCovariatesParameters", asNamespace("MultiScholaR"))(list(), "group",
             "covariates"), "ruv_covariates"),
         list(operation = "da_stage", parameters = list(publish = publish_da))) else
     list(qvalue,
@@ -188,7 +196,7 @@ chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", r
         list(operation = "minimum_peptides_per_sample", parameters = list(peptides_per_sample_cutoff = 1L,
             inclusion_list = character())),
         list(operation = "peptide_replicate_filter", parameters = list(replicate_group_column = "replicates")),
-        list(operation = "peptide_imputation", parameters = list(proportion_missing_values = 0.5, skip = FALSE)),
+        list(operation = "peptide_imputation", parameters = list(proportion_missing_values = 0.5, skip = skip_imputation)),
         list(operation = "protein_iq_rollup", parameters = list()),
         list(operation = "protein_accession_cleanup", parameters = c(list(delimiter = ";", aggregation_method = "sum"),
             fasta_parameter)),
@@ -196,7 +204,8 @@ chainSteps <- function(route, fasta = NULL, stop_after = NULL, plant = "none", r
             min_groups = 2, proteins_intensity_cutoff_percentile = 1)),
         list(operation = "protein_duplicate_removal", parameters = list(aggregation_method = "mean")),
         list(operation = "protein_replicate_filter", parameters = list(grouping_variable = "group")),
-        if (identical(ruv, "default")) omics("normalization-ruv", normalisationParameters("automatic"), "ruv_corrected") else
+        if (identical(ruv, "default")) omics("normalization-ruv", if (design) c(normalisationParameters("automatic"), list(ruv_design = "groups_all_features",
+            ruv_k_rule = "num_sv_be", ruv_k_seed = NULL)) else normalisationParameters("automatic"), "ruv_corrected") else
             omics("normalization-ruv", normalisationParameters("skip"), "normalized"),
         list(operation = "correlation", parameters = list(threshold = 0.5)),
         list(operation = "da_stage", parameters = list(publish = publish_da)))

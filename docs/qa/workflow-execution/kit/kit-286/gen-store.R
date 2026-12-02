@@ -7,7 +7,7 @@
 # makeWorkflowPrecursorChunk); the store is saved through the state manager as state "input".
 # Usage: Rscript docs/qa/workflow-execution/kit/kit-286/gen-store.R out=<dir> samples=<n> proteins=<n>
 #   [peptides=<n, default 4>] [forms=2] [order=run|protein] [style=plain|diann] [stage=input|rolled] [seed=<int>]
-#   [varyids=0|1] [entrylen=<n>] [fasta=0|1] [dupprecursor=0|1] [type=DIA|DIA_LIMPA]
+#   [varyids=0|1] [missing=<share>] [entrylen=<n>] [fasta=0|1] [dupprecursor=0|1] [type=DIA|DIA_LIMPA]
 #   Rows per protein and sample = peptides x forms. Distinct peptides = proteins x peptides (generator recipe).
 #   style=diann lengthens and tags the strings (UniMod tags, charge in the precursor id, ';'-joined accessions).
 #   entrylen=<n>: pads every Protein.Ids entry with a group-specific suffix to about n characters (V4L: 40; K286-28).
@@ -39,6 +39,7 @@ main <- function() {
     dupprecursor <- if (is.na(a["dupprecursor"])) 0L else as.integer(a[["dupprecursor"]])
     type <- if (is.na(a["type"])) "DIA" else a[["type"]]
     seed <- if (is.na(a["seed"])) 283000L else as.integer(a[["seed"]])
+    missing_share <- if (is.na(a["missing"])) 0 else as.numeric(a[["missing"]])
     stopifnot(is.character(out), !dir.exists(out), proteins <= 45000L, varyids %in% c(0L, 1L), entrylen >= 0L, fasta %in% c(0L, 1L), dupprecursor %in% c(0L, 1L), type %in% c("DIA", "DIA_LIMPA"), forms == 2L, peptides >= 1L, samples >= 8L, samples %% 4L == 0L, proteins >= 8L,
         order %in% c("run", "protein"), style %in% c("plain", "diann"), stage %in% c("input", "rolled"))
     started <- proc.time()[["elapsed"]]
@@ -92,6 +93,29 @@ main <- function() {
             seq_length = 100L + seq_len(n_tokens) %% 50L, length = 100L + seq_len(n_tokens) %% 50L,
             annotation_score = 1 + seq_len(n_tokens) %% 5, stringsAsFactors = FALSE)
     }
+    # M-07: `missing=<share>`: that share of the protein-run cells (all the rows of one protein in one run) is removed, so that the protein table
+    # the steps build has scattered missing cells. Half of the share is MCAR; the rest is value-dependent: the probability of a cell is
+    # share / 2 + share * (1 - u), u the rank (0 to 1) of the cell's mean log2 Precursor.Quantity, so lower cells are likelier and the mean over
+    # cells is the share. Seeded (seed + 1); the realised share is in the receipt. The mechanism is this instrument's own (KIT-210's simulator is not used).
+    missing_realised <- 0
+    if (missing_share > 0) {
+        run_id <- as.integer(factor(table$Run))
+        protein_id <- as.integer(factor(table$Protein.Group))
+        cell <- (protein_id - 1L) * max(run_id) + run_id
+        cell_mean <- rowsum(log2(pmax(as.numeric(table$Precursor.Quantity), 1)), cell, reorder = TRUE)
+        cell_n <- tabulate(cell, nbins = max(cell))
+        present <- cell_n > 0L
+        mean_by_cell <- numeric(max(cell))
+        mean_by_cell[present] <- as.numeric(cell_mean[, 1L]) / cell_n[present]
+        u <- numeric(max(cell))
+        u[present] <- (rank(mean_by_cell[present], ties.method = "average") - 0.5) / sum(present)
+        probability <- missing_share / 2 + missing_share * (1 - u)
+        set.seed(seed + 1L)
+        drop_cell <- present & stats::runif(max(cell)) < probability
+        missing_realised <- sum(drop_cell) / sum(present)
+        table <- table[!drop_cell[cell], , drop = FALSE]
+        run_id <- protein_id <- cell <- cell_mean <- cell_n <- mean_by_cell <- u <- probability <- drop_cell <- NULL
+    }
     if (dupprecursor == 1L) table <- rbind(table, table[1L, , drop = FALSE])
     if (order == "run") table <- table[order(table$Run, method = "radix"), , drop = FALSE]
     rownames(table) <- NULL
@@ -118,7 +142,7 @@ main <- function() {
         "peptidoforms_for_protein_count", "Protein.Ids"), drop = FALSE]
     receipt <- list(schema = "kit286.store.v1", out = out, samples = samples, proteins = proteins, peptides = peptides,
         forms = forms, order = order,
-        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, dupprecursor = dupprecursor, type = type, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
+        style = style, stage = stage, seed = seed, varyids = varyids, entrylen = entrylen, fasta = fasta, dupprecursor = dupprecursor, type = type, missing_share = missing_share, missing_realised = missing_realised, mean_entry_chars = mean(nchar(as.character(table$Protein.Ids))),
         rows = nrow(table),
         protein_groups = length(unique(table$Protein.Group)), protein_ids_entries = length(unique(table$Protein.Ids)),
         distinct_peptides = length(unique(table$Stripped.Sequence)), rows_per_sample_min = min(per_run),
