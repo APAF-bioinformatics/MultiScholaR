@@ -94,9 +94,9 @@
    later steps at these sizes were shown to finish in a managed session, not timed in process. Not yet tested on Windows, on real DIA-NN
    reports, or under the desktop worker's memory and time limits. A study above a limit is refused with a sentence that says what is
    counted and the limit, and nothing from the step is saved. Times at these sizes: with DIA with limpa and the default RUV the covariates
-   step takes about 13 minutes in process and about 19 to 20 minutes in a managed session, against the 30-minute limit per step (a margin
-   of about 1.5 times); for DIA the RUV takes about 8.5 minutes in process and about 13 managed; the times depend on the processor, and a
-   computer about 1.5 times slower could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
+   step takes about 13 minutes on the faster processor, 18-20 on the slower, either way of running, against the 30-minute limit per managed step
+   (a margin of about 1.5 times on the slower); for DIA the RUV takes about 8.5 minutes on the faster processor, 12-13 on the slower, either
+   way of running; a computer about 1.5 times slower than the slower one could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
    the next time a step needs them; their values do not change (KIT-286, VAL-456; draft wording for the owner's wording pass).
  * Correction for unwanted variation (RUV) with missing values: when some values are missing, the correction now works out the unwanted variation from a version of the table in which each missing value is replaced by a prediction made from the measured values, and the corrected table keeps these values missing. Before, missing values were treated as zero at that step, which distorted the estimate on log-scaled abundances. With missing values the proteomics correction now needs at least 5 samples and refuses smaller data sets with a message. Tables without missing values give the same result as before. Tested on simulated data only.
  * Lipidomics and metabolomics normalisation: when RUV was requested and the run stopped before its result was delivered (for
