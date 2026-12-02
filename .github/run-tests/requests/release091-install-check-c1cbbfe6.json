@@ -1,0 +1,20 @@
+{
+  "requested_by": "0.9.1 release checkpoint: tiny install check of the release commit before the full suite (one fast file, head only)",
+  "label": "0.9.1 install check c1cbbfe6",
+  "package_commit": "c1cbbfe6663f24992945c23441167cf1e5e9221a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-app-shell-shared.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
