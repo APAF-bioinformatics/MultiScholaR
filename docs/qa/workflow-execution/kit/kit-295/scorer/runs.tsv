@@ -1,0 +1,5 @@
+request	run	package_commit	result	job_minutes	core_hours
+k295-scorer-tiny-6ba16aba	46983510847	6ba16aba0045780237a1eeabea147d0fa214bf97	parse ok (8 files); qvalue 2.44.0, lme4 2.0.6, testthat 3.3.2, jsonlite 2.0.0, digest 0.6.39 present; 14 tests, 0 failed	11.0	0.73
+k295-scorer-all-6ba16aba	46987053736	6ba16aba0045780237a1eeabea147d0fa214bf97	38 tests, 3 failed (6 expectations): test-text defects only, scorer unchanged (predictions.md amendment 2)	11.0	0.74
+k295-scorer-all-95161623	46990529794	951616237e1cd2c4e5755bdd80bddeb907d26159	38 tests, 0 failed, 0 errors	12.2	0.82
+total			3 requests, one correction pass of the tests	34.2	2.29
