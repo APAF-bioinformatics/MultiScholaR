@@ -66,7 +66,7 @@ test_that("LISI: separated labels give 1, a known tied neighbourhood gives 81/41
     tied <- scLisi(matrix(0, 12L, 2L), rep(c("a", "b"), 6L))
     expect_equal(tied$median, 81 / 41, tolerance = 1e-9)
     expect_equal(max(tied$per_sample), 81 / 41, tolerance = 1e-9)
-    expect_equal(min(tied$per_sample), 81 / 52, tolerance = 1e-9)
+    expect_equal(min(tied$per_sample), 81 / 41, tolerance = 1e-9)   # samples 10 to 12 also see samples 1 to 9
     expect_identical(scLisi(matrix(0, 11L, 2L), rep("a", 11L))$status, "not computed: too few samples")
 })
 
@@ -117,10 +117,12 @@ test_that("no residual degrees of freedom is reported with the df", {
 })
 
 test_that("the chance level is the median of the Beta, the ticket's values", {
-    expect_equal(scChanceLevel(1, 11), 0.041, tolerance = 0.002)
-    expect_equal(scChanceLevel(1, 61), 0.0075, tolerance = 0.0005)
-    expect_equal(scChanceLevel(4, 41), 0.076, tolerance = 0.002)
-    expect_equal(scChanceLevel(20, 104), 0.157, tolerance = 0.002)
+    # the ticket's values are rounded ("about"); the function is qbeta(0.5, q / 2, nu / 2) itself
+    expect_equal(scChanceLevel(1, 11), stats::qbeta(0.5, 0.5, 5.5))
+    expect_lt(abs(scChanceLevel(1, 11) - 0.041), 0.002)
+    expect_lt(abs(scChanceLevel(1, 61) - 0.0075), 0.0005)
+    expect_lt(abs(scChanceLevel(4, 41) - 0.076), 0.002)
+    expect_lt(abs(scChanceLevel(20, 104) - 0.157), 0.002)
 })
 
 test_that("the sensitivity representation removes the fitted W and keeps the group term", {

@@ -75,7 +75,7 @@ test_that("a completed cell is scored: PCA separation, calls, calibration and tr
     expect_equal(val(m, "truth_n_true_calls", contrast = "B-A"), 4)
     expect_equal(val(m, "truth_fdp", contrast = "B-A"), 0)
     expect_equal(val(m, "truth_tpr", contrast = "B-A"), 0.4)
-    expect_equal(val(m, "true_null_share", contrast = "B-A"), 50 / 60)
+    expect_equal(val(m, "true_null_share", "share of the tested features that are truth nulls", contrast = "B-A"), 50 / 60)
     expect_equal(val(m, "control_calls", contrast = "B-A"), 0)
     expect_identical(m$status[m$measure == "pvca"], "no batch")
 })

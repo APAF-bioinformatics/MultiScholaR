@@ -98,3 +98,17 @@ The first text was written before the test data existed. Three predictions above
 - **Cell test.** A synthetic 8-sample, 60-feature completed cell (feature 1 = 0 2 4 6 | 10 12 14 16): D_w = sqrt(40/6) = 2.581989,
   D_b = 10, S = 3.872983, ratios 1; LISI "not computed: too few samples"; 4 calls of 60, histogram bins 4 and 56; pi0 "not computed:
   fewer than 100"; truth FDP 0, TPR 4/10, true null share 50/60. A refused cell: 4 rows, the exact refusal text, no zero.
+
+## Amendment 2, after request k295-scorer-all-6ba16aba (run 46987053736; before the correction request)
+
+Result: 38 tests, 32 passed, 3 failed (6 expectations); no error, no failure in the scorer code. All three are defects of the test text, found by the
+first execution; the scorer files are unchanged.
+- `true_null_share`: the test's helper looked for an empty `detail`; the row carries the explanation in `detail`. Test corrected.
+- LISI, tied points: the amendment above was wrong for sample 10. The first nine others of samples 10, 11 and 12 are samples 1 to 9
+  (nine others precede the gap), so every sample has the same neighbourhood counts and the minimum is 81/41, not 81/52. Test corrected: median,
+  minimum and maximum are all 81/41 = 1.975610.
+- Chance level: the ticket's "about 0.041, 0.0075, 0.076, 0.157" are rounded; the exact medians are 0.0423, 0.00749, 0.0768 and 0.1576. The
+  definition `qbeta(0.5, q/2, nu/2)` is the ticket's and is unchanged; the test now compares with `qbeta` and with the ticket's values within
+  an absolute 0.002 (0.0005 for 0.0075). (The test's earlier `tolerance` was relative.)
+Request for the correction: one script job, all test files, about 0.75 core-hours; this is the one correction pass of the tests (VAL-54: test
+mechanics, no result judged).
