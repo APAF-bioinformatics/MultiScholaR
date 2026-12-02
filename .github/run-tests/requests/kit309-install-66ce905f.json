@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-309: tiny install check of head (library, package install, one small file), no base",
+  "label": "KIT-309 install check head 66ce905f",
+  "package_commit": "66ce905f9860d17bec8df66bd53fbadfc8717870",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit307-ruv-control-list-lines.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
