@@ -29,6 +29,24 @@ ruvRecordedK <- function(args, assay = NULL) {
   if (length(k) != 1L || is.na(k) || k < 0L) 0L else k
 }
 
+#' The replicate structure the applied correction recorded (R1-03)
+#' @param args The object's `args` list.
+#' @return `technical_replicates`, `group`, or NA when none is recorded.
+#' @noRd
+ruvRecordedStructure <- function(args) {
+  record <- args[["ruv_correction_applied"]]$replicate_structure
+  if (is.character(record) && length(record) == 1L && !is.na(record)) record else NA_character_
+}
+
+#' Remove the applied-correction record (R1-05): a peptide-level record must never adjust a protein-level test
+#' @param args An `args` list.
+#' @return `args` without `ruv_correction_applied`.
+#' @noRd
+ruvClearCorrectionRecord <- function(args) {
+  args[["ruv_correction_applied"]] <- NULL
+  args
+}
+
 #' The replicate-set variable the applied correction recorded
 #' @param args The object's `args` list.
 #' @param default Used when none is recorded (the group column).
@@ -83,22 +101,25 @@ ruvAdjustFitForRemovedFactors <- function(fit, k, drop = FALSE) {
 #' @param grouping The recorded replicate-set variable.
 #' @param group_id,technical_replicate_id The object's group and technical-replicate columns.
 #' @param omic `"proteomics"`, `"limpa"`, `"lipidomics"` or `"metabolomics"`: where the refusal points the user.
+#' @param replicate_structure The recorded replicate structure (`technical_replicates` or `group`; NA when not recorded).
 #' @return `list(status, k_apply, k_recorded, note)`; `status` is `none`, `applied` or
 #'   `technical_replicates_no_adjustment`.
 #' @noRd
 ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id, technical_replicate_id,
-                                  omic = "proteomics") {
+                                  omic = "proteomics", replicate_structure = NA_character_) {
   k <- as.integer(k %||% 0L)
   if (!is.finite(k) || k < 1L) return(list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_, caveat = NA_character_))
   design <- as.data.frame(design)
   grouping <- if (!is.null(grouping) && grouping %in% colnames(design)) grouping else group_id
   terms <- intersect(all.vars(stats::as.formula(formula_string)), colnames(design))
-  # RUV's replicate sets are the biological units when the design declares technical replicates, else the grouping variable
+  # RUV's replicate sets are the biological units only where the applied correction recorded `technical_replicates` (the
+  # proteomics method); lipid, metabolite and peptide RUV take the grouping variable, whatever the design declares (R1-03)
   replicate <- tryCatch(resolveProtTechnicalReplicateBlock(design, group_id, technical_replicate_id), error = function(e) NULL)
   technical <- isTRUE(replicate$technical)
-  sets <- if (technical) as.character(replicate$block) else as.character(design[[grouping]])
+  units <- technical && identical(replicate_structure, "technical_replicates")
+  sets <- if (units) as.character(replicate$block) else as.character(design[[grouping]])
   outside <- Filter(function(term) {
-    if (identical(term, grouping) && !technical) return(FALSE)
+    if (identical(term, grouping) && !units) return(FALSE)
     counts <- tapply(as.character(design[[term]]), sets, function(x) length(unique(x[!is.na(x)])))
     any(counts > 1L, na.rm = TRUE)
   }, terms)
@@ -147,8 +168,9 @@ ruvEntryPointAdjustment <- function(theObject, formula_string, omic, assay = NUL
     k <- ruvRecordedK(theObject@args, assay)
     grouping <- ruvRecordedGrouping(theObject@args, theObject@group_id)
   }
+  structure <- if (isTRUE(limpa)) theObject@args$ruvCovariates$replicate_structure else ruvRecordedStructure(theObject@args)
   status <- ruvDaAdjustmentStatus(theObject@design_matrix, formula_string, k, grouping, theObject@group_id,
-    theObject@technical_replicate_id, omic = omic)
+    theObject@technical_replicate_id, omic = omic, replicate_structure = structure %||% NA_character_)
   if (!is.na(status$note)) message("   differentialAbundanceAnalysis: ", status$note)
   status
 }

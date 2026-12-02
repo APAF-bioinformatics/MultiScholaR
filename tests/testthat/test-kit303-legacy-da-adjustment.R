@@ -138,10 +138,41 @@ test_that("KIT-303 e2: runs removed after RUV still get df - k, with a note that
 test_that("KIT-303 K303I-03: with technical replicates the nesting is checked against RUV's units, not the groups", {
     design <- kit303Design()
     design$unit_covariate <- rep(c("p", "q", "p", "q", "p", "q"), each = 2L)   # constant within each unit, varies within a group
-    ok <- ruvDaAdjustmentStatus(design, "~ 0 + group + unit_covariate", 2L, "group", "group", "replicates")
+    ok <- ruvDaAdjustmentStatus(design, "~ 0 + group + unit_covariate", 2L, "group", "group", "replicates",
+        replicate_structure = "technical_replicates")
     expect_identical(ok$status, "technical_replicates_no_adjustment")
-    expect_error(ruvDaAdjustmentStatus(design, "~ 0 + group + batch", 2L, "group", "group", "replicates"),
-        class = "ruv_legacy_formula_outside_replicate_sets")
+    expect_error(ruvDaAdjustmentStatus(design, "~ 0 + group + batch", 2L, "group", "group", "replicates",
+        replicate_structure = "technical_replicates"), class = "ruv_legacy_formula_outside_replicate_sets")
+})
+
+test_that("KIT-303 R1-03: the replicate sets come from the record's structure: where RUV used the groups, a unit-level term is refused", {
+    design <- kit303Design()
+    design$unit_covariate <- rep(c("p", "q", "p", "q", "p", "q"), each = 2L)   # constant within units, varying within groups
+    # lipidomics, metabolomics and peptide RUV record no structure (they use the grouping variable): refused
+    for (omic in c("lipidomics", "metabolomics")) {
+        expect_error(ruvDaAdjustmentStatus(design, "~ 0 + group + unit_covariate", 2L, "group", "group", "replicates", omic = omic),
+            class = "ruv_legacy_formula_outside_replicate_sets", info = omic)
+        expect_error(ruvDaAdjustmentStatus(design, "~ 0 + group + unit_covariate", 2L, "group", "group", "replicates", omic = omic,
+            replicate_structure = "group"), class = "ruv_legacy_formula_outside_replicate_sets", info = omic)
+    }
+    # proteomics recorded the units: the same term is inside RUV's replicate sets
+    expect_identical(ruvRecordedStructure(list(ruv_correction_applied = list(k = 2L, replicate_structure = "technical_replicates"))),
+        "technical_replicates")
+    expect_true(is.na(ruvRecordedStructure(list(ruv_correction_applied = list(k = 2L, replicate_structure = NA_character_)))))
+    expect_true(is.na(ruvRecordedStructure(list())))
+})
+
+test_that("KIT-303 R1-05: the peptide-to-protein roll-ups clear the applied-correction record", {
+    args <- list(globalParameters = list(workflow_type = "DIA"), ruv_correction_applied = list(k = 2L, grouping = "group"))
+    cleared <- ruvClearCorrectionRecord(args)
+    expect_null(cleared$ruv_correction_applied)
+    expect_identical(cleared$globalParameters, args$globalParameters)
+    expect_identical(ruvRecordedK(cleared), 0L)
+    # the two places that build a protein object from a peptide object call it
+    roll_up <- paste(deparse(MultiScholaR:::computeDIAReferenceIQRollup), collapse = "\n")
+    expect_match(roll_up, "ruvClearCorrectionRecord(peptideS4@args)", fixed = TRUE)
+    limpa <- paste(deparse(methods::getMethod("proteinMissingValueImputationLimpa", "PeptideQuantitativeData")@.Data), collapse = "\n")
+    expect_match(limpa, "ruvClearCorrectionRecord(theObject@args)", fixed = TRUE)
 })
 
 test_that("KIT-303 e3: a design with technical replicates is not adjusted, with a log note", {

@@ -265,7 +265,8 @@ runMetabolitesDA <- function(
         # a failed assay.
         ruv_df_adjustment <- if (is.null(ruv_factors)) {
             ruvDaAdjustmentStatus(da_design, da_formula, ruvRecordedK(theObject@args, assay_name),
-                ruvRecordedGrouping(theObject@args, group_col), group_col, theObject@technical_replicate_id, omic = "metabolomics")
+                ruvRecordedGrouping(theObject@args, group_col), group_col, theObject@technical_replicate_id, omic = "metabolomics",
+                replicate_structure = ruvRecordedStructure(theObject@args))
         } else list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
         if (ruv_df_adjustment$k_recorded > 0L) {
             ruv_df_adjustments[[assay_name]] <- ruv_df_adjustment

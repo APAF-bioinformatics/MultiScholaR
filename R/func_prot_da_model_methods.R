@@ -367,7 +367,8 @@ setMethod(
         limpa_adjustment <- ruvDaAdjustmentStatus(theObject@design_matrix, formula_string,
           as.integer(theObject@args$ruvCovariates$k %||% 0L),
           theObject@args$ruvCovariates$ruv_grouping_variable %||% theObject@group_id,
-          theObject@group_id, theObject@technical_replicate_id, omic = "limpa")
+          theObject@group_id, theObject@technical_replicate_id, omic = "limpa",
+          replicate_structure = theObject@args$ruvCovariates$replicate_structure %||% NA_character_)
         limpa_adjustment$not_tested <- character()
         if (limpa_adjustment$k_apply > 0L) {
           dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
@@ -430,7 +431,8 @@ setMethod(
     # technical-replicate designs (VAL-500)
     ruv_adjustment <- if (is.null(ruv_model)) {
       ruvDaAdjustmentStatus(theObject@design_matrix, formula_string, ruvRecordedK(theObject@args),
-        ruvRecordedGrouping(theObject@args, theObject@group_id), theObject@group_id, theObject@technical_replicate_id, omic = "proteomics")
+        ruvRecordedGrouping(theObject@args, theObject@group_id), theObject@group_id, theObject@technical_replicate_id, omic = "proteomics",
+        replicate_structure = ruvRecordedStructure(theObject@args))
     } else list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
     if (!is.na(ruv_adjustment$note)) message("   differentialAbundanceAnalysisHelper: ", ruv_adjustment$note)
     # Decision M29: the factors-in-the-model design forms each comparison's standard error exactly per protein; the
