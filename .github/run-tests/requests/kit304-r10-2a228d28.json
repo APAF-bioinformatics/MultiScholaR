@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-304 R10: head-only run of the new file after the owner's accepted replacements (VAL-518), predictions-r10.tsv",
+  "label": "KIT-304 R10 head-only 2a228d28",
+  "package_commit": "2a228d28fd11e5d03faa2bfb382a5e425fa66f57",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
