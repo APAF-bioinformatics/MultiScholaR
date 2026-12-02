@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-303 stage 4b targeted: both new test files on the repaired head (must pass)",
+  "label": "KIT-303 stage4b the repaired head 7607d01e",
+  "package_commit": "7607d01e66470161d3c57411587bb40edcdad848",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-applied-k-record.R",
+    "test-kit303-legacy-da-adjustment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
