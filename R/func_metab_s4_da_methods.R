@@ -157,6 +157,8 @@ setMethod(
         colnames(matrix_data) <- colnames(theObject@metabolite_data[[1]])[-1]
         rownames(matrix_data) <- theObject@metabolite_data[[1]]$Name
         data_matrix <- matrix_data
+        # KIT-303 (VAL-508, VAL-499): the exported entry point takes the factors RUV-III-C removed from the test's degrees of freedom
+        ruv_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "metabolomics", assay = names(theObject@metabolite_data)[1L])
         contrasts_results <- runTestsContrasts(
             data_matrix,
             contrast_strings = contrasts_tbl$contrasts,
@@ -165,7 +167,8 @@ setMethod(
             formula_string = formula_string,
             treat_lfc_cutoff = treat_lfc_cutoff,
             eBayes_trend = eBayes_trend,
-            eBayes_robust = eBayes_robust
+            eBayes_robust = eBayes_robust,
+            ruv_removed_k = ruv_adjustment$k_apply
         )
 
         #  # Combine all contrast results into a single data frame

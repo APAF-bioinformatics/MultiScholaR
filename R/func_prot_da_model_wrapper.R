@@ -194,6 +194,10 @@ daAnalysisWrapperFunction <- function(
     # Run dpcDE using the synchronized EList
     dpc_fit <- limpa::dpcDE(y_elist_filtered, design_matrix_for_dpcde, plot = FALSE)
 
+    # KIT-303 (VAL-508, VAL-501): limpa's correction mode takes the removed factors from the residual degrees of freedom here too
+    limpa_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "limpa", limpa = TRUE)
+    if (limpa_adjustment$k_apply > 0L) dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
+
     # Convert dpcDE results to format compatible with runTestsContrasts
     contrasts_results <- convertDpcDAToStandardFormat(
       dpc_fit = dpc_fit,
@@ -208,6 +212,9 @@ daAnalysisWrapperFunction <- function(
 
     data_matrix <- getDataMatrix(theObject)
 
+    # KIT-303 (VAL-508, VAL-499): the exported entry point takes the factors RUV-III-C removed from the test's degrees of freedom
+    ruv_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "proteomics")
+
     contrasts_results <- runTestsContrasts(data_matrix,
       contrast_strings = contrast_strings_to_use,
       design_matrix = theObject@design_matrix,
@@ -216,7 +223,8 @@ daAnalysisWrapperFunction <- function(
       weights = NA,
       treat_lfc_cutoff = as.double(treat_lfc_cutoff),
       eBayes_trend = as.logical(eBayes_trend),
-      eBayes_robust = as.logical(eBayes_robust)
+      eBayes_robust = as.logical(eBayes_robust),
+      ruv_removed_k = ruv_adjustment$k_apply
     )
   }
 

@@ -121,3 +121,31 @@ ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id,
   list(status = "applied", k_apply = k, k_recorded = k,
     note = sprintf("RUV removed %d factor%s: the test's residual degrees of freedom are reduced by %d and its variance rescaled. If runs were removed after RUV the adjustment is conservative.", k, if (k == 1L) "" else "s", k))
 }
+
+#' The adjustment decision of an exported script entry point (K303I-07, VAL-508)
+#'
+#' `daAnalysisWrapperFunction` and the lipidomics and metabolomics S4 `differentialAbundanceAnalysisHelper` methods call the
+#' unadjusted legacy test directly; they read the object's applied correction as the app's route does and take the same decision.
+#' @param theObject The object under test.
+#' @param formula_string The test's formula.
+#' @param omic `"proteomics"`, `"limpa"`, `"lipidomics"` or `"metabolomics"`.
+#' @param assay The assay name for lipidomics and metabolomics.
+#' @param limpa TRUE for limpa's correction mode (k from `args$ruvCovariates`).
+#' @return The status of `ruvDaAdjustmentStatus`; its note is printed.
+#' @noRd
+ruvEntryPointAdjustment <- function(theObject, formula_string, omic, assay = NULL, limpa = FALSE) {
+  none <- list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
+  if (isTRUE(limpa)) {
+    record <- theObject@args$ruvCovariates
+    if (!identical(record$ruv_mode, "correction")) return(none)
+    k <- as.integer(record$k %||% 0L)
+    grouping <- record$ruv_grouping_variable %||% theObject@group_id
+  } else {
+    k <- ruvRecordedK(theObject@args, assay)
+    grouping <- ruvRecordedGrouping(theObject@args, theObject@group_id)
+  }
+  status <- ruvDaAdjustmentStatus(theObject@design_matrix, formula_string, k, grouping, theObject@group_id,
+    theObject@technical_replicate_id, omic = omic)
+  if (!is.na(status$note)) message("   differentialAbundanceAnalysis: ", status$note)
+  status
+}
