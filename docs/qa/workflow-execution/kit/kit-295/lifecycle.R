@@ -254,6 +254,59 @@ if (length(tr_files)) {
 dac <- lapply(list.files(rec_out, "^da-counts[.]tsv$", recursive = TRUE, full.names = TRUE), utils::read.delim,
               stringsAsFactors = FALSE, colClasses = "character")
 if (length(dac)) k295Write(do.call(rbind, dac), file.path(out, "da-counts.tsv"))
+# Declaration read 2 (blind schema check): design samples against matrix columns, matrix against matrix_pre_ruv by hash, the
+# contrast labels, and the truth-key coverage (counts only)
+sc_rows <- lapply(recs, function(r) {
+    s <- r$schema_check
+    if (is.null(s) || !is.null(s$note)) return(NULL)
+    data.frame(run = as.character(r$run), design_n = one(s$design_n), matrix_n = one(s$matrix_n), matched_exact = one(s$matched_exact),
+               matched_lowercased = one(s$matched_lowercased), unmatched_design = one(s$unmatched_design),
+               unmatched_matrix = one(s$unmatched_matrix), case_only = one(s$case_only), stringsAsFactors = FALSE)
+})
+sc <- do.call(rbind, Filter(Negate(is.null), sc_rows))
+if (!is.null(sc) && nrow(sc)) {
+    k295Write(sc, file.path(out, "schema-check.tsv"))
+    checks <- rbind(checks, data.frame(check = "design_samples_match_matrix_columns", result = all(as.integer(sc$unmatched_design) == 0L),
+                                       n_cells_compared = nrow(sc)))
+}
+mv_rows <- lapply(recs, function(r) {
+    if (!identical(as.character(r$outcome), "completed") || is.null(r$tables)) return(NULL)
+    tb <- do.call(rbind, lapply(r$tables, function(x) data.frame(table = one(x$table), sha256 = one(x$sha256), stringsAsFactors = FALSE)))
+    m <- tb$sha256[tb$table == "matrix.tsv"]; p <- tb$sha256[tb$table == "matrix_pre_ruv.tsv"]
+    if (!length(m) || !length(p)) return(NULL)
+    data.frame(run = as.character(r$run), option = as.character(r$option), read_as = one(r$ruv_record$ruv_read_as, NA),
+               differs = !identical(m[[1L]], p[[1L]]), stringsAsFactors = FALSE)
+})
+mv <- do.call(rbind, Filter(Negate(is.null), mv_rows))
+if (!is.null(mv) && nrow(mv)) {
+    k295Write(mv, file.path(out, "matrix-vs-pre.tsv"))
+    corr <- mv[mv$read_as %in% "correction", ]
+    checks <- rbind(checks, data.frame(check = "matrix_differs_from_pre_ruv_for_correcting_cells",
+                                       result = if (nrow(corr)) all(corr$differs) else NA, n_cells_compared = nrow(corr)))
+}
+cl_files <- list.files(rec_out, "^contrast-labels[.]tsv$", recursive = TRUE, full.names = TRUE)
+if (length(cl_files)) {
+    cl <- do.call(rbind, lapply(cl_files, utils::read.delim, stringsAsFactors = FALSE))
+    k295Write(cl, file.path(out, "contrast-labels.tsv"))
+    checks <- rbind(checks, data.frame(check = "contrast_labels_all_mapped", result = all(as.logical(cl$matched)), n_cells_compared = nrow(cl)))
+}
+tc_run <- runname(unit_id, "none")
+tc_da <- file.path(cells_work, tc_run, "da.tsv")
+if (file.exists(tc_da)) {
+    ids_t <- unique(utils::read.delim(tc_da, check.names = FALSE, stringsAsFactors = FALSE, quote = "")$feature_id)
+    cov <- k295TruthCoverage(env, ids_t, if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL)
+    k295Write(data.frame(run = tc_run, n_tested = cov$n_tested, ok = cov$ok, unmapped = cov$unmapped, ambiguous = cov$ambiguous,
+                         note = cov$note, stringsAsFactors = FALSE), file.path(out, "truth-coverage.tsv"))
+}
+# the scorer hook (SC-10): `K295_SCORER` names an R file defining `k295ScoreJob(cells_dir, out, route, unit, set)`; unset = not wired
+scorer <- Sys.getenv("K295_SCORER")
+if (nzchar(scorer) && file.exists(scorer)) {
+    sres <- tryCatch({ source(scorer); k295ScoreJob(cells_work, out, route, unit_id, set_id); "scored" },
+                     error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
+    writeLines(sres, file.path(out, "scorer-status.txt"))
+} else {
+    writeLines("scorer: not wired (K295_SCORER unset)", file.path(out, "scorer-status.txt"))
+}
 guard <- file.path(rec_out, "guard-stop.txt")
 # lifecycle read 7: on every supplied cell the app's listed count equals the runner's list (an unequal count is the app splitting or
 # dropping entries); a cell whose record carries no app count is listed as not recorded, not as a mismatch

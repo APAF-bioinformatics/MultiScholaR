@@ -313,6 +313,68 @@ k295ControlsTrace <- function(manager, ns, ids, history) {
     if (length(rows)) do.call(rbind, rows) else NULL
 }
 
+#' The factors W of the head state (Declaration read 2, SC-02): `W1..Wk` (proteomics, limpa; transcriptomics `W_1..W_k`) in the
+#' state's design matrix, as a long table: sample, factor, w (sample x factor; never feature-level). NULL when the design holds none.
+k295WFromDesign <- function(design_matrix, sample_id = NULL) {
+    if (!is.data.frame(design_matrix)) return(NULL)
+    wc <- grep("^W_?[0-9]+$", names(design_matrix), value = TRUE)
+    if (!length(wc)) return(NULL)
+    sid <- if (!is.null(sample_id) && length(sample_id) == 1L && sample_id %in% names(design_matrix)) sample_id else names(design_matrix)[[1L]]
+    samples <- as.character(design_matrix[[sid]])
+    do.call(rbind, lapply(wc, function(w) data.frame(sample = samples, factor = w, w = as.numeric(design_matrix[[w]]),
+                                                     stringsAsFactors = FALSE)))
+}
+
+#' Append the W rows to the cell's `ruv.tsv` (columns of the file kept; the other cells of a row NA) and return a count record.
+k295AppendW <- function(w_long, cell_dir, design, k) {
+    if (is.null(w_long) || !nrow(w_long)) return(list(n_factors = 0L, n_samples = 0L))
+    path <- file.path(cell_dir, "ruv.tsv")
+    old <- if (file.exists(path)) utils::read.delim(path, stringsAsFactors = FALSE) else NULL
+    add <- data.frame(assay = "all", design = design, k = k, controls_n = NA, controls_share = NA, features_tested = NA,
+                      fallback = "w_from_design_matrix", w_long, stringsAsFactors = FALSE)
+    cols <- union(names(old %||% add), names(add))
+    fill <- function(d) { for (m in setdiff(cols, names(d))) d[[m]] <- NA; d[, cols, drop = FALSE] }
+    out <- if (is.null(old)) fill(add) else rbind(fill(old), fill(add))
+    k295Write(out, path)
+    list(n_factors = length(unique(w_long$factor)), n_samples = length(unique(w_long$sample)))
+}
+
+#' Declaration read 2, schema check (counts only): the design's samples against the matrix's columns, with and without case.
+k295SchemaCheck <- function(design_samples, matrix_columns) {
+    d <- as.character(design_samples); m <- setdiff(as.character(matrix_columns), c("feature_id", "assay"))
+    exact <- sum(d %in% m); lower <- sum(tolower(d) %in% tolower(m))
+    list(design_n = length(d), matrix_n = length(m), matched_exact = exact, matched_lowercased = lower,
+         unmatched_design = length(d) - lower, unmatched_matrix = length(m) - sum(tolower(m) %in% tolower(d)),
+         case_only = lower - exact)
+}
+
+#' The map of the app's contrast labels to the declared pairs (names only): a label belongs to a pair when both groups' names
+#' occur in it.
+k295ContrastLabels <- function(app_labels, declared_pairs) {
+    labs <- unique(as.character(app_labels))
+    rows <- lapply(labs, function(l) {
+        hit <- Filter(function(p) all(vapply(as.character(p), function(g) grepl(g, l, fixed = TRUE), logical(1))), declared_pairs)
+        data.frame(app_label = l, declared = if (length(hit)) paste(as.character(hit[[1L]]), collapse = "|") else NA_character_,
+                   matched = length(hit) > 0L, stringsAsFactors = FALSE)
+    })
+    if (length(rows)) do.call(rbind, rows) else data.frame(app_label = character(), declared = character(), matched = logical())
+}
+
+#' Counts of the tested ids by the preparation's own `featureKey` status (ok, unmapped, ambiguous): how many reach a truth key.
+#' Counts only; best effort (a preparation whose key state is not loaded gives a note).
+k295TruthCoverage <- function(env, ids, dataset = NULL) {
+    ids <- unique(as.character(ids))
+    res <- tryCatch({
+        f <- env$featureKey
+        r <- if (!is.null(dataset) && "dataset" %in% names(formals(f))) f(ids, "app", dataset) else f(ids, "app")
+        tb <- table(factor(as.character(r$status), levels = c("ok", "unmapped", "ambiguous")))
+        list(n_tested = length(ids), ok = unname(tb[["ok"]]), unmapped = unname(tb[["unmapped"]]), ambiguous = unname(tb[["ambiguous"]]),
+             note = NA_character_)
+    }, error = function(e) list(n_tested = length(ids), ok = NA_integer_, unmapped = NA_integer_, ambiguous = NA_integer_,
+                                note = paste("featureKey:", class(e)[[1L]])))
+    res
+}
+
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
 #' (R/utils_workflow_analysis_record.R:201-224, the operation `protein_ruv_covariates`), not a product lookup.
 k295LimpaFromRecord <- function(record) {
@@ -466,12 +528,23 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             record_status <- "withheld"
         }
     }
+    # Declaration read 2 (SC-02): W from the head state's design matrix into ruv.tsv for the designs (proteomics, limpa, transcriptomics)
+    w_from_design <- list(n_factors = 0L, n_samples = 0L)
+    if (omic_tag %in% c("proteomics", "transcriptomics") && option %in% c("groups_all_features", "first_pass_nulls", "supplied_controls",
+                                                                            "technical_replicates", "legacy_covariates")) {
+        w_from_design <- tryCatch({
+            wl <- k295WFromDesign(obj@design_matrix, tryCatch(obj@sample_id, error = function(e) NULL))
+            k295AppendW(wl, cell_dir, option, k295KValue(list(k_proteomics = k_prot, k_trx = k_trx)))
+        }, error = function(e) list(n_factors = NA_integer_, n_samples = NA_integer_, note = paste("W:", class(e)[[1L]])))
+    }
+    uncorrected_quant_present <- tryCatch(!is.null(obj@args$ruv_uncorrected_quant), error = function(e) NA)
     controls_check <- k295ControlsCheck(arec, runner_ids)
     if (!is.null(runner_ids) && identical(route, "metab_lc") && identical(option, "none") && !is.null(rec_dir)) {
         tr <- tryCatch(k295ControlsTrace(ctx$manager, ns, unique(runner_ids), history), error = function(e) NULL)
         if (!is.null(tr)) k295Write(tr, file.path(rec_dir, "controls-trace.tsv"))
     }
-    list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, assay_without_factors = no_factors,
+    list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
+         uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors,
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
@@ -562,6 +635,20 @@ k295RunCell <- function(cell) {
     }
     ruv <- if (file.exists(file.path(cell_dir, "ruv.tsv"))) utils::read.delim(file.path(cell_dir, "ruv.tsv"),
                                                                               stringsAsFactors = FALSE)
+    if (is.data.frame(ruv) && "fallback" %in% names(ruv)) ruv <- ruv[!(ruv$fallback %in% "w_from_design_matrix"), , drop = FALSE]   # W stays in ruv.tsv, not in the record
+    # Declaration read 2: the schema check of the design against the matrix and the map of the contrast labels (counts and names only)
+    schema_check <- tryCatch({
+        mh <- names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
+        k295SchemaCheck(wc$design[[intersect(c("sample", "sample_id"), names(wc$design))[[1L]]]], mh)
+    }, error = function(e) list(note = paste("schema:", class(e)[[1L]])))
+    contrast_map <- tryCatch({
+        if (file.exists(file.path(cell_dir, "da.tsv"))) {
+            cm <- k295ContrastLabels(utils::read.delim(file.path(cell_dir, "da.tsv"), stringsAsFactors = FALSE, check.names = FALSE)$contrast,
+                                     wc$script_args$contrasts)
+            k295Write(cbind(data.frame(run = rep(run, nrow(cm)), stringsAsFactors = FALSE), cm), file.path(rec_dir, "contrast-labels.tsv"))
+            list(n_labels = nrow(cm), n_matched = sum(cm$matched))
+        }
+    }, error = function(e) list(note = paste("contrast map:", class(e)[[1L]])))
     samples <- if (file.exists(file.path(cell_dir, "matrix.tsv"))) {
         length(setdiff(names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L,
                                                check.names = FALSE)), c("feature_id", "assay")))
@@ -573,7 +660,7 @@ k295RunCell <- function(cell) {
     }
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
                 induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, seed = as.integer(cell$seed), outcome = outcome,
-                exit = res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = res$value,
+                exit = res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = k295RecordSanitise(res$value), schema_check = schema_check, contrast_map = contrast_map,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
                 samples_retained = samples, tables = tinfo, ruv = ruv, treat_ledger = as.list(led),
