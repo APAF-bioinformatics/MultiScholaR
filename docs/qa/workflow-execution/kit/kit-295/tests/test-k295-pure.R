@@ -138,3 +138,16 @@ test_that("da-counts: one row per assay and contrast, counts only, k as a string
     expect_true(is.na(k295KValue(list(k_proteomics = list(best_k = NA)))))
     expect_identical(nrow(k295DaCounts(da[0, ], "1")), 0L)
 })
+
+test_that("KIT-308: not_tested lists are held as count and sha256; the unmatched-controls pattern covers the hint and the other routes", {
+    tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"),
+                             colClasses = "character", na.strings = character(), quote = "")
+    clean <- k295RecordSanitise(list(outcomes = list(ruv_df_adjustment = list(not_tested = paste0("p", 1:900), k_apply = 2L))))
+    expect_identical(clean$outcomes$ruv_df_adjustment$not_tested$count, 900L)
+    expect_identical(clean$outcomes$ruv_df_adjustment$k_apply, 2L)
+    hint <- paste("Error: assay 'tl4': none of the 4 listed control identifiers is a feature of this assay None of the identifiers in your list was found in your data. Put each identifier on its own line.",
+                  "The normalisation is not finished: a step of the run failed (the error is shown above)")
+    expect_identical(k295ClassFromMessage(hint, tab), "omics_ruv_controls_unmatched")
+    expect_identical(k295ClassFromMessage("0 of the 12 supplied control ids are genes of the filtered counts", tab), "omics_ruv_controls_unmatched")
+    expect_identical(k295ClassFromMessage("none of the 5 listed control identifiers is a protein of this data set", tab), "omics_ruv_controls_unmatched")
+})
