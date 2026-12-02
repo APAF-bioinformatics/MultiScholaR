@@ -368,12 +368,21 @@ setMethod(
           as.integer(theObject@args$ruvCovariates$k %||% 0L),
           theObject@args$ruvCovariates$ruv_grouping_variable %||% theObject@group_id,
           theObject@group_id, theObject@technical_replicate_id, omic = "limpa")
-        if (limpa_adjustment$k_apply > 0L) dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
+        limpa_adjustment$not_tested <- character()
+        if (limpa_adjustment$k_apply > 0L) {
+          dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
+          limpa_adjustment$not_tested <- dpc_fit$ruv_not_tested
+          if (length(limpa_adjustment$not_tested)) {
+            message(sprintf(paste("   differentialAbundanceAnalysisHelper: %d protein(s) have no residual degree of freedom left after the %d RUV",
+              "factor(s); they are NOT TESTED, are left out of the table and are listed in the record (da_model$ruv_df_adjustment$not_tested)"),
+              length(limpa_adjustment$not_tested), limpa_adjustment$k_apply))
+          }
+        }
         if (limpa_adjustment$k_recorded > 0L) {
           message("   differentialAbundanceAnalysisHelper: ", limpa_adjustment$note)
           message("   differentialAbundanceAnalysisHelper: WARNING - the correction mode subtracts the unwanted variation and then tests ",
-            "the corrected values; even with this adjustment its p-values stay somewhat optimistic when only a few samples are ",
-            "measured. The default covariates mode puts the unwanted factors into the test itself and is better.")
+            "the corrected values; even with this adjustment its p-values stay optimistic, more so with few samples. ",
+            "The default covariates mode puts the unwanted factors into the test itself and is better.")
         }
       }
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
@@ -398,7 +407,7 @@ setMethod(
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
         block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical),
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
-      if (limpa_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note")]
+      if (limpa_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "not_tested")]
     } else {
     # KIT-126: the classic route's factors-in-the-model design. An object that declares it (`attachProtRuvModelFactors`)
     # is tested on its stored normalised matrix (`args$ruv_uncorrected_quant`), every protein of it, with the design's

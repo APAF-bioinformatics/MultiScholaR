@@ -9,28 +9,32 @@
 # note). VAL-492: the legacy route is refused when the model's formula has terms outside RUV's replicate sets.
 # VAL-490: after runs were removed post-RUV the adjustment is still df - k, with a recorded note (conservative).
 
-#' The number of factors the RUV-III-C step recorded on an object
+#' The RUV-III-C correction an object records as applied (K303I-01)
 #'
-#' Proteomics records `ruv_number_k` under the method's name (`updateParamInObject`); lipidomics and metabolomics
-#' record it at the top of `args`, a single number or a list by assay.
+#' The four `ruvIII_C_Varying` S4 methods (and `omicsRuvCorrectByCause`) write `args$ruv_correction_applied`, by assignment under
+#' this fixed key: `k` (one number, or a list by assay, 0 for an assay left uncorrected), `grouping` (the replicate-set variable)
+#' and `replicate_structure`. The older keys are not read: `updateParamInObject` writes under the caller's name (an alias such
+#' as `ruvIII_C_VaryingFn` gives another key) and the configuration's `[ruvIII_C_Varying]` section holds a default k that no
+#' step updates. An object without this key (RUV not run, an older session or a replay) is not adjusted and not refused.
 #' @param args The object's `args` list.
 #' @param assay An assay name (lipidomics, metabolomics) or NULL.
-#' @return A non-negative integer; 0 when no RUV step is recorded.
+#' @return A non-negative integer; 0 when no correction is recorded.
 #' @noRd
 ruvRecordedK <- function(args, assay = NULL) {
-  record <- args[["ruvIII_C_Varying"]][["ruv_number_k"]] %||% args[["ruv_number_k"]]
-  if (is.null(record)) return(0L)
-  if (is.list(record)) record <- if (!is.null(assay)) record[[assay]] else NULL
-  k <- suppressWarnings(as.integer(record))
+  record <- args[["ruv_correction_applied"]]
+  if (!is.list(record) || is.null(record$k)) return(0L)
+  k <- record$k
+  if (is.list(k)) k <- if (!is.null(assay)) k[[assay]] else NULL
+  k <- suppressWarnings(as.integer(k))
   if (length(k) != 1L || is.na(k) || k < 0L) 0L else k
 }
 
-#' The replicate-set variable the RUV-III-C step recorded
+#' The replicate-set variable the applied correction recorded
 #' @param args The object's `args` list.
 #' @param default Used when none is recorded (the group column).
 #' @noRd
 ruvRecordedGrouping <- function(args, default) {
-  record <- args[["ruvIII_C_Varying"]][["ruv_grouping_variable"]] %||% args[["ruv_grouping_variable"]]
+  record <- args[["ruv_correction_applied"]]$grouping
   if (is.character(record) && length(record) == 1L && !is.na(record) && nzchar(record)) record else default
 }
 
@@ -89,9 +93,13 @@ ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id,
   design <- as.data.frame(design)
   grouping <- if (!is.null(grouping) && grouping %in% colnames(design)) grouping else group_id
   terms <- intersect(all.vars(stats::as.formula(formula_string)), colnames(design))
+  # RUV's replicate sets are the biological units when the design declares technical replicates, else the grouping variable
+  replicate <- tryCatch(resolveProtTechnicalReplicateBlock(design, group_id, technical_replicate_id), error = function(e) NULL)
+  technical <- isTRUE(replicate$technical)
+  sets <- if (technical) as.character(replicate$block) else as.character(design[[grouping]])
   outside <- Filter(function(term) {
-    if (identical(term, grouping)) return(FALSE)
-    counts <- tapply(as.character(design[[term]]), as.character(design[[grouping]]), function(x) length(unique(x[!is.na(x)])))
+    if (identical(term, grouping) && !technical) return(FALSE)
+    counts <- tapply(as.character(design[[term]]), sets, function(x) length(unique(x[!is.na(x)])))
     any(counts > 1L, na.rm = TRUE)
   }, terms)
   if (length(outside)) {
@@ -106,11 +114,9 @@ ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id,
       i = "The unwanted-variation correction does not take {term_word} into account, so testing the corrected values would give p-values that cannot be trusted.",
       i = pointer), class = "ruv_legacy_formula_outside_replicate_sets")
   }
-  technical <- tryCatch(isTRUE(resolveProtTechnicalReplicateBlock(design, group_id, technical_replicate_id)$technical),
-    error = function(e) FALSE)
   if (technical) {
     return(list(status = "technical_replicates_no_adjustment", k_apply = 0L, k_recorded = k,
-      note = sprintf("RUV removed %d factor%s; the design declares technical replicates, so the test is not adjusted for them (measured: the unadjusted test is not inflated there, an adjustment would be over-conservative).", k, if (k == 1L) "" else "s")))
+      note = sprintf("RUV removed %d factor%s; the design declares technical replicates, so the test is not adjusted for them (measured in one simulated design: the unadjusted test is not inflated there, an adjustment would be over-conservative).", k, if (k == 1L) "" else "s")))
   }
   list(status = "applied", k_apply = k, k_recorded = k,
     note = sprintf("RUV removed %d factor%s: the test's residual degrees of freedom are reduced by %d and its variance rescaled. If runs were removed after RUV the adjustment is conservative.", k, if (k == 1L) "" else "s", k))

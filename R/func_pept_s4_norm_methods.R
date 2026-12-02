@@ -924,6 +924,10 @@ setMethod( f = "ruvIII_C_Varying"
              theObject@peptide_data <- updated_peptide_data
              theObject@peptide_matrix <- cln_mat_4
 
+             # KIT-303 (K303I-01): the correction applied, under a fixed key (see the protein method)
+             theObject@args$ruv_correction_applied <- list(k = as.integer(ruv_number_k), grouping = ruv_grouping_variable,
+               replicate_structure = NA_character_)
+
              theObject <- cleanDesignMatrixPeptide(theObject)
 
              return( theObject )

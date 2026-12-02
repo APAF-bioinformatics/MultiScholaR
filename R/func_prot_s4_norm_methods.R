@@ -320,6 +320,11 @@ setMethod(
 
     theObject@protein_quant_table <- ruv_normalised_results_cln
 
+    # KIT-303 (K303I-01): the correction applied, recorded under a fixed key by assignment (the `updateParamInObject` keys carry
+    # the caller's name, and the configuration's [ruvIII_C_Varying] section holds a default, so neither says what was applied)
+    theObject@args$ruv_correction_applied <- list(k = as.integer(k), grouping = ruv_grouping_variable,
+      replicate_structure = ruv_replicate_structure)
+
     theObject <- cleanDesignMatrix(theObject)
 
     return(theObject)
