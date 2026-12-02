@@ -257,7 +257,7 @@ k295RecordSanitise <- function(x) {
         for (i in seq_along(x)) {
             # `x[i] <- list(...)`, not `x[[i]] <- ...`: assigning NULL with [[<- deletes the element and shifts the
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
-            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control_(ids|list)$|^ruv_control_ids$", nm[[i]]) && length(x[[i]]) > 1L) {
+            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control.*(ids|list|unmatched|matched|found|identifiers)$|unmatched$", nm[[i]]) && length(x[[i]]) > 1L) {
                 x[i] <- list(list(count = length(unlist(x[[i]]))))
             } else {
                 x[i] <- list(k295RecordSanitise(x[[i]]))
@@ -267,17 +267,18 @@ k295RecordSanitise <- function(x) {
     x
 }
 k295RecordCheck <- function(record, max_len = 400L, max_values = 20000L) {
-    n <- 0L; longest <- 0L
-    walk <- function(x) {
+    n <- 0L; longest <- 0L; where <- NA_character_
+    walk <- function(x, path = "") {
         if (is.list(x)) {
-            for (e in x) walk(e)
+            nm <- names(x)
+            for (i in seq_along(x)) walk(x[[i]], paste0(path, "/", if (!is.null(nm) && nzchar(nm[[i]])) nm[[i]] else i))
         } else {
             n <<- n + length(x)
-            longest <<- max(longest, length(x))
+            if (length(x) > longest) { longest <<- length(x); where <<- path }
         }
     }
     walk(record)
-    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n)
+    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n, where = where)
 }
 
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
@@ -371,7 +372,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL) {
                                  null = "null", na = "null", pretty = TRUE)
             record_status <- "written"
         } else {
-            writeLines(sprintf("analysis record withheld: longest vector %d, values %d", chk$longest, chk$values),
+            writeLines(sprintf("analysis record withheld: longest vector %d (at %s), values %d", chk$longest, chk$where, chk$values),
                        file.path(rec_dir, "analysis-record.withheld.txt"))
             record_status <- "withheld"
         }
@@ -436,6 +437,17 @@ k295RunCell <- function(cell) {
     refusal_class <- if (!is.null(refused_rows) && nrow(refused_rows)) {
         k295ClassFromMessage(refused_rows$message[[nrow(refused_rows)]])
     } else NA_character_
+    # KIT-305 (lifecycle read 7): the app's stop is a notice shown by a step the runner reports as ok, and the journey then
+    # does not complete. The class is mapped from the messages of the steps that ran; the cell is a refusal by the app.
+    if (!identical(res$exit, "completed") && is.na(refusal_class) && is.data.frame(res$steps) && "message" %in% names(res$steps)) {
+        for (i in rev(seq_len(nrow(res$steps)))) {
+            cls <- k295ClassFromMessage(res$steps$message[[i]])
+            if (!is.na(cls)) {
+                refusal_step <- res$steps$step[[i]]; refusal_class <- cls; outcome <- "refused"
+                break
+            }
+        }
+    }
     if (identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
         # a completed RUV cell whose hook failed has no readable k either: the request stops (preview runs: the hook error was silent)
         k295GuardStop(run, cell$route, cell$option, list(k_proteomics = list(error = paste("hook", res$hook$class %||% "no value"))))
@@ -477,8 +489,8 @@ k295RunCell <- function(cell) {
                          na = "string", digits = NA)
     if (identical(outcome, "refused")) {
         s <- res$steps[res$steps$outcome == "refused", , drop = FALSE]
-        msrval::valArmRefused(s$step[[nrow(s)]] %||% "unknown",
-                              if (!is.na(refusal_class)) refusal_class else (s$class[[nrow(s)]] %||% "unclassed"))
+        msrval::valArmRefused(if (!is.na(refusal_step)) refusal_step else "unknown",
+                              if (!is.na(refusal_class)) refusal_class else (if (nrow(s)) s$class[[nrow(s)]] else "unclassed"))
     }
     if (!identical(outcome, "completed")) stop(sprintf("did_not_complete (%s)", res$reason %||% res$exit), call. = FALSE)
     list(ok = TRUE)

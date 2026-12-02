@@ -211,14 +211,14 @@ none_parts <- if (route == "prot_dia_limpa" && nrow(parts_rows)) {
 } else NA_character_
 checks <- data.frame(
     check = c("pre_ruv_state_identical_across_completed_options", "matrix_pre_ruv_identical_across_completed_options",
-              "induced_failure_recorded_failed", "induced_refusal_read_as_off"),
+              "induced_failure_recorded_failed", "induced_refusal_ends_refused_with_class"),
     result = c(if (nrow(main_state) < 2L) NA else length(unique(main_state$pre_sha256[!is.na(main_state$pre_sha256)])) <= 1L,
                if (nrow(main) < 2L) NA else length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
                any(allc$cell %in% runname(unit_id, "none", "failure") &
                    allc$exit != "completed"),
-               # the refusal must be READ (the assay read as off), not only recorded
+               # KIT-305: the two-id supplied list refuses at norm and the journey stops; the cell ends refused with the app's class
                if (family %in% c("lipidomics", "metabolomics")) any(vapply(recs, function(r) identical(r$induced, "refusal") &&
-                   isTRUE(r$ruv_record$assay_without_factors), logical(1))) else NA),
+                   identical(r$outcome, "refused") && !(as.character(r$refusal_class) %in% c("NA", NA_character_, "")), logical(1))) else NA),
     n_cells_compared = c(nrow(main_state), nrow(main), NA, NA), stringsAsFactors = FALSE)
 if (route == "prot_dia_limpa") {
     checks <- rbind(checks, data.frame(check = paste0("limpa_none_state_differs_only_in:", none_parts), result = !is.na(none_parts), n_cells_compared = NA))

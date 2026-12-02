@@ -87,3 +87,20 @@ test_that("the limpa correction read carries the W-group association from the an
     none <- k295LimpaFromRecord(list(steps = list(list(operation = "protein_ruv_covariates", outcomes = list(k = 1)))))
     expect_true(is.na(none$ruv_group_association))
 })
+
+test_that("final-head runner fixes: unmatched-controls class, controls lists held as a count, the longest vector located", {
+    tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"),
+                             colClasses = "character", na.strings = character(), quote = "")
+    m <- "Error: assay 'LCMS_Pos': none of the <n> listed control identifiers is a feature of this assay The normalisation is not finished: a step of the run failed (the error is shown above)"
+    expect_identical(k295ClassFromMessage(m, tab), "omics_ruv_controls_unmatched")
+    rec <- list(steps = list(list(outcomes = list(ruv_control_list_unmatched = paste0("p", 1:2000),
+                                                   ruv_control_ids = paste0("p", 1:50), controls_found = 1:900, k = 2L))))
+    clean <- k295RecordSanitise(rec)
+    expect_identical(clean$steps[[1]]$outcomes$ruv_control_list_unmatched, list(count = 2000L))
+    expect_identical(clean$steps[[1]]$outcomes$k, 2L)
+    expect_true(k295RecordCheck(clean)$ok)
+    long <- list(a = list(feature_ids = paste0("f", 1:500)))
+    chk <- k295RecordCheck(long)
+    expect_false(chk$ok)
+    expect_identical(chk$where, "/a/feature_ids")
+})
