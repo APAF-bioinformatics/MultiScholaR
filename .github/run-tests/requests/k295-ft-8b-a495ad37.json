@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-295 FT-8b: the one correction pass of FT-8 (masked <n> pattern; fixture test); expected 0.6, ceiling 2",
+  "label": "k295-ft-8b-a495ad37",
+  "package_commit": "a495ad373f67e9b7745adef3d4d6a6a2fabba1d3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft8b-pure",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft8b-pure",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft8b-final",
+        "test-k295-final.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft8b-final",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
