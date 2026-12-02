@@ -98,6 +98,7 @@
    of about 1.5 times); for DIA the RUV takes about 8.5 minutes in process and about 13 managed; the times depend on the processor, and a
    computer about 1.5 times slower could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
    the next time a step needs them; their values do not change (KIT-286, VAL-456; draft wording for the owner's wording pass).
+ * Correction for unwanted variation (RUV) with missing values: when some values are missing, the correction now works out the unwanted variation from a version of the table in which each missing value is replaced by a prediction made from the measured values, and the corrected table keeps these values missing. Before, missing values were treated as zero at that step, which distorted the estimate on log-scaled abundances. With missing values the proteomics correction now needs at least 5 samples and refuses smaller data sets with a message. Tables without missing values give the same result as before. Tested on simulated data only.
  * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
    figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
    named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).

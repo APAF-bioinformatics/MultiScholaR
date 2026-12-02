@@ -1,0 +1,4 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit301-ruv-missing-fill.R	67	0	0	0	0	10.1	ok
+test-prot-ruv-levels.R	29	2	1	0	0	10	failed
+test-prot-ruv-replicate-structure.R	19	0	1	0	0	7.2	failed
