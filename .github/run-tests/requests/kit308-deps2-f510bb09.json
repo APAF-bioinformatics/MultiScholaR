@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-308 correction pass: test-omic-norm-ruv-design expected output ids (new count line); base 7c41f74c against head f510bb09; test-only change, check not repeated",
+  "label": "KIT-308 deps2 base 7c41f74c head f510bb09",
+  "package_commit": "f510bb093fc20369a0ed2bbdf967fd2453fe136e",
+  "base_commit": "7c41f74c2ea8ca59fbf006a26eeb6881696ccb1b",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-ruv-design.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
