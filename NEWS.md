@@ -94,7 +94,7 @@
    a term besides the groups that RUV did not take into account (for example a batch), with a message that points to the default. Results of earlier analyses are replayed as they were made.
    Tested on simulated data only.
    Projects normalised with the remove-then-test option before this version keep the earlier, unadjusted test if only the differential analysis is re-run; re-run the normalisation to apply the adjustment.
-   For proteomics, the default (unwanted factors in the test itself) is better with many missing values. For lipidomics and metabolomics the default is no RUV correction, and their option that puts the factors into the test can itself be over-optimistic in data with many samples and few features.
+   For proteomics with 8 or more samples, the default (unwanted factors in the test itself) is better with many missing values; with 6 samples the two were similar or the earlier approach slightly better. For lipidomics and metabolomics the default is no RUV correction, and their option that puts the factors into the test can itself be over-optimistic in data with many samples and few features.
 
  * DIA and DIA with limpa: a study with long protein identifiers is no longer stopped by an internal size limit at the Q-value filter; results do not change.
  * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limits are now 40,000 different entries in the
