@@ -1,0 +1,14 @@
+step	item	prediction
+2	head: test-kit301-ruv-missing-fill.R	all 11 test blocks pass (failed 0, errors 0, skipped 0)
+2	base (A: the test file on the unchanged code)	every block fails or errors (ruvIIICCorrect, ruvIIICNeedsFill do not exist; the (c) block calls the S4 method and fails by value on the spread against the reference); none passes
+2	check, base against head	no finding only on head (no new note, warning or error)
+3	representative (10,000 x 48), default threads and 1 thread	head S4 method at most 3x the base S4 method and under 60 s: the rule does not fire
+3	wide (8,000 x 256), default threads and 1 thread	the rule fires: the head S4 method is more than 3x slower than the base (the port is serial R with one eigen decomposition per pattern, about one pattern per protein; the library is compiled and parallel); reported and stopped, not optimised
+4	test-kit301-ruv-missing-fill.R	only-on-head, head all passed
+4	test-lipid-12c-ruv-s4-characterization.R; test-metab-03a-ruviii-c-varying-characterization.R	new-failure: the W1 test on the missing branch only (values move); every other test same
+4	test-prot-ruv-levels.R	new-failure: :22-50 (classed error ruv_nipals_ncomp_too_large, 4-sample fixture) and :72-100 (values move)
+4	test-prot-ruv-replicate-structure.R	new-failure: :33-42 (classed error, same fixture)
+4	test-workflow-ruv-pearson-diagnostic.R	new-failure: :556-610 (trace count: enter:import:RUVIII_C_Varying not entered)
+4	test-kit254-omics-correlation-skip.R; test-prot-ruv-factors-in-model.R; test-kit172-downstream.R	classify at run (NaN-pattern parity); prediction: same
+4	test-kit224-ruv-feature-levels.R	same (must not move)
+4	every other file of the list	same (verdict same, counts equal)

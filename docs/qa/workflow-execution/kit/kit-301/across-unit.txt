@@ -1,0 +1,19 @@
+per-unit.tsv sha256 546be0565edb81dc9d45f932b93de5c1cc5a643f91ce5be8674457437622c282
+stratum inc; units with a value only
+C7 mean Cstar: units 130; median 0.0096; mean 0.0378; at or above 0.02: 33; at or above 0.10: 12; largest 0.6739 (M1b vd10)
+S on C7's set, mean Cstar: units 130; median 0.0100; mean 0.0388; at or above 0.02: 35; at or above 0.10: 12; largest 0.6734 (M1b vd10)
+C6 mean Cstar: units 130; median 0.0095; mean 0.0377; at or above 0.02: 33; at or above 0.10: 12; largest 0.6739 (M1b vd10)
+C4b mean Cstar: units 124; median -0.0000; mean 0.0037; at or above 0.02: 3; at or above 0.10: 1; largest 1.2786 (P1 vd2)
+C4b two largest |value| units: P1 vd2 1.279; L2 vd50 -0.590; mean without them -0.0019; median -0.0000
+C7 minus S (paired): units 130; K-adjusted upper limit below 0.02 in 130 (largest upper limit 0.0181); Bonferroni lower limit at or above 0.02 in 0; two-sided interval wholly below 0: 44, wholly above 0: 1
+units with n >= 100 and |C7 - S| > 0.005: 9
+  L2 vd0.5 n=355 diff -0.0053 interval -0.0108 to 0.0002
+  L2 vd10 n=400 diff -0.0079 interval -0.0099 to -0.0059
+  L2 vd2 n=400 diff -0.0065 interval -0.0096 to -0.0035
+  L2 vd25 n=400 diff -0.0086 interval -0.0107 to -0.0064
+  L2 vd50 n=400 diff -0.0067 interval -0.0093 to -0.0041
+  M2 mcar0.5 n=315 diff 0.0061 interval -0.0071 to 0.0193
+  M2 vd10 n=400 diff -0.0120 interval -0.0205 to -0.0034
+  M2 vd2 n=374 diff -0.0103 interval -0.0243 to 0.0036
+  M2 vd25 n=400 diff -0.0070 interval -0.0135 to -0.0006
+|C7 - C6| over units with n >= 100: units 128, largest 0.0017

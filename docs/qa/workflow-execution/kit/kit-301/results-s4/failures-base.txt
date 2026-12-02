@@ -1,0 +1,131 @@
+file: test-kit129-run-path.R
+test: (item 3) transcriptomics: a k given under the estimated count is refused on the run path; the user's k records the count beside it
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit129TrxOwner() at test-kit129-run-path.R:364:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit129-run-path.R:354:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit129-run-path.R
+test: (item 5) transcriptomics: the declared design in process, on the worker and by the kernel, one result
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit129TrxOwner() at test-kit129-run-path.R:629:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit129-run-path.R:354:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit129-run-path.R
+test: (fourth pass item 4) transcriptomics: the RUVs step's outcomes carry the check of its W
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit129TrxOwner() at test-kit129-run-path.R:1152:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit129-run-path.R:354:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit129-run-path.R
+test: (fourth pass item 5) transcriptomics: a declared design's run publishes what exists for it and shows no grid
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit129TrxOwner() at test-kit129-run-path.R:1168:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit129-run-path.R:354:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit129-run-path.R
+test: (fifth pass item 4) transcriptomics: the separation rule on the declared run path reads the design's own controls
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit129TrxOwner() at test-kit129-run-path.R:1325:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit129-run-path.R:354:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit129-run-path.R
+test: (sixth pass items 4 and 5) transcriptomics: the record carries the design; save, reopen and replay give the same states
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit129TrxOwner() at test-kit129-run-path.R:1588:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit129-run-path.R:354:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit224-ruv-feature-levels.R
+test: KIT-224 E5: the RUVIII export file and the corrected integration input keep each gene's TMM logCPM mean
+kind: failure
+message:
+  Expected `digest::digest(file = file.path(dir, "manifest.json"), algo = "sha256")` to be identical to `store$corpus_manifest_sha256`.
+  Differences:
+  `actual`:   "faa19db7fdaf245d4b37c564685d13f5217a34b09e70acbd1dc9c2d914fa797f"
+  `expected`: "e17d1ed5c95cd915bebc39aa6fe23ba5f6838e4a9b628ac0583f999277fc4344"
+trace (first lines):
+      ▆
+   1. └─kit224TrxOwner() at test-kit224-ruv-feature-levels.R:318:5
+   2.   └─trxDeclReference("trx_edge_12", env = env) at test-kit224-ruv-feature-levels.R:292:5
+   3.     └─testthat::expect_identical(...) at ./helper-workflow-trx-declarations.R:34:5
+
+file: test-kit127-omics-ruv-factors.R
+test: the legacy DA without RUV factors is unchanged by the exact standard errors (M29)
+kind: failure
+message:
+  Expected `kit127LegacyDigests()` to be identical to `c(lipid = "2d923db5e9fc4ff2d193b200014e73d9", metab = "c6fa5d5cc4881d65a71296422749962c")`.
+  Differences:
+      actual                             | expected                              
+  [1] "cc24a58cf45375653248a873d82f1065" - "2d923db5e9fc4ff2d193b200014e73d9" [1]
+  [2] "1914fa5056c1071ed3b0c39a94c3e669" - "c6fa5d5cc4881d65a71296422749962c" [2]
+
+file: test-workflow-ruv-pearson-diagnostic.R
+test: explicit native launch captures reclamation without changing the default
+kind: error
+message:
+  Error in `normalizePath(file.path(library_path, "MultiScholaR"), mustWork = TRUE)`: path[1]="/home/runner/work/MultiScholaR/MultiScholaR/MultiScholaR": No such file or directory
+trace (first lines):
+      ▆
+   1. └─api$checkpointInstalledApp(library, root, "qs2_duckdb", "native_v1") at test-workflow-ruv-pearson-diagnostic.R:109:5
+   2.   └─base::normalizePath(...)
+
+file: test-workflow-ruv-pearson-diagnostic.R
+test: timed waits observe application completion and fail promptly on session loss
+kind: error
+message:
+  <packageNotFoundError/error/condition>
+  Error in `loadNamespace(x)`: there is no package called 'shinytest2'
+trace (first lines):
+      ▆
+   1. └─base::loadNamespace(x) at test-workflow-ruv-pearson-diagnostic.R:133:5
+   2.   └─base::withRestarts(stop(cond), retry_loadNamespace = function() NULL)
+   3.     └─base (local) withOneRestart(expr, restarts[[1L]])
+   4.       └─base (local) doWithOneRestart(return(expr), restart)
+

@@ -1,0 +1,9 @@
+KIT-301 budget (re-estimated before any request; core-hours = job minutes x 4 / 60). Ticket r1.2 expected 13.9, ceiling 22.
+The step-4 per-file figure of r1.2 (25 s) was too low: the files that reach the call average about 125 s (seconds of
+merge-train-20261130c and checkpoint tsv, 4 vCPU). Step 4 runs only the 24 files whose fill_needed_at_call is not "no"
+(4,834 s per side, one shard per side to pay the 10 min set-up twice, not four times): head 10 + 80, base 10 + 80 = 180
+job-min = 12.0. Step 2 (with the R CMD check of head and A in the same request): 2 test jobs x 13 + 2 check jobs x 35 = 96
+job-min = 6.4. Step 3: 2 requests x (10 + 12) = 44 job-min = 2.9. Expected total 21.3; ceiling 22 (hard: stop and report
+before a request that would pass it). The 15 files classified "no fill" (e.g. test-prot-norm-core.R 1,949 s, test-prot-norm-input-current.R
+1,262 s; 5,913 s per side, 13 core-hours for base and head) are not run: their fixtures need no fill, the library branch is the
+unchanged expression (criterion (a) by construction); the coordinator may order them as a separate request.
