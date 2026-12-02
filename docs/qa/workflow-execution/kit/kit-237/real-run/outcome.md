@@ -1,6 +1,6 @@
 # KIT-237 REAL run at 2fe37708 (0.9.1 release head): outcome, 2026-12-02
 
-REAL RUN at 2fe37708313536ef6b31370de0b410178143913e (paper evidence). Predictions: `predictions.md` (committed 8965f9f0 and 2aa9cc53 before any dispatch). Driver journey.R 76e4b519; route files at route_commit 2aa9cc53 (kit-237). Request `requests/kit237-real-20261202.json` on run-k237-journey 7b01ef55b (package commit by merge base = 2fe37708, package paths byte-equal). Journey tables: `journey-46833750803/` (228 tables, SHA-256 matched). Lane tables: `lane-tables.txt`; lane classification: `lane-classification-real.tsv`; sva: `sva-install.txt`.
+REAL RUN at 2fe37708313536ef6b31370de0b410178143913e (paper evidence). Predictions: `predictions.md` (committed 8965f9f0 and 2aa9cc53 before any dispatch). Driver journey.R 76e4b519; route files at route_commit 2aa9cc53 (kit-237). Request `requests/kit237-real-20261202.json` on run-k237-journey 7b01ef55b (package commit by merge base = 2fe37708, package paths byte-equal). Journey tables: `journey-46833750803/` (237 tables; 218 hashed ones matched, 19 not compared by design). Lane tables: `lane-tables.txt`; lane classification: `lane-classification-real.tsv`; sva: `sva-install.txt`.
 
 ## Runs
 | Run | What | Conclusion | Job min | Core-h |
