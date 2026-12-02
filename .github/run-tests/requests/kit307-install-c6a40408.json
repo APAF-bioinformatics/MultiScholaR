@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-307 (VAL-523): tiny install check, the new test file on head only, one shard",
+  "label": "KIT-307 install check c6a40408",
+  "package_commit": "c6a40408265128809e2d319f15aeb03c38073b70",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit307-ruv-control-list-lines.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
