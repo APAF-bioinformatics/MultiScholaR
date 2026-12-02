@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-295 FT-8: the new runner (da-counts, controls trace, refusal mapping, items 22 and 33) on staging 7c41f74c plus docs/qa only; FT-type, no lifecycle budget; expected 0.6, ceiling 2",
+  "label": "k295-ft-8-2263babf",
+  "package_commit": "2263babfcb2b09998fa8f147aee26a3179591587",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft8-pure",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft8-pure",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft8-final",
+        "test-k295-final.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft8-final",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
