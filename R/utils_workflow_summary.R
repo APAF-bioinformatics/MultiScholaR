@@ -86,7 +86,12 @@ workflowSummaryFinalState <- function(config, workflowData, omicType, catFn = ca
 assertWorkflowSummaryHeadFinal <- function(workflowData, omicType) {
     manager <- workflowData$state_manager
     # KIT-216 (I10, VAL-158 parity): the proteomics rule by name, for a reference-state owner only.
-    if (identical(omicType, "proteomics")) return(assertProtSummaryHeadFinal(manager))
+    if (identical(omicType, "proteomics")) {
+        # KIT-306 (VAL-498, VAL-504): a failed RUV covariates request on DIA with limpa (the marker on the bus, set by the
+        # proteomics normalisation tab) refuses the saves, before the head rule.
+        if (protNormRuvFailed(workflowData)) rlang::abort(protNormRuvFailedTexts()$summary, class = "omic_norm_correlation_input_stale")
+        return(assertProtSummaryHeadFinal(manager))
+    }
     if (!isTRUE(omicType %in% c("lipidomics", "metabolomics", "transcriptomics")) || !inherits(manager, "DIAStateAdapter")) {
         return(invisible(TRUE))
     }

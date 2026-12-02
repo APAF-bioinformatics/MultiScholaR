@@ -745,6 +745,48 @@ summarizeDIAFilteringQuery <- function(connection, relation) {
         class = "DIAFilteringSummary")
 }
 
+#' The DIA size limits (KIT-286; the owner's limits, VAL-456: 40,000 proteins and 240,000 distinct peptides; with DIA with limpa and
+#' the default RUV the covariates step takes about 13 minutes in process and about 19 to 20 minutes in a managed session at these
+#' sizes, against the 30-minute limit per step; times depend on the processor). One protein ceiling is the pair-key radix and the count
+#' limit of the protein dictionaries, annotation lookup and annotation identifiers; its
+#' final value is the largest size verified on the managed worker path. The peptide limit is
+#' an exact count of distinct Stripped.Sequence values. The run limit is unchanged. The
+#' protein ceiling is double so the pair key never uses integer arithmetic.
+#' @noRd
+DIA_PROTEIN_CEILING <- 40000
+DIA_PEPTIDE_CEILING <- 240000
+DIA_RUN_CEILING <- 10000
+
+#' Refuse a DIA study above a size limit with one plain classed sentence (draft wording, VAL-41).
+#' @param kind One of entries, groups, runs, peptides, workspace, annotation_bytes, group_entries.
+#' @param runs,peptides Counts named by the workspace sentence.
+#' @return Never returns; signals a condition of class dia_limit_<kind> and saved_entity_limit.
+#' @noRd
+abortDIASizeLimit <- function(kind, runs = NULL, peptides = NULL) {
+    number <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
+    limit <- c(entries = DIA_PROTEIN_CEILING, groups = DIA_PROTEIN_CEILING,
+        runs = DIA_RUN_CEILING, peptides = DIA_PEPTIDE_CEILING, group_entries = 10000)
+    text <- switch(kind,
+        entries = paste0("The DIA-NN report has more than ", number(limit[["entries"]]),
+            " different entries in its Protein.Ids column; this version of MultiScholaR handles DIA data with at most ",
+            number(limit[["entries"]]), "."),
+        groups = paste0("This data set has more than ", number(limit[["groups"]]),
+            " protein groups; this version of MultiScholaR handles DIA data with at most ",
+            number(limit[["groups"]]), " protein groups."),
+        runs = paste0("This data set has more than ", number(limit[["runs"]]),
+            " runs; this version handles at most ", number(limit[["runs"]]), "."),
+        peptides = paste0("This data set has more than ", number(limit[["peptides"]]),
+            " different peptide sequences; this version handles at most ", number(limit[["peptides"]]), "."),
+        workspace = paste0("This data set has ", number(runs), " runs and ", number(peptides),
+            " different peptide sequences, which together need more memory for the peptide counts than this step allows."),
+        annotation_bytes = "The protein annotation of this data set is too large for this step (more than 64 MiB).",
+        group_entries = paste0("One protein group lists more than ", number(limit[["group_entries"]]),
+            " different protein entries; this version handles at most ", number(limit[["group_entries"]]),
+            " per group."))
+    rlang::abort(paste(text, "Nothing from this step was saved."),
+        class = c(paste0("dia_limit_", kind), "saved_entity_limit"))
+}
+
 #' Accumulate exact peptide display populations while accepted rows are produced.
 #' @param prototype Zero-row logical table preserving identifier types.
 #' @param protein_column Active protein role, distinct from Protein.Ids display identity.
@@ -771,17 +813,18 @@ newDIAFilteringAccumulator <- function(prototype, protein_column) {
         })
         names(codes) <- fields
         sizes <- lengths(state$values)
-        if (sizes[["Run"]] > 10000L || sizes[["Protein.Ids"]] > 10000L ||
-            as.numeric(object.size(state$values)) > 33554432)
-            cli::cli_abort("summary dictionary exceeds limits", class = "saved_entity_limit")
+        if (sizes[["Run"]] > DIA_RUN_CEILING) abortDIASizeLimit("runs")
+        if (sizes[["Protein.Ids"]] > DIA_PROTEIN_CEILING) abortDIASizeLimit("entries")
+        if (sizes[[protein_column]] > DIA_PROTEIN_CEILING) abortDIASizeLimit("groups")
+        if (sizes[["Stripped.Sequence"]] > DIA_PEPTIDE_CEILING) abortDIASizeLimit("peptides")
         protein_capacity <- max(1, 2^ceiling(log2(max(1L, sizes[["Protein.Ids"]]))))
         peptide_capacity <- max(1, 2^ceiling(log2(max(1L, sizes[["Stripped.Sequence"]]))))
         if ((sizes[["Run"]] + 2) * (protein_capacity + peptide_capacity) +
             3 * (length(state$pairs) + nrow(data)) * 8 +
             2 * as.numeric(object.size(state$values)) > 268435456)
-            cli::cli_abort("summary workspace exceeds 256 MiB", class = "saved_entity_limit")
+            abortDIASizeLimit("workspace", runs = sizes[["Run"]], peptides = sizes[["Stripped.Sequence"]])
         state$pairs <- unique(c(state$pairs,
-            codes$Protein.Ids + (codes$Stripped.Sequence - 1) * 10000))
+            codes$Protein.Ids + (codes$Stripped.Sequence - 1) * DIA_PROTEIN_CEILING))
         for (run in unique(codes$Run)) {
             selected <- which(codes$Run == run)
             if (length(state$proteins) < run) {
@@ -806,7 +849,7 @@ newDIAFilteringAccumulator <- function(prototype, protein_column) {
         runs <- state$values$Run
         proteins <- as.character(state$values$Protein.Ids)
         per_protein <- data.frame(Protein.Ids = proteins,
-            n_peptides = tabulate(as.integer((state$pairs - 1) %% 10000 + 1), nbins = length(proteins)))
+            n_peptides = tabulate(as.integer((state$pairs - 1) %% DIA_PROTEIN_CEILING + 1), nbins = length(proteins)))
         per_protein <- dplyr::arrange(per_protein, .data$Protein.Ids)
         per_run <- function(values, name) {
             out <- data.frame(Run = as.character(runs), count = vapply(values,

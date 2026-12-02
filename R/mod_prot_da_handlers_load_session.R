@@ -279,10 +279,13 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
           }
 
           # Update tab status - must replace entire list to trigger reactivity
-          updated_status <- workflow_data$tab_status
-          updated_status$normalization <- "complete"
-          updated_status$differential_expression <- "pending"
-          workflow_data$tab_status <- updated_status
+          # KIT-306 (AUDIT-KIT-306 F04 a): while a failed RUV covariates request stands the statuses stay as it left them.
+          if (!protNormRuvFailed(workflow_data)) {
+            updated_status <- workflow_data$tab_status
+            updated_status$normalization <- "complete"
+            updated_status$differential_expression <- "pending"
+            workflow_data$tab_status <- updated_status
+          }
 
           # Trigger state update for other modules
           manager <- workflow_data$state_manager
