@@ -1,0 +1,11 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-gui-entry-proteomics.R	79	114	0	0	0	1162.2	failed
+test-prot-norm-core.R	1511	379	0	0	28	2335.7	failed
+test-omic-norm-module.R	572	67	0	0	0	292.5	failed
+test-trx-norm-module.R	93	16	0	0	0	91.1	failed
+test-module-ci-trx-norm.R	59	2	0	0	0	85.5	failed
+test-prot-05b-norm-module-contracts.R	429	0	1	22	0	10	failed
+test-module-ci-prot-norm.R	60	0	0	4	0	8.4	ok
+test-prot-05c-norm-module-seams.R	0	0	0	4	0	7.2	ok
+test-prot-05d-norm-module-characterization.R	82	0	0	10	0	14.3	ok
+test-kit304-prot-ruv-default.R	69	0	0	0	2	8.9	ok
