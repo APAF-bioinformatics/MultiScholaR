@@ -1,6 +1,6 @@
 # KIT-295 scorer: runs the known-answer tests on a runner (run-tests `scripts`).
 # Usage: Rscript run-scorer-tests.R <out dir> <tiny|all>
-#   tiny: parse check of every scorer file, the package table, and the PCA and truth-accuracy test files.
+#   tiny: parse check of every scorer file, the package table, and the PCA, truth-accuracy and round-2 pure test files.
 #   all:  the same, with every test file of scorer/tests.
 args <- commandArgs(trailingOnly = TRUE)
 out <- args[[1L]]
@@ -26,7 +26,7 @@ print(pk_res, row.names = FALSE)
 print(parse_res, row.names = FALSE)
 
 test_files <- if (identical(mode, "tiny")) {
-    file.path(sc_dir, "tests", c("test-scorer-pca.R", "test-scorer-truth.R"))
+    file.path(sc_dir, "tests", c("test-scorer-pca.R", "test-scorer-truth.R", "test-scorer-round2.R"))
 } else sort(list.files(file.path(sc_dir, "tests"), "^test-.*[.]R$", full.names = TRUE))
 all_rows <- list()
 bad <- character()

@@ -16,13 +16,15 @@ scReadTsv <- function(path, id_cols = c("feature_id", "assay", "contrast", "key"
 
 scReadRecord <- function(rec_dir) jsonlite::fromJSON(file.path(rec_dir, "record.json"), simplifyVector = FALSE)
 
-#' A cell's DA rows in the scorer's form: key, assay, contrast, log2fc, p, called. `key_mode` "feature" uses the
-#' feature id, "assay_feature" the key `<assay>:<feature_id>` of the lipidomics truth.
-scNormaliseDa <- function(da, key_mode = "feature") {
-    key <- if (identical(key_mode, "assay_feature")) paste(da$assay, da$feature_id, sep = ":") else as.character(da$feature_id)
-    data.frame(key = key, assay = da$assay, contrast = da$contrast, log2fc = as.numeric(da$log2fc),
-               p = as.numeric(da$p), called = as.character(da$called_own) %in% c("TRUE", "T", "true"),
-               stringsAsFactors = FALSE)
+#' A cell's DA rows in the scorer's form: key, feature_id, assay, contrast, log2fc, p, called. The key is the truth key
+#' (`scTruthKeys`); a feature with no key has NA. The count of unmapped features is the attribute `n_unmapped`.
+scNormaliseDa <- function(da, key_adapter = "identity", key_fn = NULL) {
+    tk <- scTruthKeys(da$feature_id, da$assay, key_adapter, key_fn)
+    out <- data.frame(key = tk$key, feature_id = as.character(da$feature_id), assay = da$assay, contrast = da$contrast,
+                      log2fc = as.numeric(da$log2fc), p = as.numeric(da$p),
+                      called = as.character(da$called_own) %in% c("TRUE", "T", "true"), stringsAsFactors = FALSE)
+    attr(out, "n_unmapped") <- tk$n_unmapped
+    out
 }
 
 scRecordK <- function(record) {
@@ -32,6 +34,16 @@ scRecordK <- function(record) {
     NA_character_
 }
 
+#' A truth object for one truth id and truth contrast: a table (used for every contrast), a list of tables by
+#' contrast, or a list by truth id of lists of tables by contrast
+scGetTruth <- function(truth, id, contrast) {
+    if (is.null(truth)) return(NULL)
+    if (is.data.frame(truth)) return(truth)
+    t1 <- if (!is.null(truth[[id]])) truth[[id]] else truth
+    if (is.data.frame(t1)) return(t1)
+    t1[[contrast]]
+}
+
 # ---- one cell --------------------------------------------------------------------------------------------------
 
 scRow <- function(measure, value = NA_real_, status = "computed", assay = "", contrast = "", detail = "") {
@@ -39,18 +51,24 @@ scRow <- function(measure, value = NA_real_, status = "computed", assay = "", co
                value = suppressWarnings(as.numeric(value)), status = status, stringsAsFactors = FALSE)
 }
 
+SC_OPTION_CLASSES <- c("none", "correcting", "w_in_model")
+
 #' Score one cell.
 #' @param rec_dir The record folder (`record.json`).
 #' @param cell_dir The private cell folder (the harness tables). Needed only for a completed cell.
-#' @param plan List: `primary` (two groups of the primary contrast), `key_mode`, `nuisance_type` ("batch", "order",
-#'   "none"), `treat_lfc` (the route's fold-change threshold), `bootstrap` (TRUE adds the feature-resampling
-#'   intervals), `seed`, `sens_exact` (TRUE where the sensitivity representation is exact), `controls` (keys of a
-#'   declared supplied-control list), `controls_untested` (TRUE: the option leaves them out), `assays` (NULL: all).
-#' @param samples Data frame `sample, group[, batch][, replicate_group]`.
-#' @param base_cell_dir The private folder of the baseline `none` cell of the same set and unit, or NULL when this
-#'   cell is the baseline.
-#' @param truth A truth table or a list of tables named by contrast (`key, class, expected, truth_status`), or NULL.
-scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, truth = NULL) {
+#' @param plan List (one run of the plan file, see `scPlanRun`): `option`, `option_class` ("none", "correcting" or
+#'   "w_in_model", from route x option per 6.1, never from the files), `primary`, `nuisance_cols` and `nuisance_types`
+#'   (design columns; "categorical" or "order"), `batch_main` (the design column used by silhouette, LISI and PVCA),
+#'   `rep_col`, `treat_lfc`, `key_adapter`, `truths` (list of list(id, mode, frame_rule, complete_null)), `contrast_map`
+#'   (named: app label -> truth contrast), `controls`, `controls_untested`, `controls_tested_label`, `assays`,
+#'   `sens_exact`, `linear_label`, `bootstrap`, `seed`.
+#' @param samples Design data frame: `sample`, `group` and the columns the plan names.
+#' @param base_cell_dir The private folder of the baseline `none` cell of the same set, unit, variant and design, or
+#'   NULL when this cell is the baseline.
+#' @param truth NULL, a truth table, a list of tables by contrast, or a list by truth id of those.
+#' @param key_fn The preparation's `featureKey(feature_id, arm)`, for the adapter "featureKey".
+#' @return The long metrics data frame, with the keyed DA rows as the attribute `da`.
+scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, truth = NULL, key_fn = NULL) {
     record <- scReadRecord(rec_dir)
     acc <- list()
     add <- function(...) acc[[length(acc) + 1L]] <<- scRow(...)
@@ -61,6 +79,8 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     k_rec <- scRecordK(record)
     add("k_recorded", NA_real_, detail = if (is.na(k_rec)) "" else k_rec)
     if (!identical(status, "completed")) return(do.call(rbind, acc))
+    cls <- plan$option_class %||% "none"
+    if (!cls %in% SC_OPTION_CLASSES) stop("unknown option class: ", cls, call. = FALSE)
 
     pre <- scMatrix(scReadTsv(file.path(cell_dir, "matrix_pre_ruv.tsv")))
     mat <- scMatrix(scReadTsv(file.path(cell_dir, "matrix.tsv")))
@@ -68,27 +88,49 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     disp <- if (file.exists(disp_path)) scMatrix(scReadTsv(disp_path))
     ruv_path <- file.path(cell_dir, "ruv.tsv")
     ruv <- if (file.exists(ruv_path)) scReadTsv(ruv_path, id_cols = c("assay", "sample", "factor"))
-    da_raw <- scReadTsv(file.path(cell_dir, "da.tsv"))
-    da <- scNormaliseDa(da_raw, plan$key_mode %||% "feature")
+    da <- scNormaliseDa(scReadTsv(file.path(cell_dir, "da.tsv")), plan$key_adapter %||% "identity", key_fn)
+    add("n_unmapped_keys", attr(da, "n_unmapped"))
     base_pre <- if (is.null(base_cell_dir)) pre else scMatrix(scReadTsv(file.path(base_cell_dir, "matrix_pre_ruv.tsv")))
     base_da <- if (is.null(base_cell_dir)) da else
-        scNormaliseDa(scReadTsv(file.path(base_cell_dir, "da.tsv")), plan$key_mode %||% "feature")
-    opt_mat <- if (!is.null(disp)) disp else mat
-    w_in_model <- !is.null(disp) && !is.null(ruv)
-    g_all <- stats::setNames(as.character(samples$group), samples$sample)
-    nuis_all <- if (!is.null(samples$batch)) stats::setNames(as.character(samples$batch), samples$sample)
-    rep_all <- if (!is.null(samples$replicate_group)) stats::setNames(as.character(samples$replicate_group), samples$sample)
+        scNormaliseDa(scReadTsv(file.path(base_cell_dir, "da.tsv")), plan$key_adapter %||% "identity", key_fn)
+
+    # design rows by matrix column (exact, else lowercased)
+    all_cols <- union(colnames(mat), colnames(base_pre))
+    ms <- scMatchSamples(samples$sample, all_cols)
+    add("samples_matched", ms$n_matrix - ms$n_unmatched, status = if (ms$n_unmatched == 0L) "computed" else
+        scNC(sprintf("%d of %d matrix samples have no design row", ms$n_unmatched, ms$n_matrix)), detail = ms$method)
+    if (ms$n_unmatched > 0L) return(structure(do.call(rbind, acc), da = da))
+    smp <- samples[ms$at, , drop = FALSE]
+    rownames(smp) <- all_cols
+    g_all <- stats::setNames(as.character(smp$group), all_cols)
+    ncols <- plan$nuisance_cols %||% character()
+    ntypes <- plan$nuisance_types %||% rep("categorical", length(ncols))
+    nuis_all <- if (length(ncols)) {
+        out <- smp[, ncols, drop = FALSE]
+        for (i in seq_along(ncols)) out[[i]] <- if (identical(ntypes[[i]], "order")) as.numeric(out[[i]]) else as.character(out[[i]])
+        out
+    }
+    bmain <- plan$batch_main %||% ""
+    batch_type <- if (nzchar(bmain)) ntypes[[match(bmain, ncols)]] else "none"
+    batch_all <- if (nzchar(bmain)) stats::setNames(as.character(smp[[bmain]]), all_cols)
+    rep_all <- if (nzchar(plan$rep_col %||% "")) stats::setNames(as.character(smp[[plan$rep_col]]), all_cols)
+
+    # the representation of the option (6.1): the PCA matrix and the values the test uses, from the class in the plan
+    opt_mat <- if (identical(cls, "w_in_model") && !is.null(disp)) disp else mat
+    test_mat <- if (identical(cls, "w_in_model")) (if (!is.null(disp)) mat else pre) else mat
     assays <- plan$assays %||% unique(sub("\r.*$", "", rownames(opt_mat)))
+    kk <- scKFromRecord(record, assays, plan$option %||% "none")
     rows_of <- function(M, a) M[startsWith(rownames(M), paste0(a, "\r")), , drop = FALSE]
     primary <- plan$primary
 
     for (a in assays) {
         oa <- rows_of(opt_mat, a)
         ba <- rows_of(base_pre, a)
-        ma <- rows_of(mat, a)
-        ra <- if (!is.null(ruv)) ruv[ruv$assay %in% a | length(unique(ruv$assay)) == 1L, , drop = FALSE]
-        k <- if (!is.null(ra) && nrow(ra)) suppressWarnings(max(as.integer(ra$k), 0L, na.rm = TRUE)) else 0L
-        add("k_assay", k, assay = a)
+        ma <- rows_of(test_mat, a)
+        ra <- if (!is.null(ruv)) ruv[ruv$assay %in% c(a, "all"), , drop = FALSE]
+        k <- kk$k[[a]]
+        add("k_assay", k, status = if (is.na(k)) scNC("k not in the record") else "computed", assay = a)
+        if (nzchar(kk$notes[[a]])) add("assay_note", NA_real_, assay = a, detail = kk$notes[[a]])
         cm <- scCommon(oa, ba)
         if (!ncol(cm$a)) next
         g <- g_all[cm$samples]
@@ -104,20 +146,31 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             } else add("S_df", NA_real_, status = s$status_df, assay = a, detail = side)
         }
         if (scIsOk(sep$option$status) && scIsOk(sep$baseline$status)) {
-            for (nm in c("D_w", "D_b_primary", "S", "S_df")) add(paste0("ratio_", nm), sep$ratios[[nm]], assay = a)
+            for (nm in c("D_w", "D_b_primary", "S", "S_df")) {
+                add(paste0("ratio_", nm), sep$ratios[[nm]], assay = a,
+                    status = if (nm == "S_df" && !scIsOk(sep$option$status_df)) sep$option$status_df else "computed")
+            }
             for (nm in names(sep$ratios$words)) add(paste0("words_", nm), NA_real_, assay = a, detail = sep$ratios$words[[nm]] %||% "")
         }
-        # sensitivity representation where W is in the model (6.1)
+        # W and the sensitivity representation, only where the plan says W is in the model (6.1)
+        W <- NULL
         sens <- NULL
-        if (w_in_model) {
+        w_missing <- identical(cls, "w_in_model")
+        if (identical(cls, "w_in_model") && !is.null(ra)) {
             W <- scWFromRuv(ra, a, cm$samples)
-            if (!is.null(W)) {
-                ya <- ma[rownames(cm$a), cm$samples, drop = FALSE]
-                sens <- scSensitivity(ya, g, W)
+            w_missing <- is.null(W)
+        }
+        lab_lin <- if (isTRUE(plan$linear_label)) "linear approximation of the test's model" else ""
+        if (identical(cls, "w_in_model")) {
+            if (w_missing) {
+                add("sensitivity", NA_real_, status = scNC("W not in the outputs"), assay = a)
+            } else {
+                rn <- intersect(rownames(cm$a), rownames(ma))
+                sens <- scCommon(scSensitivity(ma[rn, cm$samples, drop = FALSE], g, W))$a
                 ss <- scPcaSeparation(sens, g, primary, k = k)
-                lab <- if (isTRUE(plan$sens_exact)) "sensitivity" else "sensitivity (linear approximation of the test's model)"
+                lab <- if (isTRUE(plan$sens_exact)) "sensitivity" else paste("sensitivity", lab_lin)
                 for (nm in c("D_w", "D_b_primary", "S", "S_df")) {
-                    if (scIsOk(ss$status) && (nm != "S_df" || scIsOk(ss$status_df))) add(nm, ss[[nm]], assay = a, detail = lab)
+                    if (scIsOk(ss$status) && (nm != "S_df" || scIsOk(ss$status_df))) add(nm, ss[[nm]], assay = a, detail = trimws(lab))
                 }
             }
         }
@@ -130,9 +183,9 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 add("rle_iqr", rle$iqr, assay = a, detail = nm)
             } else add("rle", NA_real_, status = rle$status, assay = a, detail = nm)
         }
-        # silhouette, LISI, by group and by batch, on the m-PC scores of 6.2
-        batch <- if (!is.null(nuis_all)) nuis_all[cm$samples]
-        elig <- scBatchEligibility(g, batch, plan$nuisance_type %||% "none")
+        # silhouette, LISI and PVCA by group and by the main batch, on the m-PC scores of 6.2
+        batch <- if (!is.null(batch_all)) batch_all[cm$samples]
+        elig <- scBatchEligibility(g, batch, batch_type)
         if (scIsOk(sep$option$status)) {
             for (nm in c("option", "baseline")) {
                 X <- if (nm == "option") cm$a else cm$b
@@ -158,27 +211,34 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                     add("lisi_batch", NA_real_, status = elig, assay = a, detail = nm)
                 }
             }
-            pv <- if (scIsOk(elig)) scPvca(cm$a, g, batch) else list(status = elig)
-            if (scIsOk(pv$status)) {
-                for (nm in names(pv$fractions)) add(paste0("pvca_", nm), pv$fractions[[nm]], assay = a, detail = "option")
-            } else add("pvca", NA_real_, status = pv$status, assay = a, detail = "option")
+            for (nm in names(reps)) {
+                pv <- if (scIsOk(elig)) scPvca(reps[[nm]], g, batch) else list(status = elig)
+                if (scIsOk(pv$status)) {
+                    for (fn in names(pv$fractions)) add(paste0("pvca_", fn), pv$fractions[[fn]], assay = a, detail = nm)
+                    if (length(unique(g)) == 2L) {
+                        add("pvca_label", NA_real_, assay = a, detail = "two-level group: weakly estimated random effect")
+                    }
+                } else add("pvca", NA_real_, status = pv$status, assay = a, detail = nm)
+            }
         }
-        # median partial R^2 from the model the option's test fits (6.3): the values the test uses, with W where it is in the model
-        yv <- ma[rownames(cm$a), cm$samples, drop = FALSE]
-        nuis <- if (scIsOk(elig)) batch else if (identical(plan$nuisance_type, "order") && !is.null(samples$run_rank)) {
-            as.numeric(stats::setNames(samples$run_rank, samples$sample)[cm$samples])
-        }
-        reason <- if (grepl("aliased", elig)) "aliased with the group: not computable" else if (scIsOk(elig)) "" else
-            if (identical(elig, "no batch")) "no recorded nuisance factor" else elig
-        pr <- scPartialR2(yv, g, nuis, W = if (w_in_model) scWFromRuv(ra, a, cm$samples), nuisance_reason = reason)
-        pr0 <- scPartialR2(cm$b, g, nuis, nuisance_reason = reason)
+        # median partial R^2 from the model the option's test fits (6.3): the values the test uses, W where it is in the model
+        yv <- ma[intersect(rownames(cm$a), rownames(ma)), cm$samples, drop = FALSE]
+        nuis <- if (!is.null(nuis_all)) nuis_all[cm$samples, , drop = FALSE]
+        reason <- "no recorded nuisance factor"
         for (nm in c("option", "baseline")) {
-            p <- if (nm == "option") pr else pr0
+            if (identical(nm, "option") && identical(cls, "w_in_model") && w_missing) {
+                add("partial_r2", NA_real_, status = scNC("W not in the outputs"), assay = a, detail = nm)
+                next
+            }
+            p <- if (nm == "option") scPartialR2(yv, g, nuis, W = W, nuisance_reason = reason) else
+                scPartialR2(cm$b, g, nuis, nuisance_reason = reason)
             add("partial_r2_nuisance", p$nuisance_median, status = p$nuisance_status %||% p$status, assay = a, detail = nm)
             add("partial_r2_group", p$group_median, status = p$status, assay = a, detail = nm)
             add("partial_r2_df_resid", p$df_resid %||% NA_real_, assay = a, detail = nm)
+            add("partial_r2_q", p$q %||% NA_real_, assay = a, detail = nm)
             add("chance_level", p$chance %||% NA_real_, assay = a, detail = nm)
         }
+        if (nzchar(lab_lin)) add("partial_r2_label", NA_real_, assay = a, detail = lab_lin)
         # technical-replicate agreement (6.4.4)
         if (!is.null(rep_all)) {
             rg <- rep_all[cm$samples]
@@ -192,8 +252,11 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
 
     # DA based measures, per assay and contrast
     treat <- plan$treat_lfc %||% 0
+    truths <- plan$truths %||% list(list(id = "truth", mode = "standard", frame_rule = "uncentred", complete_null = FALSE))
+    cmap <- plan$contrast_map %||% character()
     for (a in unique(da$assay)) for (ct in unique(da$contrast[da$assay == a])) {
         d <- da[da$assay == a & da$contrast == ct, , drop = FALSE]
+        tct <- if (!is.na(cmap[ct])) cmap[[ct]] else ct
         cl <- scCalls(d)
         for (nm in names(cl)) add(paste0("calls_", nm), cl[[nm]], assay = a, contrast = ct)
         p <- d$p[is.finite(d$p)]
@@ -201,46 +264,78 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         for (i in seq_along(h)) add("p_hist", h[[i]], assay = a, contrast = ct, detail = sprintf("bin%02d", i))
         add("p_hist_label", NA_real_, assay = a, contrast = ct,
             detail = if (treat != 0) "conservative by construction (TREAT threshold is not 0)" else "")
-        tt <- NULL
-        tr <- if (is.data.frame(truth)) truth else truth[[ct]]
-        if (!is.null(tr)) tt <- scTruthPrep(tr)$table
         pi0 <- scPi0(p)
         add("pi0", pi0$pi0 %||% NA_real_, status = pi0$status, assay = a, contrast = ct)
-        if (!is.null(tt)) {
-            tk <- d$key[is.finite(d$p)]
-            add("true_null_share", mean(tt$role[match(tk, tt$key)] %in% "null"), assay = a, contrast = ct,
-                detail = "share of the tested features that are truth nulls")
-        }
         add("ks_distance", scKs(p), assay = a, contrast = ct, detail = "this cell")
         add("null_rate_p05", scNullRate(p, 0.05), assay = a, contrast = ct)
         add("null_rate_p01", scNullRate(p, 0.01), assay = a, contrast = ct)
-        ctl <- if (!is.null(tt)) tt$key[tt$role == "null"] else plan$controls
-        cc <- scControlCalls(d[is.finite(d$p), , drop = FALSE], ctl, isTRUE(plan$controls_untested))
-        add("control_calls", cc$n_calls %||% NA_real_, status = cc$status, assay = a, contrast = ct)
-        add("control_call_share", cc$share %||% NA_real_, status = cc$status, assay = a, contrast = ct)
-        if (!is.null(tr)) {
+        ctl <- plan$controls
+        first_truth <- NULL
+        for (ts in truths) {
+            tr <- scGetTruth(truth, ts$id, tct)
+            if (is.null(tr)) next
+            if (is.null(first_truth)) first_truth <- tr
             bd <- base_da[base_da$assay == a & base_da$contrast == ct & is.finite(base_da$p), , drop = FALSE]
-            acc_t <- scTruthAccuracy(d, tr, if (is.null(base_cell_dir)) NULL else bd$key, frames = plan$frames %||% list(uncentred = 0))
-            for (nm in c("n_tested", "n_scored", "n_positives_tested", "n_nulls_tested", "n_calls", "n_true_calls",
-                         "n_false_calls", "n_wrong_sign_calls", "n_null_calls", "fdp", "tpr_denominator",
-                         "calls_outside_reference", "null_call_rate")) add(paste0("truth_", nm), acc_t[[nm]], assay = a, contrast = ct)
-            add("truth_tpr", acc_t$tpr, status = acc_t$tpr_status, assay = a, contrast = ct)
-            e <- acc_t$error
-            for (i in seq_len(nrow(e))) {
-                add("truth_bias", e$bias[[i]], assay = a, contrast = ct, detail = paste(e$frame[[i]], e$class[[i]]))
-                add("truth_rmse", e$rmse[[i]], assay = a, contrast = ct, detail = paste(e$frame[[i]], e$class[[i]]))
-                add("truth_error_n", e$n[[i]], assay = a, contrast = ct, detail = paste(e$frame[[i]], e$class[[i]]))
+            sc_t <- scTruthScore(d, tr, if (is.null(base_cell_dir)) NULL else bd$key, ts$mode %||% "standard",
+                                 ts$frame_rule %||% "uncentred")
+            id <- ts$id
+            if (!identical(sc_t$status, "computed")) {
+                add("truth", NA_real_, status = sc_t$status, assay = a, contrast = ct, detail = id)
+                next
             }
-            if (isTRUE(plan$bootstrap)) {
-                bs <- scTruthBootstrap(acc_t, seed = plan$seed %||% 1L)
+            if (identical(sc_t$mode, "qpcr")) {
+                q <- sc_t$qpcr
+                add("qpcr_n", q$n, status = q$status, assay = a, contrast = ct, detail = id)
+                for (nm in c("offset", "rmsd_centred", "bias_uncentred", "rmse_uncentred")) {
+                    add(paste0("qpcr_", nm), q[[nm]] %||% NA_real_, status = q$status, assay = a, contrast = ct, detail = id)
+                }
+                next
+            }
+            for (nm in c("n_tested", "n_scored", "n_positives_tested", "n_nulls_tested", "n_calls", "n_true_calls",
+                         "n_true_calls_in_denominator", "n_true_calls_outside_denominator", "n_false_calls",
+                         "n_wrong_sign_calls", "n_null_calls", "tpr_denominator", "calls_outside_reference",
+                         "calls_on_excluded_reference", "n_positive_no_sign", "n_positive_direction_only",
+                         "n_unmapped", "n_truth_not_scored")) {
+                add(paste0("truth_", nm), sc_t[[nm]], assay = a, contrast = ct, detail = id)
+            }
+            add("truth_fdp", sc_t$fdp, status = sc_t$fdp_status, assay = a, contrast = ct, detail = id)
+            add("truth_tpr", sc_t$tpr, status = sc_t$tpr_status, assay = a, contrast = ct, detail = id)
+            add("truth_null_call_rate", sc_t$null_call_rate, assay = a, contrast = ct, detail = id)
+            e <- sc_t$error
+            for (i in seq_len(nrow(e))) {
+                dd <- paste(id, e$frame[[i]], e$class[[i]])
+                add("truth_bias", e$bias[[i]], status = e$status[[i]], assay = a, contrast = ct, detail = dd)
+                add("truth_rmse", e$rmse[[i]], status = e$status[[i]], assay = a, contrast = ct, detail = dd)
+                add("truth_error_n", e$n[[i]], assay = a, contrast = ct, detail = dd)
+            }
+            fo <- sc_t$frame_offsets
+            for (i in which(fo$frame != "uncentred")) {
+                add("frame_offset", fo$offset[[i]], status = fo$status[[i]], assay = a, contrast = ct, detail = paste(id, fo$frame[[i]]))
+            }
+            tt <- scTruthPrep(tr)$table
+            if (is.null(ctl) && identical(ts$id, truths[[1L]]$id)) ctl <- tt$key[tt$role == "null"]
+            if (identical(ts$id, truths[[1L]]$id)) {
+                add("true_null_share", if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) mean(tt$role[match(d$key[is.finite(d$p)], tt$key)] %in% "null") else NA_real_,
+                    status = if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) "computed" else
+                        scNotApplicable("the reference defines no complete null class"),
+                    assay = a, contrast = ct, detail = "share of the tested features that are truth nulls")
+            }
+            if (isTRUE(plan$bootstrap) && identical(sc_t$mode, "standard")) {
+                bs <- scTruthBootstrap(sc_t, seed = plan$seed %||% 1L)
                 for (m in c("fdp", "tpr")) for (b in c("lower", "upper")) {
                     add(paste0("truth_", m, "_", b, "_feature_resampling"), bs[[m]][[b]] %||% NA_real_, status = bs[[m]]$status,
-                        assay = a, contrast = ct, detail = "feature-resampling interval: supplementary table only")
+                        assay = a, contrast = ct, detail = paste(id, "feature-resampling interval: supplementary table only"))
                 }
             }
         }
+        cc <- scControlCalls(d[is.finite(d$p), , drop = FALSE], ctl, isTRUE(plan$controls_untested))
+        add("control_calls", cc$n_calls %||% NA_real_, status = cc$status, assay = a, contrast = ct)
+        add("control_call_share", cc$share %||% NA_real_, status = cc$status, assay = a, contrast = ct)
+        if (isTRUE(plan$controls_tested_label) && !isTRUE(plan$controls_untested)) {
+            add("control_calls_label", NA_real_, assay = a, contrast = ct, detail = "used to estimate W: few calls by construction")
+        }
     }
-    do.call(rbind, acc)
+    structure(do.call(rbind, acc), da = da)
 }
 
 # ---- schema check ----------------------------------------------------------------------------------------------

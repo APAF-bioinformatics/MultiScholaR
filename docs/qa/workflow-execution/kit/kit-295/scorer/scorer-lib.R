@@ -91,7 +91,10 @@ scPcaSeparation <- function(X, group, primary, k = 0L, min_features = 50L) {
     cf <- scCentroids(xt, group)
     ssw_full <- sum((xt - cf[group, , drop = FALSE])^2)
     df <- n - G - k
-    if (df < 1) {
+    if (is.na(k)) {
+        out$status_df <- scNC("k not in the record")
+        out <- c(out, list(D_w_df = NA_real_, D_b_full = NA_real_, S_df = NA_real_))
+    } else if (df < 1) {
         out$status_df <- scNC(sprintf("S_df not computable: n - G - k = %d", as.integer(df)))
         out <- c(out, list(D_w_df = NA_real_, D_b_full = NA_real_, S_df = NA_real_))
     } else {
@@ -187,10 +190,7 @@ scPartialR2 <- function(Y, group, nuisance = NULL, W = NULL, min_df = 2L, nuisan
     Y <- Y[ok, , drop = FALSE]
     xg <- stats::model.matrix(~ g, data.frame(g = factor(as.character(group))))
     xw <- if (!is.null(W)) as.matrix(W)
-    xn <- if (!is.null(nuisance)) {
-        if (is.numeric(nuisance)) matrix(nuisance, ncol = 1L) else
-            stats::model.matrix(~ nu, data.frame(nu = factor(as.character(nuisance))))[, -1L, drop = FALSE]
-    }
+    xn <- scNuisanceMatrix(nuisance)
     rss <- function(X) {
         q <- qr(X)
         res <- qr.resid(q, t(Y))
@@ -215,6 +215,9 @@ scPartialR2 <- function(Y, group, nuisance = NULL, W = NULL, min_df = 2L, nuisan
     if (is.null(xn)) {
         return(c(out, list(nuisance_status = nuisance_reason, nuisance_median = NA_real_)))
     }
+    if (qr(cbind(xg, xn))$rank == qr(xg)$rank) {
+        return(c(out, list(nuisance_status = "aliased with the group: not computable", nuisance_median = NA_real_)))
+    }
     m_full <- rss(cbind(xg, xw, xn))
     out$df_resid <- n - m_full$rank
     out$q <- m_full$rank - m_gw$rank
@@ -225,6 +228,40 @@ scPartialR2 <- function(Y, group, nuisance = NULL, W = NULL, min_df = 2L, nuisan
     out$nuisance_median <- stats::median(pr(m_gw$rss, m_full$rss), na.rm = TRUE)
     out$chance <- if (out$q > 0) scChanceLevel(out$q, out$df_resid) else NA_real_
     out
+}
+
+#' The columns of a nuisance specification (a vector, or a data frame of several columns: a numeric column is a
+#' covariate, anything else a factor) as one model matrix without the intercept; NULL for none
+scNuisanceMatrix <- function(nuisance) {
+    if (is.null(nuisance)) return(NULL)
+    if (!is.data.frame(nuisance)) nuisance <- data.frame(nuisance = nuisance)
+    cols <- lapply(seq_along(nuisance), function(i) {
+        v <- nuisance[[i]]
+        if (is.numeric(v)) matrix(v, ncol = 1L) else
+            stats::model.matrix(~ nu, data.frame(nu = factor(as.character(v))))[, -1L, drop = FALSE]
+    })
+    do.call(cbind, cols)
+}
+
+#' Rank of each run within its group (the run-rank nuisance of PXD055981 and IonStar)
+scRunRank <- function(order, group) {
+    as.integer(stats::ave(as.numeric(order), as.character(group), FUN = function(x) rank(x, ties.method = "first")))
+}
+
+#' The design samples matched to the matrix columns: exactly, else after lowercasing (the harness lowercases the
+#' sample names). Returns the matrix columns' design rows by position and the method.
+scMatchSamples <- function(design_samples, matrix_cols) {
+    design_samples <- as.character(design_samples)
+    at <- match(matrix_cols, design_samples)
+    method <- "exact"
+    if (anyNA(at)) {
+        at2 <- match(matrix_cols, tolower(design_samples))
+        if (sum(is.na(at2)) < sum(is.na(at))) {
+            at <- at2
+            method <- "lowercased"
+        }
+    }
+    list(at = at, method = method, n_unmatched = sum(is.na(at)), n_matrix = length(matrix_cols))
 }
 
 #' The sensitivity representation: the uncorrected values minus the fitted contribution of W from the test's own
@@ -245,7 +282,7 @@ scSensitivity <- function(Y, group, W) {
 
 #' W (samples x factors) of one assay from the long `ruv.tsv` rows
 scWFromRuv <- function(ruv, assay, samples) {
-    r <- ruv[ruv$assay %in% assay & is.finite(suppressWarnings(as.numeric(ruv$w))), , drop = FALSE]
+    r <- ruv[ruv$assay %in% c(assay, "all") & is.finite(suppressWarnings(as.numeric(ruv$w))), , drop = FALSE]
     if (!nrow(r)) return(NULL)
     w <- tapply(as.numeric(r$w), list(r$sample, r$factor), mean)
     w <- w[intersect(samples, rownames(w)), , drop = FALSE]
@@ -519,76 +556,175 @@ scPerfectMixing <- function(batch) scInvSimpson(as.numeric(table(batch)) / lengt
 
 # ---- 6.4.1 truth accuracy --------------------------------------------------------------------------------------
 
-#' The cited ticket's truth table as scored keys with a role: positive, null or other. Classes follow the
-#' preparations (`changed`, `reference` positives; `null`, `spike`, `endogenous`, `unannotated` nulls; anything
-#' else, such as `reference_negative`, is "other": neither a positive nor a null).
+#' The cited ticket's truth table with a role per key. Classes follow the preparations: `changed` and `reference` are
+#' positives; `null`, `spike`, `endogenous` and `unannotated` nulls; any other scored class (`reference_negative`,
+#' `near_equal`, `other`) is "other"; a row whose `truth_status` is not `scored` (excluded, grey, ambiguous) is
+#' "excluded". A positive has a sign from its `expected` (theta) or, where the reference gives only a direction
+#' (Schurch), from `direction` ("up", "down"); a positive with neither has no sign.
 scTruthPrep <- function(truth, positive_classes = c("changed", "reference"),
                         null_classes = c("null", "spike", "endogenous", "unannotated")) {
-    s <- truth[truth$truth_status %in% "scored", , drop = FALSE]
-    role <- ifelse(s$class %in% positive_classes, "positive", ifelse(s$class %in% null_classes, "null", "other"))
-    theta <- suppressWarnings(as.numeric(s$expected))
+    cl <- as.character(truth$class)
+    status <- as.character(truth$truth_status)
+    role <- ifelse(!(status %in% "scored"), "excluded",
+                   ifelse(cl %in% positive_classes, "positive", ifelse(cl %in% null_classes, "null", "other")))
+    theta <- suppressWarnings(as.numeric(truth$expected))
     theta[role == "null" & !is.finite(theta)] <- 0
-    list(table = data.frame(key = as.character(s$key), role = role, theta = theta, stringsAsFactors = FALSE),
-         n_not_scored = sum(!(truth$truth_status %in% "scored")))
+    dir <- if ("direction" %in% names(truth)) tolower(as.character(truth$direction)) else rep(NA_character_, nrow(truth))
+    sgn <- ifelse(is.finite(theta) & theta != 0, sign(theta), ifelse(dir %in% "up", 1, ifelse(dir %in% "down", -1, NA_real_)))
+    species <- if ("species" %in% names(truth)) as.character(truth$species) else rep(NA_character_, nrow(truth))
+    list(table = data.frame(key = as.character(truth$key), role = role, theta = theta, sgn = sgn, species = species,
+                            stringsAsFactors = FALSE),
+         n_not_scored = sum(role == "excluded"))
 }
 
-#' Truth accuracy of one option on one contrast (6.4.1).
-#' @param da Data frame `key, log2fc, p, called` for the option's rows of the contrast (NA p = untested).
-#' @param truth The truth table (`key, class, expected, truth_status`).
+#' Truth keys of the DA features (6.4.1: the cited ticket's key space). `adapter`: "identity" (the feature id),
+#' "assay_feature" (`<assay>:<feature_id>`, KIT-165) or "featureKey" (the preparation's `featureKey(feature_id, arm)`,
+#' passed as `key_fn`; a feature whose status is not `ok` has no key and is counted).
+scTruthKeys <- function(feature_id, assay, adapter = "identity", key_fn = NULL) {
+    feature_id <- as.character(feature_id)
+    switch(adapter,
+        identity = list(key = feature_id, n_unmapped = 0L),
+        assay_feature = list(key = paste(assay, feature_id, sep = ":"), n_unmapped = 0L),
+        featureKey = {
+            if (is.null(key_fn)) stop("the key adapter featureKey needs key_fn", call. = FALSE)
+            u <- unique(feature_id)
+            km <- key_fn(u, "workflow")
+            ok <- if ("status" %in% names(km)) km$status %in% "ok" else rep(TRUE, nrow(km))
+            map <- ifelse(ok, as.character(km$key), NA_character_)
+            key <- map[match(feature_id, u)]
+            list(key = key, n_unmapped = sum(is.na(key)))
+        },
+        stop("unknown key adapter: ", adapter, call. = FALSE))
+}
+
+#' Truth accuracy of one option on one contrast and one truth table (6.4.1).
+#' @param da Data frame `key, log2fc, p, called` for the option's rows of the contrast (NA p = untested; NA key =
+#'   unmapped, not scored).
+#' @param truth The truth table (`key, class, expected, truth_status[, direction][, species]`).
 #' @param base_tested_keys Keys the baseline `none` of the same design and variant tested (the TPR universe);
 #'   NULL for the baseline itself.
-#' @param frames Named list of constants subtracted from the estimate before the error (the cited ticket's frames).
-scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frames = list(uncentred = 0),
+#' @param frame_rule "uncentred", or "ecoli" (the E. coli-centred frame of KIT-160 S12: the option's median error over
+#'   the E. coli keys it tested, computed here per option and contrast; needs a `species` column in the truth).
+scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "uncentred",
                             positive_classes = c("changed", "reference"),
                             null_classes = c("null", "spike", "endogenous", "unannotated")) {
     tp <- scTruthPrep(truth, positive_classes, null_classes)
-    d <- da[is.finite(da$p), , drop = FALSE]
+    n_unmapped <- sum(is.na(da$key) & is.finite(da$p))
+    d <- da[is.finite(da$p) & !is.na(da$key), , drop = FALSE]
     dup <- sum(duplicated(d$key))
     d <- d[!duplicated(d$key), , drop = FALSE]
     m <- match(d$key, tp$table$key)
     role <- ifelse(is.na(m), "absent", tp$table$role[m])
     theta <- tp$table$theta[m]
+    sg <- tp$table$sgn[m]
+    sp <- tp$table$species[m]
     called <- (d$called %in% TRUE) & is.finite(d$log2fc)
-    pos <- role == "positive" & is.finite(theta)
+    pos <- role == "positive" & !is.na(sg)
     nul <- role == "null"
     scored <- pos | nul
-    true_call <- called & pos & sign(d$log2fc) == sign(theta)
+    true_call <- called & pos & sign(d$log2fc) == sg
     wrong <- called & pos & !true_call
     null_call <- called & nul
     n_calls <- sum(called & scored)
     n_false <- sum(null_call) + sum(wrong)
-    base_pos <- tp$table$key[tp$table$role == "positive" & is.finite(tp$table$theta)]
+    base_pos <- tp$table$key[tp$table$role == "positive" & !is.na(tp$table$sgn)]
     base_tested <- if (is.null(base_tested_keys)) d$key else base_tested_keys
-    denom <- sum(base_pos %in% base_tested)
-    true_n <- sum(true_call)
-    err <- do.call(rbind, lapply(names(frames), function(fn) {
+    den_keys <- intersect(base_pos, base_tested)
+    in_den <- d$key %in% den_keys
+    true_in <- true_call & in_den
+    denom <- length(den_keys)
+    # frames: constants computed here, per option and contrast
+    has_theta <- is.finite(theta)
+    offsets <- data.frame(frame = "uncentred", offset = 0, status = "computed", stringsAsFactors = FALSE)
+    if (identical(frame_rule, "ecoli")) {
+        if (!any(!is.na(tp$table$species))) {
+            offsets <- rbind(offsets, data.frame(frame = "ecoli_centred", offset = NA_real_,
+                                                 status = scNC("species not supplied"), stringsAsFactors = FALSE))
+        } else {
+            e <- !is.na(sp) & sp == "ecoli" & has_theta & is.finite(d$log2fc)
+            offsets <- rbind(offsets, data.frame(
+                frame = "ecoli_centred",
+                offset = if (any(e)) stats::median(d$log2fc[e] - theta[e]) else NA_real_,
+                status = if (any(e)) "computed" else scNC("no E. coli key tested"), stringsAsFactors = FALSE))
+        }
+    }
+    err <- do.call(rbind, lapply(seq_len(nrow(offsets)), function(i) {
         do.call(rbind, lapply(c("positive", "null"), function(cl) {
-            sel <- (if (cl == "positive") pos else nul) & is.finite(d$log2fc)
-            e <- d$log2fc[sel] - frames[[fn]] - theta[sel]
-            data.frame(frame = fn, class = cl, n = sum(sel),
+            sel <- (if (cl == "positive") pos else nul) & is.finite(d$log2fc) & has_theta
+            e <- d$log2fc[sel] - offsets$offset[[i]] - theta[sel]
+            data.frame(frame = offsets$frame[[i]], class = cl, n = sum(sel),
                        bias = if (length(e)) mean(e) else NA_real_,
-                       rmse = if (length(e)) sqrt(mean(e^2)) else NA_real_, stringsAsFactors = FALSE)
+                       rmse = if (length(e)) sqrt(mean(e^2)) else NA_real_,
+                       status = offsets$status[[i]], stringsAsFactors = FALSE)
         }))
     }))
-    rows <- data.frame(key = d$key[scored], called = called[scored], true_call = true_call[scored],
-                       false_call = (null_call | wrong)[scored], is_pos_base = (pos & d$key %in% base_tested)[scored],
+    err[err$status != "computed", c("bias", "rmse")] <- NA_real_
+    rows <- data.frame(key = d$key[scored], called = called[scored], true_call = true_in[scored],
+                       false_call = (null_call | wrong)[scored], is_pos_base = (pos & in_den)[scored],
                        stringsAsFactors = FALSE)
-    extra <- setdiff(base_pos[base_pos %in% base_tested], d$key[pos])
+    extra <- setdiff(den_keys, d$key[pos])
     if (length(extra)) {
         rows <- rbind(rows, data.frame(key = extra, called = FALSE, true_call = FALSE, false_call = FALSE,
                                        is_pos_base = TRUE, stringsAsFactors = FALSE))
     }
     list(n_tested = nrow(d), n_scored = sum(scored), n_positives_tested = sum(pos), n_nulls_tested = sum(nul),
          n_tested_not_scored = sum(!scored), n_truth_not_scored = tp$n_not_scored,
-         n_positive_no_theta = sum(role == "positive" & !is.finite(theta)), n_duplicate_keys = dup,
-         n_calls = n_calls, n_true_calls = true_n, n_false_calls = n_false, n_wrong_sign_calls = sum(wrong),
-         n_null_calls = sum(null_call), fdp = if (n_calls == 0L) 0 else n_false / n_calls,
-         tpr_denominator = denom, tpr = if (denom == 0L) NA_real_ else true_n / denom,
+         n_positive_no_sign = sum(role == "positive" & is.na(sg)), n_positive_direction_only = sum(pos & !has_theta),
+         n_unmapped = n_unmapped, n_duplicate_keys = dup,
+         n_calls = n_calls, n_true_calls = sum(true_call), n_true_calls_in_denominator = sum(true_in),
+         n_false_calls = n_false, n_wrong_sign_calls = sum(wrong), n_null_calls = sum(null_call),
+         fdp = if (n_calls == 0L) 0 else n_false / n_calls,
+         tpr_denominator = denom, tpr = if (denom == 0L) NA_real_ else sum(true_in) / denom,
          tpr_status = if (denom == 0L) scNotApplicable("no positives tested by the baseline") else "computed",
-         n_true_calls_outside_denominator = sum(true_call & !(d$key %in% base_pos & d$key %in% base_tested)),
-         calls_outside_reference = sum(called) - sum(called & pos),
+         n_true_calls_outside_denominator = sum(true_call & !in_den),
+         calls_outside_reference = sum(called & role %in% c("null", "other", "absent")),
+         calls_on_excluded_reference = sum(called & role == "excluded"),
          null_call_rate = if (sum(nul)) sum(null_call) / sum(nul) else NA_real_,
-         error = err, rows = rows)
+         null_class_complete = !any(role %in% c("other", "excluded", "absent")),
+         frame_offsets = offsets, error = err, rows = rows)
+}
+
+#' qPCR reference (SEQC): fold-change error only. Over the genes the option tested that carry a qPCR value:
+#' the uncentred bias and RMSE of (theta_hat - t), and KIT-163's S-rmsd, sqrt(mean(((theta_hat - med theta_hat) -
+#' (t - med t))^2)), with the centring offset med theta_hat - med t reported.
+scQpcrError <- function(da, truth) {
+    d <- da[is.finite(da$p) & !is.na(da$key), , drop = FALSE]
+    d <- d[!duplicated(d$key), , drop = FALSE]
+    m <- match(d$key, as.character(truth$key))
+    t <- suppressWarnings(as.numeric(truth$expected))[m]
+    amb <- (as.character(truth$truth_status) %in% "ambiguous")[m]
+    ok <- !is.na(m) & is.finite(t) & is.finite(d$log2fc) & !(amb %in% TRUE)
+    th <- d$log2fc[ok]
+    t <- t[ok]
+    n <- length(th)
+    if (n < 3L) return(list(status = scNC("fewer than 3 genes with a qPCR value"), n = n))
+    ce <- (th - stats::median(th)) - (t - stats::median(t))
+    list(status = "computed", n = n, offset = stats::median(th) - stats::median(t), rmsd_centred = sqrt(mean(ce^2)),
+         bias_uncentred = mean(th - t), rmse_uncentred = sqrt(mean((th - t)^2)))
+}
+
+#' Truth accuracy under the per-set rule of the cited ticket (KIT-295 6.4.1 table). `mode`: "standard" (FDP, TPR,
+#' fold-change error), "quartet_rna" (no FDP: the reference defines no confirmed nulls), "tl4" (no FDP: counts of false
+#' calls among the controls and wrong-sign calls among the reference entries), "all_null" (every call false: count and
+#' rate, no TPR), "qpcr" (fold-change error only), "none" (no reference).
+scTruthScore <- function(da, truth, base_tested_keys = NULL, mode = "standard", frame_rule = "uncentred") {
+    if (identical(mode, "none")) return(list(mode = mode, status = scNotApplicable("no reference")))
+    if (identical(mode, "qpcr")) {
+        return(list(mode = mode, status = "computed", qpcr = scQpcrError(da, truth),
+                    fdp_status = scNotApplicable("qPCR gives fold-change error only"),
+                    tpr_status = scNotApplicable("qPCR gives fold-change error only")))
+    }
+    acc <- scTruthAccuracy(da, truth, base_tested_keys, frame_rule = frame_rule)
+    acc$mode <- mode
+    acc$status <- "computed"
+    acc$fdp_status <- switch(mode,
+        standard = "computed",
+        quartet_rna = scNotApplicable("the reference defines no confirmed nulls"),
+        tl4 = scNotApplicable("most metabolites are in neither class"),
+        all_null = scNotApplicable("every call is false by construction"),
+        stop("unknown truth mode: ", mode, call. = FALSE))
+    if (identical(mode, "all_null")) acc$tpr_status <- scNotApplicable("no positives exist")
+    acc
 }
 
 #' Feature-resampling interval (B = 2,000, percentile 95 %, one seed) for FDP and TPR (6.4 intervals (ii)); not
@@ -676,4 +812,63 @@ scCellStatus <- function(outcome, step = NULL, class = NULL, exit = NULL) {
         return(scRefusedText(if (miss(step)) "unknown" else step, if (miss(class)) "unclassed" else class))
     }
     sprintf("not computed: failed at %s, %s", if (miss(step)) "unknown" else step, if (miss(class)) "unclassed" else class)
+}
+
+# ---- k of a cell, from its record (6.2 item 7: "the record's k") ------------------------------------------------------
+
+scKNumbers <- function(x) {
+    v <- suppressWarnings(as.numeric(trimws(strsplit(paste(unlist(x), collapse = ","), ",", fixed = TRUE)[[1L]])))
+    v[!is.na(v)]
+}
+
+scAllFalse <- function(x) {
+    if (is.null(x) || !length(x)) return(FALSE)
+    all(trimws(strsplit(paste(unlist(x), collapse = ","), ",", fixed = TRUE)[[1L]]) == "FALSE")
+}
+
+#' The factors k per assay from a cell's record (`ruv_record`): proteomics `k_proteomics$best_k`, transcriptomics
+#' `k_trx$k`, lipidomics and metabolomics `k_omics` (the factors per assay where recorded, else the k string: one value
+#' for all assays or one per assay in assay order, as the legacy "2,2"). 0 for `none`, for RUV recorded as not applied
+#' and for an assay the kernel refused (no factors recorded for it); NA with a note when no k is recorded.
+#' @return list(k = named numeric by assay, notes = named character).
+scKFromRecord <- function(record, assays, option) {
+    k <- stats::setNames(rep(NA_real_, length(assays)), assays)
+    notes <- stats::setNames(rep("", length(assays)), assays)
+    refused_note <- "refused assay: kept without RUV, scored with k = 0"
+    if (identical(option, "none")) return(list(k = replace(k, TRUE, 0), notes = notes))
+    rr <- record$ruv_record
+    if (isTRUE(rr$assay_without_factors)) return(list(k = replace(k, TRUE, 0), notes = replace(notes, TRUE, refused_note)))
+    kp <- rr$k_proteomics
+    kt <- rr$k_trx
+    ko <- rr$k_omics
+    if (!is.null(kp) && is.null(kp$note) && is.null(kp$error)) {
+        v <- scKNumbers(kp$best_k)
+        if (length(v)) return(list(k = replace(k, TRUE, v[[1L]]), notes = notes))
+        if (scAllFalse(kp$ruv_applied)) return(list(k = replace(k, TRUE, 0), notes = notes))
+    }
+    if (!is.null(kt) && is.null(kt$note) && is.null(kt$error)) {
+        v <- scKNumbers(kt$k)
+        if (length(v)) return(list(k = replace(k, TRUE, v[[1L]]), notes = notes))
+        if (scAllFalse(kt$applied)) return(list(k = replace(k, TRUE, 0), notes = notes))
+    }
+    if (!is.null(ko) && is.null(ko$note) && is.null(ko$error)) {
+        fa <- ko$factors
+        if (is.list(fa) && length(fa)) {
+            for (a in assays) {
+                if (a %in% names(fa)) {
+                    v <- scKNumbers(fa[[a]]$k)
+                    if (length(v)) k[[a]] <- v[[1L]]
+                } else {
+                    k[[a]] <- 0
+                    notes[[a]] <- refused_note
+                }
+            }
+            if (!anyNA(k)) return(list(k = k, notes = notes))
+        }
+        v <- scKNumbers(ko$k)
+        if (length(v) == 1L) return(list(k = replace(k, TRUE, v[[1L]]), notes = notes))
+        if (length(v) == length(assays)) return(list(k = stats::setNames(v, assays), notes = notes))
+        if (scAllFalse(ko$applied)) return(list(k = replace(k, TRUE, 0), notes = notes))
+    }
+    list(k = k, notes = replace(notes, TRUE, "k not in the record"))
 }

@@ -1,12 +1,14 @@
-# KIT-295 scorer, command line.
-#   Rscript scorer-run.R schema-check --records <dir> [--cells <dir>] [--truth <f1,f2>] [--design <f1,f2>] --out <dir> [--strict]
-#     Reads a real run's outputs and checks columns and types only. The output `schema-check.tsv` holds, per check,
-#     the scope, run, file, column, expected type, a status (ok or fail: ...), the row count and the count of cells
-#     that do not parse. No value of any table is written or printed. Exit 0 unless --strict and a check failed.
-#   Rscript scorer-run.R score --plan <plan.tsv> --records <dir> --cells <dir> --out <dir>
-#     Scores every run of the plan (one row per run): run, baseline_run, design_file, truth (a file, or a folder of
-#     `<contrast>.tsv`), primary ("g1,g2"), key_mode, nuisance_type, batch_col, rep_col, rank_col, treat_lfc,
-#     bootstrap, seed, sens_exact, assays. Writes `<out>/<run>/metrics.tsv` and the combined `metrics.tsv`.
+# KIT-295 scorer, command line (the in-job caller uses the functions directly: see plan-format.md).
+#   Rscript scorer-run.R schema-check --records <dir> [--cells <dir>] [--plan <plan.tsv>] [--keyfn <file.R>]
+#                                     [--truth <f1,f2>] [--design <f1,f2>] --out <dir> [--strict]
+#     Reads a real run's outputs and checks columns and types only. `schema-check.tsv` holds, per check, the scope, run,
+#     file, column, expected type, a status (ok or fail: ...), the row count and the count of cells that do not parse.
+#     With --plan it adds the plan checks: matrix against matrix_pre_ruv by table hash and option class, design samples
+#     against the matrix columns (exact or lowercased), truth-key coverage (counts) and the contrast-label mapping.
+#     No value of any table is written or printed. Exit 0 unless --strict and a check failed.
+#   Rscript scorer-run.R score --plan <plan.tsv> --records <dir> --cells <dir> --out <dir> [--keyfn <file.R>]
+#     Scores every run of the plan on the private tables and writes `metrics.tsv` and the set-level files. A key
+#     function file defines `scKeyFn(feature_id, arm)` (the preparation's featureKey) for the adapter featureKey.
 # The scorer files are read from the folder of this script.
 
 script_dir <- function() {
@@ -17,6 +19,7 @@ script_dir <- function() {
 sc_dir <- script_dir()
 source(file.path(sc_dir, "scorer-lib.R"))
 source(file.path(sc_dir, "scorer-cell.R"))
+source(file.path(sc_dir, "scorer-set.R"))
 
 scArgs <- function(x) {
     out <- list()
@@ -36,15 +39,11 @@ scArgs <- function(x) {
     out
 }
 
-scSplit <- function(x) if (is.null(x) || isTRUE(x)) character() else strsplit(x, ",", fixed = TRUE)[[1L]]
-
-scReadTruthSource <- function(path) {
-    if (is.na(path) || !nzchar(path)) return(NULL)
-    if (dir.exists(path)) {
-        f <- list.files(path, "[.]tsv$", full.names = TRUE)
-        return(stats::setNames(lapply(f, scReadTsv, id_cols = "key"), sub("[.]tsv$", "", basename(f))))
-    }
-    scReadTsv(path, id_cols = "key")
+scKeyFnFromFile <- function(path) {
+    if (is.null(path) || isTRUE(path)) return(NULL)
+    env <- new.env(parent = globalenv())
+    sys.source(path, envir = env)
+    env$scKeyFn
 }
 
 scMain <- function(argv) {
@@ -52,38 +51,18 @@ scMain <- function(argv) {
     a <- scArgs(argv[-1L])
     out <- a$out %||% stop("--out is required", call. = FALSE)
     dir.create(out, recursive = TRUE, showWarnings = FALSE)
+    key_fn <- scKeyFnFromFile(a$keyfn)
     if (identical(mode, "schema-check")) {
         res <- scSchemaCheck(a$records, a$cells, scSplit(a$truth), scSplit(a$design))
-        utils::write.table(res, file.path(out, "schema-check.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+        if (!is.null(a$plan) && !isTRUE(a$plan)) res <- rbind(res, scPlanChecks(a$plan, a$records, a$cells, key_fn))
+        scWriteTsv(res, file.path(out, "schema-check.tsv"))
         n_fail <- sum(!res$status %in% "ok")
         cat(sprintf("schema-check: %d checks, %d not ok\n", nrow(res), n_fail))
         if (isTRUE(a$strict) && n_fail > 0L) quit(status = 1L)
         return(invisible(res))
     }
     if (identical(mode, "score")) {
-        plan <- utils::read.delim(a$plan, colClasses = "character", na.strings = character(), quote = "")
-        all <- list()
-        for (i in seq_len(nrow(plan))) {
-            p <- plan[i, ]
-            design <- scReadTsv(p$design_file, id_cols = c("sample", "group"))
-            samples <- data.frame(sample = design$sample, group = design$group, stringsAsFactors = FALSE)
-            if (nzchar(p$batch_col)) samples$batch <- design[[p$batch_col]]
-            if (nzchar(p$rep_col)) samples$replicate_group <- design[[p$rep_col]]
-            if (nzchar(p$rank_col)) samples$run_rank <- design[[p$rank_col]]
-            cfg <- list(primary = scSplit(p$primary), key_mode = p$key_mode, nuisance_type = p$nuisance_type,
-                        treat_lfc = as.numeric(p$treat_lfc), bootstrap = identical(p$bootstrap, "TRUE"),
-                        seed = as.integer(p$seed), sens_exact = identical(p$sens_exact, "TRUE"),
-                        assays = if (nzchar(p$assays)) scSplit(p$assays))
-            cell <- file.path(a$cells, p$run)
-            base <- if (nzchar(p$baseline_run) && !identical(p$baseline_run, p$run)) file.path(a$cells, p$baseline_run)
-            m <- scScoreCell(file.path(a$records, p$run), cell, cfg, samples, base, scReadTruthSource(p$truth))
-            m <- cbind(data.frame(run = p$run, stringsAsFactors = FALSE), m)
-            dir.create(file.path(out, p$run), showWarnings = FALSE)
-            utils::write.table(m, file.path(out, p$run, "metrics.tsv"), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
-            all[[i]] <- m
-        }
-        utils::write.table(do.call(rbind, all), file.path(out, "metrics.tsv"), sep = "\t", quote = FALSE,
-                           row.names = FALSE, na = "NA")
+        scScoreRuns(a$plan, a$records, a$cells, out, key_fn = key_fn)
         return(invisible(NULL))
     }
     stop("unknown mode: ", mode, call. = FALSE)

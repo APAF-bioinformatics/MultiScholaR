@@ -170,3 +170,18 @@ the new tests, hand computed:
   from `matrix`; design samples `S1..S8` against matrix columns `s1..s8` pass as "lowercased", a missing sample fails with the count of
   unmatched columns; truth-key coverage writes counts only (tested, mapped, in the truth, per contrast); a contrast label missing from
   the map fails and a mapped truth contrast without a truth file fails; no value of any table is written.
+
+### Round 2, additions to the predictions above (committed before the first round-2 request)
+
+- **Nuisance aliased with the group** (6.3: "where the nuisance factor is the group"): `scPartialR2` gives the nuisance status "aliased with the group:
+  not computable" and keeps the group R^2 (18/34 on the 8-sample design).
+- **Cell tests** use one informative feature (0 2 4 6 | 10 12 14 16) plus 59 constant ones (D_w = sqrt(40/6)) for the separation values, and 60
+  identical rows of the 8-sample design for the R^2 and ratio tests (ratios only). `S_df` ratio of the correcting option with k = 1 against the
+  baseline: sqrt(5/6) = 0.912871. The table twin of the toy set: base calls 4, false 0, true 4, denominator 10, TPR 0.4; option k 1.
+- **Set layer on the toy set (three runs):** a draw identical to its full design has Jaccard 1; the agreement table has one pair (Jaccard 1);
+  a folder where the base run is absent turns that run and its dependants into `scorer_error` rows ("not computed: scorer error (<class>)", the message
+  as a sha256) and lists the draw in `set-unpaired.tsv`.
+- **Plan checks on the toy set:** `none` with identical table hashes is ok, `correcting` with identical hashes fails ("table hash identical"); the
+  design (upper-case names) matches the lowercase matrix columns; coverage 60 tested, 0 unmapped, 60 in the truth.
+- **Requests:** (1) a tiny check: parse of every file, the PCA, truth and round-2 pure tests (about 0.8 core-hours); (2) all test files (about 0.9);
+  (3) one correction pass for test-text or mechanics defects (about 0.9). Total expected about 2.6 against the ceiling of 10 core-hours.
