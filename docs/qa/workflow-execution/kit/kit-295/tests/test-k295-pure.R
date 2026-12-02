@@ -1,0 +1,89 @@
+# KIT-295 pure tests (no session, no fixture): the guard's evidence rule for "RUV not applied" (lifecycle read 5, point 2),
+# the limpa correction read from the analysis record (point 3a) and the analysis record's check (point 3c). Run at the
+# start of the next lifecycle send (`lifecycle.R`), which stops if one fails. FT is spent: no fixture item.
+root <- Sys.getenv("K295_ROOT")
+stopifnot(nzchar(root))
+source(file.path(root, "docs/qa/workflow-execution/kit/kit-295/k295-cell.R"))
+
+msg <- "Error: RUV-III cannot estimate <n> factors from <n> control observed in every sample of assay \"tl<n>\". choose a smaller k"
+
+test_that("app messages map to classes by the pattern table (KIT-305, KIT-306; rows still to fill never match)", {
+    tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"),
+                             colClasses = "character", na.strings = character(), quote = "")
+    expect_identical(k295ClassFromMessage(msg, tab), "omics_ruv_insufficient_controls")
+    expect_identical(k295ClassFromMessage(c(NA, msg), tab), "omics_ruv_insufficient_controls")
+    expect_true(is.na(k295ClassFromMessage("Error: something else", tab)))
+    expect_true(is.na(k295ClassFromMessage(character(), tab)))
+    expect_true(is.na(k295ClassFromMessage(NA_character_, tab)))
+    expect_identical(k295ClassFromMessage("Invalid proteomics design: Proteomics DA contrast 'groupZZ-groupL' references terms absent", tab),
+                     "k295_design_term_absent")
+    # an empty pattern (a row to fill from the final wording) never matches, even an empty message
+    expect_true(is.na(k295ClassFromMessage("anything", data.frame(pattern = "", class = "x", stringsAsFactors = FALSE))))
+    expect_identical(k295ClassFromMessage("summary dictionary exceeds limits", tab), "saved_entity_limit")
+    expect_identical(k295ClassFromMessage("Error: summary batch exceeds read limit", tab), "saved_entity_limit")
+    expect_identical(k295ClassFromMessage("The normalisation is not finished: the correction for unwanted variation (RUV) could not be applied, so the data have not been corrected.", tab), "omics_ruv_manual_stop")
+    expect_identical(k295ClassFromMessage("The normalisation is not finished: a step of the run failed (the error is shown above), so", tab), "omics_ruv_manual_stop")
+    expect_identical(k295ClassFromMessage("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model.", tab), "limpa_ruv_failed_da_refused")
+    expect_identical(k295ClassFromMessage("This analysis cannot use the remove-then-test option, because the model includes \"batch\" besides the groups.", tab), "ruv_legacy_formula_outside_replicate_sets")
+})
+
+test_that("a completed omics legacy cell without a corrected state never passes the guard (KIT-305)", {
+    expect_false(k295KFound(list(k_omics = list(note = "no metab_ruv_corrected state", no_corrected_state = TRUE)), "metab_lc"))
+    expect_false(k295KFound(list(k_omics = list(note = "no lipid_ruv_corrected state", no_corrected_state = TRUE)), "lipid_canonical"))
+    expect_true(k295KFound(list(k_omics = list(source = "step value", k = "2,2")), "lipid_canonical"))
+})
+
+test_that("the limpa correction read takes the analysis record's step outcomes", {
+    rec <- list(steps = list(list(operation = "protein_dpc", outcomes = list(rows = 5)),
+                             list(operation = "protein_ruv_covariates",
+                                  outcomes = list(k = 2, ruv_k_rule = "num_sv_be", ruv_applied = TRUE,
+                                                  ruv_not_applied_reason = NULL, ruv_mode = "correction"))))
+    r <- k295LimpaFromRecord(rec)
+    expect_null(r$note)
+    expect_identical(r$best_k, "2")
+    expect_identical(r$ruv_k_rule, "num_sv_be")
+    expect_true(k295KFound(list(k_proteomics = r), "prot_dia_limpa"))
+    expect_false(k295KFound(list(k_proteomics = k295LimpaFromRecord(list(steps = list(list(operation = "x"))))), "prot_dia_limpa"))
+    expect_false(k295KFound(list(k_proteomics = k295LimpaFromRecord(NULL)), "prot_dia_limpa"))
+    na <- k295LimpaFromRecord(list(steps = list(list(operation = "protein_ruv_covariates",
+                                                      outcomes = list(ruv_applied = FALSE, ruv_not_applied_reason = "k = 0")))))
+    expect_true(k295KFound(list(k_proteomics = na), "prot_dia_limpa"))
+})
+
+test_that("the analysis record check withholds feature-level values and replaces control id lists by their count", {
+    small <- list(schema = "multischolar.analysis_record.v1", steps = list(list(operation = "a", outcomes = list(rows = 10))),
+                  design = list(samples = sprintf("S%03d", 1:180)))
+    expect_true(k295RecordCheck(small)$ok)
+    big <- c(small, list(features = sprintf("F%05d", 1:5000)))
+    expect_false(k295RecordCheck(big)$ok)
+    many <- c(small, list(tables = lapply(1:30, function(i) as.list(seq_len(900)))))
+    expect_false(k295RecordCheck(many)$ok)
+    withids <- list(parameters = list(ruv_control_ids = sprintf("LBL_%02d", 1:21), ruv_k = 1))
+    clean <- k295RecordSanitise(withids)
+    expect_identical(clean$parameters$ruv_control_ids$count, 21L)
+    expect_identical(clean$parameters$ruv_k, 1)
+    expect_true(k295RecordCheck(clean)$ok)
+})
+
+test_that("the record sanitiser keeps NULL elements and the order of a record (the preview hook error)", {
+    rec <- list(a = NULL, b = list(ruv_control_ids = sprintf("X%02d", 1:5), c = NULL, d = 1), e = list(NULL, 2), f = "x")
+    clean <- k295RecordSanitise(rec)
+    expect_identical(names(clean), c("a", "b", "e", "f"))
+    expect_identical(clean$b$ruv_control_ids$count, 5L)
+    expect_identical(clean$f, "x")
+    expect_length(clean$e, 2L)
+    expect_true(k295RecordCheck(clean)$ok)
+    expect_identical(k295RecordSanitise(NULL), NULL)
+})
+
+test_that("the limpa correction read carries the W-group association from the analysis record", {
+    rec <- list(steps = list(list(operation = "protein_ruv_covariates",
+                                  outcomes = list(k = 1, ruv_applied = TRUE, ruv_group_association_statistic = 0.12,
+                                                  ruv_group_association_outcome = "not_tied", ruv_mode = "correction"))))
+    r <- k295LimpaFromRecord(rec)
+    expect_identical(r$best_k, "1")
+    expect_match(r$ruv_group_association, "ruv_group_association_statistic=0.12")
+    expect_match(r$ruv_group_association, "ruv_group_association_outcome=not_tied")
+    none <- k295LimpaFromRecord(list(steps = list(list(operation = "protein_ruv_covariates", outcomes = list(k = 1)))))
+    expect_true(is.na(none$ruv_group_association))
+})
