@@ -50,4 +50,10 @@ P-metab-2 (preview)	46745069757	1.55	job minutes x 4 / 60 (set-up included); pre
 P-dia-2 (preview)	46746782379	5.89	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
 P-limpa-2 (preview)	46746789606	3.79	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
 P-limpa-3 (preview)	46764716633	5.93	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
-TOTAL		107.04	
+F-cox	46833866101	2.59	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-ion	46833875408	2.01	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-tmt	46833891247	2.30	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-trx	46833895814	1.17	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-lipid	46833882990	1.24	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+F-metab	46833887565	1.51	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
+TOTAL		117.86	
