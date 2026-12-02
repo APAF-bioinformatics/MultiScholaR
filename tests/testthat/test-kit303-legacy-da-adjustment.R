@@ -87,14 +87,17 @@ test_that("KIT-303 a1: runTestsContrasts with ruv_removed_k equals the closed fo
     expect_true(mean(table[common, "raw_pvalue"] >= z[common, "raw_pvalue"] - 1e-12, na.rm = TRUE) > 0.95)
 })
 
-test_that("KIT-303: the recorded k and grouping are read from both records", {
-    expect_identical(ruvRecordedK(list(ruvIII_C_Varying = list(ruv_number_k = 3))), 3L)
-    expect_identical(ruvRecordedK(list(ruv_number_k = 2L)), 2L)
-    expect_identical(ruvRecordedK(list(ruv_number_k = list(pos = 1L, neg = 2L)), "neg"), 2L)
-    expect_identical(ruvRecordedK(list(ruv_number_k = list(pos = 1L, neg = 2L)), "other"), 0L)
+test_that("KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not", {
+    expect_identical(ruvRecordedK(list(ruv_correction_applied = list(k = 3L, grouping = "g"))), 3L)
+    expect_identical(ruvRecordedK(list(ruv_correction_applied = list(k = list(pos = 1L, neg = 2L)))), 0L)
+    expect_identical(ruvRecordedK(list(ruv_correction_applied = list(k = list(pos = 1L, neg = 2L))), "neg"), 2L)
+    expect_identical(ruvRecordedK(list(ruv_correction_applied = list(k = list(pos = 1L, neg = 2L))), "other"), 0L)
+    # the configuration's default, the top-level and the caller-named records are ignored
+    expect_identical(ruvRecordedK(list(ruvIII_C_Varying = list(ruv_number_k = 5L))), 0L)
+    expect_identical(ruvRecordedK(list(ruvIII_C_VaryingFn = list(ruv_number_k = 2L), ruv_number_k = 4L)), 0L)
     expect_identical(ruvRecordedK(list()), 0L)
-    expect_identical(ruvRecordedGrouping(list(ruv_grouping_variable = "batch_set"), "group"), "batch_set")
-    expect_identical(ruvRecordedGrouping(list(), "group"), "group")
+    expect_identical(ruvRecordedGrouping(list(ruv_correction_applied = list(k = 1L, grouping = "batch_set")), "group"), "batch_set")
+    expect_identical(ruvRecordedGrouping(list(ruvIII_C_Varying = list(ruv_grouping_variable = "x")), "group"), "group")
 })
 
 # --- e1 to e4: the guard ---------------------------------------------------------------------------------------------------
@@ -129,7 +132,16 @@ test_that("KIT-303 e2: runs removed after RUV still get df - k, with a note that
     status <- ruvDaAdjustmentStatus(kit303Design()[-12L, ], "~ 0 + group", 2L, "group", "group", "no_such_column")
     expect_identical(status$status, "applied")
     expect_identical(status$k_apply, 2L)
-    expect_match(status$note, "removed after RUV the adjustment is conservative")
+    expect_match(status$caveat, "removed after RUV the adjustment is conservative")
+})
+
+test_that("KIT-303 K303I-03: with technical replicates the nesting is checked against RUV's units, not the groups", {
+    design <- kit303Design()
+    design$unit_covariate <- rep(c("p", "q", "p", "q", "p", "q"), each = 2L)   # constant within each unit, varies within a group
+    ok <- ruvDaAdjustmentStatus(design, "~ 0 + group + unit_covariate", 2L, "group", "group", "replicates")
+    expect_identical(ok$status, "technical_replicates_no_adjustment")
+    expect_error(ruvDaAdjustmentStatus(design, "~ 0 + group + batch", 2L, "group", "group", "replicates"),
+        class = "ruv_legacy_formula_outside_replicate_sets")
 })
 
 test_that("KIT-303 e3: a design with technical replicates is not adjusted, with a log note", {
@@ -143,7 +155,7 @@ test_that("KIT-303 e3: a design with technical replicates is not adjusted, with 
 test_that("KIT-303 e4: the recorded k travels in the status, and a plain design applies it", {
     status <- ruvDaAdjustmentStatus(kit303Design(), "~ 0 + group", 3L, "group", "group", "no_such_column")
     expect_identical(c(status$k_apply, status$k_recorded), c(3L, 3L))
-    expect_match(status$note, "removed 3 factors")
+    expect_match(status$note, "allows for the 3 unwanted factors removed from each feature")
 })
 
 # --- the S4 route: lipidomics ---------------------------------------------------------------------------------------------
