@@ -13,3 +13,7 @@ r8	k303i-merged (head merged with staging incl. KIT-301, 7 files, one shard per 
 grand total			1249.9	83.3	stage 4 ceiling 40 exceeded (see STAGE4-OUTCOME.md)
 r9	stage 4b ceiling 55 declared (stage4b-predictions.md); targeted new and old head, then dependents without check
 r10	stage 4b dependents: 10 shards, no check (the install of 41 jobs cost 36 core-hours last time); running estimate before the send: previous stage 4b runs about 9 core-hours, dependents about 33; ceiling 55
+r11	k303j-new, k303j-old, k303k-new, k303k-old, k303m-new, k303m-old (targeted, three sends)	-	-	4.8	failing-first and passing evidence in stage4b/
+r12	k303m-dep (98 files base vs head, 10 shards, no check)	46783319367	526.0	35.07	93 same; test-lipid-08 broke on the entry-point change (repaired); test-prot-ruv-factors-in-model moved (expected)
+r13	k303n-fix (11 files base vs head, 2 shards)	46792146239	77.0	5.13	lipid-08 repaired, the three new files pass (12, 28, 53), the moved file as before
+stage 4b total	-	-	-	45.0	ceiling 55 (not exceeded)
