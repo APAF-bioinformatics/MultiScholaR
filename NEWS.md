@@ -93,10 +93,10 @@
    to the protein rollup (IQ, or DPC for DIA with limpa), run in process, took at most 15 minutes and at most 6 GiB above R's start; the
    later steps at these sizes were shown to finish in a managed session, not timed in process. Not yet tested on Windows, on real DIA-NN
    reports, or under the desktop worker's memory and time limits. A study above a limit is refused with a sentence that says what is
-   counted and the limit, and nothing from the step is saved. Times at these sizes: with DIA with limpa and the default RUV the covariates
-   step takes about 13 minutes on the faster processor, 18-20 on the slower, either way of running, against the 30-minute limit per managed step
-   (a margin of about 1.5 times on the slower); for DIA the RUV takes about 8.5 minutes on the faster processor, 12-13 on the slower, either
-   way of running; a computer about 1.5 times slower than the slower one could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
+   counted and the limit, and nothing from the step is saved. Times at these sizes, on the slower of the two runner processors: DIA's RUV step takes about
+   13.5 minutes with the default approach (with 10% of values missing) and about 9 minutes with the approach of earlier versions; with
+   DIA with limpa it takes about 3.5 minutes with the default approach and about 19 minutes with the approach of earlier versions,
+   against the 30-minute limit per managed step. The peptide counts are recomputed once, after this change,
    the next time a step needs them; their values do not change (KIT-286, VAL-456).
  * DIA with limpa: a failed RUV-III covariates (or correction) request no longer lets the correlation step complete the normalisation tab or
    the differential analysis run on data without the RUV-III factors. The tab stays unfinished and the differential analysis refuses
