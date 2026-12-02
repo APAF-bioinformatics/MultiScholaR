@@ -215,7 +215,7 @@ daAnalysisWrapperFunction <- function(
     # KIT-303 (VAL-508, VAL-499): the exported entry point takes the factors RUV-III-C removed from the test's degrees of freedom
     ruv_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "proteomics")
 
-    contrasts_results <- runTestsContrasts(data_matrix,
+    run_da <- function(...) runTestsContrasts(data_matrix,
       contrast_strings = contrast_strings_to_use,
       design_matrix = theObject@design_matrix,
       group_id = theObject@group_id, technical_replicate_id = theObject@technical_replicate_id, # KIT-035
@@ -224,8 +224,10 @@ daAnalysisWrapperFunction <- function(
       treat_lfc_cutoff = as.double(treat_lfc_cutoff),
       eBayes_trend = as.logical(eBayes_trend),
       eBayes_robust = as.logical(eBayes_robust),
-      ruv_removed_k = ruv_adjustment$k_apply
+      ...
     )
+    # only a recorded RUV step adds the argument: the call is otherwise exactly as before
+    contrasts_results <- if (ruv_adjustment$k_apply > 0L) run_da(ruv_removed_k = ruv_adjustment$k_apply) else run_da()
   }
 
   # Map back to original group names in results if needed

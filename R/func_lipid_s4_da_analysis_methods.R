@@ -155,7 +155,7 @@ setMethod(
         data_matrix <- matrix_data
         # KIT-303 (VAL-508, VAL-499): the exported entry point takes the factors RUV-III-C removed from the test's degrees of freedom
         ruv_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "lipidomics", assay = names(theObject@lipid_data)[1L])
-        contrasts_results <- runTestsContrasts(
+        run_da <- function(...) runTestsContrasts(
             data_matrix,
             contrast_strings = contrasts_tbl$contrasts,
             design_matrix = theObject@design_matrix,
@@ -163,8 +163,10 @@ setMethod(
             treat_lfc_cutoff = treat_lfc_cutoff,
             eBayes_trend = eBayes_trend,
             eBayes_robust = eBayes_robust,
-            ruv_removed_k = ruv_adjustment$k_apply
+            ...
         )
+        # only a recorded RUV step adds the argument: the call is otherwise exactly as before
+        contrasts_results <- if (ruv_adjustment$k_apply > 0L) run_da(ruv_removed_k = ruv_adjustment$k_apply) else run_da()
 
         #  # Combine all contrast results into a single data frame
         # # message("   Data State (contrasts_results$results) Structure:")
