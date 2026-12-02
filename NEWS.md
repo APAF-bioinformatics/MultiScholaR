@@ -129,11 +129,11 @@
    figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
    named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).
  * Transcriptomics: the table under the interactive volcano, and the label that appears on hover, no longer show an empty
-   GeneID column. The gene identifier was always shown in the first column ('gene'). (Draft wording; the owner's final wording.)
+   GeneID column. The gene identifier was always shown in the first column ('gene').
  * Proteomics: when 'Run Normalization & RUV', the correlation filter ('Apply' or 'Skip') or, for DIA with limpa, the RUV-III
    covariates step fails, the red message now also shows the advice that follows the first line (for example 'choose a
    smaller k or a larger control set ...'), as it already did when the step ran in the background. For an error that has a
-   cause, the message also gives the cause. (Draft wording; the owner's final wording.)
+   cause, the message also gives the cause.
  * Summary: 'Copy to Publication Directory' and the report no longer present enrichment results that the current analysis
    did not make. Before, every enrichment table and plot in the project's pathway_enrichment folder was copied and shown,
    including those of an earlier enrichment (after the differential analysis was re-run, the table changed, a later
@@ -347,7 +347,7 @@
    releases a post-normalisation figure that could not be drawn stopped the step before saving, and an RUV-corrected
    figure that could not be drawn was skipped, leaving the earlier run's file in place (KIT-259).
  * Reports (lipidomics, metabolomics; the same corrections in the proteomics reports): the report no longer prints
-   conclusions it did not compute (KIT-236; the owner's decision VAL-245; wording drafts for the owner's pass). The
+   conclusions it did not compute (KIT-236; the owner's decision VAL-245). The
    quality-control figure text describes the four views and the stages that were run, without panel letters, and draws
    no conclusion; Comments and Opinions are fields for the analyst instead of fixed statements such as 'All samples
    passed initial QC criteria', with, where the analysis record holds them, the features remaining after each step and
@@ -404,12 +404,12 @@
    memory limit for one step, the time limit for one step, a process that stopped or could not start, a table that
    changed while the step ran, a result whose files could not be written, an internal check), the message now says
    in plain words what happened, whether the step's result was saved, and what to do; before, it showed an
-   internal code such as 'managed action ended: memory_guard'. The wording is a draft for the owner's review
+   internal code such as 'managed action ended: memory_guard'.
    (KIT-252).
  * Every omic: when a step run by the application's worker produced a result larger than the 8 MiB it can hand back to the
    application, the message now says so, and that running it again on the same data gives the same result. Before, it
    said the step's process had stopped (for example, the computer ran out of memory) and asked you to press the button
-   again, which could not help. The wording is a draft for the owner's review (KIT-290).
+   again, which could not help. (KIT-290).
 
  * Proteomics import with 'Mixed species FASTA': when the 'Select Primary Organism' window appears, the import now
    finishes only when an organism is confirmed there; Cancel clears the import and says so, and the data must be
@@ -874,7 +874,7 @@
    without touching the RUV control no longer applies RUV-III. Automatic and Manual are still available from the same
    control. Replaying a saved analysis record that used Automatic reproduces it with Automatic; a new run starts from
    the tab's choices. This is the starting choice for the first alpha while the final default is decided; proteomics,
-   DIA and transcriptomics are unchanged (KIT-294). The wording is a draft for the owner's review.
+   DIA and transcriptomics are unchanged (KIT-294).
 
  * Proteomics (DIA, label-free, TMT): the protein missing-value filter no longer counts a value at or below the
    intensity threshold (the 1st percentile of all values, by default) as missing; before, it did while the
@@ -991,7 +991,7 @@
    metabolomics settings (proteomics projects copy every omic's default settings, and already list two older
    metabolomics ones); no proteomics result changes. (KIT-217, VAL-173, VAL-279)
 
- * Lipidomics and metabolomics normalisation (KIT-242, first part; draft wording): a normalisation that cannot be
+ * Lipidomics and metabolomics normalisation (KIT-242, first part): a normalisation that cannot be
    carried out for an assay is no longer reported as done. When a sample has no value in an assay, that assay is
    normalised between samples on its other samples and the sample is left empty in that assay only, with a notice
    naming both; a sample with no value in any assay is removed from the design, with a notice. When internal-standard
@@ -1011,7 +1011,7 @@
    analysis record, as on the DIA-with-limpa route.
    Analyses recorded before this change replay as they were made.
 
- * Lipidomics and metabolomics RUV-III (KIT-242, second part; draft wording): no assay is dropped any more. A sample or
+ * Lipidomics and metabolomics RUV-III (KIT-242, second part): no assay is dropped any more. A sample or
    a feature with no value in an assay is left out of that assay's control search and correction and stays empty
    there, with a notice naming the samples; the number of samples behind the limit on k counts only the samples with
    values. A feature that the control list does not name is no longer a reason to skip the assay: it is simply not a
@@ -1212,7 +1212,6 @@
    VAL-61)
 
 
-### Scientific changes
 
  * Lipidomics and metabolomics normalisation: the log2 step is now plain log2(x) by default; before, it was
    log2(x + 1), with the offset described as protecting zeros. Since KIT-118 the import already reads every zero as
@@ -1252,7 +1251,6 @@
    the assay holds missing values.
 
 
-### Scientific changes
 
  * Label-free (MaxQuant, FragPipe, Spectronaut) and TMT (Proteome Discoverer) analyses now go through the
    protein-level quality control that DIA analyses use. After the design is saved, the step guide moves to Quality
@@ -1279,6 +1277,18 @@
    change are not altered; replaying a record repeats the steps it recorded.
 
 
+ * MaxQuant import: contaminant protein groups are now removed from proteinGroups.txt files written by MaxQuant 1.4
+   and earlier, which name the column `Contaminant` instead of `Potential contaminant` (the column is `Potential
+   contaminant` from MaxQuant 1.5.2.8 at the latest); before, these rows were kept although 'Filter contaminants' was
+   ticked (44 protein groups in the Cox et al. 2014 benchmark, PXD000279, 22 of them sharing a human accession such
+   as keratin or actin with a contaminant entry and removed whole, as MaxQuant instructs). Reports generated before
+   this change from such files stated that contaminant rows had been removed; they had not. Until a later change
+   corrects it, the label-free report still states this removal when 'Filter contaminants' is unticked or the file
+   has no contaminant column. The rows removed per flag are now logged. Existing projects are not changed; import the
+   file again to apply the correction. On spike-in standards whose proteins overlap MaxQuant's contaminant list, such
+   as UPS1 and UPS2 (gelsolin, serum albumin, transferrins), this rule can remove true analytes; untick 'Filter
+   contaminants' to keep them, which also keeps the reverse (decoy) rows.
+
 ### Distribution
 
  * MultiScholaR now opens normally when it is started from a shell that an editor extension or a coding agent
@@ -1301,20 +1311,6 @@
    error. They send the omic's scripts folder, which holds copies of the input files (lipidomics, metabolomics,
    transcriptomics) or the saved session with its data (proteomics).
 
-
-### Scientific changes
-
- * MaxQuant import: contaminant protein groups are now removed from proteinGroups.txt files written by MaxQuant 1.4
-   and earlier, which name the column `Contaminant` instead of `Potential contaminant` (the column is `Potential
-   contaminant` from MaxQuant 1.5.2.8 at the latest); before, these rows were kept although 'Filter contaminants' was
-   ticked (44 protein groups in the Cox et al. 2014 benchmark, PXD000279, 22 of them sharing a human accession such
-   as keratin or actin with a contaminant entry and removed whole, as MaxQuant instructs). Reports generated before
-   this change from such files stated that contaminant rows had been removed; they had not. Until a later change
-   corrects it, the label-free report still states this removal when 'Filter contaminants' is unticked or the file
-   has no contaminant column. The rows removed per flag are now logged. Existing projects are not changed; import the
-   file again to apply the correction. On spike-in standards whose proteins overlap MaxQuant's contaminant list, such
-   as UPS1 and UPS2 (gelsolin, serum albumin, transferrins), this rule can remove true analytes; untick 'Filter
-   contaminants' to keep them, which also keeps the reverse (decoy) rows.
 
 ## MultiScholaR 0.9.0 (staging)
 
