@@ -88,6 +88,7 @@
 
 ### Fixes
 
+ * The box for your own control list in the RUV design choices now takes one identifier per line, exactly as it appears in your data. Before, the box split what you typed at every comma, semicolon and space, so an identifier that holds spaces (for example the metabolite "Taurocholic acid") was cut into pieces and, in a mixed list, only the pieces that happened to match were used, without a warning. Spaces, commas and semicolons inside a line are now kept, empty lines are ignored, and a list typed on one line with commas is read as one identifier (which does not match your data and is refused with the existing message about unmatched controls). Lists given from a script and analyses saved earlier are not changed.
  * Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode, where the excess is reduced but not removed and the application steers you to the default covariates mode:
    the test now accounts for the unwanted factors that were removed from each feature before testing, in its degrees of freedom and in its variance estimate. Before, it treated
    the corrected values as if nothing had been removed and reported too many differences (in simulations about 8 to 19 of 100 true non-differences with complete data, and more with missing values, at 5 expected, in designs of 6 to 12 samples).
