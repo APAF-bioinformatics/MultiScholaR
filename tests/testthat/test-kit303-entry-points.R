@@ -39,6 +39,24 @@ kit303eHelper <- function(object) {
         eBayes_robust = FALSE, args_group_pattern = "(\\d+)")
 }
 
+kit303aFixtureForEntry <- function() {
+    set.seed(303202L)
+    proteins <- 120L
+    groups <- rep(c("control", "treated"), each = 6L)
+    x <- matrix(stats::rnorm(proteins * 12L, 22, 1.5), proteins, dimnames = list(sprintf("PG_%05d", seq_len(proteins)), sprintf("run_%03d", 1:12)))
+    x[1:20, 7:12] <- x[1:20, 7:12] + 1
+    list(x = x, design = data.frame(Run = colnames(x), group = groups, replicates = 1:12, tech_rep_group = paste0("u", 1:12), stringsAsFactors = FALSE))
+}
+
+kit303eProtObject <- function(fixture, record) {
+    x <- fixture$x
+    quant <- as.data.frame(c(list(Protein.Group = rownames(x)), as.data.frame(x)), check.names = FALSE, stringsAsFactors = FALSE)
+    args <- c(list(globalParameters = list(workflow_type = "LFQ")), if (!is.null(record)) list(ruv_correction_applied = record))
+    methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Group",
+        protein_id_table = data.frame(Protein.Group = rownames(x), stringsAsFactors = FALSE), design_matrix = fixture$design,
+        sample_id = "Run", group_id = "group", technical_replicate_id = "tech_rep_group", args = args)
+}
+
 for (class in c("LipidomicsAssayData", "MetaboliteAssayData")) {
     local({
         class <- class
@@ -80,21 +98,3 @@ test_that("KIT-303 K303I-07: daAnalysisWrapperFunction adjusts by the recorded k
     expect_true(any(grepl("removed 2 factors", call(corrected)$messages)))
     expect_false(any(grepl("RUV removed", call(kit303eProtObject(fixture, NULL))$messages)))
 })
-
-kit303aFixtureForEntry <- function() {
-    set.seed(303202L)
-    proteins <- 120L
-    groups <- rep(c("control", "treated"), each = 6L)
-    x <- matrix(stats::rnorm(proteins * 12L, 22, 1.5), proteins, dimnames = list(sprintf("PG_%05d", seq_len(proteins)), sprintf("run_%03d", 1:12)))
-    x[1:20, 7:12] <- x[1:20, 7:12] + 1
-    list(x = x, design = data.frame(Run = colnames(x), group = groups, replicates = 1:12, tech_rep_group = paste0("u", 1:12), stringsAsFactors = FALSE))
-}
-
-kit303eProtObject <- function(fixture, record) {
-    x <- fixture$x
-    quant <- as.data.frame(c(list(Protein.Group = rownames(x)), as.data.frame(x)), check.names = FALSE, stringsAsFactors = FALSE)
-    args <- c(list(globalParameters = list(workflow_type = "LFQ")), if (!is.null(record)) list(ruv_correction_applied = record))
-    methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Group",
-        protein_id_table = data.frame(Protein.Group = rownames(x), stringsAsFactors = FALSE), design_matrix = fixture$design,
-        sample_id = "Run", group_id = "group", technical_replicate_id = "tech_rep_group", args = args)
-}
