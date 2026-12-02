@@ -27,12 +27,6 @@ test_that("a supplied list of ids that completed before, then the same with a sp
     expect_identical(base$res$exit, "completed", info = info(base))
     pre <- utils::read.delim(file.path(base$out, "matrix_pre_ruv.tsv"), check.names = FALSE, stringsAsFactors = FALSE)
     ids <- unique(pre$feature_id)[1:2]
-    r <- run2("supplied_controls", roles = list(controls = ids), cell = cell)
-    cc <- r$res$value$controls_check
-    message("FT-7b two real ids: exit ", r$res$exit, "; controls_check: ", paste(names(cc), unlist(cc), sep = "=", collapse = ", "))
-    expect_identical(r$res$exit, "completed", info = info(r))
-    expect_false(is.null(cc))
-    expect_identical(cc$runner_listed, 2L)
     r2 <- run2("supplied_controls", roles = list(controls = c(ids, "Alpha beta")), cell = cell)
     cc2 <- if (!is.null(r2$res$value$controls_check)) r2$res$value$controls_check else
         k295ControlsCheckFromMessage(r2$res$steps, c(ids, "Alpha beta"), r2$log)

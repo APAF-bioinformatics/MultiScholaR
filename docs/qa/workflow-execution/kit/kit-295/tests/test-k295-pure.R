@@ -150,4 +150,7 @@ test_that("KIT-308: not_tested lists are held as count and sha256; the unmatched
     expect_identical(k295ClassFromMessage(hint, tab), "omics_ruv_controls_unmatched")
     expect_identical(k295ClassFromMessage("0 of the 12 supplied control ids are genes of the filtered counts", tab), "omics_ruv_controls_unmatched")
     expect_identical(k295ClassFromMessage("none of the 5 listed control identifiers is a protein of this data set", tab), "omics_ruv_controls_unmatched")
+    # the harness masks digits in the stored step messages as <n> (FT-8)
+    expect_identical(k295ClassFromMessage("Error: assay 'LCMS_Pos': none of the <n> listed control identifiers is a feature of this assay The normalisation is not finished: a step of the run failed", tab), "omics_ruv_controls_unmatched")
+    expect_identical(k295ClassFromMessage("<n> of the <n> supplied control ids are genes of the filtered counts", tab), "omics_ruv_controls_unmatched")
 })
