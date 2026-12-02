@@ -1,0 +1,24 @@
+Filtered Session Data Export Summary
+=====================================
+
+Export Timestamp: 2026-12-02 09:19:31
+Session File: filtered_session_20261202_091931_native-export-4cc7c0c125c.msdia.tar
+
+Data Summary:
+- Proteins: 400
+- Samples: 10
+- Contrasts: 1
+- Normalization: cyclicloess
+- RUV Mode: automatic
+- RUV K: 0
+- Correlation Threshold: 0.5
+- Workflow Type: LFQ
+- Report Template: LFQ_report.rmd
+- limpa DPC-Quant: no
+- limpa Quantification Method: NA
+
+Contrasts:
+KO_vs_WT
+
+This data is ready for differential expression analysis.
+Use 'Load Filtered Session' in the DE tab to import.

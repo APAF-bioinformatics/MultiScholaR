@@ -1,0 +1,10 @@
+pattern	path	bytes	sha256	status
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/.workflow-mutation.lock	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/dia-state-head.rds	1257	707b148484305b92c309b759cbce8abc3262e9ab24a6fc0fa2ebbcd84b00480c	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/entities/dia-state-1ef81bf433a8/commit.json	180	f6a6442b6eb407fea42b3a4eab134587a20113be0dbf6f2d0726f81ccb9cc9df	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/entities/dia-state-1ef81bf433a8/descriptor.rds	1255	d6eb6782f4f10c57fe74b28dbf9f41a3800be86fa1475b0eaa237d71c7da0a75	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/entities/dia-state-1ef81bf433a8/payload.qs2	279	741af04bc448621b9d0de46d4a691ec1485f393c4cca14dcf41172d707bee0fe	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/entities/dia-state-1ef8e4a587a/commit.json	180	dfa1403cf26741079d595aef3e2ce365231c07ec026b516806f7cf69360c512b	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/entities/dia-state-1ef8e4a587a/descriptor.rds	1257	707b148484305b92c309b759cbce8abc3262e9ab24a6fc0fa2ebbcd84b00480c	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/entities/dia-state-1ef8e4a587a/payload.rds	7108	7591de580e546aada974853982aa282e94433c2ae19b2784d412613efec03e30	new
+(not named; written during the step)	scripts/transcriptomics/.dia-native-1ef841e17f46/.workflow-entities/store.json	158	d0afc9676c8162bbcae1506a9c15d2841366c302ea0634950f1fb8021dbe85e0	new

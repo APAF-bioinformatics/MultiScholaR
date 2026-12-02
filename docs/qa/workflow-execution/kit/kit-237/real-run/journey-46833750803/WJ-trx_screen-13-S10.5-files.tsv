@@ -1,0 +1,8 @@
+pattern	path	bytes	sha256	status
+^scripts/transcriptomics/session_state_[^/]*\.RDS$	scripts/transcriptomics/session_state_2026-12-02.RDS	1119	a84e9fa982b2fc672ab91aba2ab1753c5751fcdcad7b280abb43fa5a951ef548	ok
+(^|/)DA_results_transcriptomics\.xlsx$	results_summary/transcriptomics/Publication_tables/DA_results_transcriptomics.xlsx	24549	54860cfd1d6eb3aa050223f9b66a3aaeab00f682c51dfbca92df13ee9914c8d3	ok
+(^|/)transcriptomics_normalized_data\.tsv$	integration/transcriptomics_normalized_data.tsv	24861	91f324dc830b12028aa5022b24b32c46d3909f018bdea9d6b5ea9ba280f563a0	ok
+(^|/)ruviii_before_and_after\.png$	results/transcriptomics/publication_graphs/ruviii_before_and_after.png	173733	68ece3b97f36e7abf0311b52457768797e69f891ad5bde479859420b043a0589	ok
+(^|/)ruviii_before_and_after\.png$	results_summary/transcriptomics/QC_figures/ruviii_before_and_after.png	173733	68ece3b97f36e7abf0311b52457768797e69f891ad5bde479859420b043a0589	ok
+(^|/)ruviii_before_and_after\.png$	scripts/transcriptomics/.dia-native-1f04230c7e28/.workflow-entities/.workflow-export/wfx-f19a27bacef8a7c703062121c269ba04/p/g/ruviii_before_and_after.png	173733	68ece3b97f36e7abf0311b52457768797e69f891ad5bde479859420b043a0589	ok
+(^|/)ruviii_before_and_after\.png$	scripts/transcriptomics/.workflow-export/a-312322d7b01f70dd/f/publication_graphs_dir/ruviii_before_and_after.png	173733	68ece3b97f36e7abf0311b52457768797e69f891ad5bde479859420b043a0589	ok

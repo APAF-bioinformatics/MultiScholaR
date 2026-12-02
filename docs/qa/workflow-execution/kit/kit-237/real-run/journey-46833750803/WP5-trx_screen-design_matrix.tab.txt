@@ -1,0 +1,13 @@
+Run	group	factor1	factor2	factor3	batch	replicates	tech_reps	tech_rep_group
+RPMI_03_r2	RPMI	RPMI		NA	NA	3	2	RPMI_3
+Sera_02_r2	Sera	Sera		NA	NA	2	2	Sera_2
+RPMI_01_r1	RPMI	RPMI		NA	NA	1	1	RPMI_1
+RPMI_02_r2	RPMI	RPMI		NA	NA	2	2	RPMI_2
+RPMI_02_r1	RPMI	RPMI		NA	NA	2	1	RPMI_2
+Sera_03_r1	Sera	Sera		NA	NA	3	1	Sera_3
+Sera_03_r2	Sera	Sera		NA	NA	3	2	Sera_3
+Sera_02_r1	Sera	Sera		NA	NA	2	1	Sera_2
+RPMI_03_r1	RPMI	RPMI		NA	NA	3	1	RPMI_3
+RPMI_01_r2	RPMI	RPMI		NA	NA	1	2	RPMI_1
+Sera_01_r2	Sera	Sera		NA	NA	1	2	Sera_1
+Sera_01_r1	Sera	Sera		NA	NA	1	1	Sera_1

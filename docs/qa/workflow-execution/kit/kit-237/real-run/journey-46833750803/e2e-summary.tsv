@@ -1,0 +1,8 @@
+lane	passed	failed	errors	skipped	laptop_passed	seconds	run_error	observation
+lipidomics-canonical	88	0	0	0	88	113		
+metabolomics-lc-gc	190	0	0	0	190	260.2		
+transcriptomics-screen	16	0	0	0	16	77.2		
+proteomics-dia	42	0	0	0	42	274.8		
+proteomics-dia-limpa	86	0	0	0	86	272.6		
+proteomics-enrichment	98	0	0	0	98	580.4		wait proteomics/normalization start; processes chrome.exe:672:0s,Rterm.exe:6900:199s,chrome.exe:8364:32s,chrome.exe:8716:0s,chrome.exe:6112:0s,chrome.exe:6996:0s,chrome.exe:8592:0s,chrome.exe:6500:0s,chrome.exe:4192:0s,chrome.exe:2384:0s,chrome.exe:4532:0s,chrome.exe:1044:0s,chrome.exe:6896:0s,chrome.exe:7848:0s,chrome.exe:800:0s,chrome.exe:2676:0s,chrome.exe:4588:0s,chrome.exe:8876:0s,chrome.exe:9028:0s,chrome.exe:156:0s,chrome.exe:7380:0s,chrome.exe:684:0s,chrome.exe:6708:0s,chrome.exe:3944:0s,chrome.exe:5536:0s,chrome.exe:8944:4s,chrome.exe:5436:38s,chrome.exe:680:0s,chrome.exe:2508:31s,Rscript.exe:1000:1162s,Rscript.exe:2088:0s wait proteomics/normalization: complete after 4 s wait proteomics/normalization start; processes chrome.exe:8620:0s,Rterm.exe:7548:201s,chrome.exe:5332:30s,chrome.exe:6092:0s,chrome.exe:672:0s,chrome.exe:8716:0s,chrome.exe:6112:0s,chrome.exe:6996:0s,chrome.exe:8592:0s,chrome.exe:6500:0s,chrome.exe:4192:0s,chrome.exe:2384:0s,chrome.exe:4532:0s,chrome.exe:1044:0s,chrome.exe:6896:0s,chrome.exe:7848:0s,chrome.exe:800:0s,chrome.exe:2676:0s,chrome.exe:4588:0s,chrome.exe:8876:0s,chrome.exe:9028:0s,chrome.exe:156:0s,chrome.exe:7380:0s,chrome.exe:684:0s,chrome.exe:6708:0s,chrome.exe:3944:0s,chrome.exe:5536:0s,chrome.exe:8944:5s,chrome.exe:5436:47s,chrome.exe:680:0s,chrome.exe:2508:35s,Rscript.exe:1000:1437s,Rscript.exe:2088:0s wait proteomics/normalization: complete after 4 s
+proteomics-tmt-lfq	162	0	0	0	153	442.4		

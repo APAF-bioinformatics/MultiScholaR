@@ -1,0 +1,86 @@
+## a-windows-run-46833755998
+lane	passed	failed	errors	skipped	record	oracle_steps	steps_differing	discrete_differences	digest_differences
+prot_dia	15	29	0	0	TRUE	29	29	56	317
+prot_dia_limpa	14	24	0	0	TRUE	24	24	104	189
+prot_tmt	16	21	0	0	TRUE	21	21	30	123
+prot_lfq	16	21	0	0	TRUE	21	21	30	123
+prot_lfq_fragpipe	16	21	0	0	TRUE	21	21	30	135
+metab_lc	19	16	0	0	TRUE	20	16	18	91
+metab_gc	19	16	0	0	TRUE	20	16	18	91
+metab_combined	19	16	0	0	TRUE	20	16	18	91
+lipid_canonical	19	16	0	0	TRUE	20	16	19	91
+trx_screen	0	0	1	0	FALSE	16	0	0	0
+states and artifacts that differ (count, lane, field, key, kind):
+   2  lipid_canonical, notifications, , discrete
+lane	passed	failed	errors	skipped	laptop_passed
+lipidomics-canonical	88	0	0	0	88
+metabolomics-lc-gc	190	0	0	0	190
+transcriptomics-screen	16	0	0	0	16
+proteomics-dia	42	0	0	0	42
+proteomics-dia-limpa	86	0	0	0	86
+proteomics-enrichment	98	0	0	0	98
+proteomics-tmt-lfq	162	0	0	0	153
+
+## b-windows-journey-job-46833750803
+lane	passed	failed	errors	skipped	record	oracle_steps	steps_differing	discrete_differences	digest_differences
+prot_dia	15	29	0	0	TRUE	29	29	56	317
+prot_dia_limpa	14	24	0	0	TRUE	24	24	104	189
+prot_tmt	16	21	0	0	TRUE	21	21	30	123
+prot_lfq	16	21	0	0	TRUE	21	21	30	123
+prot_lfq_fragpipe	16	21	0	0	TRUE	21	21	30	135
+metab_lc	19	16	0	0	TRUE	20	16	18	91
+metab_gc	19	16	0	0	TRUE	20	16	18	91
+metab_combined	19	16	0	0	TRUE	20	16	18	91
+lipid_canonical	19	16	0	0	TRUE	20	16	19	91
+trx_screen	0	0	1	0	FALSE	16	0	0	0
+states and artifacts that differ (count, lane, field, key, kind):
+   2  lipid_canonical, notifications, , discrete
+lane	passed	failed	errors	skipped	laptop_passed
+lipidomics-canonical	88	0	0	0	88
+metabolomics-lc-gc	190	0	0	0	190
+transcriptomics-screen	16	0	0	0	16
+proteomics-dia	42	0	0	0	42
+proteomics-dia-limpa	86	0	0	0	86
+proteomics-enrichment	98	0	0	0	98
+proteomics-tmt-lfq	162	0	0	0	153
+
+## c-linux-22.04-run-46833761062
+lane	passed	failed	errors	skipped	record	oracle_steps	steps_differing	discrete_differences	digest_differences
+prot_dia	15	29	0	0	TRUE	29	29	56	317
+prot_dia_limpa	14	24	0	0	TRUE	24	24	104	189
+prot_tmt	16	21	0	0	TRUE	21	21	30	123
+prot_lfq	16	21	0	0	TRUE	21	21	30	123
+prot_lfq_fragpipe	16	21	0	0	TRUE	21	21	30	135
+metab_lc	19	16	0	0	TRUE	20	16	18	91
+metab_gc	19	16	0	0	TRUE	20	16	18	91
+metab_combined	19	16	0	0	TRUE	20	16	18	91
+lipid_canonical	19	16	0	0	TRUE	20	16	19	91
+trx_screen	16	13	0	0	TRUE	16	13	87	119
+trx_screen_r2	16	13	0	0	TRUE	16	13	87	119
+trx_screen_r3	16	13	0	0	TRUE	16	13	87	119
+trx_screen_r4	16	13	0	0	TRUE	16	13	87	119
+lane	passed	failed	errors	skipped	laptop_passed
+lipidomics-canonical	14	0	0	1	88
+metabolomics-lc-gc	190	0	0	0	190
+transcriptomics-screen	16	0	0	0	16
+proteomics-dia	42	0	0	0	42
+proteomics-dia-limpa	86	0	0	0	86
+proteomics-enrichment	98	0	0	0	98
+proteomics-tmt-lfq	162	0	0	0	153
+
+## c-linux-24.04-run-46833761062
+lane	passed	failed	errors	skipped	record	oracle_steps	steps_differing	discrete_differences	digest_differences
+prot_dia	15	29	0	0	TRUE	29	29	56	317
+prot_dia_limpa	14	24	0	0	TRUE	24	24	104	189
+prot_tmt	16	21	0	0	TRUE	21	21	30	123
+prot_lfq	16	21	0	0	TRUE	21	21	30	123
+prot_lfq_fragpipe	16	21	0	0	TRUE	21	21	30	135
+metab_lc	19	16	0	0	TRUE	20	16	19	103
+metab_gc	19	16	0	0	TRUE	20	16	18	97
+metab_combined	19	16	0	0	TRUE	20	16	18	103
+lipid_canonical	19	16	0	0	TRUE	20	16	19	91
+trx_screen	16	13	0	0	TRUE	16	13	87	119
+trx_screen_r2	16	13	0	0	TRUE	16	13	87	119
+trx_screen_r3	16	13	0	0	TRUE	16	13	87	119
+trx_screen_r4	16	13	0	0	TRUE	16	13	87	119
+

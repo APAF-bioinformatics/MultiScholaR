@@ -1,0 +1,24 @@
+pattern	path	bytes	sha256	status
+^scripts/metabolomics/study_parameters\.txt$	scripts/metabolomics/study_parameters.txt	4468	8e1104a679ce17fea9871539899c3e053b275533fae64bade52993adaf11b0e4	ok
+(not named; written during the step)	integration/metabolomics/features_metabolomics_LCMS_Neg.parquet	2123	72b44e212b2d3db924ec7fd140b252e1cbf0043199141bdcc7c9a3ba039edd16	new
+(not named; written during the step)	integration/metabolomics/features_metabolomics_LCMS_Pos.parquet	2123	67288430c0707ed0992682c1f3753229c933e20a1a668b914182e9972457c918	new
+(not named; written during the step)	integration/metabolomics/integration_input.json	3294	60fdb1478d10f4b4d492f2519f15233ebe226c8d478cf600be3f128073655fcc	new
+(not named; written during the step)	integration/metabolomics/matrix_metabolomics_LCMS_Neg.parquet	2632	171f34004254cd9bc077a7738ee7d6eb939537edafed8053d29da2d53fa5b46a	new
+(not named; written during the step)	integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet	2632	c4e6f3a6eba0788e0f4ffec7030a06edcbb6cb5a6f13338863486267dc68d3ad	new
+(not named; written during the step)	integration/metabolomics/samples.parquet	2763	40e6ba01885e97b43255b256a817f6d7facffd2967d3344ad2f255504682010d	new
+(not named; written during the step)	integration/metabolomics_k237_wj_metab_lc_final_s4.RDS	1118	1daddef21e413374ed69e473e82f07a2059d7ed484099c6f003e9d896c2a05e6	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-execution-control.rds	521	fd2150a9015c4c5f02ab81ab3395b1fcaf930c41973ad2dec9491c4962c7f41b	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/accepted-result.rds	2668	11d68199565463c34aa790f7ed128955b2019eb31d098b18e050b7e9f110782d	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/admitted.rds	204	d4ad424b6f9ed8749e865e9a1983331153bd104208bbd840b7f2dabc379a6cfc	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/completion.rds	2079	ae2f38d9b325dfac5c7d30e2297e921ad15ec2579c76dafbe00815ac83c630a8	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/journal.json	810	8e9df443410bfb37668c525219bcdbacc547f8b6a49b64460800ed5e521ce0d5	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/pending-result.rds	49567	0dd28c8ad90a642186e28494bc3f4bed2def442b1cab54799816e6f0c21ad562	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/proposed-head.rds	1252	4564c9733052af0a04c261e2bb57e4c07b6ea8c99a520a6c41583d94a5ba8194	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/publication-context.rds	2647	9c9ce9a36e9766ba27e23d9ab2bf2ef6a68e438c0728f6c2d5ad4699f2784d53	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/request.rds	4140	8d6be40ecdfc4d05895811dfd243a65b62887435162cf6c671fa62fc15d89284	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/.workflow-export/wfx-2a15978457124c6b62d3348d5e7f7575/worker-result.rds	50440	95d4b2683f533191be85b2c045b723b9d82fea4e9972bb293d801e7197d2108f	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/dia-state-head.rds	1252	4564c9733052af0a04c261e2bb57e4c07b6ea8c99a520a6c41583d94a5ba8194	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/entities/dia-state-fa066cb58c3/commit.json	180	747baaa6d41839f16644b57d2bddee3e4229b4a731dc1b5f559593562355d1da	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/entities/dia-state-fa066cb58c3/descriptor.rds	1252	4564c9733052af0a04c261e2bb57e4c07b6ea8c99a520a6c41583d94a5ba8194	new
+(not named; written during the step)	scripts/metabolomics/.dia-native-fa06ae1cd4/.workflow-entities/entities/dia-state-fa066cb58c3/payload.rds	850317	3c64f1411ad02ab2ed011168dddd7cb3ec7d4510c7e876177a6d53a3088376dd	new
+(not named; written during the step)	scripts/metabolomics/analysis_record.json	41534	ca87c8fdba63a64c0284138cbad412520b33f1671999f83da833c0dfde53cb85	new
