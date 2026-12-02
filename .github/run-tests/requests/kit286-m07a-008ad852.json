@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-286 M-07 arm a: RUV step at V5a size, 10% scattered missing, DIA, groups_all_features (shipped default); in process; ceiling 75 job-min (line 300 = 20 core-h)",
+  "label": "KIT-286 M-07 arm a, kit-286-m07 008ad852",
+  "package_commit": "008ad852f51a4a530678b97bee2193e5b6945229",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=m07a",
+        "out=k286-m07a"
+      ],
+      "env": {},
+      "out": "k286-m07a",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 80
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
