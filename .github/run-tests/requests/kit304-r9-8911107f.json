@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-304 R9: commit 2 (owner's wording, post-KIT-303 figures, no-session guard) on the merged head against staging f43839fe, predictions-r8.tsv",
+  "label": "KIT-304 R9 commit 2 8911107f vs staging f43839fe",
+  "package_commit": "8911107fafc880be9c722619f99a996222213f96",
+  "base_commit": "f43839feea7f36bbda90f860b6eb5c3a02ac47ce",
+  "tools_ref": "",
+  "tests": [
+    "test-gui-entry-proteomics.R",
+    "test-prot-norm-core.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-module-ci-trx-norm.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-module-ci-prot-norm.R",
+    "test-prot-05c-norm-module-seams.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 90,
+    "test-prot-norm-core.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
