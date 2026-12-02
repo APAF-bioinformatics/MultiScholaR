@@ -12,3 +12,4 @@ total			1217.2	81.1	above the stage 4 ceiling of 40 (see STAGE4-OUTCOME.md)
 r8	k303i-merged (head merged with staging incl. KIT-301, 7 files, one shard per side)	46772118755	32.7	2.18	new file passes (49), 5 files identical, test-prot-ruv-factors-in-model.R moved as before (expected)
 grand total			1249.9	83.3	stage 4 ceiling 40 exceeded (see STAGE4-OUTCOME.md)
 r9	stage 4b ceiling 55 declared (stage4b-predictions.md); targeted new and old head, then dependents without check
+r10	stage 4b dependents: 10 shards, no check (the install of 41 jobs cost 36 core-hours last time); running estimate before the send: previous stage 4b runs about 9 core-hours, dependents about 33; ceiling 55
