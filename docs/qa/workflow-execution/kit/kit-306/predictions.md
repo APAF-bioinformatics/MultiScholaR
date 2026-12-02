@@ -45,3 +45,13 @@ Head: 53 passed, 0 failed.
 Base tree plus file: 27 passed, 26 failed (the 18 above, plus T12 1, T13 3, T14 3, T15 1, all by value; T10, T11, the T14 guard and the T15 clear pass on base because base never sets the marker).
 
 Dependents, check: as in the first pass, plus the seven files of F07 and the four Summary files; predicted `same` (no existing test produces a failed RUV covariates request with a RUV head or exports under a marker). Summary rows and the marker rename (C1 to C3) follow KIT-305's merge.
+
+## Second repair pass, after KIT-305's merge (VAL-503, VAL-504, VAL-505; written before any run)
+
+Merged origin/v0.9-staging (KIT-305 included) into kit-306; the marker is renamed `ruv_run_failed` (C2); the proteomics Summary guard reads it above the head rule (C1) with a proteomics text (C3, draft); both NEWS entries kept (C4). Rows added: T16 (the guard refuses with the text and passes without the marker), T17 (a failed press, then the guard refuses; the explicit Skip lifts it). New file: 58 expectations.
+
+Head: 58 passed, 0 failed.
+
+Base (current staging plus the file): 29 passed, 29 failed, by value: the 26 of the first repair pass, T16 2 (class, text), T17 1 (class). T10, T11, the T14 guard, T15's clear, T16's first expectation and T17's last pass on base.
+
+Dependents (base = staging tip, head = kit-306): the 29 files of the first pass, the 7 files of F07 (`test-kit225-prot-norm-reset-source`, `test-kit252-managed-failure-text`, `test-kit257-norm-own-files`, `test-omic-da-module`, `test-omic-enrich-module`, `test-omic-norm-module`, `test-workflow-kit-harness`) and `test-omic-summary-module`, `test-workflow-integration-input` (the other two Summary files are in the 29): 38 files. Predicted `same` for every file; `test-prot-norm-core` (379 failed), `test-workflow-operation-registry` (2) and `test-omic-norm-module` (58) fail on both builds. R CMD check: no new finding. One Module CI on the final head runs to completion as a recorded deviation. Ceiling 50 core-hours.
