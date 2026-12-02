@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-286 M-02 (b): V4 DIA chain to normalization-ruv on the head merged with staging 2e9b333b (KIT-301); step-13 hash vs J1; ~40 job-min, ceiling 60 (4 core-h)",
+  "label": "KIT-286 RUV-step observable, kit-286 88e2b1b3",
+  "package_commit": "88e2b1b3de9e8d7472d527eae0656f9e9f7912ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/parse-check.R",
+      "args": [],
+      "env": {},
+      "out": "",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-286/driver.R",
+      "args": [
+        "series=mcr",
+        "out=k286-mcr"
+      ],
+      "env": {},
+      "out": "k286-mcr",
+      "out_pattern": "\\.(tsv|json|txt|log)$",
+      "timeout_minutes": 50
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
