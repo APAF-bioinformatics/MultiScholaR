@@ -155,9 +155,13 @@ test_that("KIT-304 T5: the labels and legacy texts (DRAFT wording rows, the owne
     expect_false(grepl("subtract", paste(trx$tooltip, trx$note, trx$description), ignore.case = TRUE))
     # The tooltip's committed figures (K304-07): the KIT-303 plan's null rates and KIT-124's base-round S5 and S6.
     classic <- options_of(omicGuiRuvTableClassic())[["legacy"]]$tooltip
-    for (figure in c("5.0, 5.0 or 5.1 in 100", "5.1 to 5.2 in 100", "6.0 to 6.2 in 100", "6.2 in 100 against 5")) {
+    for (figure in c("5.0 to 5.1 in 100", "5.8 to 7.1 in 100", "5.0 to 5.8 in 100", "6.3 to 8.6 in 100", "6.2 in 100 against 5")) {
         expect_match(classic, figure, fixed = TRUE)
     }
+    limpa <- options_of(omicGuiRuvTableDiaLimpa())[["legacy_correction"]]
+    for (figure in c("5.4 to 9.1 in 100", "4.8 to 4.9", "8.8 and 9.1")) expect_match(limpa$tooltip, figure, fixed = TRUE)
+    notes <- c(options_of(omicGuiRuvTableClassic())[["legacy"]]$note, limpa$note)
+    for (note in notes) expect_match(note, "adjustment lowers them by an amount not measured for this approach as a whole.", fixed = TRUE)
 })
 
 test_that("KIT-304 T6: the transcriptomics legacy test already has W in its model and reads the counts", {
