@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-295 FT-7: the revised runner on the metab_lc fixture (spaced supplied id, listed-count check, refusal mapping); lifecycle read 7; predictions.md; expected 0.3, running ceiling 2",
+  "label": "k295-ft-7-91d784cb",
+  "package_commit": "91d784cbd4e692e1cd25ae1a575c85db8ed45304",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft7",
+        "test-k295-final.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft7",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
