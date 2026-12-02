@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-304 R8: tiny install check of the commit-2 head, one fast file, head only",
+  "label": "KIT-304 R8 install check 8911107f",
+  "package_commit": "8911107fafc880be9c722619f99a996222213f96",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
