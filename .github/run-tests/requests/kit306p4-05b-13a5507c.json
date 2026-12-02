@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-306 pass 2 correction: test-prot-05b new-failure (export fake passes a plain value) and the new file, head versus staging 1368f6f8",
+  "label": "KIT-306 p4 05b+new 13a5507c vs 1368f6f8",
+  "package_commit": "13a5507cf5a08a53e1a13125b0859bd7658f3674",
+  "base_commit": "1368f6f8a84a253474226da63ddb8c4215edab0c",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-05b-norm-module-contracts.R",
+    "test-kit306-limpa-ruv-failed-stops.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
