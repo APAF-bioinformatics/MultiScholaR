@@ -93,8 +93,8 @@
    Features left with no residual degree of freedom are listed as not tested. Designs with technical replicates are not adjusted (a log note says so). The option is refused when the model has
    a term besides the groups that RUV did not take into account (for example a batch), with a message that points to the default. Results of earlier analyses are replayed as they were made.
    Tested on simulated data only.
-   (DRAFT clause i, for the owner) Projects normalised with the remove-then-test option before this version carry no record of the correction: if only the differential analysis is re-run, they get the earlier, unadjusted test; re-run the normalisation to apply the adjustment.
-   (DRAFT clause ii, for the owner) "The default, which puts the unwanted factors into the test itself, is better there" holds for proteomics, where that is the default; for lipidomics and metabolomics the default is no RUV, and their option that puts the factors into the test is itself over-optimistic in data with many runs and few features.
+   Projects normalised with the remove-then-test option before this version keep the earlier, unadjusted test if only the differential analysis is re-run; re-run the normalisation to apply the adjustment.
+   For proteomics, the default (unwanted factors in the test itself) is better with many missing values. For lipidomics and metabolomics the default is no RUV correction, and their option that puts the factors into the test can itself be over-optimistic in data with many samples and few features.
 
  * DIA and DIA with limpa: a study with long protein identifiers is no longer stopped by an internal size limit at the Q-value filter; results do not change.
  * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limits are now 40,000 different entries in the
