@@ -69,3 +69,32 @@ Other measures:
   (I expect one or two failures from code never executed). Estimate 14 job minutes = 0.9 core-hours.
 - One correction pass (VAL-54: a test or script mechanics defect with no result) if request 2 fails: 0.9 core-hours.
 - Ceiling 8 core-hours in total (core-h = job minutes x 4 / 60). Expected total about 2.6.
+
+## Amendment, written with the tests and before any run (hand computation corrected where the first text was wrong)
+
+The first text was written before the test data existed. Three predictions above were wrong and are replaced here; no run has happened.
+- **Truth toy (replaces the first truth paragraph).** Positives P1 to P5 with theta +1, +1, -0.5, -1, +2; nulls N1 to N5; a scored
+  reference negative R1; an excluded X1; P5 has no p (untested) and a stray TRUE call; Z9 is in no truth table. Calls scored: P1, P2,
+  P4 true, P3 wrong sign, N1 and N2 on nulls: 6 calls, 3 false, FDP = 0.5. TPR = 3 / 5 = 0.6 with the baseline having tested P5, 3 / 4
+  = 0.75 when it did not. Calls outside the reference set: 4 (N1, N2, R1, Z9). Errors over the tested positives (P1 to P4; P5 is
+  untested): e = 0.5, -0.5, 1, 0: bias 0.25, RMSE sqrt(0.375) = 0.612372; nulls e = 0.1, -0.1, 0, 0, 0: bias 0, RMSE
+  sqrt(0.02 / 5) = 0.063246; in a frame shifted by 0.1 the biases are 0.15 and -0.1.
+- **Lin's concordance.** y = x + 1 gives 4/7 as written. The sign-flipped example is y = 3, 2, 1 (same mean as x), giving -1: for
+  y = -x the CCC is not -1, because it penalises the shift in means (Pearson is -1).
+- **LISI.** "Alternating labels on a line give a median between 1.6 and 2" is wrong: with perplexity 3 the weight sits on the two
+  nearest neighbours, both of the other label, so the value is about 1.3. Replaced by the case with a closed form: 12 samples at
+  one point, labels a b a b ..., all distances 0, uniform weights over the first 9 other samples in index order: the median is
+  81/41 = 1.975610, the minimum 81/52 = 1.557692 (sample 10), the maximum 81/41. The separated-labels case stays at 1 (1e-6) and
+  the weights' perplexity equals 3 within 1e-4.
+- **Ratio words.** The `S` ratio of the halved matrix is 1 up to one unit in the last place, so its word is not asserted; the `D_w`
+  word is "tighter" and the `D_b` word "not further apart".
+- **Schema check, removed column.** The per-column rows of the other columns stay `ok`; the removed column is `fail: column missing`
+  and one extra row `<order>` is `fail: order` (a removed or added column changes the declared order).
+- **Technical-replicate test.** Three identical replicate columns among six samples: median SD 0 and median pairwise Pearson 1 (the
+  correlation is on values centred over all six samples, so it is defined); three replicates (1,2,3)+f: SD 1.
+- **PVCA.** Gating by n (24), by levels (3) and by aliasing, each with its message; the weighted mean of (1,0,0), (0,1,0) with weights
+  3, 1 is (0.75, 0.25, 0); on a synthetic 48-sample set with a strong batch pattern the batch fraction exceeds 0.5 and the three
+  fractions sum to 1.
+- **Cell test.** A synthetic 8-sample, 60-feature completed cell (feature 1 = 0 2 4 6 | 10 12 14 16): D_w = sqrt(40/6) = 2.581989,
+  D_b = 10, S = 3.872983, ratios 1; LISI "not computed: too few samples"; 4 calls of 60, histogram bins 4 and 56; pi0 "not computed:
+  fewer than 100"; truth FDP 0, TPR 4/10, true null share 50/60. A refused cell: 4 rows, the exact refusal text, no zero.

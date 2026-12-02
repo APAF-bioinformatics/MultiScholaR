@@ -1,0 +1,679 @@
+# KIT-295 scorer, pure measures (sections 6, 6.1 to 6.4 and 9 of tickets/kit/KIT-295.md, r1.9).
+# Every function takes plain matrices and data frames and returns a list or a data frame; nothing reads a file.
+# Base R and stats only, except qvalue (pi0est, 6.4.5) and lme4 (PVCA, 6.3), both in the lockfile.
+# Rules kept everywhere: a measure that cannot be computed returns a `status` that starts "not computed" or
+# "not applicable" with its reason, never a zero; an untested row (NA p) is not a call and not scored.
+# Matrices are features x samples with the row name scKey(assay, feature_id).
+
+`%||%` <- function(a, b) if (is.null(a)) b else a
+
+scNC <- function(reason) paste0("not computed: ", reason)
+scNotApplicable <- function(reason) paste0("not applicable: ", reason)
+scRefusedText <- function(step, class) sprintf("not computed: refused at %s, %s", step, class)
+scIsOk <- function(status) identical(status, "computed")
+
+scKey <- function(assay, feature_id) paste(assay, feature_id, sep = "\r")
+
+#' A harness matrix table (`feature_id, assay[, label], <samples>`) as a features x samples matrix
+scMatrix <- function(df) {
+    meta <- intersect(c("feature_id", "assay", "label"), names(df))
+    samples <- setdiff(names(df), meta)
+    m <- suppressWarnings(as.matrix(df[, samples, drop = FALSE]))
+    storage.mode(m) <- "double"
+    rownames(m) <- scKey(df$assay, df$feature_id)
+    m
+}
+
+#' The samples of an option and the features finite in every one of them (in both matrices when `b` is given)
+scCommon <- function(a, b = NULL) {
+    cols <- if (is.null(b)) colnames(a) else intersect(colnames(a), colnames(b))
+    rows <- if (is.null(b)) rownames(a) else intersect(rownames(a), rownames(b))
+    a2 <- a[rows, cols, drop = FALSE]
+    ok <- rowSums(!is.finite(a2)) == 0L
+    b2 <- NULL
+    if (!is.null(b)) {
+        b2 <- b[rows, cols, drop = FALSE]
+        ok <- ok & rowSums(!is.finite(b2)) == 0L
+    }
+    list(a = a2[ok, , drop = FALSE], b = if (!is.null(b)) b2[ok, , drop = FALSE],
+         n_features = sum(ok), samples = cols)
+}
+
+# ---- 6.2 PCA separation ---------------------------------------------------------------------------------------
+
+#' PCA by SVD of the feature-centred (not scaled) matrix; scores = U D (units of the data)
+scPcaScores <- function(X) {
+    Xc <- X - rowMeans(X)
+    s <- svd(t(Xc))
+    scores <- sweep(s$u, 2L, s$d, "*")
+    rownames(scores) <- colnames(X)
+    list(scores = scores, d = s$d, share = s$d^2 / sum(s$d^2), Xc = Xc)
+}
+
+scCentroids <- function(M, group) {
+    rs <- rowsum(M, group)
+    rs / as.vector(table(factor(group, levels = rownames(rs))))
+}
+
+scCentroidDist <- function(cm, g1, g2) sqrt(sum((cm[g1, ] - cm[g2, ])^2))
+
+#' D_w, D_b (primary and mean), S, S_mean in the first m = min(3, n - 1) PCs, and the companion
+#' D_w,df, D_b,full, S_df in the full feature space (6.2 items 1 to 7).
+#' @param X Complete features x samples matrix (the common features, the retained samples).
+#' @param group Group of each column of X.
+#' @param primary The two groups of the primary contrast.
+#' @param k The factors the option removes or models (0 for `none` and a refused assay).
+scPcaSeparation <- function(X, group, primary, k = 0L, min_features = 50L) {
+    group <- as.character(group)
+    stopifnot(length(group) == ncol(X))
+    n <- ncol(X)
+    counts <- table(group)
+    G <- length(counts)
+    out <- list(n = n, G = G, n_features = nrow(X), k = k, status = "computed", status_df = "computed")
+    notComputed <- function(why) utils::modifyList(out, list(status = why, status_df = why))
+    if (G < 2L) return(notComputed(scNC("one group")))
+    if (any(counts < 2L)) return(notComputed(scNC("a group has one sample")))
+    if (nrow(X) < min_features) return(notComputed(scNC(sprintf("too few common features (%d)", nrow(X)))))
+    m <- min(3L, n - 1L)
+    pc <- scPcaScores(X)
+    sc <- pc$scores[, seq_len(m), drop = FALSE]
+    cm <- scCentroids(sc, group)
+    ssw <- sum((sc - cm[group, , drop = FALSE])^2)
+    d_w <- sqrt(ssw / (n - G))
+    have_primary <- all(primary %in% rownames(cm))
+    d_b <- if (have_primary) scCentroidDist(cm, primary[[1L]], primary[[2L]]) else NA_real_
+    d_b_mean <- mean(stats::dist(cm))
+    out <- c(out, list(m = m, pc_share = pc$share, D_w = d_w, D_b_primary = d_b, D_b_mean = d_b_mean,
+                       S = d_b / d_w, S_mean = d_b_mean / d_w, primary_present = have_primary))
+    # (names are new here, so c() does not duplicate `status`)
+    # the declared companion in the full space of the common features
+    xt <- t(pc$Xc)
+    cf <- scCentroids(xt, group)
+    ssw_full <- sum((xt - cf[group, , drop = FALSE])^2)
+    df <- n - G - k
+    if (df < 1) {
+        out$status_df <- scNC(sprintf("S_df not computable: n - G - k = %d", as.integer(df)))
+        out <- c(out, list(D_w_df = NA_real_, D_b_full = NA_real_, S_df = NA_real_))
+    } else {
+        d_w_df <- sqrt(ssw_full / df)
+        d_b_full <- if (have_primary) scCentroidDist(cf, primary[[1L]], primary[[2L]]) else NA_real_
+        out <- c(out, list(D_w_df = d_w_df, D_b_full = d_b_full, S_df = d_b_full / d_w_df))
+    }
+    out
+}
+
+#' The option and its baseline on the same samples and features, with the ratios of 6.2 item 5
+scPcaOptionVsBaseline <- function(option_mat, baseline_mat, group, primary, k = 0L, min_features = 50L) {
+    cm <- scCommon(option_mat, baseline_mat)
+    g <- group[match(cm$samples, names(group))]
+    if (anyNA(g)) stop("a sample of the matrix has no group", call. = FALSE)
+    opt <- scPcaSeparation(cm$a, g, primary, k = k, min_features = min_features)
+    # the baseline removes nothing: k = 0 for the baseline's own S_df
+    base <- scPcaSeparation(cm$b, g, primary, k = 0L, min_features = min_features)
+    list(option = opt, baseline = base, ratios = scPcaRatios(opt, base), n_features = cm$n_features,
+         samples = cm$samples)
+}
+
+scPcaRatios <- function(opt, base) {
+    r <- function(a, b) if (is.null(a) || is.null(b) || !is.finite(a) || !is.finite(b)) NA_real_ else a / b
+    out <- list(D_w = r(opt$D_w, base$D_w), D_b_primary = r(opt$D_b_primary, base$D_b_primary),
+                S = r(opt$S, base$S), S_df = r(opt$S_df, base$S_df))
+    out$words <- c(
+        D_w = if (is.finite(out$D_w)) (if (out$D_w < 1) "tighter" else "not tighter") else NA_character_,
+        D_b = if (is.finite(out$D_b_primary)) (if (out$D_b_primary > 1) "further apart" else "not further apart") else NA_character_,
+        S = if (is.finite(out$S)) (if (out$S > 1) "more separated" else "not more separated") else NA_character_)
+    out
+}
+
+#' Each component flipped so the first group of the primary contrast has a non-negative centroid (9.3 item 9)
+scFlipSigns <- function(scores, group, primary) {
+    cm <- scCentroids(scores, as.character(group))
+    flip <- ifelse(cm[primary[[1L]], ] < 0, -1, 1)
+    sweep(scores, 2L, flip, "*")
+}
+
+#' Shared PCA panel limits: 1.05 x the largest absolute PC1 or PC2 score of any panel (9.3 item 9)
+scPcaHalfRange <- function(score_list) {
+    1.05 * max(vapply(score_list, function(s) max(abs(s[, seq_len(min(2L, ncol(s))), drop = FALSE])), numeric(1)))
+}
+
+# ---- 6.3 companions -------------------------------------------------------------------------------------------
+
+#' Silhouette width (Euclidean, mean over samples); a singleton cluster gives 0
+scSilhouette <- function(scores, labels) {
+    labels <- as.character(labels)
+    n <- nrow(scores)
+    lv <- unique(labels)
+    if (length(lv) < 2L) return(list(status = scNC("one level"), mean = NA_real_))
+    D <- as.matrix(stats::dist(scores))
+    s <- vapply(seq_len(n), function(i) {
+        same <- which(labels == labels[i] & seq_len(n) != i)
+        if (!length(same)) return(0)
+        a <- mean(D[i, same])
+        b <- min(vapply(setdiff(lv, labels[i]), function(l) mean(D[i, labels == l]), numeric(1)))
+        den <- max(a, b)
+        if (den == 0) 0 else (b - a) / den
+    }, numeric(1))
+    list(status = "computed", mean = mean(s), per_sample = s)
+}
+
+#' Whether a nuisance factor can be used as a batch (6.3: categorical, at least two samples per level, not
+#' aliased with the group). `type` is "batch", "order" or "none".
+scBatchEligibility <- function(group, batch = NULL, type = "batch") {
+    if (identical(type, "order")) return(scNC("the nuisance is an order"))
+    if (identical(type, "none") || is.null(batch)) return("no batch")
+    batch <- as.character(batch)
+    group <- as.character(group)
+    if (any(table(batch) < 2L)) return(scNC("a batch level has fewer than two samples"))
+    pairs <- nrow(unique(cbind(group, batch)))
+    if (pairs == length(unique(batch)) || pairs == length(unique(group))) {
+        return("not computable: batch aliased with group")
+    }
+    "computed"
+}
+
+#' The chance level of a partial R^2: median of Beta(q / 2, nu / 2) (9.4 item 15)
+scChanceLevel <- function(q, nu) stats::qbeta(0.5, q / 2, nu / 2)
+
+#' Median partial R^2 of the nuisance factor and of the group, from the model the option's test fits (6.3)
+#' @param Y Complete features x samples matrix (the values the test uses).
+#' @param group Group per column.
+#' @param nuisance Factor (or numeric) per column, or NULL: then only the group R^2 is returned.
+#' @param W Samples x k matrix of unwanted-variation factors in the test model, or NULL.
+#' @param nuisance_reason The reason text when `nuisance` is NULL.
+scPartialR2 <- function(Y, group, nuisance = NULL, W = NULL, min_df = 2L, nuisance_reason = "no recorded nuisance factor") {
+    n <- ncol(Y)
+    ok <- rowSums(!is.finite(Y)) == 0L
+    Y <- Y[ok, , drop = FALSE]
+    xg <- stats::model.matrix(~ g, data.frame(g = factor(as.character(group))))
+    xw <- if (!is.null(W)) as.matrix(W)
+    xn <- if (!is.null(nuisance)) {
+        if (is.numeric(nuisance)) matrix(nuisance, ncol = 1L) else
+            stats::model.matrix(~ nu, data.frame(nu = factor(as.character(nuisance))))[, -1L, drop = FALSE]
+    }
+    rss <- function(X) {
+        q <- qr(X)
+        res <- qr.resid(q, t(Y))
+        list(rss = colSums(res^2), rank = q$rank)
+    }
+    icpt <- matrix(1, n, 1L)
+    m_w <- rss(cbind(icpt, xw))
+    m_gw <- rss(cbind(xg, xw))
+    out <- list(n_features = nrow(Y), df_resid_group_model = n - m_gw$rank)
+    if (nrow(Y) == 0L) {
+        return(c(out, list(status = scNC("no complete feature"), group_median = NA_real_, nuisance_median = NA_real_,
+                           nuisance_status = scNC("no complete feature"))))
+    }
+    if (n - m_gw$rank < min_df) {
+        why <- "not computable: no residual degrees of freedom"
+        return(c(out, list(status = why, group_median = NA_real_, nuisance_median = NA_real_, nuisance_status = why)))
+    }
+    pr <- function(red, full) ifelse(red > 0, (red - full) / red, NA_real_)
+    out$status <- "computed"
+    out$group_median <- stats::median(pr(m_w$rss, m_gw$rss), na.rm = TRUE)
+    out$group_rank <- m_gw$rank - m_w$rank
+    if (is.null(xn)) {
+        return(c(out, list(nuisance_status = nuisance_reason, nuisance_median = NA_real_)))
+    }
+    m_full <- rss(cbind(xg, xw, xn))
+    out$df_resid <- n - m_full$rank
+    out$q <- m_full$rank - m_gw$rank
+    if (out$df_resid < min_df) {
+        return(c(out, list(nuisance_status = "not computable: no residual degrees of freedom", nuisance_median = NA_real_)))
+    }
+    out$nuisance_status <- "computed"
+    out$nuisance_median <- stats::median(pr(m_gw$rss, m_full$rss), na.rm = TRUE)
+    out$chance <- if (out$q > 0) scChanceLevel(out$q, out$df_resid) else NA_real_
+    out
+}
+
+#' The sensitivity representation: the uncorrected values minus the fitted contribution of W from the test's own
+#' model `~ group + W` with the group term kept (6.1). Exact for unweighted least squares.
+scSensitivity <- function(Y, group, W) {
+    W <- as.matrix(W)
+    xg <- stats::model.matrix(~ g, data.frame(g = factor(as.character(group))))
+    ok <- rowSums(!is.finite(Y)) == 0L
+    out <- Y
+    if (!any(ok)) return(out)
+    q <- qr(cbind(xg, W))
+    cf <- qr.coef(q, t(Y[ok, , drop = FALSE]))
+    bw <- cf[ncol(xg) + seq_len(ncol(W)), , drop = FALSE]
+    bw[is.na(bw)] <- 0
+    out[ok, ] <- Y[ok, , drop = FALSE] - t(W %*% bw)
+    out
+}
+
+#' W (samples x factors) of one assay from the long `ruv.tsv` rows
+scWFromRuv <- function(ruv, assay, samples) {
+    r <- ruv[ruv$assay %in% assay & is.finite(suppressWarnings(as.numeric(ruv$w))), , drop = FALSE]
+    if (!nrow(r)) return(NULL)
+    w <- tapply(as.numeric(r$w), list(r$sample, r$factor), mean)
+    w <- w[intersect(samples, rownames(w)), , drop = FALSE]
+    if (nrow(w) != length(samples)) return(NULL)
+    w[samples, , drop = FALSE]
+}
+
+#' PVCA (6.3): only where n >= 24, at least three batch levels, batch not aliased with group; the PCs holding at
+#' least 60 % of the variance; `~ (1|group) + (1|batch)` per PC; the weighted mean of the variance fractions
+scPvcaCombine <- function(fractions, weights) {
+    colSums(fractions * weights) / sum(weights)
+}
+
+scPvca <- function(X, group, batch, min_n = 24L, threshold = 0.6) {
+    n <- ncol(X)
+    if (n < min_n) return(list(status = scNC(sprintf("n = %d is below %d", n, min_n))))
+    if (length(unique(batch)) < 3L) return(list(status = scNC("the batch has fewer than three levels")))
+    elig <- scBatchEligibility(group, batch)
+    if (!identical(elig, "computed")) return(list(status = elig))
+    if (!requireNamespace("lme4", quietly = TRUE)) return(list(status = scNC("lme4 is not installed")))
+    pc <- scPcaScores(X)
+    npc <- which(cumsum(pc$share) >= threshold)[[1L]]
+    d <- data.frame(grp = factor(as.character(group)), bat = factor(as.character(batch)))
+    fr <- matrix(NA_real_, npc, 3L, dimnames = list(NULL, c("group", "batch", "residual")))
+    for (j in seq_len(npc)) {
+        d$y <- pc$scores[, j]
+        fit <- tryCatch(suppressMessages(suppressWarnings(lme4::lmer(y ~ (1 | grp) + (1 | bat), data = d))),
+                        error = function(e) NULL)
+        if (is.null(fit)) next
+        vc <- as.data.frame(lme4::VarCorr(fit))
+        v <- c(group = vc$vcov[vc$grp == "grp"], batch = vc$vcov[vc$grp == "bat"],
+               residual = vc$vcov[vc$grp == "Residual"])
+        fr[j, ] <- v / sum(v)
+    }
+    keep <- stats::complete.cases(fr)
+    if (!any(keep)) return(list(status = scNC("the mixed model failed on every PC")))
+    list(status = "computed", n_pc = npc, n_pc_fitted = sum(keep),
+         fractions = scPvcaCombine(fr[keep, , drop = FALSE], pc$share[seq_len(npc)][keep]))
+}
+
+# ---- 6.3 agreement and 6.4.2 / 6.4.3 reproducibility -----------------------------------------------------------
+
+#' Signed call set: "<key>+" or "<key>-" for each call with a finite fold change
+scSignedCalls <- function(key, log2fc, called) {
+    ok <- called %in% TRUE & is.finite(log2fc)
+    unique(paste0(key[ok], ifelse(log2fc[ok] > 0, "+", "-")))
+}
+
+scJaccard <- function(a, b) {
+    u <- length(union(a, b))
+    if (u == 0L) return(NA_real_)
+    length(intersect(a, b)) / u
+}
+
+#' Lin's concordance correlation coefficient (variances with divisor n)
+scLinCcc <- function(x, y) {
+    mx <- mean(x)
+    my <- mean(y)
+    sxx <- mean((x - mx)^2)
+    syy <- mean((y - my)^2)
+    sxy <- mean((x - mx) * (y - my))
+    2 * sxy / (sxx + syy + (mx - my)^2)
+}
+
+#' Pearson, Spearman and Lin's CCC of two named log2 fold-change vectors over the features both tested
+scConcordance <- function(a, b) {
+    keys <- intersect(names(a)[is.finite(a)], names(b)[is.finite(b)])
+    out <- list(n = length(keys))
+    if (length(keys) < 3L) return(c(out, list(status = scNC("fewer than 3 features tested in both"))))
+    x <- a[keys]
+    y <- b[keys]
+    c(out, list(status = "computed", pearson = stats::cor(x, y), spearman = stats::cor(x, y, method = "spearman"),
+                ccc = scLinCcc(x, y)))
+}
+
+#' Concordance over all pairs of units; `shared` is a logical units x units matrix of "the pair shares a batch, run
+#' or library" (6.4.2). Rows: every pair, with `shares_nothing`.
+scPairConcordance <- function(lfc_by_unit, shared = NULL) {
+    u <- names(lfc_by_unit)
+    pairs <- utils::combn(u, 2L)
+    do.call(rbind, lapply(seq_len(ncol(pairs)), function(i) {
+        a <- pairs[1L, i]
+        b <- pairs[2L, i]
+        r <- scConcordance(lfc_by_unit[[a]], lfc_by_unit[[b]])
+        data.frame(unit_a = a, unit_b = b, n = r$n, status = r$status, pearson = r$pearson %||% NA_real_,
+                   spearman = r$spearman %||% NA_real_, ccc = r$ccc %||% NA_real_,
+                   shares_nothing = if (is.null(shared)) NA else !isTRUE(shared[a, b]),
+                   stringsAsFactors = FALSE)
+    }))
+}
+
+#' Interval across units (common rule (i), RC2-01, RC2-10): the 2.5th to 97.5th percentile (type 7) from 10 units,
+#' otherwise the minimum to maximum
+scAcrossUnits <- function(values) {
+    v <- values[is.finite(values)]
+    n <- length(v)
+    if (n == 0L) return(list(status = scNC("no unit"), n = 0L))
+    if (n == 1L) return(list(status = "single run: no interval defined", n = 1L, value = v))
+    if (n >= 10L) {
+        q <- stats::quantile(v, c(0.025, 0.975), type = 7, names = FALSE)
+        return(list(status = "computed", n = n, basis = "p2.5-p97.5", lower = q[[1L]], upper = q[[2L]],
+                    median = stats::median(v), min = min(v), max = max(v)))
+    }
+    list(status = "computed", n = n, basis = "min-max", lower = min(v), upper = max(v), median = stats::median(v),
+         min = min(v), max = max(v))
+}
+
+#' Subsample reproducibility of one draw against the same option's full-design calls (6.4.3)
+scSubsample <- function(draw, full) {
+    hit <- length(intersect(draw, full))
+    jac <- if (length(draw) == 0L && length(full) > 0L) 0 else scJaccard(draw, full)
+    list(jaccard = jac, precision = if (length(draw)) hit / length(draw) else NA_real_,
+         recall = if (length(full)) (if (length(draw)) hit / length(full) else 0) else NA_real_,
+         n_draw = length(draw), n_full = length(full), precision_undefined = length(draw) == 0L)
+}
+
+# ---- 6.4.4 technical-replicate agreement -----------------------------------------------------------------------
+
+#' (a) median over replicate groups and features of the within-group SD of log2 values; (b) median over replicate
+#' groups of the mean pairwise Pearson of the replicates on feature-centred values
+scTechRep <- function(X, rep_group) {
+    rep_group <- as.character(rep_group)
+    groups <- names(which(table(rep_group) >= 2L))
+    if (!length(groups)) return(list(status = scNC("no replicate group with two samples")))
+    Xc <- X - rowMeans(X)
+    sds <- unlist(lapply(groups, function(g) apply(X[, rep_group == g, drop = FALSE], 1L, stats::sd)))
+    cors <- vapply(groups, function(g) {
+        cols <- which(rep_group == g)
+        pr <- utils::combn(cols, 2L)
+        mean(apply(pr, 2L, function(p) stats::cor(Xc[, p[[1L]]], Xc[, p[[2L]]])))
+    }, numeric(1))
+    list(status = "computed", n_groups = length(groups), median_sd = stats::median(sds),
+         median_pairwise_pearson = stats::median(cors))
+}
+
+# ---- 6.4.5 p-value calibration ---------------------------------------------------------------------------------
+
+#' Counts of the raw p-values in 20 bins of width 0.05 (a p of exactly 1 falls in the last bin)
+scPHist <- function(p) {
+    p <- p[is.finite(p)]
+    bin <- pmin(floor(p * 20 + 1e-12) + 1L, 20L)
+    tabulate(bin, nbins = 20L)
+}
+
+#' pi0 by `qvalue::pi0est` with its defaults (smoother, lambda = seq(0.05, 0.95, 0.05)); not computed with fewer
+#' than 100 tested features or if the estimator fails (the class is recorded)
+scPi0 <- function(p, min_tested = 100L) {
+    p <- p[is.finite(p)]
+    if (length(p) < min_tested) return(list(status = scNC(sprintf("fewer than %d tested features", min_tested)), n = length(p)))
+    if (!requireNamespace("qvalue", quietly = TRUE)) return(list(status = scNC("qvalue is not installed"), n = length(p)))
+    r <- tryCatch(qvalue::pi0est(p), error = function(e) e)
+    if (inherits(r, "error")) {
+        return(list(status = scNC(sprintf("pi0 estimator failed (%s)", class(r)[[1L]])), n = length(p)))
+    }
+    list(status = "computed", n = length(p), pi0 = r$pi0)
+}
+
+#' Kolmogorov-Smirnov distance of a p-value vector to the uniform
+scKs <- function(p) {
+    p <- sort(p[is.finite(p)])
+    n <- length(p)
+    if (n == 0L) return(NA_real_)
+    i <- seq_len(n)
+    max(i / n - p, p - (i - 1) / n)
+}
+
+#' The same distance for the mean empirical distribution function over several units
+scKsMean <- function(p_list) {
+    p_list <- lapply(p_list, function(p) sort(p[is.finite(p)]))
+    p_list <- p_list[lengths(p_list) > 0L]
+    if (!length(p_list)) return(NA_real_)
+    pts <- sort(unique(unlist(p_list)))
+    ecdf_at <- function(left_open) {
+        m <- vapply(p_list, function(p) findInterval(pts, p, left.open = left_open) / length(p), numeric(length(pts)))
+        rowMeans(matrix(m, nrow = length(pts)))
+    }
+    right <- ecdf_at(FALSE)
+    left <- ecdf_at(TRUE)
+    max(abs(right - pts), abs(left - pts))
+}
+
+scNullRate <- function(p, threshold) {
+    p <- p[is.finite(p)]
+    if (!length(p)) return(NA_real_)
+    mean(p < threshold)
+}
+
+#' Calls among control features (6.4.5 (c)); `tested` has `key` and `called`
+scControlCalls <- function(tested, control_keys, untested_by_design = FALSE) {
+    if (untested_by_design) return(list(status = "not tested: the option leaves them out"))
+    if (!length(control_keys)) return(list(status = "no control features"))
+    d <- tested[tested$key %in% control_keys, , drop = FALSE]
+    list(status = "computed", n_controls_tested = nrow(d), n_calls = sum(d$called %in% TRUE),
+         share = if (nrow(d)) mean(d$called %in% TRUE) else NA_real_)
+}
+
+# ---- 6.4.6 RLE and LISI ----------------------------------------------------------------------------------------
+
+#' Leave-one-out RLE: each sample minus the per-feature median of the other samples of its group
+scRle <- function(X, group) {
+    group <- as.character(group)
+    n <- ncol(X)
+    per <- t(vapply(seq_len(n), function(j) {
+        others <- which(group == group[[j]] & seq_len(n) != j)
+        if (!length(others)) return(c(NA_real_, NA_real_))
+        ref <- if (length(others) == 1L) X[, others] else apply(X[, others, drop = FALSE], 1L, stats::median)
+        d <- X[, j] - ref
+        c(stats::median(d), stats::IQR(d))
+    }, numeric(2)))
+    per <- data.frame(sample = colnames(X), median = per[, 1L], iqr = per[, 2L], stringsAsFactors = FALSE)
+    if (all(is.na(per$median))) return(list(status = scNC("no group has two samples"), per_sample = per))
+    list(status = "computed", per_sample = per, abs_median = stats::median(abs(per$median), na.rm = TRUE),
+         iqr = stats::median(per$iqr, na.rm = TRUE))
+}
+
+scInvSimpson <- function(p) 1 / sum(p^2)
+
+#' Gaussian neighbour weights exp(-d^2 / (2 sigma^2)), normalised, with sigma found by bisection so that the
+#' weights' perplexity equals `perplexity` (Korsunsky et al. 2019)
+scLisiWeights <- function(d, perplexity, tol = 1e-8, max_iter = 200L) {
+    kk <- length(d)
+    uniform <- rep(1 / kk, kk)
+    if (all(d == 0) || perplexity >= kk) return(uniform)
+    d2 <- d^2 - min(d^2)
+    f <- function(beta) {
+        w <- exp(-d2 * beta)
+        p <- w / sum(w)
+        list(p = p, perp = exp(-sum(ifelse(p > 0, p * log(p), 0))))
+    }
+    lo <- 0
+    hi <- Inf
+    beta <- 1
+    r <- f(beta)
+    for (i in seq_len(max_iter)) {
+        if (abs(r$perp - perplexity) < tol) break
+        if (r$perp > perplexity) {
+            lo <- beta
+            beta <- if (is.finite(hi)) (lo + hi) / 2 else beta * 2
+        } else {
+            hi <- beta
+            beta <- (lo + hi) / 2
+        }
+        r <- f(beta)
+    }
+    r$p
+}
+
+#' LISI by label, median over samples; computed only where n >= 12. k = 3 P neighbours (excluding the sample),
+#' P = min(30, floor((n - 1) / 3)).
+scLisi <- function(scores, labels, min_n = 12L) {
+    n <- nrow(scores)
+    if (n < min_n) return(list(status = scNC("too few samples"), n = n))
+    P <- min(30L, floor((n - 1) / 3))
+    k <- min(3L * P, n - 1L)
+    labels <- as.character(labels)
+    D <- as.matrix(stats::dist(scores))
+    vals <- vapply(seq_len(n), function(i) {
+        others <- seq_len(n)[-i]
+        d <- D[i, others]
+        ord <- order(d)[seq_len(k)]
+        nb <- others[ord]
+        p <- scLisiWeights(d[ord], P)
+        pc <- tapply(p, factor(labels[nb]), sum)
+        scInvSimpson(pc[!is.na(pc)])
+    }, numeric(1))
+    list(status = "computed", n = n, perplexity = P, k = k, median = stats::median(vals), per_sample = vals)
+}
+
+#' The perfect-mixing value of a batch LISI: the inverse Simpson index of the batch proportions
+scPerfectMixing <- function(batch) scInvSimpson(as.numeric(table(batch)) / length(batch))
+
+# ---- 6.4.1 truth accuracy --------------------------------------------------------------------------------------
+
+#' The cited ticket's truth table as scored keys with a role: positive, null or other. Classes follow the
+#' preparations (`changed`, `reference` positives; `null`, `spike`, `endogenous`, `unannotated` nulls; anything
+#' else, such as `reference_negative`, is "other": neither a positive nor a null).
+scTruthPrep <- function(truth, positive_classes = c("changed", "reference"),
+                        null_classes = c("null", "spike", "endogenous", "unannotated")) {
+    s <- truth[truth$truth_status %in% "scored", , drop = FALSE]
+    role <- ifelse(s$class %in% positive_classes, "positive", ifelse(s$class %in% null_classes, "null", "other"))
+    theta <- suppressWarnings(as.numeric(s$expected))
+    theta[role == "null" & !is.finite(theta)] <- 0
+    list(table = data.frame(key = as.character(s$key), role = role, theta = theta, stringsAsFactors = FALSE),
+         n_not_scored = sum(!(truth$truth_status %in% "scored")))
+}
+
+#' Truth accuracy of one option on one contrast (6.4.1).
+#' @param da Data frame `key, log2fc, p, called` for the option's rows of the contrast (NA p = untested).
+#' @param truth The truth table (`key, class, expected, truth_status`).
+#' @param base_tested_keys Keys the baseline `none` of the same design and variant tested (the TPR universe);
+#'   NULL for the baseline itself.
+#' @param frames Named list of constants subtracted from the estimate before the error (the cited ticket's frames).
+scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frames = list(uncentred = 0),
+                            positive_classes = c("changed", "reference"),
+                            null_classes = c("null", "spike", "endogenous", "unannotated")) {
+    tp <- scTruthPrep(truth, positive_classes, null_classes)
+    d <- da[is.finite(da$p), , drop = FALSE]
+    dup <- sum(duplicated(d$key))
+    d <- d[!duplicated(d$key), , drop = FALSE]
+    m <- match(d$key, tp$table$key)
+    role <- ifelse(is.na(m), "absent", tp$table$role[m])
+    theta <- tp$table$theta[m]
+    called <- (d$called %in% TRUE) & is.finite(d$log2fc)
+    pos <- role == "positive" & is.finite(theta)
+    nul <- role == "null"
+    scored <- pos | nul
+    true_call <- called & pos & sign(d$log2fc) == sign(theta)
+    wrong <- called & pos & !true_call
+    null_call <- called & nul
+    n_calls <- sum(called & scored)
+    n_false <- sum(null_call) + sum(wrong)
+    base_pos <- tp$table$key[tp$table$role == "positive" & is.finite(tp$table$theta)]
+    base_tested <- if (is.null(base_tested_keys)) d$key else base_tested_keys
+    denom <- sum(base_pos %in% base_tested)
+    true_n <- sum(true_call)
+    err <- do.call(rbind, lapply(names(frames), function(fn) {
+        do.call(rbind, lapply(c("positive", "null"), function(cl) {
+            sel <- (if (cl == "positive") pos else nul) & is.finite(d$log2fc)
+            e <- d$log2fc[sel] - frames[[fn]] - theta[sel]
+            data.frame(frame = fn, class = cl, n = sum(sel),
+                       bias = if (length(e)) mean(e) else NA_real_,
+                       rmse = if (length(e)) sqrt(mean(e^2)) else NA_real_, stringsAsFactors = FALSE)
+        }))
+    }))
+    rows <- data.frame(key = d$key[scored], called = called[scored], true_call = true_call[scored],
+                       false_call = (null_call | wrong)[scored], is_pos_base = (pos & d$key %in% base_tested)[scored],
+                       stringsAsFactors = FALSE)
+    extra <- setdiff(base_pos[base_pos %in% base_tested], d$key[pos])
+    if (length(extra)) {
+        rows <- rbind(rows, data.frame(key = extra, called = FALSE, true_call = FALSE, false_call = FALSE,
+                                       is_pos_base = TRUE, stringsAsFactors = FALSE))
+    }
+    list(n_tested = nrow(d), n_scored = sum(scored), n_positives_tested = sum(pos), n_nulls_tested = sum(nul),
+         n_tested_not_scored = sum(!scored), n_truth_not_scored = tp$n_not_scored,
+         n_positive_no_theta = sum(role == "positive" & !is.finite(theta)), n_duplicate_keys = dup,
+         n_calls = n_calls, n_true_calls = true_n, n_false_calls = n_false, n_wrong_sign_calls = sum(wrong),
+         n_null_calls = sum(null_call), fdp = if (n_calls == 0L) 0 else n_false / n_calls,
+         tpr_denominator = denom, tpr = if (denom == 0L) NA_real_ else true_n / denom,
+         tpr_status = if (denom == 0L) scNotApplicable("no positives tested by the baseline") else "computed",
+         n_true_calls_outside_denominator = sum(true_call & !(d$key %in% base_pos & d$key %in% base_tested)),
+         calls_outside_reference = sum(called) - sum(called & pos),
+         null_call_rate = if (sum(nul)) sum(null_call) / sum(nul) else NA_real_,
+         error = err, rows = rows)
+}
+
+#' Feature-resampling interval (B = 2,000, percentile 95 %, one seed) for FDP and TPR (6.4 intervals (ii)); not
+#' computed with fewer than 10 positives (TPR) or 10 calls (FDP). Reported in the supplementary table only.
+scTruthBootstrap <- function(acc, B = 2000L, seed = 1L) {
+    r <- acc$rows
+    N <- nrow(r)
+    res <- list(fdp = list(status = scNC("fewer than 10 calls")), tpr = list(status = scNC("fewer than 10 positives")))
+    if (N == 0L) return(res)
+    old <- if (exists(".Random.seed", envir = globalenv(), inherits = FALSE)) get(".Random.seed", envir = globalenv())
+    on.exit(if (!is.null(old)) assign(".Random.seed", old, envir = globalenv()), add = TRUE)
+    set.seed(seed)
+    f <- numeric(B)
+    t <- numeric(B)
+    for (b in seq_len(B)) {
+        i <- sample.int(N, N, replace = TRUE)
+        calls <- sum(r$called[i])
+        f[b] <- if (calls == 0L) 0 else sum(r$false_call[i]) / calls
+        den <- sum(r$is_pos_base[i])
+        t[b] <- if (den == 0L) NA_real_ else sum(r$true_call[i]) / den
+    }
+    q <- function(v) stats::quantile(v, c(0.025, 0.975), na.rm = TRUE, names = FALSE, type = 7)
+    if (sum(r$called) >= 10L) res$fdp <- list(status = "computed", lower = q(f)[[1L]], upper = q(f)[[2L]], B = B)
+    if (sum(r$is_pos_base) >= 10L) res$tpr <- list(status = "computed", lower = q(t)[[1L]], upper = q(t)[[2L]], B = B)
+    res
+}
+
+#' Counts of calls of a DA table (M1): tested (finite p), calls, up, down, call rate
+scCalls <- function(da) {
+    tested <- is.finite(da$p)
+    called <- (da$called %in% TRUE) & tested
+    list(tested = sum(tested), calls = sum(called), up = sum(called & da$log2fc > 0, na.rm = TRUE),
+         down = sum(called & da$log2fc < 0, na.rm = TRUE), call_rate = if (sum(tested)) sum(called) / sum(tested) else NA_real_)
+}
+
+#' Agreement of two options on one contrast (M4): Jaccard of the signed call sets and the fold-change correlations
+#' over the features both tested
+scAgreement <- function(a, b) {
+    ta <- a[is.finite(a$p), , drop = FALSE]
+    tb <- b[is.finite(b$p), , drop = FALSE]
+    conc <- scConcordance(stats::setNames(ta$log2fc, ta$key), stats::setNames(tb$log2fc, tb$key))
+    list(jaccard = scJaccard(scSignedCalls(ta$key, ta$log2fc, ta$called), scSignedCalls(tb$key, tb$log2fc, tb$called)),
+         n_both_tested = conc$n, pearson = conc$pearson %||% NA_real_, spearman = conc$spearman %||% NA_real_)
+}
+
+# ---- 9 figure rules that are computations ---------------------------------------------------------------------
+
+#' Exemplar of an omic or sub-band (9.2 item 4). `sets` has `set`, `n_samples`, `options` (a list of character
+#' vectors, the declared list per set); `full` is the full option list.
+scExemplar <- function(sets, full, candidates = sets$set) {
+    s <- sets[sets$set %in% candidates, , drop = FALSE]
+    full_run <- vapply(s$options, function(o) all(full %in% o), logical(1))
+    pick <- function(d) d$set[order(-d$n_samples, d$set, method = "radix")[[1L]]]
+    if (any(full_run)) return(list(set = pick(s[full_run, , drop = FALSE]), rule = "full option list"))
+    n_opts <- vapply(s$options, function(o) length(intersect(full, o)), integer(1))
+    list(set = pick(s[n_opts == max(n_opts), , drop = FALSE]), rule = "fallback: most options")
+}
+
+#' Smallest value of a ladder that contains every mark; `NA` when none does (the mark is pinned and flagged)
+scAxisLimit <- function(values, ladder) {
+    m <- max(abs(values[is.finite(values)]), 0)
+    ok <- ladder[ladder >= m]
+    if (length(ok)) ok[[1L]] else NA_real_
+}
+
+scAxisLadders <- list(c = c(1, 2, 3, 4), d = c(0.1, 0.25, 0.5, 1), e_proportion = c(0.05, 0.1, 0.25, 0.5, 1))
+
+#' The next value on a 1-2-5 ladder at or above `x` (counts, column e)
+scNextOneTwoFive <- function(x) {
+    if (x <= 1) return(1)
+    e <- 10^floor(log10(x))
+    for (s in c(1, 2, 5, 10)) if (s * e >= x - 1e-12) return(s * e)
+}
+
+#' A mark beyond a limit is pinned at it and flagged (the "//" glyph)
+scPin <- function(value, limit) {
+    list(value = max(min(value, limit), -limit), off_scale = is.finite(value) && abs(value) > limit)
+}
+
+#' The cell status text: completed, or the refusal text, never a zero
+scCellStatus <- function(outcome, step = NULL, class = NULL, exit = NULL) {
+    miss <- function(x) is.null(x) || length(x) == 0L || is.na(x[[1L]]) || identical(x[[1L]], "NA") || !nzchar(x[[1L]])
+    if (identical(outcome, "completed")) return("completed")
+    if (identical(outcome, "refused")) {
+        return(scRefusedText(if (miss(step)) "unknown" else step, if (miss(class)) "unclassed" else class))
+    }
+    sprintf("not computed: failed at %s, %s", if (miss(step)) "unknown" else step, if (miss(class)) "unclassed" else class)
+}
