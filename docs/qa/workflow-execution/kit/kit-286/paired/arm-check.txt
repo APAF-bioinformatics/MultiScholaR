@@ -1,0 +1,6 @@
+ARM A path /opt/R/4.6.1/lib/R/library/MultiScholaR 
+ARM A short_staging TRUE 
+ARM A version 0.9.0 
+ARM B path /home/runner/work/_temp/k286-armB-lib/MultiScholaR 
+ARM B short_staging FALSE 
+ARM B version 0.9.0 
