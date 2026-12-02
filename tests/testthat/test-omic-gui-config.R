@@ -1085,7 +1085,7 @@ test_that("KIT-110 W3: trx's norm group holds today's trx tab values (mod_trx_no
     # D2: TMM/logCPM, the RUV grid and the actions; the grid's defaults (mod_trx_norm.R:26-47).
     expect_identical(names(norm$panels), c("tmm_logcpm", "ruv_grid", "actions"))
     expect_identical(norm$panels$tmm_logcpm, list())
-    expect_identical(norm$panels$ruv_grid, list(modes = c("Automatic (recommended)" = "automatic",
+    expect_identical(norm$panels$ruv_grid, list(modes = c("Automatic" = "automatic",
         "Manual (advanced users)" = "manual"), default = "automatic", percentage_min = 5, percentage_max = 30,
         percentage_step = 5, k_penalty_weight = 0.05, percentage = 10, k = 2))
     expect_identical(norm$panels$actions, list())
@@ -2059,7 +2059,7 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
     expect_identical(norm$panels$between_sample[c("methods", "default")], list(methods = c("Cyclic Loess" = "cyclicloess",
         "Quantile" = "quantile", "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"))
     expect_identical(norm$panels$ruv_iii[c("modes", "default", "percentage", "k", "noun")], list(
-        modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual",
+        modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
             "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins"))
     expect_identical(names(norm$panels$ruv_iii$help), c("grouping", "automatic", "range", "metric", "penalty", "adaptive",
         "manual_k", "skip", "skip_alternative"))
@@ -2084,7 +2084,10 @@ test_that("KIT-120 W2: proteomics' norm group holds its tab's values (mod_prot_n
         `normalization-auto_percentage_max` = 20, `normalization-auto_percentage_min` = 1,
         `normalization-color_variable` = "group", `normalization-k_penalty_weight` = 0.5,
         `normalization-min_pearson_correlation_threshold` = 0.5, `normalization-norm_method` = "cyclicloess",
-        `normalization-ruv_grouping_variable` = "group", `normalization-ruv_mode` = "automatic",
+        # KIT-304: the design section is on by default for proteomics, so its four inputs render with their defaults.
+        `normalization-ruv_design` = "groups_all_features",
+        `normalization-ruv_grouping_variable` = "group", `normalization-ruv_k_rule` = "num_sv_be",
+        `normalization-ruv_k_seed` = 20261118, `normalization-ruv_k_user` = NA_real_, `normalization-ruv_mode` = "automatic",
         `normalization-ruv_percentage` = 5, `normalization-separation_metric` = "max_difference",
         `normalization-shape_variable` = "group"))
 })

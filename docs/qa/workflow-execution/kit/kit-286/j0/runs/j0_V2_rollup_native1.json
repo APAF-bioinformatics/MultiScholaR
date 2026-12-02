@@ -1,0 +1,33 @@
+{
+  "schema": "kit286.measure.v1",
+  "op": "rollup",
+  "backend": "P14",
+  "mode": null,
+  "plant": "none",
+  "status": "failed",
+  "condition": {
+    "class": "simpleError > error > condition",
+    "message": "annotation lookup exceeds key limit"
+  },
+  "store": "/home/runner/work/_temp/kit286-j0/run-j0_V2_rollup_native1",
+  "seconds": 3.83,
+  "peak_kind": "before_failed",
+  "baseline_vmhwm_before_reset_bytes": 397131776,
+  "baseline_vmrss_bytes": 397131776,
+  "vmhwm_bytes": 613556224,
+  "peak_above_baseline_bytes": 216424448,
+  "end_of_run_rss_anon_bytes": 413560832,
+  "end_of_run_rss_file_bytes": 92094464,
+  "r_heap_baseline_mib": 201.6,
+  "r_heap_max_used_mib": 339.4,
+  "r_heap_peak_above_baseline_mib": 137.8,
+  "cgroup_memory_peak_bytes": 592277504,
+  "cgroup_reason": "own scope",
+  "cgroup_scoped": true,
+  "peak_reset_ok": true,
+  "events": [],
+  "planted": [],
+  "sample_cursor_path": "none_seen",
+  "protein_cursor_path": "none_seen",
+  "sample_cursor_view_null": false
+}

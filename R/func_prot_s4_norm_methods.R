@@ -278,13 +278,26 @@ setMethod(
       .ruv_replicate_block
     )
 
-    cln_mat <- RUVIII_C_Varying(
-      k = k,
-      Y = Y,
-      M = M,
-      toCorrect = colnames(Y),
-      potentialControls = names(ctrl[which(ctrl)])
-    )
+    # KIT-301 (VAL-484): with missing values, the directions come from the NIPALS-filled matrix. The fill uses 5
+    # components, the number of the Automatic sweep (`findBestNegCtrlPercentage`, `num_components_to_impute`).
+    cln_mat <- if (ruvIIICNeedsFill(Y, k)) {
+      ruvIIICCorrect(
+        k = k,
+        Y = Y,
+        M = M,
+        toCorrect = colnames(Y),
+        potentialControls = names(ctrl[which(ctrl)]),
+        ncomp = 5L
+      )
+    } else {
+      RUVIII_C_Varying(
+        k = k,
+        Y = Y,
+        M = M,
+        toCorrect = colnames(Y),
+        potentialControls = names(ctrl[which(ctrl)])
+      )
+    }
 
     cln_mat_4 <- orientProtRuvCorrectedMatrix(
       correctedMatrix = cln_mat,
@@ -306,6 +319,11 @@ setMethod(
       rownames_to_column(protein_id_column)
 
     theObject@protein_quant_table <- ruv_normalised_results_cln
+
+    # KIT-303 (K303I-01): the correction applied, recorded under a fixed key by assignment (the `updateParamInObject` keys carry
+    # the caller's name, and the configuration's [ruvIII_C_Varying] section holds a default, so neither says what was applied)
+    theObject@args$ruv_correction_applied <- list(k = as.integer(k), grouping = ruv_grouping_variable,
+      replicate_structure = ruv_replicate_structure)
 
     theObject <- cleanDesignMatrix(theObject)
 

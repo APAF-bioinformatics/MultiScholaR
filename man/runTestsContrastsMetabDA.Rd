@@ -14,7 +14,8 @@ runTestsContrastsMetabDA(
   eBayes_trend = TRUE,
   eBayes_robust = TRUE,
   group_id = NULL,
-  technical_replicate_id = NULL
+  technical_replicate_id = NULL,
+  ruv_removed_k = 0L
 )
 }
 \arguments{
@@ -42,6 +43,8 @@ Set to NA for standard analysis.}
 the biological unit of each run. When given and the design has technical replicates (several runs of one unit,
 not spanned by the group), the model is fitted with the unit as block (\code{limma::duplicateCorrelation}, then
 \code{limma::lmFit(block, correlation)}). \code{NULL} (the default) fits every run as an independent sample.}
+
+\item{ruv_removed_k}{the number of factors the RUV-III-C step removed from the corrected values being tested (the legacy route); the residual degrees of freedom are reduced by it and the variance rescaled before the empirical-Bayes step (KIT-303, VAL-499). 0 (the default) changes nothing.}
 }
 \value{
 A list containing:

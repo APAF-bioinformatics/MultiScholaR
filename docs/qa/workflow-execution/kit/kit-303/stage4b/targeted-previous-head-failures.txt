@@ -1,0 +1,1098 @@
+file: test-kit303-applied-k-record.R
+test: KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a config-listed object: the DA adjusts by 2, not by the config's 5
+kind: failure
+message:
+  Expected `ruvRecordedK(corrected@args)` to be identical to 2L.
+  Differences:
+    `actual`: 5
+  `expected`: 2
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a config-listed object: the DA adjusts by 2, not by the config's 5
+kind: failure
+message:
+  Expected `ruvRecordedK(object@args)` to be identical to 0L.
+  Differences:
+    `actual`: 5
+  `expected`: 0
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a config-listed object: the DA adjusts by 2, not by the config's 5
+kind: failure
+message:
+  Expected `any(...)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a config-listed object: the DA adjusts by 2, not by the config's 5
+kind: failure
+message:
+  Expected `da$p` to equal `unname(kit303aDirect(corrected, 2L)[da$ids])`.
+  Differences:
+        actual   | expected      
+    [1] 0.000028 - 0.000000 [1]  
+    [2] 0.000072 - 0.000000 [2]  
+    [3] 0.000152 - 0.000001 [3]  
+    [4] 0.000211 - 0.000002 [4]  
+    [5] 0.000219 - 0.000002 [5]  
+    [6] 0.000249 - 0.000003 [6]  
+    [7] 0.000281 - 0.000003 [7]  
+    [8] 0.000331 - 0.000004 [8]  
+    [9] 0.000799 - 0.000032 [9]  
+   [10] 0.000827 - 0.000015 [10] 
+   [11] 0.001413 - 0.000032 [11] 
+   [12] 0.001892 - 0.000067 [12] 
+   [13] 0.001915 - 0.000044 [13] 
+   [14] 0.002852 - 0.000108 [14] 
+   [15] 0.003322 - 0.000127 [15] 
+   [16] 0.003713 - 0.000175 [16] 
+   [17] 0.003947 - 0.000137 [17] 
+   [18] 0.004284 - 0.000240 [18] 
+   [19] 0.004365 - 0.000301 [19] 
+   [20] 0.004835 - 0.000278 [20] 
+   [21] 0.005082 - 0.000266 [21] 
+   [22] 0.006347 - 0.000423 [22] 
+   [23] 0.007201 - 0.000523 [23] 
+   [24] 0.007310 - 0.000458 [24] 
+   [25] 0.007871 - 0.000804 [25] 
+   [26] 0.007988 - 0.000533 [26] 
+   [27] 0.008118 - 0.000614 [27] 
+   [28] 0.008315 - 0.000718 [28] 
+   [29] 0.010106 - 0.000814 [29] 
+   [30] 0.010209 - 0.000695 [30] 
+   [31] 0.010879 - 0.000734 [31] 
+   [32] 0.011770 - 0.000944 [32] 
+   [33] 0.012119 - 0.000987 [33] 
+   [34] 0.015933 - 0.001620 [34] 
+   [35] 0.016770 - 0.001710 [35] 
+   [36] 0.019052 - 0.001961 [36] 
+   [37] 0.021399 - 0.002453 [37] 
+   [38] 0.024946 - 0.002565 [38] 
+   [39] 0.025583 - 0.003536 [39] 
+   [40] 0.025672 - 0.003023 [40] 
+   [41] 0.026433 - 0.004490 [41] 
+   [42] 0.026632 - 0.004813 [42] 
+   [43] 0.029819 - 0.004422 [43] 
+   [44] 0.030364 - 0.003935 [44] 
+   [45] 0.038628 - 0.008230 [45] 
+   [46] 0.038735 - 0.006750 [46] 
+   [47] 0.042378 - 0.007377 [47] 
+   [48] 0.043444 - 0.007862 [48] 
+   [49] 0.043824 - 0.007669 [49] 
+   [50] 0.044984 - 0.010785 [50] 
+   [51] 0.048104 - 0.009360 [51] 
+   [52] 0.051884 - 0.009323 [52] 
+   [53] 0.055447 - 0.012353 [53] 
+   [54] 0.056322 - 0.010785 [54] 
+   [55] 0.057105 - 0.012385 [55] 
+   [56] 0.057663 - 0.013385 [56] 
+   [57] 0.062354 - 0.012604 [57] 
+   [58] 0.063206 - 0.012991 [58] 
+   [59] 0.074899 - 0.019335 [59] 
+   [60] 0.084431 - 0.024366 [60] 
+   [61] 0.088778 - 0.024445 [61] 
+   [62] 0.090091 - 0.027472 [62] 
+   [63] 0.090261 - 0.023614 [63] 
+   [64] 0.095838 - 0.025864 [64] 
+   [65] 0.097072 - 0.028931 [65] 
+   [66] 0.109887 - 0.034588 [66] 
+   [67] 0.111845 - 0.032137 [67] 
+   [68] 0.115986 - 0.037027 [68] 
+   [69] 0.122546 - 0.038369 [69] 
+   [70] 0.128430 - 0.045521 [70] 
+   [71] 0.128820 - 0.047485 [71] 
+   [72] 0.135951 - 0.050130 [72] 
+   [73] 0.139361 - 0.047976 [73] 
+   [74] 0.142163 - 0.053286 [74] 
+   [75] 0.146909 - 0.050433 [75] 
+   [76] 0.152256 - 0.071026 [76] 
+   [77] 0.164002 - 0.076626 [77] 
+   [78] 0.165638 - 0.064948 [78] 
+   [79] 0.173085 - 0.066386 [79] 
+   [80] 0.176526 - 0.072205 [80] 
+   [81] 0.177458 - 0.070582 [81] 
+   [82] 0.191407 - 0.079146 [82] 
+   [83] 0.198090 - 0.088172 [83] 
+   [84] 0.209752 - 0.093677 [84] 
+   [85] 0.216059 - 0.096285 [85] 
+   [86] 0.234527 - 0.113082 [86] 
+   [87] 0.240740 - 0.125974 [87] 
+   [88] 0.244001 - 0.121243 [88] 
+   [89] 0.245073 - 0.139688 [89] 
+   [90] 0.245628 - 0.119212 [90] 
+   [91] 0.257051 - 0.132576 [91] 
+   [92] 0.272452 - 0.159534 [92] 
+   [93] 0.275644 - 0.143981 [93] 
+   [94] 0.275848 - 0.142955 [94] 
+   [95] 0.278311 - 0.149562 [95] 
+   [96] 0.280520 - 0.146274 [96] 
+   [97] 0.285490 - 0.157107 [97] 
+   [98] 0.290658 - 0.153796 [98] 
+   [99] 0.293149 - 0.165840 [99] 
+  [100] 0.294402 - 0.164791 [100]
+  [101] 0.295563 - 0.171627 [101]
+  [102] 0.299312 - 0.162788 [102]
+  [103] 0.302269 - 0.168701 [103]
+  [104] 0.309075 - 0.179276 [104]
+  [105] 0.309995 - 0.175573 [105]
+  [106] 0.313405 - 0.185941 [106]
+  [107] 0.325949 - 0.196842 [107]
+  [108] 0.328328 - 0.201258 [108]
+  [109] 0.330619 - 0.202093 [109]
+  [110] 0.334672 - 0.204363 [110]
+  [111] 0.337918 - 0.201706 [111]
+  [112] 0.346988 - 0.211013 [112]
+  [113] 0.349759 - 0.209330 [113]
+  [114] 0.350888 - 0.205775 [114]
+  [115] 0.353639 - 0.218789 [115]
+  [116] 0.354518 - 0.213442 [116]
+  [117] 0.356526 - 0.212663 [117]
+  [118] 0.359554 - 0.224980 [118]
+  [119] 0.360173 - 0.221890 [119]
+  [120] 0.361315 - 0.219370 [120]
+  [121] 0.364918 - 0.244665 [121]
+  [122] 0.365955 - 0.230049 [122]
+  [123] 0.368650 - 0.236218 [123]
+  [124] 0.394848 - 0.247378 [124]
+  [125] 0.398475 - 0.256676 [125]
+  [126] 0.414880 - 0.300560 [126]
+  [127] 0.415931 - 0.286481 [127]
+  [128] 0.417376 - 0.280489 [128]
+  [129] 0.419805 - 0.277308 [129]
+  [130] 0.421426 - 0.271939 [130]
+  [131] 0.427521 - 0.291702 [131]
+  [132] 0.428712 - 0.301835 [132]
+  [133] 0.440757 - 0.295923 [133]
+  [134] 0.441753 - 0.308421 [134]
+  [135] 0.446984 - 0.306205 [135]
+  [136] 0.449626 - 0.302804 [136]
+  [137] 0.477736 - 0.344912 [137]
+  [138] 0.477981 - 0.360147 [138]
+  [139] 0.480402 - 0.345687 [139]
+  [140] 0.481996 - 0.345279 [140]
+  [141] 0.486605 - 0.362065 [141]
+  [142] 0.487316 - 0.354485 [142]
+  [143] 0.488436 - 0.357586 [143]
+  [144] 0.490459 - 0.360976 [144]
+  [145] 0.490602 - 0.363598 [145]
+  [146] 0.497502 - 0.362109 [146]
+  [147] 0.501012 - 0.369297 [147]
+  [148] 0.503097 - 0.375174 [148]
+  [149] 0.503872 - 0.381010 [149]
+  [150] 0.515830 - 0.399077 [150]
+  [151] 0.516595 - 0.383185 [151]
+  [152] 0.520814 - 0.389315 [152]
+  [153] 0.525327 - 0.391908 [153]
+  [154] 0.527814 - 0.391961 [154]
+  [155] 0.538126 - 0.429030 [155]
+  [156] 0.539224 - 0.407579 [156]
+  [157] 0.550688 - 0.440302 [157]
+  [158] 0.552211 - 0.437960 [158]
+  [159] 0.555200 - 0.438337 [159]
+  [160] 0.560200 - 0.437192 [160]
+  [161] 0.569919 - 0.442548 [161]
+  [162] 0.570451 - 0.452960 [162]
+  [163] 0.573124 - 0.442493 [163]
+  [164] 0.577816 - 0.464089 [164]
+  [165] 0.590371 - 0.472486 [165]
+  [166] 0.591598 - 0.470172 [166]
+  [167] 0.593425 - 0.480945 [167]
+  [168] 0.596486 - 0.490150 [168]
+  [169] 0.596643 - 0.471843 [169]
+  [170] 0.601363 - 0.492523 [170]
+  [171] 0.602721 - 0.481321 [171]
+  [172] 0.603690 - 0.484115 [172]
+  [173] 0.603958 - 0.493208 [173]
+  [174] 0.604150 - 0.485575 [174]
+  [175] 0.618659 - 0.517868 [175]
+  [176] 0.619326 - 0.514631 [176]
+  [177] 0.619922 - 0.502667 [177]
+  [178] 0.620034 - 0.514450 [178]
+  [179] 0.625353 - 0.512068 [179]
+  [180] 0.625552 - 0.520292 [180]
+  [181] 0.631787 - 0.524878 [181]
+  [182] 0.634094 - 0.523886 [182]
+  [183] 0.635565 - 0.517263 [183]
+  [184] 0.636356 - 0.545479 [184]
+  [185] 0.640283 - 0.537600 [185]
+  [186] 0.640771 - 0.528028 [186]
+  [187] 0.643899 - 0.544042 [187]
+  [188] 0.647202 - 0.546694 [188]
+  [189] 0.647956 - 0.548248 [189]
+  [190] 0.651446 - 0.546151 [190]
+  [191] 0.653560 - 0.571136 [191]
+  [192] 0.662978 - 0.569078 [192]
+  [193] 0.665188 - 0.572605 [193]
+  [194] 0.668041 - 0.566993 [194]
+  [195] 0.669356 - 0.569550 [195]
+  [196] 0.669979 - 0.568832 [196]
+  [197] 0.670210 - 0.564063 [197]
+  [198] 0.672123 - 0.579311 [198]
+  [199] 0.674584 - 0.576265 [199]
+  [200] 0.676375 - 0.570157 [200]
+  [201] 0.684237 - 0.590302 [201]
+  [202] 0.684959 - 0.587266 [202]
+  [203] 0.688612 - 0.598607 [203]
+  [204] 0.692011 - 0.590272 [204]
+  [205] 0.696320 - 0.617753 [205]
+  [206] 0.703107 - 0.607678 [206]
+  [207] 0.707332 - 0.613106 [207]
+  [208] 0.710970 - 0.622069 [208]
+  [209] 0.712528 - 0.617197 [209]
+  [210] 0.716398 - 0.628503 [210]
+  [211] 0.724083 - 0.637018 [211]
+  [212] 0.725642 - 0.639441 [212]
+  [213] 0.726683 - 0.638277 [213]
+  [214] 0.729430 - 0.647897 [214]
+  [215] 0.731252 - 0.642548 [215]
+  [216] 0.734936 - 0.647798 [216]
+  [217] 0.738943 - 0.670548 [217]
+  [218] 0.745776 - 0.658738 [218]
+  [219] 0.746093 - 0.684672 [219]
+  [220] 0.750568 - 0.672033 [220]
+  [221] 0.754646 - 0.677647 [221]
+  [222] 0.757993 - 0.686821 [222]
+  [223] 0.759851 - 0.686504 [223]
+  [224] 0.763599 - 0.690570 [224]
+  [225] 0.766238 - 0.689390 [225]
+  [226] 0.768578 - 0.692993 [226]
+  [227] 0.772493 - 0.694811 [227]
+  [228] 0.774925 - 0.702351 [228]
+  [229] 0.778167 - 0.703247 [229]
+  [230] 0.781297 - 0.706978 [230]
+  [231] 0.781649 - 0.708833 [231]
+  [232] 0.781994 - 0.713924 [232]
+  [233] 0.784215 - 0.710154 [233]
+  [234] 0.786450 - 0.723375 [234]
+  [235] 0.786973 - 0.723878 [235]
+  [236] 0.789244 - 0.719771 [236]
+  [237] 0.795373 - 0.736923 [237]
+  [238] 0.801533 - 0.736669 [238]
+  [239] 0.807543 - 0.743290 [239]
+  [240] 0.808591 - 0.752042 [240]
+  [241] 0.809601 - 0.745163 [241]
+  [242] 0.813879 - 0.756177 [242]
+  [243] 0.814265 - 0.757631 [243]
+  [244] 0.818846 - 0.758151 [244]
+  [245] 0.821758 - 0.765879 [245]
+  [246] 0.824400 - 0.772172 [246]
+  [247] 0.825977 - 0.772274 [247]
+  [248] 0.828549 - 0.768409 [248]
+  [249] 0.829253 - 0.771039 [249]
+  [250] 0.829677 - 0.778964 [250]
+  [251] 0.832480 - 0.781453 [251]
+  [252] 0.837809 - 0.792685 [252]
+  [253] 0.845514 - 0.793857 [253]
+  [254] 0.847235 - 0.798008 [254]
+  [255] 0.853025 - 0.801751 [255]
+  [256] 0.857144 - 0.816221 [256]
+  [257] 0.859063 - 0.816119 [257]
+  [258] 0.859255 - 0.811856 [258]
+  [259] 0.867701 - 0.822983 [259]
+  [260] 0.870336 - 0.825171 [260]
+  [261] 0.871597 - 0.826828 [261]
+  [262] 0.873360 - 0.837483 [262]
+  [263] 0.875222 - 0.833752 [263]
+  [264] 0.875717 - 0.835813 [264]
+  [265] 0.877942 - 0.835554 [265]
+  [266] 0.882042 - 0.846199 [266]
+  [267] 0.889096 - 0.849746 [267]
+  [268] 0.890448 - 0.858264 [268]
+  [269] 0.890716 - 0.852058 [269]
+  [270] 0.902637 - 0.870581 [270]
+  [271] 0.907723 - 0.878316 [271]
+  [272] 0.907961 - 0.878040 [272]
+  [273] 0.917126 - 0.890332 [273]
+  [274] 0.925391 - 0.900406 [274]
+  [275] 0.929554 - 0.908839 [275]
+  [276] 0.933947 - 0.917386 [276]
+  [277] 0.937324 - 0.915912 [277]
+  [278] 0.939143 - 0.919250 [278]
+  [279] 0.943018 - 0.923413 [279]
+  [280] 0.946527 - 0.928357 [280]
+  [281] 0.948375 - 0.932326 [281]
+  [282] 0.948647 - 0.930795 [282]
+  [283] 0.953543 - 0.937538 [283]
+  [284] 0.956262 - 0.940717 [284]
+  [285] 0.960866 - 0.947734 [285]
+  [286] 0.960897 - 0.947037 [286]
+  [287] 0.962347 - 0.950514 [287]
+  [288] 0.964739 - 0.952203 [288]
+  [289] 0.967137 - 0.955892 [289]
+  [290] 0.974146 - 0.965901 [290]
+  [291] 0.974831 - 0.966005 [291]
+  [292] 0.974831 - 0.966743 [292]
+  [293] 0.975740 - 0.967539 [293]
+  [294] 0.982755 - 0.976850 [294]
+  [295] 0.982976 - 0.977370 [295]
+  [296] 0.984730 - 0.979647 [296]
+  [297] 0.987447 - 0.983091 [297]
+  [298] 0.989032 - 0.985758 [298]
+  [299] 0.993498 - 0.991280 [299]
+  [300] 0.993949 - 0.991912 [300]
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a config-listed object: the DA adjusts by 2, not by the config's 5
+kind: failure
+message:
+  Expected `isTRUE(...)` to be FALSE.
+  Differences:
+  `actual`:   TRUE 
+  `expected`: FALSE
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (b): RUV skipped on the same object: no adjustment, no refusal, identical to the unadjusted test
+kind: failure
+message:
+  Expected `da$p` to equal `unname(kit303aDirect(object, 0L)[da$ids])`.
+  Differences:
+        actual  | expected      
+    [1] 0.02259 - 0.00090  [1]  
+    [2] 0.03110 - 0.00069  [2]  
+    [3] 0.04282 - 0.00488  [3]  
+    [4] 0.04612 - 0.00386  [4]  
+    [5] 0.04813 - 0.00093  [5]  
+    [6] 0.05851 - 0.00373  [6]  
+    [7] 0.06188 - 0.00746  [7]  
+    [8] 0.06637 - 0.00337  [8]  
+    [9] 0.07490 - 0.00693  [9]  
+   [10] 0.07926 - 0.00482  [10] 
+   [11] 0.08931 - 0.02363  [11] 
+   [12] 0.09430 - 0.03236  [12] 
+   [13] 0.09851 - 0.00860  [13] 
+   [14] 0.10158 - 0.01334  [14] 
+   [15] 0.11306 - 0.01488  [15] 
+   [16] 0.11364 - 0.01205  [16] 
+   [17] 0.11374 - 0.02232  [17] 
+   [18] 0.11448 - 0.01059  [18] 
+   [19] 0.11559 - 0.03566  [19] 
+   [20] 0.11799 - 0.01850  [20] 
+   [21] 0.14055 - 0.01930  [21] 
+   [22] 0.14298 - 0.00821  [22] 
+   [23] 0.16377 - 0.06577  [23] 
+   [24] 0.17257 - 0.06756  [24] 
+   [25] 0.18466 - 0.04004  [25] 
+   [26] 0.18473 - 0.11018  [26] 
+   [27] 0.18765 - 0.07759  [27] 
+   [28] 0.18779 - 0.07993  [28] 
+   [29] 0.18860 - 0.03919  [29] 
+   [30] 0.19440 - 0.05232  [30] 
+   [31] 0.19467 - 0.02562  [31] 
+   [32] 0.20053 - 0.13042  [32] 
+   [33] 0.20190 - 0.10570  [33] 
+   [34] 0.20457 - 0.03156  [34] 
+   [35] 0.21344 - 0.11644  [35] 
+   [36] 0.21660 - 0.07500  [36] 
+   [37] 0.21909 - 0.08202  [37] 
+   [38] 0.22004 - 0.03925  [38] 
+   [39] 0.22174 - 0.04627  [39] 
+   [40] 0.22222 - 0.13983  [40] 
+   [41] 0.22792 - 0.06300  [41] 
+   [42] 0.23142 - 0.04797  [42] 
+   [43] 0.24298 - 0.13328  [43] 
+   [44] 0.24310 - 0.10022  [44] 
+   [45] 0.24506 - 0.04677  [45] 
+   [46] 0.24967 - 0.06925  [46] 
+   [47] 0.25404 - 0.15050  [47] 
+   [48] 0.26326 - 0.11116  [48] 
+   [49] 0.26690 - 0.13193  [49] 
+   [50] 0.26943 - 0.08128  [50] 
+   [51] 0.27209 - 0.05226  [51] 
+   [52] 0.28038 - 0.14778  [52] 
+   [53] 0.28835 - 0.20208  [53] 
+   [54] 0.29072 - 0.08166  [54] 
+   [55] 0.29461 - 0.20184  [55] 
+   [56] 0.29542 - 0.10935  [56] 
+   [57] 0.31129 - 0.14780  [57] 
+   [58] 0.31863 - 0.14426  [58] 
+   [59] 0.32775 - 0.14555  [59] 
+   [60] 0.33112 - 0.05976  [60] 
+   [61] 0.33688 - 0.18134  [61] 
+   [62] 0.34532 - 0.23830  [62] 
+   [63] 0.35951 - 0.13421  [63] 
+   [64] 0.37110 - 0.17082  [64] 
+   [65] 0.37285 - 0.17632  [65] 
+   [66] 0.37833 - 0.28271  [66] 
+   [67] 0.38927 - 0.16053  [67] 
+   [68] 0.39269 - 0.12817  [68] 
+   [69] 0.40230 - 0.19796  [69] 
+   [70] 0.40299 - 0.14911  [70] 
+   [71] 0.40520 - 0.28525  [71] 
+   [72] 0.41367 - 0.12844  [72] 
+   [73] 0.41397 - 0.27082  [73] 
+   [74] 0.43059 - 0.26470  [74] 
+   [75] 0.43859 - 0.20200  [75] 
+   [76] 0.45081 - 0.24828  [76] 
+   [77] 0.45092 - 0.28115  [77] 
+   [78] 0.45580 - 0.24932  [78] 
+   [79] 0.45672 - 0.34652  [79] 
+   [80] 0.46094 - 0.27569  [80] 
+   [81] 0.46527 - 0.37159  [81] 
+   [82] 0.46854 - 0.17237  [82] 
+   [83] 0.46918 - 0.31420  [83] 
+   [84] 0.47097 - 0.18980  [84] 
+   [85] 0.47112 - 0.23458  [85] 
+   [86] 0.47393 - 0.26308  [86] 
+   [87] 0.47825 - 0.18192  [87] 
+   [88] 0.48922 - 0.37694  [88] 
+   [89] 0.48995 - 0.37902  [89] 
+   [90] 0.49229 - 0.20439  [90] 
+   [91] 0.49991 - 0.37546  [91] 
+   [92] 0.50528 - 0.25027  [92] 
+   [93] 0.50945 - 0.25337  [93] 
+   [94] 0.52585 - 0.33421  [94] 
+   [95] 0.52732 - 0.33099  [95] 
+   [96] 0.53501 - 0.32868  [96] 
+   [97] 0.53740 - 0.27408  [97] 
+   [98] 0.53886 - 0.32856  [98] 
+   [99] 0.54601 - 0.27855  [99] 
+  [100] 0.55416 - 0.47930  [100]
+  [101] 0.55522 - 0.27046  [101]
+  [102] 0.55704 - 0.36537  [102]
+  [103] 0.56107 - 0.49749  [103]
+  [104] 0.56492 - 0.39824  [104]
+  [105] 0.57035 - 0.37904  [105]
+  [106] 0.57042 - 0.43718  [106]
+  [107] 0.57205 - 0.49450  [107]
+  [108] 0.57683 - 0.41660  [108]
+  [109] 0.57827 - 0.31819  [109]
+  [110] 0.58878 - 0.43744  [110]
+  [111] 0.58890 - 0.40556  [111]
+  [112] 0.59662 - 0.45507  [112]
+  [113] 0.59866 - 0.47481  [113]
+  [114] 0.59984 - 0.37887  [114]
+  [115] 0.59998 - 0.44824  [115]
+  [116] 0.60825 - 0.46955  [116]
+  [117] 0.60848 - 0.49046  [117]
+  [118] 0.62248 - 0.39701  [118]
+  [119] 0.62309 - 0.49498  [119]
+  [120] 0.62429 - 0.41549  [120]
+  [121] 0.62488 - 0.43501  [121]
+  [122] 0.63207 - 0.53314  [122]
+  [123] 0.64328 - 0.56382  [123]
+  [124] 0.64607 - 0.45905  [124]
+  [125] 0.64705 - 0.51819  [125]
+  [126] 0.65226 - 0.50639  [126]
+  [127] 0.65747 - 0.53984  [127]
+  [128] 0.66608 - 0.47704  [128]
+  [129] 0.66893 - 0.41408  [129]
+  [130] 0.67111 - 0.58164  [130]
+  [131] 0.67630 - 0.55559  [131]
+  [132] 0.67684 - 0.47655  [132]
+  [133] 0.67708 - 0.55779  [133]
+  [134] 0.67787 - 0.54680  [134]
+  [135] 0.67861 - 0.51464  [135]
+  [136] 0.68069 - 0.49612  [136]
+  [137] 0.68237 - 0.59109  [137]
+  [138] 0.68503 - 0.57371  [138]
+  [139] 0.69372 - 0.59381  [139]
+  [140] 0.69388 - 0.58385  [140]
+  [141] 0.69398 - 0.57275  [141]
+  [142] 0.69430 - 0.55016  [142]
+  [143] 0.69595 - 0.61099  [143]
+  [144] 0.69714 - 0.49216  [144]
+  [145] 0.69962 - 0.63995  [145]
+  [146] 0.70083 - 0.63122  [146]
+  [147] 0.70393 - 0.64953  [147]
+  [148] 0.70730 - 0.60932  [148]
+  [149] 0.70735 - 0.51487  [149]
+  [150] 0.72003 - 0.56043  [150]
+  [151] 0.72569 - 0.52504  [151]
+  [152] 0.72605 - 0.55134  [152]
+  [153] 0.72825 - 0.65455  [153]
+  [154] 0.72862 - 0.56619  [154]
+  [155] 0.73208 - 0.62816  [155]
+  [156] 0.73584 - 0.67518  [156]
+  [157] 0.73639 - 0.62597  [157]
+  [158] 0.73821 - 0.61460  [158]
+  [159] 0.73891 - 0.59689  [159]
+  [160] 0.73948 - 0.58058  [160]
+  [161] 0.73982 - 0.62926  [161]
+  [162] 0.74148 - 0.68948  [162]
+  [163] 0.74407 - 0.62774  [163]
+  [164] 0.74941 - 0.67135  [164]
+  [165] 0.75168 - 0.57693  [165]
+  [166] 0.75337 - 0.64286  [166]
+  [167] 0.75669 - 0.65279  [167]
+  [168] 0.75689 - 0.68219  [168]
+  [169] 0.76042 - 0.59162  [169]
+  [170] 0.76071 - 0.67475  [170]
+  [171] 0.76131 - 0.62371  [171]
+  [172] 0.76874 - 0.61987  [172]
+  [173] 0.76924 - 0.71339  [173]
+  [174] 0.77036 - 0.68452  [174]
+  [175] 0.77071 - 0.72683  [175]
+  [176] 0.77103 - 0.62266  [176]
+  [177] 0.77293 - 0.66738  [177]
+  [178] 0.77620 - 0.70702  [178]
+  [179] 0.77717 - 0.61264  [179]
+  [180] 0.77860 - 0.57056  [180]
+  [181] 0.77913 - 0.55948  [181]
+  [182] 0.78498 - 0.70743  [182]
+  [183] 0.78588 - 0.69013  [183]
+  [184] 0.78728 - 0.74364  [184]
+  [185] 0.79132 - 0.68335  [185]
+  [186] 0.79186 - 0.66597  [186]
+  [187] 0.79805 - 0.71202  [187]
+  [188] 0.80125 - 0.72399  [188]
+  [189] 0.80171 - 0.72137  [189]
+  [190] 0.80270 - 0.69882  [190]
+  [191] 0.80602 - 0.74039  [191]
+  [192] 0.80793 - 0.74649  [192]
+  [193] 0.80997 - 0.68515  [193]
+  [194] 0.81233 - 0.72466  [194]
+  [195] 0.81710 - 0.64488  [195]
+  [196] 0.81735 - 0.76218  [196]
+  [197] 0.81767 - 0.68891  [197]
+  [198] 0.81787 - 0.74270  [198]
+  [199] 0.82057 - 0.75932  [199]
+  [200] 0.82443 - 0.71416  [200]
+  [201] 0.82707 - 0.77108  [201]
+  [202] 0.82745 - 0.76201  [202]
+  [203] 0.82747 - 0.74384  [203]
+  [204] 0.82974 - 0.73476  [204]
+  [205] 0.83031 - 0.77272  [205]
+  [206] 0.83057 - 0.77462  [206]
+  [207] 0.83575 - 0.80409  [207]
+  [208] 0.83926 - 0.72937  [208]
+  [209] 0.84152 - 0.76731  [209]
+  [210] 0.84488 - 0.81402  [210]
+  [211] 0.84700 - 0.80628  [211]
+  [212] 0.84816 - 0.80741  [212]
+  [213] 0.84864 - 0.75517  [213]
+  [214] 0.84923 - 0.78395  [214]
+  [215] 0.84954 - 0.75253  [215]
+  [216] 0.85020 - 0.75215  [216]
+  [217] 0.85078 - 0.73197  [217]
+  [218] 0.85476 - 0.76758  [218]
+  [219] 0.85972 - 0.75252  [219]
+  [220] 0.86203 - 0.82080  [220]
+  [221] 0.86525 - 0.78205  [221]
+  [222] 0.86605 - 0.74621  [222]
+  [223] 0.86936 - 0.83358  [223]
+  [224] 0.87022 - 0.77071  [224]
+  [225] 0.87055 - 0.77787  [225]
+  [226] 0.87189 - 0.77387  [226]
+  [227] 0.87688 - 0.82224  [227]
+  [228] 0.87736 - 0.84818  [228]
+  [229] 0.87747 - 0.78513  [229]
+  [230] 0.87764 - 0.84472  [230]
+  [231] 0.87823 - 0.82781  [231]
+  [232] 0.87918 - 0.81291  [232]
+  [233] 0.88588 - 0.82720  [233]
+  [234] 0.88677 - 0.83359  [234]
+  [235] 0.88677 - 0.81275  [235]
+  [236] 0.88713 - 0.84662  [236]
+  [237] 0.88794 - 0.84455  [237]
+  [238] 0.88832 - 0.80010  [238]
+  [239] 0.89362 - 0.82146  [239]
+  [240] 0.89564 - 0.87423  [240]
+  [241] 0.89925 - 0.86157  [241]
+  [242] 0.89967 - 0.85314  [242]
+  [243] 0.90064 - 0.85322  [243]
+  [244] 0.90107 - 0.87904  [244]
+  [245] 0.90256 - 0.84270  [245]
+  [246] 0.90300 - 0.87785  [246]
+  [247] 0.90379 - 0.87241  [247]
+  [248] 0.90490 - 0.85011  [248]
+  [249] 0.90539 - 0.83712  [249]
+  [250] 0.90561 - 0.85762  [250]
+  [251] 0.90655 - 0.85332  [251]
+  [252] 0.90726 - 0.84430  [252]
+  [253] 0.90834 - 0.87132  [253]
+  [254] 0.91020 - 0.83441  [254]
+  [255] 0.91215 - 0.84722  [255]
+  [256] 0.91356 - 0.88091  [256]
+  [257] 0.91654 - 0.88537  [257]
+  [258] 0.91740 - 0.87990  [258]
+  [259] 0.91889 - 0.89321  [259]
+  [260] 0.91948 - 0.90063  [260]
+  [261] 0.92138 - 0.87855  [261]
+  [262] 0.92213 - 0.91024  [262]
+  [263] 0.92215 - 0.85781  [263]
+  [264] 0.92342 - 0.87797  [264]
+  [265] 0.92350 - 0.86624  [265]
+  [266] 0.92536 - 0.85275  [266]
+  [267] 0.92957 - 0.87944  [267]
+  [268] 0.93093 - 0.91171  [268]
+  [269] 0.93216 - 0.91434  [269]
+  [270] 0.93723 - 0.90035  [270]
+  [271] 0.93800 - 0.89360  [271]
+  [272] 0.93995 - 0.91127  [272]
+  [273] 0.94187 - 0.93001  [273]
+  [274] 0.94187 - 0.93248  [274]
+  [275] 0.94315 - 0.91224  [275]
+  [276] 0.94719 - 0.90674  [276]
+  [277] 0.95235 - 0.93257  [277]
+  [278] 0.95344 - 0.92508  [278]
+  [279] 0.95450 - 0.91689  [279]
+  [280] 0.95629 - 0.94717  [280]
+  [281] 0.96216 - 0.94562  [281]
+  [282] 0.97039 - 0.94632  [282]
+  [283] 0.97220 - 0.95109  [283]
+  [284] 0.97232 - 0.96318  [284]
+  [285] 0.97320 - 0.95518  [285]
+  [286] 0.97323 - 0.95787  [286]
+  [287] 0.97360 - 0.95181  [287]
+  [288] 0.97393 - 0.96570  [288]
+  [289] 0.97526 - 0.96563  [289]
+  [290] 0.97684 - 0.95912  [290]
+  [291] 0.97956 - 0.96324  [291]
+  [292] 0.98171 - 0.97424  [292]
+  [293] 0.98180 - 0.97356  [293]
+  [294] 0.98279 - 0.97356  [294]
+  [295] 0.98557 - 0.97780  [295]
+  [296] 0.98988 - 0.98644  [296]
+  [297] 0.99278 - 0.98865  [297]
+  [298] 0.99337 - 0.99075  [298]
+  [299] 0.99894 - 0.99840  [299]
+  [300] 0.99929 - 0.99884  [300]
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (b): RUV skipped on the same object: no adjustment, no refusal, identical to the unadjusted test
+kind: failure
+message:
+  Expected `kit303aDa(object, "~ 0 + group + replicates")` not to throw any errors.
+  Actually got a <ruv_legacy_formula_outside_replicate_sets> with message:
+    This analysis cannot use the remove-then-test option, because the model includes "replicates" besides the groups.
+    i The unwanted-variation correction does not take this term into account, so testing the corrected values would give p-values that cannot be trusted.
+    i Please use the default option, which puts the unwanted factors into the test itself, or take the term out of the model.
+trace (first lines):
+       ▆
+    1. ├─testthat::expect_error(...) at test-kit303-applied-k-record.R:97:5
+    2. │ └─testthat:::expect_condition_matching_(...)
+    3. │   └─testthat:::quasi_capture(...)
+    4. │     ├─testthat (local) .capture(...)
+    5. │     │ └─base::withCallingHandlers(...)
+    6. │     └─rlang::eval_bare(quo_get_expr(.quo), quo_get_env(.quo))
+    7. └─kit303aDa(object, "~ 0 + group + replicates")
+    8.   ├─base::withCallingHandlers(...) at test-kit303-applied-k-record.R:45:5
+    9.   ├─utils::capture.output(...) at test-kit303-applied-k-record.R:45:5
+   10.   │ └─base::withVisible(...elt(i))
+   11.   ├─base::suppressWarnings(...) at test-kit303-applied-k-record.R:45:5
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (c): called through an alias (as the GUI and DIA paths do), the applied k is still recorded and read
+kind: failure
+message:
+  Expected `ruvRecordedK(corrected@args)` to be identical to 2L.
+  Differences:
+    `actual`: 5
+  `expected`: 2
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (c): called through an alias (as the GUI and DIA paths do), the applied k is still recorded and read
+kind: failure
+message:
+  Expected `corrected@args$ruv_correction_applied$grouping` to be identical to "group".
+  Differences:
+  `actual` is NULL
+  `expected` is a character vector ('group')
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (d): lipid objects with the app's configuration list: RUV off gives no adjustment and no refusal; Manual k = 1 gives 1
+kind: error
+message:
+  <ruv_legacy_formula_outside_replicate_sets/rlang_error/error/condition>
+  Error in `ruvDaAdjustmentStatus(da_design, da_formula, ruvRecordedK(theObject@args, assay_name), ruvRecordedGrouping(theObject@args, group_col), group_col, theObject@technical_replicate_id, omic = "lipidomics")`: This analysis cannot use the remove-then-test option, because the model includes "batch" besides the groups.
+  i The unwanted-variation correction does not take this term into account, so testing the corrected values would give p-values that cannot be trusted.
+  i Please run the analysis without RUV, or use the option that puts the unwanted factors into the test itself where it is offered, or take the term out of the model.
+trace (first lines):
+       ▆
+    1. ├─kit303aQuiet(...) at test-kit303-applied-k-record.R:135:5
+    2. │ ├─utils::capture.output(value <- suppressWarnings(suppressMessages(expr))) at test-kit303-applied-k-record.R:8:5
+    3. │ │ └─base::withVisible(...elt(i))
+    4. │ ├─base::suppressWarnings(suppressMessages(expr))
+    5. │ │ └─base::withCallingHandlers(...)
+    6. │ └─base::suppressMessages(expr)
+    7. │   └─base::withCallingHandlers(...)
+    8. └─MultiScholaR::runLipidsDA(...)
+    9.   └─MultiScholaR:::ruvDaAdjustmentStatus(...) at pkg/R/func_lipid_da_model.R:555:13
+   10.     └─cli::cli_abort(...) at pkg/R/func_general_ruv_da_adjustment.R:104:5
+   11.       └─rlang::abort(...)
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (e): a re-run of normalisation from the pre-RUV state carries no stale record, and a re-run on a corrected object overwrites it
+kind: failure
+message:
+  Expected `ruvRecordedK(first@args)` to be identical to 2L.
+  Differences:
+    `actual`: 5
+  `expected`: 2
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (e): a re-run of normalisation from the pre-RUV state carries no stale record, and a re-run on a corrected object overwrites it
+kind: failure
+message:
+  Expected `ruvRecordedK(second@args)` to be identical to 1L.
+  Differences:
+    `actual`: 5
+  `expected`: 1
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (e): a re-run of normalisation from the pre-RUV state carries no stale record, and a re-run on a corrected object overwrites it
+kind: failure
+message:
+  Expected `ruvRecordedK(object@args)` to be identical to 0L.
+  Differences:
+    `actual`: 5
+  `expected`: 0
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (e): a re-run of normalisation from the pre-RUV state carries no stale record, and a re-run on a corrected object overwrites it
+kind: failure
+message:
+  Expected `ruvRecordedK(again@args)` to be identical to 1L.
+  Differences:
+    `actual`: 5
+  `expected`: 1
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 (e): a re-run of normalisation from the pre-RUV state carries no stale record, and a re-run on a corrected object overwrites it
+kind: failure
+message:
+  Expected `any(...)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit303-applied-k-record.R
+test: KIT-303 K303I-05: limpa's correction mode reads k from the RUV record, adjusts, warns; the other modes are unchanged
+kind: failure
+message:
+  Expected `any(...)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not
+kind: failure
+message:
+  Expected `ruvRecordedK(list(ruv_correction_applied = list(k = 3L, grouping = "g")))` to be identical to 3L.
+  Differences:
+    `actual`: 0
+  `expected`: 3
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not
+kind: failure
+message:
+  Expected `ruvRecordedK(...)` to be identical to 2L.
+  Differences:
+    `actual`: 0
+  `expected`: 2
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not
+kind: failure
+message:
+  Expected `ruvRecordedK(list(ruvIII_C_Varying = list(ruv_number_k = 5L)))` to be identical to 0L.
+  Differences:
+    `actual`: 5
+  `expected`: 0
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not
+kind: failure
+message:
+  Expected `ruvRecordedK(...)` to be identical to 0L.
+  Differences:
+    `actual`: 4
+  `expected`: 0
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not
+kind: failure
+message:
+  Expected `ruvRecordedGrouping(...)` to be identical to "batch_set".
+  Differences:
+  `actual`:   "group"    
+  `expected`: "batch_set"
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-01: only the fixed key ruv_correction_applied is read; the config section and the caller-named keys are not
+kind: failure
+message:
+  Expected `ruvRecordedGrouping(...)` to be identical to "group".
+  Differences:
+  `actual`:   "x"    
+  `expected`: "group"
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e2: runs removed after RUV still get df - k, with a note that says the adjustment is conservative
+kind: error
+message:
+  Error in `expect_match(status$caveat, "removed after RUV the adjustment is conservative")`: `object` must be a character vector, not `NULL`.
+trace (first lines):
+      ▆
+   1. └─testthat::expect_match(object = status$caveat) at test-kit303-legacy-da-adjustment.R:135:5
+   2.   └─testthat:::check_character(object)
+   3.     └─testthat:::stop_input_type(...)
+   4.       └─rlang::abort(message, ..., call = call, arg = arg)
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 K303I-03: with technical replicates the nesting is checked against RUV's units, not the groups
+kind: error
+message:
+  <ruv_legacy_formula_outside_replicate_sets/rlang_error/error/condition>
+  Error in `ruvDaAdjustmentStatus(design, "~ 0 + group + unit_covariate", 2L, "group", "group", "replicates")`: This analysis cannot use the remove-then-test option, because the model includes "unit_covariate" besides the groups.
+  i The unwanted-variation correction does not take this term into account, so testing the corrected values would give p-values that cannot be trusted.
+  i Please use the default option, which puts the unwanted factors into the test itself, or take the term out of the model.
+trace (first lines):
+      ▆
+   1. └─MultiScholaR:::ruvDaAdjustmentStatus(...) at test-kit303-legacy-da-adjustment.R:141:5
+   2.   └─cli::cli_abort(...) at pkg/R/func_general_ruv_da_adjustment.R:104:5
+   3.     └─rlang::abort(...)
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e4: the recorded k travels in the status, and a plain design applies it
+kind: failure
+message:
+  Expected `status$note` to match regexp "allows for the 3 unwanted factors removed from each feature".
+  Actual text:
+  x | RUV removed 3 factors: the test's residual degrees of freedom are reduced by 3 and its variance rescaled. If runs were removed after RUV the adjustment is conservative.
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: the LipidomicsAssayData S4 entry point adjusts by the recorded k, and not without a record
+kind: failure
+message:
+  Expected `any(...)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: the LipidomicsAssayData S4 entry point adjusts by the recorded k, and not without a record
+kind: failure
+message:
+  Expected `p_app` to equal `direct(2L)`.
+  Differences:
+       actual | expected     
+   [1] 0.349  - 0.030    [1] 
+   [2] 0.155  - 0.047    [2] 
+   [3] 0.151  - 0.051    [3] 
+   [4] 0.270  - 0.053    [4] 
+   [5] 0.813  - 0.104    [5] 
+   [6] 0.084  - 0.108    [6] 
+   [7] 0.069  - 0.123    [7] 
+   [8] 0.190  - 0.145    [8] 
+   [9] 0.031  - 0.160    [9] 
+  [10] 0.817  - 0.184    [10]
+  [11] 0.856  - 0.194    [11]
+  [12] 0.936  - 0.199    [12]
+  [13] 0.699  - 0.199    [13]
+  [14] 0.332  - 0.203    [14]
+  [15] 0.375  - 0.214    [15]
+  [16] 0.727  - 0.241    [16]
+  [17] 0.448  - 0.273    [17]
+  [18] 0.326  - 0.274    [18]
+  [19] 0.376  - 0.306    [19]
+  [20] 0.262  - 0.315    [20]
+  [21] 0.352  - 0.323    [21]
+  [22] 0.341  - 0.324    [22]
+  [23] 0.338  - 0.379    [23]
+  [24] 0.138  - 0.386    [24]
+  [25] 0.921  - 0.392    [25]
+  [26] 0.494  - 0.395    [26]
+  [27] 0.867  - 0.402    [27]
+  [28] 0.670  - 0.405    [28]
+  [29] 0.449  - 0.410    [29]
+  [30] 0.579  - 0.417    [30]
+  [31] 0.151  - 0.428    [31]
+  [32] 0.522  - 0.429    [32]
+  [33] 0.029  - 0.443    [33]
+  [34] 0.627  - 0.465    [34]
+  [35] 0.695  - 0.471    [35]
+  [36] 0.536  - 0.475    [36]
+  [37] 0.222  - 0.498    [37]
+  [38] 0.072  - 0.498    [38]
+  [39] 0.997  - 0.512    [39]
+  [40] 0.690  - 0.540    [40]
+  [41] 0.605  - 0.551    [41]
+  [42] 0.104  - 0.567    [42]
+  [43] 0.978  - 0.580    [43]
+  [44] 0.984  - 0.620    [44]
+  [45] 0.882  - 0.632    [45]
+  [46] 0.424  - 0.637    [46]
+  [47] 0.700  - 0.644    [47]
+  [48] 0.950  - 0.646    [48]
+  [49] 0.165  - 0.656    [49]
+  [50] 0.825  - 0.664    [50]
+  [51] 0.391  - 0.703    [51]
+  [52] 0.592  - 0.721    [52]
+  [53] 0.357  - 0.726    [53]
+  [54] 0.269  - 0.729    [54]
+  [55] 0.803  - 0.730    [55]
+  [56] 0.220  - 0.731    [56]
+  [57] 0.974  - 0.735    [57]
+  [58] 0.705  - 0.755    [58]
+  [59] 0.598  - 0.822    [59]
+  [60] 0.918  - 0.823    [60]
+  [61] 0.859  - 0.832    [61]
+  [62] 0.801  - 0.836    [62]
+  [63] 0.420  - 0.838    [63]
+  [64] 0.917  - 0.843    [64]
+  [65] 0.973  - 0.871    [65]
+  [66] 0.464  - 0.874    [66]
+  [67] 0.026  - 0.881    [67]
+  [68] 0.988  - 0.894    [68]
+  [69] 0.619  - 0.926    [69]
+  [70] 0.146  - 0.926    [70]
+  [71] 0.252  - 0.930    [71]
+  [72] 0.820  - 0.932    [72]
+  [73] 0.414  - 0.943    [73]
+  [74] 0.700  - 0.956    [74]
+  [75] 0.607  - 0.976    [75]
+  [76] 0.116  - 0.977    [76]
+  [77] 0.923  - 0.980    [77]
+  [78] 0.365  - 0.986    [78]
+  [79] 0.505  - 0.990    [79]
+  [80] 0.015  - 0.998    [80]
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: the LipidomicsAssayData S4 entry point adjusts by the recorded k, and not without a record
+kind: error
+message:
+  Error in `.ebayes(fit = fit, proportion = proportion, stdev.coef.lim = stdev.coef.lim, trend = trend, span = span, robust = robust, winsor.tail.p = winsor.tail.p, legacy = legacy)`: No finite residual standard deviations
+trace (first lines):
+       ▆
+    1. ├─testthat::expect_error(...) at test-kit303-entry-points.R:82:13
+    2. │ └─testthat:::expect_condition_matching_(...)
+    3. │   └─testthat:::quasi_capture(...)
+    4. │     ├─testthat (local) .capture(...)
+    5. │     │ └─base::withCallingHandlers(...)
+    6. │     └─rlang::eval_bare(quo_get_expr(.quo), quo_get_env(.quo))
+    7. ├─kit303eMessages(...)
+    8. │ ├─base::withCallingHandlers(...) at test-kit303-entry-points.R:8:5
+    9. │ ├─utils::capture.output(value <- suppressWarnings(expr))
+   10. │ │ └─base::withVisible(...elt(i))
+   11. │ └─base::suppressWarnings(expr)
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: the MetaboliteAssayData S4 entry point adjusts by the recorded k, and not without a record
+kind: failure
+message:
+  Expected `any(...)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: the MetaboliteAssayData S4 entry point adjusts by the recorded k, and not without a record
+kind: failure
+message:
+  Expected `p_app` to equal `direct(2L)`.
+  Differences:
+       actual | expected     
+   [1] 0.349  - 0.030    [1] 
+   [2] 0.155  - 0.047    [2] 
+   [3] 0.151  - 0.051    [3] 
+   [4] 0.270  - 0.053    [4] 
+   [5] 0.813  - 0.104    [5] 
+   [6] 0.084  - 0.108    [6] 
+   [7] 0.069  - 0.123    [7] 
+   [8] 0.190  - 0.145    [8] 
+   [9] 0.031  - 0.160    [9] 
+  [10] 0.817  - 0.184    [10]
+  [11] 0.856  - 0.194    [11]
+  [12] 0.936  - 0.199    [12]
+  [13] 0.699  - 0.199    [13]
+  [14] 0.332  - 0.203    [14]
+  [15] 0.375  - 0.214    [15]
+  [16] 0.727  - 0.241    [16]
+  [17] 0.448  - 0.273    [17]
+  [18] 0.326  - 0.274    [18]
+  [19] 0.376  - 0.306    [19]
+  [20] 0.262  - 0.315    [20]
+  [21] 0.352  - 0.323    [21]
+  [22] 0.341  - 0.324    [22]
+  [23] 0.338  - 0.379    [23]
+  [24] 0.138  - 0.386    [24]
+  [25] 0.921  - 0.392    [25]
+  [26] 0.494  - 0.395    [26]
+  [27] 0.867  - 0.402    [27]
+  [28] 0.670  - 0.405    [28]
+  [29] 0.449  - 0.410    [29]
+  [30] 0.579  - 0.417    [30]
+  [31] 0.151  - 0.428    [31]
+  [32] 0.522  - 0.429    [32]
+  [33] 0.029  - 0.443    [33]
+  [34] 0.627  - 0.465    [34]
+  [35] 0.695  - 0.471    [35]
+  [36] 0.536  - 0.475    [36]
+  [37] 0.222  - 0.498    [37]
+  [38] 0.072  - 0.498    [38]
+  [39] 0.997  - 0.512    [39]
+  [40] 0.690  - 0.540    [40]
+  [41] 0.605  - 0.551    [41]
+  [42] 0.104  - 0.567    [42]
+  [43] 0.978  - 0.580    [43]
+  [44] 0.984  - 0.620    [44]
+  [45] 0.882  - 0.632    [45]
+  [46] 0.424  - 0.637    [46]
+  [47] 0.700  - 0.644    [47]
+  [48] 0.950  - 0.646    [48]
+  [49] 0.165  - 0.656    [49]
+  [50] 0.825  - 0.664    [50]
+  [51] 0.391  - 0.703    [51]
+  [52] 0.592  - 0.721    [52]
+  [53] 0.357  - 0.726    [53]
+  [54] 0.269  - 0.729    [54]
+  [55] 0.803  - 0.730    [55]
+  [56] 0.220  - 0.731    [56]
+  [57] 0.974  - 0.735    [57]
+  [58] 0.705  - 0.755    [58]
+  [59] 0.598  - 0.822    [59]
+  [60] 0.918  - 0.823    [60]
+  [61] 0.859  - 0.832    [61]
+  [62] 0.801  - 0.836    [62]
+  [63] 0.420  - 0.838    [63]
+  [64] 0.917  - 0.843    [64]
+  [65] 0.973  - 0.871    [65]
+  [66] 0.464  - 0.874    [66]
+  [67] 0.026  - 0.881    [67]
+  [68] 0.988  - 0.894    [68]
+  [69] 0.619  - 0.926    [69]
+  [70] 0.146  - 0.926    [70]
+  [71] 0.252  - 0.930    [71]
+  [72] 0.820  - 0.932    [72]
+  [73] 0.414  - 0.943    [73]
+  [74] 0.700  - 0.956    [74]
+  [75] 0.607  - 0.976    [75]
+  [76] 0.116  - 0.977    [76]
+  [77] 0.923  - 0.980    [77]
+  [78] 0.365  - 0.986    [78]
+  [79] 0.505  - 0.990    [79]
+  [80] 0.015  - 0.998    [80]
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: the MetaboliteAssayData S4 entry point adjusts by the recorded k, and not without a record
+kind: error
+message:
+  Error in `.ebayes(fit = fit, proportion = proportion, stdev.coef.lim = stdev.coef.lim, trend = trend, span = span, robust = robust, winsor.tail.p = winsor.tail.p, legacy = legacy)`: No finite residual standard deviations
+trace (first lines):
+       ▆
+    1. ├─testthat::expect_error(...) at test-kit303-entry-points.R:82:13
+    2. │ └─testthat:::expect_condition_matching_(...)
+    3. │   └─testthat:::quasi_capture(...)
+    4. │     ├─testthat (local) .capture(...)
+    5. │     │ └─base::withCallingHandlers(...)
+    6. │     └─rlang::eval_bare(quo_get_expr(.quo), quo_get_env(.quo))
+    7. ├─kit303eMessages(...)
+    8. │ ├─base::withCallingHandlers(...) at test-kit303-entry-points.R:8:5
+    9. │ ├─utils::capture.output(value <- suppressWarnings(expr))
+   10. │ │ └─base::withVisible(...elt(i))
+   11. │ └─base::suppressWarnings(expr)
+
+file: test-kit303-entry-points.R
+test: KIT-303 K303I-07: daAnalysisWrapperFunction adjusts by the recorded k, and not without a record
+kind: failure
+message:
+  Expected `any(...)` to be TRUE.
+  Differences:
+  `actual`:   FALSE
+  `expected`: TRUE 
+

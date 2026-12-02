@@ -880,11 +880,23 @@ setMethod( f = "ruvIII_C_Varying"
                                                   , !!sym(sample_id)
                                                   , !!sym(ruv_grouping_variable))
 
-             cln_mat <- RUVIII_C_Varying( k = ruv_number_k
-                                          , Y = Y
-                                          , M = M
-                                          , toCorrect = colnames(Y)
-                                          , potentialControls = names( ctrl[which(ctrl)] ) )
+             # KIT-301 (VAL-484): with missing values, the directions come from the NIPALS-filled matrix, 5 components
+             # (the default of `findBestNegCtrlPercentagePeptides`; its imputation is limpa DPC, which uses no components).
+             # The dispatch and the call receive the same `ruv_number_k`.
+             cln_mat <- if (ruvIIICNeedsFill(Y, ruv_number_k)) {
+               ruvIIICCorrect( k = ruv_number_k
+                               , Y = Y
+                               , M = M
+                               , toCorrect = colnames(Y)
+                               , potentialControls = names( ctrl[which(ctrl)] )
+                               , ncomp = 5L )
+             } else {
+               RUVIII_C_Varying( k = ruv_number_k
+                                 , Y = Y
+                                 , M = M
+                                 , toCorrect = colnames(Y)
+                                 , potentialControls = names( ctrl[which(ctrl)] ) )
+             }
 
              # Remove samples with no values
              cln_mat_2 <- cln_mat[rowSums(is.na(cln_mat) | is.nan(cln_mat)) != ncol(cln_mat),]
@@ -911,6 +923,10 @@ setMethod( f = "ruvIII_C_Varying"
              # Update both slots
              theObject@peptide_data <- updated_peptide_data
              theObject@peptide_matrix <- cln_mat_4
+
+             # KIT-303 (K303I-01): the correction applied, under a fixed key (see the protein method)
+             theObject@args$ruv_correction_applied <- list(k = as.integer(ruv_number_k), grouping = ruv_grouping_variable,
+               replicate_structure = NA_character_)
 
              theObject <- cleanDesignMatrixPeptide(theObject)
 

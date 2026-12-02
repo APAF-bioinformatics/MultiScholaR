@@ -176,13 +176,13 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         ruv_design = "first_pass_nulls"))
     expect_match(omicGuiRuvFirstPassCaution("lipidomics", "more", "x"), verdict, fixed = TRUE)
     expect_match(omicGuiRuvFirstPassCaution("proteomics", "more", "x"), no_verdict, fixed = TRUE)
-    # M42 (the user, 2026-11-21): DIA with limpa's recommended note states its result at a correlation of 0.6.
+    # VAL-511 item 20 (the owner, 2026-12-02; supersedes M42's wording): DIA with limpa's recommended note.
     expect_identical(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$groups_all_features$note, paste("The general-purpose",
-        "choice. In every scenario tested up to a correlation of 0.3 with the groups it did as well as an analysis that was",
-        "given the true unwanted factor (5.3% false discoveries with unwanted variation tied to the groups, correlation 0.3).",
-        "With unwanted variation tied to the groups at a correlation of 0.6 it had 6.6% false discoveries, against 4.7% for",
-        "an analysis given the true unwanted factor, and 9.4% of simulated data sets had more than 10% false discoveries,",
-        "against 0.6%. Measured with the fastlimpadpc engine; expected to hold for the limpa engine, not measured there."))
+        "choice. In simulation, with unwanted variation tied to the groups at a correlation of 0.3, it had 5.3% false",
+        "discoveries, close to an analysis given the true unwanted factor, except with 3 samples per group, where it went",
+        "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
+        "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
+        "measured there."))
     # R1: transcriptomics quotes the separation rule that runs (power 25% tied to the groups, 5% with three groups).
     expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
         "tied to the groups (power 25%) or with three groups (5%).", fixed = TRUE)
@@ -318,9 +318,13 @@ test_that("the schema refuses an incomplete or inconsistent preset table by clas
 # The gate.
 # ------------------------------------------------------------------------------------------------
 
-test_that("the gate is off by default: no omic's tab shows the section, and its HTML is today's", {
+test_that("the gate is per omic (KIT-304): on by default for proteomics and transcriptomics, off for lipidomics and metabolomics; the option overrides", {
+    withr::local_options(MultiScholaR.ruv_design_panel = NULL)
     expect_null(getOption("MultiScholaR.ruv_design_panel"))
     for (omic in ruvDesignOmics) {
+        expect_identical(omicGuiConfig(omic)$norm$ruv_design$enabled, omic %in% c("proteomics", "transcriptomics"), info = omic)
+    }
+    for (omic in c("lipidomics", "metabolomics")) {
         norm <- omicGuiConfig(omic)$norm
         expect_false(norm$ruv_design$enabled, info = omic)
         html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
@@ -332,6 +336,14 @@ test_that("the gate is off by default: no omic's tab shows the section, and its 
     }
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     for (omic in ruvDesignOmics) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
+    for (omic in ruvDesignOmics) {
+        norm <- omicGuiConfig(omic)$norm
+        expect_false(norm$ruv_design$enabled, info = omic)
+        # I-05: with the option FALSE no omic's tab renders the design section.
+        html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
+        expect_false(grepl("ruv_design|ruv_k_rule|ruv_k_user|ruv_k_estimate", html), info = omic)
+    }
 })
 
 test_that("with the gate off the server registers nothing for the section", {
@@ -643,7 +655,7 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
 
 test_that("(fourth pass item 2) each omic's tab builds the run path's request from the choice; legacy builds today's; the gate off changes nothing", {
     today <- list()
-    withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), {
+    withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
         input <- ruvDesignInput()
         today$classic <- applyProtNormRuvDesign(resolveProtNormReferenceSettings(input),
             omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "LFQ")))
@@ -904,7 +916,10 @@ test_that("(fourth pass item 3) refusals reach the tab's error notice with the k
     observe(c(ruvDesignInput(ruv_design = "technical_replicates"), list(color_variable = NULL, shape_variable = NULL)))
     expect_identical(captured$settings[c("ruv_mode", "ruv_control_rule", "ruv_k_rule", "ruv_design")], list(ruv_mode = "covariates",
         ruv_control_rule = "all_features", ruv_k_rule = "num_sv_be", ruv_design = "technical_replicates"))
-    expect_identical(notes, paste("Error computing the RUV-III covariates:", refusal))
+    # KIT-306 (VAL-498): a refused request leaves the tab unfinished, and the notice ends with the draft sentence.
+    expect_identical(notes, paste("Error computing the RUV-III covariates:", refusal,
+        paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+        "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction.")))
     notes <- character()
     observe(c(ruvDesignInput(ruv_design = "none"), list(color_variable = NULL, shape_variable = NULL)))
     expect_identical(norm_data$ruv_design_result$design, "none")
@@ -1053,6 +1068,6 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
         expect_lt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), regexpr('id="da-run_da_analysis"', on, fixed = TRUE),
             label = omic)
         expect_gt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), 0L, label = omic)
-        expect_identical(html(NULL), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
+        expect_identical(html(FALSE), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
     }
 })

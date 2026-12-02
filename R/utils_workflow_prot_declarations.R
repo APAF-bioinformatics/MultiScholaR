@@ -102,7 +102,7 @@ computeDIAReferenceIQRollup <- function(manager, reference, parameters = list(),
     proteinObj <- ProteinQuantitativeData(protein_quant_table = proteinLog2Quant, protein_id_column = proteinColumn,
         protein_id_table = .proteinIdTableFromPeptideLineage(lineage_view, proteinLog2Quant[[proteinColumn]]),
         design_matrix = finalDesignMatrix, sample_id = sampleColumn, group_id = peptideS4@group_id,
-        technical_replicate_id = peptideS4@technical_replicate_id, args = peptideS4@args)
+        technical_replicate_id = peptideS4@technical_replicate_id, args = ruvClearCorrectionRecord(peptideS4@args))
     attr(proteinObj, "dia_component_source") <- attr(peptideS4, "dia_component_source")
     attr(proteinObj, "dia_execution_fields") <- c("protein_quant_table", "protein_id_table", "design_matrix")
     checkpoint <- checkpointDIAReferenceProteinObject(manager, reference, proteinObj)

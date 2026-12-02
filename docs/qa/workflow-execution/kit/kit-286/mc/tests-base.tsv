@@ -1,0 +1,7 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit286-dia-size-ceiling.R	17	9	7	0	0	21.4	failed
+test-kit286-qvalue-result.R	3	1	0	0	12	14.7	failed
+test-workflow-checkpoint-dia-state.R	174	0	0	4	0	23.5	ok
+test-workflow-saved-qc-rollup.R	59	0	0	1	0	12.8	ok
+test-workflow-partitions.R	440	0	0	2	14	341.9	ok
+test-workflow-figure-paths.R	185	0	0	0	0	52.1	ok

@@ -726,9 +726,10 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 
 #' Set the tab's last-run result (KIT-129 fourth pass item 3); nothing with the gate off.
 #' @param normData The tab's state. @param result The result, or NULL (a legacy run: the summary is cleared).
+#' @param omic The omic, for the gate's default.
 #' @noRd
-omicNormSetRuvDesignResult <- function(normData, result) {
-    if (!omicGuiRuvDesignEnabled() || is.null(normData)) return(invisible(NULL))
+omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
+    if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
     normData$ruv_design_result <- result
     invisible(result)
 }
@@ -870,11 +871,12 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
 #' (technical replicates, k against the limit and the controls) are the kernels' refusals, with their messages.
 #' @param input The module's input (or a list with its values).
 #' @param table The route's preset table.
+#' @param omic The omic, for the gate's default.
 #' @return NULL, or `list(ruv_design, legacy, ruv_k_rule, ruv_k, ruv_k_seed, ruv_control_ids)`.
 #' @noRd
-omicNormRuvDesignChoice <- function(input, table) {
+omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     design <- input[["ruv_design"]]
-    if (!omicGuiRuvDesignEnabled() || is.null(design)) return(NULL)
+    if (!omicGuiRuvDesignEnabled(omic) || is.null(design)) return(NULL)
     refuse <- function(message) rlang::abort(message, class = "omic_norm_ruv_design_invalid")
     texts <- table$texts
     option <- Find(\(option) identical(option$id, design), table$options)
@@ -1030,7 +1032,7 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
 #' @noRd
 omicNormReactiveState <- function() {
     shiny::reactiveValues(assay_names = NULL, itsd_selections = list(), pre_norm_qc_generated = FALSE,
-        normalization_complete = FALSE, ruv_complete = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
+        normalization_complete = FALSE, ruv_complete = FALSE, ruv_run_stopped = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
         post_filter_obj = NULL, post_itsd_obj = NULL, post_log2_obj = NULL, post_norm_obj = NULL, ruv_corrected_obj = NULL,
         correlation_filtered_obj = NULL, ruv_optimization_results = list(), correlation_results = list(),
         plot_refresh_trigger = 0, normalization_log = character(0))

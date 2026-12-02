@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-303 stage 4b targeted send 3: the three new test files on the repaired head with the owner's wording (must pass)",
+  "label": "KIT-303 stage4b targeted send 3 465ef158",
+  "package_commit": "465ef158807038ec8e73f216583a33bc9ff8bd4d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-applied-k-record.R",
+    "test-kit303-legacy-da-adjustment.R",
+    "test-kit303-entry-points.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

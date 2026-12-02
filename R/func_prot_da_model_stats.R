@@ -227,7 +227,7 @@ runTests <- function(ID, data, test_pairs, sample_columns, sample_rows_list = NA
 fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
     samples_in_model, duplicateCorrelationFn = limma::duplicateCorrelation,
     lmFitFn = limma::lmFit, counterFn = \(operation) invisible(NULL),
-    messageFn = message, group_id = "group", technical_replicate_id = "replicates") {
+    messageFn = message, group_id = "group", technical_replicate_id = "replicates", ruv_removed_k = 0L) {
   # KIT-035: the block comes from the object's declared technical replicate column (the design step sets
   # `tech_rep_group`; the class default is `replicates`), through the rule RUV-III shares. A block spanned by the
   # design is standard lmFit with the reason recorded, never duplicateCorrelation with a zeroed correlation.
@@ -268,6 +268,14 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
       "   runTestsContrasts: No technical replicates detected (unique blocks). Running standard lmFit..."))
     counterFn("lmFit")
     fit <- lmFitFn(data_subset, design = design_m)
+  }
+  # KIT-303 (VAL-499): the legacy route's factors removed by RUV-III-C are taken from the residual degrees of freedom and
+  # the variance is rescaled (0: nothing is changed)
+  if (ruv_removed_k > 0L) {
+    fit <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
+    if (length(fit$ruv_not_tested)) {
+      messageFn(sprintf("   runTestsContrasts: %d proteins were measured in too few samples to be tested after the correction; they are listed as not tested.", length(fit$ruv_not_tested)))
+    }
   }
   list(schema = "prot_da_base_fit_v1", fit = fit,
     sample_ids = colnames(data_subset), feature_ids = rownames(data_subset),
@@ -318,7 +326,7 @@ applyProtDaContrastModel <- function(base_fit_artifact, contrast_matrix,
       rownames(contrasted_fit$coefficients) <- as.character(seq_along(empty))
     }
     without_values <- rownames(contrasted_fit$coefficients)[empty]
-    messageFn(sprintf("   runTestsContrasts: %d protein(s) with no value in any sample are not tested", sum(empty)))
+    messageFn(sprintf("   runTestsContrasts: %d protein(s) with no value in any sample, or no residual degree of freedom left after the RUV adjustment, are not tested", sum(empty)))
     contrasted_fit <- contrasted_fit[!empty, ]
   }
   messageFn("   runTestsContrasts: Running eBayes...")
@@ -535,6 +543,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
 #' @return A list containing two elements. $results returns a list of tables containing logFC and q-values. $fit.eb returns the Empiracle Bayes output object. `features_without_values`: present only when the data held proteins with no value in any analysed sample; their ids. Such a protein is a row of every table without statistics (`AveExpr` missing).
 #' @export
 #' @param weights,treat_lfc_cutoff,eBayes_trend,eBayes_robust Runtime inputs used by this function; see the usage section for accepted values.
+#' @param ruv_removed_k The number of factors the RUV-III-C step removed from the corrected values being tested (the legacy route): the residual degrees of freedom are reduced by it and the variance rescaled before the empirical-Bayes step (KIT-303, VAL-499). `0` (the default) changes nothing.
 #' @param group_id,technical_replicate_id Column names of the design's group and of the object's declared technical replicate column (KIT-035): the replicate block comes from the declared column, and a block spanned by the design runs standard lmFit with the reason recorded.
 #' @details TREAT uses the same trend and robust settings as the moderated test (`eBayes_trend`, `eBayes_robust`; KIT-201).
 #'   With both FALSE the TREAT statistics are those of one prior variance without the robust step, as before KIT-201.
@@ -550,7 +559,8 @@ runTestsContrasts <- function(data,
                               eBayes_trend = FALSE,
                               eBayes_robust = FALSE,
                               group_id = "group",
-                              technical_replicate_id = "replicates") {
+                              technical_replicate_id = "replicates",
+                              ruv_removed_k = 0L) {
   message(sprintf("   runTestsContrasts: data dims = %d x %d, %d contrasts", nrow(data), ncol(data), length(contrast_strings)))
   message(sprintf("   runTestsContrasts: contrasts = %s", paste(contrast_strings, collapse = ", ")))
   message(sprintf("   runTestsContrasts: treat_lfc_cutoff = %s", treat_lfc_cutoff))
@@ -598,9 +608,14 @@ runTestsContrasts <- function(data,
   # design_m was created from design_matrix (the metadata dataframe)
   samples_in_model <- rownames(design_m)
 
+  # KIT-303: with factors removed by RUV-III-C (the legacy route) the base fit's identity names the adjustment, so a fit
+  # made without it is never served for it
+  ruv_removed_k <- as.integer(ruv_removed_k %||% 0L)
   base_fit_artifact <- fitDIAExecutionBaseModel(data_subset, design_m,
     design_matrix, samples_in_model, formula_string, weights,
-    group_id = group_id, technical_replicate_id = technical_replicate_id)
+    group_id = group_id, technical_replicate_id = technical_replicate_id,
+    ruv = if (ruv_removed_k > 0L) sprintf("accepted-ruv-component:ruv-df-adjusted-k%d", ruv_removed_k) else "accepted-ruv-component",
+    ruv_removed_k = ruv_removed_k)
 
   # KIT-201 (VAL-127, VAL-131): TREAT takes the moderated test's trend and robust settings, except while a DA made
   # before that change replays (the earlier rule: treat()'s own defaults, one prior variance without the robust step).
@@ -612,6 +627,7 @@ runTestsContrasts <- function(data,
     adjustment <- paste("full-population-qvalue-BH-v1", rlang::as_name(rlang::ensym(p_value_column)),
       rlang::as_name(rlang::ensym(q_value_column)), rlang::as_name(rlang::ensym(fdr_value_column)), sep = ":")
     if (treat_moderated) adjustment <- paste(adjustment, "treat-moderated-v2", sep = ":")
+    if (ruv_removed_k > 0L) adjustment <- paste(adjustment, sprintf("ruv-df-adjusted-k%d", ruv_removed_k), sep = ":")
     saved_identity <- newWorkflowDiaResultIdentity(saved_manager$.context$da_base_fit_reference,
       contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust, adjustment,
       saved_manager$.context$software)

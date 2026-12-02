@@ -1,0 +1,4 @@
+shard-head-1	library install: 565 s since job start; cpu AMD EPYC 9V74 80-Core Processor 4; BLAS /usr/lib/x86_64-linux-g
+shard-head-2	library install: 562 s since job start; cpu AMD EPYC 9V74 80-Core Processor 4; BLAS /usr/lib/x86_64-linux-g
+shard-head-3	library install: 651 s since job start; cpu AMD EPYC 7763 64-Core Processor 4; BLAS /usr/lib/x86_64-linux-g
+check-head	setup not recorded; cpu AMD EPYC 7763 64-Core Processor 4; BLAS /usr/lib/x86_64-linux-gnu/blas/libblas.so.3.1

@@ -46,6 +46,12 @@ da_server_run_analysis_handler <- function(input, output, session, ns, da_data, 
     withDIAStateScope(getDIAActiveManager(), function() {
     cat("=== STARTING DIFFERENTIAL EXPRESSION ANALYSIS ===\n")
 
+    # KIT-306 (VAL-498): a failed RUV covariates request (DIA with limpa) closes the analysis until RUV is computed or skipped.
+    if (protNormRuvFailed(workflow_data)) {
+      shiny::showNotification(protNormRuvFailedTexts()$da, type = "error", duration = NULL)
+      return(invisible(NULL))
+    }
+
     if (is.null(da_data$current_s4_object)) {
       shiny::showNotification(
         "Error in DA analysis: no filtered protein data is loaded.",

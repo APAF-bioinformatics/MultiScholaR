@@ -1,0 +1,12 @@
+file	predicted	observed (base f43839fe -> head 8911107f; passed/failed)	match
+test-kit304-prot-ruv-default.R	same or fixed, head 72/0	count-changed 69/0 -> 71/0 (R8: 71/0)	yes in kind; 71 not 72
+test-prot-05b-norm-module-contracts.R	fixed (440/0)	fixed 429/0 with 1 error -> 440/0	yes
+test-omic-norm-module.R	same 572/67	message-changed 572/67 -> 572/67 (same counts; the frozen-UI mismatch messages of (a) and KIT-110 W3 D2 differ; probable cause: the changed trx note text inside the design section changes the html digests; not verified)	NO (counts equal, messages differ)
+test-module-ci-prot-norm.R	same	same 60/0	yes
+test-prot-05c-norm-module-seams.R	same	same 0/0	yes
+test-prot-05d-norm-module-characterization.R	same	same 82/0	yes
+test-module-ci-trx-norm.R	same 59/2	same 59/2	yes
+test-trx-norm-module.R	same 93/16	same 93/16	yes
+test-gui-entry-proteomics.R	about +2 failures	message-changed 79/114 -> 77/116 (+2)	yes
+test-prot-norm-core.R	message-changed	same 1511/379 on both	NO (predicted a message change; none)
+check	identical	identical: 0 errors, 3 warnings, 3 notes on both sides	yes

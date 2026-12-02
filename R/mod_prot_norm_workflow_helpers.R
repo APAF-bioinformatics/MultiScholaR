@@ -58,9 +58,9 @@ runProtNormBetweenSamplesStep <- function(
 protNormRuvModeChoices <- function(workflowType = NULL) {
   if (identical(workflowType, "DIA_LIMPA")) {
     # KIT-056: the DIA route's form as a second mode; the same fit, k and controls, the matrix corrected instead.
-    return(list("RUV-III factors as covariates (recommended)" = "covariates", "RUV-III correction of the quantified matrix" = "correction", "Skip RUV" = "skip"))
+    return(list("RUV-III factors as covariates (earlier controls)" = "covariates", "RUV-III correction of the quantified matrix" = "correction", "Skip RUV" = "skip"))
   }
-  list("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual", "Skip RUV (troublesome datasets)" = "skip")
+  list("Automatic" = "automatic", "Manual (advanced users)" = "manual", "Skip RUV (troublesome datasets)" = "skip")
 }
 
 #' The RUV-covariates action of the normalisation tab on the DIA_LIMPA route (KIT-041/053): after the correlation
@@ -74,19 +74,25 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
                                              showNotificationFn = shiny::showNotification, messageFn = message) {
   manager <- workflowData$state_manager
   if (!identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) return(invisible(NULL))
+  # KIT-306 (VAL-498): `requested` from the press on (after the correlation precondition, so the design section's input refusals
+  # count; the Skip branch resets it); a failure then settles the marker by the head (`settleProtNormRuvRequest`).
+  requested <- FALSE
   tryCatch({
     if (!isTRUE(normData$correlation_filtering_complete)) stop("apply or skip the correlation filter first")
+    requested <- TRUE
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice gives the mode and the rules.
-    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "DIA_LIMPA"))
+    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
     mode <- protNormDiaRuvDesignMode(choice) %||% input$ruv_mode %||% "covariates"
     if (identical(mode, "skip")) {
+      requested <- FALSE
       # KIT-129 fourth pass item 3: under the gate the design none is what was done.
-      omicNormSetRuvDesignResult(normData, if (identical(choice$ruv_design, "none")) omicNormRuvDesignResult("none", NA, NA, NA, list()))
+      omicNormSetRuvDesignResult(normData, if (identical(choice$ruv_design, "none")) omicNormRuvDesignResult("none", NA, NA, NA, list()), "proteomics")
       # KIT-276 (VAL-346 Q1): after a covariates or correction run the Skip takes that result out of the analysis.
       if (protNormLimpaRebuildAtCorrelation(manager)) return(runProtNormRuvSkipAtRuvHead(input, output, workflowData, normData,
         experimentPaths, omicType, renderTextFn, showNotificationFn, messageFn))
       messageFn("*** RUV covariates skipped by the user (DIA with limpa) ***")
       normData$ruv_covariates_complete <- TRUE
+      clearProtNormRuvCovariatesFailed(workflowData)
       text <- "RUV-III covariates skipped by the user; the DA model carries no W terms."
       output$ruv_covariates_summary <- renderTextFn(text)
       showNotificationFn("RUV-III covariates skipped. Ready for differential expression analysis.", type = "message", duration = 10)
@@ -110,7 +116,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
     runner <- workflowOmicsManagedActions("proteomics")
     if (!is.null(runner)) return(dispatchProtNormRuvCovariates(runner, settings, workflowData, normData, experimentPaths,
       generateRuvCorrectedQcFn, getRuvGroupingVariableFn, function(accepted) finish(accepted, build = FALSE),
-      function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn),
+      function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn, workflowData),
       composite = function(failed) dispatchProtNormLimpaComposite(runner, workflowData, normData, experimentPaths, omicType,
         omicNormPlotAestheticsGetter(settings), failed)))
     # KIT-259 second correction (VAL-287; AUDIT-KIT-259-impl I04): after the completion notice, one warning names the
@@ -122,7 +128,79 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
         generateRuvCorrectedQcFn, getRuvGroupingVariableFn)
       finish(accepted)
     }, showNotificationFn, step = "RUV-III covariates step")
-  }, error = function(e) reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn))
+  }, error = function(e) {
+    settleProtNormRuvRequest(workflowData, requested)
+    reportProtNormRuvCovariatesError(e, output, renderTextFn, showNotificationFn, messageFn, workflowData)
+  })
+}
+
+#' The texts of a failed RUV covariates request on the DIA with limpa route (KIT-306, VAL-498; DRAFTS for the owner's
+#' wording pass, VAL-41): `stopped` ends the error notice, `correlation` replaces the correlation step's "Ready" sentence
+#' while the request stands failed, `da` refuses the differential analysis, `export` the tab's session export, `summary` the Summary's saves.
+#' @noRd
+protNormRuvFailedTexts <- function() list(
+  stopped = paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction."),
+  correlation = paste0("The normalisation is not finished: the RUV-III step did not run. Compute the RUV-III covariates ",
+    "again, or choose Skip RUV, before the differential analysis."),
+  export = paste0("The session cannot be exported yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Compute the RUV-III covariates again, or choose Skip RUV, then export."),
+  summary = paste0("The results cannot be saved yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV, then save."),
+  da = paste0("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+    "Go back to the normalisation tab and compute the RUV-III covariates again, or choose Skip RUV to go on without the correction."))
+
+#' Whether a RUV covariates request stands failed (KIT-306); read outside a reactive context too.
+#' @noRd
+protNormRuvFailed <- function(workflowData) {
+  # The bus is a list, an environment or a reactiveValues; callers that pass anything else (test fakes) have no marker.
+  if (!(is.list(workflowData) || is.environment(workflowData) || inherits(workflowData, "reactivevalues"))) return(FALSE)
+  isTRUE(shiny::isolate(workflowData$ruv_run_failed))
+}
+
+#' Settles the marker after a failed RUV covariates request by what the head holds (KIT-306, AUDIT-KIT-306 F01): when the head is
+#' a RUV state (`ruv_covariates`, `ruv_corrected`) the result stands and the differential analysis has its W, so the marker is
+#' cleared (a failure in the publication half, in the figures, or a failed re-request over an earlier result); otherwise a request
+#' that was made leaves the tab unfinished.
+#' @param workflowData The workflow bus.
+#' @param requested TRUE when the failing press had made its request.
+#' @return NULL, invisibly.
+#' @noRd
+settleProtNormRuvRequest <- function(workflowData, requested) {
+  head <- tryCatch(workflowData$state_manager$current_state, error = function(e) NULL)
+  if (isTRUE(head %in% c("ruv_covariates", "ruv_corrected"))) clearProtNormRuvCovariatesFailed(workflowData)
+  else if (isTRUE(requested)) markProtNormRuvCovariatesFailed(workflowData)
+  invisible(NULL)
+}
+
+#' A RUV covariates request that failed leaves the tab unfinished (KIT-306, VAL-498): the marker on the workflow bus, the
+#' normalisation back to pending and the differential analysis closed. The correlation step does not complete the tab
+#' while it stands, and the differential analysis refuses.
+#' @param workflowData The workflow bus.
+#' @return NULL, invisibly.
+#' @noRd
+markProtNormRuvCovariatesFailed <- function(workflowData) {
+  workflowData$ruv_run_failed <- TRUE
+  status <- workflowData$tab_status
+  status$normalization <- "pending"
+  status$differential_expression <- "disabled"
+  workflowData$tab_status <- status
+  invisible(NULL)
+}
+
+#' A RUV covariates result, or the explicit Skip RUV, ends the failed request (KIT-306): when the marker stood, it goes and the
+#' tab is complete again, as the correlation step left it. Without the marker, nothing changes.
+#' @param workflowData The workflow bus.
+#' @return NULL, invisibly.
+#' @noRd
+clearProtNormRuvCovariatesFailed <- function(workflowData) {
+  if (!protNormRuvFailed(workflowData)) return(invisible(NULL))
+  workflowData$ruv_run_failed <- FALSE
+  status <- workflowData$tab_status
+  status$normalization <- "complete"
+  status$differential_expression <- "pending"
+  workflowData$tab_status <- status
+  invisible(NULL)
 }
 
 #' The texts of the RUV step's Skip and of the correlation filter applied again after a RUV step (KIT-276; drafts for the
@@ -176,6 +254,7 @@ runProtNormRuvSkipAtRuvHead <- function(input, output, workflowData, normData, e
   normData$correlation_filtered_obj <- accepted
   workflowData$ruv_normalised_for_da_analysis_obj <- accepted
   normData$ruv_covariates_complete <- TRUE
+  clearProtNormRuvCovariatesFailed(workflowData)
   removeProtNormLeftoverRuvResults(experimentPaths)
   workflowData$state_update_trigger <- Sys.time()
   text <- paste0(texts$skipped, if (analysed) texts$run_da)
@@ -246,6 +325,8 @@ applyProtNormRuvDesign <- function(settings, choice) {
 #' @noRd
 finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, normData, renderTextFn, showNotificationFn,
                                         messageFn) {
+  # KIT-306: the result is delivered, so a failed earlier request no longer stands.
+  clearProtNormRuvCovariatesFailed(workflowData)
   updateProtNormRuvAuditTrail(ruvK = normData$best_k, controlGenesIndex = normData$control_genes_index,
     percentageAsNegCtrl = normData$ruv_optimization_result$best_percentage, modeLabel = mode,
     workflowData = workflowData, messageFn = messageFn)
@@ -264,8 +345,10 @@ finishProtNormRuvCovariates <- function(accepted, mode, output, workflowData, no
 
 #' The RUV covariates' error on the tab: the summary text and the notice.
 #' @noRd
-reportProtNormRuvCovariatesError <- function(e, output, renderTextFn, showNotificationFn, messageFn) {
+reportProtNormRuvCovariatesError <- function(e, output, renderTextFn, showNotificationFn, messageFn, workflowData = NULL) {
   message <- paste("Error computing the RUV-III covariates:", cli::ansi_strip(conditionMessage(e)))
+  # KIT-306: while the request stands failed, the notice says the normalisation is not finished.
+  if (protNormRuvFailed(workflowData)) message <- paste(message, protNormRuvFailedTexts()$stopped)
   messageFn(message)
   output$ruv_covariates_summary <- renderTextFn(message)
   showNotificationFn(message, type = "error", duration = 10)
@@ -449,9 +532,15 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
       finish(accepted)
     }, step = "RUV-III covariates step")
   }
+  # KIT-306 (VAL-498): a failure of the request or the figures settles the marker by the head (`settleProtNormRuvRequest`); the
+  # composite figure's failure, which comes after, is the caller's `failed` as before.
+  stopped <- function(e) {
+    settleProtNormRuvRequest(workflowData, TRUE)
+    failed(e)
+  }
   figures <- function() runner$run(list(protNormFiguresAction(held$result$value$adjusted,
     omicNormPlotAestheticsGetter(settings)(), deliver = publish)),
-    done = function() if (is.function(composite) && isTRUE(shiny::isolate(normData$best_k) > 0)) composite(failed), failed = failed)
+    done = function() if (is.function(composite) && isTRUE(shiny::isolate(normData$best_k) > 0)) composite(failed), failed = stopped)
   # GUI audit A111-01: the gate and the source are read when the action starts, so a click that waited behind a
   # correlation re-apply runs on that re-apply's result, as in process. The step's observer does not depend on the reads.
   runner$run(function() shiny::isolate({
@@ -464,7 +553,7 @@ dispatchProtNormRuvCovariates <- function(runner, settings, workflowData, normDa
     removeDiaLimpaRuvMarkers(experimentPaths)
     list(protNormManagedAction(entry$operation, request$parameters, request$source, state,
       function(result) held$result <- result))
-  }), done = figures, failed = failed)
+  }), done = figures, failed = stopped)
   invisible(TRUE)
 }
 
@@ -690,7 +779,7 @@ runProtNormNormalizationWorkflow <- function(
     withCallingHandlers({
       # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice (the classic routes' table).
       route <- workflowData$state_manager$workflow_type
-      choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", route))
+      choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", route), "proteomics")
       settings <- applyProtNormRuvDesign(settings, choice)
       # KIT-174 (a), VAL-29: the RUV grouping warning, once the mode and the design are known.
       omicNormWarnRuvGrouping(workflowData, getRuvGroupingVariableFn(), settings$ruv_mode,
@@ -1038,6 +1127,11 @@ runProtNormExportObserver <- function(
     correlationFilteredObj = getDIAOwnedInput(normData, "correlation_filtered_obj")
   )) {
     return(notifyExportPrereqFn())
+  }
+  # KIT-306 (VAL-498, AUDIT-KIT-306 F02): no session is written while a failed RUV request stands; restoring it would clear the marker.
+  if (protNormRuvFailed(workflowData)) {
+    showNotificationFn(protNormRuvFailedTexts()$export, type = "error", duration = 10)
+    return(invisible(FALSE))
   }
 
   tryCatch({

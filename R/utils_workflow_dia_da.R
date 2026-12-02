@@ -301,11 +301,11 @@ clearWorkflowDaPublicationPending <- function(paths) {
 #' @return Existing base-fit artifact, never a replacement numerical implementation.
 #' @noRd
 fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, weights,
-    group_id = "group", technical_replicate_id = "replicates", ruv = "accepted-ruv-component") {
+    group_id = "group", technical_replicate_id = "replicates", ruv = "accepted-ruv-component", ruv_removed_k = 0L) {
     manager <- getDIAActiveManager()
     if (!usesDIAReferenceStates(manager) || !isTRUE(manager$.context$da_reference_execution)) {
         return(fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,
-            technical_replicate_id = technical_replicate_id))
+            technical_replicate_id = technical_replicate_id, ruv_removed_k = ruv_removed_k))
     }
     selected_design <- design[samples, , drop = FALSE]
     # KIT-035: the block from the declaration (the same string as the group_replicates block it replaces, so the
@@ -332,7 +332,7 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
             consensus_correlation = hit$reference$metadata$factors$consensus_correlation))
     }
     fit <- fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,
-        technical_replicate_id = technical_replicate_id)
+        technical_replicate_id = technical_replicate_id, ruv_removed_k = ruv_removed_k)
     reference <- saveWorkflowDiaBaseFit(manager$.context$store, fit,
         basename(tempfile("dia-base-fit-")), identity)
     rootDIAProduct(manager, reference, list(manager$.context$da_source_reference))

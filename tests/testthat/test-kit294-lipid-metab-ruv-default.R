@@ -28,9 +28,9 @@ test_that("KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and 
 
 test_that("KIT-294 T2: proteomics, DIA and transcriptomics keep Automatic as their default", {
     expect_identical(omicGuiProteomicsNorm()$panels$ruv_iii$default, "automatic")
-    expect_identical(names(omicGuiProteomicsNorm()$panels$ruv_iii$modes)[[1L]], "Automatic (recommended)")
+    expect_identical(names(omicGuiProteomicsNorm()$panels$ruv_iii$modes)[[1L]], "Automatic")
     expect_identical(omicGuiTrxNorm()$panels$ruv_grid$default, "automatic")
-    expect_identical(names(omicGuiTrxNorm()$panels$ruv_grid$modes)[[1L]], "Automatic (recommended)")
+    expect_identical(names(omicGuiTrxNorm()$panels$ruv_grid$modes)[[1L]], "Automatic")
 })
 
 # T3: a record's RUV step with `ruv_mode = "automatic"` replays as Automatic under the head's configuration. The recorded

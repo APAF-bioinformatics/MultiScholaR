@@ -128,22 +128,22 @@ test_that("(item 1) with the gate off the tab's requests are today's; with it on
     norm_data <- new.env()
     norm_data$normalization_input_reference <- list(entity_id = "source")
     request <- function() diaNormalizationRequest(NULL, settings, norm_data, "group")$parameters
-    off <- withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), request())
+    off <- withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), request())
     expect_identical(names(off), c(setdiff(names(kit129ProtParameters()), "grouping"), "grouping"))
     on <- withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), request())
     expect_identical(on[c("ruv_design", "ruv_k_rule", "ruv_k_seed")], list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = 7L))
     dia_settings <- list(ruv_mode = "covariates", ruv_control_rule = "all_features")
-    expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), diaRuvCovariatesRequestParameters(list(), "group", dia_settings)),
+    expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), diaRuvCovariatesRequestParameters(list(), "group", dia_settings)),
         resolveDIARuvCovariatesParameters(list(), "group"))
     expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), diaRuvCovariatesRequestParameters(list(), "group", dia_settings)),
         resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "all_features"))
     omics <- c(lipidDeclarationsRuvParameters(), kit129OmicsRuvParameters())
-    expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), omicsRuvStep(lipidomicsDeclarationBinding, omics))$parameters,
+    expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), omicsRuvStep(lipidomicsDeclarationBinding, omics))$parameters,
         lipidDeclarationsRuvParameters())
     expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), omicsRuvStep(lipidomicsDeclarationBinding, omics))$parameters,
         kit129OmicsRuvParameters())
     grid <- c(trxRuvGridParameters(), list(ruv_design = "groups_all_features", ruv_k = 2L, ruv_k_rule = "user"))
-    expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), trxNormRuvRequest(grid)), list(grid = grid, design = NULL))
+    expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), trxNormRuvRequest(grid)), list(grid = grid, design = NULL))
     expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = TRUE), trxNormRuvRequest(grid))$design,
         trxRuvDesignParameters("groups_all_features", 2L, "user"))
 })

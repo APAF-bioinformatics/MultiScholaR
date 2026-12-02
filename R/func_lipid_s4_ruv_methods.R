@@ -575,7 +575,7 @@ setMethod(
 
             # Check for NAs *before* RUV-III, as the helper might not handle them
             if (anyNA(Y_final)) {
-                log_warn("   Assay '{assay_name}': Missing values (NA) detected in data matrix Y *before* RUV. RUVIII_C_Varying might fail or produce unexpected results if it doesn't handle NAs internally. Consider imputation *before* calling ruvIII_C_Varying if needed.", .logr = TRUE)
+                log_warn("   Assay '{assay_name}': Some values are missing in this data set. The correction fills each missing value with a prediction from the other measurements only to work out the unwanted variation; the corrected table keeps these values missing.", .logr = TRUE)
             }
 
             # Check dimensions after transpose
@@ -694,6 +694,18 @@ setMethod(
                     if (!exists("RUVIII_C_Varying", mode = "function")) {
                         stop("Function 'RUVIII_C_Varying' not found. Ensure it is loaded from its package or source file.")
                     }
+                    # KIT-301 (VAL-484): with missing values, the directions come from the NIPALS-filled matrix; the fill
+                    # uses the components `ruvCancor` uses (the stored argument, else 2).
+                    if (ruvIIICNeedsFill(Y_final, k_assay)) {
+                        ruvIIICCorrect(
+                            k = k_assay,
+                            Y = Y_final,
+                            M = M,
+                            toCorrect = colnames(Y_final),
+                            potentialControls = potential_controls_names,
+                            ncomp = theObject@args[["ruvCancor"]][["num_components_to_impute"]] %||% 2
+                        )
+                    } else {
                     RUVIII_C_Varying(
                         k = k_assay,
                         Y = Y_final, # Use data potentially containing NAs
@@ -701,6 +713,7 @@ setMethod(
                         toCorrect = colnames(Y_final), # Correct all features
                         potentialControls = potential_controls_names
                     )
+                    }
                 },
                 error = function(e) {
                     log_warn("Assay '{assay_name}': Error calling RUVIII_C_Varying: {e$message}. Skipping.", .logr = TRUE)
@@ -803,6 +816,14 @@ setMethod(
 
         # Update the slot in the object
         methods::slot(theObject, "lipid_data") <- final_corrected_list
+
+        # KIT-303 (K303I-01): the correction applied, by assay (an assay left uncorrected is absent), under a fixed key
+        # written by assignment: the configuration's section and the caller-named keys do not say what was applied
+        theObject@args$ruv_correction_applied <- list(
+            k = stats::setNames(lapply(names(final_corrected_list), function(a) {
+                as.integer(if (is_k_list) ruv_number_k_resolved[[a]] else ruv_number_k_resolved)
+            }), names(final_corrected_list)),
+            grouping = ruv_grouping_variable_final, replicate_structure = NA_character_)
 
         # --- Clean Design Matrix ---
         theObject <- tryCatch(

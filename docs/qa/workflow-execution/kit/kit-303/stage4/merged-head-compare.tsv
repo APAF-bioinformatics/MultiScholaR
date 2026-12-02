@@ -1,0 +1,8 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-kit303-legacy-da-adjustment.R	0	0	0	0	absent	49	0	0	0	ok	only-on-head		
+test-prot-ruv-factors-in-model.R	312	0	0	0	ok	309	3	0	0	failed	new-failure	new-failure: an object without the declaration is tested exactly as today; counts: an object without the declaration is tested exactly as today (passed 7 -> 4, skipped 0 -> 0)	
+test-kit224-ruv-feature-levels.R	65	1	0	0	failed	65	1	0	0	failed	same		
+test-kit301-ruv-missing-fill.R	67	0	0	0	ok	67	0	0	0	ok	same		
+test-workflow-lipid-declarations.R	259	0	0	0	ok	259	0	0	0	ok	same		
+test-workflow-metab-declarations.R	259	0	0	0	ok	259	0	0	0	ok	same		
+test-prot-07d-da-model-stats-shared.R	60	0	0	1	ok	60	0	0	1	ok	same		

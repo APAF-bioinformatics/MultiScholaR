@@ -179,16 +179,16 @@ readDIARelationalAnnotations <- function(scope, input) {
     con <- scope$connection
     protein <- input$roles$protein
     key <- as.character(workflowQueryQuoteIdentifier(con, protein))
-    out <- stats::setNames(data.frame(rep(NA_character_, 10000L), rep(NA_character_, 10000L)),
-        c(protein, "Protein.Ids"))
+    keys <- annotations <- character()
     values <- rep(NA_character_, 10000L)
     count <- groups <- 0L
     current <- NULL
     finish <- function() {
         if (!count) return(invisible(NULL))
         groups <<- groups + 1L
-        if (groups > 10000L) stop("annotation lookup exceeds key limit")
-        out[groups, ] <<- list(current, collapseRollupProteinIds(values[seq_len(count)]))
+        if (groups > DIA_PROTEIN_CEILING) abortDIASizeLimit("groups")
+        keys[[groups]] <<- as.character(current)
+        annotations[[groups]] <<- collapseRollupProteinIds(values[seq_len(count)])
         count <<- 0L
     }
     streamDIARelationalQuery(con, paste0("SELECT DISTINCT ", key,
@@ -198,14 +198,14 @@ readDIARelationalAnnotations <- function(scope, input) {
             if (count && !identical(current, next_key)) finish()
             current <<- next_key
             count <<- count + 1L
-            if (count > 10000L) stop("annotation lookup exceeds values limit")
+            if (count > 10000L) abortDIASizeLimit("group_entries")
             values[[count]] <<- part$Protein.Ids[[i]]
         }
-        stopifnot(as.numeric(object.size(out)) <= 67108864,
+        stopifnot(as.numeric(object.size(keys)) + as.numeric(object.size(annotations)) <= 67108864,
             as.numeric(object.size(values)) <= 67108864)
     })
     finish()
-    out[seq_len(groups), , drop = FALSE]
+    stats::setNames(data.frame(keys, annotations), c(protein, "Protein.Ids"))
 }
 
 #' Build the one lazy P14 aggregation on the native query owner.

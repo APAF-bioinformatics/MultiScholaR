@@ -27,6 +27,9 @@ registerProtNormServerObservers <- function(
   observeFn = shiny::observe,
   observeEventFn = shiny::observeEvent,
   updateRadioButtonsFn = shiny::updateRadioButtons,
+  # KIT-304 (R1-04 of AUDIT-KIT-306): shinyjs needs a Shiny session; without one (a call outside a running app) nothing is shown or hidden.
+  hideFn = function(id) if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::hide(id = id),
+  showFn = function(id) if (!is.null(shiny::getDefaultReactiveDomain())) shinyjs::show(id = id),
   renderUIFn = shiny::renderUI,
   runRuvCovariatesObserverFn = runProtNormRuvCovariatesObserver
 ) {
@@ -74,6 +77,12 @@ registerProtNormServerObservers <- function(
   observeFn({
     workflowData$state_update_trigger
     manager <- workflowData$state_manager
+    # KIT-304 (K304-05): under the RUV design section the limpa mode comes from the chosen design's row (`legacy` gives
+    # covariates, `legacy_correction` gives correction, `none` gives skip), so the inner mode radio is not shown.
+    # A workflow type that is not limpa shows the radio again (a new import in the same app session, I-04).
+    if (omicGuiRuvDesignEnabled("proteomics")) {
+      if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA")) hideFn(id = "ruv_mode") else showFn(id = "ruv_mode")
+    }
     if (identical(tryCatch(manager$workflow_type, error = function(e) NULL), "DIA_LIMPA") &&
         !(shiny::isolate(input$ruv_mode) %||% "") %in% c("covariates", "correction", "skip")) { # KIT-056: correction
       updateRadioButtonsFn(session, "ruv_mode", choices = protNormRuvModeChoices("DIA_LIMPA"), selected = "covariates")
@@ -89,7 +98,7 @@ registerProtNormServerObservers <- function(
     shiny::tagList(
       shiny::br(),
       shiny::h5("RUV-III Factors as Covariates (DIA with limpa)"),
-      shiny::helpText("After the correlation filter the negative-control sweep chooses k and the controls. Covariates: the W factors are appended to the design for the DA model and the quantified matrix is not corrected. Correction: the quantified matrix and the DPC EList are corrected (Y - W alpha) and the DA model carries no W terms."),
+      shiny::helpText("With the earlier-versions option, a search over control proteins chooses the number of factors and the controls. In covariates mode the factors go into the test and your values are left unchanged; in correction mode they are subtracted from your values before the test."),
       shiny::actionButton(ns("apply_ruv_covariates"), "Compute RUV-III Covariates", class = "btn-primary", width = "100%", icon = shiny::icon("play")),
       shiny::br(), shiny::br(),
       shiny::verbatimTextOutput(ns("ruv_covariates_summary")))
@@ -251,6 +260,7 @@ restoreProtNormTabState <- function(session, workflowData, normData) {
     normData$correlation_filtered_obj <- getDIAStateReference(manager, "correlation_filtered")
     # GUI audit P-35 (review): a restored session's RUV covariates start from its own correlation result.
     normData$ruv_covariates_input_reference <- NULL
+    if (protNormRuvFailed(workflowData)) workflowData$ruv_run_failed <- FALSE
     active_history <- diaStateHistory(manager)
     normalized_active <- any(c("normalized", "ruv_corrected", "correlation_filtered") %in% active_history)
     normData$normalization_complete <- normalized_active && !is.null(normData$normalized_protein_obj)

@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-303 stage 4: the head merged with staging (KIT-301 C7) against staging, seven files naming the legacy DA and the C7 correction; one shard per side",
+  "label": "KIT-303 stage4 on merged staging (KIT-301) fc95ac14",
+  "package_commit": "fc95ac14ad78ae4fa473efae0786652dfb839f3c",
+  "base_commit": "2e9b333b6d9c536f58f02f9bfcdca0bca38a7302",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-legacy-da-adjustment.R",
+    "test-prot-ruv-factors-in-model.R",
+    "test-kit224-ruv-feature-levels.R",
+    "test-kit301-ruv-missing-fill.R",
+    "test-workflow-lipid-declarations.R",
+    "test-workflow-metab-declarations.R",
+    "test-prot-07d-da-model-stats-shared.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

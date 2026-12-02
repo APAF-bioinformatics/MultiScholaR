@@ -375,7 +375,8 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
   root <- normalizePath(root)
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true", http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
     HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "")
-  withr::local_options(warn = 1)
+  # KIT-304: the lanes drive today's RUV radio; the design section is the default of the new route, not of the lanes.
+  withr::local_options(warn = 1, MultiScholaR.ruv_design_panel = FALSE)
   withr::local_seed(20261107L)
   project_dirs <- suppressMessages(setupDirectories(base_dir = file.path(root, "project", lane_id), omic_types = omic, label = NULL,
     force = TRUE, reuse_existing = TRUE))
