@@ -214,6 +214,7 @@ daAnalysisWrapperFunction <- function(
 
     # KIT-303 (VAL-508, VAL-499): the exported entry point takes the factors RUV-III-C removed from the test's degrees of freedom
     ruv_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "proteomics")
+    data_matrix <- ruvAddUncorrectedRows(data_matrix, ruv_adjustment$uncorrected) # KIT-308 (VAL-525): not tested, listed
 
     run_da <- function(...) runTestsContrasts(data_matrix,
       contrast_strings = contrast_strings_to_use,
