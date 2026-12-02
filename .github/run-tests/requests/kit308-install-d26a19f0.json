@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-308 install check: the new test file on head d26a19f0 only; ceiling 25 core-hours for the whole ticket; predictions in docs/qa/workflow-execution/kit/kit-308/predictions.md at eb8ead2b",
+  "label": "KIT-308 install check head d26a19f0",
+  "package_commit": "d26a19f0e99c456fa614a407cb6229b26133f76b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit308-ruv-uncorrected-not-tested.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
