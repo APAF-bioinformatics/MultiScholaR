@@ -726,9 +726,10 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 
 #' Set the tab's last-run result (KIT-129 fourth pass item 3); nothing with the gate off.
 #' @param normData The tab's state. @param result The result, or NULL (a legacy run: the summary is cleared).
+#' @param omic The omic, for the gate's default.
 #' @noRd
-omicNormSetRuvDesignResult <- function(normData, result) {
-    if (!omicGuiRuvDesignEnabled() || is.null(normData)) return(invisible(NULL))
+omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
+    if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
     normData$ruv_design_result <- result
     invisible(result)
 }
@@ -870,11 +871,12 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
 #' (technical replicates, k against the limit and the controls) are the kernels' refusals, with their messages.
 #' @param input The module's input (or a list with its values).
 #' @param table The route's preset table.
+#' @param omic The omic, for the gate's default.
 #' @return NULL, or `list(ruv_design, legacy, ruv_k_rule, ruv_k, ruv_k_seed, ruv_control_ids)`.
 #' @noRd
-omicNormRuvDesignChoice <- function(input, table) {
+omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     design <- input[["ruv_design"]]
-    if (!omicGuiRuvDesignEnabled() || is.null(design)) return(NULL)
+    if (!omicGuiRuvDesignEnabled(omic) || is.null(design)) return(NULL)
     refuse <- function(message) rlang::abort(message, class = "omic_norm_ruv_design_invalid")
     texts <- table$texts
     option <- Find(\(option) identical(option$id, design), table$options)

@@ -1084,7 +1084,7 @@ diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
     parameters <- stats::setNames(lapply(fields, \(field) settings[[field]]), fields)
     parameters$grouping <- grouping
     # KIT-129 integration item 1: with the gate on, a new design the tab names travels with its k rule and seed.
-    if (omicGuiRuvDesignEnabled() && is.character(settings$ruv_design) && !identical(settings$ruv_design, "legacy")) {
+    if (omicGuiRuvDesignEnabled("proteomics") && is.character(settings$ruv_design) && !identical(settings$ruv_design, "legacy")) {
         parameters[c("ruv_design", PROT_NORM_RUV_K_PARAMETERS)] <- list(settings$ruv_design, settings$ruv_k_rule, settings$ruv_k_seed)
         # KIT-129 fifth pass item 3: the supplied list beside them (its identity is set by `workflowRequestOperation`).
         if (identical(settings$ruv_design, "supplied_controls")) parameters$ruv_control_ids <- settings$ruv_control_ids
@@ -1154,7 +1154,7 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
     norm_data$ruv_optimization_result <- saved$ruv_result
     workflow$ruv_optimization_result <- saved$ruv_result
     # KIT-129 fourth pass item 3: what a new design's run did, for the RUV design section (nothing with the gate off).
-    omicNormSetRuvDesignResult(norm_data, protNormRuvDesignResult(saved))
+    omicNormSetRuvDesignResult(norm_data, protNormRuvDesignResult(saved), "proteomics")
     # KIT-018: the optimisation grid is a saved display table the module pages on demand.
     norm_data$ruv_optimization_table <- saveDIADisplayTable(manager, saved$ruv_result$optimization_results)
     skipped <- identical(settings$ruv_mode, "skip")
@@ -1806,7 +1806,7 @@ computeDIAReferenceRuvCovariates <- function(manager, source, parameters) {
 #' @noRd
 diaRuvCovariatesRequestParameters <- function(config_list, grouping, settings) {
     mode <- settings$ruv_mode %||% "covariates"
-    if (!omicGuiRuvDesignEnabled() || is.null(settings$ruv_control_rule)) return(resolveDIARuvCovariatesParameters(config_list, grouping, mode))
+    if (!omicGuiRuvDesignEnabled("proteomics") || is.null(settings$ruv_control_rule)) return(resolveDIARuvCovariatesParameters(config_list, grouping, mode))
     resolveDIARuvCovariatesParameters(config_list, grouping, mode, ruv_control_rule = settings$ruv_control_rule,
         ruv_k_rule = settings$ruv_k_rule, ruv_k = settings$ruv_k, ruv_control_ids = settings$ruv_control_ids, ruv_k_seed = settings$ruv_k_seed)
 }
@@ -1880,7 +1880,7 @@ publishDIAReferenceRuvCovariates <- function(manager, settings, run, workflow, n
     workflow$ruv_optimization_result <- saved$ruv_result
     norm_data$ruv_optimization_table <- saveDIADisplayTable(manager, saved$ruv_result$optimization_results)
     # KIT-129 fourth pass item 3: what a declared rule's run did, for the RUV design section (nothing with the gate off).
-    omicNormSetRuvDesignResult(norm_data, diaRuvDesignResult(saved, settings$ruv_design))
+    omicNormSetRuvDesignResult(norm_data, diaRuvDesignResult(saved, settings$ruv_design), "proteomics")
     norm_data$best_k <- saved$best_k
     norm_data$control_genes_index <- saved$controls
     accepted <- getDIAStateReference(manager)

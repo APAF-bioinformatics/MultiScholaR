@@ -76,6 +76,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
+        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
         library(MultiScholaR)
         run_app(test_mode = TRUE)
       }
@@ -84,6 +85,7 @@ e2e_launch_spec <- function(launch_surface = c("run_app", "app_dir")) {
       function() {
         setwd(app_project_dir)
         options(multischolar.test_mode = TRUE)
+        options(MultiScholaR.ruv_design_panel = FALSE) # KIT-304: the lanes drive today's RUV radio
         pkgload::load_all(export_all = FALSE, helpers = FALSE, attach_testthat = FALSE)
         run_app(test_mode = TRUE)
       }

@@ -323,7 +323,8 @@ omicGuiConfigSchema <- function() {
             tabs = "named_chr", assays = "chr1", table_filter = "chr1", views = "named_list", texts = "named_chr",
             download = "named_list"),
         da_optional = c(status_keys = "chr", nouns = "named_chr", status_text = "ref", preflight = "ref",
-            preflight_first = "lgl1", contrast_entries = "ref", contrast_entry = "ref", plugins = "named_chr"),
+            preflight_first = "lgl1", contrast_entries = "ref", contrast_entry = "ref", plugins = "named_chr",
+            ruv_omic = "chr1"),
         # `editable`: the formula input (its label, default and help); otherwise the model shown (its heading,
         # output and help), with its text and realised formula by type when present.
         da_model = c(editable = "lgl1", help = "chr"),
@@ -1325,7 +1326,8 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             run = paste0(prefix, "-norm-run"), export = paste0(prefix, "-norm-export-session")),
         skip_correlation_flags = skip_correlation_flags, final_pca = final_pca,
         managed_correlation_notify = managed_correlation_notify,
-        ruv_design = omicGuiRuvDesign(prefix, list(features = omicGuiRuvTableFeature(tolower(noun)))))
+        ruv_design = omicGuiRuvDesign(prefix, list(features = omicGuiRuvTableFeature(tolower(noun))),
+            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]]))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -1345,12 +1347,21 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
 # these numbers.
 # ------------------------------------------------------------------------------------------------
 
-#' Whether the RUV design section is shown (the gate of KIT-129 W2). Off until the switch commit: the
-#' normalisation tab is then today's, byte for byte. `options(MultiScholaR.ruv_design_panel = TRUE)` shows it.
+#' The omics whose normalisation tab opens on the RUV design section (KIT-304; VAL-491 for proteomics, VAL-495 for
+#' transcriptomics). Lipidomics and metabolomics keep today's tab with RUV off (VAL-458, VAL-469).
+#' @noRd
+OMIC_RUV_DESIGN_DEFAULT_OMICS <- c("proteomics", "transcriptomics")
+
+#' Whether the RUV design section is shown for an omic (the gate of KIT-129 W2, per omic since KIT-304; without an omic, today's meaning: the option alone, default off).
+#' `options(MultiScholaR.ruv_design_panel = TRUE)` shows it for every omic and `FALSE` for none (the global
+#' override, as the test setting sets it); with the option unset the omic's own default applies.
+#' @param omic `proteomics`, `transcriptomics`, `lipidomics` or `metabolomics`; NULL is no omic (the option alone decides).
 #' @return One logical.
 #' @noRd
-omicGuiRuvDesignEnabled <- function() {
-    isTRUE(getOption("MultiScholaR.ruv_design_panel", FALSE))
+omicGuiRuvDesignEnabled <- function(omic = NULL) {
+    override <- getOption("MultiScholaR.ruv_design_panel", NULL)
+    if (!is.null(override)) return(isTRUE(override))
+    isTRUE(length(omic) == 1L && omic %in% OMIC_RUV_DESIGN_DEFAULT_OMICS)
 }
 
 #' The log2 step's texts of lipidomics and metabolomics (KIT-172; proposed wording, implemented as proposed, the owner
@@ -1427,10 +1438,11 @@ omicGuiProtLog2Texts <- function() {
 #' @param tables The preset tables, named; the first is the one the tab opens with.
 #' @param route_tables The workflow types that take another table, named by type; NULL for none.
 #' @param conditions The conditions the omic's simulations cover, shown under the options; NULL for none.
+#' @param omic The omic's name, for the gate's default (`omicGuiRuvDesignEnabled`).
 #' @return The norm group's `ruv_design`.
 #' @noRd
-omicGuiRuvDesign <- function(prefix, tables, route_tables = NULL, conditions = NULL) {
-    design <- list(enabled = omicGuiRuvDesignEnabled(), testid = paste0(prefix, "-norm-ruv-design"),
+omicGuiRuvDesign <- function(prefix, tables, route_tables = NULL, conditions = NULL, omic = NULL) {
+    design <- list(enabled = omicGuiRuvDesignEnabled(omic), testid = paste0(prefix, "-norm-ruv-design"),
         tiers = c(recommended = "Recommended", valid_with_conditions = "Valid with conditions",
             legacy = "Legacy", none = "None"),
         k_rules = omicGuiRuvKRules(), tables = tables)
@@ -1809,6 +1821,24 @@ omicGuiRuvTableClassic <- function() {
         # KIT-201 (VAL-131, D2): the legacy test now gives TREAT the trend and robust settings; its figures are arm 28's.
         legacy = list(status = "measured", fdp = 0.389, fdp_where = cell[["c5"]], power = 0.92,
             test_form = "corrected_then_tested",
+            # KIT-304 (VAL-491, VAL-496): DRAFT, the owner's wording (VAL-41). The legacy figures are those of the route
+            # before KIT-301 and KIT-303 (KIT-303 plan sections 4 and 10; KIT-124 base round S1 S5 and S6, arms 3 and 7);
+            # commit 2 of KIT-304 replaces them with KIT-303 stage 2's after the merge of its stage 4.
+            tooltip = paste("Approach of earlier versions: the unwanted variation is estimated and taken out of your",
+                "values, and the groups are then compared on the cleaned values.",
+                "With few missing values: when 2 factors were removed and 12, 8 or 6 samples in two groups were compared,",
+                "8, 11 or 19 in 100 proteins that truly did not differ had a p-value below 0.05 (5 are expected).",
+                "In an earlier set of simulations without missing values, 8.2 in 100 of the proteins this approach",
+                "reported were not truly different, against 5.1 in 100 for the recommended approach, which puts the",
+                "factors in the test instead of subtracting them.",
+                "With many missing values (measured before this version's change to how missing values are handled): with 25% of the values missing, 37 in 100 proteins that truly did not differ",
+                "and had no degrees of freedom left had a p-value below 0.05; with half of the values missing (the",
+                "simulator's label; also measured before that change), 9.9 in 100 of the proteins reported were not truly different, against 6.2 in 100",
+                "for the recommended approach (5 are expected). With many missing values the recommended approach also",
+                "reported slightly more false discoveries than the target in simulation (6.2 in 100 against 5); for",
+                "lipids and metabolites measured in only a few samples its estimates could be far off, which has not",
+                "been checked for proteins.",
+                "Use it to reproduce an analysis made with an earlier version, or to compare. Simulated data only."),
             note = paste("For comparison with the approach of earlier versions; analyses saved with earlier versions",
                 "replay unchanged. False discoveries ranged from 3% to 39% across the scenarios tested, against a target",
                 "of 5%; 10.1% in the reference scenario."),
@@ -1860,11 +1890,27 @@ omicGuiRuvTableDiaLimpa <- function() {
             source = "KIT-129 1b; KIT-124 S2 arm 39 (scored/confirm-gha): worst cell C5 0.147, C1 0.072, C0 0.092, power C0 0.92"),
         legacy = list(status = "measured", fdp = 0.435, fdp_where = cell[["c5"]], power = 0.90,
             label = "Approach of earlier versions, factors in the test", test_form = "factors_in_model",
+            # KIT-304 (VAL-491): DRAFT, the owner's wording. The factors are in the test here; the controls and the number
+            # of factors come from the earlier search (KIT-124 S2 arm 4).
+            tooltip = paste("Approach of earlier versions with the factors in the test: the factors are included in the",
+                "test as covariates, but the control proteins and the number of factors come from the earlier search.",
+                "In simulation, 29 in 100 of the proteins it reported were not truly different in the reference",
+                "scenario, and 44 in 100 in the worst scenario tested (5 are expected). Use it to reproduce an analysis",
+                "made with an earlier version, or to compare. Simulated data only."),
             note = paste("For reproducing analyses made with earlier versions. It chooses its controls as the limpa",
                 "workflow script does. False discoveries ranged from 5% to 44% across the scenarios tested; 29.0%",
                 "in the reference scenario."),
             source = "KIT-129 1b; KIT-124 S2 arm 4 (scored/confirm-gha): worst cell C5 0.435, C0 0.290, power C0 0.90"),
         legacy_correction = list(status = "measured", fdp = 0.466, fdp_where = cell[["c5"]], power = 0.91,
+            # KIT-304 (VAL-491, VAL-496): DRAFT, the owner's wording. Figures: KIT-124 S2 arm 3, the route before KIT-301 and
+            # KIT-303; commit 2 of KIT-304 replaces them with KIT-303 stage 2's limpa table.
+            tooltip = paste("Approach of earlier versions, correction mode: the unwanted variation is estimated and taken out",
+                "of your values, and the groups are then compared on the cleaned values. The earlier test did not count",
+                "the degrees of freedom the removal used up. In simulation, 8 to 47 in 100 of the proteins reported were",
+                "not truly different across the scenarios tested (5 are expected). With many missing values the",
+                "recommended approach also reported slightly more false discoveries than the target in simulation; for",
+                "lipids and metabolites measured in only a few samples its estimates could be far off, which has not been",
+                "checked for proteins. Use it to reproduce an analysis made with an earlier version. Simulated data only."),
             note = paste("For reproducing analyses made with earlier versions. False discoveries ranged from 8% to",
                 "47% across the scenarios tested."),
             source = "KIT-129 1b; KIT-124 S2 arm 3 (scored/confirm-gha): worst cell C5 0.466, power C0 0.91"),
@@ -1916,6 +1962,12 @@ omicGuiRuvTableTrx <- function() {
                 "(type I 0.071, rule 1 fail), at most 0.055 elsewhere, power C0 0.77 (arm 2: 0.77)")),
         legacy = list(status = "measured", fdp = 0.299, fdp_where = cell[["c5"]], power = 0.73,
             test_form = "factors_in_model",
+            # KIT-304 (VAL-495): DRAFT, the owner's wording. The factors are in the test; no value is subtracted.
+            tooltip = paste("Approach of earlier versions: the factors are included in the test, but the control genes (the",
+                "least significant genes of a first test) and the number of factors come from the earlier search. In",
+                "simulation, 30 in 100 of the genes reported were not truly different when the unwanted variation was tied",
+                "to the groups at a correlation of 0.3, and 72 in 100 at 0.6 (5 are expected); at most 5.4 in 100 in the",
+                "other scenarios tested. Use it to reproduce an analysis made with an earlier version."),
             note = paste("For reproducing analyses made with earlier versions. It fails when the unwanted variation",
                 "is tied to the groups: 30% false discoveries at a correlation of 0.3, 72% at 0.6. At most 5.4% in",
                 "the other scenarios tested."),
@@ -2090,7 +2142,7 @@ omicGuiProteomicsNorm <- function() {
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
                 "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess",
                 help = "Method for between-sample normalization (default: Cyclic Loess)"),
-            ruv_iii = list(modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual",
+            ruv_iii = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
                 "Skip RUV (troublesome datasets)" = "skip"), default = "automatic", percentage = 5, k = NULL, noun = "Proteins",
                 help = c(
                     # KIT-174 (a): what the column does (proposed wording, implemented as
@@ -2151,7 +2203,8 @@ omicGuiProteomicsNorm <- function() {
         ruv_design = omicGuiRuvDesign("prot", list(classic = omicGuiRuvTableClassic(), dia_limpa = omicGuiRuvTableDiaLimpa()),
             route_tables = c(DIA_LIMPA = "dia_limpa"),
             # KIT-129 1 ("Conditions of use still open"): until the stress cells of these two simulators are scored.
-            conditions = "The simulations covered up to 25% missing values and 6 or more samples per group."))
+            conditions = "The simulations covered up to 25% missing values and 6 or more samples per group.",
+            omic = "proteomics"))
 }
 
 #' The proteomics Summary & Export tab at 5be34ee5 (mod_prot_summary_*.R; KIT-108 D1): the module id and test ids (the
@@ -2256,7 +2309,7 @@ omicGuiProteomicsEnrichment <- function() {
 #' @noRd
 omicGuiProteomicsDa <- function() {
     # KIT-109 (A106-05): `status_keys` and `status_text` removed; the plugin server read neither.
-    list(module_id = "differential_expression", status_key = "differential_expression",
+    list(module_id = "differential_expression", status_key = "differential_expression", ruv_omic = "proteomics",
         testids = c(load_session = "prot-da-load-session", run = "prot-da-run", download = "prot-da-download",
             results_tabs = "prot-da-results-tabs"),
         model = list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
@@ -3023,7 +3076,7 @@ omicGuiTrxRuviiiExportStep <- function() {
 #' contrast entries (`trxDaContrastEntries`, `trxDaContrastEntry`) and the export report (`trxDaExport`).
 #' @noRd
 omicGuiTrxDa <- function() {
-    list(module_id = "de", status_key = "differential_analysis",
+    list(module_id = "de", status_key = "differential_analysis", ruv_omic = "transcriptomics",
         testids = c(run = "trx-da-run", download = "trx-da-download", results_tabs = "trx-da-results-tabs"),
         model = list(editable = FALSE, heading = "Model", output = "formula_display",
             help = c("edgeR quasi-likelihood: estimateDisp and glmQLFit(robust = TRUE), then glmQLFTest per contrast on the",
@@ -3066,7 +3119,7 @@ omicGuiTrxDa <- function() {
 omicGuiTrxNorm <- function() {
     list(module_id = "norm",
         panels = list(tmm_logcpm = list(),
-            ruv_grid = list(modes = c("Automatic (recommended)" = "automatic", "Manual (advanced users)" = "manual"),
+            ruv_grid = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual"),
                 default = "automatic", percentage_min = 5, percentage_max = 30, percentage_step = 5, k_penalty_weight = 0.05,
                 percentage = 10, k = 2),
             actions = list()),
@@ -3082,7 +3135,7 @@ omicGuiTrxNorm <- function() {
         assay_names = "counts", image_stem = "trx", stage_prefixes = c(pre_norm = "raw", post_norm = "tmm", ruv_corrected = "ruvs"),
         output_assay_slots = 2L,
         testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset"),
-        ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx())))
+        ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics"))
 }
 
 #' The trx QC tab: at b423b764 the lipid QC orchestrator and finalise under the transcriptomics profile's QC

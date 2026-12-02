@@ -1,0 +1,13 @@
+file	predicted	observed	match	note
+test-kit304-prot-ruv-default.R	fixed	fixed (30 passed 28 failed 2 errors -> 66 passed 0 failed)	yes
+test-kit294-lipid-metab-ruv-default.R	fixed	fixed (58/2 -> 60/0)	yes
+test-omic-norm-ruv-design.R	fixed	fixed (1153/2 -> 1155/0)	yes
+test-omic-gui-config.R	fixed	message-changed (1909/2 -> 1910/1): the trx pin fixed, the KIT-120 W2 proteomics pin still fails with a different message (the rendered defaults now include the design section's inputs: 16 names against 12 pinned)	NO	unpredicted: a second hand-written pin (defaults of the proteomics norm UI)
+test-omic-norm-module.R	new-failure (+1: trx html)	new-failure 581/58 -> 572/67 (+9): (a) html +4 expectations, KIT-110 W3 D2 +4, D3 +1 (all trx norm UI and registrations)	NO	unpredicted extent; all trx, by design of VAL-495
+test-omic-da-module.R	new-failure (:293, :329, maybe frozen captures)	new-failure 1288/81 -> 1254/115 (+34): (W3) trx UI, (W5) proteomics UI, (a) +3, (b) trx_main +14, trx_refusals +8, (b-managed) trx_managed +6	partly	trx and proteomics DA UI plus the trx frozen server captures; extent beyond the two digests
+test-trx-norm-module.R	new-failure or same	new-failure 109/0 -> 93/16: trx managed and in-process runs (b-trx)	yes (uncertain class)
+test-gui-entry-proteomics.R	same	message-changed 79/114 -> 77/116: lane prot_dia_limpa +2, the ruv_covariates_panel output text and a raw_data_s4 state digest	NO	unpredicted: the limpa covariates panel's help sentence (mod_prot_norm_observer_helpers.R:92) is in the lane's oracle
+test-prot-norm-core.R	same	message-changed 1483/379 -> 1495/379: KIT-111 captures of the DIA_LIMPA ruv_covariates_panel and counts (+12 passed); 379 failures already on base	NO	unpredicted: same cause (panel sentence)
+all other files	same	same	yes	test-kit129-run-path.R 687/6 both sides; gui-entry transcriptomics, lipidomics, metabolomics, module-ci-*, kit174/196/200/224/255/257/264/274, residency etc. identical
+check	identical	identical: 0 errors, 3 warnings, 3 notes both sides	yes
+CORRECTION 2026-12-02 (audit I-01)	test-prot-norm-core.R: the R2 attribution to the panel sentence alone is incomplete; the field norm_fields gains ruv_design_result (see raw-data-s4-finding.md); the file is expected to move by design (1483/379 to 1495/379), deferred to VAL-410			

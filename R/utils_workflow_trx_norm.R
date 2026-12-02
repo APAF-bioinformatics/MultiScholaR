@@ -34,7 +34,7 @@ trxNormGridParameters <- function(input) {
     }
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice travels with the grid's parameters,
     # and `trxNormRuvRequest` takes the design's alone; the seed only where the kernel estimates k (its canonical form).
-    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("transcriptomics"))
+    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("transcriptomics"), "transcriptomics")
     if (is.null(choice) || isTRUE(choice$legacy)) return(grid)
     c(grid, list(ruv_design = choice$ruv_design, ruv_k = choice$ruv_k, ruv_k_rule = choice$ruv_k_rule,
         ruv_control_ids = choice$ruv_control_ids, ruv_k_seed = if (identical(choice$ruv_k_rule, "num_sv_be")) choice$ruv_k_seed))
@@ -86,7 +86,7 @@ runTrxNormManaged <- function(binding, runner, manager, settings, normData, conf
     after_grid <- function() runner$run(list(
         omicsManagedCommit(trxNormRuvsStep(held$logcpm, held$grid, held$k), config, function(result) {
             # KIT-129 fourth pass items 3, 4: what the run did, with the RUVs step's check, for the RUV design section.
-            omicNormSetRuvDesignResult(normData, trxRuvDesignResult(held$grid_value, result$value$outcomes))
+            omicNormSetRuvDesignResult(normData, trxRuvDesignResult(held$grid_value, result$value$outcomes), "transcriptomics")
             normData$ruv_corrected_obj <- result$stateReference
             addLog(sprintf("RUVs applied: W_1..W_%d added to the design (state 'trx_ruvs')", held$k))
         }),
@@ -117,7 +117,7 @@ runTrxNormInProcess <- function(binding, manager, settings, normData, config, ad
     tryCatch({
         request <- trxNormRuvRequest(settings)
         run <- runTrxReferenceRuvs(manager, settings, config, design_parameters = request$design)
-        omicNormSetRuvDesignResult(normData, trxRuvDesignResult(run$grid$value, run$value$outcomes))
+        omicNormSetRuvDesignResult(normData, trxRuvDesignResult(run$grid$value, run$value$outcomes), "transcriptomics")
         # KIT-129 fourth pass item 5: a declared design has no grid, and a grid of an earlier run is not shown for it.
         normData$ruv_optimization_results <- if (is.null(run$grid$value[["ruv_design", exact = TRUE]])) list(counts = trxNormRuvQcResult(run$grid$value)) else list()
         normData$ruv_corrected_obj <- run$reference

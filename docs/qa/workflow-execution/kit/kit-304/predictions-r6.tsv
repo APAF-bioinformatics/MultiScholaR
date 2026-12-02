@@ -1,0 +1,2 @@
+file	predicted_verdict	note (head only, no base; counts passed/failed)
+test-kit304-prot-ruv-default.R	all pass	69 passed 0 failed on head as in R5: T5 checks the figures "37 in 100", "9.9 in 100", "6.2 in 100", "8, 11 or 19 in 100", "8.2 in 100", "5.1 in 100", which the qualifiers leave intact
