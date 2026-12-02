@@ -443,7 +443,8 @@ setMethod(
         eBayes_robust = as.logical(eBayes_robust), group_id = theObject@group_id,
         technical_replicate_id = theObject@technical_replicate_id, exact = !isFALSE(ruv_model$exact))
     } else {
-      runTestsContrasts(protein_quant_matrix,
+      # KIT-308 (VAL-525): the features RUV-III-C could not correct are rows without values: not tested, listed
+      runTestsContrasts(ruvAddUncorrectedRows(protein_quant_matrix, ruvRecordedUncorrected(theObject@args)),
         contrast_strings = contrast_strings_to_use,
         design_matrix = theObject@design_matrix,
         group_id = theObject@group_id, technical_replicate_id = theObject@technical_replicate_id, # KIT-035
@@ -459,7 +460,12 @@ setMethod(
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
     if (is.null(ruv_model)) {
       da_model <- c(da_model, workflowTreatModerationRecord())
-      if (ruv_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- ruv_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat")]
+      if (ruv_adjustment$k_recorded > 0L) {
+        # KIT-308 (VAL-525): every protein not tested after the correction (no value, no residual degree of freedom left, or
+        # not correctable by RUV-III-C), as limpa's record lists them
+        ruv_adjustment$not_tested <- as.character(contrasts_results$features_without_values)
+        da_model$ruv_df_adjustment <- ruv_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested")]
+      }
     }
     }
 

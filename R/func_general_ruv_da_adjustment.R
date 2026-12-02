@@ -29,6 +29,37 @@ ruvRecordedK <- function(args, assay = NULL) {
   if (length(k) != 1L || is.na(k) || k < 0L) 0L else k
 }
 
+#' The features RUV-III-C could not correct, as the applied correction recorded them (KIT-308, VAL-525)
+#'
+#' RUV-III-C leaves a feature uncorrected (every value missing) when it has fewer residual dimensions than k or fewer
+#' complete controls than k; the RUV step removes such a row from the table. The step records the ids under
+#' `uncorrected_features` (a character vector, or a list by assay for lipidomics and metabolomics), so the legacy test can
+#' list them as not tested (VAL-499).
+#' @param args The object's `args` list.
+#' @param assay An assay name (lipidomics, metabolomics) or NULL.
+#' @return A character vector of ids (empty when none is recorded).
+#' @noRd
+ruvRecordedUncorrected <- function(args, assay = NULL) {
+  ids <- args[["ruv_correction_applied"]][["uncorrected_features"]]
+  if (is.list(ids)) ids <- if (!is.null(assay)) ids[[assay]] else NULL
+  ids <- unique(as.character(ids))
+  ids[!is.na(ids) & nzchar(ids)]
+}
+
+#' Add the uncorrected features to a test matrix as rows without values (KIT-308, VAL-525)
+#'
+#' A row with no value in any sample is not tested and is returned as a row without statistics (KIT-196, KIT-200), and
+#' with the removed factors it is counted as not tested; the other features are moderated exactly as without it.
+#' @param matrix A feature-by-sample matrix.
+#' @param ids The uncorrected feature ids.
+#' @return `matrix` with one all-missing row per id it does not hold.
+#' @noRd
+ruvAddUncorrectedRows <- function(matrix, ids) {
+  ids <- setdiff(as.character(ids), rownames(matrix))
+  if (!length(ids)) return(matrix)
+  rbind(matrix, matrix(NA_real_, length(ids), ncol(matrix), dimnames = list(ids, colnames(matrix))))
+}
+
 #' The replicate structure the applied correction recorded (R1-03)
 #' @param args The object's `args` list.
 #' @return `technical_replicates`, `group`, or NA when none is recorded.
@@ -172,5 +203,6 @@ ruvEntryPointAdjustment <- function(theObject, formula_string, omic, assay = NUL
   status <- ruvDaAdjustmentStatus(theObject@design_matrix, formula_string, k, grouping, theObject@group_id,
     theObject@technical_replicate_id, omic = omic, replicate_structure = structure %||% NA_character_)
   if (!is.na(status$note)) message("   differentialAbundanceAnalysis: ", status$note)
+  status$uncorrected <- if (isTRUE(limpa)) character() else ruvRecordedUncorrected(theObject@args, assay)
   status
 }

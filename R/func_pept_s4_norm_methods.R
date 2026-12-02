@@ -903,6 +903,8 @@ setMethod( f = "ruvIII_C_Varying"
 
              # Remove proteins with no values
              cln_mat_3 <- t(cln_mat_2)
+             # KIT-308 (VAL-525): the ids removed here are kept in the correction record
+             uncorrected_features <- rownames(cln_mat_3)[rowSums(is.na(cln_mat_3) | is.nan(cln_mat_3)) == ncol(cln_mat_3)]
              cln_mat_4 <- cln_mat_3[rowSums(is.na(cln_mat_3) | is.nan(cln_mat_3)) != ncol(cln_mat_3),]
 
              # Convert back to data frame (exactly like protein version)
@@ -926,7 +928,7 @@ setMethod( f = "ruvIII_C_Varying"
 
              # KIT-303 (K303I-01): the correction applied, under a fixed key (see the protein method)
              theObject@args$ruv_correction_applied <- list(k = as.integer(ruv_number_k), grouping = ruv_grouping_variable,
-               replicate_structure = NA_character_)
+               replicate_structure = NA_character_, uncorrected_features = uncorrected_features)
 
              theObject <- cleanDesignMatrixPeptide(theObject)
 
