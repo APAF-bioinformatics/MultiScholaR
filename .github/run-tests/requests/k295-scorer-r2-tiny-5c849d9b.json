@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-295 scorer round 2 (SC-01 to SC-11): tiny check, parse and the pure tests; predictions.md round 2; expected 0.8 core-h, ceiling 10 in total",
+  "label": "k295-scorer-r2-tiny-5c849d9b",
+  "package_commit": "5c849d9ba62bc88bf5466135a29bdde79dd0c212",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k295-scorer-tiny",
+        "tiny"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-scorer-tiny",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
