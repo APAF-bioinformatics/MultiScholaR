@@ -1,0 +1,33 @@
+{
+  "schema": "kit286.measure.v1",
+  "op": "rollup",
+  "backend": "legacy",
+  "mode": null,
+  "plant": "none",
+  "status": "refused",
+  "condition": {
+    "class": "saved_entity_limit > rlang_error > error > condition",
+    "message": "summary dictionary exceeds limits"
+  },
+  "store": "/home/runner/work/_temp/kit286-j0/run-j0_V2_rollup_reference1",
+  "seconds": 9.56,
+  "peak_kind": "before_refused",
+  "baseline_vmhwm_before_reset_bytes": 397246464,
+  "baseline_vmrss_bytes": 397246464,
+  "vmhwm_bytes": 996360192,
+  "peak_above_baseline_bytes": 599113728,
+  "end_of_run_rss_anon_bytes": 935124992,
+  "end_of_run_rss_file_bytes": 61235200,
+  "r_heap_baseline_mib": 201.6,
+  "r_heap_max_used_mib": 544.9,
+  "r_heap_peak_above_baseline_mib": 343.3,
+  "cgroup_memory_peak_bytes": 1039724544,
+  "cgroup_reason": "own scope",
+  "cgroup_scoped": true,
+  "peak_reset_ok": true,
+  "events": ["groups:Protein.Group:view_null=TRUE", "cohort_read:Protein.Group", "groups:Run:view_null=TRUE", "contiguous_path:Run"],
+  "planted": [],
+  "sample_cursor_path": "contiguous",
+  "protein_cursor_path": "cohort",
+  "sample_cursor_view_null": true
+}

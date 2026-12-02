@@ -86,6 +86,18 @@
 
 ### Fixes
 
+ * DIA and DIA with limpa: a study with long protein identifiers is no longer stopped by an internal size limit at the Q-value filter; results do not change.
+ * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limits are now 40,000 different entries in the
+   Protein.Ids column (and 40,000 protein groups in the annotation steps) and 240,000 different peptide sequences, still 10,000 runs. They
+   are the sizes verified on simulated data on Linux (16 GB runners) in 12 runs: "verified" means that every step from the Q-value filter
+   to the protein rollup (IQ, or DPC for DIA with limpa), run in process, took at most 15 minutes and at most 6 GiB above R's start; the
+   later steps at these sizes were shown to finish in a managed session, not timed in process. Not yet tested on Windows, on real DIA-NN
+   reports, or under the desktop worker's memory and time limits. A study above a limit is refused with a sentence that says what is
+   counted and the limit, and nothing from the step is saved. Times at these sizes: with DIA with limpa and the default RUV the covariates
+   step takes about 13 minutes on the faster processor, 18-20 on the slower, either way of running, against the 30-minute limit per managed step
+   (a margin of about 1.5 times on the slower); for DIA the RUV takes about 8.5 minutes on the faster processor, 12-13 on the slower, either
+   way of running; a computer about 1.5 times slower than the slower one could reach the limit in a managed session. The peptide counts are recomputed once, after this change,
+   the next time a step needs them; their values do not change (KIT-286, VAL-456).
  * Correction for unwanted variation (RUV) with missing values: when some values are missing, the correction now works out the unwanted variation from a version of the table in which each missing value is replaced by a prediction made from the measured values, and the corrected table keeps these values missing. Before, missing values were treated as zero at that step, which distorted the estimate on log-scaled abundances. With missing values the proteomics correction now needs at least 5 samples and refuses smaller data sets with a message. Tables without missing values give the same result as before. Tested on simulated data only.
  * Lipidomics and metabolomics normalisation: when RUV was requested and the run stopped before its result was delivered (for
    example Manual with more unwanted factors than there are control features measured in every sample), the normalisation tab

@@ -1,0 +1,15 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit286-dia-size-ceiling.R	68	0	0	0	0	24.7	ok
+test-kit286-qvalue-result.R	4	0	0	0	12	14.1	ok
+test-perf-103.R	85	0	0	0	0	26.5	ok
+test-perf-105.R	62	0	0	0	0	23.5	ok
+test-perf-106.R	193	0	0	0	0	47.3	ok
+test-perf106-repair-v2.R	75	0	0	0	0	24.6	ok
+test-workflow-checkpoint-dia-state.R	174	0	0	4	0	26	ok
+test-workflow-memory-mechanism-member.R	0	0	0	13	0	6.5	ok
+test-workflow-saved-qc-rollup.R	59	0	0	1	0	13	ok
+test-workflow-bulk-relational.R	45	0	0	3	0	26.8	ok
+test-workflow-partitions.R	440	0	0	2	14	458.2	ok
+test-prot-annotation-uniprot-empty.R	327	0	0	0	0	236.5	ok
+test-prot-design-core.R	37	0	0	0	0	12.1	ok
+test-omic-gui-config.R	1911	0	0	0	0	33.3	ok

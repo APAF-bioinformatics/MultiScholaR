@@ -1,0 +1,40 @@
+store	field	expected	observed	rule	verdict
+V2	counted$proteins (the active key Protein.Group)	12000	12000	equal	PASS
+V2	counted$rows	1152000	1152000	equal	PASS
+V2	length(counted$runs)	12	12	equal	PASS
+V2	summary$proteins (distinct Protein.Ids entries)	12000	12000	equal	PASS
+V2	nrow(peptides_per_protein)	12000	12000	equal	PASS
+V2	nrow(proteins_per_run)	12	12	equal	PASS
+V2	summary$total_peptides	48000	48000	equal	PASS
+V2	peptides_per_protein$n_peptides (every entry)	4 4 4	4 4 4	equal	PASS
+V2	proteins_per_run$n_proteins (every run)	12000 12000 12000	12000 12000 12000	equal	PASS
+V2	peptides_per_run$n_peptides (every run)	48000 48000 48000	48000 48000 48000	equal	PASS
+V3	counted$proteins (the active key Protein.Group)	20000	20000	equal	PASS
+V3	counted$rows	1920000	1920000	equal	PASS
+V3	length(counted$runs)	12	12	equal	PASS
+V3	summary$proteins (distinct Protein.Ids entries)	20000	20000	equal	PASS
+V3	nrow(peptides_per_protein)	20000	20000	equal	PASS
+V3	nrow(proteins_per_run)	12	12	equal	PASS
+V3	summary$total_peptides	80000	80000	equal	PASS
+V3	peptides_per_protein$n_peptides (every entry)	4 4 4	4 4 4	equal	PASS
+V3	proteins_per_run$n_proteins (every run)	20000 20000 20000	20000 20000 20000	equal	PASS
+V3	peptides_per_run$n_peptides (every run)	80000 80000 80000	80000 80000 80000	equal	PASS
+V4	counted$proteins (the active key Protein.Group)	40000	40000	equal	PASS
+V4	counted$rows	3840000	3840000	equal	PASS
+V4	length(counted$runs)	12	12	equal	PASS
+V4	summary$proteins (distinct Protein.Ids entries)	40000	40000	equal	PASS
+V4	nrow(peptides_per_protein)	40000	40000	equal	PASS
+V4	nrow(proteins_per_run)	12	12	equal	PASS
+V4	summary$total_peptides	160000	160000	equal	PASS
+V4	peptides_per_protein$n_peptides (every entry)	4 4 4	4 4 4	equal	PASS
+V4	proteins_per_run$n_proteins (every run)	40000 40000 40000	40000 40000 40000	equal	PASS
+V4	peptides_per_run$n_peptides (every run)	160000 160000 160000	160000 160000 160000	equal	PASS
+V7	counted$proteins (the active key Protein.Group)	12000	12000	equal	PASS
+V7	counted$rows	1152000	1152000	equal	PASS
+V7	length(counted$runs)	12	12	equal	PASS
+V7	summary$proteins (distinct Protein.Ids entries)	24000	24000	equal	PASS
+V7	nrow(peptides_per_protein)	24000	24000	equal	PASS
+V7	nrow(proteins_per_run)	12	12	equal	PASS
+V7	summary$total_peptides (at least groups x peptides)	48000	96000	at least	PASS
+V7	proteins_per_run$n_proteins (at least groups)	12000	24000	at least	PASS
+V7	peptides_per_run$n_peptides (every run: groups x peptides)	48000 48000 48000	48000 48000 48000	equal	PASS
