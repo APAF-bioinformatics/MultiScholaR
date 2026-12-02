@@ -22,3 +22,16 @@ Prediction: both arms complete the 14 steps; every `counts_sha256` and `page_has
 correlation step's seconds differ by at most 10 percent between the arms (on this CPU about 10 s each; the pre-repair function draws the files straight into the staging
 folder, the repaired one draws in a short folder and copies, expected +0 to +1 s); its peak above baseline within 10 percent or 0.05 GiB between the arms (0.34 GiB
 recorded); every other step within noise (the same code runs).
+
+## Decision rule (M-03 of AUDIT-KIT-286-merge-20261202; declared before the result is read)
+
+1. STOP and report (nothing judged) if: either arm fails; any hash differs between the arms or from J1's V4 DIA values; or `arm-check.txt` does not show "ARM A
+   short_staging TRUE" and "ARM B short_staging FALSE" (then it is an instrument fault: a mechanics failure with no result, re-sent at most three times under VAL-54).
+2. Correlation step, A minus B in seconds: within 10 percent, CK-04 closes. Beyond 10 percent: record the difference in seconds as the repair's measured cost; CK-04 still
+   closes, because a difference of seconds cannot change any chain's pass (the largest recorded correlation step is 15.3 s against 900 s in process and 1,800 s managed).
+   Only a difference of the order of minutes is a product finding: stop and report.
+3. Peak: within the larger of 10 percent and 0.05 GiB, as `predictions-mc.md` declared.
+
+Limit of the arm check, stated now: `paired-arms.R` identifies each arm's library with a direct `Rscript` call. The step processes start through `run-scoped.sh`
+(`sudo -n -E systemd-run --scope`); `-E` keeps `R_LIBS` and the runner's sudo rule is NOPASSWD ALL, so arm B's steps should load arm B's library (INFERRED). No step output
+tells the two libraries apart, because on Linux the repair changes no file content; a "no difference" result therefore rests on that inheritance, and the outcome says so.
