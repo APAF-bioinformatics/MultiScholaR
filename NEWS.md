@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
-## MultiScholaR (unreleased; becomes 0.9.1, the first alpha for testing on real data)
+## MultiScholaR (unreleased; becomes 0.9.2)
+
+## MultiScholaR 0.9.1 (2026-12-02), the first alpha for testing on real data
 
 ### New features
 
