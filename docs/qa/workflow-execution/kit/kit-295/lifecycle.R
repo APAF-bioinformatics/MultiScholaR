@@ -237,18 +237,22 @@ for (g in unique(paste(grp$variant, grp$design))) {
         n_cells_compared = nrow(gg)))
 }
 guard <- file.path(rec_out, "guard-stop.txt")
-# lifecycle read 7: on every supplied cell the app's listed count equals the runner's list (an unequal count is the app splitting or dropping entries)
-sup <- Filter(function(r) identical(r$option, "supplied_controls") && is.list(r$controls_check), recs)
+# lifecycle read 7: on every supplied cell the app's listed count equals the runner's list (an unequal count is the app splitting or
+# dropping entries); a cell whose record carries no app count is listed as not recorded, not as a mismatch
+sup <- Filter(function(r) identical(r$option, "supplied_controls"), recs)
 if (length(sup)) {
-    eq <- vapply(sup, function(r) {
-        n <- function(x) suppressWarnings(as.integer(x))
-        identical(n(r$controls_check$app_listed), n(r$controls_check$runner_listed))
-    }, logical(1))
-    checks <- rbind(checks, data.frame(check = "supplied_listed_count_equals_app_listed", result = all(eq), n_cells_compared = length(sup)))
+    n <- function(x) suppressWarnings(as.integer(as.character(x)))
+    pair <- lapply(sup, function(r) list(runner = n(r$controls_check$runner_listed), app = n(r$controls_check$app_listed),
+                                        found = n(r$controls_check$app_found)))
+    has <- vapply(pair, function(p) length(p$app) == 1L && !is.na(p$app), logical(1))
+    eq <- vapply(pair[has], function(p) identical(p$runner, p$app), logical(1))
+    checks <- rbind(checks, data.frame(check = "supplied_listed_count_equals_app_listed", result = if (any(has)) all(eq) else NA,
+                                       n_cells_compared = sum(has)))
     k295Write(data.frame(run = vapply(sup, function(r) as.character(r$run), ""),
-        runner_listed = vapply(sup, function(r) as.character(r$controls_check$runner_listed), ""),
-        app_listed = vapply(sup, function(r) as.character(r$controls_check$app_listed), ""),
-        app_found = vapply(sup, function(r) as.character(r$controls_check$app_found), "")), file.path(out, "controls-app-count.tsv"))
+        runner_listed = vapply(pair, function(p) as.character(if (length(p$runner)) p$runner else NA), ""),
+        app_listed = vapply(pair, function(p) as.character(if (length(p$app)) p$app else "not recorded"), ""),
+        app_found = vapply(pair, function(p) as.character(if (length(p$found)) p$found else "not recorded"), "")),
+        file.path(out, "controls-app-count.tsv"))
 }
 checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))
 if (file.exists(guard)) file.copy(guard, file.path(out, "guard-stop.txt"), overwrite = TRUE)
