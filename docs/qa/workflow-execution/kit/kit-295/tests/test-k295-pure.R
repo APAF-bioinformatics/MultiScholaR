@@ -88,19 +88,35 @@ test_that("the limpa correction read carries the W-group association from the an
     expect_true(is.na(none$ruv_group_association))
 })
 
-test_that("final-head runner fixes: unmatched-controls class, controls lists held as a count, the longest vector located", {
+test_that("lifecycle read 7: the refusal is mapped from the last matching step (any outcome, ITSD excluded); control elements are held as count and sha256", {
     tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"),
                              colClasses = "character", na.strings = character(), quote = "")
-    m <- "Error: assay 'LCMS_Pos': none of the <n> listed control identifiers is a feature of this assay The normalisation is not finished: a step of the run failed (the error is shown above)"
+    m <- "Error: assay 'LCMS_Pos': none of the 15 listed control identifiers is a feature of this assay The normalisation is not finished: a step of the run failed (the error is shown above)"
     expect_identical(k295ClassFromMessage(m, tab), "omics_ruv_controls_unmatched")
-    rec <- list(steps = list(list(outcomes = list(ruv_control_list_unmatched = paste0("p", 1:2000),
-                                                   ruv_control_ids = paste0("p", 1:50), controls_found = 1:900, k = 2L))))
+    steps <- data.frame(step = c("import", "qc_itsd", "norm", "correlation"), outcome = c("ok", "refused", "ok", "did_not_complete"),
+                        message = c(NA, "Error analyzing internal standards: No internal standard pattern provided.", m, NA),
+                        stringsAsFactors = FALSE)
+    mp <- k295MapRefusal(steps, tab)
+    expect_identical(mp$step, "norm"); expect_identical(mp$class, "omics_ruv_controls_unmatched")
+    steps$message[[3]] <- NA
+    mp2 <- k295MapRefusal(steps, tab)           # only the ITSD refusal is left: it is excluded
+    expect_true(is.na(mp2$step))
+    rec <- list(steps = list(list(outcomes = list(ruv_control_list_unmatched = paste0("p", 1:2000), ruv_control_ids = paste0("p", 1:50),
+                                                   nested = list(controls_found = 1:900), ruv_control_count = 12L, k = 2L))))
     clean <- k295RecordSanitise(rec)
-    expect_identical(clean$steps[[1]]$outcomes$ruv_control_list_unmatched, list(count = 2000L))
-    expect_identical(clean$steps[[1]]$outcomes$k, 2L)
+    o <- clean$steps[[1]]$outcomes
+    expect_identical(o$ruv_control_list_unmatched$count, 2000L)
+    expect_identical(nchar(o$ruv_control_list_unmatched$sha256), 64L)
+    expect_identical(o$nested$controls_found$count, 900L)
+    expect_identical(o$ruv_control_count, 12L)
+    expect_identical(o$k, 2L)
     expect_true(k295RecordCheck(clean)$ok)
-    long <- list(a = list(feature_ids = paste0("f", 1:500)))
-    chk <- k295RecordCheck(long)
-    expect_false(chk$ok)
-    expect_identical(chk$where, "/a/feature_ids")
+    chk <- k295RecordCheck(list(a = list(feature_ids = paste0("f", 1:500))))
+    expect_false(chk$ok); expect_identical(chk$where, "/a/feature_ids")
+    arec <- list(steps = list(list(outcomes = list(ruv_control_list_count = 5L, ruv_control_list_found = 3L))))
+    cc <- k295ControlsCheck(arec, c("a b", "c", "d d", "e"))
+    expect_identical(cc$runner_listed, 4L); expect_identical(cc$app_listed, 5L); expect_identical(cc$app_found, 3L)
+    expect_null(k295ControlsCheck(arec, NULL))
+    cm <- k295ControlsCheckFromMessage(data.frame(step = "norm", message = m, stringsAsFactors = FALSE), c("Taurocholic acid", "x"))
+    expect_identical(cm$app_listed, 15L); expect_identical(cm$runner_listed, 2L)
 })
