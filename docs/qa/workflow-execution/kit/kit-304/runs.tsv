@@ -10,3 +10,5 @@ R6	head-only run of test-kit304-prot-ruv-default.R after the W-1 and W-2 text fi
 R7	head-only run on the merged head (kit-304 + staging a3d0d4e3 with KIT-305): five files; ceiling 8 core-hours (coordinator)	R7HEAD	none	4	8	run 46778148532: 57.3 job-min = 3.8 core-hours (ceiling 8); all five files as predicted
 R8	tiny install check of the commit-2 head (one fast file, head only)	C2HEAD	none	0.8	1.0	run 46801883151: install check passed, 71/0
 R9	commit 2 run on the merged head against staging f43839fe: kit304, omic-norm-module, proteomics and transcriptomics norm module files, test-prot-05b, GUI-entry proteomics, prot-norm-core, R CMD check; ceiling 12 core-hours (coordinator); predictions-r8.tsv	C2HEAD	f43839fee	16.7	12	run 46803519098: 250.8 job-min = 16.7 core-hours (ceiling 12 EXCEEDED); see r9-verdicts.tsv
+R10	head-only run of test-kit304-prot-ruv-default.R on the merged head (auditor replacements, VAL-518); ceiling 1.5 core-hours	R10HEAD	none	0.8	1.5	pending (predictions-r10.tsv)
+note	R9 overran its 12 core-hour ceiling: 16.7 core-hours; ticket total about 98 core-hours (recorded, coordinator 2026-12-02)
