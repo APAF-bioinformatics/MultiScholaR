@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-303 stage 4c: R CMD build, install and check on the merged head and on staging 3ae3af27",
+  "label": "KIT-303 stage4c R CMD check 174382f8",
+  "package_commit": "174382f8145a7ce36ea5531e1d0c0a649d2b7085",
+  "base_commit": "3ae3af273c97036d6220b164995082a14e0a9719",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

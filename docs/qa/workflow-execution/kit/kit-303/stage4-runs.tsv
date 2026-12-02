@@ -17,3 +17,4 @@ r11	k303j-new, k303j-old, k303k-new, k303k-old, k303m-new, k303m-old (targeted, 
 r12	k303m-dep (98 files base vs head, 10 shards, no check)	46783319367	526.0	35.07	93 same; test-lipid-08 broke on the entry-point change (repaired); test-prot-ruv-factors-in-model moved (expected)
 r13	k303n-fix (11 files base vs head, 2 shards)	46792146239	77.0	5.13	lipid-08 repaired, the three new files pass (12, 28, 53), the moved file as before
 stage 4b total	-	-	-	45.0	ceiling 55 (not exceeded)
+r14	stage 4c: ceiling 18 declared; install check first, then comparison, failing-first x2 and check in parallel

@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-303 stage 4c failing-first: the DIA-store test on staging 3ae3af27 (must fail: no record)",
+  "label": "KIT-303 stage4c failing-first on staging",
+  "package_commit": "12818fe44a14ed12093ddfcba71012e7b65ee1e3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-dia-store.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
