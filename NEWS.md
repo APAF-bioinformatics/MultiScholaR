@@ -161,19 +161,19 @@
    again. (KIT-277)
 
  * DIA with limpa: what the normalisation tab, the analysis record, the study parameters, the session file and the report
-   say about RUV now agrees with what the differential analysis uses (DRAFT, for the wording pass). Applying the
+   say about RUV now agrees with what the differential analysis uses. Applying the
    correlation filter again after the RUV step no longer leaves the earlier RUV step in the record and the report, and the
    RUV tab shows nothing from it; and "Skip RUV" pressed after a RUV covariates or correction run now takes the RUV result
    out of the analysis, as the tab said it did (before, the next differential analysis still used the factors or the
    corrected matrix); a differential analysis or enrichment made with it is to be run again. No number any step computes
    changed; after "Skip RUV" the next differential analysis now reads the table without RUV, as the tab said. The record
    lists the steps that produced the current table: running one RUV mode after the other removes the first from the record
-   (its saved result stays in the project). (DRAFT) A session file saved after a RUV run and reopened through the Differential Analysis tab's "Load session" no longer brings the earlier RUV run's optimisation results back (into the project folder, the study parameters and the session file) when "Save Workflow Arguments" is pressed after "Skip RUV". A project saved by an earlier build that holds a superseded RUV step keeps it
+   (its saved result stays in the project). A session file saved after a RUV run and reopened through the Differential Analysis tab's "Load session" no longer brings the earlier RUV run's optimisation results back (into the project folder, the study parameters and the session file) when "Save Workflow Arguments" is pressed after "Skip RUV". A project saved by an earlier build that holds a superseded RUV step keeps it
    in its record until the correlation filter is applied again, a differential analysis is run with settings other than
    the last ones used on that table, or the normalisation is reset. The same rule for label-free, TMT and DIA and for
    Quality Control follows separately. This route is new in 0.9 (tag v0.9.0 and later). (KIT-276)
  * Label-free, TMT and DIA: the analysis record, the study parameters and the report now list only the steps that produced
-   the table the analysis used (DRAFT, for the wording pass). Pressing 'Run Normalization & RUV' again (in another mode,
+   the table the analysis used. Pressing 'Run Normalization & RUV' again (in another mode,
    or after the correlation filter) no longer leaves the earlier run, or a correlation filter that is no longer applied,
    in the record; the earlier run's result stays in the project and runs again from it when pressed. As a consequence,
    Quality Control's Revert no longer goes back to an earlier normalisation run in another mode: it goes back to the
@@ -516,7 +516,7 @@
    refused when the differential analysis it would use is no longer current. 'Copy to Publication Directory' still
    proceeds after a refused save, as in the other omics. To check an earlier session file: the 'Normalization' line of
    filtered_session_summary.txt was the method selected at export; the normalisation step of analysis_record.json gives
-   the method run. Known limit (DRAFT): a session file saved by an earlier version after the enrichment, then 'Run
+   the method run. Known limit: a session file saved by an earlier version after the enrichment, then 'Run
    Normalization & RUV' again without a Revert, now opens, but its analysis record still lists that earlier
    enrichment as the last step, as if it had been run on the current table (no number changes) (KIT-216).
 
