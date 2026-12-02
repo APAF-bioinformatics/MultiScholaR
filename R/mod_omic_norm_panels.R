@@ -863,6 +863,18 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
     }), error = function(error) FALSE)
 }
 
+#' The identifiers typed in the RUV control list box (KIT-307, VAL-523): one identifier per line. The text is split on
+#' line breaks only (`\r\n`, `\n`, `\r`); each line is trimmed, empty lines are dropped, and spaces, commas and
+#' semicolons inside a line stay part of the identifier (metabolite names such as `Taurocholic acid` hold spaces).
+#' A list typed with commas is therefore one identifier, which does not match and is refused by the run.
+#' @param text The box's text, or NULL.
+#' @return The distinct identifiers in entry order (`character(0)` when the box is empty).
+#' @noRd
+omicNormParseControlList <- function(text) {
+    lines <- trimws(strsplit(paste(text, collapse = "\n"), "\r\n|\n|\r")[[1L]], whitespace = "[[:space:]]")
+    unique(lines[nzchar(lines)])
+}
+
 #' The panel's choice for the run (KIT-129 fourth pass item 2), read when the run starts: the design, its k rule, the
 #' typed k, the seed and the supplied list, in the run path's names. NULL with the gate off or without the section's
 #' input; `legacy` TRUE under a legacy design (the omic then builds today's request from today's controls).
@@ -904,8 +916,7 @@ omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     }
     ids <- NULL
     if (identical(design, "supplied_controls")) {
-        ids <- unique(strsplit(trimws(input[["ruv_control_list"]] %||% ""), "[,;[:space:]]+")[[1L]])
-        ids <- ids[nzchar(ids)]
+        ids <- omicNormParseControlList(input[["ruv_control_list"]])
         if (!length(ids)) refuse(texts[["list_missing"]])
     }
     list(ruv_design = design, legacy = FALSE, ruv_k_rule = rule, ruv_k = k, ruv_k_seed = seed, ruv_control_ids = ids)

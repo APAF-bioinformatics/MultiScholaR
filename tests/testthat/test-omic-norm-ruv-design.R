@@ -624,7 +624,7 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
     expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_k_rule = "user", ruv_k_user = 2), table)[c("ruv_k_rule", "ruv_k", "ruv_k_seed")],
         list(ruv_k_rule = "user", ruv_k = 2L, ruv_k_seed = 7L))
     supplied <- omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_k_rule = "sweep_bounded",
-        ruv_control_list = " P2, P1\nP3;P1 "), table)
+        ruv_control_list = " P2\nP1 \n\nP3\nP1 "), table)
     expect_identical(supplied[c("ruv_k_rule", "ruv_k_seed", "ruv_control_ids")], list(ruv_k_rule = "sweep_bounded", ruv_k_seed = NULL,
         ruv_control_ids = c("P2", "P1", "P3")))
     expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "legacy_correction"), table),
@@ -641,9 +641,9 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
     refused(ruvDesignInput(ruv_k_rule = "sweep_bounded"), table, texts[["k_rule_not_available"]])
     classic <- omicNormRuvRunTable("proteomics", "LFQ")
     # (fifth pass item 3) the supplied list is read in classic proteomics and lipid/metab, the identifiers in entry order
-    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "P2 P1"),
+    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "P2\nP1"),
         classic)$ruv_control_ids, c("P2", "P1"))
-    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "L2;L1"),
+    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "L2\nL1"),
         omicNormRuvRunTable("lipidomics"))$ruv_control_ids, c("L2", "L1"))
     refused(ruvDesignInput(ruv_design = "legacy_correction"), classic, texts[["not_available"]])
     trx <- omicNormRuvRunTable("transcriptomics")
@@ -689,7 +689,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_null(none$ruv_k_rule)
     expect_null(none$ruv_control_ids)
     # (fifth pass item 3) the supplied list travels beside the design; the request's identity is its hash and count
-    supplied <- classic(ruv_design = "supplied_controls", ruv_control_list = "P2 P1 P2")
+    supplied <- classic(ruv_design = "supplied_controls", ruv_control_list = "P2\nP1\nP2")
     expect_identical(supplied[c("ruv_design", "ruv_k_rule", "ruv_control_ids")], list(ruv_design = "supplied_controls",
         ruv_k_rule = "num_sv_be", ruv_control_ids = c("P2", "P1")))
     expect_null(counted$ruv_control_ids)
@@ -712,7 +712,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(dia()$parameters, resolveDIARuvCovariatesParameters(list(), "group", "covariates", ruv_control_rule = "all_features",
         ruv_k_rule = "num_sv_be", ruv_k_seed = 7L))
     expect_identical(dia(ruv_design = "technical_replicates")$parameters, dia()$parameters)
-    expect_identical(dia(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_user = 1, ruv_control_list = "P2 P1")$parameters,
+    expect_identical(dia(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_user = 1, ruv_control_list = "P2\nP1")$parameters,
         resolveDIARuvCovariatesParameters(list(), "group", "covariates", ruv_control_rule = "supplied_list", ruv_k_rule = "user", ruv_k = 1L,
             ruv_control_ids = c("P2", "P1"), ruv_k_seed = 7L))
     expect_identical(dia(ruv_design = "first_pass_nulls")$parameters$ruv_control_rule, "first_pass_drop_top_25")
@@ -737,7 +737,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
             list(ruv_design = "technical_replicates", ruv_grouping_variable = NULL, ruv_k = 1L, ruv_k_rule = "user"), info = binding$prefix)
         expect_identical(omics(ruv_design = "none")$ruv_mode, "none", info = binding$prefix)
         # (fifth pass item 3) the one supplied list, by the hash and the count in the identity
-        listed <- omicsRuvStep(binding, omics(ruv_design = "supplied_controls", ruv_control_list = "f2 f1")$ruv_parameters)
+        listed <- omicsRuvStep(binding, omics(ruv_design = "supplied_controls", ruv_control_list = "f2\nf1")$ruv_parameters)
         expect_identical(listed$parameters$ruv_control_ids, c("f2", "f1"), info = binding$prefix)
         chosen <- workflowRequestOperation(NULL, workflowOperationEntry(listed$operation), NULL, listed$parameters)
         expect_identical(chosen$declaration$parameters, c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"),
@@ -749,7 +749,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(trx(ruv_design = "legacy"), list(grid = today$trx, design = NULL))
     expect_identical(trx()$design, trxRuvDesignParameters("groups_all_features", ruv_k_rule = "num_sv_be", ruv_k_seed = 7L))
     expect_identical(trx(ruv_k_rule = "user", ruv_k_user = 2)$design, trxRuvDesignParameters("groups_all_features", 2L, "user"))
-    expect_identical(trx(ruv_design = "supplied_controls", ruv_control_list = "g2,g1")$design,
+    expect_identical(trx(ruv_design = "supplied_controls", ruv_control_list = "g2\ng1")$design,
         trxRuvDesignParameters("supplied_controls", ruv_k_rule = "num_sv_be", ruv_control_ids = c("g1", "g2"), ruv_k_seed = 7L))
     expect_identical(trx(ruv_design = "none")$design, trxRuvDesignParameters("none"))
 })

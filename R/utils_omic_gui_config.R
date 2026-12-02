@@ -1611,7 +1611,7 @@ omicGuiRuvTexts <- function(features) {
             "within your technical replicates is used instead."),
         not_available = "This approach is not available:",
         k_rule_not_available = "This rule for the number of factors is not available here:",
-        control_list = sprintf("Your control %s: one identifier per line, or separated by commas or spaces", features),
+        control_list = sprintf("Your control %s: one identifier per line, exactly as it appears in your data (spaces are kept).", features),
         seed = "Random seed for the estimated number:",
         k_missing = "Enter the number of factors (k) as a whole number of 1 or more.",
         seed_invalid = "Enter the random seed for the estimated number as a whole number.",
