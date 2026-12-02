@@ -56,4 +56,7 @@ F-tmt	46833891247	2.30	job minutes (scripts + results jobs) x 4 / 60; final head
 F-trx	46833895814	1.17	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
 F-lipid	46833882990	1.24	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
 F-metab	46833887565	1.51	job minutes (scripts + results jobs) x 4 / 60; final head 2fe37708 via k295-final-run, counted
-TOTAL		117.86	
+F-dia	46833870478	5.70	job minutes (scripts + results jobs) x 4 / 60; final head, counted
+F-limpa	46833879026	5.63	job minutes (scripts + results jobs) x 4 / 60; final head, counted
+FT-7	46843528691	1.03	job minutes (scripts + results jobs) x 4 / 60; fixture proof of the revised runner, not a lifecycle
+TOTAL		130.22	
