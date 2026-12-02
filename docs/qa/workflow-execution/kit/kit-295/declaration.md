@@ -27,6 +27,10 @@ Guard (15); analysis record and its size rule (22); identity (23, 32); induced f
 
 `spend-restatement-method.md` (D-05); the table `spend-restated-redo.tsv` is filled in after the redo: `<requests, sets, planned minutes and core-hours>`.
 
+## 5b. Per-set plan (Declaration read 2, item 4)
+
+`set-plans.tsv` (committed with this draft): one row per set with the route and option class, nuisance columns and types, replicate groups, the run-rank derivation, frames, truth adapters, flags, seeds and exemplar candidates, from the tickets and the preparations. Open before the freeze: the PXD055981 run-rank derivation (verify against KIT-160's design, record), IonStar's run order (read `experiment_annotation.tsv` raw-file names; else none), the per-set contrast-label map (from `contrast-labels.tsv` of the redo, names only), the exemplar rule applied by the scorer.
+
 ## 6. Predictions
 
 Committed with this declaration: the counted-run predictions drawn from the redo (D-06; skeleton in `predictions.md`, "Declaration preparation"): `<per route, set and option: outcome class, k, identity, supplied-list check, analysis record, wall time>`.
