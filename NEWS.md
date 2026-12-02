@@ -95,8 +95,8 @@
    integration input), report and session-state export are refused too, with a message, until a run whose RUV result is
    delivered, or a Skip RUV run, succeeds (or the normalisation is reset); the data are not rolled back. Before, the tab
    showed the error but let the analysis go on to differential abundance, and to the Summary's saves, on uncorrected data.
-   The classic DIA proteomics route already refused such a run without keeping its result; the DIA with limpa route's optional
-   RUV covariates step is not changed (KIT-305, VAL-494, VAL-497).
+   The classic DIA proteomics route already refused such a run without keeping its result (KIT-305, VAL-494,
+   VAL-497).
  * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
    figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
    named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).
