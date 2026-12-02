@@ -95,6 +95,16 @@
    Tested on simulated data only.
 
  * Correction for unwanted variation (RUV) with missing values: when some values are missing, the correction now works out the unwanted variation from a version of the table in which each missing value is replaced by a prediction made from the measured values, and the corrected table keeps these values missing. Before, missing values were treated as zero at that step, which distorted the estimate on log-scaled abundances. With missing values the proteomics correction now needs at least 5 samples and refuses smaller data sets with a message. Tables without missing values give the same result as before. Tested on simulated data only.
+ * Lipidomics and metabolomics normalisation: when RUV was requested and the run stopped before its result was delivered (for
+   example Manual with more unwanted factors than there are control features measured in every sample), the normalisation tab
+   no longer counts the run as complete. The correlation filter (Apply and Skip), the session export and the differential
+   abundance tab stay unavailable until a run succeeds, each with a notice saying why, and the stop is shown with what to
+   change (fewer factors, more controls or another RUV option). The Summary's Save Workflow Arguments (which also writes the
+   integration input), report and session-state export are refused too, with a message, until a run whose RUV result is
+   delivered, or a Skip RUV run, succeeds (or the normalisation is reset); the data are not rolled back. Before, the tab
+   showed the error but let the analysis go on to differential abundance, and to the Summary's saves, on uncorrected data.
+   The classic DIA proteomics route already refused such a run without keeping its result; the DIA with limpa route's optional
+   RUV covariates step is not changed (KIT-305, VAL-494, VAL-497).
  * On Windows, a second normalisation in one session no longer stops at "pending" when the project's folder path is long: the correlation filter's
    figures and table are now drawn in a short folder and copied into the project, as the other steps' are (before, the step stopped at "pending" after a short error message that
    named the over-long path, from a drawing path of 260 characters, which a project name of about 45 characters under the default temporary folder reaches).
