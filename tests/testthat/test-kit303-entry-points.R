@@ -63,9 +63,9 @@ for (class in c("LipidomicsAssayData", "MetaboliteAssayData")) {
         test_that(sprintf("KIT-303 K303I-07: the %s S4 entry point adjusts by the recorded k, and not without a record", class), {
             record <- list(k = list(a = 2L), grouping = "group", replicate_structure = NA_character_)
             adjusted <- kit303eMessages(kit303eHelper(kit303eOmicObject(class, record)))
-            expect_true(any(grepl("removed 2 factors", adjusted$messages)))
+            expect_true(any(grepl("allows for the 2 unwanted factors removed from each feature", adjusted$messages)))
             plain <- kit303eMessages(kit303eHelper(kit303eOmicObject(class, NULL)))
-            expect_false(any(grepl("RUV removed", plain$messages)))
+            expect_false(any(grepl("allows for the", plain$messages)))
             fixture <- kit303eMatrix()
             dm <- fixture$design
             rownames(dm) <- dm$Sample_ID
@@ -95,6 +95,6 @@ test_that("KIT-303 K303I-07: daAnalysisWrapperFunction adjusts by the recorded k
         formula_string = "~ 0 + group", group_id = "group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE,
         eBayes_robust = TRUE, args_group_pattern = "(\\d+)", args_row_id = "Protein.Group", qvalue_column = "fdr_qvalue",
         raw_pvalue_column = "raw_pvalue"))
-    expect_true(any(grepl("removed 2 factors", call(corrected)$messages)))
-    expect_false(any(grepl("RUV removed", call(kit303eProtObject(fixture, NULL))$messages)))
+    expect_true(any(grepl("allows for the 2 unwanted factors removed from each feature", call(corrected)$messages)))
+    expect_false(any(grepl("allows for the", call(kit303eProtObject(fixture, NULL))$messages)))
 })

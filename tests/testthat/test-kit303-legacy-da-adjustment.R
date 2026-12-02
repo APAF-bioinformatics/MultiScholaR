@@ -132,7 +132,7 @@ test_that("KIT-303 e2: runs removed after RUV still get df - k, with a note that
     status <- ruvDaAdjustmentStatus(kit303Design()[-12L, ], "~ 0 + group", 2L, "group", "group", "no_such_column")
     expect_identical(status$status, "applied")
     expect_identical(status$k_apply, 2L)
-    expect_match(status$note, "removed after RUV the adjustment is conservative")
+    expect_match(status$caveat, "removed after RUV the adjustment is conservative")
 })
 
 test_that("KIT-303 K303I-03: with technical replicates the nesting is checked against RUV's units, not the groups", {
@@ -155,7 +155,7 @@ test_that("KIT-303 e3: a design with technical replicates is not adjusted, with 
 test_that("KIT-303 e4: the recorded k travels in the status, and a plain design applies it", {
     status <- ruvDaAdjustmentStatus(kit303Design(), "~ 0 + group", 3L, "group", "group", "no_such_column")
     expect_identical(c(status$k_apply, status$k_recorded), c(3L, 3L))
-    expect_match(status$note, "removed 3 factors")
+    expect_match(status$note, "allows for the 3 unwanted factors removed from each feature")
 })
 
 # --- the S4 route: lipidomics ---------------------------------------------------------------------------------------------

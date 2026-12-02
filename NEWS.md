@@ -86,7 +86,7 @@
 
 ### Fixes
 
- * (DRAFT, for the owner's wording; KIT-303) Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode, where the excess is reduced but not removed and the application steers you to the default covariates mode:
+ * Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode, where the excess is reduced but not removed and the application steers you to the default covariates mode:
    the test now accounts for the unwanted factors that were removed from each feature before testing, in its degrees of freedom and in its variance estimate. Before, it treated
    the corrected values as if nothing had been removed and reported too many differences (in simulations about 8 to 19 of 100 true non-differences with complete data, and more with missing values, at 5 expected, in designs of 6 to 12 samples).
    With 10 % or more missing values the option still reports about 6 to 7 in 100 of the features that truly do not differ (5 expected); the default, which puts the unwanted factors into the test itself, is better there.

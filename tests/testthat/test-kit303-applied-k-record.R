@@ -83,7 +83,7 @@ test_that("KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a con
     expect_identical(ruvRecordedK(corrected@args), 2L)
     expect_identical(ruvRecordedK(object@args), 0L)   # the config's 5 is not a record
     da <- kit303aDa(corrected)
-    expect_true(any(grepl("removed 2 factors", da$messages)))
+    expect_true(any(grepl("allows for the 2 unwanted factors removed from each feature", da$messages)))
     expect_equal(da$p, unname(kit303aDirect(corrected, 2L)[da$ids]), tolerance = 1e-10)
     expect_false(isTRUE(all.equal(da$p, unname(kit303aDirect(corrected, 5L)[da$ids]), tolerance = 1e-6)))
 })
@@ -91,7 +91,7 @@ test_that("KIT-303 (a): the app's RUV step (the alias path) at best_k 2 on a con
 test_that("KIT-303 (b): RUV skipped on the same object: no adjustment, no refusal, identical to the unadjusted test", {
     object <- kit303aObject(kit303aFixture())
     da <- kit303aDa(object)
-    expect_false(any(grepl("RUV removed", da$messages)))
+    expect_false(any(grepl("allows for the", da$messages)))
     expect_equal(da$p, unname(kit303aDirect(object, 0L)[da$ids]), tolerance = 1e-10)
     # a term outside the groups is not refused when no RUV step ran
     expect_error(kit303aDa(object, "~ 0 + group + replicates"), NA)
@@ -155,7 +155,7 @@ test_that("KIT-303 (e): a re-run of normalisation from the pre-RUV state carries
     again <- kit303aQuiet(kit303aAppStep(first, 1L))
     expect_identical(ruvRecordedK(again@args), 1L)
     da <- kit303aDa(second)
-    expect_true(any(grepl("removed 1 factor:", da$messages)))
+    expect_true(any(grepl("allows for the 1 unwanted factor removed from each feature", da$messages)))
 })
 
 # --- criterion 8(b): equal to the stage-2 prototype to 1e-10, with missing values --------------------------------------------
@@ -224,7 +224,7 @@ test_that("KIT-303 K303I-05: limpa's correction mode reads k from the RUV record
     corrected@protein_quant_table <- kit303aObject(fixture)@protein_quant_table
     da <- kit303aDa(corrected)
     expect_true(any(grepl("WARNING - the correction mode", da$messages)))
-    expect_true(any(grepl("removed 2 factors", da$messages)))
+    expect_true(any(grepl("allows for the 2 unwanted factors removed from each feature", da$messages)))
     # the prototype: dpcDE, the adjustment written inline, the package's converter
     model <- stats::model.matrix(~ 0 + group, design)
     fit <- limpa::dpcDE(elist[, rownames(model)], model, plot = FALSE, block = NULL)
@@ -238,5 +238,5 @@ test_that("KIT-303 K303I-05: limpa's correction mode reads k from the RUV record
     # no RUV record: the same object is not adjusted and says nothing
     plain <- kit303aObject(fixture, base_args)
     da_plain <- kit303aDa(plain)
-    expect_false(any(grepl("RUV removed|WARNING - the correction mode", da_plain$messages)))
+    expect_false(any(grepl("allows for the|WARNING - the correction mode", da_plain$messages)))
 })

@@ -274,7 +274,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
   if (ruv_removed_k > 0L) {
     fit <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
     if (length(fit$ruv_not_tested)) {
-      messageFn(sprintf("   runTestsContrasts: %d protein(s) have no residual degree of freedom left after the %d RUV factor(s) and are not tested", length(fit$ruv_not_tested), ruv_removed_k))
+      messageFn(sprintf("   runTestsContrasts: %d proteins were measured in too few samples to be tested after the correction; they are listed as not tested.", length(fit$ruv_not_tested)))
     }
   }
   list(schema = "prot_da_base_fit_v1", fit = fit,

@@ -89,7 +89,7 @@ ruvAdjustFitForRemovedFactors <- function(fit, k, drop = FALSE) {
 ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id, technical_replicate_id,
                                   omic = "proteomics") {
   k <- as.integer(k %||% 0L)
-  if (!is.finite(k) || k < 1L) return(list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_))
+  if (!is.finite(k) || k < 1L) return(list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_, caveat = NA_character_))
   design <- as.data.frame(design)
   grouping <- if (!is.null(grouping) && grouping %in% colnames(design)) grouping else group_id
   terms <- intersect(all.vars(stats::as.formula(formula_string)), colnames(design))
@@ -116,10 +116,13 @@ ruvDaAdjustmentStatus <- function(design, formula_string, k, grouping, group_id,
   }
   if (technical) {
     return(list(status = "technical_replicates_no_adjustment", k_apply = 0L, k_recorded = k,
-      note = sprintf("RUV removed %d factor%s; the design declares technical replicates, so the test is not adjusted for them (measured in one simulated design: the unadjusted test is not inflated there, an adjustment would be over-conservative).", k, if (k == 1L) "" else "s")))
+      note = sprintf("RUV removed %d factor%s; the design declares technical replicates, so the test is not adjusted for them (measured in one simulated design: the unadjusted test is not inflated there, an adjustment would be over-conservative).", k, if (k == 1L) "" else "s"), caveat = NA_character_))
   }
+  # VAL-511 item 26 (the owner's words): the first sentence; the second, with the count, is printed where the count is known.
+  # The caveat for runs removed after RUV (VAL-490) is recorded, not logged.
   list(status = "applied", k_apply = k, k_recorded = k,
-    note = sprintf("RUV removed %d factor%s: the test's residual degrees of freedom are reduced by %d and its variance rescaled. If runs were removed after RUV the adjustment is conservative.", k, if (k == 1L) "" else "s", k))
+    note = sprintf("The test allows for the %d unwanted factor%s removed from each feature.", k, if (k == 1L) "" else "s"),
+    caveat = "If runs were removed after RUV the adjustment is conservative (df - k).")
 }
 
 #' The adjustment decision of an exported script entry point (K303I-07, VAL-508)

@@ -34,7 +34,11 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
 
     logger::log_info("   Running lmFit...")
     # KIT-303 (VAL-499): the legacy route's removed RUV factors leave the residual degrees of freedom (0: unchanged)
-    if (is.null(technical_replicate_id)) return(ruvAdjustFitForRemovedFactors(limma::lmFit(data_subset, design = design_m), ruv_removed_k))
+    if (is.null(technical_replicate_id)) {
+        early <- ruvAdjustFitForRemovedFactors(limma::lmFit(data_subset, design = design_m), ruv_removed_k)
+        if (length(early$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(early$ruv_not_tested)))
+        return(early)
+    }
     # KIT-128: the rule proteomics uses, on the design rows of the fitted samples.
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
     refuseNoBiologicalReplication(replicate, as.data.frame(dm)[common_samples, group_id])
@@ -55,7 +59,9 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     fit$block_reason <- replicate$reason
     fit$uses_duplicate_correlation <- isTRUE(replicate$technical)
     fit$consensus_correlation <- correlation
-    ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
+    adjusted <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
+    if (length(adjusted$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(adjusted$ruv_not_tested)))
+    adjusted
 }
 
 # KIT-076: the contrast half of `runTestsContrastsMetabDA`, moved unchanged: the terms checked against the model, then
