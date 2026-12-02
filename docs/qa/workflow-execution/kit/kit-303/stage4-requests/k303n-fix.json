@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-303 stage 4b follow-up: the entry-point change broke test-lipid-08 (a stubbed runTestsContrasts without the new argument); 11 files base vs head, 2 shards",
+  "label": "KIT-303 stage4b the files that stub runTestsContrasts, base vs head 3b713adc",
+  "package_commit": "3b713adc0a7df3bf0fb7d74bada635fba9188b06",
+  "base_commit": "8e36ce91d5d192426ce134a8b854076abbad2628",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-entry-points.R",
+    "test-kit303-applied-k-record.R",
+    "test-kit303-legacy-da-adjustment.R",
+    "test-lipid-08-s4-da-analysis-methods.R",
+    "test-metab-02q-da-analysis-helper-characterization.R",
+    "test-metab-s4-da-methods-direct-shared.R",
+    "test-kit200-prot-da-no-value-proteins.R",
+    "test-kit249-prot-da-qvalue-fallback.R",
+    "test-prot-07d-da-model-stats-shared.R",
+    "test-workflow-saved-da.R",
+    "test-prot-ruv-factors-in-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
