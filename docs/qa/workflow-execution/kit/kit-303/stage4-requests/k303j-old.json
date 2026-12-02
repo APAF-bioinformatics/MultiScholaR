@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-303 stage 4b targeted: failing-first: the new test files on the previous head",
+  "label": "KIT-303 stage4b the previous head 839d65c9 with the new files 0edeab39",
+  "package_commit": "0edeab3918f274e208cc109ef22cab52d1ea900f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-applied-k-record.R",
+    "test-kit303-legacy-da-adjustment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -86,6 +86,16 @@
 
 ### Fixes
 
+ * Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode, where the excess is reduced but not removed and the application steers you to the default covariates mode:
+   the test now accounts for the unwanted factors that were removed from each feature before testing, in its degrees of freedom and in its variance estimate. Before, it treated
+   the corrected values as if nothing had been removed and reported too many differences (in simulations about 8 to 19 of 100 true non-differences with complete data, and more with missing values, at 5 expected, in designs of 6 to 12 samples).
+   With 10 % or more missing values the option still reports about 6 to 7 in 100 of the features that truly do not differ (5 expected); the default, which puts the unwanted factors into the test itself, is better there.
+   Features left with no residual degree of freedom are listed as not tested. Designs with technical replicates are not adjusted (a log note says so). The option is refused when the model has
+   a term besides the groups that RUV did not take into account (for example a batch), with a message that points to the default. Results of earlier analyses are replayed as they were made.
+   Tested on simulated data only.
+   (DRAFT clause i, for the owner) Projects normalised with the remove-then-test option before this version carry no record of the correction: if only the differential analysis is re-run, they get the earlier, unadjusted test; re-run the normalisation to apply the adjustment.
+   (DRAFT clause ii, for the owner) "The default, which puts the unwanted factors into the test itself, is better there" holds for proteomics, where that is the default; for lipidomics and metabolomics the default is no RUV, and their option that puts the factors into the test is itself over-optimistic in data with many runs and few features.
+
  * DIA and DIA with limpa: a study with long protein identifiers is no longer stopped by an internal size limit at the Q-value filter; results do not change.
  * DIA and DIA with limpa: a study is no longer refused above 10,000 protein groups. The limits are now 40,000 different entries in the
    Protein.Ids column (and 40,000 protein groups in the annotation steps) and 240,000 different peptide sequences, still 10,000 runs. They

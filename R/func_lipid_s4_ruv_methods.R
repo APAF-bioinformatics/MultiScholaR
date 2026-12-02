@@ -817,6 +817,14 @@ setMethod(
         # Update the slot in the object
         methods::slot(theObject, "lipid_data") <- final_corrected_list
 
+        # KIT-303 (K303I-01): the correction applied, by assay (an assay left uncorrected is absent), under a fixed key
+        # written by assignment: the configuration's section and the caller-named keys do not say what was applied
+        theObject@args$ruv_correction_applied <- list(
+            k = stats::setNames(lapply(names(final_corrected_list), function(a) {
+                as.integer(if (is_k_list) ruv_number_k_resolved[[a]] else ruv_number_k_resolved)
+            }), names(final_corrected_list)),
+            grouping = ruv_grouping_variable_final, replicate_structure = NA_character_)
+
         # --- Clean Design Matrix ---
         theObject <- tryCatch(
             {
