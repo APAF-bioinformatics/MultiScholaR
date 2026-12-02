@@ -41,4 +41,13 @@ FT-3	46701814013	2.30	job minutes x 4 / 60 (set-up included)
 FT-4	46710184139	3.22	job minutes x 4 / 60 (set-up included)
 L-lipid-5	46720063850	1.44	job minutes x 4 / 60 (set-up included)
 L-metab-5	46720070502	1.42	job minutes x 4 / 60 (set-up included)
-TOTAL		73.81	
+P-lipid (preview)	46729545742	1.31	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-metab (preview)	46729553478	1.64	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-dia (preview)	46729532528	5.95	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-limpa (preview)	46729538694	5.86	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-lipid-2 (preview)	46745064818	1.31	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-metab-2 (preview)	46745069757	1.55	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-dia-2 (preview)	46746782379	5.89	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-limpa-2 (preview)	46746789606	3.79	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+P-limpa-3 (preview)	46764716633	5.93	job minutes x 4 / 60 (set-up included); preview at 9452eec5, uncounted
+TOTAL		107.04	

@@ -1,0 +1,9 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+lc-full_none_alone	lc-full	lc-full_none_alone	none	completed	NA	NA	NA	560.681435346603	FALSE	2056.59375	a01	FALSE
+lc-full_legacy_covariates	lc-full	lc-full_legacy_covariates	legacy_covariates	completed	NA	NA	NA	1303.61735916138	FALSE	2391.59375	a01	FALSE
+lc-full_legacy_correction	lc-full	lc-full_legacy_correction	legacy_correction	completed	NA	NA	NA	1311.98422574997	FALSE	2388.95703125	a02	FALSE
+lc-full_groups_all_features	lc-full	lc-full_groups_all_features	groups_all_features	completed	NA	NA	NA	1147.66309189796	FALSE	2855.234375	a03	FALSE
+lc-full_first_pass_nulls	lc-full	lc-full_first_pass_nulls	first_pass_nulls	completed	NA	NA	NA	1151.08402061462	FALSE	2846.3515625	a04	FALSE
+lc-full_none	lc-full	lc-full_none	none	completed	NA	NA	NA	603.991892337799	FALSE	3512.40234375	a01	FALSE
+lc-full_none_failure	lc-full	lc-full_none_failure	none	refused	NA	design	unclassed	120.11557507515	FALSE	3441.36328125	a02	FALSE
+lc-full_supplied_controls	lc-full	lc-full_supplied_controls	supplied_controls	completed	NA	NA	NA	657.65954875946	FALSE	2795.32421875	a01	FALSE
