@@ -442,6 +442,9 @@ k237StepNormOmic <- function(S, R, step, route) {
         if (!route$trx) k237WaitRunEnabled(S, route)
         # K294-02: the explicit Automatic run sets the mode a user would pick, before the one press.
         if (!is.null(route$ruv_mode)) k233Set(S, "S6.1", norm("ruv_mode"), route$ruv_mode)
+        # Read-back after the set (and the design selector, present once KIT-304 is in; "absent" before it).
+        k237ObserveRuvControls(S, "S6 RUV controls read back before the press",
+            c(ruv_mode = norm("ruv_mode"), ruv_design = norm("ruv_design")))
         NULL
     }
     lane <- function(S) {

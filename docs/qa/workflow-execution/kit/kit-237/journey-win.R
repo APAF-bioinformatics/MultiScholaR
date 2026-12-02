@@ -1134,6 +1134,19 @@ k237Runs <- function(G, fixtures, request) {
     })
 }
 
+#' KIT-237 rehearsal follow-up: one observation row that reads the RUV controls back from the rendered page (the mode radio
+#' and, where the page has one, the design selector that KIT-304 makes visible), so the record shows what was in force and
+#' not only what a script set. `ids` is a named character vector (name = label, value = element id); an absent element
+#' is written "absent", never as a value.
+k237ObserveRuvControls <- function(S, what, ids) {
+    vals <- vapply(names(ids), function(n) {
+        v <- tryCatch(k233InputValue(S, ids[[n]]), error = function(e) NULL)
+        if (is.null(v) || length(v) == 0L || is.na(v[[1L]])) "absent" else k233Clean(v)
+    }, character(1))
+    k233Observation(S$G, S$label, what, paste(sprintf("%s=%s", names(vals), vals), collapse = " "))
+    invisible(vals)
+}
+
 k237WriteEnvironment <- function(G, request, rebound) {
     wf <- G$workflow
     S <- G$sessions[["WJ-prot_lfq"]] %||% G$sessions[["WL1"]] %||% G$sessions[["WP1"]]

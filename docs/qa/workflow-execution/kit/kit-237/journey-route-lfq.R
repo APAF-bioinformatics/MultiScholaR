@@ -47,7 +47,7 @@ K237_ROUTES$prot_lfq <- list(
         # the peptide tabs carry the DIA routes only). S4 is therefore absent; the rendered group titles are recorded.
         list(id = "S5", name = "protein QC", fn = "k237StepQcLfq", group = "protein_qc", title = "Protein QC",
             tabset = "protein_qc-protein_filter_tabs"),
-        list(id = "S6", name = "normalisation", fn = "k233StepNormalisation"),
+        list(id = "S6", name = "normalisation", fn = "k237StepNormLfq"),
         list(id = "S7", name = "export", fn = "k233StepExport"),
         list(id = "S8", name = "differential abundance", fn = "k233StepDa"),
         list(id = "S9", name = "enrichment, then the results download", fn = "k237StepEnrichmentLfq",
@@ -397,6 +397,17 @@ k237StepImportDia <- function(S, R, step, route) {
         outputs = paste0(ns, c("format_detection", "import_status", "data_summary"))))
 }
 
+#' S6 of label-free: journey.R's own step, then the RUV controls read back from the page (the mode radio and the design
+#' selector KIT-304 makes visible; "absent" where the page has none). Read after the run, as journey.R's own observation
+#' is not changed: the radio keeps the selection that was in force.
+k237StepNormLfq <- function(S, R, step, route) {
+    res <- k233StepNormalisation(S, R, step, route)
+    norm <- function(x) paste0(K233_NS, "normalization-", x)
+    k237ObserveRuvControls(S, "S6 RUV controls read back after the run",
+        c(ruv_mode = norm("ruv_mode"), ruv_design = norm("ruv_design")))
+    res
+}
+
 #' S6 of DIA with limpa. The completion text of S6.1 is this route's own ("Normalisation stage ready (DIA with limpa)...",
 #' R/mod_prot_norm_workflow_helpers.R:471-473, READ), not journey.R's; S6.2 is the correlation filter at the rendered
 #' threshold with the "Proteins remaining" text as its DOM signal (the tab's normalisation status is complete only after
@@ -411,6 +422,8 @@ k237StepNormLimpa <- function(S, R, step, route) {
         prepare = function(S) {
             k233Observation(S$G, S$label, "S6 rendered defaults", sprintf("ruv_mode=%s method=%s",
                 k233Clean(k233InputValue(S, norm("ruv_mode"))), k233Clean(k233InputValue(S, norm("norm_method")))))
+            k237ObserveRuvControls(S, "S6 RUV controls read back before the press",
+                c(ruv_mode = norm("ruv_mode"), ruv_design = norm("ruv_design")))
             NULL
         },
         dom = function(st) k233Noted(st, "Normalisation stage ready \\(DIA with limpa\\)", "message")))
