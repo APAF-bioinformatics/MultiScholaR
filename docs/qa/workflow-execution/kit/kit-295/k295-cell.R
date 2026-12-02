@@ -259,11 +259,15 @@ k295ControlsCheck <- function(arec, runner_ids = NULL) {
 
 #' The same check for a cell that stopped at the app's declaration check: the app's own count is in its message
 #' ("none of the N listed control identifiers ..."; found 0).
-k295ControlsCheckFromMessage <- function(steps, runner_ids = NULL) {
-    if (is.null(runner_ids) || !is.data.frame(steps) || !"message" %in% names(steps)) return(NULL)
-    m <- regmatches(steps$message, regexpr("none of the [0-9]+ listed control identifiers", steps$message))
-    n <- if (length(m)) as.integer(sub("none of the ([0-9]+) .*", "\\1", m[[length(m)]])) else NA_integer_
-    list(runner_listed = length(unique(runner_ids)), app_listed = n, app_found = if (is.na(n)) NA_integer_ else 0L)
+k295ControlsCheckFromMessage <- function(steps, runner_ids = NULL, log_lines = NULL) {
+    if (is.null(runner_ids)) return(NULL)
+    pat <- "none of the [0-9]+ listed control identifiers"
+    m <- character()
+    if (length(log_lines)) m <- regmatches(log_lines, regexpr(pat, log_lines))
+    if (!length(m) && is.data.frame(steps) && "message" %in% names(steps)) m <- regmatches(steps$message, regexpr(pat, steps$message))
+    if (!length(m)) return(NULL)
+    n <- as.integer(sub("none of the ([0-9]+) .*", "\\1", m[[length(m)]]))
+    list(runner_listed = length(unique(runner_ids)), app_listed = n, app_found = 0L)
 }
 
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
@@ -465,14 +469,17 @@ k295RunCell <- function(cell) {
     script <- k295AdjustScript(script, cell$route, cell$option)
     warn <- character()
     hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir, rec_dir, runner_ids = roles$controls)
-    res <- withCallingHandlers(
+    # FT-7 (lifecycle read 7): the harness replaces digits in step messages by <n>, so the app's own count of the listed
+    # controls is read from the app's log lines (stdout), which are written back unchanged
+    app_lines <- utils::capture.output(res <- withCallingHandlers(
         msrval::valRunWorkflow(script, wc$files, wc$design, arm = built$arm,
                                helpers = msrval::valGuiHelpers("."), forced_inputs = forced,
                                seed = as.integer(cell$seed), annotation = list(expected = "none"),
                                tables_dir = NULL, on_complete = hook, work_dir = file.path(cell_dir, "work"),
                                roles = roles, pkg_root = ".", record_messages = TRUE,
                                technical_replicates = isTRUE(wc$technical_replicates)),
-        warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") })
+        warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") }))
+    writeLines(app_lines)
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
     # a cell that did not complete: the refusal step and class mapped from the steps' messages by the pattern table
     # (KIT-305, KIT-306; lifecycle read 7: the last matching step whatever its outcome, the ITSD step excluded). The
@@ -518,7 +525,7 @@ k295RunCell <- function(cell) {
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
                 samples_retained = samples, tables = tinfo, ruv = ruv, treat_ledger = as.list(led),
-                controls_check = if (!is.null(res$value$controls_check)) res$value$controls_check else k295ControlsCheckFromMessage(res$steps, roles$controls),
+                controls_check = if (!is.null(res$value$controls_check)) res$value$controls_check else k295ControlsCheckFromMessage(res$steps, roles$controls, app_lines),
                 controls_sha256 = if (nzchar(cell$controls_file)) k295Sha256(cell$controls_file) else NA_character_,
                 seconds = as.numeric(difftime(Sys.time(), t0, units = "secs")))
     jsonlite::write_json(rec, file.path(rec_dir, "record.json"), auto_unbox = TRUE, null = "null",
