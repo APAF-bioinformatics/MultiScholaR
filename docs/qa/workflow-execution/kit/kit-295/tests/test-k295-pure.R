@@ -226,3 +226,14 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
     tw <- utils::read.delim(file.path(d, "truth", "k160", "E-C.tsv"), stringsAsFactors = FALSE)
     expect_identical(tw$species, c("yeast", "ecoli"))
 })
+
+test_that("FT-10b: a design with technical libraries is collapsed to the matrix's units", {
+    des <- data.frame(sample = c("RPMI_01_r1", "RPMI_01_r2", "Sera_01_r1", "Sera_01_r2"), group = c("RPMI", "RPMI", "Sera", "Sera"),
+                      tech_rep_group = c("RPMI_1", "RPMI_1", "Sera_1", "Sera_1"), stringsAsFactors = FALSE)
+    d <- k295CollapseDesign(des, c("feature_id", "assay", "RPMI_1", "Sera_1"))
+    expect_identical(d$sample, c("RPMI_1", "Sera_1")); expect_identical(d$group, c("RPMI", "Sera")); expect_identical(nrow(d), 2L)
+    d2 <- k295CollapseDesign(des, c("feature_id", "assay", "rpmi_01_r1", "rpmi_01_r2", "sera_01_r1", "sera_01_r2"))
+    expect_identical(nrow(d2), 4L)                                       # lowercased match: unchanged
+    d3 <- k295CollapseDesign(des, c("feature_id", "assay", "zzz"))
+    expect_identical(nrow(d3), 4L)                                       # no column matches: unchanged
+})

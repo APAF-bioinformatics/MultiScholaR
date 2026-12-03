@@ -20,7 +20,8 @@ test_that("FT-10: the scorer runs on the fixture's cells through the plan builde
             forced_inputs = cell$forced_inputs, uniprot_cache = cell$uniprot_cache, tables_dir = NULL, work_dir = file.path(job, paste0("w-", option)),
             pkg_root = root, on_complete = function(ctx) k295Hook(ctx, "trx_screen", option, cdir), record_messages = TRUE)
         expect_identical(res$exit, "completed", info = option)
-        k295Write(as.data.frame(cell$design), file.path(cdir, "design.tsv"))
+        mh0 <- names(utils::read.delim(file.path(cdir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
+        k295Write(k295CollapseDesign(as.data.frame(cell$design), mh0), file.path(cdir, "design.tsv"))
         mh <- names(utils::read.delim(file.path(cdir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
         message("FT-10b ", option, " design samples: ", paste(as.character(cell$design$sample), collapse = ","), " | matrix columns: ", paste(mh, collapse = ","))
         tabs <- list.files(cdir, "[.]tsv$", full.names = TRUE)
@@ -51,6 +52,7 @@ test_that("FT-10: the scorer runs on the fixture's cells through the plan builde
     expect_true(nrow(m) > 0L)
     expect_false("scorer_error" %in% m$measure)
     expect_true(all(unname(runs) %in% m$run))
+    expect_false(any(grepl("no design row", m$status)), info = "the design matches the matrix after the collapse")
     expect_true(file.exists(file.path(out_dir, "score", "set-summary.tsv")) || file.exists(file.path(out_dir, "score", "set-unpaired.tsv")))
     expect_true(file.exists(file.path(out_dir, "schema-check", "scorer-schema-check.tsv")))
     sc <- utils::read.delim(file.path(out_dir, "schema-check", "scorer-schema-check.tsv"), stringsAsFactors = FALSE)

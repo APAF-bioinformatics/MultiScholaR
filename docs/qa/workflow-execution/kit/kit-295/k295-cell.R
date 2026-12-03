@@ -339,6 +339,24 @@ k295AppendW <- function(w_long, cell_dir, design, k) {
     list(n_factors = length(unique(w_long$factor)), n_samples = length(unique(w_long$sample)))
 }
 
+#' The design the scorer reads when the workflow sums technical libraries: if the sample names do not match the matrix columns
+#' (exact or lowercased) but the unique values of one design column do, the design is collapsed to one row per unit
+#' (`sample` = that column's value, other columns from the unit's first row). Otherwise the design is returned as it is.
+k295CollapseDesign <- function(design, matrix_columns) {
+    mc <- setdiff(as.character(matrix_columns), c("feature_id", "assay"))
+    hit <- function(v) all(tolower(mc) %in% tolower(as.character(v)))
+    if (!length(mc) || !is.data.frame(design) || !"sample" %in% names(design) || hit(design$sample)) return(design)
+    for (col in setdiff(names(design), "sample")) {
+        v <- as.character(design[[col]])
+        if (hit(unique(v))) {
+            d <- design[!duplicated(v), , drop = FALSE]
+            d$sample <- as.character(d[[col]])
+            return(d)
+        }
+    }
+    design
+}
+
 #' Declaration read 2, schema check (counts only): the design's samples against the matrix's columns, with and without case.
 k295SchemaCheck <- function(design_samples, matrix_columns) {
     d <- as.character(design_samples); m <- setdiff(as.character(matrix_columns), c("feature_id", "assay"))
@@ -659,6 +677,8 @@ k295RunCell <- function(cell) {
             for (e in extra) base[[e]] <- full[[e]][at]
         }
         if (all(c("mixture", "channel") %in% names(base))) base$tech_unit <- paste(base$mixture, base$channel, sep = "_")
+        mh2 <- names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
+        base <- k295CollapseDesign(base, mh2)
         k295Write(base, file.path(cell_dir, "design.tsv"))
         writeLines(paste(as.character(wc$script_args$contrasts[[1L]]), collapse = ","), file.path(cell_dir, "primary.txt"))
     }, error = function(e) NULL)
