@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-295 FT-10b: diagnostic pass of FT-10 (names of design samples and matrix columns on the fixture); expected 0.5, ceiling 2",
+  "label": "k295-ft-10b-194f0402",
+  "package_commit": "194f0402906deb2398ca15a3b0ad6b5cecd39374",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-ft10b",
+        "test-k295-ft10.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-ft10b",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
