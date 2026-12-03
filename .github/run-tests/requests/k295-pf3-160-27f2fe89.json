@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-295 pre-flight names check KIT-160 re-send 2 (timeout with no result; 100-minute script timeout; ceiling 7.5 core-h, VAL-537)",
+  "label": "k295-pf3-160-27f2fe89",
+  "package_commit": "27f2fe89d62980335b434cc85af81c3b05a854ba",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/names-check.R",
+      "args": [
+        "160",
+        "datasets=p15",
+        "k295-pf3-160"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-pf3-160",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 100
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
