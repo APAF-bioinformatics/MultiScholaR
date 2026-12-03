@@ -26,7 +26,7 @@ print(pk_res, row.names = FALSE)
 print(parse_res, row.names = FALSE)
 
 test_files <- if (identical(mode, "tiny")) {
-    file.path(sc_dir, "tests", c("test-scorer-pca.R", "test-scorer-truth.R", "test-scorer-round2.R"))
+    file.path(sc_dir, "tests", c("test-scorer-pca.R", "test-scorer-truth.R", "test-scorer-round2.R", "test-scorer-round3.R"))
 } else sort(list.files(file.path(sc_dir, "tests"), "^test-.*[.]R$", full.names = TRUE))
 all_rows <- list()
 bad <- character()

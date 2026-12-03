@@ -119,7 +119,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     opt_mat <- if (identical(cls, "w_in_model") && !is.null(disp)) disp else mat
     test_mat <- if (identical(cls, "w_in_model")) (if (!is.null(disp)) mat else pre) else mat
     assays <- plan$assays %||% unique(sub("\r.*$", "", rownames(opt_mat)))
-    kk <- scKFromRecord(record, assays, plan$option %||% "none")
+    kk <- scKFromRecord(record, assays, plan$option %||% "none", ruv)
     rows_of <- function(M, a) M[startsWith(rownames(M), paste0(a, "\r")), , drop = FALSE]
     primary <- plan$primary
 
@@ -225,18 +225,26 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         yv <- ma[intersect(rownames(cm$a), rownames(ma)), cm$samples, drop = FALSE]
         nuis <- if (!is.null(nuis_all)) nuis_all[cm$samples, , drop = FALSE]
         reason <- "no recorded nuisance factor"
+        # one reading per declared nuisance reading (R3-05); no readings declared: one joint model of all the columns
+        readings <- plan$nuisance_readings
+        if (is.null(readings) || !length(readings)) readings <- if (length(ncols)) list(ncols) else list(NULL)
         for (nm in c("option", "baseline")) {
             if (identical(nm, "option") && identical(cls, "w_in_model") && w_missing) {
                 add("partial_r2", NA_real_, status = scNC("W not in the outputs"), assay = a, detail = nm)
                 next
             }
-            p <- if (nm == "option") scPartialR2(yv, g, nuis, W = W, nuisance_reason = reason) else
-                scPartialR2(cm$b, g, nuis, nuisance_reason = reason)
-            add("partial_r2_nuisance", p$nuisance_median, status = p$nuisance_status %||% p$status, assay = a, detail = nm)
-            add("partial_r2_group", p$group_median, status = p$status, assay = a, detail = nm)
-            add("partial_r2_df_resid", p$df_resid %||% NA_real_, assay = a, detail = nm)
-            add("partial_r2_q", p$q %||% NA_real_, assay = a, detail = nm)
-            add("chance_level", p$chance %||% NA_real_, assay = a, detail = nm)
+            for (ri in seq_along(readings)) {
+                rd <- readings[[ri]]
+                nu <- if (!is.null(nuis) && !is.null(rd)) nuis[, rd, drop = FALSE]
+                dd <- if (ri == 1L) nm else sprintf("%s [%s]", nm, paste(rd, collapse = "+"))
+                p <- if (nm == "option") scPartialR2(yv, g, nu, W = W, nuisance_reason = reason) else
+                    scPartialR2(cm$b, g, nu, nuisance_reason = reason)
+                add("partial_r2_nuisance", p$nuisance_median, status = p$nuisance_status %||% p$status, assay = a, detail = dd)
+                if (ri == 1L) add("partial_r2_group", p$group_median, status = p$status, assay = a, detail = nm)
+                add("partial_r2_df_resid", p$df_resid %||% NA_real_, assay = a, detail = dd)
+                add("partial_r2_q", p$q %||% NA_real_, assay = a, detail = dd)
+                add("chance_level", p$chance %||% NA_real_, assay = a, detail = dd)
+            }
         }
         if (nzchar(lab_lin)) add("partial_r2_label", NA_real_, assay = a, detail = lab_lin)
         # technical-replicate agreement (6.4.4)
@@ -257,6 +265,15 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     for (a in unique(da$assay)) for (ct in unique(da$contrast[da$assay == a])) {
         d <- da[da$assay == a & da$contrast == ct, , drop = FALSE]
         tct <- if (!is.na(cmap[ct])) cmap[[ct]] else ct
+        # orientation of the app's contrast against the truth's (R3-11): a reversed label flips the sign, an unknown one refuses
+        orient <- if (identical(tct, ct)) 1L else scContrastOrientation(ct, tct, unique(as.character(samples$group)))
+        if (!identical(orient, 1L)) {
+            add("contrast_orientation", if (is.na(orient)) NA_real_ else orient, assay = a, contrast = ct,
+                status = if (is.na(orient)) scNC("contrast orientation unknown") else "computed",
+                detail = if (is.na(orient)) "" else "reversed against the truth contrast: log2FC sign flipped for the truth rows")
+        }
+        d_truth <- d
+        if (identical(orient, -1L)) d_truth$log2fc <- -d_truth$log2fc
         cl <- scCalls(d)
         for (nm in names(cl)) add(paste0("calls_", nm), cl[[nm]], assay = a, contrast = ct)
         p <- d$p[is.finite(d$p)]
@@ -274,9 +291,13 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         for (ts in truths) {
             tr <- scGetTruth(truth, ts$id, tct)
             if (is.null(tr)) next
+            if (is.na(orient)) {
+                add("truth", NA_real_, status = scNC("contrast orientation unknown"), assay = a, contrast = ct, detail = ts$id)
+                next
+            }
             if (is.null(first_truth)) first_truth <- tr
             bd <- base_da[base_da$assay == a & base_da$contrast == ct & is.finite(base_da$p), , drop = FALSE]
-            sc_t <- scTruthScore(d, tr, if (is.null(base_cell_dir)) NULL else bd$key, ts$mode %||% "standard",
+            sc_t <- scTruthScore(d_truth, tr, if (is.null(base_cell_dir)) NULL else bd$key, ts$mode %||% "standard",
                                  ts$frame_rule %||% "uncentred")
             id <- ts$id
             if (!identical(sc_t$status, "computed")) {

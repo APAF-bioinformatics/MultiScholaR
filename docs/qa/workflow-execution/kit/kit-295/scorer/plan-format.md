@@ -69,3 +69,14 @@ output, and per plan run: the table hash of `matrix` against `matrix_pre_ruv` by
 `correcting`; the display different from `matrix` for `w_in_model` with a display), the design samples against the matrix columns
 (exact or lowercased, with the unmatched count), the truth-key coverage (counts: tested features, unmapped, in the truth, per
 contrast) and the contrast labels against the contrast map and the truth files. The output holds no value of any table.
+
+## Round 3 additions (Declaration read 3, part 1)
+
+New optional plan columns (writer side: the KIT-295 agent fills them; the scorer reads them):
+- `nuisance_readings` (blank): semicolon-separated readings, each a comma list of `nuisance_cols` (`batch;side` for the T-L4 C sets, `batch;protocol` for Quartet). One partial R^2 per reading (first reading detail `option`/`baseline`, the others `option [side]`); blank = one joint model of all the nuisance columns. A constant column (one batch in a unit) is "no nuisance factor within a unit (one batch)".
+- `rep_from` (blank): builds the replicate groups from the sheet: `col1,col2` (pasted with `_`) or `regex:<re>` on `sample` (capture groups pasted with `_`, T-L4 `<batch>_<material>`, e.g. `regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$`); overrides `rep_col`.
+- `primary_file` (blank): the runner's `primary.txt`; the plan check compares its first line with `primary` (reversed or different primary is a fail row).
+- `level` blank: filled from the unit then the set id by `scDeclaredLevel` (`lipid_s0..s3`, `lipid_full`, `tl4_c0`, `tl4_c2`, `tl4_h`, `seqc`, `quartet_pairs`, `quartet_batch`, `schurch_n6`); a given level is kept. Unit medians, intervals and KS levels group by level, **variant and design** and option.
+- `metrics.tsv` now carries `variant` and `design`.
+- Contrast map orientation: an app label reversed against the truth contrast flips the sign of log2FC for the truth rows (row `contrast_orientation` = -1); an undeterminable orientation gives "not computed: contrast orientation unknown" for the truth rows. The plan check reports every label's orientation.
+- k per assay: from the record (factors per assay first), else the cell's `ruv.tsv` k per assay; an assay with no recorded factors in a mixed-refusal cell is 0 with the note.

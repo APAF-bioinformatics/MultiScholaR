@@ -167,6 +167,7 @@ scBatchEligibility <- function(group, batch = NULL, type = "batch") {
     if (identical(type, "none") || is.null(batch)) return("no batch")
     batch <- as.character(batch)
     group <- as.character(group)
+    if (length(unique(batch)) < 2L) return("no nuisance factor within a unit (one batch)")
     if (any(table(batch) < 2L)) return(scNC("a batch level has fewer than two samples"))
     pairs <- nrow(unique(cbind(group, batch)))
     if (pairs == length(unique(batch)) || pairs == length(unique(group))) {
@@ -191,6 +192,7 @@ scPartialR2 <- function(Y, group, nuisance = NULL, W = NULL, min_df = 2L, nuisan
     xg <- stats::model.matrix(~ g, data.frame(g = factor(as.character(group))))
     xw <- if (!is.null(W)) as.matrix(W)
     xn <- scNuisanceMatrix(nuisance)
+    constant_nuisance <- !is.null(nuisance) && is.null(xn)
     rss <- function(X) {
         q <- qr(X)
         res <- qr.resid(q, t(Y))
@@ -213,7 +215,8 @@ scPartialR2 <- function(Y, group, nuisance = NULL, W = NULL, min_df = 2L, nuisan
     out$group_median <- stats::median(pr(m_w$rss, m_gw$rss), na.rm = TRUE)
     out$group_rank <- m_gw$rank - m_w$rank
     if (is.null(xn)) {
-        return(c(out, list(nuisance_status = nuisance_reason, nuisance_median = NA_real_)))
+        return(c(out, list(nuisance_status = if (constant_nuisance) "no nuisance factor within a unit (one batch)" else nuisance_reason,
+                           nuisance_median = NA_real_)))
     }
     if (qr(cbind(xg, xn))$rank == qr(xg)$rank) {
         return(c(out, list(nuisance_status = "aliased with the group: not computable", nuisance_median = NA_real_)))
@@ -237,9 +240,13 @@ scNuisanceMatrix <- function(nuisance) {
     if (!is.data.frame(nuisance)) nuisance <- data.frame(nuisance = nuisance)
     cols <- lapply(seq_along(nuisance), function(i) {
         v <- nuisance[[i]]
-        if (is.numeric(v)) matrix(v, ncol = 1L) else
-            stats::model.matrix(~ nu, data.frame(nu = factor(as.character(v))))[, -1L, drop = FALSE]
+        if (is.numeric(v)) { if (length(unique(v)) < 2L) NULL else matrix(v, ncol = 1L) } else {
+            if (length(unique(v)) < 2L) NULL else
+                stats::model.matrix(~ nu, data.frame(nu = factor(as.character(v))))[, -1L, drop = FALSE]
+        }
     })
+    cols <- Filter(Negate(is.null), cols)
+    if (!length(cols)) return(NULL)
     do.call(cbind, cols)
 }
 
@@ -831,13 +838,12 @@ scAllFalse <- function(x) {
 #' for all assays or one per assay in assay order, as the legacy "2,2"). 0 for `none`, for RUV recorded as not applied
 #' and for an assay the kernel refused (no factors recorded for it); NA with a note when no k is recorded.
 #' @return list(k = named numeric by assay, notes = named character).
-scKFromRecord <- function(record, assays, option) {
+scKFromRecord <- function(record, assays, option, ruv = NULL) {
     k <- stats::setNames(rep(NA_real_, length(assays)), assays)
     notes <- stats::setNames(rep("", length(assays)), assays)
     refused_note <- "refused assay: kept without RUV, scored with k = 0"
     if (identical(option, "none")) return(list(k = replace(k, TRUE, 0), notes = notes))
     rr <- record$ruv_record
-    if (isTRUE(rr$assay_without_factors)) return(list(k = replace(k, TRUE, 0), notes = replace(notes, TRUE, refused_note)))
     kp <- rr$k_proteomics
     kt <- rr$k_trx
     ko <- rr$k_omics
@@ -870,5 +876,74 @@ scKFromRecord <- function(record, assays, option) {
         if (length(v) == length(assays)) return(list(k = stats::setNames(v, assays), notes = notes))
         if (scAllFalse(ko$applied)) return(list(k = replace(k, TRUE, 0), notes = notes))
     }
+    # the cell's own ruv.tsv k per assay (the factors the kernel kept), when the record holds none
+    if (!is.null(ruv) && nrow(ruv) && "k" %in% names(ruv)) {
+        for (a in assays) {
+            v <- suppressWarnings(as.numeric(ruv$k[ruv$assay %in% c(a, "all")]))
+            v <- v[is.finite(v)]
+            if (length(v)) k[[a]] <- v[[1L]]
+        }
+        if (!anyNA(k)) return(list(k = k, notes = notes))
+    }
+    if (isTRUE(rr$assay_without_factors)) return(list(k = replace(k, TRUE, 0), notes = replace(notes, TRUE, refused_note)))
     list(k = k, notes = replace(notes, TRUE, "k not in the record"))
+}
+
+# ---- declared levels, replicate groups, contrast orientation (Declaration read 3) ---------------------------------------
+
+SC_LEVEL_RULES <- c("^(lipid_s[0-9])" = "\\1", "^(lipid_full)" = "\\1", "^(tl4_c0)" = "\\1", "^(tl4_c2)" = "\\1",
+                    "^(tl4_h)" = "\\1", "^(seqc)" = "\\1", "^(quartet_pairs)" = "\\1", "^(quartet_batch)" = "\\1",
+                    "^(schurch_n6)" = "\\1")
+
+#' The declared level of a multi-unit set (KIT-295 6.4 (i); the units of a level re-allocate or re-draw the same data):
+#' lipid_s0..s3, lipid_full, the T-L4 C and H sets, the SEQC sites, the Quartet pairs and batch units, the Schurch draws.
+#' "" for every single-unit set.
+scDeclaredLevel <- function(id) {
+    id <- tolower(as.character(id))
+    vapply(id, function(x) {
+        for (r in names(SC_LEVEL_RULES)) if (grepl(r, x)) return(sub(paste0(r, ".*$"), SC_LEVEL_RULES[[r]], x))
+        ""
+    }, character(1), USE.NAMES = FALSE)
+}
+
+#' Replicate groups from the sample sheet: "col1,col2" pastes the columns with "_"; "regex:<re>" pastes the capture
+#' groups of the regex applied to `sample` (T-L4: `<batch>_<material>`).
+scReplicateGroups <- function(design, rep_from) {
+    if (startsWith(rep_from, "regex:")) {
+        re <- sub("^regex:", "", rep_from)
+        m <- regmatches(as.character(design$sample), regexec(re, as.character(design$sample)))
+        return(vapply(m, function(x) if (length(x) > 1L) paste(x[-1L], collapse = "_") else NA_character_, character(1)))
+    }
+    cols <- trimws(strsplit(rep_from, ",", fixed = TRUE)[[1L]])
+    do.call(paste, c(lapply(cols, function(cn) as.character(design[[cn]])), sep = "_"))
+}
+
+#' Orientation of an app contrast label against the cited ticket's contrast name, given the group names (which may
+#' contain hyphens): 1 same, -1 reversed, NA not the same two groups
+scContrastOrientation <- function(app, truth, groups) {
+    split2 <- function(lab) {
+        pos <- gregexpr("-", lab, fixed = TRUE)[[1L]]
+        if (pos[[1L]] < 0L) return(NULL)
+        for (p in pos) {
+            a <- substr(lab, 1L, p - 1L)
+            b <- substr(lab, p + 1L, nchar(lab))
+            if (a %in% groups && b %in% groups) return(c(a, b))
+        }
+        NULL
+    }
+    if (identical(app, truth)) return(1L)
+    a <- split2(app)
+    t <- split2(truth)
+    if (is.null(a) || is.null(t)) return(NA_integer_)
+    if (identical(a, t)) return(1L)
+    if (identical(a, rev(t))) return(-1L)
+    NA_integer_
+}
+
+#' primary.txt (the first scripted contrast) against the declared primary `g1,g2`
+scCheckPrimary <- function(label, primary, groups) {
+    o <- scContrastOrientation(label, paste(primary, collapse = "-"), groups)
+    if (is.na(o)) return("fail: not the declared primary")
+    if (o < 0) return("fail: primary contrast reversed")
+    "ok"
 }
