@@ -1,0 +1,23 @@
+{
+  "requested_by": "0.9.1 checkpoint: re-send kit224 and module-ci-trx-qc on staging 4d3909f2 with MULTISCHOLAR_TRX_MANIFEST_NOTE=1 (coordinator); head only; ceiling 6 core-h (VAL-537)",
+  "label": "release091-trxnote-4d3909f2",
+  "package_commit": "4d3909f2ad886b817836d6c412f8bb8c8f451844",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit224-ruv-feature-levels.R",
+    "test-module-ci-trx-qc.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
