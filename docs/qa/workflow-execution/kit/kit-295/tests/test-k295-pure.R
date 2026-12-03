@@ -641,3 +641,18 @@ test_that("extra preparation arguments: integer lists are integers (KIT-166 c_le
     expect_identical(k295ParseExtraValue("0,2"), c(0L, 2L)); expect_identical(k295ParseExtraValue("10"), 10L)
     expect_identical(k295ParseExtraValue("A15,C,H"), c("A15", "C", "H")); expect_identical(k295ParseExtraValue("quartet_bal"), "quartet_bal")
 })
+
+test_that("KIT-163 truth components follow the request's units", {
+    expect_identical(k295TruthComponents(c("qbal", "qpair-1")), "quartet")
+    expect_identical(k295TruthComponents(c("seqc-AGR", "seqc-BGI")), "taqman")
+    expect_identical(k295TruthComponents(c("schurch-full", "schurch-n6-d3")), "schurch")
+    expect_identical(k295TruthComponents("airway-full"), c("quartet", "taqman", "primepcr", "schurch"))
+})
+
+test_that("a truth shared by the units of a job is written once; the first file stays", {
+    d <- withr::local_tempdir()
+    it1 <- list(list(id = "k165", contrast = "B-A", table = data.frame(key = "a", class = "null", expected = 0)))
+    it2 <- list(list(id = "k165", contrast = "B-A", table = data.frame(key = "b", class = "null", expected = 0)))
+    k295WriteTruthItems(it1, d); expect_identical(k295WriteTruthItems(it2, d), 1L)
+    expect_identical(utils::read.delim(file.path(d, "k165", "B-A.tsv"))$key, "a")
+})

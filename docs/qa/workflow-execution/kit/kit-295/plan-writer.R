@@ -326,9 +326,11 @@ k295TruthItems <- function(n, tables, unit, dataset = NULL, holdout = NULL, ercc
 #' Write the items of `k295TruthItems` under `<truth_dir>/<id>/<contrast>.tsv`; a species table adds the `species` column. Returns the count.
 k295WriteTruthItems <- function(items, truth_dir, species = NULL) {
     for (it in items) {
+        target <- file.path(truth_dir, it$id, paste0(it$contrast, ".tsv"))
+        if (file.exists(target)) next      # a truth shared by the units of a job is written once (the first unit's file; per-unit truths have per-unit folders)
         tb <- it$table
         if (!is.null(species) && !"species" %in% names(tb) && "key" %in% names(tb)) tb$species <- species$species[match(tb$key, species$key)]
-        k295Write(tb, file.path(truth_dir, it$id, paste0(it$contrast, ".tsv")))
+        k295Write(tb, target)
     }
     length(items)
 }
@@ -360,4 +362,10 @@ k295SeqcControls <- function(exfold, ids) {
     ok <- length(ctl) >= 20L
     list(controls = if (ok) ctl else character(), n_matched = length(ctl), share_matched = length(ctl) / length(ratio1), unmatched = setdiff(ratio1, ids),
          applicable = ok, gate = if (ok) "applicable" else "not applicable: n < 20 ratio-1 ERCC after the expression filter")
+}
+
+#' The KIT-163 truth components a request's units need (quartet units, SEQC sites, Schurch draws): building only those keeps a defect in one component from taking the others down.
+k295TruthComponents <- function(unit_ids) {
+    comps <- c(if (any(grepl("^q(bal|batch|pair)", unit_ids))) "quartet", if (any(grepl("^seqc", unit_ids))) "taqman", if (any(k295IsSchurchDraw(unit_ids) | grepl("^schurch", unit_ids))) "schurch")
+    if (length(comps)) comps else c("quartet", "taqman", "primepcr", "schurch")
 }

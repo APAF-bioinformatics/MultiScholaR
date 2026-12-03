@@ -240,6 +240,11 @@ test_that("TaqMan truth: present in 3 of 4, shared ids excluded, sign reversed f
     expect_equal(unname(res$record[["seqc_taqman_shared_id_excluded"]]), 2)
     expect_equal(env$taqmanTruth(tab, "cycle")$table$expected, c(-2, 2))
     expect_error(env$taqmanTruth(tab[, 1:10], "expression"), class = "k163_input_unparseable")
+    # the deposited layout: A1_value ... D4_value and A1_detection ... D4_detection (levels A, P), factors for the call columns
+    tab2 <- tab
+    names(tab2) <- sub("_call$", "_detection", sub("^([A-D][1-4])$", "\\1_value", names(tab2)))
+    tab2[, grep("_detection$", names(tab2))] <- lapply(tab2[, grep("_detection$", names(tab2))], factor)
+    expect_equal(env$taqmanTruth(tab2, "expression")$table$expected, c(2, -2))
 })
 
 test_that("qPCR classes: changed above 1 and near-equal below 0.2, each centred; grey counted", {

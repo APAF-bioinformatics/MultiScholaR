@@ -257,7 +257,7 @@ checks <- data.frame(
                if (counted) NA else any(allc$cell %in% runname(unit_id, "none", "failure") &
                    allc$exit != "completed"),
                # lifecycle read 7: the two-id supplied list ends at norm with a mapped class and no later step ran
-               if (family %in% c("lipidomics", "metabolomics")) any(vapply(recs, function(r) identical(r$induced, "refusal") &&
+               if (!counted && family %in% c("lipidomics", "metabolomics")) any(vapply(recs, function(r) identical(r$induced, "refusal") &&
                    identical(r$outcome, "refused") && identical(as.character(r$refusal_step), "norm") &&
                    !(as.character(r$refusal_class) %in% c("NA", NA_character_, "")) && {
                        st <- vapply(r$steps, function(s) as.character(s$step), ""); oc <- vapply(r$steps, function(s) as.character(s$outcome), "")
@@ -354,9 +354,9 @@ if (nzchar(scorer_mode)) {
         # R3-08: one truth file per truth id and contrast name, from each preparation's tables; the Schurch draw's hold-out gold standard
         # and the SEQC ERCC truth (built from the pinned ExFold table, inside the job only) are written under their own ids
         sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
-        truth_dir_of <- function(u) if (k295IsSchurchDraw(u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir
+        truth_dir_of <- function(u) if (k295IsSchurchDraw(u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else if (grepl("^seqc", u)) file.path(truth_dir, "site", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir   # per-unit truth folders where the truth differs by unit (Schurch hold-out, SEQC ERCC ids)
         n_truth <- tryCatch({
-            if (!exists("K295_TRUTH", inherits = TRUE)) K295_TRUTH <<- env$buildTruth(data_dir)       # built once per process (a counted request loops over units)
+            if (!exists("K295_TRUTH", inherits = TRUE)) K295_TRUTH <<- if (n == 163L) env$buildTruth(data_dir, components = k295TruthComponents(if (exists("unit_ids")) unit_ids else unit_id)) else env$buildTruth(data_dir)       # built once per process; KIT-163 builds only the components the request needs, so one component cannot take the others down (a counted request loops over units)
             tbl <- K295_TRUTH
             ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
             hold <- if (k295IsSchurchDraw(unit_id) && is.function(env$gsHoldout)) env$gsHoldout(unit) else NULL

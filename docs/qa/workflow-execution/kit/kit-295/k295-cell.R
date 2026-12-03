@@ -693,7 +693,9 @@ k295RunCell <- function(cell) {
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
     # diagnostic for a cell that did not complete (mechanics): the first error-like app lines, digits masked, 200 characters each
     if (!identical(res$exit, "completed") && !is.null(rec_dir)) {
-        el <- grep("rror|annot|nvalid|not found|unused|subscript", app_lines, value = TRUE)
+        if (exists("k295_sink", inherits = TRUE)) try(flush(k295_sink), silent = TRUE)
+        plog <- if (exists("k295_private_log", inherits = TRUE) && file.exists(k295_private_log)) utils::tail(readLines(k295_private_log, warn = FALSE), 300L) else character()
+        el <- grep("rror|annot|nvalid|not found|unused|subscript", c(app_lines, plog), value = TRUE)
         el <- gsub("[0-9]+", "<n>", substr(el, 1L, 200L))
         dir.create(rec_dir, recursive = TRUE, showWarnings = FALSE)
         writeLines(utils::head(el, 6L), file.path(rec_dir, "failure-text.txt"))
