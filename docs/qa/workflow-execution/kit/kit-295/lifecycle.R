@@ -346,7 +346,10 @@ if (nzchar(scorer_mode)) {
             key_of <- function(x) { f <- env$featureKey; if (!is.null(ds) && "dataset" %in% names(formals(f))) f(x, "app", ds) else f(x, "app") }
             n_keys <- k295RemapKeys(cells_work, cdone$run, key_of)
         }
-        k295NormaliseContrastLabels(cells_work, cdone$run)
+        pairs_decl <- if (exists("cl") && is.data.frame(cl) && nrow(cl)) lapply(strsplit(unique(stats::na.omit(cl$declared)), "|", fixed = TRUE), identity) else list()
+        norm_res <- k295NormaliseContrastLabels(cells_work, cdone$run, pairs_decl)
+        gdes <- file.path(cells_work, cdone$run[1L], "design.tsv")
+        gnames <- if (file.exists(gdes)) unique(as.character(utils::read.delim(gdes, check.names = FALSE, colClasses = "character")$group)) else character()
         cln <- if (exists("cl")) { z <- cl; z$app_label <- gsub("_vs_", "-", z$app_label, fixed = TRUE); z } else NULL
         cmap <- file.path(job, paste0("contrast-map-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv"))
         if (!is.null(cln) && is.data.frame(cln) && nrow(cln)) {
@@ -370,7 +373,8 @@ if (nzchar(scorer_mode)) {
         }
         k295Write(data.frame(mode = scorer_mode, plan_rows = if (is.null(plan)) 0L else nrow(plan), dropped_no_primary = n_drop,
                              truth_files = n_truth, key_remapped_tables = n_keys[["tables"]], unmapped_ids_marked = n_keys[["marked"]],
-                             reversed_labels = if (exists("cl") && "orientation" %in% names(cl)) sum(cl$orientation %in% "reversed") else NA_integer_, stringsAsFactors = FALSE), file.path(out, "scorer-wiring.tsv"))
+                             reversed_labels = if (exists("cl") && "orientation" %in% names(cl)) sum(cl$orientation %in% "reversed") else NA_integer_,
+                             label_rewrite_ambiguous = norm_res$ambiguous, groups_with_hyphen = sum(grepl("-", gnames, fixed = TRUE)), groups_with_vs = sum(grepl("_vs_", gnames, fixed = TRUE)), stringsAsFactors = FALSE), file.path(out, "scorer-wiring.tsv"))
         "plan written"
     }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
     writeLines(sres, file.path(out, "scorer-status.txt"))

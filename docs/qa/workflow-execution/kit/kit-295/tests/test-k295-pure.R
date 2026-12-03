@@ -462,13 +462,20 @@ test_that("the plan is built from the cell specification joined to the results, 
     expect_null(tryCatch(k295BuildPlan(res, config, function(run) f, function(run) "dex,untrt"), error = function(e) NULL))
 })
 
-test_that("the scorer's label forms: A_vs_B is rewritten to A-B in the private DA table (original kept); primary.txt is a label", {
+test_that("the scorer's label forms: A_vs_B is rewritten from the declared pair (original kept); ambiguous labels are counted and unchanged", {
     d <- withr::local_tempdir()
     k295Write(data.frame(feature_id = c("g1", "g2"), contrast = c("dex_vs_untrt", "dex_vs_untrt"), p = c(0.1, 0.2)), file.path(d, "r1", "da.tsv"))
     k295Write(data.frame(feature_id = "g1", contrast = "groupB-groupA", p = 0.1), file.path(d, "r2", "da.tsv"))
-    n <- k295NormaliseContrastLabels(d, c("r1", "r2", "r3"))
-    expect_identical(n, 1L)
+    k295Write(data.frame(feature_id = c("g1", "g2"), contrast = c("untrt_vs_dex", "a_vs_b_vs_c"), p = c(0.1, 0.2)), file.path(d, "r4", "da.tsv"))
+    k295Write(data.frame(feature_id = "g1", contrast = "x_vs_y", p = 0.1), file.path(d, "r5", "da.tsv"))
+    res <- k295NormaliseContrastLabels(d, c("r1", "r2", "r3", "r4", "r5"), list(c("dex", "untrt")))
+    expect_identical(res$rewritten, 2L); expect_identical(res$ambiguous, 2L)       # r4's a_vs_b_vs_c and r5's undeclared x_vs_y
     expect_identical(unique(utils::read.delim(file.path(d, "r1", "da.tsv"), stringsAsFactors = FALSE)$contrast), "dex-untrt")
+    expect_identical(utils::read.delim(file.path(d, "r4", "da.tsv"), stringsAsFactors = FALSE)$contrast, c("untrt-dex", "a_vs_b_vs_c"))   # reversed order kept
+    expect_identical(unique(utils::read.delim(file.path(d, "r5", "da.tsv"), stringsAsFactors = FALSE)$contrast), "x_vs_y")
     expect_identical(unique(utils::read.delim(file.path(d, "r1", "da-label-app.tsv"), stringsAsFactors = FALSE)$contrast), "dex_vs_untrt")
     expect_false(file.exists(file.path(d, "r2", "da-label-app.tsv")))
+    # a declared pair whose group name contains _vs_: the label is still built from the pair (the scorer splits on the hyphen against the group names)
+    k295Write(data.frame(feature_id = "g1", contrast = "a_vs_b_vs_c", p = 0.1), file.path(d, "r6", "da.tsv"))
+    expect_identical(k295NormaliseContrastLabels(d, "r6", list(c("a_vs_b", "c")))$rewritten, 1L)   # exact form of the declared pair a_vs_b / c: still built from the pair
 })
