@@ -1,0 +1,71 @@
+# KIT-295 scorer: the plan file and the in-job interface
+
+The scorer reads one **plan file** per request: a tab-separated table, **one row per run (cell)**. The runner side writes it
+(from its `cells.tsv` and the declaration); the scorer never infers an option's class, a nuisance, a truth or a frame from the
+files. Column names are exact; an unknown `option_class`, `key_adapter` or truth mode, a missing required column, a duplicate
+run, a `baseline_run` or `full_run` that is not in the plan, a `batch_main` that is not a nuisance column, or a `primary`
+without exactly two groups is refused by `scReadPlan`.
+
+## Required columns
+
+| column | meaning |
+|---|---|
+| `run` | the cell id; the record folder `<records>/<run>/record.json` and the private table folder `<cells>/<run>/` |
+| `set`, `unit`, `option`, `route` | identity (set id such as `p15`, unit within the set, the RUV option, the route) |
+| `option_class` | `none`, `correcting` or `w_in_model`, decided by route x option per KIT-295 6.1. `correcting`: the test reads `matrix.tsv` (the corrected matrix), PCA on it. `w_in_model`: W is in the test model; the PCA matrix is `matrix_display.tsv` when the cell wrote one, else `matrix.tsv`; the values the test uses are `matrix.tsv` when a display exists, else `matrix_pre_ruv.tsv` (the uncorrected values); **W must be in `ruv.tsv`** or the partial R^2 and the sensitivity representation are "not computed: W not in the outputs" |
+| `baseline_run` | the `none` run of the same set, unit, variant and design (the run itself for `none`) |
+| `design_file` | the sample sheet (`sample`, `group`, and every nuisance or replicate column named below). Samples are matched to the matrix columns exactly, else after lowercasing |
+| `primary` | the two groups of the primary contrast, `g1,g2` (the first is the sign-rule group) |
+| `key_adapter` | `identity` (DA `feature_id` is the truth key), `assay_feature` (`<assay>:<feature_id>`, KIT-165) or `featureKey` (the preparation's `featureKey(feature_id, arm)`, supplied as `key_fn`) |
+
+## Optional columns (default in brackets)
+
+`variant`, `design` (blank): part of the unit identity for the agreement grouping.
+`level` (blank): the units of one level (for example the ten units of a lipid level); runs with the same `level` and `option` are aggregated into unit medians and across-unit intervals.
+`band`, `n_samples`, `exemplar_candidate` (blank, blank, TRUE): omic band (for example `proteomics_dia`, `proteomics_tmt`, `transcriptomics`), the set's sample count, and whether the set may be the exemplar (KIT-295 9.2 item 4).
+`nuisance_cols`, `nuisance_types`, `batch_main` (blank): comma lists of design columns used as the nuisance of the partial R^2 (each `categorical` or `order`; an `order` column is a numeric covariate such as the run rank, 1 df); `batch_main` is the one categorical column used by the silhouette, LISI and PVCA ("not computed: the nuisance is an order" for an order, "no batch" for blank).
+`rep_col` (blank): the design column of the replicate groups (`tmt_tech`, T-L4 `<batch>_<material>`) for the technical-replicate agreement.
+`treat_lfc` (0): the route's fold-change threshold from the input ledger (the calibration label "conservative by construction" when not 0).
+`truth_dir`, `truth_ids`, `truth_modes`, `truth_frame_rules`, `truth_complete_null` (blank, `truth`, `standard`, `uncentred`, FALSE): parallel comma lists, one entry per truth of the run (IonStar: `share,fold`; SEQC: `qpcr,ercc`). Truth tables are read from `<truth_dir>/<truth_id>/<truth_contrast>.tsv` (columns `key, class, expected, truth_status, reason`, optional `direction` and `species`) or supplied by `truth_fn`. Modes: `standard` (FDP, TPR, fold-change error), `quartet_rna` (no FDP), `tl4` (no FDP; control false calls and reference wrong-sign counts), `all_null` (false-call count and rate; no TPR), `qpcr` (fold-change error only; offset and centred rmsd of KIT-163), `none`. Frame rules: `uncentred`, `ecoli` (E. coli-centred, needs a `species` column in the truth table; the offset is the option's median error over the E. coli keys it tested, per contrast). `truth_complete_null` TRUE only where every tested feature has a class (PXD055981, Cox, IonStar, TMT, ST002402): the true-null share is written only then.
+`contrast_map` (blank): a TSV `set, app_contrast, truth_contrast` mapping the app's `da.tsv` contrast labels to the cited ticket's contrast names; `primary_contrast` is the app label of the primary contrast (for the table twin).
+`controls_file`, `controls_untested`, `controls_tested_label` (blank, FALSE, FALSE): the declared supplied-control keys (used when no truth nulls exist); `controls_untested` TRUE for lipidomics and metabolomics `supplied_controls` ("not tested: the option leaves them out"); `controls_tested_label` TRUE where a route tests its supplied controls ("used to estimate W: few calls by construction").
+`assays`, `display_assay` (blank): restrict the assays scored; the assay shown in the table twin (default: the first).
+`sens_exact`, `linear_label` (FALSE, FALSE): TRUE `sens_exact` where the sensitivity representation is exact (unweighted least squares); TRUE `linear_label` for transcriptomics, DIA with limpa and T-L4 design B ("linear approximation of the test's model" on the partial R^2 and sensitivity rows).
+`bootstrap`, `seed` (FALSE, 1): the feature-resampling intervals (B = 2,000), written as supplementary rows only.
+`pair_group`, `pair_shared_file` (blank): runs of one pair group and option are the units of the cross-batch concordance; the shared file is a TSV `unit_a, unit_b, shares` (TRUE where the pair shares a batch, run or library).
+`full_run` (blank): for a draw (`schurch_n6`), the run id of the same option's full-design cell.
+
+## Interface for the runner (called inside each counted job)
+
+```r
+source(".../scorer/scorer-lib.R"); source(".../scorer-cell.R"); source(".../scorer-set.R")
+metrics <- scScoreRuns(plan,            # the plan data frame or path
+                       records_dir,     # <records>/<run>/record.json
+                       cells_dir,       # <cells>/<run>/{da,matrix,matrix_pre_ruv,matrix_display,ruv,...}.tsv (private)
+                       out_dir,         # only these files leave the job
+                       truth_fn = NULL, # function(truth_id, truth_contrast, row) -> truth table, else the truth_dir files
+                       key_fn   = NULL) # the preparation's featureKey (for key_adapter featureKey)
+```
+
+Files written to `out_dir`: `metrics.tsv` (long: run, set, unit, level, option, measure, assay, contrast, detail, value, status),
+`set-summary.tsv` (unit medians and intervals), `ks-level.tsv`, `agreement.tsv`, `pair-concordance.tsv`, `pair-summary.tsv`,
+`subsample.tsv`, `subsample-summary.tsv`, `set-unpaired.tsv`, `exemplar.tsv`, `table-twin.tsv`. A set-level measure pairs cells, so
+the cells it pairs must be in the same job (all options of a set; a draw with its full design; the units of a pair group); a pair whose
+partner is absent is listed in `set-unpaired.tsv` and not scored. An error in one run is a `scorer_error` row (class and message
+hash), never an abort. A refused or failed cell is `not computed: refused at <step>, <class>` (or `failed at ...`), never a zero.
+
+## What the runner side must write (the scorer reads, it does not infer)
+
+- `ruv.tsv` with W (`sample`, `factor`, `w`) for every `w_in_model` cell of proteomics designs, limpa covariates and
+  transcriptomics (KIT-295 agent; the scorer reports "W not in the outputs" otherwise).
+- `record.json` with `ruv_record` (`k_proteomics$best_k`, `k_trx$k`, `k_omics`, `assay_without_factors`) and `tables` (name, columns,
+  rows, sha256): the scorer's k and the hash check read them.
+- The plan file, the design files, the contrast map and the truth tables (or `truth_fn`), and `key_fn`.
+
+## Blind schema check
+
+`Rscript scorer-run.R schema-check --records <dir> --cells <dir> --plan <plan.tsv> --out <dir>` checks columns and types of every
+output, and per plan run: the table hash of `matrix` against `matrix_pre_ruv` by option class (equal for `none`; different for
+`correcting`; the display different from `matrix` for `w_in_model` with a display), the design samples against the matrix columns
+(exact or lowercased, with the unmatched count), the truth-key coverage (counts: tested features, unmapped, in the truth, per
+contrast) and the contrast labels against the contrast map and the truth files. The output holds no value of any table.

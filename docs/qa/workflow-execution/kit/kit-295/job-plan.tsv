@@ -1,0 +1,9 @@
+job	units_in_the_same_job	why_together	last_script	status
+proteomics-1	p15 (DIA), p15 (limpa)	all options of a set are in one lifecycle run; the two routes share the data fetch	score-job.R	KIT-296 requests, sized in D-05
+proteomics-2	cox, ion1, tmt	all options of each set in one lifecycle run	score-job.R	KIT-296
+proteomics-3	tmt_tech	its own request (260-minute cap); technical-replicate agreement pairs injections inside the one unit	score-job.R	KIT-296; declared (item 36)
+transcriptomics-1	quartet_bal, quartet_pairs (12 pair-contrasts), quartet_batch (21 units)	the 6.4.2 pair concordance pairs the units of a pair group and the 21 batch units pair across units: ALL in one job	score-job.R	KIT-297
+transcriptomics-2	airway, seqc (6 sites), schurch_full AND schurch_n6 (10 draws)	a draw is scored against the full design's cell of the same option (`full_run`): schurch_full and schurch_n6 in one job	score-job.R	KIT-297
+metabolomics-1	tl4_a15 (designs A and B), tl4_c0 and tl4_c2 (10 units each), tl4_h (20 half-units)	the halves of a split pair in 6.4.2 and every set's design B compares with its own design A `none`: all in one job	score-job.R	KIT-298 (260-minute cap: split at a split boundary, never inside a pair; D-05)
+lipidomics-1	lipid_s0 to lipid_s3 (10 units each, N1 and N2), lipid_full (5 splits)	the ten units of a level are aggregated into unit medians and across-unit intervals (`level`): the units of a level in one job	score-job.R	KIT-299 (split at level boundaries)
+rule	A request that must be split at the 260-minute cap is split only at a unit boundary that keeps every paired set above in one job; a pair whose partner is absent is listed in `set-unpaired.tsv` and not scored.			
