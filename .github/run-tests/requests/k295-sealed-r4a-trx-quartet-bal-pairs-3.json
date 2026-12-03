@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R4a-trx-quartet-bal-pairs (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
+  "label": "k295-sealed-r4a-trx-quartet-bal-pairs-3",
+  "package_commit": "ecca862e0aa4c7c49234f689eb031e5563852fb4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k295-sealed-r4a-trx-quartet-bal-pairs-3-1",
+        "counted;units=re:^(qbal|qpair-);opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "sealed-score"
+      },
+      "out": "k295-sealed-r4a-trx-quartet-bal-pairs-3-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 142
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-sealed-r4a-trx-quartet-bal-pairs-3-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "sealed-score"
+      },
+      "out": "k295-sealed-r4a-trx-quartet-bal-pairs-3-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
