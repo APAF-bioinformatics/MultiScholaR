@@ -74,4 +74,6 @@ PF-162	47028564625	1.33	job minutes (scripts + results) x 4 / 60; ok
 PF-163	47028568458	1.18	job minutes (scripts + results) x 4 / 60; ok
 PF-small	47028572457	1.32	job minutes (scripts + results) x 4 / 60; ok (165, 166, 168)
 R3-pure	47030129992	0.75	job minutes (scripts + results) x 4 / 60; pure known-answer tests of the Declaration read 3 repairs
-TOTAL		147.32	
+R3b-pure	47031250502	0.84	job minutes (scripts + results) x 4 / 60; combined pure run on the merged head (runner + scorer tiny)
+PF2-161	47031500691	1.19	job minutes (scripts + results) x 4 / 60; pre-flight re-send 1 of 3 (KIT-161)
+TOTAL		149.35	(without PF2-160 and R3c, pending)
