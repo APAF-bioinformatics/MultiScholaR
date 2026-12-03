@@ -2792,6 +2792,13 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
     model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")))
+    # KIT-309 (A-01): the legacy RUV adjustment of each assay (k, status, note, caveat, the not-tested ids), from the first
+    # comparison that holds it (every comparison reads the one saved fit), so the analysis record carries it as proteomics' does
+    adjustment <- list()
+    for (entry in results) for (assay in names(entry$model$ruv_df_adjustment)) {
+        adjustment[[assay]] <- adjustment[[assay]] %||% entry$model$ruv_df_adjustment[[assay]]
+    }
+    if (length(adjustment)) model$ruv_df_adjustment <- adjustment
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,

@@ -29,17 +29,17 @@ kit309Object <- function(omic, record = TRUE, formula_terms = FALSE) {
 
 kit309Settings <- function(formula = "~ 0 + group", lfc = 0) list(formula_string = formula, da_q_val_thresh = 0.05, treat_lfc_cutoff = lfc)
 
-kit309Script <- function(omic, object, formula = "~ 0 + group", lfc = 0) {
-    kit309Quiet(omicsDaKernel(omic)(theObject = object, contrasts_tbl = omicsDaContrastsTable("groupB-groupA"),
+kit309Script <- function(omic, object, formula = "~ 0 + group", lfc = 0, contrasts = "groupB-groupA") {
+    kit309Quiet(omicsDaKernel(omic)(theObject = object, contrasts_tbl = omicsDaContrastsTable(contrasts),
         formula_string = formula, da_q_val_thresh = 0.05, treat_lfc_cutoff = lfc))
 }
 
-kit309App <- function(omic, object, formula = "~ 0 + group", lfc = 0, env = parent.frame()) {
+kit309App <- function(omic, object, formula = "~ 0 + group", lfc = 0, env = parent.frame(), contrasts = "groupB-groupA") {
     workflow <- omicsTestOwner(object, "da_input", env = env)
     manager <- workflow$state_manager
     wrapper <- if (identical(omic, "lipid")) runLipidReferenceDaAnalysis else runMetabReferenceDaAnalysis
     run <- kit309Quiet(wrapper(manager, getWorkflowStateReference(manager), kit309Settings(formula, lfc),
-        omicsDaContrastsTable("groupB-groupA")))
+        omicsDaContrastsTable(contrasts)))
     list(manager = manager, run = run)
 }
 
@@ -70,7 +70,25 @@ for (omic in c("lipid", "metab")) {
                 model <- out$run$manifest$results[["groupB-groupA"]]$model$ruv_df_adjustment$pos
                 expect_identical(model$k_apply, 3L)
                 expect_setequal(model$not_tested, listed)
+                # KIT-309 (A-01): the manifest's model, and so the analysis record, carries the adjustment and the ids per assay
+                expect_setequal(out$run$manifest$model$ruv_df_adjustment$pos$not_tested, listed)
+                recorded <- buildWorkflowAnalysisRecord(out$manager)$analyses$differential_abundance$model$ruv_df_adjustment
+                expect_setequal(recorded$pos$not_tested, listed)
+                expect_identical(recorded$pos$k_apply, 3L)
+                expect_identical(recorded$pos$status, "applied")
+                expect_identical(recorded$neg$k_apply, 3L)
             }
+            # KIT-309 (A-05): a second comparison reads the saved adjusted fit: adjusted, with the rows, as the script route
+            object <- kit309Object(omic)
+            two <- c("groupB-groupA", "groupC-groupA")
+            script <- kit309Script(omic, object, contrasts = two)[[long_table]]
+            app <- kit309App(omic, object, contrasts = two)$run$results[[long_table]]
+            key <- function(table) paste(table[[id_col]], table$comparison)
+            expect_setequal(key(app), key(script))
+            expect_equal(app$raw_pvalue[match(key(script), key(app))], script$raw_pvalue, tolerance = 1e-12)
+            expect_equal(app$fdr_qvalue[match(key(script), key(app))], script$fdr_qvalue, tolerance = 1e-12)
+            expect_identical(sum(app[[id_col]] %in% listed), length(listed) * 2L)
+            expect_true(all(is.na(app$raw_pvalue[app[[id_col]] %in% listed])))
         })
 
         test_that(sprintf("(KIT-309 T2) %s: the app's route adjusts the degrees of freedom by the recorded k (VAL-499, a1)", omic), {

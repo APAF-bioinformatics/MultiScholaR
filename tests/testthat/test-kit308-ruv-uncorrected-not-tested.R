@@ -234,7 +234,7 @@ test_that("(KIT-308 T8; KIT-309 C-5) the hint follows the app's refusal after a 
     expect_identical(hint, paste("None of the identifiers in your list was found in your data. Put each identifier on its own line, exactly",
         "as it appears in your data: a line with commas, semicolons or tabs (for example a row copied from a spreadsheet) is read as one",
         "identifier."))
-    # the producers' own wording is tied in test-kit309-lipid-metab-app-route.R (T5)
+    # the producers' own wording is tied in test-kit309-lipid-metab-app-route.R (T8)
     message <- "none of the 3 listed control identifiers is a protein of this data set"
     expect_identical(omicNormRuvControlListHint(message), paste0(message, ". ", hint))
     # a message that already ends with a full stop does not get two
