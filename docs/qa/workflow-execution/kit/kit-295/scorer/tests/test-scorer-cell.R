@@ -392,3 +392,20 @@ test_that("VAL-545: recall at precision is written for k160, k161, k161share and
     pl <- plan0; pl$truths[[1L]]$id <- "k161"; pl$truths[[1L]]$mode <- "tl4"
     expect_false(any(scScoreCell(f$rec, f$cell, pl, samples, truth = truth)$measure == "truth_recall_at_precision"))
 })
+
+test_that("D4-02: a w_in_model cell whose assay has k 0 is scored with no W and labelled k 0, never 'W not in the outputs'", {
+    pre <- rows60(y8)
+    rr0 <- list(k_proteomics = list(best_k = "0"))
+    z <- mk_cell(tempfile("k295sc"), "z", pre = pre, mat = pre, ruv_record = rr0, option = "groups_all_features")
+    pz <- utils::modifyList(plan0, list(option = "groups_all_features", option_class = "w_in_model"))
+    mz <- scScoreCell(z$rec, z$cell, pz, samples)
+    expect_equal(val(mz, "k_assay"), 0)
+    expect_equal(val(mz, "partial_r2_group", "option"), 18 / 34, tolerance = 1e-10)       # the none model on these values
+    expect_false(any(grepl("W not in the outputs", mz$status)))
+    expect_true(any(mz$measure == "w_status" & grepl("k 0", mz$detail, fixed = TRUE)))
+    expect_true(any(grepl("k 0", mz$detail[mz$measure == "D_w"], fixed = TRUE)))
+    # k above 0 with no W stays "not computed" (the other test above)
+    rr1 <- list(k_proteomics = list(best_k = "1"))
+    y1 <- mk_cell(tempfile("k295sc"), "y", pre = pre, mat = pre, ruv_record = rr1, option = "groups_all_features")
+    expect_identical(st(scScoreCell(y1$rec, y1$cell, pz, samples), "partial_r2", "option"), "not computed: W not in the outputs")
+})

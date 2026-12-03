@@ -662,3 +662,48 @@ test_that("declared nuisance readings are kept only where every named column exi
     expect_identical(k295KeepReadings("batch,protocol;lane", c("batch", "lane")), "lane")
     expect_identical(k295KeepReadings("", "batch"), ""); expect_identical(k295KeepReadings("batch", character()), "")
 })
+
+# ---- Declaration read 4 repairs (tests committed before the code; each fails on 8bd7b14b2) ----------------------------------------
+kit_dir <- file.path(root, "docs/qa/workflow-execution/kit/kit-295")
+
+test_that("D4-04: no helper named n shadows the ticket number in the runner sources", {
+    for (f in c("lifecycle.R", "counted.R")) {
+        ln <- readLines(file.path(kit_dir, f), warn = FALSE)
+        expect_false(any(grepl("^\\s*n <- function", ln)), info = f)
+    }
+})
+
+test_that("D4-03: each quartet_pairs unit declares its own donor against D6 as the primary contrast", {
+    cfg <- k295PlanConfig(file.path(kit_dir, "plan-config.tsv"))
+    ids <- grep("^qpair-", readLines(file.path(kit_dir, "tests/preflight-unit-ids.txt")), value = TRUE)
+    expect_gt(length(ids), 11L)
+    for (u in ids) expect_identical(k295ConfigFor(cfg, u)$primary_groups, paste0(sub("^.*-", "", u), ",D6"), info = u)
+    expect_identical(k295ConfigFor(cfg, "qbal")$primary_groups, "D5,D6")
+})
+
+test_that("D4-01: the transcriptomics legacy cells read their W from the design matrix like the other W-in-model options", {
+    expect_true(k295WantsWFromDesign("transcriptomics", "legacy_automatic"))
+    expect_true(k295WantsWFromDesign("transcriptomics", "legacy_manual"))
+    expect_true(k295WantsWFromDesign("transcriptomics", "groups_all_features"))
+    expect_false(k295WantsWFromDesign("transcriptomics", "none"))
+    expect_false(k295WantsWFromDesign("proteomics", "legacy_automatic"))
+    expect_true(k295WantsWFromDesign("proteomics", "first_pass_nulls"))
+})
+
+test_that("D4-06: the exemplar candidates let the 9.2 item 4 rule decide: quartet_bal, not a SEQC site", {
+    cfg <- k295PlanConfig(file.path(kit_dir, "plan-config.tsv"))
+    expect_identical(k295ConfigFor(cfg, "qbal")$exemplar_candidate, "TRUE")
+    expect_identical(k295ConfigFor(cfg, "seqc-AGR")$exemplar_candidate, "FALSE")
+})
+
+test_that("D4-05: the 14 counted requests exist, use lower-case names and fit the job limit with set-up", {
+    fs <- list.files(file.path(kit_dir, "counted-requests"), "[.]json$", full.names = TRUE)
+    expect_length(fs, 14L)
+    for (f in fs) {
+        j <- jsonlite::read_json(f)
+        expect_match(j$label, "^[a-z0-9._-]+$", info = f)
+        tot <- sum(vapply(j$scripts, function(s) as.numeric(s$timeout_minutes), 1)) + 15
+        expect_lte(tot, 345, label = basename(f))
+        expect_true(all(vapply(j$scripts, function(s) as.numeric(s$timeout_minutes) <= 280, logical(1))), info = f)
+    }
+})
