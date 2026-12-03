@@ -5,7 +5,8 @@ Status: consolidated for Declaration read 5. The one open placeholder is the run
 ## 1. Binding
 
 - **Bound release commit:** `5319416e` (the release commit after KIT-305 to KIT-308; `R/`, `DESCRIPTION`, `NAMESPACE` and `inst/` are unchanged from it to the staging head c2cdcd1e). `2fe37708` was an earlier candidate and is superseded.
-- **Run branch:** `k295-redo-run`, the bound commit plus files under `docs/qa/workflow-execution/kit/` only. Run-branch commit of the counted requests: `<RUN-BRANCH COMMIT, WRITTEN AT THE FREEZE>`.
+- **Run branch:** `k295-redo-run`, the bound commit plus files under `docs/qa/workflow-execution/kit/` only. **Run-branch commit of the counted requests: `9df15aeb55d2739dd8b699ce3e216d2828bf8215` = `5319416e` + `docs/qa/workflow-execution/kit/` at the `kit-295` commit that carries this declaration (the freeze commit; its sha is in the hand-back and the ref); files outside `docs/qa/workflow-execution/kit/` identical to `5319416e` (`git diff --name-only 5319416e 9df15aeb55d2739dd8b699ce3e216d2828bf8215 -- . ':(exclude)docs/qa/workflow-execution/kit'` is empty); pinned files verified (section 8).** The staging tag v0.9.1 (78c4c7ba) has `R/` equal to `5319416e`; the binding stays `5319416e`.
+- **The 14 counted requests** are sent from the files committed at the freeze commit (`counted-requests/`, `package_commit` = the run-branch commit above); the copies on the run branch still carry the placeholder, which is the only difference between the two trees for pinned files (37 of the 51 pins are files that live on the run branch and equal it; the other 14 are these requests).
 - **Scorer pin:** branch `kit-295-scorer` at `a3bc422d5`, merged into `kit-295`, plus the scorer-side changes listed in section 5h and 5i with their file and line; the scorer's own test set is run on a runner at the freeze commit (63 or more tests, 0 failed).
 - **Runner, scorer, configuration, generator, request and corrected-preparation pins:** the full SHA-256 table in section 8.
 - **Precedence:** where `declaration-inputs.md` or `set-plans.tsv` differ from this declaration, this declaration governs. Superseded: items 7, 16 and 37 of `declaration-inputs.md` (sizing; the bound commit; SEQC supplied controls), and the SEQC exemplar cell and the `quartet_bal` protocol cell of `set-plans.tsv` (sections 5b, 5c and 5i). Both files are pinned in section 8.
@@ -64,6 +65,10 @@ The draft SEQC exemplar labels are retired: the transcriptomics exemplar is `qua
 
 1. **KIT-160 `readSheetAmounts` (ledger VAL-543).** The frozen preparation read the amounts block J49:N60 of the deposited design sheet as five numeric columns; the deposit holds the mix label in J ("H1E-B") and the four amounts K562, E. coli, HeLa and yeast in K to N, with no ratio column. The reader now takes the label from J, the amounts from K to N, computes the ratio as yeast / E. coli and matches rows to the mixes by label (hyphen to underscore). The section 5.3.1 and lifecycle assertions are unchanged. `kit-160/prepare.R` sha256 before `837a2cb996a4c0b897aceb9dcf15d355ce2cdd7cdc5158dc2fcc3921f27b8d5f` (d9ddb6ee2), after `9bcb765faa6e9fba10942e4001ec5b208df9931e5a0d26f54f3edf7b5bf2e580`. The five reference ratios the ticket prints equal yeast / E. coli of the deposited amounts (a desk read of the cached design-sheet values, design amounts and no run data): H1E-B 0.4862987192, H1E-C 1.6938110015, H1E-D 3.3722905827, H1E-E 4.9673512121, H4E-E 4.9094993 (the ticket's 4.9095 to 1e-4). No declared value changes.
 2. **p15 primary-group names.** The config declared the primary as `E` against `C`; the deposited group names are `H1E_E` and `H1E_C` (the lifecycle unit `lc-full` has H1E_F, H2E_A, H2E_E, H3E_E with primary H1E_F against H2E_E). ONLY THE GROUP NAMES changed: the declared mixes E and C did not.
+
+3. **KIT-163 corrections found by the sealed rehearsal (ledger VAL-546).** `kit-163/prepare.R` (full SHA-256 in section 8) reads the TaqMan columns `A1_value` to `D4_value` (detection `A1_detection` to `D4_detection`, levels A and P), and declares the SEQC lanes as technical replicates with a `replicates` column (the library 1 to 4). Before: `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`. `kit-163/prelook.md` (d) carries both rows; no count could have informed either (the first was a column-name read of the public object, the second an abort at the app's design step).
+
+3. **KIT-163 corrections found by the sealed rehearsal (ledger VAL-546).** `kit-163/prepare.R` (full SHA-256 in section 8) reads the TaqMan columns `A1_value` to `D4_value` (detection `A1_detection` to `D4_detection`, levels A and P), and declares the SEQC lanes as technical replicates with a `replicates` column (the library 1 to 4). Before: `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`. `kit-163/prelook.md` (d) carries both rows; no count could have informed either (the first was a column-name read of the public object, the second an abort at the app's design step).
 
 3. **KIT-163 corrections found by the sealed rehearsal (ledger VAL-546).** `kit-163/prepare.R` (full SHA-256 in section 8) reads the TaqMan columns `A1_value` to `D4_value` (detection `A1_detection` to `D4_detection`, levels A and P), and declares the SEQC lanes as technical replicates with a `replicates` column (the library 1 to 4). Before: `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`. `kit-163/prelook.md` (d) carries both rows; no count could have informed either (the first was a column-name read of the public object, the second an abort at the app's design step).
 
@@ -155,6 +160,7 @@ Logs of the nine-lifecycle redo contained call-count lines; not read by anyone. 
 | `r9-lipid-full` | 47073888583 |
 | `d4-proof` | 47159556902 |
 | `d4-failfirst` | 47159281335 |
+| `d4-pass-2` | 47169979846 |
 
 ## 6. Predictions
 
@@ -162,7 +168,7 @@ Committed with this declaration: `predictions.md` (the redo, the rehearsal, the 
 
 ## 7. Open before the freeze
 
-1. The run-branch commit of section 1 (written at the freeze). 2. The result of the pass run `k295-d4-pass-2` (run 47169979846): 0 failed and 0 errors in the pure set (51 or more tests) and in the scorer set (64 or more), recorded in `runs.tsv` and `predictions.md`. Then the coordinator's word.
+Nothing is open in this text. The run-branch commit is written in section 1 and the pass run `k295-d4-pass-2` (run 47169979846) is recorded: pure set 51 tests and scorer set 64 tests, 0 failed and 0 errors in both (`runs.tsv`, `predictions.md`, `rehearsal-record/d4-pass-2/`). Remaining: the coordinator's verification and word before any counted request is sent.
 
 ## 8. Pins (full SHA-256 at the commit that carries this declaration)
 
@@ -198,20 +204,20 @@ Committed with this declaration: `predictions.md` (the redo, the rehearsal, the 
 | `kit-295/counted-plan.tsv` | `f1bbb8fed49122c3ec084356bb1305da78f1593fa793860764f2b8278a91d8bc` |
 | `kit-295/counted-predictions.tsv` | `d56c3b3f2a613c6c484412e0b1dfa1a9741a6a39e0dbabb4757e0d42180e9041` |
 | `kit-295/spend-restated-redo.tsv` | `c75f1e4b4d6d7be021da1a5def1a580bf8d1f6a022121eac239d39d8c8f700ac` |
-| `kit-295/counted-requests/k295-counted-r1a-dia.json` | `fa2c080e3b6d5d016fe1e78e0336616d96136f3d8c588410ffde4f2c87f48375` |
-| `kit-295/counted-requests/k295-counted-r1b-limpa.json` | `d3462b1550617e1da07ea1d3b227af526f15622d5ad044b700d5f83a372b4145` |
-| `kit-295/counted-requests/k295-counted-r2-lfq-tmt.json` | `d9e95e7a1115e7a6dc4fbd2ec9239331522efb468ae1eadf76fc217af60c3a12` |
-| `kit-295/counted-requests/k295-counted-r3-tmt-tech.json` | `d3bdb4b9762bb464fc7302b1ad13002aaaa32f5289cf425ffb049086a845e6df` |
-| `kit-295/counted-requests/k295-counted-r4a-trx-quartet-bal-pairs.json` | `7cf5b146849423d31043671b3d78d45fad013cfa547889d3282b7ed2c7fc8b19` |
-| `kit-295/counted-requests/k295-counted-r4b-trx-quartet-batch.json` | `ec9b7d7b3e1521204dafc472aa2bce5ff6fd26098482a4e0e48757d40aa2f60e` |
-| `kit-295/counted-requests/k295-counted-r5a-trx-airway-seqc.json` | `4d12bcf9a442d50148e54a84d32581072692aa2dc14e3e5a0866ee3d5db2477b` |
-| `kit-295/counted-requests/k295-counted-r5b-trx-schurch.json` | `edcaf15b8e1d54b38b9ffe1aa84a0fc0515bd8988ac4f7582ec289fe1eb111f9` |
-| `kit-295/counted-requests/k295-counted-r6a-metab-a15-c0.json` | `ab5597cf57ee265f8080dc67dcdc142fb555d23389d69400e6bc9f2b0f71966c` |
-| `kit-295/counted-requests/k295-counted-r6b-metab-h.json` | `7ac2d8aef5c9a1ed41d1f90c95faba21a299c04655e59072a98ffc17eb59fada` |
-| `kit-295/counted-requests/k295-counted-r6c-metab-c2.json` | `4baf353e14d54cd2779c1dc82c1d1529ba97c633b80c3de0084669c122bbfab3` |
-| `kit-295/counted-requests/k295-counted-r7-lipid-s01.json` | `7964b95e08d4f3d111c97357b4c393ff0ffeb359e9045c59ffb78cedb1a3e56e` |
-| `kit-295/counted-requests/k295-counted-r8-lipid-s23.json` | `8068113ec28de41bc2db2844e88c8d95d153717aa05887e0e261dc5185dcd2a6` |
-| `kit-295/counted-requests/k295-counted-r9-lipid-full.json` | `0da128132d6be5b99256d89c029602d6669f36bc111b24866955657dee247852` |
+| `kit-295/counted-requests/k295-counted-r1a-dia.json` | `e8ba0c0a89436e1db4ff822fa678a7a5a468524b78cd21eb2bb33e661641f6cf` |
+| `kit-295/counted-requests/k295-counted-r1b-limpa.json` | `5cdd1fb85870af2f3d344eb74787d172b3d9727993fb44be3fb5966fa5531742` |
+| `kit-295/counted-requests/k295-counted-r2-lfq-tmt.json` | `8ad63c64eebfdf209e26a53ba2fd88dae9c3774f22f0830bcec79c9582df0beb` |
+| `kit-295/counted-requests/k295-counted-r3-tmt-tech.json` | `b84b4001833dd82e7287d9628315bee7b9c4bfd23faccd3102ce12df48a59d67` |
+| `kit-295/counted-requests/k295-counted-r4a-trx-quartet-bal-pairs.json` | `6130272b79588f3a136b395801d2c448dbbd9b5f1a7486ef439cc167d10d0d5e` |
+| `kit-295/counted-requests/k295-counted-r4b-trx-quartet-batch.json` | `a6ab112c8166a4b6f7f78656a730a0fca494ca12427b0ec9767f8e916a5a986f` |
+| `kit-295/counted-requests/k295-counted-r5a-trx-airway-seqc.json` | `e3153ed0ae853b724bcdb903eed67f6ca75ce6d71bb3e0ea26f4d874384502b9` |
+| `kit-295/counted-requests/k295-counted-r5b-trx-schurch.json` | `5538bb44f4f66f0cf246dd564e523ceabb270ec1e6a75726c66798bc61e2b799` |
+| `kit-295/counted-requests/k295-counted-r6a-metab-a15-c0.json` | `6f07a96ce5f8d736dd0f07109f6016b63288956a8258a22ba693af9b87d239bb` |
+| `kit-295/counted-requests/k295-counted-r6b-metab-h.json` | `a89b43bd61cefc1384583cd4bd4f8506fb379c1902b049e9c320709af49b6ac6` |
+| `kit-295/counted-requests/k295-counted-r6c-metab-c2.json` | `6b0da0cba91677bb2bcb78d837030a6204dc5ccd33f243cef18093c16f22e18c` |
+| `kit-295/counted-requests/k295-counted-r7-lipid-s01.json` | `31eb459655ffa660f0f15dc8e2e0bb68c5769cd11ce24dbaa313860029ce80bb` |
+| `kit-295/counted-requests/k295-counted-r8-lipid-s23.json` | `2a24f07fbdc2afbb9a8bec07053ced5743b9c035ce397a72806b8c818296a32d` |
+| `kit-295/counted-requests/k295-counted-r9-lipid-full.json` | `ef41bc4015200e24d53a64272e957ca0610408c83da77abde04e3140c9494ea6` |
 | `kit-160/prepare.R` | `9bcb765faa6e9fba10942e4001ec5b208df9931e5a0d26f54f3edf7b5bf2e580` |
 | `kit-160/tests/test-prepare.R` | `e2016a834795ec1f6a50fb42c5567a5c69996ec49a141db1a5756bb2953878f7` |
 | `kit-160/prelook.md` | `70c7f00cd0f0382f97a259e4b478001f2aaa83c1e56a144eafdbd18005d2d1d5` |

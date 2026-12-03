@@ -1,0 +1,65 @@
+file	test	nb	failed	skipped	error	warning
+test-scorer-cell.R	a completed none cell is scored: PCA separation, calls, calibration and truth accuracy	18	0	FALSE	FALSE	0
+test-scorer-cell.R	a refused cell yields its refusal text and no measure value, never a zero	4	0	FALSE	FALSE	0
+test-scorer-cell.R	SC-02: the option class comes from the plan, the test values and W follow it	13	0	FALSE	FALSE	0
+test-scorer-cell.R	SC-01 and SC-11: k per assay, the refused-assay note and the labels	9	0	FALSE	FALSE	0
+test-scorer-cell.R	SC-08 and SC-09: nuisance columns, PVCA of option, baseline and sensitivity, lowercase design samples	12	0	FALSE	FALSE	0
+test-scorer-cell.R	SC-10: scScoreRuns scores a folder of runs in one process and writes the set-level files	23	0	FALSE	FALSE	1
+test-scorer-cell.R	the blind schema check: hashes by class, design samples, truth-key coverage and contrast labels, counts only	14	0	FALSE	FALSE	0
+test-scorer-cell.R	the schema check fails the matching row for a removed, renamed or mistyped column, a missing key, and checks truth and design files	9	0	FALSE	FALSE	0
+test-scorer-cell.R	the command line writes schema-check.tsv with the plan checks and scores a plan	5	0	FALSE	FALSE	0
+test-scorer-cell.R	P2-03: in quartet_rna and tl4 the TPR interval is written and the FDP interval is not; in standard both	6	0	FALSE	FALSE	0
+test-scorer-cell.R	P2-15: tested rows with an unmapped: key are counted, and the true-null status carries n	3	0	FALSE	FALSE	0
+test-scorer-cell.R	VAL-545: recall at precision is written for k160, k161, k161share and not for k161fold or other modes; 2 targets x 3 rows	18	0	FALSE	FALSE	0
+test-scorer-cell.R	D4-02: a w_in_model cell whose assay has k 0 is scored with no W and labelled k 0, never 'W not in the outputs'	6	0	FALSE	FALSE	0
+test-scorer-measures.R	Lin's concordance uses divisor n; Pearson and Spearman over the features both tested	8	0	FALSE	FALSE	0
+test-scorer-measures.R	pairs of units: the pair table says whether a pair shares nothing	4	0	FALSE	FALSE	0
+test-scorer-measures.R	leave-one-out RLE: the sample is not part of its own reference	5	0	FALSE	FALSE	0
+test-scorer-measures.R	inverse Simpson index and the perfect-mixing value	5	0	FALSE	FALSE	0
+test-scorer-measures.R	LISI weights have the requested perplexity	3	0	FALSE	FALSE	0
+test-scorer-measures.R	LISI: separated labels give 1, a known tied neighbourhood gives 81/41, too few samples is not computed	8	0	FALSE	FALSE	0
+test-scorer-measures.R	silhouette width on points with a hand computed answer	4	0	FALSE	FALSE	0
+test-scorer-measures.R	batch eligibility: orders, aliasing and levels	5	0	FALSE	FALSE	0
+test-scorer-measures.R	median partial R^2: nuisance 0.5, group 18/34; a W equal to the batch gives 0	9	0	FALSE	FALSE	0
+test-scorer-measures.R	no residual degrees of freedom is reported with the df	2	0	FALSE	FALSE	0
+test-scorer-measures.R	the chance level is the median of the Beta, the ticket's values	5	0	FALSE	FALSE	0
+test-scorer-measures.R	the sensitivity representation removes the fitted W and keeps the group term	2	0	FALSE	FALSE	0
+test-scorer-measures.R	p-value calibration: histogram, pi0 at its defaults, KS distance, null rates, control calls	16	0	FALSE	FALSE	0
+test-scorer-measures.R	technical-replicate agreement: SD of replicates and the feature-centred correlation	5	0	FALSE	FALSE	0
+test-scorer-measures.R	PVCA gating and the weighted mean	8	0	FALSE	FALSE	0
+test-scorer-measures.R	agreement of two options and the call counts	3	0	FALSE	FALSE	0
+test-scorer-measures.R	subsample reproducibility, empty-draw conventions and the interval rule	11	0	FALSE	FALSE	0
+test-scorer-measures.R	figure rules: exemplar, axis limits, 1-2-5 counts, pinning	12	0	FALSE	FALSE	0
+test-scorer-pca.R	D_w, D_b, S and S_df of two groups of two match the hand computation	11	0	FALSE	FALSE	0
+test-scorer-pca.R	n - G - k below 1 makes S_df not computable and leaves the m-PC values	4	0	FALSE	FALSE	0
+test-scorer-pca.R	three groups: the mean pairwise centroid distance differs from the primary one	4	0	FALSE	FALSE	0
+test-scorer-pca.R	fewer than 50 common features: not computed, with the count	4	0	FALSE	FALSE	0
+test-scorer-pca.R	one group, and a group with one sample: not computed	2	0	FALSE	FALSE	0
+test-scorer-pca.R	the baseline is recomputed on the samples the option retained and the ratios follow	10	0	FALSE	FALSE	0
+test-scorer-pca.R	sign rule and the shared half range	2	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-01: k per assay from the record	16	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-08: partial R^2 is gated by rank and degrees of freedom only; q is written; several nuisance columns	15	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-09: unit medians and intervals, KS over units	7	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-09: agreement between the options of a unit	4	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-09: cross-batch pairs, the shared-nothing reading, and subsample draws	11	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-09: exemplar table from the plan	3	0	FALSE	FALSE	0
+test-scorer-round2.R	SC-07: the plan reader validates and fills defaults	13	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-01: an assay that removed factors keeps its k when another assay is refused	5	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-02: N1 and N2 (and designs A and B) of one level are never pooled	7	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-03: declared levels of every multi-unit set; the plan reader fills a blank level	3	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-05: one partial R^2 per declared reading, joint where no readings are declared	11	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-06: one batch in a unit is no nuisance factor, not aliased and not an error	4	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-07: replicate groups from the sheet, and the technical-replicate agreement on them	4	0	FALSE	FALSE	0
+test-scorer-round3.R	R3-11 (scorer side): contrast orientation, the flip, the refusal and the primary check	12	0	FALSE	FALSE	0
+test-scorer-truth.R	FDP counts wrong-sign calls on positives and any call on a null; NA p is untested	10	0	FALSE	FALSE	0
+test-scorer-truth.R	an untested positive counts as not called: TPR over the positives the baseline tested	5	0	FALSE	FALSE	0
+test-scorer-truth.R	bias and RMSE are split over positives and nulls	6	0	FALSE	FALSE	0
+test-scorer-truth.R	no calls: FDP is 0 and the call count is reported	3	0	FALSE	FALSE	0
+test-scorer-truth.R	a null-only truth has no positives: TPR not applicable	3	0	FALSE	FALSE	0
+test-scorer-truth.R	the feature-resampling interval is seeded, restores the RNG and is not computed on small counts	9	0	FALSE	FALSE	0
+test-scorer-truth.R	a refused cell is reported with its step and class and never as a value	5	0	FALSE	FALSE	0
+test-scorer-truth.R	SC-03: the TPR numerator counts only true calls among the positives the baseline tested	6	0	FALSE	FALSE	0
+test-scorer-truth.R	SC-04: truth keys by adapter; an unmapped feature has no key and is counted	7	0	FALSE	FALSE	0
+test-scorer-truth.R	SC-05: the E. coli-centred frame is computed per option and contrast; a qPCR centred rmsd by KIT-163	11	0	FALSE	FALSE	0
+test-scorer-truth.R	SC-06: Schurch by direction, Quartet RNA, T-L4, all-null and qPCR modes	23	0	FALSE	FALSE	0
+test-scorer-truth.R	VAL-545: recall at a fixed precision, exact case, ties, not reached, empty truth	13	0	FALSE	FALSE	0

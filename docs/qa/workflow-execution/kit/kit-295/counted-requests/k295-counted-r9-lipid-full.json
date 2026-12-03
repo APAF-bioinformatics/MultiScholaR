@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 COUNTED R9-lipid-full on the frozen binding (score mode); NOT PUSHED until the freeze and the coordinator's word",
   "label": "k295-counted-r9-lipid-full",
-  "package_commit": "<BOUND-RUN-COMMIT>",
+  "package_commit": "9df15aeb55d2739dd8b699ce3e216d2828bf8215",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
