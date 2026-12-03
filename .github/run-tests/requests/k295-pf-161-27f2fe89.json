@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-295 pre-flight names check (161) on staging 8d756b6a plus docs/qa; counts only; whole pre-flight ceiling 4 core-h",
+  "label": "k295-pf-161-27f2fe89",
+  "package_commit": "27f2fe89d62980335b434cc85af81c3b05a854ba",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/names-check.R",
+      "args": [
+        "161",
+        "-",
+        "k295-pf-161"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-pf-161",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 8
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
