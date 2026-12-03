@@ -354,8 +354,8 @@ if (nzchar(scorer_mode)) {
         cmap <- file.path(job, paste0("contrast-map-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv"))
         if (!is.null(cln) && is.data.frame(cln) && nrow(cln)) {
             # R3-11 (writer): the map carries the orientation of each app label against the declared pair; the scorer reads `orientation`
-            k295Write(data.frame(set = set_id, app_contrast = cln$app_label, truth_contrast = gsub("|", "-", cln$declared, fixed = TRUE),
-                                 orientation = if ("orientation" %in% names(cln)) cln$orientation else NA_character_, stringsAsFactors = FALSE), cmap)
+            k295Write(unique(data.frame(set = set_id, app_contrast = cln$app_label, truth_contrast = gsub("|", "-", cln$declared, fixed = TRUE),
+                                 orientation = if ("orientation" %in% names(cln)) cln$orientation else NA_character_, stringsAsFactors = FALSE)), cmap)
         } else cmap <- ""
         plan <- k295BuildPlan(allx, config,
             design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
