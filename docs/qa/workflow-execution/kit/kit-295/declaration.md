@@ -8,6 +8,7 @@ Status: consolidated for Declaration read 5. The one open placeholder is the run
 - **Run branch:** `k295-redo-run`, the bound commit plus files under `docs/qa/workflow-execution/kit/` only. Run-branch commit of the counted requests: `<RUN-BRANCH COMMIT, WRITTEN AT THE FREEZE>`.
 - **Scorer pin:** branch `kit-295-scorer` at `a3bc422d5`, merged into `kit-295`, plus the scorer-side changes listed in section 5h and 5i with their file and line; the scorer's own test set is run on a runner at the freeze commit (63 or more tests, 0 failed).
 - **Runner, scorer, configuration, generator, request and corrected-preparation pins:** the full SHA-256 table in section 8.
+- **Precedence:** where `declaration-inputs.md` or `set-plans.tsv` differ from this declaration, this declaration governs. Superseded: items 7, 16 and 37 of `declaration-inputs.md` (sizing; the bound commit; SEQC supplied controls), and the SEQC exemplar cell and the `quartet_bal` protocol cell of `set-plans.tsv` (sections 5b, 5c and 5i). Both files are pinned in section 8.
 - **Trial evidence:** the 2fe37708 lifecycles, the nine-lifecycle redo on 5319416e and the sealed-score rehearsal (14 requests, run at several run-branch commits, section 5j) are trial evidence; none of their measures is read as a result.
 
 ## 2. What the counted runs run
@@ -63,6 +64,8 @@ The draft SEQC exemplar labels are retired: the transcriptomics exemplar is `qua
 
 1. **KIT-160 `readSheetAmounts` (ledger VAL-543).** The frozen preparation read the amounts block J49:N60 of the deposited design sheet as five numeric columns; the deposit holds the mix label in J ("H1E-B") and the four amounts K562, E. coli, HeLa and yeast in K to N, with no ratio column. The reader now takes the label from J, the amounts from K to N, computes the ratio as yeast / E. coli and matches rows to the mixes by label (hyphen to underscore). The section 5.3.1 and lifecycle assertions are unchanged. `kit-160/prepare.R` sha256 before `837a2cb996a4c0b897aceb9dcf15d355ce2cdd7cdc5158dc2fcc3921f27b8d5f` (d9ddb6ee2), after `9bcb765faa6e9fba10942e4001ec5b208df9931e5a0d26f54f3edf7b5bf2e580`. The five reference ratios the ticket prints equal yeast / E. coli of the deposited amounts (a desk read of the cached design-sheet values, design amounts and no run data): H1E-B 0.4862987192, H1E-C 1.6938110015, H1E-D 3.3722905827, H1E-E 4.9673512121, H4E-E 4.9094993 (the ticket's 4.9095 to 1e-4). No declared value changes.
 2. **p15 primary-group names.** The config declared the primary as `E` against `C`; the deposited group names are `H1E_E` and `H1E_C` (the lifecycle unit `lc-full` has H1E_F, H2E_A, H2E_E, H3E_E with primary H1E_F against H2E_E). ONLY THE GROUP NAMES changed: the declared mixes E and C did not.
+
+3. **KIT-163 corrections found by the sealed rehearsal (ledger VAL-546).** `kit-163/prepare.R` (full SHA-256 in section 8) reads the TaqMan columns `A1_value` to `D4_value` (detection `A1_detection` to `D4_detection`, levels A and P), and declares the SEQC lanes as technical replicates with a `replicates` column (the library 1 to 4). Before: `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`. `kit-163/prelook.md` (d) carries both rows; no count could have informed either (the first was a column-name read of the public object, the second an abort at the app's design step).
 
 3. **KIT-163 corrections found by the sealed rehearsal (ledger VAL-546).** `kit-163/prepare.R` (full SHA-256 in section 8) reads the TaqMan columns `A1_value` to `D4_value` (detection `A1_detection` to `D4_detection`, levels A and P), and declares the SEQC lanes as technical replicates with a `replicates` column (the library 1 to 4). Before: `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`. `kit-163/prelook.md` (d) carries both rows; no count could have informed either (the first was a column-name read of the public object, the second an abort at the app's design step).
 
@@ -123,6 +126,7 @@ Logs of the nine-lifecycle redo contained call-count lines; not read by anyone. 
 - **D4-04, the shadowing `n`.** The supplied-count helper is `as_int` (`lifecycle.R:424`, `counted.R:432`); `n` stays the ticket number. Test: "D4-04" scans both sources.
 - **D4-05, requests.** All 14 counted requests regenerated from the measured seconds, pinned in section 8; R8's job sum is 325 minutes (script 280, score 30, set-up 15), inside the 345 assertion, so R8 is not split. Test: "D4-05" over the files.
 - **D4-06, the SEQC gate outcome.** The gate (at least 20 ratio-1 ERCC ids after the expression filter, else "not applicable: n < 20 ratio-1 ERCC after the expression filter") was declared in KIT-297 3.3 r1.1 and item 14 and implemented before the sends (P2-11). The rehearsal's coverage counts at the six sites (AGR, BGI, CNL, COH, MAY, NVS) were 18, 16, 17, 16, 18 and 18: counts of identifiers, not results. Consequences: (1) `supplied_controls` is not applicable in transcriptomics on every set; (2) the full option list of 9.2 item 4 after the gates is the five options every transcriptomics set runs, and the exemplar is the set with the most samples, `quartet_bal` (126 samples); `plan-config.tsv` has `exemplar_candidate` TRUE for `qbal` and FALSE for `seqc` (test "D4-06"); (3) `counted-predictions.tsv` carries the SEQC supplied rows as not applicable.
+- **Scorer test count.** The D4-02 test brings the scorer set to 64 tests (the fail-first record `rehearsal-record/d4-failfirst/scorer-tests.tsv`); the 61 and 63 quoted in section 5h are earlier counts.
 - **D4-07, Quartet protocol:** section 5b (a stated limit).
 - **D4-08, overlap labels.** `shares` is computed on the batch (`k295AddPairing`), so the readings are labelled "pairs sharing no batch" (stricter than the run or library 6.4.2 names). Rehearsal counts: `quartet_pairs` 27 of 66 pairs share no batch (39 share); `quartet_batch` 210 of 210; T-L4 H 10 groups of two halves, all share no batch; **T-L4 C: not computed: every pair shares a batch** (45 of 45 at C0 and at C2). 6.4 (i) labels every unit set "not independent replication".
 - **D4-10, VAL-545.** A changed feature counts as recalled whatever the sign of its estimate (class-based, as the source's precision-recall); this differs from TPR, which requires the sign. The Cox path `k161` (the KIT-311 target) was not run on real data in the rehearsal (R2 ran on a commit before the measure); it shares the function proven on `k160` in R1a and R1b (72 computed rows each) and by the known-answer tests. The measure is also written for `k160` and `k161share`, declared before any result.
@@ -158,7 +162,7 @@ Committed with this declaration: `predictions.md` (the redo, the rehearsal, the 
 
 ## 7. Open before the freeze
 
-Only the run-branch commit of section 1, then Declaration read 5 (limited to D4-01 to D4-12) and the coordinator's word.
+1. The run-branch commit of section 1 (written at the freeze). 2. The result of the pass run `k295-d4-pass-2` (run 47169979846): 0 failed and 0 errors in the pure set (51 or more tests) and in the scorer set (64 or more), recorded in `runs.tsv` and `predictions.md`. Then the coordinator's word.
 
 ## 8. Pins (full SHA-256 at the commit that carries this declaration)
 
@@ -189,6 +193,8 @@ Only the run-branch commit of section 1, then Declaration read 5 (limited to D4-
 | `kit-295/scorer/tests/test-scorer-cell.R` | `a978cfbb85673ca56793670a10dc2ac2434c12655a71ab06435c9e16cc8f37e3` |
 | `kit-295/scorer/tests/test-scorer-truth.R` | `a7edb2f7201403bec67a0b2cbfa69452044a7c893df2a071a7a690b0bc141a4f` |
 | `kit-295/step-p-pins.tsv` | `bd714437ea73cad73efae0029a2ea2f8df3d0cf43f94a6f7a5e7bf0c1126c840` |
+| `kit-295/set-plans.tsv` | `ddc8f45b0ae9e5cf361664dc655fed1b9527b15ef80f803fdab388285a5ff95b` |
+| `kit-295/declaration-inputs.md` | `1462db2d5fcc1ab1f39de56cdfbee4db94e65666e175c09133ee21157e88d4d9` |
 | `kit-295/counted-plan.tsv` | `f1bbb8fed49122c3ec084356bb1305da78f1593fa793860764f2b8278a91d8bc` |
 | `kit-295/counted-predictions.tsv` | `d56c3b3f2a613c6c484412e0b1dfa1a9741a6a39e0dbabb4757e0d42180e9041` |
 | `kit-295/spend-restated-redo.tsv` | `c75f1e4b4d6d7be021da1a5def1a580bf8d1f6a022121eac239d39d8c8f700ac` |
@@ -212,4 +218,4 @@ Only the run-branch commit of section 1, then Declaration read 5 (limited to D4-
 | `kit-163/prepare.R` | `4c723a01e132e8112305a8c1039a05c16594662138381332c27eed72a2c6f65b` |
 | `kit-163/tests/test-prepare.R` | `12a0bd361c0499dba3a36249d0d5cada608b5fbe8491742d3f2779a71c4a656d` |
 | `kit-163/prelook.md` | `170686240a83b628b37e104af25f43c8450524ef6bc7c12bcf5266a5f12519f3` |
-| `ticket-snapshots.sha256` | `2c63c3466b71922cb6112eac46ab9e95e322f36eadc2c5d6fe2f246f9cb3126e` |
+| `kit-295/ticket-snapshots.sha256` | `2c63c3466b71922cb6112eac46ab9e95e322f36eadc2c5d6fe2f246f9cb3126e` |
