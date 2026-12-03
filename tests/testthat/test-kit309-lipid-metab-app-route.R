@@ -347,3 +347,20 @@ test_that("(KIT-309 T10, VAL-531) the proteomics summary splits the not-tested l
     expect_match(whole, "Not tested (no value in a compared group): 4", fixed = TRUE)
     expect_false(grepl("RUV could not correct", whole, fixed = TRUE))
 })
+
+# --- R-03 of AUDIT-KIT-309: the ids are matched with their assay; no assay selected does not stop ------------------------------
+
+test_that("(KIT-309b R-03) a name held by two assays moves no count between them, with All assays; a NULL assay does not stop", {
+    long <- data.frame(lipid_id = c("L1", "L2", "L1", "L2"), assay = c("pos", "pos", "neg", "neg"), comparison = "B_vs_A",
+        friendly_name = "B_vs_A", logFC = c(NA, 1, NA, NA), significant = "NS", stringsAsFactors = FALSE)
+    summary <- list(noun = "x", significance_label = "Q", not_tested = TRUE)
+    # L1 is on the RUV list of `pos` only: in `neg` it has no value in a compared group
+    ids <- list(pos = "L1", neg = character())
+    all_assays <- omicDaSummaryText(long, "B_vs_A", "All", 0.05, summary, ruv_ids = ids, id_column = "lipid_id")
+    expect_match(all_assays, "Not tested (no value in a compared group): 2", fixed = TRUE)
+    expect_match(all_assays, "Not tested (RUV could not correct them, because of missing values): 1", fixed = TRUE)
+    neg <- omicDaSummaryText(long, "B_vs_A", "neg", 0.05, summary, ruv_ids = ids, id_column = "lipid_id")
+    expect_match(neg, "Not tested (no value in a compared group): 2", fixed = TRUE)
+    expect_false(grepl("RUV could not correct", neg, fixed = TRUE))
+    expect_no_error(omicDaSummaryText(long, "B_vs_A", NULL, 0.05, summary, ruv_ids = ids, id_column = "lipid_id"))
+})
