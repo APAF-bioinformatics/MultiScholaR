@@ -32,6 +32,15 @@ k295ResolveNuisance <- function(cands, types, design_cols) {
     list(cols = cs[keep], types = ts[keep][seq_len(sum(keep))], missing = cs[!keep])
 }
 
+#' The declared level of a unit from the config's `level_rule` (`regex>>replacement` on the unit id; "" when it does not match): the units of
+#' a level re-allocate or re-draw the same data (lipid_s0..s3, lipid_full, tl4_c0, tl4_c2, tl4_h, seqc, quartet_pairs, quartet_batch, schurch_n6).
+k295LevelOf <- function(rule, unit) {
+    if (is.null(rule) || !nzchar(rule)) return("")
+    p <- strsplit(rule, ">>", fixed = TRUE)[[1L]]
+    if (length(p) != 2L || !grepl(p[[1L]], unit)) return("")
+    sub(p[[1L]], p[[2L]], unit)
+}
+
 #' The fold-change threshold the input ledger records for a cell (the `treat_lfc_cutoff` line of the record's `treat_ledger`); 0 when none.
 k295TreatLfc <- function(record_path) {
     if (is.na(record_path) || !file.exists(record_path)) return("0")
@@ -74,7 +83,7 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    design_file = dfile, primary = declared, primary_ok = identical(declared, prim) || !nzchar(prim),
                    key_adapter = if (cf$key_adapter == "featureKey") "identity" else cf$key_adapter,
                    variant = if (r$variant == "N1") "" else r$variant, design = if (r$design == "A") "" else r$design,
-                   level = if (nzchar(cf$level_regex) && grepl(cf$level_regex, r$unit)) sub("-u[0-9]+$", "", r$unit) else "",
+                   level = k295LevelOf(cf$level_rule, r$unit),
                    band = cf$band, exemplar_candidate = cf$exemplar_candidate, n_samples = as.character(n_samples),
                    nuisance_cols = paste(nz$cols, collapse = ","), nuisance_types = paste(nz$types, collapse = ","),
                    nuisance_missing = paste(nz$missing, collapse = ","), batch_main = bm,
@@ -101,9 +110,9 @@ k295AddPairing <- function(plan, out_dir, shared_col = "batch") {
     plan$pair_group <- ""; plan$pair_shared_file <- ""; plan$full_run <- ""
     chk <- list()
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
-    key <- function(r) if (r$pair_rule == "split") sub("[ab]$", "", r$unit) else if (r$pair_rule == "set") r$set else ""
+    key <- function(r) if (r$pair_rule == "split") sub("[ab]$", "", r$unit) else if (r$pair_rule == "level") r$level else ""
     pg <- vapply(seq_len(nrow(plan)), function(i) key(plan[i, , drop = FALSE]), "")
-    plan$pair_group <- ifelse(nzchar(pg), paste0(plan$set, ":", pg), "")
+    plan$pair_group <- ifelse(nzchar(pg), paste0(plan$pair_rule, ":", pg), "")
     for (g in setdiff(unique(plan$pair_group), "")) {
         sel <- plan[plan$pair_group == g, , drop = FALSE]
         units <- unique(sel$unit)
@@ -225,7 +234,7 @@ k295TruthItems <- function(n, tables, unit, dataset = NULL, holdout = NULL, ercc
     } else if (n == 165L) {
         add("k165", "B-A", tables[["null"]])
     } else if (n == 163L) {
-        if (grepl("^quartet", unit)) for (x in c("D5-D6", "F7-D6", "M8-D6")) add("k163", x, tables[[x]])
+        if (grepl("^q(bal|batch|pair)", unit)) for (x in c("D5-D6", "F7-D6", "M8-D6")) add("k163", x, tables[[x]])
         if (grepl("^seqc", unit)) {
             add("k163qpcr", "A-B", tables[["A-B"]])
             if (!is.null(ercc)) for (x in names(ercc)) add("k163ercc", x, ercc[[x]])

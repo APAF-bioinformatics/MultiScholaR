@@ -416,6 +416,18 @@ k295TruthCoverage <- function(env, ids, dataset = NULL) {
     res
 }
 
+#' The kernel's factor record per assay as atomic fields, with `k` forced (R3-01): an assay whose record holds no finite k (refused or
+#' without factors) gets k "0" and keeps its `status`, so a mixed-refusal cell scores each assay with its own k.
+k295FactorsPerAssay <- function(fa) {
+    if (!is.list(fa)) return(NULL)
+    lapply(fa, function(a) {
+        o <- lapply(a[vapply(a, function(x) is.atomic(x) && length(x) <= 3L, logical(1))], function(x) paste(format(x), collapse = ","))
+        kk <- suppressWarnings(as.numeric(o$k %||% NA))
+        if (length(kk) != 1L || !is.finite(kk)) o$k <- "0"
+        o
+    })
+}
+
 #' Limpa correction mode (lifecycle read 5, point 3a): the RUV step's outcomes as the analysis record reads them
 #' (R/utils_workflow_analysis_record.R:201-224, the operation `protein_ruv_covariates`), not a product lookup.
 k295LimpaFromRecord <- function(record) {
@@ -531,14 +543,14 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             stop(e)
         }
     })
-    k_omics <- if (route %in% c("lipid_canonical", "metab_lc") && !identical(used, "off")) {
+    k_omics <- if (route %in% c("lipid_canonical", "metab_lc") && (!identical(used, "off") || identical(want, "factors_in_model"))) {
         tryCatch({
-            if (identical(used, "factors_in_model")) {
-                r <- utils::read.delim(file.path(cell_dir, "ruv.tsv"), stringsAsFactors = FALSE)
-                # the factors record per assay (the estimate, the limits and the binding one), for "k 0 equals RUV off" (T-L4 design B)
+            if (identical(want, "factors_in_model")) {
+                r <- if (file.exists(file.path(cell_dir, "ruv.tsv"))) utils::read.delim(file.path(cell_dir, "ruv.tsv"), stringsAsFactors = FALSE) else data.frame(k = NA)
+                # the factors record per assay (the estimate, the limits and the binding one), for "k 0 equals RUV off" (T-L4 design B);
+                # R3-01: an assay the kernel refused keeps its entry with k "0" (a mixed-refusal cell scores each assay with its own k)
                 fa <- tryCatch(obj@args$ruv_factors, error = function(e) NULL)
-                fo <- if (is.list(fa)) lapply(fa, function(a) lapply(a[vapply(a, function(x) is.atomic(x) && length(x) <= 3L, logical(1))],
-                                                                       function(x) paste(format(x), collapse = ","))) else NULL
+                fo <- k295FactorsPerAssay(fa)
                 list(source = "ruv.tsv", k = paste(unique(as.character(r$k)), collapse = ","), factors = fo)
             } else {
                 k295OmicsK(ctx$manager, route)
