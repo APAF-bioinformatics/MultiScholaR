@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R7-lipid-s01 (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
   "label": "k295-sealed-r7-lipid-s01",
-  "package_commit": "c35661f2f58b57c03137f26c2581eba785ce6e86",
+  "package_commit": "510580982a7af5a6eb46ce4fd04eaca2ed2034f9",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -33,7 +33,7 @@
       },
       "out": "k295-sealed-r7-lipid-s01-1",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 214
+      "timeout_minutes": 229
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",

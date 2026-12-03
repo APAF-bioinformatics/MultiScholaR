@@ -22,7 +22,8 @@ rows = [
  ("R2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq_fragpipe", "ion1", "ion", "datasets=ion1", "ion1-full", FULL, "", "", 1, 20, 6, 0, 0, 6),
  ("R2-lfq-tmt", "KIT-296", "proteomics", "162", "prot_tmt", "tmt", "tmt", "datasets=tmt", "R0-full", FULL, "", "", 1, 50, 6, 0, 0, 8),
  ("R3-tmt-tech", "KIT-296", "proteomics", "162", "prot_tmt", "tmt_tech", "tmttech", "datasets=tmt_tech", "tmt_tech-full", "technical_replicates,none", "", "", 1, 150, 2, 0, 0, 8),
- ("R4-trx-quartet", "KIT-297", "transcriptomics", "163", "trx_screen", "Quartet RNA (qbal, qpair x12, qbatch x21)", "trx", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^(qbal|qpair-|qbatch-)", NOSUP, "", "", 34, 6, 5, 0, 0, 8),
+ ("R4a-trx-quartet-bal-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "Quartet RNA (qbal, qpair x12)", "trx", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^(qbal|qpair-)", NOSUP, "", "", 13, 6, 5, 0, 0, 8),
+ ("R4b-trx-quartet-batch", "KIT-297", "transcriptomics", "163", "trx_screen", "Quartet RNA (qbatch x21)", "trx", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbatch-", NOSUP, "", "", 21, 6, 5, 0, 0, 8),
  ("R5a-trx-airway-seqc", "KIT-297", "transcriptomics", "168", "trx_screen", "airway", "trx", "-", "airway-full", NOSUP, "", "", 1, 8, 5, 0, 0, 2),
  ("R5a-trx-airway-seqc", "KIT-297", "transcriptomics", "163", "trx_screen", "SEQC (6 sites)", "trx", "datasets=seqc", "re:^seqc", FULL, "", "", 6, 16, 6, 0, 0, 8),
  ("R5b-trx-schurch", "KIT-297", "transcriptomics", "163", "trx_screen", "Schurch (full + 10 draws)", "trx", "datasets=schurch_full,schurch_n6", "re:^schurch", NOSUP, "", "", 11, 12, 5, 0, 0, 8),
@@ -52,6 +53,9 @@ for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, c
     sec2 = ns * s2a / ref                                                          # wave 2: the supplied cells, in parallel (one wall clock of the largest)
     f = float(jour[life]["f"])
     minutes = nu * (sec1 / g + sec2) / 60.0 + prep
+    # measured in the sealed-score rehearsal (script minutes of the whole request, 2026-12-03): R4 timed out at 135 minutes (qbatch unit about 250 s, qbal about 23 minutes, qpair about 250 s), R6b took 109
+    MEASURED = {"R4a-trx-quartet-bal-pairs": 80.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0}
+    if rq in MEASURED: minutes = MEASURED[rq]
     sec_unit = sec1 + sec2
     only = f"counted;units={units};opts={opts}" + (f";n2={n2}" if n2 else "") + (f";designb={dB}" if dB else "")
     plan.append(dict(request=rq, ticket=kit, family=fam, kit=tk, route=route, set=label, units=units, n_units=nu, samples_per_unit=ns, reference_lifecycle=life,
@@ -74,7 +78,7 @@ with open(os.path.join(here, "spend-restated-redo.tsv"), "w") as fh:
         env = {"OMP_NUM_THREADS": "1", "K295_SCORER": MODE}
         for i, x in enumerate(items):
             d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/counted.R", "args": [x["family"], x["kit"], x["route"], "-", x["extra"], f"{PREFIX}-{rqn}-{i + 1}", x["only"]],
-                                 "env": env, "out": f"{PREFIX}-{rqn}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, int(x["planned_script_minutes"] * 1.4) + 10)})   # P2-14: 40 percent over the redo-measured minutes (the declared margin is at least 25 percent); real limits 280 per script, 360 per job
+                                 "env": env, "out": f"{PREFIX}-{rqn}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, int(x["planned_script_minutes"] * 1.5) + 10)})   # P2-14: 40 percent over the redo-measured minutes (the declared margin is at least 25 percent); real limits 280 per script, 360 per job
         d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"{PREFIX}-{rqn}-score"], "env": env, "out": f"{PREFIX}-{rqn}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": 30})
         json.dump(d, open(os.path.join(here, OUTDIR, f"{PREFIX}-{rqn}.json"), "w"), indent=2)
     w.writerow(["TOTAL", "", "", round(tot, 2), "", "no ceiling (VAL-471 (2))"])
