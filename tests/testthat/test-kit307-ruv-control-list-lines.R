@@ -37,6 +37,6 @@ test_that("(KIT-307 T4) the old comma, semicolon or space separated list is now 
 
 test_that("(KIT-307 T5) the box's label is the owner's text of VAL-526 (VAL-41)", {
     label <- omicGuiRuvTexts("metabolites")[["control_list"]]
-    expect_identical(label, paste("Your control metabolites: One identifier per line, exactly as it appears in your data's identifier",
+    expect_identical(label, paste("Your control metabolites: one identifier per line, exactly as it appears in your data's identifier",
         "column. Spaces, commas and semicolons are part of the identifier."))
 })

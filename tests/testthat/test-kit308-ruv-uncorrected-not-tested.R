@@ -57,17 +57,22 @@ test_that("(KIT-308 T1) the legacy RUV step at k = 3 records the features it can
     ctrl <- stats::setNames(rownames(fixture$x) %in% fixture$controls, rownames(fixture$x))
     corrected <- kit308Quiet(ruvIII_C_Varying(object, ruv_grouping_variable = "group", ruv_number_k = 3L, ctrl = ctrl))
     expect_identical(ruvRecordedK(corrected@args), 3L)
+    # KIT-309 (F-05): the table's rows first, so that on the base this fails by value (the four rows are absent) before any
+    # check of the record that the base does not hold
+    da <- kit308ProtDa(corrected)
+    expect_true(all(fixture$uncorrectable %in% rownames(da$table)))
+    expect_identical(nrow(da$table), nrow(fixture$x))
     expect_setequal(corrected@args$ruv_correction_applied$uncorrected_features, fixture$uncorrectable)
     expect_false(any(fixture$uncorrectable %in% corrected@protein_quant_table$Protein.Group))
     expect_setequal(ruvRecordedUncorrected(corrected@args), fixture$uncorrectable)
 
-    da <- kit308ProtDa(corrected)
     listed <- da$table[fixture$uncorrectable, , drop = FALSE]
     expect_identical(nrow(listed), 4L)
     expect_true(all(is.na(listed$raw_pvalue)))
     expect_true(all(is.na(listed$fdr_qvalue)))
     expect_true(all(is.na(listed$logFC)))
     expect_setequal(da$result$da_model$ruv_df_adjustment$not_tested, fixture$uncorrectable)
+    expect_setequal(da$result$da_model$ruv_df_adjustment$not_tested_by_ruv, fixture$uncorrectable) # KIT-309 (VAL-531)
     expect_true(any(grepl("4 proteins were measured in too few samples", da$messages, fixed = TRUE)) ||
         any(grepl("4 protein(s) with no value", da$messages, fixed = TRUE)))
 
@@ -180,7 +185,7 @@ kit308RecordFixture <- function(root) {
     list(manager = manager, peptide = peptide, fasta = fasta)
 }
 
-test_that("(KIT-308 T5) the legacy Manual record shows the k that was applied, not 'not set' (provenance default)", {
+test_that("(KIT-308 T5; KIT-309 C-2) the legacy Manual record keeps 'not set' on the requested k, and shows the applied k as the outcome", {
     fixture <- kit308RecordFixture(withr::local_tempdir())
     manager <- fixture$manager
     withr::defer(closeDIAStateAdapter(manager))
@@ -199,16 +204,16 @@ test_that("(KIT-308 T5) the legacy Manual record shows the k that was applied, n
     record <- buildWorkflowAnalysisRecord(manager)
     by_state <- stats::setNames(record$steps, vapply(record$steps, `[[`, "", "state"))
     ruv <- stats::setNames(by_state$ruv_corrected$parameters, vapply(by_state$ruv_corrected$parameters, `[[`, "", "name"))
-    expect_identical(decodeWorkflowRecordValue(ruv$ruv_k$value), 3)
-    expect_identical(ruv$ruv_k$provenance, "default")
+    expect_true(is.na(decodeWorkflowRecordValue(ruv$ruv_k$value)))
+    expect_identical(ruv$ruv_k$provenance, "not_set")
     expect_identical(by_state$ruv_corrected$outcomes$k, 3)
 })
 
 test_that("(KIT-308 T6) the box label is the owner's text through the existing frame, with the frame's subject word", {
     texts <- omicGuiRuvTexts("metabolites")
-    expect_identical(texts[["control_list"]], paste("Your control metabolites: One identifier per line, exactly as it appears in your data's",
+    expect_identical(texts[["control_list"]], paste("Your control metabolites: one identifier per line, exactly as it appears in your data's",
         "identifier column. Spaces, commas and semicolons are part of the identifier."))
-    expect_identical(omicGuiRuvTexts("lipids")[["control_list"]], paste("Your control lipids: One identifier per line, exactly as it appears in",
+    expect_identical(omicGuiRuvTexts("lipids")[["control_list"]], paste("Your control lipids: one identifier per line, exactly as it appears in",
         "your data's identifier column. Spaces, commas and semicolons are part of the identifier."))
 })
 
@@ -225,23 +230,21 @@ test_that("(KIT-308 T7) the count line says how many identifiers were read from 
     expect_match(text_of("P1, P2, P3"), "1 identifier read from your list", fixed = TRUE)
 })
 
-test_that("(KIT-308 T8) the hint follows the app's refusal when nothing matched, and no other message, and never a scripted refusal", {
+test_that("(KIT-308 T8; KIT-309 C-5) the hint follows the app's refusal after a full stop when nothing matched, and no other message", {
     hint <- omicGuiRuvTexts("features")[["control_list_none_matched"]]
     expect_identical(hint, paste("None of the identifiers in your list was found in your data. Put each identifier on its own line, exactly",
         "as it appears in your data: a line with commas, semicolons or tabs (for example a row copied from a spreadsheet) is read as one",
         "identifier."))
-    for (message in c("none of the 3 listed control identifiers is a protein of this data set",
-        "none of the supplied control ids is in the protein table",
-        "assay 'pos': none of the 2 listed control identifiers is a feature of this assay",
-        "0 of the 5 supplied control ids are genes of the filtered counts; at least 10 are needed")) {
-        expect_identical(omicNormRuvControlListHint(message), paste(message, hint))
-    }
+    # the producers' own wording is tied in test-kit309-lipid-metab-app-route.R (T8)
+    message <- "none of the 3 listed control identifiers is a protein of this data set"
+    expect_identical(omicNormRuvControlListHint(message), paste0(message, ". ", hint))
+    # a message that already ends with a full stop does not get two
+    expect_identical(omicNormRuvControlListHint(paste0(message, ".")), paste0(message, ". ", hint))
     other <- "RUV-III cannot estimate 3 factors from 2 control proteins observed in every sample"
     expect_identical(omicNormRuvControlListHint(other), other)
     expect_identical(omicNormRuvControlListHint("3 of the 5 supplied control ids are genes of the filtered counts; at least 10 are needed"),
         "3 of the 5 supplied control ids are genes of the filtered counts; at least 10 are needed")
-    # the scripted route's refusal (a vector, no app handler) carries the plain message
-    scripted <- tryCatch(cli::cli_abort("none of the 3 listed control identifiers is a protein of this data set",
-        class = "workflow_execution_invalid", call = NULL), error = function(e) conditionMessage(e))
-    expect_false(grepl("Put each identifier on its own line", scripted, fixed = TRUE))
+    # 10 of the ... is not 0 of the ...
+    expect_identical(omicNormRuvControlListHint("10 of the 50 supplied control ids are genes of the filtered counts; at least 10 are needed"),
+        "10 of the 50 supplied control ids are genes of the filtered counts; at least 10 are needed")
 })

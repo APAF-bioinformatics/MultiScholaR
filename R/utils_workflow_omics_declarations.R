@@ -1837,8 +1837,16 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 input <- binding$da_assay_input(assays[[assay]], assay, design, object@sample_id,
                     methods::slot(object, binding$id_slot), object@annotation_id_column)
                 if (is.null(input)) next
-                fit <- omicsDaAssayFit(binding, store, input$expr_matrix, design, parameters$formula, object@sample_id, assay,
-                    group_id = object@group_id, technical_replicate_id = object@technical_replicate_id)
+                # KIT-309 (F-01; KIT-303, KIT-308): the correction RUV-III-C recorded, applied as `runLipidsDA` and
+                # `runMetabolitesDA` apply it: the VAL-492 refusal (outside any tryCatch: a refusal is not a failed assay), the
+                # VAL-499 degrees of freedom, the VAL-500 note, and the features RUV-III-C could not correct as rows without values.
+                legacy <- omicsLegacyRuvDaAdjustment(object, assay, design, parameters$formula, binding$omic_type)
+                expr_matrix <- ruvAddUncorrectedRows(input$expr_matrix, legacy$uncorrected)
+                if (legacy$k_recorded > 0L) logger::log_info(paste0("   Assay '", assay, "': ", legacy$note))
+                fit <- omicsDaAssayFit(binding, store, expr_matrix, design, parameters$formula, object@sample_id, assay,
+                    group_id = object@group_id, technical_replicate_id = object@technical_replicate_id,
+                    ruv = if (legacy$k_apply > 0L) sprintf("ruv-df-adjusted-k%d", legacy$k_apply),
+                    fitFn = if (legacy$k_apply > 0L) function(...) binding$da_fit(..., ruv_removed_k = legacy$k_apply) else binding$da_fit)
                 # KIT-128: a failed fit is named in the errors channel the contrast half uses; the other assays go on.
                 if (!is.null(fit$error)) {
                     accepted$errors[[assay]] <- fit$error
@@ -1852,7 +1860,7 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE)
                     list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
-                        parameters$friendly_name, input$annotation_info, input$expr_matrix, design, object@sample_id,
+                        parameters$friendly_name, input$annotation_info, expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
                 }, error = function(e) {
                     logger::log_error(sprintf("   ERROR in contrast %s, assay %s: %s", contrast, assay, conditionMessage(e)))
@@ -1866,6 +1874,14 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 accepted$assays[[assay]] <- list(assay = assay, tables = stats::setNames(list(store$table(table)), long_table),
                     rows = nrow(table), fit = fit$reference, significant_counts = binding$da_count(outcome$table))
                 if (length(outcome$applied$qvalue_warnings)) accepted$qvalue_warnings[[assay]] <- outcome$applied$qvalue_warnings
+                # KIT-309: the record of the adjustment, with every feature not tested after the correction (as `runLipidsDA`)
+                if (legacy$k_recorded > 0L) {
+                    accepted$model$ruv_df_adjustment[[assay]] <- c(legacy[c("status", "k_apply", "k_recorded", "note", "caveat")],
+                        list(not_tested = as.character(outcome$applied$features_without_values),
+                            # VAL-531: those of them that had a value before RUV (or were removed by it), not the rows that were empty
+                            not_tested_by_ruv = setdiff(as.character(outcome$applied$features_without_values),
+                                rownames(input$expr_matrix)[rowSums(is.finite(input$expr_matrix)) == 0L])))
+                }
                 products[[assay]] <- list(results = outcome$applied$results[[contrast]], table = outcome$table,
                     fit.eb = outcome$applied$fit.eb)
             }
@@ -1875,6 +1891,26 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
             accepted$columns <- if (length(products)) names(products[[1L]]$table)
             accepted
         })
+}
+
+#' What the legacy per-contrast DA takes from the RUV-III-C correction an object recorded (KIT-309, F-01)
+#'
+#' The decision of `runLipidsDA` / `runMetabolitesDA` for one assay, made in one place for the app's per-contrast route:
+#' the recorded k (`args$ruv_correction_applied`, KIT-303), the VAL-492 refusal, the VAL-500 note, and the ids RUV-III-C could
+#' not correct (KIT-308). An object without a recorded correction (transcriptomics, no RUV step) gets `k_apply` 0 and no ids.
+#' @param object The source object.
+#' @param assay The assay's name.
+#' @param design The design table the test reads.
+#' @param formula_string The test's formula.
+#' @param omic The binding's omic type.
+#' @return The status of `ruvDaAdjustmentStatus`, with `uncorrected` (the ids).
+#' @noRd
+omicsLegacyRuvDaAdjustment <- function(object, assay, design, formula_string, omic) {
+    args <- object@args
+    adjustment <- ruvDaAdjustmentStatus(design, formula_string, ruvRecordedK(args, assay), ruvRecordedGrouping(args, object@group_id),
+        object@group_id, object@technical_replicate_id, omic = omic, replicate_structure = ruvRecordedStructure(args))
+    adjustment$uncorrected <- ruvRecordedUncorrected(args, assay)
+    adjustment
 }
 
 #' The DA of a new-design RUV state for one contrast (KIT-129 integration item 1; lipidomics and metabolomics): today's
@@ -2017,7 +2053,19 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
     failed <- Filter(length, lapply(manifest$results, `[[`, "errors"))
     c(list(contrasts_results = contrasts_results), stats::setNames(list(dplyr::bind_rows(per_assay)), binding$long_table),
         list(per_assay_results = per_assay, significant_counts = lapply(per_assay, binding$da_count), qvalue_warnings = warnings,
-            da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed))
+            da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
+        # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
+        omicsDaRuvNotTested(manifest))
+}
+
+#' The features each assay's legacy RUV adjustment left untested because RUV could not correct them (KIT-309, VAL-531).
+#' @param manifest A `<prefix>.da_results.v2` manifest.
+#' @return `list(ruv_not_tested = <ids by assay>)`, or an empty list when no assay recorded any.
+#' @noRd
+omicsDaRuvNotTested <- function(manifest) {
+    ids <- lapply(manifest$model$ruv_df_adjustment, function(record) as.character(record$not_tested_by_ruv))
+    ids <- Filter(length, ids)
+    if (length(ids)) list(ruv_not_tested = ids) else list()
 }
 
 #' What a managed DA tab holds (KIT-082): the kernel's list without its per-sample columns and without the per-assay tables
@@ -2759,6 +2807,13 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
     model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")))
+    # KIT-309 (A-01): the legacy RUV adjustment of each assay (k, status, note, caveat, the not-tested ids), from the first
+    # comparison that holds it (every comparison reads the one saved fit), so the analysis record carries it as proteomics' does
+    adjustment <- list()
+    for (entry in results) for (assay in names(entry$model$ruv_df_adjustment)) {
+        adjustment[[assay]] <- adjustment[[assay]] %||% entry$model$ruv_df_adjustment[[assay]]
+    }
+    if (length(adjustment)) model$ruv_df_adjustment <- adjustment
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,

@@ -283,17 +283,24 @@ omicDaFilterRows <- function(results, selectedContrast, selectedAssay, tableFilt
 #'   volcano plot; transcriptomics' interactive page follows the box too).
 #' @noRd
 omicDaSummaryText <- function(daResults, selectedContrast, selectedAssay, daQValThresh, summary, tableFilter = "all_only",
-    runQValThresh = NULL, boxConsumers = "the table filter and the static volcano plot") {
+    runQValThresh = NULL, boxConsumers = "the table filter and the static volcano plot", ruv_ids = NULL, id_column = NULL) {
     if (is.null(daResults) || nrow(daResults) == 0) return("No results available.")
     results <- omicDaFilterRows(daResults, selectedContrast, selectedAssay, tableFilter)
     total <- nrow(results)
     sig <- sum(results$significant != "NS", na.rm = TRUE)
     counted_at <- as.numeric(runQValThresh %||% daQValThresh)
+    # KIT-309 (VAL-531): the rows without a value are split by reason; the two counts sum to the one count there was. The
+    # second line is shown only when it is above 0 (the first line is shown at 0 for lipidomics and metabolomics).
+    untested <- is.na(results$logFC)
+    ids <- if (is.list(ruv_ids)) unlist(if (selectedAssay %in% names(ruv_ids)) ruv_ids[selectedAssay] else ruv_ids, use.names = FALSE) else ruv_ids
+    by_ruv <- if (length(ids) && !is.null(id_column) && id_column %in% names(results)) untested & results[[id_column]] %in% ids else
+        rep(FALSE, length(untested))
     paste(c(sprintf("Total %s: %d", summary$noun, total),
         sprintf("Significant (%s < %.3f): %d (%.1f%%)", summary$significance_label, counted_at, sig, 100 * sig / max(total, 1)),
         sprintf("  Up-regulated: %d", sum(results$significant == "Up", na.rm = TRUE)),
         sprintf("  Down-regulated: %d", sum(results$significant == "Down", na.rm = TRUE)),
-        if (isTRUE(summary$not_tested)) sprintf("Not tested (no value in a compared group): %d", sum(is.na(results$logFC))),
+        if (isTRUE(summary$not_tested)) sprintf("Not tested (no value in a compared group): %d", sum(untested & !by_ruv)),
+        if (isTRUE(summary$not_tested) && any(by_ruv)) sprintf("Not tested (RUV could not correct them, because of missing values): %d", sum(by_ruv)),
         if (!isTRUE(all.equal(counted_at, as.numeric(daQValThresh)))) sprintf(paste("The threshold box (%s < %.3f) differs",
             "from the threshold the analysis ran at (%s < %.3f); %s use the box."),
             summary$significance_label, daQValThresh, summary$significance_label, counted_at,

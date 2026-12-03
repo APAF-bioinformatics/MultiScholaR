@@ -898,9 +898,10 @@ omicNormControlListCountTag <- function(text, texts) {
 #' @noRd
 omicNormRuvControlListHint <- function(message) {
     none_matched <- grepl("none of the (supplied control ids|[0-9]+ listed control identifiers)", message) ||
-        grepl("^0 of the [0-9]+ supplied control ids are genes", message)
+        grepl("(^|[^0-9])0 of the [0-9]+ supplied control ids are genes of the filtered counts", message)
     if (!none_matched) return(message)
-    paste(message, omicGuiRuvTexts("features")[["control_list_none_matched"]])
+    # KIT-309: a full stop and a space between the refusal (which ends without one) and the hint
+    paste0(sub("[.]?[[:space:]]*$", "", message), ". ", omicGuiRuvTexts("features")[["control_list_none_matched"]])
 }
 
 #' The panel's choice for the run (KIT-129 fourth pass item 2), read when the run starts: the design, its k rule, the
