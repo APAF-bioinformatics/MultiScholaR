@@ -368,7 +368,7 @@ test_that("R3-04: the plan row carries the declared fields; pairing and the safe
     expect_true(all(plan$primary_ok))
     pr <- k295AddPairing(plan, file.path(d, "pair"))
     p2 <- pr$plan
-    expect_identical(p2$full_run[p2$unit == "schurch-n6-d1"], "schurch_full@none")
+    expect_identical(p2$full_run[p2$unit == "schurch-n6-d1"], "schurch-full@none")
     expect_identical(p2$full_run[p2$unit == "schurch-full"], "")
     th <- p2[p2$unit == "H01a", ]
     expect_identical(th$pair_group, "split:H01"); expect_identical(th$level, "tl4_h")
