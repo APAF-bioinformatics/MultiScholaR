@@ -57,7 +57,7 @@ extra <- list()
 if (nzchar(extra_s) && extra_s != "-") {
     for (kv in strsplit(extra_s, ";", fixed = TRUE)[[1L]]) {
         p <- strsplit(kv, "=", fixed = TRUE)[[1L]]
-        extra[[p[[1L]]]] <- if (grepl("^[0-9]+$", p[[2L]])) as.integer(p[[2L]]) else strsplit(p[[2L]], ",", fixed = TRUE)[[1L]]
+        extra[[p[[1L]]]] <- k295ParseExtraValue(p[[2L]])
     }
 }
 if (n == 165L && !counted) extra <- list(datasets = "lipid_s0", unit_indices = list(lipid_s0 = 921L))  # the lifecycle's own index (KIT-299 3.1)

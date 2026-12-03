@@ -423,6 +423,12 @@ k295TruthCoverage <- function(env, ids, dataset = NULL) {
 
 #' Mask the digits of any log line that could carry a call count (P2-09): a line naming significance, a volcano highlight or an up and down pair has every digit
 #' replaced by `<n>`; the other lines are returned unchanged. GitHub Actions logs of a public repository are public.
+#' One `key=value` extra argument of a preparation: a comma list of integers becomes an integer vector (KIT-166 `c_levels = 0,2` must be numeric), anything else a character vector.
+k295ParseExtraValue <- function(v) {
+    parts <- strsplit(v, ",", fixed = TRUE)[[1L]]
+    if (length(parts) && all(grepl("^[0-9]+$", parts))) as.integer(parts) else parts
+}
+
 k295MaskLines <- function(lines) {
     lines <- as.character(lines)
     hit <- grepl("significant|glimma|highlight|differentially|[( ]up[, ].*down|[0-9] up\\b", lines, ignore.case = TRUE)
