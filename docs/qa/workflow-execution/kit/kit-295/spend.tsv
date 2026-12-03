@@ -81,4 +81,7 @@ PF2-160	47031496705	2.73	job minutes (scripts + results) x 4 / 60; pre-flight re
 R3d	47035461058	0.87	job minutes (scripts + results) x 4 / 60; test-text rerun
 R3e	47035561484	0.84	job minutes (scripts + results) x 4 / 60; Schurch-draw production fix proof
 R3f	47037698470	0.83	job minutes (scripts + results) x 4 / 60; last test-text fix: 26 tests, 0 failed
-TOTAL		155.37	(without PF3-160 and the nine redo requests, pending)
+REDO-lipid-p1	47037889361	1.30	first-pass redo lipidomics (completed before the cancel; valid lifecycle result, plan outputs empty)
+REDO-trx-p1	47037905370	0.30	first-pass redo trx (valid lifecycle result, plan outputs empty)
+REDO2-trx	47040457852	1.30	wiring fix proof (plan rows 5)
+TOTAL		158.27	(redo cancelled first-pass runs not costed here: cancelled runs billed up to their cancel time, to be read from the Actions usage)
