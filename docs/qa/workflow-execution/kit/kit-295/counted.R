@@ -378,7 +378,7 @@ for (unit_id in unit_ids) {
                 }
                 items <- k295TruthItems(n, tbl, unit_id, ds, hold, ercc)
                 k295WriteTruthItems(items, truth_dir_of(unit_id), sp)
-            }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(out, "truth-error.txt")); NA_integer_ })
+            }, error = function(e) { writeLines(c(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), paste("call:", substr(paste(deparse(conditionCall(e)), collapse = " "), 1L, 200L))), file.path(out, "truth-error.txt")); NA_integer_ })
             cdone <- allx[allx$exit %in% "completed" & !(allx$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
             n_keys <- c(tables = NA_integer_, marked = NA_integer_)
             if (identical(cfu$key_adapter, "featureKey") && is.function(env$featureKey) && nrow(cdone)) {

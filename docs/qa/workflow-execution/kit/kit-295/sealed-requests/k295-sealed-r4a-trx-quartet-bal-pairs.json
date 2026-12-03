@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R4a-trx-quartet-bal-pairs (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
   "label": "k295-sealed-r4a-trx-quartet-bal-pairs",
-  "package_commit": "05dafcbd4624c6633b6f0883f09d4cf214138f74",
+  "package_commit": "PLACEHOLDER",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -33,7 +33,7 @@
       },
       "out": "k295-sealed-r4a-trx-quartet-bal-pairs-1",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 130
+      "timeout_minutes": 142
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
@@ -46,7 +46,7 @@
       },
       "out": "k295-sealed-r4a-trx-quartet-bal-pairs-score",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 30
+      "timeout_minutes": 90
     }
   ],
   "fetch_refs": [],

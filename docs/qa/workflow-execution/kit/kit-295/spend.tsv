@@ -86,3 +86,4 @@ REDO-trx-p1	47037905370	0.30	first-pass redo trx (valid lifecycle result, plan o
 REDO2-trx	47040457852	1.30	wiring fix proof (plan rows 5)
 REDO-TOTAL		64.40	all redo runs on 5319416e (the nine lifecycles, their re-sends and fixes, the FT proofs, the cancelled first-pass runs up to their cancel time); under the redo ceiling of 75 core-h; per-run costs in the report
 TOTAL		(redo 64.40 added to 149.35 before it: about 213.75)	
+SEALED-REH-TOTAL		about 135	sealed-score rehearsal, all requests, re-sends and the six SEQC diagnostics, 2026-12-03: per-run wall minutes x 4 / 60 from the run list (upper bound: includes queue-free job time only); completed runs 128.8 core-h before R4a-2; ceiling 110 then 150 (VAL-537, recorded before the results); the planned 81.7 core-h of the eleven requests was exceeded by the mechanics re-sends (two timeouts, SEQC truth and design, the R1 collision, the plan-writer readings), not by any scored cell
