@@ -137,3 +137,6 @@ FT-8b	k295-ft-8b-a495ad37	46985518813	a495ad373f67e9b7745adef3d4d6a6a2fabba1d3	t
 FT-9	k295-ft-9-db8d7146	46996714813	db8d7146f411c543d4ca2c97f169c1eddc267aad	Declaration read 2 runner proof	pure 10 of 10; W on trx and limpa held; classic proteomics wrote none	-	1 (scripts)	24.8	1.65	ceiling 2
 FT-9b	k295-ft-9b-97b9a08a	47000801116	97b9a08aefa10d1b88c8eb7f08ea07b941189ec3	the one correction pass of FT-9	fixture k is 0 so classic W cannot be shown; legacy and none held	-	1 (scripts)	19.9	1.33	ceiling 2 (FT-9 and FT-9b together 2.98, above the 2 named for FT-9)
 FT-10	k295-ft-10-e39997ca	47007474151	e39997caeee80a1e7fecffb8ba4f455ec818a85e	scorer wiring proof on the fixture	wiring held (files, no scorer_error); the measures were 'not computed: samples have no group' on the fixture	-	1 (scripts)	11.4	0.76	expected 0.8; ceiling 2
+FT-10b	k295-ft-10b-194f0402	47009483170	(run branch k295-ft8-run)	FT-10 diagnostic re-send 1 of 3	found: design has libraries, matrix has summed units	-	1 (scripts)	13.8	0.92	
+FT-10c	k295-ft-10c-2dab463a	47012533628	(run branch)	FT-10 re-send 2 of 3	collapse by exact value did not match RPMI_01 vs RPMI_1	-	1 (scripts)	13.6	0.91	
+FT-10d	k295-ft-10d-c5431e8f	47015519134	(run branch)	FT-10 re-send 3 of 3	PASS: 14 of 14; 189 metric rows; measures computed	-	1 (scripts)	16.5	1.10	no FT-10e
