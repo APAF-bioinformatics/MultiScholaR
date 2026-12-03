@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R1-dia-limpa (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
   "label": "k295-sealed-r1-dia-limpa",
-  "package_commit": "510580982a7af5a6eb46ce4fd04eaca2ed2034f9",
+  "package_commit": "05dafcbd4624c6633b6f0883f09d4cf214138f74",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
