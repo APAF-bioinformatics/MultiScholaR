@@ -21,6 +21,8 @@ test_that("FT-10: the scorer runs on the fixture's cells through the plan builde
             pkg_root = root, on_complete = function(ctx) k295Hook(ctx, "trx_screen", option, cdir), record_messages = TRUE)
         expect_identical(res$exit, "completed", info = option)
         k295Write(as.data.frame(cell$design), file.path(cdir, "design.tsv"))
+        mh <- names(utils::read.delim(file.path(cdir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
+        message("FT-10b ", option, " design samples: ", paste(as.character(cell$design$sample), collapse = ","), " | matrix columns: ", paste(mh, collapse = ","))
         tabs <- list.files(cdir, "[.]tsv$", full.names = TRUE)
         tinfo <- lapply(tabs, function(f) list(table = basename(f), columns = paste(names(utils::read.delim(f, nrows = 1L, check.names = FALSE)), collapse = ","),
                                                rows = length(readLines(f)) - 1L, sha256 = k295Sha256(f)))
@@ -52,5 +54,7 @@ test_that("FT-10: the scorer runs on the fixture's cells through the plan builde
     expect_true(file.exists(file.path(out_dir, "score", "set-summary.tsv")) || file.exists(file.path(out_dir, "score", "set-unpaired.tsv")))
     expect_true(file.exists(file.path(out_dir, "schema-check", "scorer-schema-check.tsv")))
     sc <- utils::read.delim(file.path(out_dir, "schema-check", "scorer-schema-check.tsv"), stringsAsFactors = FALSE)
+    message("FT-10b schema-check statuses: ", paste(utils::capture.output(print(table(substr(sc$status, 1, 60)))), collapse = " | "))
+    message("FT-10b metrics statuses: ", paste(unique(substr(m$status, 1, 160)), collapse = " | "))
     expect_true(nrow(sc) > 0L)
 })
