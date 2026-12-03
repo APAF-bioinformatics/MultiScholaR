@@ -504,3 +504,6 @@ redo6-cox (47050843045): the lifecycle crashed at the end (after all cells ran, 
 ## Lipidomics re-send (redo7, 47054175789, success, about 1.2 core-h): CLEAN
 
 All 11 cells as predicted; the two-id refusal ends `refused` at norm `omics_ruv_controls_unmatched` (check TRUE); supplied listed 1 = app 1; identity across 7 cells and within N2; names 12 of 12; the scorer's plan check 680 of 680 rows ok (contrast map and labels fixed, orientation ok, `primary_ok` TRUE, plate and order within plate as nuisance columns with `nuisance_missing` empty); `controls-unmatched.tsv` written (0 unmatched, 0 absent, 0 ambiguous: the empty list no longer crashes); pairing-check empty (single unit); plan_rows 8; truth file 1.
+
+## KIT-160 amounts reader proof (47055280727, success, about 0.9 core-h): PASS
+`readSheetAmounts` on the deposited sheet: 12 rows, 12 of 12 mixes matched, 12 finite ratios; `checkAmounts` (the section 5.3.1 reference amounts to 1e-12 and ratios to 1e-4) ok; `checkLifecycleAmounts` ok; 33 runner pure tests, 0 failed. The DIA and limpa re-sends (redo8) carry the reader into the real truth build.
