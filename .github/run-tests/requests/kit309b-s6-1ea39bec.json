@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-309b S6 (limpa log line, NEWS clause, dpcDE saved-path test): consumers and R CMD check, base 0b85bda1 (staging dfadf9c6 + head kit204) against head 1ea39bec; ceiling 5 core-hours",
+  "label": "KIT-309b S6 base 0b85bda1 head 1ea39bec",
+  "package_commit": "1ea39becdeba841318ef4a392a63694ba598eae8",
+  "base_commit": "0b85bda13f5a90ae937b40a4c8e581f267c0c66c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-module-ci-prot-da.R",
+    "test-prot-da-render-direct-shared.R",
+    "test-lipid-02ab-da-module-characterization.R",
+    "test-lipid-02b-da-module-contracts.R",
+    "test-metab-02aa-da-display-filter-characterization.R",
+    "test-metab-02aa-da-display-filter-shared.R",
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
