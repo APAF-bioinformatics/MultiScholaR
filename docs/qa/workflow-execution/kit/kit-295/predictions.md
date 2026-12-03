@@ -431,3 +431,7 @@ Production path of the primary groups: `primary.txt` is written by the cell from
 ## KIT-160 pre-flight re-send 1 (47031496705): timed out again at 30 minutes (2.73 core-h, no result); re-send 2 with a 100-minute timeout (mechanics; VAL-537; ceiling raised by me to 7.5 core-h before the result)
 
 The preparation of `p15` reads the 1.2 GB DIA-NN report (the lifecycle's whole job, with its cells, took 85 minutes; the prepare step alone exceeds 30). Prediction (unchanged): the unit `p15` has 16 design rows, the `baseline_quant` columns are the design samples, 16 of 16 match, 0 unmatched after the collapse; the script takes 35 to 70 minutes. The real DIA matrix columns are checked anyway by the redo's per-cell schema check on `lc-full`.
+
+## r3d (47035461058) and r3e (47035561484): results and the last test-text fix (r3f) (mechanics; VAL-537)
+
+r3d and r3e (about 0.85 core-h each): all tests passed except ONE expectation of the R3-04 plan test, again a test-text defect: the code returned the correct `schurch-full@none` (the real unit id) while the test still expected the old text `schurch_full@none`. The Schurch-draw production fix of r3e is proven (the draw's full-unit pairing and the hold-out selection tests pass). Fix: the expected text; rerun r3f (runner pure only; expected 0.25; ceiling 1): prediction: all pass. The redo of the nine lifecycles on 5319416e is sent when r3f passes.
