@@ -577,3 +577,12 @@ test_that("SEQC supplied controls: the ratio-1 ERCC subgroup of the ExFold table
     expect_identical(r2$controls, "ERCC-1"); expect_identical(r2$unmatched, "ERCC-4"); expect_equal(r2$share_matched, 0.5)
     expect_identical(length(k295SeqcControls(ex, character())$controls), 0L)
 })
+
+test_that("P2-09: log lines that could carry a call count have their digits masked", {
+    x <- c("Glimma: Highlighting 123 significant genes (45 up, 78 down)", "Found 9 significant proteins", "INFO read 1000 rows", "12 up and 3 down", "plain 7", "Highlighting 4 genes")
+    m <- k295MaskLines(x)
+    expect_identical(m[[1L]], "Glimma: Highlighting <n> significant genes (<n> up, <n> down)")
+    expect_identical(m[[2L]], "Found <n> significant proteins"); expect_identical(m[[3L]], "INFO read 1000 rows")
+    expect_false(any(grepl("[0-9]", m[c(1L, 2L, 4L, 6L)]))); expect_identical(m[[5L]], "plain 7")
+    expect_identical(k295MaskLines(character()), character())
+})

@@ -421,6 +421,15 @@ k295TruthCoverage <- function(env, ids, dataset = NULL) {
     res
 }
 
+#' Mask the digits of any log line that could carry a call count (P2-09): a line naming significance, a volcano highlight or an up and down pair has every digit
+#' replaced by `<n>`; the other lines are returned unchanged. GitHub Actions logs of a public repository are public.
+k295MaskLines <- function(lines) {
+    lines <- as.character(lines)
+    hit <- grepl("significant|glimma|highlight|differentially|[( ]up[, ].*down|[0-9] up\\b", lines, ignore.case = TRUE)
+    lines[hit] <- gsub("[0-9]+", "<n>", lines[hit])
+    lines
+}
+
 #' The kernel's factor record per assay as atomic fields, with `k` forced (R3-01): an assay whose record holds no finite k (refused or
 #' without factors) gets k "0" and keeps its `status`, so a mixed-refusal cell scores each assay with its own k.
 k295FactorsPerAssay <- function(fa) {
@@ -671,7 +680,7 @@ k295RunCell <- function(cell) {
                                roles = roles, pkg_root = ".", record_messages = TRUE,
                                technical_replicates = isTRUE(wc$technical_replicates)),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") }))
-    writeLines(app_lines)
+    writeLines(k295MaskLines(app_lines))      # P2-09: no call-count line leaves in a public log (digits of significance and highlight lines are masked)
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
     # a cell that did not complete: the refusal step and class mapped from the steps' messages by the pattern table
     # (KIT-305, KIT-306; lifecycle read 7: the last matching step whatever its outcome, the ITSD step excluded). The
