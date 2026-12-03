@@ -500,3 +500,7 @@ Limpa lifecycle at the final head: all 8 cells as predicted (legacy_covariates k
 DIA second pass 47044932636 (older code, no KIT-160 truth) cancelled while running; re-sent in full as redo8-dia (recorded not a result).
 
 redo6-cox (47050843045): the lifecycle crashed at the end (after all cells ran, about 1.5 core-h) on the empty-unmatched controls summary, the bug fixed in 7b9050ce (redo6 ran on b4cf7f10); re-sent as redo9-cox on 5b8bb759 (mechanics, VAL-537). No result lost.
+
+## Lipidomics re-send (redo7, 47054175789, success, about 1.2 core-h): CLEAN
+
+All 11 cells as predicted; the two-id refusal ends `refused` at norm `omics_ruv_controls_unmatched` (check TRUE); supplied listed 1 = app 1; identity across 7 cells and within N2; names 12 of 12; the scorer's plan check 680 of 680 rows ok (contrast map and labels fixed, orientation ok, `primary_ok` TRUE, plate and order within plate as nuisance columns with `nuisance_missing` empty); `controls-unmatched.tsv` written (0 unmatched, 0 absent, 0 ambiguous: the empty list no longer crashes); pairing-check empty (single unit); plan_rows 8; truth file 1.
