@@ -533,7 +533,14 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     if (omic_tag %in% c("proteomics", "transcriptomics") && option %in% c("groups_all_features", "first_pass_nulls", "supplied_controls",
                                                                             "technical_replicates", "legacy_covariates")) {
         w_from_design <- tryCatch({
-            wl <- k295WFromDesign(obj@design_matrix, tryCatch(obj@sample_id, error = function(e) NULL))
+            # the W columns are in the design of the corrected object; a later state (the correlation filter) may not hold them
+            wl <- NULL
+            for (s in rev(unique(history))) {
+                st <- tryCatch(ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState(s)), error = function(e) NULL)
+                if (!isS4(st) || !methods::.hasSlot(st, "design_matrix")) next
+                wl <- k295WFromDesign(st@design_matrix, tryCatch(st@sample_id, error = function(e) NULL))
+                if (!is.null(wl)) break
+            }
             k295AppendW(wl, cell_dir, option, k295KValue(list(k_proteomics = k_prot, k_trx = k_trx)))
         }, error = function(e) list(n_factors = NA_integer_, n_samples = NA_integer_, note = paste("W:", class(e)[[1L]])))
     }
