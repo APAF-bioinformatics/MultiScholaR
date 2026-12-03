@@ -40,15 +40,17 @@ k295IsSchurchDraw <- function(unit) grepl("^schurch-n6", unit)
 #' pair (`pairs`: a list of c(g1, g2)); any other label containing `_vs_` is left unchanged and counted as ambiguous. The originals are kept as
 #' `da-label-app.tsv`. Returns list(rewritten = tables rewritten, ambiguous = labels left unchanged).
 k295NormaliseContrastLabels <- function(cells_dir, runs, pairs = list()) {
-    forms <- unlist(lapply(pairs, function(p) c(stats::setNames(paste0(p[[1L]], "-", p[[2L]]), paste0(p[[1L]], "_vs_", p[[2L]])),
-                                                stats::setNames(paste0(p[[2L]], "-", p[[1L]]), paste0(p[[2L]], "_vs_", p[[1L]])))))
+    one <- function(a, b) c(stats::setNames(paste0(a, "-", b), paste0(a, "_vs_", b)), stats::setNames(paste0(a, "-", b), paste0("group", a, "-group", b)))
+    forms <- unlist(lapply(pairs, function(p) c(one(p[[1L]], p[[2L]]), one(p[[2L]], p[[1L]]))))
     n <- 0L; amb <- 0L
     for (run in runs) {
         p <- file.path(cells_dir, run, "da.tsv")
         if (!file.exists(p)) next
         tb <- utils::read.delim(p, check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = character())
-        if (!"contrast" %in% names(tb) || !any(grepl("_vs_", tb$contrast, fixed = TRUE))) next
-        labs <- unique(tb$contrast[grepl("_vs_", tb$contrast, fixed = TRUE)])
+        if (!"contrast" %in% names(tb)) next
+        plain <- unique(unlist(lapply(pairs, function(p) c(paste0(p[[1L]], "-", p[[2L]]), paste0(p[[2L]], "-", p[[1L]])))))
+        labs <- setdiff(unique(tb$contrast), plain)
+        if (!length(labs)) next
         ok <- labs %in% names(forms)
         amb <- amb + sum(!ok)
         if (!any(ok)) next

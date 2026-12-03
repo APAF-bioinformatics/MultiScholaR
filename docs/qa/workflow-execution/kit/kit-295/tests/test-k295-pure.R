@@ -469,7 +469,7 @@ test_that("the scorer's label forms: A_vs_B is rewritten from the declared pair 
     k295Write(data.frame(feature_id = c("g1", "g2"), contrast = c("untrt_vs_dex", "a_vs_b_vs_c"), p = c(0.1, 0.2)), file.path(d, "r4", "da.tsv"))
     k295Write(data.frame(feature_id = "g1", contrast = "x_vs_y", p = 0.1), file.path(d, "r5", "da.tsv"))
     res <- k295NormaliseContrastLabels(d, c("r1", "r2", "r3", "r4", "r5"), list(c("dex", "untrt")))
-    expect_identical(res$rewritten, 2L); expect_identical(res$ambiguous, 2L)       # r4's a_vs_b_vs_c and r5's undeclared x_vs_y
+    expect_identical(res$rewritten, 2L); expect_identical(res$ambiguous, 3L)       # r2's undeclared groupB-groupA, r4's a_vs_b_vs_c and r5's undeclared x_vs_y
     expect_identical(unique(utils::read.delim(file.path(d, "r1", "da.tsv"), stringsAsFactors = FALSE)$contrast), "dex-untrt")
     expect_identical(utils::read.delim(file.path(d, "r4", "da.tsv"), stringsAsFactors = FALSE)$contrast, c("untrt-dex", "a_vs_b_vs_c"))   # reversed order kept
     expect_identical(unique(utils::read.delim(file.path(d, "r5", "da.tsv"), stringsAsFactors = FALSE)$contrast), "x_vs_y")
@@ -478,4 +478,16 @@ test_that("the scorer's label forms: A_vs_B is rewritten from the declared pair 
     # a declared pair whose group name contains _vs_: the label is still built from the pair (the scorer splits on the hyphen against the group names)
     k295Write(data.frame(feature_id = "g1", contrast = "a_vs_b_vs_c", p = 0.1), file.path(d, "r6", "da.tsv"))
     expect_identical(k295NormaliseContrastLabels(d, "r6", list(c("a_vs_b", "c")))$rewritten, 1L)   # exact form of the declared pair a_vs_b / c: still built from the pair
+})
+
+test_that("limma labels group<g1>-group<g2> are normalised to g1-g2 from the declared pair; a plain label is left alone", {
+    d <- withr::local_tempdir()
+    k295Write(data.frame(feature_id = c("a", "b", "c"), contrast = c("groupD5-groupD6", "groupF7-groupD6", "groupD6-groupD5"), p = 0.1), file.path(d, "m", "da.tsv"))
+    k295Write(data.frame(feature_id = "a", contrast = "B-A", p = 0.1), file.path(d, "p", "da.tsv"))
+    res <- k295NormaliseContrastLabels(d, c("m", "p"), list(c("D5", "D6"), c("F7", "D6")))
+    expect_identical(res$rewritten, 1L); expect_identical(res$ambiguous, 0L)
+    expect_identical(utils::read.delim(file.path(d, "m", "da.tsv"), stringsAsFactors = FALSE)$contrast, c("D5-D6", "F7-D6", "D6-D5"))
+    expect_false(file.exists(file.path(d, "p", "da-label-app.tsv")))
+    k295Write(data.frame(feature_id = "a", contrast = "groupX-groupY", p = 0.1), file.path(d, "u", "da.tsv"))
+    expect_identical(k295NormaliseContrastLabels(d, "u", list(c("D5", "D6")))$ambiguous, 1L)
 })
