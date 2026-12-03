@@ -505,3 +505,12 @@ test_that("the controls trace compares names case-insensitively (the table spell
     expect_identical(k295PresentCaseless(c("Glycocholic acid", "cholic acid", "Sulfadimethoxine"), c("glycocholic acid", "cholic acid", "x")), c(TRUE, TRUE, FALSE))
     expect_identical(k295PresentCaseless(character(), "a"), logical())
 })
+
+test_that("a parameter record {name, value} whose name carries control has its value held as count and sha256 (the withheld supplied record)", {
+    rec <- list(steps = list(list(parameters = list(list(name = "k", value = 2L), list(name = "ruv_control_ids", value = list(value = paste0("P", 1:2122)))))))
+    clean <- k295RecordSanitise(rec)
+    pr <- clean$steps[[1L]]$parameters
+    expect_identical(pr[[1L]]$value, 2L)
+    expect_identical(pr[[2L]]$value$count, 2122L); expect_identical(nchar(pr[[2L]]$value$sha256), 64L)
+    expect_true(k295RecordCheck(clean)$ok)
+})

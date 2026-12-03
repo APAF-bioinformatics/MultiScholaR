@@ -460,6 +460,13 @@ k295LimpaFromRecord <- function(record) {
 k295RecordSanitise <- function(x) {
     if (is.list(x) && !is.data.frame(x)) {
         nm <- names(x)
+        # the app's parameter records are `{name, value}`: a record whose `name` carries control or not_tested has its `value` held as count and sha256
+        pn <- x[["name"]]
+        if (is.character(pn) && length(pn) == 1L && grepl("control|not_tested", pn, ignore.case = TRUE) && !is.null(x[["value"]]) && length(unlist(x[["value"]])) > 1L) {
+            vals <- sort(unique(as.character(unlist(x[["value"]]))))
+            x["value"] <- list(list(count = length(unlist(x[["value"]])), sha256 = digest::digest(vals, algo = "sha256")))
+            return(x)
+        }
         for (i in seq_along(x)) {
             # `x[i] <- list(...)`, not `x[[i]] <- ...`: assigning NULL with [[<- deletes the element and shifts the
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
