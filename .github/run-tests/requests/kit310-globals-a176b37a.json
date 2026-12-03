@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-310: KIT-030 globals allowlist for KIT-308 accumulator; head vs base 5319416e, one file; ceiling 2 core-h",
+  "label": "kit310-globals-a176b37a",
+  "package_commit": "a176b37afac521131f16c05b6ae195fe6fcb07f1",
+  "base_commit": "5319416e03057d909ad4cf0a64544d6fcc808967",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-module-globals.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
