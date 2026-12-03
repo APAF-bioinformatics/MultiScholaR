@@ -292,9 +292,15 @@ omicDaSummaryText <- function(daResults, selectedContrast, selectedAssay, daQVal
     # KIT-309 (VAL-531): the rows without a value are split by reason; the two counts sum to the one count there was. The
     # second line is shown only when it is above 0 (the first line is shown at 0 for lipidomics and metabolomics).
     untested <- is.na(results$logFC)
-    ids <- if (is.list(ruv_ids)) unlist(if (selectedAssay %in% names(ruv_ids)) ruv_ids[selectedAssay] else ruv_ids, use.names = FALSE) else ruv_ids
-    by_ruv <- if (length(ids) && !is.null(id_column) && id_column %in% names(results)) untested & results[[id_column]] %in% ids else
-        rep(FALSE, length(untested))
+    # KIT-309b (R-03): the ids are matched with their assay, so that a name held by two assays cannot move a count between them
+    # (the selection is already made by `omicDaFilterRows`; a NULL or "All" selection needs no assay of its own here)
+    by_ruv <- rep(FALSE, length(untested))
+    if (length(unlist(ruv_ids)) && !is.null(id_column) && id_column %in% names(results)) {
+        by_ruv <- if (is.list(ruv_ids) && "assay" %in% names(results) && !is.null(names(ruv_ids))) {
+            keys <- paste(rep(names(ruv_ids), lengths(ruv_ids)), unlist(ruv_ids, use.names = FALSE), sep = "\r")
+            untested & paste(results$assay, results[[id_column]], sep = "\r") %in% keys
+        } else untested & results[[id_column]] %in% unlist(ruv_ids, use.names = FALSE)
+    }
     paste(c(sprintf("Total %s: %d", summary$noun, total),
         sprintf("Significant (%s < %.3f): %d (%.1f%%)", summary$significance_label, counted_at, sig, 100 * sig / max(total, 1)),
         sprintf("  Up-regulated: %d", sum(results$significant == "Up", na.rm = TRUE)),

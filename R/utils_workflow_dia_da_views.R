@@ -277,6 +277,16 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
     )
 }
 
+#' The reason the second not-tested line states (KIT-309b, VAL-535): in limpa's correction mode (model `dpcDE`) its own, because
+#' RUV-III corrects every protein there and the untested ones are those left without a residual degree of freedom; every other
+#' route keeps the reason it had.
+#' @param model The DA model's name (`limma` or `dpcDE`), or NULL.
+#' @return The reason text.
+#' @noRd
+diaDaRuvReason <- function(model) {
+    if (identical(model, "dpcDE")) "too few degrees of freedom left after RUV" else "RUV could not correct them, because of missing values"
+}
+
 #' The summary statistics (mod_prot_da_render_table.R:103-149 at fe97aac1).
 #' KIT-204 (VAL-129 (1)): the line "Not tested (no value in a compared group): n" counts the contrast's rows without a
 #' p-value, always shown (also at 0) as in lipidomics and metabolomics; a results list whose table has no `raw_pvalue`
@@ -302,7 +312,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     # KIT-309 (VAL-531): the rows without a p-value split by reason; the two sum to `not_tested`; the second line
                     # is shown only above 0 (the first stays shown at 0, KIT-204)
                     sprintf("Not tested (no value in a compared group): %d", counts$not_tested - (counts$not_tested_ruv %||% 0)),
-                    if ((counts$not_tested_ruv %||% 0) > 0) sprintf("Not tested (RUV could not correct them, because of missing values): %d", counts$not_tested_ruv),
+                    if ((counts$not_tested_ruv %||% 0) > 0) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$model$model), counts$not_tested_ruv),
                     sprintf("Fold-change cutoff: %.2f", lfcCutoff), note), collapse = "\n"))
             }
             if (!is.null(daResultsList$da_proteins_long)) {
@@ -325,7 +335,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     by_ruv <- if (!is.null(untested) && length(id_column) && !is.na(id_column))
                         sum(untested & as.character(current_results[[id_column]]) %in% ruv_ids) else 0L
                     not_tested <- c(if (!is.null(untested)) sprintf("Not tested (no value in a compared group): %d", sum(untested) - by_ruv),
-                        if (by_ruv > 0L) sprintf("Not tested (RUV could not correct them, because of missing values): %d", by_ruv))
+                        if (by_ruv > 0L) sprintf("Not tested (%s): %d", diaDaRuvReason(daResultsList$da_model$model), by_ruv))
 
                     paste(c(
                         sprintf("Total genes: %d", total_genes),
