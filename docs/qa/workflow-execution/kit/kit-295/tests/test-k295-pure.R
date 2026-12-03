@@ -521,3 +521,49 @@ test_that("the contrast map uses the same declared-pair normalisation as the DA 
     expect_identical(k295NormaliseLabels(character(), pairs), character())
     expect_identical(k295NormaliseLabels("dex_vs_untrt", list(c("dex", "untrt"))), "dex-untrt")
 })
+
+test_that("cross-unit pairing on multi-unit fixtures: Schurch draws and their full unit, a two-level lipid set, T-L4 halves with a split boundary, Quartet batch units", {
+    config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    d <- withr::local_tempdir()
+    mkd <- function(u, batch, grp = c("A", "B")) { f <- file.path(d, paste0(u, ".tsv")); k295Write(data.frame(sample = paste0(u, "_", 1:2), group = grp, batch = batch), f); f }
+    spec <- function(runs, units, opts, route, set) data.frame(run = runs, unit = units, option = opts, route = route, set = set, variant = "N1", design = "A", induced = "", exit = "completed", stringsAsFactors = FALSE)
+    plan_of <- function(specs, primary) {
+        files <- stats::setNames(vapply(seq_len(nrow(specs)), function(i) mkd(specs$unit[[i]], c("b1", "b2")), ""), specs$run)
+        k295BuildPlan(specs, config, function(run) files[[run]], function(run) primary)
+    }
+    # (1) Schurch: full + two draws, two options
+    s1 <- spec(c("sf@none", "sf@g", "d1@none", "d1@g", "d2@none", "d2@g"), c(rep("schurch-full", 2), rep("schurch-n6-d1", 2), rep("schurch-n6-d2", 2)),
+               rep(c("none", "groups_all_features"), 3), "trx_screen", c(rep("schurch_full", 2), rep("schurch_n6", 4)))
+    p1 <- k295AddPairing(plan_of(s1, "Snf2,WT"), file.path(d, "o1"))
+    expect_identical(p1$plan$full_run[p1$plan$run == "d1@none"], "sf@none"); expect_identical(p1$plan$full_run[p1$plan$run == "d2@g"], "sf@g")
+    expect_identical(p1$plan$full_run[p1$plan$unit == "schurch-full"], c("", ""))
+    expect_identical(nrow(p1$check), 0L)
+    s1m <- s1[s1$run != "sf@g", ]                                  # the full unit lacks the groups_all_features cell
+    p1m <- k295AddPairing(plan_of(s1m, "Snf2,WT"), file.path(d, "o1m"))
+    expect_identical(sort(p1m$check$item[p1m$check$status == "UNPAIRED"]), c("d1@g", "d2@g"))
+    # (2) two-level lipid set: levels aggregate, nothing pairs
+    s2 <- spec(c("a1@none", "a2@none", "b1@none", "b2@none"), c("lipid_s0-u001", "lipid_s0-u002", "lipid_s1-u001", "lipid_s1-u002"), "none", "lipid_canonical", c("lipid_s0", "lipid_s0", "lipid_s1", "lipid_s1"))
+    p2 <- k295AddPairing(plan_of(s2, "B,A"), file.path(d, "o2"))
+    expect_identical(p2$plan$level, c("lipid_s0", "lipid_s0", "lipid_s1", "lipid_s1")); expect_identical(p2$plan$pair_group, rep("", 4)); expect_identical(nrow(p2$check), 0L)
+    # (3) T-L4 halves: two complete splits and one half alone; the boundary between splits is never crossed
+    hu <- c("H01a", "H01b", "H02a", "H02b", "H03a")
+    s3 <- spec(paste0(hu, "@none"), hu, "none", "metab_lc", "H")
+    files3 <- stats::setNames(c(mkd("H01a", c("b2", "b3")), mkd("H01b", c("b4", "b5")), mkd("H02a", c("b2", "b6")), mkd("H02b", c("b6", "b7")), mkd("H03a", c("b8", "b9"))), s3$run)
+    p3 <- k295AddPairing(k295BuildPlan(s3, config, function(run) files3[[run]], function(run) "D5,D6"), file.path(d, "o3"))
+    expect_identical(sort(unique(p3$plan$pair_group)), c("split:H01", "split:H02", "split:H03"))
+    expect_identical(sort(p3$check$item[p3$check$status == "paired"]), c("split:H01", "split:H02"))
+    expect_identical(p3$check$item[p3$check$status == "UNPAIRED"], "split:H03")
+    sh1 <- utils::read.delim(p3$plan$pair_shared_file[p3$plan$unit == "H01a"], stringsAsFactors = FALSE)
+    sh2 <- utils::read.delim(p3$plan$pair_shared_file[p3$plan$unit == "H02a"], stringsAsFactors = FALSE)
+    expect_identical(nrow(sh1), 1L); expect_identical(nrow(sh2), 1L)
+    expect_false(sh1$shares); expect_true(sh2$shares)                 # H02a and H02b both hold b6: they share a batch; H01a and H01b do not
+    expect_false(any(sh1$unit_a %in% c("H02a", "H02b") | sh1$unit_b %in% c("H02a", "H02b")))   # no pair crosses a split boundary
+    # (4) Quartet batch units: one group, three pairs; a single unit is UNPAIRED
+    qu <- c("qbatch-A", "qbatch-B", "qbatch-C")
+    s4 <- spec(paste0(qu, "@none"), qu, "none", "trx_screen", "quartet_batch")
+    p4 <- k295AddPairing(plan_of(s4, "D5,D6"), file.path(d, "o4"))
+    expect_identical(unique(p4$plan$pair_group), "level:quartet_batch"); expect_identical(p4$check$status, "paired")
+    expect_identical(nrow(utils::read.delim(p4$plan$pair_shared_file[[1L]], stringsAsFactors = FALSE)), 3L)
+    p4one <- k295AddPairing(plan_of(s4[1L, ], "D5,D6"), file.path(d, "o4b"))
+    expect_identical(p4one$check$status, "UNPAIRED")                   # a request that holds one unit of a group (the group split across jobs)
+})
