@@ -32,6 +32,9 @@ k295ResolveNuisance <- function(cands, types, design_cols) {
     list(cols = cs[keep], types = ts[keep][seq_len(sum(keep))], missing = cs[!keep])
 }
 
+#' Is this unit a Schurch draw (`schurch-n6-d<k>`, the preparation's real unit id)? Its truth is the draw's hold-out gold standard.
+k295IsSchurchDraw <- function(unit) grepl("^schurch-n6", unit)
+
 #' The declared level of a unit from the config's `level_rule` (`regex>>replacement` on the unit id; "" when it does not match): the units of
 #' a level re-allocate or re-draw the same data (lipid_s0..s3, lipid_full, tl4_c0, tl4_c2, tl4_h, seqc, quartet_pairs, quartet_batch, schurch_n6).
 k295LevelOf <- function(rule, unit) {
