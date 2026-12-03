@@ -174,3 +174,4 @@ SEALED-r5a-resend2	k295-sealed-r5a-trx-airway-seqc-3	(not yet started)	c897d6684
 SEALED-r1a	k295-sealed-r1a-dia	(not yet started)	73c247cf3f40106a52f973d5f6211fa95d03411d	R1 split: DIA	request about to be pushed	predictions.md (R1 split)	1			ceiling 150
 SEALED-r1b	k295-sealed-r1b-limpa	(not yet started)	73c247cf3f40106a52f973d5f6211fa95d03411d	R1 split: limpa	request about to be pushed	predictions.md (R1 split)	1			ceiling 150
 SEALED-r4a-resend	k295-sealed-r4a-trx-quartet-bal-pairs-2	(not yet started)	9600095db8c3e3c1303dae5527909de1acb8daa1	R4a re-send after the plan-writer nuisance readings defect (run 47098982584)	request about to be pushed	predictions.md (R4a read)	1			ceiling 150
+SEALED-r4a-resend2	k295-sealed-r4a-trx-quartet-bal-pairs-3	(not yet started)	ecca862e0aa4c7c49234f689eb031e5563852fb4	R4a re-send 2 after a score-job timeout (run 47112124923)	request about to be pushed	predictions.md (R4a-2 read)	1			ceiling 170
