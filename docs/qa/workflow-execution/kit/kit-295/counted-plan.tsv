@@ -1,6 +1,6 @@
 request	ticket	family	kit	route	set	units	n_units	samples_per_unit	reference_lifecycle	f_measured	parallel_gain	unit_cell_seconds	planned_script_minutes	only	extra
-R1-dia-limpa	KIT-296	proteomics	160	prot_dia	p15 DIA	p15-full	1	16	dia	1.82	3.04	6473.2	56.2	counted;units=p15-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=p15
-R1-dia-limpa	KIT-296	proteomics	160	prot_dia_limpa	p15 DIA with limpa	p15-full	1	16	limpa	1.86	2.9	5146.3	48.1	counted;units=p15-full;opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=p15
+R1a-dia	KIT-296	proteomics	160	prot_dia	p15 DIA	p15-full	1	16	dia	1.82	3.04	6473.2	84.0	counted;units=p15-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=p15
+R1b-limpa	KIT-296	proteomics	160	prot_dia_limpa	p15 DIA with limpa	p15-full	1	16	limpa	1.86	2.9	5146.3	71.0	counted;units=p15-full;opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=p15
 R2-lfq-tmt	KIT-296	proteomics	161	prot_lfq	cox	cox-full	1	6	cox	1.7	3.14	2737.1	24.8	counted;units=cox-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=cox
 R2-lfq-tmt	KIT-296	proteomics	161	prot_lfq_fragpipe	ion1	ion1-full	1	20	ion	1.8	3.01	2208.9	21.6	counted;units=ion1-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=ion1
 R2-lfq-tmt	KIT-296	proteomics	162	prot_tmt	tmt	R0-full	1	50	tmt	1.8	3.02	3436.2	32.5	counted;units=R0-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none	datasets=tmt

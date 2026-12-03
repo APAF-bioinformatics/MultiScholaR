@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R1b-limpa (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
+  "label": "k295-sealed-r1b-limpa",
+  "package_commit": "05dafcbd4624c6633b6f0883f09d4cf214138f74",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia_limpa",
+        "-",
+        "datasets=p15",
+        "k295-sealed-r1b-limpa-1",
+        "counted;units=p15-full;opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "sealed-score"
+      },
+      "out": "k295-sealed-r1b-limpa-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 116
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-sealed-r1b-limpa-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "sealed-score"
+      },
+      "out": "k295-sealed-r1b-limpa-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

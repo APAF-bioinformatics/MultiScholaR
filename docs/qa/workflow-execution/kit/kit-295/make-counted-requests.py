@@ -16,8 +16,8 @@ NOSUP = "legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,non
 LIMPA = "legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
 # set rows: request, ticket, family, route, set, ref lifecycle, extra, units token, opts, n2, designb, n units, samples per unit, design-A cells, N2 cells, design-B cells, prepare minutes
 rows = [
- ("R1-dia-limpa", "KIT-296", "proteomics", "160", "prot_dia", "p15 DIA", "dia", "datasets=p15", "p15-full", FULL, "", "", 1, 16, 6, 0, 0, 12),
- ("R1-dia-limpa", "KIT-296", "proteomics", "160", "prot_dia_limpa", "p15 DIA with limpa", "limpa", "datasets=p15", "p15-full", LIMPA, "", "", 1, 16, 6, 0, 0, 12),
+ ("R1a-dia", "KIT-296", "proteomics", "160", "prot_dia", "p15 DIA", "dia", "datasets=p15", "p15-full", FULL, "", "", 1, 16, 6, 0, 0, 12),
+ ("R1b-limpa", "KIT-296", "proteomics", "160", "prot_dia_limpa", "p15 DIA with limpa", "limpa", "datasets=p15", "p15-full", LIMPA, "", "", 1, 16, 6, 0, 0, 12),
  ("R2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq", "cox", "cox", "datasets=cox", "cox-full", FULL, "", "", 1, 6, 6, 0, 0, 6),
  ("R2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq_fragpipe", "ion1", "ion", "datasets=ion1", "ion1-full", FULL, "", "", 1, 20, 6, 0, 0, 6),
  ("R2-lfq-tmt", "KIT-296", "proteomics", "162", "prot_tmt", "tmt", "tmt", "datasets=tmt", "R0-full", FULL, "", "", 1, 50, 6, 0, 0, 8),
@@ -55,7 +55,7 @@ for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, c
     f = float(jour[life]["f"])
     minutes = nu * (sec1 / g + sec2) / 60.0 + prep
     # measured in the sealed-score rehearsal (script minutes of the whole request, 2026-12-03): R4 timed out at 135 minutes (qbatch unit about 250 s, qbal about 23 minutes, qpair about 250 s), R6b took 109
-    MEASURED = {"R4a-trx-quartet-bal-pairs": 80.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0, "R6a-metab-a15-c0": 80.0, "R6c-metab-c2": 72.0}
+    MEASURED = {"R4a-trx-quartet-bal-pairs": 80.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0, "R6a-metab-a15-c0": 80.0, "R1a-dia": 84.0, "R1b-limpa": 71.0, "R6c-metab-c2": 72.0}
     if rq in MEASURED: minutes = MEASURED[rq]
     sec_unit = sec1 + sec2
     only = f"counted;units={units};opts={opts}" + (f";n2={n2}" if n2 else "") + (f";designb={dB}" if dB else "")
