@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-295 r3f: runner pure tests after the last test-text fix (mechanics rerun, VAL-537); ceiling 1 core-h",
+  "label": "k295-r3f-pure-6216b9fd",
+  "package_commit": "6216b9fde6aaa88c25c9f2b6ff906e9ccd6ab7df",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-r3f-pure",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-r3f-pure",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 5
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
