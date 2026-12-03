@@ -1078,7 +1078,9 @@ workflowCall <- function(unit, route = "trx_screen") {
         ),
         files = unit$files["counts"],
         design = unit$design[, keep, drop = FALSE],
-        forced_inputs = list()
+        forced_inputs = list(),
+        # the SEQC lanes are technical replicates of one library (tech_rep_group): declared so, as KIT-162's tmt_tech does (KIT-295 sealed rehearsal, 2026-12-03)
+        technical_replicates = "tech_rep_group" %in% keep
     )
 }
 
