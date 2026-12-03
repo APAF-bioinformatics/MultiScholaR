@@ -219,3 +219,21 @@ test_that("SC-06: Schurch by direction, Quartet RNA, T-L4, all-null and qPCR mod
                                      reason = NA, stringsAsFactors = FALSE))
     expect_true(ok$null_class_complete)
 })
+
+test_that("VAL-545: recall at a fixed precision, exact case, ties, not reached, empty truth", {
+    n <- 60L; changed <- c(rep(TRUE, 50L), FALSE, FALSE, rep(TRUE, 8L))
+    rows <- data.frame(key = sprintf("k%02d", seq_len(n)), p = seq(0.001, by = 0.001, length.out = n), log2fc = 1, changed = changed, stringsAsFactors = FALSE)
+    a98 <- scRecallAtPrecision(rows, 0.98); a95 <- scRecallAtPrecision(rows, 0.95)
+    expect_identical(a98$status, "computed"); expect_equal(a98$recall, 50 / 58); expect_equal(a98$n_called, 51); expect_equal(a98$p, 0.051)
+    expect_equal(a95$recall, 1); expect_equal(a95$n_called, 60); expect_equal(a95$p, 0.06)
+    # ties: equal p ranked by |log2FC| descending, then key; the order is independent of the input order
+    t <- data.frame(key = c("b", "a", "c", "d"), p = c(0.01, 0.01, 0.01, 0.5), log2fc = c(1, 1, 3, 0.1), changed = c(TRUE, FALSE, TRUE, FALSE), stringsAsFactors = FALSE)
+    r1 <- scRecallAtPrecision(t, 0.95); r2 <- scRecallAtPrecision(t[c(4, 3, 2, 1), ], 0.95)
+    expect_equal(r1$recall, 0.5); expect_equal(r1$n_called, 1); expect_equal(r1[c("recall", "n_called", "p")], r2[c("recall", "n_called", "p")])
+    # not reached: the top-ranked feature is unchanged and no later cut reaches the target
+    nr <- data.frame(key = c("a", "b", "c"), p = c(0.001, 0.002, 0.003), log2fc = 1, changed = c(FALSE, TRUE, TRUE), stringsAsFactors = FALSE)
+    expect_identical(scRecallAtPrecision(nr, 0.98)$status, "not reached")
+    # empty truth: no changed feature, or no rows
+    expect_match(scRecallAtPrecision(data.frame(key = "a", p = 0.1, log2fc = 1, changed = FALSE, stringsAsFactors = FALSE), 0.95)$status, "^not computed")
+    expect_match(scRecallAtPrecision(rows[0, ], 0.95)$status, "^not computed")
+})

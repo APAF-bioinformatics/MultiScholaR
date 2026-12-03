@@ -674,7 +674,8 @@ scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "un
         rows <- rbind(rows, data.frame(key = extra, called = FALSE, true_call = FALSE, false_call = FALSE,
                                        is_pos_base = TRUE, stringsAsFactors = FALSE))
     }
-    list(n_tested = nrow(d), n_scored = sum(scored), n_positives_tested = sum(pos), n_nulls_tested = sum(nul),
+    recall_rows <- data.frame(key = d$key[scored], p = d$p[scored], log2fc = d$log2fc[scored], changed = (role == "positive")[scored], stringsAsFactors = FALSE)   # VAL-545
+    list(recall_rows = recall_rows, n_tested = nrow(d), n_scored = sum(scored), n_positives_tested = sum(pos), n_nulls_tested = sum(nul),
          n_tested_not_scored = sum(!scored), n_truth_not_scored = tp$n_not_scored,
          n_positive_no_sign = sum(role == "positive" & is.na(sg)), n_positive_direction_only = sum(pos & !has_theta),
          n_unmapped = n_unmapped, n_duplicate_keys = dup,
@@ -946,4 +947,24 @@ scCheckPrimary <- function(label, primary, groups) {
     if (is.na(o)) return("fail: not the declared primary")
     if (o < 0) return("fail: primary contrast reversed")
     "ok"
+}
+
+
+#' Recall at a fixed precision (VAL-545, owner request after the KIT-311 audit): the features are ranked by raw p ascending, ties by |log2FC| descending, then
+#' by key; at each cut precision = changed among called / called; the value is the largest recall (changed called / all changed tested) among cuts whose
+#' precision is at least `target`. `rows` has `key, p, log2fc, changed` (the tested features with an ok truth key and a changed or null class).
+#' @return list(status, recall, n_called, p).
+scRecallAtPrecision <- function(rows, target) {
+    if (is.null(rows) || !nrow(rows) || !any(rows$changed) || all(rows$changed)) {
+        return(list(status = scNC("no changed feature or no unchanged feature tested"), recall = NA_real_, n_called = NA_real_, p = NA_real_))
+    }
+    o <- order(rows$p, -abs(rows$log2fc), rows$key)
+    r <- rows[o, , drop = FALSE]
+    called <- seq_len(nrow(r)); tp <- cumsum(r$changed)
+    prec <- tp / called; rec <- tp / sum(r$changed)
+    ok <- which(prec >= target)
+    if (!length(ok)) return(list(status = "not reached", recall = NA_real_, n_called = NA_real_, p = NA_real_))
+    # among cuts that reach the target the largest recall; the largest such cut when recall is equal
+    i <- max(ok[rec[ok] == max(rec[ok])])
+    list(status = "computed", recall = rec[[i]], n_called = i, p = r$p[[i]])
 }

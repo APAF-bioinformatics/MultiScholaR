@@ -374,3 +374,21 @@ test_that("P2-15: tested rows with an unmapped: key are counted, and the true-nu
     expect_equal(val(m, "truth_n_unmapped", "truth", contrast = "B-A"), 3)
     expect_match(st(m, "true_null_share", "share of the tested features that are truth nulls", contrast = "B-A"), "(3 tested features have no unique truth key)", fixed = TRUE)
 })
+
+test_that("VAL-545: recall at precision is written for k160, k161, k161share and not for k161fold or other modes; 2 targets x 3 rows", {
+    f <- mk_cell(tempfile("k295sc"), "run1")
+    for (id in c("k160", "k161", "k161share", "k161fold")) {
+        pl <- plan0; pl$truths[[1L]]$id <- id
+        m <- scScoreCell(f$rec, f$cell, pl, samples, truth = truth)
+        has <- any(m$measure == "truth_recall_at_precision")
+        expect_equal(has, id != "k161fold", info = id)
+        if (has) {
+            expect_equal(sum(m$measure == "truth_recall_at_precision"), 2L, info = id)
+            expect_setequal(m$detail[m$measure == "truth_recall_at_precision"], c("0.98", "0.95"))
+            expect_equal(sum(m$measure == "truth_recall_at_precision_n_called"), 2L)
+        }
+        expect_false(any(m$measure == "scorer_error"), info = id)       # no failure disturbs the other measures
+    }
+    pl <- plan0; pl$truths[[1L]]$id <- "k161"; pl$truths[[1L]]$mode <- "tl4"
+    expect_false(any(scScoreCell(f$rec, f$cell, pl, samples, truth = truth)$measure == "truth_recall_at_precision"))
+})
