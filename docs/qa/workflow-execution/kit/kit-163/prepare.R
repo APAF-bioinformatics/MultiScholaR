@@ -619,7 +619,7 @@ findColumns <- function(cols, pattern, what, n_expected = NULL) {
 #'
 #' OPEN CHOICE: the ticket names the contents (Entrez id, symbol, expression values and detection
 #' calls of four replicates of A to D), not the columns. Assumed: the id is the first column;
-#' expression columns match `^[A-D][_.]?[1-4]$`; detection calls `^[A-D][_.]?[1-4][_.]?(dc|call|det...)`
+#' expression columns match `^[A-D][_.]?[1-4](_value)?$` (the deposit names them A1_value to D4_value, detection A1_detection with levels A and P); detection calls `^[A-D][_.]?[1-4][_.]?(dc|call|det...)`
 #' with "P", TRUE or 1 meaning present. A table that does not parse refuses.
 #' @param taqman The `taqman` object.
 #' @param scale "expression" or "cycle".
@@ -629,7 +629,7 @@ taqmanTruth <- function(taqman, scale = c("expression", "cycle")) {
     scale <- match.arg(scale)
     tab <- as.data.frame(taqman, stringsAsFactors = FALSE, check.names = FALSE)
     cols <- names(tab)
-    value_cols <- findColumns(cols, "^[A-D][_.]?[1-4]$", "TaqMan expression values", 16L)
+    value_cols <- findColumns(cols, "^[A-D][_.]?[1-4](?:_value)?$", "TaqMan expression values", 16L)   # the deposited columns are A1_value ... D4_value, with A1_detection (A or P) beside them (KIT-295 first real call, 2026-12-03)
     call_cols <- findColumns(
         cols, "^[A-D][_.]?[1-4][_.]?(?:[Dd][Cc]|[Cc]all|[Dd]et\\w*)$", "TaqMan detection calls", 16L
     )

@@ -47,6 +47,7 @@ Empty at commit. Any later change to a benchmark ticket's declared choice is add
 
 | Choice made after the look | Reason given a priori | Could the look favour it? | Handling |
 |---|---|---|---|
+| 2026-12-03: `prepare.R` `taqmanTruth` reads the expression columns as `^[A-D][_.]?[1-4](_value)?$` (the deposit names them A1_value to D4_value; the detection columns A1_detection to D4_detection, levels A and P, were already matched) | The preparation's column pattern was an OPEN CHOICE (prepare.R, taqmanTruth); the deposited object has other names, found at the first real truth call by a names-only read of the public `taqman` object (column names, classes and the two detection labels; no value). The fix reads the same 16 columns as intended. | No: the change concerns column names only, read before any value of the table was seen; no run result of any option enters it. | `prepare.R` sha256 before `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`, after `b1feb92b452ee7765c7cbc22d22e0c2ae7154316e827b3a253490f448f77f3e6`; declared in the stage declaration section 5d. |
 
 ## (e) Methods sentence
 
