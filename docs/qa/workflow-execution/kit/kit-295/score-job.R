@@ -12,6 +12,13 @@ job <- file.path(k295Tmp(), "val-private", "job")
 pf <- list.files(job, "^plan-.*[.]tsv$", full.names = TRUE)
 if (!length(pf)) { writeLines("no plan file in the job folder", file.path(out, "scorer-status.txt")); quit(status = 0L) }
 plan <- do.call(rbind, lapply(pf, utils::read.delim, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE))
+# R3-04: the pairing columns at job level and the safeguard; R3-11: the primary check; the nuisance columns a set declares but its design lacks
+pr <- k295AddPairing(plan, file.path(k295Tmp(), "val-private", "job", "pairing"))
+plan <- pr$plan
+k295Write(pr$check, file.path(out, "pairing-check.tsv"))
+k295Write(data.frame(run = plan$run, primary_ok = plan$primary_ok, nuisance_missing = plan$nuisance_missing, stringsAsFactors = FALSE),
+          file.path(out, "plan-columns.tsv"))
+if (identical(mode, "score") && any(pr$check$status == "UNPAIRED")) writeLines(paste("UNPAIRED:", paste(pr$check$item[pr$check$status == "UNPAIRED"], collapse = ", ")), file.path(out, "scorer-warning.txt"))
 res <- tryCatch({
     k295ScoreJob(plan, file.path(job, "records"), file.path(k295Tmp(), "val-private", "cells"), out, mode = mode)
     "done"
