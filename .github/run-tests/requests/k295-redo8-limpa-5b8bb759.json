@@ -1,0 +1,66 @@
+{
+  "requested_by": "KIT-295 REDO limpa re-send in full (KIT-160 truth reader, primary config, label normalisation, sanitiser); pure tests first; redo ceiling 75 core-h",
+  "label": "k295-redo8-limpa-5b8bb759",
+  "package_commit": "5b8bb7597c77ac031a9d1ed66e315b30725c4ee5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-redo8-pure-limpa",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-redo8-pure-limpa",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia_limpa",
+        "lc-full",
+        "datasets=lc",
+        "k295-redo8-limpa",
+        "opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo8-limpa",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 270
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-redo8-limpa-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo8-limpa-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
