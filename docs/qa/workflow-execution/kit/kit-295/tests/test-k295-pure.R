@@ -4,6 +4,7 @@
 root <- Sys.getenv("K295_ROOT")
 stopifnot(nzchar(root))
 source(file.path(root, "docs/qa/workflow-execution/kit/kit-295/k295-cell.R"))
+source(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-writer.R"))
 
 msg <- "Error: RUV-III cannot estimate <n> factors from <n> control observed in every sample of assay \"tl<n>\". choose a smaller k"
 
@@ -182,4 +183,46 @@ test_that("Declaration read 2: W from the design, the schema check, the contrast
     rr <- k295RecordSanitise(list(ruv_df_adjustment = list(not_tested = paste0("p", 1:800), k_apply = 2L), history = c("a", "b")))
     expect_identical(rr$ruv_df_adjustment$not_tested$count, 800L); expect_identical(rr$history, c("a", "b"))
     expect_null(k295RecordSanitise(NULL))
+})
+
+test_that("scorer wiring: option class, config, nuisance resolution, plan rows, key remap and truth files with species", {
+    expect_identical(k295OptionClass("prot_lfq", "none"), "none")
+    expect_identical(k295OptionClass("prot_lfq", "legacy_automatic"), "correcting")
+    expect_identical(k295OptionClass("prot_lfq", "groups_all_features"), "w_in_model")
+    expect_identical(k295OptionClass("prot_dia_limpa", "legacy_correction"), "correcting")
+    expect_identical(k295OptionClass("prot_dia_limpa", "legacy_covariates"), "w_in_model")
+    expect_identical(k295OptionClass("trx_screen", "legacy_manual"), "w_in_model")
+    expect_identical(k295OptionClass("metab_lc", "technical_replicates"), "w_in_model")
+    config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    expect_identical(config$band[config$unit_regex == "^(lc-full|p15)$"], "proteomics_dia")
+    expect_false(is.null(k295ConfigFor(config, "lc-full"))); expect_false(is.null(k295ConfigFor(config, "airway-full")))
+    expect_false(is.null(k295ConfigFor(config, "lipid_s0-u921"))); expect_false(is.null(k295ConfigFor(config, "Z168")))
+    expect_null(k295ConfigFor(config, "nothing"))
+    nz <- k295ResolveNuisance("batch,side", "categorical,categorical", c("sample", "group", "batch"))
+    expect_identical(nz$cols, "batch"); expect_identical(nz$types, "categorical")
+    d <- withr::local_tempdir()
+    dfile <- file.path(d, "design.tsv")
+    k295Write(data.frame(sample = c("a", "b", "c", "d"), group = c("x", "x", "y", "y"), replicate = c(1, 2, 1, 2)), dfile)
+    cells <- data.frame(run = c("lc-full@none", "lc-full@legacy_automatic", "lc-full@groups_all_features", "lc-full@none@failure"),
+                        unit = "lc-full", option = c("none", "legacy_automatic", "groups_all_features", "none"), route = "prot_dia",
+                        set = "lc", variant = "N1", design = "A", induced = c("", "", "", "failure"), stringsAsFactors = FALSE)
+    plan <- k295BuildPlan(cells, config, function(run) dfile, function(run) "x,y", truth_dir = "/t", contrast_map = "")
+    expect_identical(nrow(plan), 3L)                                   # the induced failure is not scored
+    expect_identical(plan$option_class, c("none", "correcting", "w_in_model"))
+    expect_identical(unique(plan$baseline_run), "lc-full@none")
+    expect_identical(unique(plan$nuisance_cols), "replicate"); expect_identical(unique(plan$nuisance_types), "order")
+    expect_identical(unique(plan$key_adapter), "identity")          # featureKey sets are remapped before scoring
+    expect_identical(unique(plan$truth_frame_rules), "ecoli")
+    expect_identical(unique(plan$batch_main), "")
+    cd <- file.path(d, "cells"); dir.create(file.path(cd, "r1"), recursive = TRUE)
+    k295Write(data.frame(feature_id = c("P1;P2", "P3"), p = c(0.1, 0.2)), file.path(cd, "r1", "da.tsv"))
+    n <- k295RemapKeys(cd, "r1", function(ids) c("K1", NA)[seq_along(ids)])
+    expect_identical(n, 1L)
+    nw <- utils::read.delim(file.path(cd, "r1", "da.tsv"), stringsAsFactors = FALSE)
+    expect_identical(nw$feature_id, c("K1", "P3"))
+    expect_true(file.exists(file.path(cd, "r1", "da-app.tsv")))
+    tb <- list("E-C" = data.frame(key = c("K1", "K2"), class = c("changed", "null"), expected = c(1, 0), truth_status = "scored", reason = NA))
+    expect_identical(k295WriteTruth(tb, file.path(d, "truth"), "k160", data.frame(key = c("K1", "K2"), species = c("yeast", "ecoli"))), 1L)
+    tw <- utils::read.delim(file.path(d, "truth", "k160", "E-C.tsv"), stringsAsFactors = FALSE)
+    expect_identical(tw$species, c("yeast", "ecoli"))
 })

@@ -648,6 +648,20 @@ k295RunCell <- function(cell) {
         mh <- names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
         k295SchemaCheck(wc$design[[intersect(c("sample", "sample_id"), names(wc$design))[[1L]]]], mh)
     }, error = function(e) list(note = paste("schema:", class(e)[[1L]])))
+    # the design file the scorer reads (the workflow's design plus the unit's columns: nuisance, replicate group) and the primary groups
+    tryCatch({
+        base <- as.data.frame(wc$design, stringsAsFactors = FALSE)
+        up <- unit$design_path
+        full <- if (!is.null(up) && file.exists(up)) utils::read.delim(up, check.names = FALSE, stringsAsFactors = FALSE, quote = "") else NULL
+        if (!is.null(full) && "sample" %in% names(full) && "sample" %in% names(base)) {
+            extra <- setdiff(names(full), names(base))
+            at <- match(tolower(as.character(base$sample)), tolower(as.character(full$sample)))
+            for (e in extra) base[[e]] <- full[[e]][at]
+        }
+        if (all(c("mixture", "channel") %in% names(base))) base$tech_unit <- paste(base$mixture, base$channel, sep = "_")
+        k295Write(base, file.path(cell_dir, "design.tsv"))
+        writeLines(paste(as.character(wc$script_args$contrasts[[1L]]), collapse = ","), file.path(cell_dir, "primary.txt"))
+    }, error = function(e) NULL)
     contrast_map <- tryCatch({
         if (file.exists(file.path(cell_dir, "da.tsv"))) {
             cm <- k295ContrastLabels(utils::read.delim(file.path(cell_dir, "da.tsv"), stringsAsFactors = FALSE, check.names = FALSE)$contrast,
