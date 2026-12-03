@@ -1,0 +1,66 @@
+{
+  "requested_by": "KIT-295 REDO metab re-send (limma label form group<g1>-group<g2> normalised from the declared pair); pure tests first; redo ceiling 75 core-h",
+  "label": "k295-redo3-metab-b4f25a26",
+  "package_commit": "b4f25a269fb0ef35cc2dea61178683f294e0c577",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-redo3-pure-metab",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-redo3-pure-metab",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "metabolomics",
+        "166",
+        "metab_lc",
+        "Z168",
+        "sets=Z",
+        "k295-redo3-metab",
+        "opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none;designb=technical_replicates,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo3-metab",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-redo3-metab-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo3-metab-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
