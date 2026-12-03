@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-309 correction pass (the one): T2 expectation and the compat mock slots; the new file and test-prot-da-compat-shared, base (staging + corrected new file) against head 0522416b; check not repeated (tests only)",
+  "label": "KIT-309 correction pass base 1baf4311 head 0522416b",
+  "package_commit": "0522416bdd79b0482e8f7fe347843871fac8aaf5",
+  "base_commit": "1baf4311789276513f4b2e66d3e93ea7baff1520",
+  "tools_ref": "",
+  "tests": [
+    "test-kit309-lipid-metab-app-route.R",
+    "test-prot-da-compat-shared.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
