@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-309 repair round (AUDIT-KIT-309 A-01, A-05; VAL-531 split): new file, kit308 and the summary/manifest readers, base 1ce6667d (staging 16a9b1a6 + new file) against head 8f77d1d1; ceiling 8 core-hours",
+  "label": "KIT-309 repair2 base 1ce6667d head 8f77d1d1",
+  "package_commit": "8f77d1d15e7806ab41d3a502ba9adeb283afa4c8",
+  "base_commit": "1ce6667d0d1cd27cd3eba1ab13fc14d5e2fc3be7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-workflow-analysis-record.R",
+    "test-workflow-omics-da-contrasts.R",
+    "test-kit201-treat-moderation.R",
+    "test-kit196-da-no-value-features.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit172-downstream.R",
+    "test-kit220-da-threshold-consumers.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
