@@ -5,6 +5,9 @@
 import csv, json, os, sys, collections
 here = os.path.dirname(os.path.abspath(__file__))
 PKG = sys.argv[1] if len(sys.argv) > 1 else "<FREEZE-COMMIT>"
+MODE = sys.argv[2] if len(sys.argv) > 2 else "score"          # "score" (the counted requests) or "schema-check" (the full dress rehearsal: da-counts stay sealed)
+PREFIX = "k295-counted" if MODE == "score" else "k295-reh"
+OUTDIR = "counted-requests" if MODE == "score" else "rehearsal-requests"
 facts = list(csv.DictReader(open(os.path.join(here, "redo-cell-facts.tsv")), delimiter="\t"))
 jour = {r["lifecycle"]: r for r in csv.DictReader(open(os.path.join(here, "redo-journey.tsv")), delimiter="\t")}
 REF_N = {"cox": 6, "ion": 20, "tmt": 50, "tmttech": 150, "dia": 16, "limpa": 16, "trx": 8, "lipid": 12, "metab": 168}
@@ -54,7 +57,7 @@ for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, c
     plan.append(dict(request=rq, ticket=kit, family=fam, kit=tk, route=route, set=label, units=units, n_units=nu, samples_per_unit=ns, reference_lifecycle=life,
                      f_measured=round(f, 2), parallel_gain=round(g, 2), unit_cell_seconds=round(sec_unit, 1), planned_script_minutes=round(minutes, 1), only=only, extra=extra))
     req.setdefault(rq, []).append(plan[-1])
-os.makedirs(os.path.join(here, "counted-requests"), exist_ok=True)
+os.makedirs(os.path.join(here, OUTDIR), exist_ok=True)
 with open(os.path.join(here, "counted-plan.tsv"), "w") as fh:
     w = csv.DictWriter(fh, fieldnames=list(plan[0].keys()), delimiter="\t"); w.writeheader(); w.writerows(plan)
 tot = 0.0
@@ -64,15 +67,15 @@ with open(os.path.join(here, "spend-restated-redo.tsv"), "w") as fh:
         m = sum(x["planned_script_minutes"] for x in items) + SETUP + SCORE
         ch = m * 4 / 60; tot += ch
         w.writerow([rq, len(items), round(m, 1), round(ch, 2), "yes" if m > 260 else "no", "redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min"])
-        d = {"requested_by": f"KIT-295 COUNTED {rq} on the frozen binding (score mode); NOT PUSHED until the freeze and the coordinator's word", "label": f"k295-counted-{rq}",
+        d = {"requested_by": (f"KIT-295 COUNTED {rq} on the frozen binding (score mode); NOT PUSHED until the freeze and the coordinator's word" if MODE == "score" else f"KIT-295 FULL DRESS REHEARSAL of counted {rq} (schema-check mode: da-counts sealed; ceiling 95 core-h for the nine; VAL-537)"), "label": f"{PREFIX}-{rq}",
              "package_commit": PKG, "base_commit": "none", "tools_ref": "", "tests": [], "shards": 1, "file_timeout_minutes": 45, "file_timeouts": {}, "extra_packages": ["sva", "lme4", "qvalue"],
              "env": {}, "check": False, "scripts": [], "fetch_refs": [], "blas": "reference", "os": "ubuntu-22.04"}
-        env = {"OMP_NUM_THREADS": "1", "K295_SCORER": "score"}
+        env = {"OMP_NUM_THREADS": "1", "K295_SCORER": MODE}
         for i, x in enumerate(items):
-            d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/counted.R", "args": [x["family"], x["kit"], x["route"], "-", x["extra"], f"k295-counted-{rq}-{i + 1}", x["only"]],
-                                 "env": env, "out": f"k295-counted-{rq}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, int(x["planned_script_minutes"] * 2.5) + 30)})
-        d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"k295-counted-{rq}-score"], "env": env, "out": f"k295-counted-{rq}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": 60})
-        json.dump(d, open(os.path.join(here, "counted-requests", f"k295-counted-{rq}.json"), "w"), indent=2)
+            d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/counted.R", "args": [x["family"], x["kit"], x["route"], "-", x["extra"], f"{PREFIX}-{rq}-{i + 1}", x["only"]],
+                                 "env": env, "out": f"{PREFIX}-{rq}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, int(x["planned_script_minutes"] * 2.5) + 30)})
+        d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"{PREFIX}-{rq}-score"], "env": env, "out": f"{PREFIX}-{rq}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": 60})
+        json.dump(d, open(os.path.join(here, OUTDIR, f"{PREFIX}-{rq}.json"), "w"), indent=2)
     w.writerow(["TOTAL", "", "", round(tot, 2), "", "no ceiling (VAL-471 (2))"])
 print("requests", len(req), "planned core-h", round(tot, 1))
 
