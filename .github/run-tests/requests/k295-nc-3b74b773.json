@@ -1,0 +1,46 @@
+{
+  "requested_by": "KIT-295 names-only diagnostic: where are the eleven T-L4 control names (preparation table); pure tests first; redo ceiling 75 core-h",
+  "label": "k295-nc-3b74b773",
+  "package_commit": "3b74b773cfae8d62dcee8d39b3c0d778f2a48acc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-nc-pure",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-nc-pure",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/names-controls.R",
+      "args": [
+        "k295-nc"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-nc",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
