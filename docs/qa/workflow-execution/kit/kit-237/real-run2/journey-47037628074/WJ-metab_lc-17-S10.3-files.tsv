@@ -1,0 +1,7 @@
+pattern	path	bytes	sha256	status
+^scripts/metabolomics/metabolomics_report\.rmd$	scripts/metabolomics/metabolomics_report.rmd	84125	d09afff7ee2c819899defecd73afcb54765fe5da50d6488101bf0d74ca108d74	ok
+(not named; written during the step)	results_summary/metabolomics/metabolomics_report_metabolomics_k237_wj_metab_lc.docx	198031	124d378aaa0bc2ed2d521ddf0ecb6215aa775dccacad5bef7f8d0cef3c8af81a	new
+(not named; written during the step)	results_summary/metabolomics/Study_report/analysis_record.docx	17343	119d867810ea0c2a028e17a7e4b2c414224bf9841b890c8dfd0d624cb67f4b55	new
+(not named; written during the step)	results_summary/metabolomics/Study_report/analysis_record.json	41534	65d339e10049ffd4949df5775f88af7d13de7b1921348340328b653da60ea7d3	new
+(not named; written during the step)	results_summary/metabolomics/Study_report/analysis_record.xlsx	23835	275548322868a5b51c7ff942a32739784ce566f0aa1c084b4b72567e87e92b42	new
+(not named; written during the step)	scripts/metabolomics/D66_debug.log	14550	c8be455bbf89019ad6f91664d9b71cfbaead026702e264292acf5f15d4404e30	new

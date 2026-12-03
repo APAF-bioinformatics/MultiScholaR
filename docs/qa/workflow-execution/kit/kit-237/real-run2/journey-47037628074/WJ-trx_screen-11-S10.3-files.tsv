@@ -1,0 +1,6 @@
+pattern	path	bytes	sha256	status
+^scripts/transcriptomics/transcriptomics_report\.rmd$	scripts/transcriptomics/transcriptomics_report.rmd	12295	73ad664a23c68da034beb117e8b1cd102b258890fc0752c795ecc8d228208491	ok
+(not named; written during the step)	results_summary/transcriptomics/Study_report/analysis_record.docx	17010	4926e36cdc72a8db5968568e621ad379e0f56be2ac67e984043a9bdd39fc1a34	new
+(not named; written during the step)	results_summary/transcriptomics/Study_report/analysis_record.json	31308	2268877bfe4597c225b65f0b89178205dc544eb3675a24a24aa1a945e4dc3418	new
+(not named; written during the step)	results_summary/transcriptomics/Study_report/analysis_record.xlsx	25551	8da021282dbb4db7e7ffbc3bb8adcc4c462638735d0ac64e8124a4be16377e7a	new
+(not named; written during the step)	results_summary/transcriptomics/transcriptomics_report_transcriptomics_k237_wj_trx_screen.docx	591500	98bfd5b6ef592ae6c3e065c22bae3652246bcfd54bf83ab2db7d57a15be37139	new

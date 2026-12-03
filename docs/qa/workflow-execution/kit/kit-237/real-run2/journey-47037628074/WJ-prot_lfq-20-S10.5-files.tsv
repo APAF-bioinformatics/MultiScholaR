@@ -1,0 +1,2 @@
+pattern	path	bytes	sha256	status
+^scripts/proteomics/session_state_[^/]*\.RDS$	scripts/proteomics/session_state_2026-12-03.RDS	21780	cc39b778ebe1ad8a31e1bd05fd6eef05340658177285cca2a7c926d66e545ddc	ok

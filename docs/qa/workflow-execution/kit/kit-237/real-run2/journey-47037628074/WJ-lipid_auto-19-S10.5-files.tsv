@@ -1,0 +1,2 @@
+pattern	path	bytes	sha256	status
+^scripts/lipidomics/session_state_[^/]*\.RDS$	scripts/lipidomics/session_state_2026-12-03.RDS	1358	40d00ba43c7d81da5823df25f235b92937a6eef1ab68409c1b119c3239c02d7d	ok

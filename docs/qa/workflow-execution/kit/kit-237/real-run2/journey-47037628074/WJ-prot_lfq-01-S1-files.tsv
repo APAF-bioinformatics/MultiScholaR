@@ -1,0 +1,10 @@
+pattern	path	bytes	sha256	status
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/.workflow-mutation.lock	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/dia-state-head.rds	1252	fa00dcff530d4b56483d8b9abcb65d24b0e3decb9d133fc0370b91e0bd12fe41	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/entities/dia-state-19382cc1122/commit.json	180	aec1700c058716bac8b54bfef7d1711a5270211d9fa086bb97c07d8b17ba0bcf	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/entities/dia-state-19382cc1122/descriptor.rds	1252	fa00dcff530d4b56483d8b9abcb65d24b0e3decb9d133fc0370b91e0bd12fe41	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/entities/dia-state-19382cc1122/payload.rds	7098	7a9def8ce32fefa54a00cc443cfa6be13c76e1c73f3c123d48108f4bc8b48c87	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/entities/dia-state-193830f035b6/commit.json	180	b8bd88138fe74bdc129c5468f088d88ce1cf961419239fc85ed02ac3768d4cae	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/entities/dia-state-193830f035b6/descriptor.rds	1250	72f232b13c4286c910d50e8e80a2b0e3227a44150f282507f66fc78759a77823	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/entities/dia-state-193830f035b6/payload.qs2	279	effc808d010adca089b4c1945afe84c86a3ca0eacbe072bb4cf802530520fe9f	new
+(not named; written during the step)	scripts/proteomics/.dia-native-19387a7d16b0/.workflow-entities/store.json	153	5bf20e8253af455948fd728a3cab0bff9796ce3fd24530d26dbf8aabb36ac1e9	new

@@ -1,0 +1,10 @@
+pattern	path	bytes	sha256	status
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/.workflow-mutation.lock	0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/dia-state-head.rds	1253	6751c48222bafd8041f442ffd484ca15cd70b1ac83b31de8ed8a47d6fbd29b42	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/entities/dia-state-17c41117872/commit.json	180	7bb155a40642cefde6e9897e5cbd8ae9d833e29fef37a43d11aee3f30966980d	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/entities/dia-state-17c41117872/descriptor.rds	1249	933bcd5d836f00358c56fd30230b7f579e46b9dfc808e017fb8f88008e230644	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/entities/dia-state-17c41117872/payload.qs2	278	ef68a84b56012523dd1037b36b3d8e1dd6d96eda63a43ecd0415b902dc417fec	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/entities/dia-state-17c449307092/commit.json	180	6cd6dfa35b942a0611a92056cceb939c4b5ad3d0afe8e0edc632e9a832d05c9d	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/entities/dia-state-17c449307092/descriptor.rds	1253	6751c48222bafd8041f442ffd484ca15cd70b1ac83b31de8ed8a47d6fbd29b42	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/entities/dia-state-17c449307092/payload.rds	7097	c696f129966cc96e396c3bba02c6e8c423c839ca955e13a550cb2d4a94195c10	new
+(not named; written during the step)	scripts/lipidomics/.dia-native-17c4a02617c/.workflow-entities/store.json	153	babc69566158007890521a7bd2bb841672eeb4b485bede90018ec0bee093b6e0	new

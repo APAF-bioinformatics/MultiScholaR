@@ -1,0 +1,7 @@
+pattern	path	bytes	sha256	status
+^scripts/lipidomics/lipidomics_report\.rmd$	scripts/lipidomics/lipidomics_report.rmd	83830	4699370b576f94a786a6371bb9b09f8abcf429c78bf1568258e44987a3816ffa	ok
+(not named; written during the step)	results_summary/lipidomics/lipidomics_report_lipidomics_k237_wj_lipid_auto.docx	320971	942e9bc40361bca83f47a86dcd66ac0278613b64d67b31b2a458352c7982d5a8	new
+(not named; written during the step)	results_summary/lipidomics/Study_report/analysis_record.docx	18047	d58f7baffe7dfb899f86a7d13f41764cf8d0ebe3bceb9e95ed67edf01065ed8e	new
+(not named; written during the step)	results_summary/lipidomics/Study_report/analysis_record.json	50909	d6a06e14a6e797b5aa964f83e6af8501e413f061f191d24056fa3c1c81a8e3cc	new
+(not named; written during the step)	results_summary/lipidomics/Study_report/analysis_record.xlsx	24607	6289e3878ed4613fe7544ff362369f6201b6e1c6f437ebc6a05f244aa8ec68c8	new
+(not named; written during the step)	scripts/lipidomics/D66_debug.log	15990	e4393fb0d79e15b5abec9939f3a6226e10a957d87f5092e66af81783afd6d266	new

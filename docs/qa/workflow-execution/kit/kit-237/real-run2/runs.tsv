@@ -1,1 +1,4 @@
 run	ref	what	job_minutes	core_hours	ceiling_job_min	outcome
+47037633723	v0.9-staging	(a) windows installer	167.7	11.18	-	GUI-entry lanes only red
+47037628074	run-k237-journey	(b) journey WJprime	164.8	10.99	-	GUI-entry lanes only red; journey 60/0
+47037638602	run-k237-linux2	(c) linux 22.04+24.04	139.0	9.27	-	GUI-entry lanes only red; lipid e2e 88
