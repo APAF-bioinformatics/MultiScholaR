@@ -474,6 +474,8 @@ setMethod(
 
 
         # --- Process Each Assay ---
+        # KIT-308 (VAL-525): per assay, the features RUV-III-C could not correct and this step removes
+        uncorrected_by_assay <- list()
         corrected_assay_list <- lapply(seq_along(assay_list), function(i) {
             assay_name <- assay_names[i]
             assay_tibble <- assay_list[[i]]
@@ -738,6 +740,7 @@ setMethod(
 
             # Remove features (rows) with no finite values
             valid_features <- rowSums(is.finite(corrected_matrix), na.rm = TRUE) > 0
+            uncorrected_by_assay[[assay_name]] <<- rownames(corrected_matrix)[!valid_features]
             corrected_matrix_filt_f <- corrected_matrix[valid_features, , drop = FALSE]
             if (nrow(corrected_matrix_filt_f) == 0) {
                 log_warn("Assay '{assay_name}': No features remained after removing non-finite rows post-RUV. Skipping.", .logr = TRUE)
@@ -823,7 +826,8 @@ setMethod(
             k = stats::setNames(lapply(names(final_corrected_list), function(a) {
                 as.integer(if (is_k_list) ruv_number_k_resolved[[a]] else ruv_number_k_resolved)
             }), names(final_corrected_list)),
-            grouping = ruv_grouping_variable_final, replicate_structure = NA_character_)
+            grouping = ruv_grouping_variable_final, replicate_structure = NA_character_,
+            uncorrected_features = uncorrected_by_assay[names(final_corrected_list)])
 
         # --- Clean Design Matrix ---
         theObject <- tryCatch(

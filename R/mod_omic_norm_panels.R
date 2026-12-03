@@ -420,7 +420,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
             shiny::textAreaInput(ns("ruv_control_list"), design$tables[[1L]]$texts[["control_list"]], value = "",
-                rows = 4, width = "100%")),
+                rows = 4, width = "100%"),
+            shiny::uiOutput(ns("ruv_control_list_count"))),
         shiny::uiOutput(ns("ruv_design_summary")),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
@@ -511,7 +512,7 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 #' @noRd
 registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L) {
     if (!isTRUE(design$enabled)) return(invisible(NULL))
-    if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots)
+    if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input)
     # KIT-129 fourth pass item 2: the table of the route and whether the session's design declares technical
     # replicates, read again on each state change; the options are shown again, with their default selection, only
     # when what is available changes.
@@ -556,9 +557,11 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
 #' @param slots The tab's assay rows (`norm$assay_slots`).
 #' @return NULL, invisibly.
 #' @noRd
-registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1L) {
+registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1L, input = NULL) {
     presets <- omicNormRuvPresets(design)
     texts <- design$tables[[1L]]$texts
+    # VAL-526: how many identifiers the typed list holds, under the box
+    output$ruv_control_list_count <- shiny::renderUI(omicNormControlListCountTag(input[["ruv_control_list"]], texts))
     output$ruv_design_summary <- shiny::renderUI(omicNormRuvResultTags(normData$ruv_design_result, presets, texts))
     # KIT-129 fifth pass item 5: the RUV QC tab's column of the check, from the same recorded values
     output$ruv_design_association_table <- shiny::renderTable({
@@ -863,6 +866,44 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
     }), error = function(error) FALSE)
 }
 
+#' The identifiers typed in the RUV control list box (KIT-307, VAL-523): one identifier per line. The text is split on
+#' line breaks only (`\r\n`, `\n`, `\r`); each line is trimmed, empty lines are dropped, and spaces, commas and
+#' semicolons inside a line stay part of the identifier (metabolite names such as `Taurocholic acid` hold spaces).
+#' A list typed with commas is therefore one identifier, which does not match and is refused by the run.
+#' @param text The box's text, or NULL.
+#' @return The distinct identifiers in entry order (`character(0)` when the box is empty).
+#' @noRd
+omicNormParseControlList <- function(text) {
+    lines <- trimws(strsplit(paste(text, collapse = "\n"), "\r\n|\n|\r")[[1L]], whitespace = "[[:space:]]")
+    unique(lines[nzchar(lines)])
+}
+
+#' The line under the control list box (VAL-526): how many identifiers were read from the typed list. NULL while the box is empty.
+#' @param text The box's text, or NULL.
+#' @param texts The table's texts.
+#' @return A tag, or NULL.
+#' @noRd
+omicNormControlListCountTag <- function(text, texts) {
+    count <- length(omicNormParseControlList(text))
+    if (count == 0L) return(NULL)
+    shiny::helpText(if (count == 1L) texts[["control_list_count_one"]] else sprintf(texts[["control_list_count"]], count))
+}
+
+#' A run's refusal message with the control list hint (VAL-526), app only. When nothing in the typed list matched the data, the
+#' refusal is followed by the owner's hint on how the list is read; any other message is returned as it is. The scripted entry
+#' points take vectors and never pass through the app's handlers, so they do not get the hint. The match is on the refusals'
+#' text (four routes, one of them from a worker, so a condition class would not always survive).
+#' @param message A refusal message.
+#' @return `message`, with the hint after it when nothing matched.
+#' @noRd
+omicNormRuvControlListHint <- function(message) {
+    none_matched <- grepl("none of the (supplied control ids|[0-9]+ listed control identifiers)", message) ||
+        grepl("(^|[^0-9])0 of the [0-9]+ supplied control ids are genes of the filtered counts", message)
+    if (!none_matched) return(message)
+    # KIT-309: a full stop and a space between the refusal (which ends without one) and the hint
+    paste0(sub("[.]?[[:space:]]*$", "", message), ". ", omicGuiRuvTexts("features")[["control_list_none_matched"]])
+}
+
 #' The panel's choice for the run (KIT-129 fourth pass item 2), read when the run starts: the design, its k rule, the
 #' typed k, the seed and the supplied list, in the run path's names. NULL with the gate off or without the section's
 #' input; `legacy` TRUE under a legacy design (the omic then builds today's request from today's controls).
@@ -904,8 +945,7 @@ omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     }
     ids <- NULL
     if (identical(design, "supplied_controls")) {
-        ids <- unique(strsplit(trimws(input[["ruv_control_list"]] %||% ""), "[,;[:space:]]+")[[1L]])
-        ids <- ids[nzchar(ids)]
+        ids <- omicNormParseControlList(input[["ruv_control_list"]])
         if (!length(ids)) refuse(texts[["list_missing"]])
     }
     list(ruv_design = design, legacy = FALSE, ruv_k_rule = rule, ruv_k = k, ruv_k_seed = seed, ruv_control_ids = ids)

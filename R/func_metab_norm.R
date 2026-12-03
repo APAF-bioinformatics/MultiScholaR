@@ -517,7 +517,9 @@ omicsRuvCorrectByCause <- function(theObject, ruv_grouping_variable, ruv_number_
     # KIT-303 (K303I-01): the correction applied by assay (0 for an assay left uncorrected), under a fixed key
     final@args$ruv_correction_applied <- list(k = stats::setNames(lapply(assay_names, function(a) {
         if (a %in% to_correct) as.integer(plan[[a]]$k) else 0L
-    }), assay_names), grouping = ruv_grouping_variable, replicate_structure = NA_character_)
+    }), assay_names), grouping = ruv_grouping_variable, replicate_structure = NA_character_,
+        # KIT-309 (F-02): the ids the inner method recorded as not correctable, as the direct branch keeps them (VAL-525)
+        uncorrected_features = result@args$ruv_correction_applied$uncorrected_features)
     tryCatch(cleanDesignMatrix(final), error = function(e) final)
 }
 

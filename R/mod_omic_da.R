@@ -268,6 +268,7 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
         shiny::req(results)
         cat(omicDaSummaryText(results[[binding$long_table]], input$table_contrast, input$table_assay, input$da_q_val_thresh,
             da$summary, da$table_filter, runQValThresh = results$da_q_val_thresh,
+            ruv_ids = results$ruv_not_tested, id_column = paste0(binding$feature_noun, "_id"),
             # KIT-220 E-7 (I04): transcriptomics' interactive page is coloured at the box too (trxVolcanoWidget's p.value).
             boxConsumers = if (identical(binding$omic_type, "transcriptomics")) "the table filter and both volcano plots" else
                 "the table filter and the static volcano plot"))

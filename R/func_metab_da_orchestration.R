@@ -268,6 +268,10 @@ runMetabolitesDA <- function(
                 ruvRecordedGrouping(theObject@args, group_col), group_col, theObject@technical_replicate_id, omic = "metabolomics",
                 replicate_structure = ruvRecordedStructure(theObject@args))
         } else list(status = "none", k_apply = 0L, k_recorded = 0L, note = NA_character_)
+        # KIT-308 (VAL-525): the features RUV-III-C could not correct are rows without values: not tested, listed
+        if (is.null(ruv_factors)) {
+            expr_matrix <- ruvAddUncorrectedRows(expr_matrix, ruvRecordedUncorrected(theObject@args, assay_name))
+        }
         if (ruv_df_adjustment$k_recorded > 0L) {
             ruv_df_adjustments[[assay_name]] <- ruv_df_adjustment
             logger::log_info(paste0("   Assay '", assay_name, "': ", ruv_df_adjustment$note))
@@ -324,6 +328,10 @@ runMetabolitesDA <- function(
                 contrasts_results[[assay_name]] <- limma_results
                 if (length(limma_results$features_without_values)) {
                     features_without_values[[assay_name]] <- limma_results$features_without_values
+                }
+                # KIT-308 (VAL-525): the record lists every feature not tested after the correction
+                if (!is.null(ruv_df_adjustments[[assay_name]])) {
+                    ruv_df_adjustments[[assay_name]]$not_tested <- as.character(limma_results$features_without_values)
                 }
 
                 logger::log_info(sprintf(

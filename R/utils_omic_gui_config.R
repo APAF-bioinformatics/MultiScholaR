@@ -1611,7 +1611,15 @@ omicGuiRuvTexts <- function(features) {
             "within your technical replicates is used instead."),
         not_available = "This approach is not available:",
         k_rule_not_available = "This rule for the number of factors is not available here:",
-        control_list = sprintf("Your control %s: one identifier per line, or separated by commas or spaces", features),
+        # VAL-526 (owner's exact label, used through this frame); the count line below it is a DRAFT for the owner's final look
+        # (VAL-41); the hint is the owner's exact text, shown by the app only when nothing in the typed list matched.
+        control_list = sprintf(paste("Your control %s: one identifier per line, exactly as it appears in your data's identifier column.",
+            "Spaces, commas and semicolons are part of the identifier."), features),
+        control_list_count = "%d identifiers read from your list",
+        control_list_count_one = "1 identifier read from your list",
+        control_list_none_matched = paste("None of the identifiers in your list was found in your data. Put each identifier on its own",
+            "line, exactly as it appears in your data: a line with commas, semicolons or tabs (for example a row copied from a",
+            "spreadsheet) is read as one identifier."),
         seed = "Random seed for the estimated number:",
         k_missing = "Enter the number of factors (k) as a whole number of 1 or more.",
         seed_invalid = "Enter the random seed for the estimated number as a whole number.",

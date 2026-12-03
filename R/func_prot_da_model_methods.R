@@ -374,7 +374,7 @@ setMethod(
           dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
           limpa_adjustment$not_tested <- dpc_fit$ruv_not_tested
           if (length(limpa_adjustment$not_tested)) {
-            message(sprintf("   differentialAbundanceAnalysisHelper: %d proteins were measured in too few samples to be tested after the correction; they are listed as not tested.",
+            message(sprintf("   differentialAbundanceAnalysisHelper: %d proteins have too few degrees of freedom left after RUV to be tested; they are listed as not tested.",
               length(limpa_adjustment$not_tested)))
           }
         }
@@ -402,12 +402,18 @@ setMethod(
         table$uniprot_acc <- NULL
         table$comparison <- NULL
         table$log_intensity <- NULL # derived from AveExpr by the significance step, as for the limma tables
-        table
+        # KIT-309 (C-3, VAL-499): the proteins the correction left without a residual degree of freedom were taken out of the
+        # fit (`drop = TRUE`); they are rows without statistics, as on every other legacy route
+        appendProtDaUntestedRows(table, limpa_adjustment$not_tested)
       })
+      if (length(limpa_adjustment$not_tested)) contrasts_results$features_without_values <- limpa_adjustment$not_tested
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
         block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical),
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
-      if (limpa_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested")]
+      if (limpa_adjustment$k_recorded > 0L) {
+        limpa_adjustment$not_tested_by_ruv <- limpa_adjustment$not_tested # VAL-531: every one is a protein the correction left no degree of freedom
+        da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested", "not_tested_by_ruv")]
+      }
     } else {
     # KIT-126: the classic route's factors-in-the-model design. An object that declares it (`attachProtRuvModelFactors`)
     # is tested on its stored normalised matrix (`args$ruv_uncorrected_quant`), every protein of it, with the design's
@@ -443,7 +449,8 @@ setMethod(
         eBayes_robust = as.logical(eBayes_robust), group_id = theObject@group_id,
         technical_replicate_id = theObject@technical_replicate_id, exact = !isFALSE(ruv_model$exact))
     } else {
-      runTestsContrasts(protein_quant_matrix,
+      # KIT-308 (VAL-525): the features RUV-III-C could not correct are rows without values: not tested, listed
+      runTestsContrasts(ruvAddUncorrectedRows(protein_quant_matrix, ruvRecordedUncorrected(theObject@args)),
         contrast_strings = contrast_strings_to_use,
         design_matrix = theObject@design_matrix,
         group_id = theObject@group_id, technical_replicate_id = theObject@technical_replicate_id, # KIT-035
@@ -459,7 +466,15 @@ setMethod(
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
     if (is.null(ruv_model)) {
       da_model <- c(da_model, workflowTreatModerationRecord())
-      if (ruv_adjustment$k_recorded > 0L) da_model$ruv_df_adjustment <- ruv_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat")]
+      if (ruv_adjustment$k_recorded > 0L) {
+        # KIT-308 (VAL-525): every protein not tested after the correction (no value, no residual degree of freedom left, or
+        # not correctable by RUV-III-C), as limpa's record lists them
+        ruv_adjustment$not_tested <- as.character(contrasts_results$features_without_values)
+        # KIT-309 (VAL-531): those of them that had a value before RUV, or that RUV removed (not the rows that were empty)
+        ruv_adjustment$not_tested_by_ruv <- setdiff(ruv_adjustment$not_tested,
+            rownames(protein_quant_matrix)[rowSums(is.finite(protein_quant_matrix)) == 0L])
+        da_model$ruv_df_adjustment <- ruv_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested", "not_tested_by_ruv")]
+      }
     }
     }
 
