@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-295 D4 repair: the pure and scorer test sets on the repaired code (expected to pass); no data, ceiling 1 core-h -- re-send 1: run 47159549951 failed in the runner library set-up (infrastructure), no script ran",
+  "label": "k295-d4-pass-2",
+  "package_commit": "9df15aeb55d2739dd8b699ce3e216d2828bf8215",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/run-pure-tests.R",
+      "args": [
+        "k295-d4-pass-2-pure"
+      ],
+      "env": {},
+      "out": "k295-d4-pass-2-pure",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k295-d4-pass-2-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k295-d4-pass-2-scorer",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
