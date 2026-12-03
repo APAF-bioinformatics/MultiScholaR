@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-309 repair round (AUDIT-KIT-309 A-01, A-05): new file and the three manifest-model readers, base db73d268 (staging + new file) against head 9b3ac03e; ceiling 6 core-hours",
+  "label": "KIT-309 repair base db73d268 head 9b3ac03e",
+  "package_commit": "9b3ac03ecc27c1c577a358952fe595b906d974ce",
+  "base_commit": "db73d2684d28105548acb0968effd7ac48b81b71",
+  "tools_ref": "",
+  "tests": [
+    "test-kit309-lipid-metab-app-route.R",
+    "test-workflow-analysis-record.R",
+    "test-workflow-omics-da-contrasts.R",
+    "test-kit201-treat-moderation.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
