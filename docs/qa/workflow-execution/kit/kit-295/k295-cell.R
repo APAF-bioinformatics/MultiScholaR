@@ -666,7 +666,11 @@ k295RunCell <- function(cell) {
     # Declaration read 2: the schema check of the design against the matrix and the map of the contrast labels (counts and names only)
     schema_check <- tryCatch({
         mh <- names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
-        k295SchemaCheck(wc$design[[intersect(c("sample", "sample_id"), names(wc$design))[[1L]]]], mh)
+        sc0 <- k295SchemaCheck(wc$design[[intersect(c("sample", "sample_id"), names(wc$design))[[1L]]]], mh)
+        col <- k295CollapseDesign(as.data.frame(wc$design, stringsAsFactors = FALSE), mh)   # the design the scorer reads (units summed from libraries)
+        sc1 <- k295SchemaCheck(col$sample, mh)
+        c(sc0, list(matched_after_collapse = sc1$matched_lowercased, unmatched_after_collapse = sc1$unmatched_design,
+                    unmatched_matrix_after_collapse = sc1$unmatched_matrix))
     }, error = function(e) list(note = paste("schema:", class(e)[[1L]])))
     # the design file the scorer reads (the workflow's design plus the unit's columns: nuisance, replicate group) and the primary groups
     tryCatch({

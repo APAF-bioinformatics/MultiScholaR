@@ -263,12 +263,14 @@ sc_rows <- lapply(recs, function(r) {
     if (is.null(s) || !is.null(s$note)) return(NULL)
     data.frame(run = as.character(r$run), design_n = one(s$design_n), matrix_n = one(s$matrix_n), matched_exact = one(s$matched_exact),
                matched_lowercased = one(s$matched_lowercased), unmatched_design = one(s$unmatched_design),
-               unmatched_matrix = one(s$unmatched_matrix), case_only = one(s$case_only), stringsAsFactors = FALSE)
+               unmatched_matrix = one(s$unmatched_matrix), case_only = one(s$case_only),
+               matched_after_collapse = one(s$matched_after_collapse), unmatched_after_collapse = one(s$unmatched_after_collapse),
+               unmatched_matrix_after_collapse = one(s$unmatched_matrix_after_collapse), stringsAsFactors = FALSE)
 })
 sc <- do.call(rbind, Filter(Negate(is.null), sc_rows))
 if (!is.null(sc) && nrow(sc)) {
     k295Write(sc, file.path(out, "schema-check.tsv"))
-    checks <- rbind(checks, data.frame(check = "design_samples_match_matrix_columns", result = all(as.integer(sc$unmatched_design) == 0L),
+    checks <- rbind(checks, data.frame(check = "design_samples_match_matrix_columns", result = all(as.integer(sc$unmatched_after_collapse) == 0L),
                                        n_cells_compared = nrow(sc)))
 }
 mv_rows <- lapply(recs, function(r) {

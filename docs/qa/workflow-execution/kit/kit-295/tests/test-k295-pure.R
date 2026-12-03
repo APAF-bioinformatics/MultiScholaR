@@ -245,3 +245,14 @@ test_that("FT-10c: the collapse matches a summed unit named without its leading 
     expect_identical(sort(d$sample), c("RPMI_1", "Sera_2")); expect_identical(nrow(d), 2L)
     expect_identical(d$group[d$sample == "Sera_2"], "Sera")
 })
+
+test_that("the schema check counts matches after the collapse (SEQC lane summing)", {
+    des <- data.frame(sample = c("s1_A_1_L1", "s1_A_1_L2", "s1_B_1_L1", "s1_B_1_L2"), group = c("A", "A", "B", "B"),
+                      tech_rep_group = c("s1_A_1", "s1_A_1", "s1_B_1", "s1_B_1"), stringsAsFactors = FALSE)
+    mc <- c("feature_id", "assay", "s1_A_1", "s1_B_1")
+    raw <- k295SchemaCheck(des$sample, mc)
+    col <- k295CollapseDesign(des, mc)
+    after <- k295SchemaCheck(col$sample, mc)
+    expect_identical(raw$unmatched_design, 4L)
+    expect_identical(after$unmatched_design, 0L); expect_identical(after$matched_lowercased, 2L); expect_identical(after$unmatched_matrix, 0L)
+})
