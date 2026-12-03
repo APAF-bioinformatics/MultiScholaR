@@ -35,6 +35,14 @@ k295ResolveNuisance <- function(cands, types, design_cols) {
 #' Is this unit a Schurch draw (`schurch-n6-d<k>`, the preparation's real unit id)? Its truth is the draw's hold-out gold standard.
 k295IsSchurchDraw <- function(unit) grepl("^schurch-n6", unit)
 
+#' Join the cell specifications (one row per cell: run, unit, option, route, set, variant, design, induced) to the harness's results (`run`, `exit`): the
+#' results do not carry the specification, so a plan built from them alone selects no cell.
+k295JoinSpecs <- function(specs, results) {
+    if (is.null(specs) || !nrow(specs)) return(NULL)
+    specs$exit <- as.character(results$exit[match(specs$run, results$run)])
+    specs
+}
+
 #' The declared level of a unit from the config's `level_rule` (`regex>>replacement` on the unit id; "" when it does not match): the units of
 #' a level re-allocate or re-draw the same data (lipid_s0..s3, lipid_full, tl4_c0, tl4_c2, tl4_h, seqc, quartet_pairs, quartet_batch, schurch_n6).
 k295LevelOf <- function(rule, unit) {
@@ -60,7 +68,8 @@ k295TreatLfc <- function(record_path) {
 #' cell's own primary (`primary_ok`).
 k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir = "", contrast_map = "", records_dir = NULL,
                           contrast_labels = NULL, truth_dir_of = NULL) {
-    keep <- cells[!(cells$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
+    done <- if ("exit" %in% names(cells)) cells$exit %in% "completed" else rep(TRUE, nrow(cells))
+    keep <- cells[!(cells$induced %in% c("failure", "refusal", "trace", "alone")) & done, , drop = FALSE]
     if (!nrow(keep)) return(NULL)
     rows <- lapply(seq_len(nrow(keep)), function(i) {
         r <- keep[i, , drop = FALSE]

@@ -116,7 +116,9 @@ mk <- function(u, o, induced = "", absent = "", ctl = "", variant = "N1", design
                controls_file = ctl, absent_group = absent, induced = induced, variant = variant, design = design,
                stringsAsFactors = FALSE)
 }
+K295_SPECS <- NULL
 run_cells <- function(cells, k, tag) {
+    K295_SPECS <<- rbind(K295_SPECS, cells)      # the cell specification (option, route, set, variant, design, induced) the results do not carry
     t0 <- Sys.time()
     res <- msrval::valRunCells(cells, file.path(root, K295_DIR, "k295-cell.R"), k = k, cell_minutes = 60,
                                work_dir = file.path(k295Tmp(), "val-private", paste0("chunks-", tag)),
@@ -180,6 +182,7 @@ if (wants_supplied) {
     }
 }
 allc <- rbind(alone, wave1, wave2)
+allx <- k295JoinSpecs(K295_SPECS, allc)
 k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cells.tsv"))
 # checks: identity of the pre-RUV state across completed options, columns, files
 recs <- lapply(list.files(rec_out, "^record[.]json$", recursive = TRUE, full.names = TRUE), jsonlite::read_json,
@@ -260,7 +263,7 @@ if (length(dac) && identical(Sys.getenv("K295_SCORER"), "score")) k295Write(do.c
 # contrast labels, and the truth-key coverage (counts only)
 sc_rows <- lapply(recs, function(r) {
     s <- r$schema_check
-    if (is.null(s) || !is.null(s$note)) return(NULL)
+    if (is.null(s) || !is.null(s$note) || !identical(as.character(r$outcome), "completed")) return(NULL)
     data.frame(run = as.character(r$run), design_n = one(s$design_n), matrix_n = one(s$matrix_n), matched_exact = one(s$matched_exact),
                matched_lowercased = one(s$matched_lowercased), unmatched_design = one(s$unmatched_design),
                unmatched_matrix = one(s$unmatched_matrix), case_only = one(s$case_only),
@@ -336,7 +339,7 @@ if (nzchar(scorer_mode)) {
             items <- k295TruthItems(n, tbl, unit_id, ds, hold, ercc)
             k295WriteTruthItems(items, truth_dir_of(unit_id), sp)
         }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(out, "truth-error.txt")); NA_integer_ })
-        cdone <- allc[allc$exit %in% "completed" & !(allc$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
+        cdone <- allx[allx$exit %in% "completed" & !(allx$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
         n_keys <- c(tables = NA_integer_, marked = NA_integer_)
         if (identical(cfu$key_adapter, "featureKey") && is.function(env$featureKey) && nrow(cdone)) {
             ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
@@ -349,7 +352,7 @@ if (nzchar(scorer_mode)) {
             k295Write(data.frame(set = set_id, app_contrast = cl$app_label, truth_contrast = gsub("|", "-", cl$declared, fixed = TRUE),
                                  orientation = if ("orientation" %in% names(cl)) cl$orientation else NA_character_, stringsAsFactors = FALSE), cmap)
         } else cmap <- ""
-        plan <- k295BuildPlan(allc, config,
+        plan <- k295BuildPlan(allx, config,
             design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
             primary_of = function(run) { p <- file.path(cells_work, run, "primary.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
             truth_dir = truth_dir, contrast_map = cmap, records_dir = rec_out, contrast_labels = if (exists("cl")) cl else NULL, truth_dir_of = truth_dir_of)
