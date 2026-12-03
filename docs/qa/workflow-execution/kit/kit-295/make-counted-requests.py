@@ -27,7 +27,8 @@ rows = [
  ("R5a-trx-airway-seqc", "KIT-297", "transcriptomics", "168", "trx_screen", "airway", "trx", "-", "airway-full", NOSUP, "", "", 1, 8, 5, 0, 0, 2),
  ("R5a-trx-airway-seqc", "KIT-297", "transcriptomics", "163", "trx_screen", "SEQC (6 sites)", "trx", "datasets=seqc", "re:^seqc", FULL, "", "", 6, 16, 6, 0, 0, 8),
  ("R5b-trx-schurch", "KIT-297", "transcriptomics", "163", "trx_screen", "Schurch (full + 10 draws)", "trx", "datasets=schurch_full,schurch_n6", "re:^schurch", NOSUP, "", "", 11, 12, 5, 0, 0, 8),
- ("R6a-metab-a15-c", "KIT-298", "metabolomics", "166", "metab_lc", "T-L4 A15 and C (designs A and B)", "metab", "sets=A15,C,H;c_levels=0,2;c_n=10", "re:^(A15|C[02]_)", FULL, "", "technical_replicates,none", 21, 60, 6, 0, 2, 4),
+ ("R6a-metab-a15-c0", "KIT-298", "metabolomics", "166", "metab_lc", "T-L4 A15 and C0 (designs A and B)", "metab", "sets=A15,C,H;c_levels=0,2;c_n=10", "re:^(A15|C0_)", FULL, "", "technical_replicates,none", 11, 60, 6, 0, 2, 4),
+ ("R6c-metab-c2", "KIT-298", "metabolomics", "166", "metab_lc", "T-L4 C2 (designs A and B)", "metab", "sets=A15,C,H;c_levels=0,2;c_n=10", "re:^C2_", FULL, "", "technical_replicates,none", 10, 60, 6, 0, 2, 4),
  ("R6b-metab-h", "KIT-298", "metabolomics", "166", "metab_lc", "T-L4 H (20 half-units, design A)", "metab", "sets=A15,C,H;c_levels=0,2;c_n=10", "re:^H[0-9]+[ab]$", FULL, "", "", 20, 84, 6, 0, 0, 4),
  ("R7-lipid-s01", "KIT-299", "lipidomics", "165", "lipid_canonical", "ST002402 lipid_s0 and lipid_s1 (20 units, N1 and N2)", "lipid", "datasets=lipid_s0,lipid_s1", "re:^lipid_s[01]-", FULL, NOSUP, "", 20, 12, 6, 6, 0, 5),
  ("R8-lipid-s23", "KIT-299", "lipidomics", "165", "lipid_canonical", "ST002402 lipid_s2 and lipid_s3 (20 units, N1 and N2)", "lipid", "datasets=lipid_s2,lipid_s3", "re:^lipid_s[23]-", FULL, NOSUP, "", 20, 12, 6, 6, 0, 5),
@@ -54,7 +55,7 @@ for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, c
     f = float(jour[life]["f"])
     minutes = nu * (sec1 / g + sec2) / 60.0 + prep
     # measured in the sealed-score rehearsal (script minutes of the whole request, 2026-12-03): R4 timed out at 135 minutes (qbatch unit about 250 s, qbal about 23 minutes, qpair about 250 s), R6b took 109
-    MEASURED = {"R4a-trx-quartet-bal-pairs": 80.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0}
+    MEASURED = {"R4a-trx-quartet-bal-pairs": 80.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0, "R6a-metab-a15-c0": 80.0, "R6c-metab-c2": 72.0}
     if rq in MEASURED: minutes = MEASURED[rq]
     sec_unit = sec1 + sec2
     only = f"counted;units={units};opts={opts}" + (f";n2={n2}" if n2 else "") + (f";designb={dB}" if dB else "")
