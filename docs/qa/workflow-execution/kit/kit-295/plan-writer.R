@@ -1,0 +1,258 @@
+# KIT-295: the scorer's plan file, written by the runner (plan-format.md of kit-295-scorer), and the job-level scorer call.
+# Option class by route x option (KIT-295 6.1), the plan rows, the key remap, the truth files and `k295ScoreJob`.
+
+#' `none`, `correcting` or `w_in_model` (6.1): the legacy cells of classic proteomics, of lipidomics and of metabolomics, and
+#' the limpa correction, correct the matrix; the designs and limpa covariates keep W in the model; every transcriptomics
+#' option but `none` keeps the data uncorrected with W in the model.
+k295OptionClass <- function(route, option) {
+    if (identical(option, "none")) return("none")
+    if (route %in% c("trx_screen")) return("w_in_model")
+    if (identical(option, "legacy_correction")) return("correcting")
+    if (option %in% c("legacy_automatic", "legacy_manual")) return("correcting")
+    "w_in_model"
+}
+
+k295PlanConfig <- function(path) {
+    cfg <- utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE)
+    if ("active" %in% names(cfg)) cfg <- cfg[cfg$active != "FALSE", , drop = FALSE]    # one config line per alternative (p15 A or B)
+    cfg
+}
+
+#' The config row of a unit (the first whose `unit_regex` matches), or NULL.
+k295ConfigFor <- function(config, unit) {
+    hit <- which(vapply(config$unit_regex, function(r) grepl(r, unit), logical(1)))
+    if (length(hit)) config[hit[[1L]], , drop = FALSE] else NULL
+}
+
+#' Resolve a comma list of candidate design columns against the design file's columns; the types follow.
+k295ResolveNuisance <- function(cands, types, design_cols) {
+    cs <- if (nzchar(cands)) trimws(strsplit(cands, ",", fixed = TRUE)[[1L]]) else character()
+    ts <- if (nzchar(types)) trimws(strsplit(types, ",", fixed = TRUE)[[1L]]) else character()
+    keep <- cs %in% design_cols
+    list(cols = cs[keep], types = ts[keep][seq_len(sum(keep))], missing = cs[!keep])
+}
+
+#' Is this unit a Schurch draw (`schurch-n6-d<k>`, the preparation's real unit id)? Its truth is the draw's hold-out gold standard.
+k295IsSchurchDraw <- function(unit) grepl("^schurch-n6", unit)
+
+#' The declared level of a unit from the config's `level_rule` (`regex>>replacement` on the unit id; "" when it does not match): the units of
+#' a level re-allocate or re-draw the same data (lipid_s0..s3, lipid_full, tl4_c0, tl4_c2, tl4_h, seqc, quartet_pairs, quartet_batch, schurch_n6).
+k295LevelOf <- function(rule, unit) {
+    if (is.null(rule) || !nzchar(rule)) return("")
+    p <- strsplit(rule, ">>", fixed = TRUE)[[1L]]
+    if (length(p) != 2L || !grepl(p[[1L]], unit)) return("")
+    sub(p[[1L]], p[[2L]], unit)
+}
+
+#' The fold-change threshold the input ledger records for a cell (the `treat_lfc_cutoff` line of the record's `treat_ledger`); 0 when none.
+k295TreatLfc <- function(record_path) {
+    if (is.na(record_path) || !file.exists(record_path)) return("0")
+    r <- tryCatch(jsonlite::read_json(record_path, simplifyVector = FALSE), error = function(e) NULL)
+    led <- unlist(r$treat_ledger)
+    m <- regmatches(led, regexpr("treat_lfc_cutoff +[^ ]+", led))
+    if (length(m)) sub("treat_lfc_cutoff +", "", m[[1L]]) else "0"
+}
+
+#' One plan row per scored cell. `cells` has run, unit, option, route, set, variant, design, induced; `design_file_of(run)` and
+#' `primary_of(run)` give each run's design file and primary groups; `config` is `plan-config.tsv`. R3-04: the row also carries
+#' `n_samples`, `primary_contrast` (the app label of the declared primary pair, from `contrast_labels`), `display_assay`,
+#' `bootstrap`, `seed` and `treat_lfc` (from `record_of(run)`). The declared primary groups of the config are checked against the
+#' cell's own primary (`primary_ok`).
+k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir = "", contrast_map = "", records_dir = NULL,
+                          contrast_labels = NULL, truth_dir_of = NULL) {
+    keep <- cells[!(cells$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
+    if (!nrow(keep)) return(NULL)
+    rows <- lapply(seq_len(nrow(keep)), function(i) {
+        r <- keep[i, , drop = FALSE]
+        cf <- k295ConfigFor(config, r$unit)
+        if (is.null(cf)) return(NULL)
+        dfile <- design_file_of(r$run)
+        dcols <- if (!is.na(dfile) && file.exists(dfile)) names(utils::read.delim(dfile, nrows = 1L, check.names = FALSE)) else character()
+        nz <- k295ResolveNuisance(cf$nuisance_cols, cf$nuisance_types, dcols)
+        bm <- if (nzchar(cf$batch_main) && cf$batch_main %in% nz$cols) cf$batch_main else ""
+        rep_col <- if (nzchar(cf$rep_col) && cf$rep_col %in% dcols) cf$rep_col else ""
+        none_run <- keep$run[keep$unit == r$unit & keep$option == "none" & keep$variant == r$variant & keep$design == r$design][1L]
+        n_samples <- if (!is.na(dfile) && file.exists(dfile)) length(readLines(dfile)) - 1L else NA_integer_
+        prim <- primary_of(r$run)
+        declared <- if (nzchar(cf$primary_groups)) cf$primary_groups else prim
+        pc <- ""
+        if (is.data.frame(contrast_labels) && nrow(contrast_labels) && nzchar(declared)) {
+            dg <- strsplit(declared, ",", fixed = TRUE)[[1L]]
+            hit <- contrast_labels$app_label[contrast_labels$declared %in% c(paste(dg, collapse = "|"), paste(rev(dg), collapse = "|"))]
+            if (length(hit)) pc <- hit[[1L]]
+        }
+        data.frame(run = r$run, set = r$set, unit = r$unit, option = r$option, route = r$route,
+                   option_class = k295OptionClass(r$route, r$option), baseline_run = if (identical(r$option, "none")) r$run else none_run,
+                   design_file = dfile, primary = declared, primary_ok = identical(declared, prim) || !nzchar(prim),
+                   key_adapter = if (cf$key_adapter == "featureKey") "identity" else cf$key_adapter,
+                   variant = if (r$variant == "N1") "" else r$variant, design = if (r$design == "A") "" else r$design,
+                   level = k295LevelOf(cf$level_rule, r$unit),
+                   band = cf$band, exemplar_candidate = cf$exemplar_candidate, n_samples = as.character(n_samples),
+                   nuisance_cols = paste(nz$cols, collapse = ","), nuisance_types = paste(nz$types, collapse = ","),
+                   nuisance_missing = paste(nz$missing, collapse = ","), batch_main = bm,
+                   rep_col = rep_col, truth_dir = if (is.function(truth_dir_of)) truth_dir_of(r$unit) else truth_dir, truth_ids = cf$truth_ids, truth_modes = cf$truth_modes,
+                   truth_frame_rules = cf$truth_frame_rules, truth_complete_null = cf$truth_complete_null, contrast_map = contrast_map,
+                   primary_contrast = pc, primary_file = file.path(dirname(dfile), "primary.txt"),
+                   nuisance_readings = if ("nuisance_readings" %in% names(cf)) cf$nuisance_readings else "",
+                   rep_from = if ("rep_from" %in% names(cf)) cf$rep_from else "", display_assay = cf$display_assay, bootstrap = cf$bootstrap, seed = cf$seed,
+                   treat_lfc = k295TreatLfc(if (!is.null(records_dir)) file.path(records_dir, r$run, "record.json") else NA_character_),
+                   pair_rule = cf$pair_rule, full_unit = cf$full_unit,
+                   controls_untested = if (r$route %in% c("lipid_canonical", "metab_lc") && identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
+                   controls_tested_label = if (!(r$route %in% c("lipid_canonical", "metab_lc")) && identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
+                   linear_label = if (identical(cf$linear_label, "TRUE") || r$route == "prot_dia_limpa" || identical(r$design, "B")) "TRUE" else "FALSE",
+                   sens_exact = cf$sens_exact, stringsAsFactors = FALSE)
+    })
+    rows <- Filter(Negate(is.null), rows)
+    if (length(rows)) do.call(rbind, rows) else NULL
+}
+
+#' Job-level pairing (R3-04): `pair_group`, `pair_shared_file` (a TSV `unit_a, unit_b, shares`: TRUE where two units share a value of
+#' `shared_col` in their design files) and `full_run` (a draw's same-option cell of the `full_unit`). Returns the plan with the
+#' columns set and a data frame of safeguard rows (`UNPAIRED` for a pair group of fewer than two units, a draw without a full cell).
+k295AddPairing <- function(plan, out_dir, shared_col = "batch") {
+    plan$pair_group <- ""; plan$pair_shared_file <- ""; plan$full_run <- ""
+    chk <- list()
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    key <- function(r) if (r$pair_rule == "split") sub("[ab]$", "", r$unit) else if (r$pair_rule == "level") r$level else ""
+    pg <- vapply(seq_len(nrow(plan)), function(i) key(plan[i, , drop = FALSE]), "")
+    plan$pair_group <- ifelse(nzchar(pg), paste0(plan$pair_rule, ":", pg), "")
+    for (g in setdiff(unique(plan$pair_group), "")) {
+        sel <- plan[plan$pair_group == g, , drop = FALSE]
+        units <- unique(sel$unit)
+        if (length(units) < 2L) { chk[[length(chk) + 1L]] <- data.frame(item = g, status = "UNPAIRED", detail = sprintf("%d unit", length(units))); next }
+        vals <- lapply(units, function(u) {
+            f <- sel$design_file[sel$unit == u][1L]
+            d <- if (file.exists(f)) utils::read.delim(f, check.names = FALSE, stringsAsFactors = FALSE) else NULL
+            if (!is.null(d) && shared_col %in% names(d)) unique(as.character(d[[shared_col]])) else character()
+        })
+        prs <- utils::combn(length(units), 2L)
+        shared <- data.frame(unit_a = units[prs[1L, ]], unit_b = units[prs[2L, ]],
+                             shares = vapply(seq_len(ncol(prs)), function(k) length(intersect(vals[[prs[1L, k]]], vals[[prs[2L, k]]])) > 0L, logical(1)),
+                             stringsAsFactors = FALSE)
+        f <- file.path(out_dir, paste0("shared-", gsub("[^A-Za-z0-9_.-]", "_", g), ".tsv"))
+        k295Write(shared, f)
+        plan$pair_shared_file[plan$pair_group == g] <- f
+        chk[[length(chk) + 1L]] <- data.frame(item = g, status = "paired", detail = sprintf("%d units, %d pairs, %d sharing", length(units), ncol(prs), sum(shared$shares)))
+    }
+    for (i in which(nzchar(plan$full_unit) & plan$unit != plan$full_unit)) {
+        full <- plan$run[plan$unit == plan$full_unit[[i]] & plan$option == plan$option[[i]] & plan$variant == plan$variant[[i]] & plan$design == plan$design[[i]]]
+        if (length(full)) plan$full_run[[i]] <- full[[1L]]
+        else chk[[length(chk) + 1L]] <- data.frame(item = plan$run[[i]], status = "UNPAIRED", detail = "no full-design cell of the same option in the job")
+    }
+    list(plan = plan, check = if (length(chk)) do.call(rbind, chk) else data.frame(item = character(), status = character(), detail = character()))
+}
+
+#' Replace the DA's and the feature table's feature ids by the preparation's truth keys (private tables, in the job), keeping the
+#' app's files as `*-app.tsv`. `key_of(ids)` returns a data frame (key, status). R3-10: only status `ok` keeps its key; an unmapped or
+#' ambiguous id becomes `unmapped:<id>`, which can never equal a truth key. Returns the counts (tables, marked ids).
+k295RemapKeys <- function(cells_dir, runs, key_of) {
+    n <- 0L; marked <- 0L
+    for (run in runs) {
+        for (f in c("da.tsv", "features.tsv")) {
+            p <- file.path(cells_dir, run, f)
+            if (!file.exists(p) || file.exists(file.path(cells_dir, run, sub("[.]tsv$", "-app.tsv", f)))) next
+            tb <- utils::read.delim(p, check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = character())
+            file.copy(p, file.path(cells_dir, run, sub("[.]tsv$", "-app.tsv", f)))
+            ids <- as.character(tb$feature_id)
+            kk <- key_of(ids)
+            ok <- as.character(kk$status) %in% "ok" & !is.na(kk$key) & nzchar(as.character(kk$key))
+            tb$feature_id <- ifelse(ok, as.character(kk$key), paste0("unmapped:", ids))
+            marked <- marked + sum(!ok)
+            k295Write(tb, p)
+            n <- n + 1L
+        }
+    }
+    c(tables = n, marked = marked)
+}
+
+#' Write the scorer's truth files `<truth_dir>/<truth_id>/<contrast>.tsv` from a named list of tables (one per contrast); when a
+#' species table (`key`, `species`) is given, the tables gain a `species` column (the frame of KIT-160 needs it).
+k295WriteTruth <- function(tables, truth_dir, truth_id, species = NULL) {
+    n <- 0L
+    for (nm in names(tables)) {
+        tb <- tables[[nm]]
+        if (!is.data.frame(tb) || !"key" %in% names(tb)) next
+        if (!is.null(species) && !"species" %in% names(tb)) tb$species <- species$species[match(tb$key, species$key)]
+        k295Write(tb, file.path(truth_dir, truth_id, paste0(nm, ".tsv")))
+        n <- n + 1L
+    }
+    n
+}
+
+#' The job-level scorer call (SC-10): `mode` is "score" (metrics and the set-level files) or "schema-check" (counts only).
+k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", root = Sys.getenv("K295_ROOT"), truth_fn = NULL, key_fn = NULL) {
+    sdir <- file.path(root, "docs/qa/workflow-execution/kit/kit-295/scorer")
+    for (f in c("scorer-lib.R", "scorer-cell.R", "scorer-set.R")) source(file.path(sdir, f), local = FALSE)
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    if (identical(mode, "schema-check")) {
+        pl <- if (is.data.frame(plan)) { tf <- tempfile(fileext = ".tsv"); utils::write.table(plan, tf, sep = "\t", quote = FALSE, row.names = FALSE); tf } else plan
+        res <- scSchemaCheck(records_dir, cells_dir)
+        res <- rbind(res, scPlanChecks(pl, records_dir, cells_dir, key_fn))
+        scWriteTsv(res, file.path(out_dir, "scorer-schema-check.tsv"))
+        return(invisible(res))
+    }
+    scScoreRuns(plan, records_dir, cells_dir, out_dir, truth_fn = truth_fn, key_fn = key_fn)
+}
+
+#' The truth tables of the pinned ExFold table for the SEQC ERCC truth (R3-08): for each ERCC id and each contrast X-Y of the declared mixes
+#' (A = Mix 1 only, B = Mix 2 only, C = 3:1 and D = 1:3 of Mix 1 : Mix 2), the expected log2 ratio of the mix concentrations; class `null`
+#' where it is 0 (the ratio-1 subgroup is constant across all four) and `changed` otherwise. The table is read inside the job only.
+k295ErccTruth <- function(exfold, contrasts = c("A-B", "A-C", "C-D", "D-B"), ids = NULL) {
+    tab <- if (is.data.frame(exfold)) exfold else utils::read.delim(exfold, check.names = FALSE, stringsAsFactors = FALSE, quote = "")
+    idc <- grep("ERCC.*ID", names(tab), ignore.case = TRUE, value = TRUE)[[1L]]
+    m1 <- grep("mix *1", names(tab), ignore.case = TRUE, value = TRUE); m1 <- m1[grepl("conc", m1, ignore.case = TRUE)][[1L]]
+    m2 <- grep("mix *2", names(tab), ignore.case = TRUE, value = TRUE); m2 <- m2[grepl("conc", m2, ignore.case = TRUE)][[1L]]
+    frac <- list(A = c(1, 0), B = c(0, 1), C = c(0.75, 0.25), D = c(0.25, 0.75))
+    conc <- function(g) frac[[g]][[1L]] * as.numeric(tab[[m1]]) + frac[[g]][[2L]] * as.numeric(tab[[m2]])
+    out <- lapply(contrasts, function(cn) {
+        ends <- strsplit(cn, "-", fixed = TRUE)[[1L]]
+        e <- log2(conc(ends[[1L]]) / conc(ends[[2L]]))
+        data.frame(key = as.character(tab[[idc]]), class = ifelse(abs(e) < 1e-9, "null", "changed"), expected = e,
+                   truth_status = "scored", reason = NA_character_, stringsAsFactors = FALSE)
+    })
+    out <- stats::setNames(out, contrasts)
+    if (!is.null(ids)) out <- lapply(out, function(x) x[x$key %in% ids, , drop = FALSE])
+    out
+}
+
+#' The scorer's truth files of one unit from a preparation's tables (R3-08), as a list of (id, contrast, table): one file per truth id
+#' and contrast name, never every table under the first id. `n` is the ticket number; `unit` the unit id; `dataset` the unit's data set;
+#' `holdout` the unit's hold-out gold standard (KIT-163 `gsHoldout`) for a Schurch draw; `ercc` the SEQC ERCC tables.
+k295TruthItems <- function(n, tables, unit, dataset = NULL, holdout = NULL, ercc = NULL) {
+    items <- list()
+    add <- function(id, contrast, tb) if (is.data.frame(tb)) items[[length(items) + 1L]] <<- list(id = id, contrast = contrast, table = tb)
+    nm <- names(tables)
+    if (n %in% c(160L, 162L, 166L)) {
+        id <- paste0("k", n)
+        for (x in nm) add(id, x, tables[[x]])
+    } else if (n == 161L) {
+        for (x in nm) {
+            p <- strsplit(x, ":", fixed = TRUE)[[1L]]
+            if (length(p) != 3L || !identical(p[[1L]], dataset)) next
+            id <- if (identical(dataset, "ion1") || identical(dataset, "ion0")) {
+                if (p[[3L]] %in% c("share", "fold")) paste0("k161", p[[3L]]) else NULL
+            } else "k161"
+            if (!is.null(id)) add(id, p[[2L]], tables[[x]])
+        }
+    } else if (n == 165L) {
+        add("k165", "B-A", tables[["null"]])
+    } else if (n == 163L) {
+        if (grepl("^q(bal|batch|pair)", unit)) for (x in c("D5-D6", "F7-D6", "M8-D6")) add("k163", x, tables[[x]])
+        if (grepl("^seqc", unit)) {
+            add("k163qpcr", "A-B", tables[["A-B"]])
+            if (!is.null(ercc)) for (x in names(ercc)) add("k163ercc", x, ercc[[x]])
+        }
+        if (grepl("^schurch", unit)) add("k163", "Snf2-WT", if (grepl("n6", unit) && !is.null(holdout)) holdout else tables[["Snf2-WT"]])
+    }
+    items
+}
+
+#' Write the items of `k295TruthItems` under `<truth_dir>/<id>/<contrast>.tsv`; a species table adds the `species` column. Returns the count.
+k295WriteTruthItems <- function(items, truth_dir, species = NULL) {
+    for (it in items) {
+        tb <- it$table
+        if (!is.null(species) && !"species" %in% names(tb) && "key" %in% names(tb)) tb$species <- species$species[match(tb$key, species$key)]
+        k295Write(tb, file.path(truth_dir, it$id, paste0(it$contrast, ".tsv")))
+    }
+    length(items)
+}
