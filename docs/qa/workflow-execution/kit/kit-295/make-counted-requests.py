@@ -55,7 +55,7 @@ for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, c
     f = float(jour[life]["f"])
     minutes = nu * (sec1 / g + sec2) / 60.0 + prep
     # measured in the sealed-score rehearsal (script minutes of the whole request, 2026-12-03): R4 timed out at 135 minutes (qbatch unit about 250 s, qbal about 23 minutes, qpair about 250 s), R6b took 109
-    MEASURED = {"R4a-trx-quartet-bal-pairs": 80.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0, "R6a-metab-a15-c0": 80.0, "R1a-dia": 84.0, "R1b-limpa": 71.0, "R6c-metab-c2": 72.0}
+    MEASURED = {"R4a-trx-quartet-bal-pairs": 88.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0, "R6a-metab-a15-c0": 80.0, "R1a-dia": 84.0, "R1b-limpa": 71.0, "R6c-metab-c2": 72.0}
     if rq in MEASURED: minutes = MEASURED[rq]
     sec_unit = sec1 + sec2
     only = f"counted;units={units};opts={opts}" + (f";n2={n2}" if n2 else "") + (f";designb={dB}" if dB else "")
@@ -80,7 +80,7 @@ with open(os.path.join(here, "spend-restated-redo.tsv"), "w") as fh:
         for i, x in enumerate(items):
             d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/counted.R", "args": [x["family"], x["kit"], x["route"], "-", x["extra"], f"{PREFIX}-{rqn}-{i + 1}", x["only"]],
                                  "env": env, "out": f"{PREFIX}-{rqn}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, int(x["planned_script_minutes"] * 1.5) + 10)})   # P2-14: 40 percent over the redo-measured minutes (the declared margin is at least 25 percent); real limits 280 per script, 360 per job
-        d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"{PREFIX}-{rqn}-score"], "env": env, "out": f"{PREFIX}-{rqn}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": 30})
+        d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"{PREFIX}-{rqn}-score"], "env": env, "out": f"{PREFIX}-{rqn}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": 90})
         json.dump(d, open(os.path.join(here, OUTDIR, f"{PREFIX}-{rqn}.json"), "w"), indent=2)
     w.writerow(["TOTAL", "", "", round(tot, 2), "", "no ceiling (VAL-471 (2))"])
 print("requests", len(req), "planned core-h", round(tot, 1))
