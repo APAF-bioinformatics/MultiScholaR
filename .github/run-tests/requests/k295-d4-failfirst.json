@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-295 D4 repair: the new tests on the OLD code (expected to fail), pure and scorer sets; no data, ceiling 1 core-h",
+  "label": "k295-d4-failfirst",
+  "package_commit": "b4a564c626c0e8296845d01bf6d97cb74b6f9a86",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/run-pure-tests.R",
+      "args": [
+        "k295-d4-failfirst-pure"
+      ],
+      "env": {},
+      "out": "k295-d4-failfirst-pure",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k295-d4-failfirst-scorer",
+        "all"
+      ],
+      "env": {},
+      "out": "k295-d4-failfirst-scorer",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
