@@ -11,7 +11,8 @@ SC_PLAN_OPTIONAL <- c(variant = "", design = "", level = "", band = "", n_sample
                       truth_complete_null = "FALSE", contrast_map = "", primary_contrast = "", controls_file = "",
                       controls_untested = "FALSE", controls_tested_label = "FALSE", assays = "", display_assay = "",
                       sens_exact = "FALSE", linear_label = "FALSE", bootstrap = "FALSE", seed = "1",
-                      pair_group = "", pair_shared_file = "", full_run = "")
+                      pair_group = "", pair_shared_file = "", full_run = "", nuisance_readings = "", rep_from = "",
+                      primary_file = "")
 SC_KEY_ADAPTERS <- c("identity", "assay_feature", "featureKey")
 SC_TRUTH_MODES <- c("standard", "quartet_rna", "tl4", "all_null", "qpcr", "none")
 
@@ -39,6 +40,12 @@ scReadPlan <- function(path_or_df) {
     if (length(nobase)) stop("baseline_run not in the plan: ", paste(nobase, collapse = ", "), call. = FALSE)
     nofull <- setdiff(p$full_run, c(p$run, ""))
     if (length(nofull)) stop("full_run not in the plan: ", paste(nofull, collapse = ", "), call. = FALSE)
+    blank <- !nzchar(p$level)
+    if (any(blank)) {
+        lv <- scDeclaredLevel(p$unit[blank])
+        lv2 <- scDeclaredLevel(p$set[blank])
+        p$level[blank] <- ifelse(nzchar(lv), lv, lv2)
+    }
     for (i in seq_len(nrow(p))) {
         nc <- length(scSplit(p$nuisance_cols[[i]]))
         nt <- length(scSplit(p$nuisance_types[[i]]))
@@ -46,6 +53,8 @@ scReadPlan <- function(path_or_df) {
         if (nzchar(p$batch_main[[i]]) && !p$batch_main[[i]] %in% scSplit(p$nuisance_cols[[i]])) {
             stop("batch_main is not a nuisance column in run ", p$run[[i]], call. = FALSE)
         }
+        rd <- unlist(lapply(strsplit(p$nuisance_readings[[i]], ";", fixed = TRUE)[[1L]], scSplit))
+        if (length(setdiff(rd, scSplit(p$nuisance_cols[[i]])))) stop("nuisance_readings must name nuisance columns in run ", p$run[[i]], call. = FALSE)
         if (length(scSplit(p$primary[[i]])) != 2L) stop("primary must be two groups in run ", p$run[[i]], call. = FALSE)
     }
     p
@@ -69,8 +78,9 @@ scPlanRun <- function(row, cmap = character()) {
     ncols <- scSplit(row$nuisance_cols)
     ntypes <- scSplit(row$nuisance_types)
     if (!length(ntypes)) ntypes <- rep("categorical", length(ncols))
+    readings <- if (nzchar(row$nuisance_readings)) lapply(strsplit(row$nuisance_readings, ";", fixed = TRUE)[[1L]], scSplit)
     list(option = row$option, option_class = row$option_class, primary = scSplit(row$primary),
-         nuisance_cols = ncols, nuisance_types = ntypes, batch_main = row$batch_main, rep_col = row$rep_col,
+         nuisance_cols = ncols, nuisance_types = ntypes, nuisance_readings = readings, batch_main = row$batch_main, rep_col = row$rep_col,
          treat_lfc = as.numeric(row$treat_lfc), key_adapter = row$key_adapter,
          truths = lapply(seq_along(ids), function(i) list(id = ids[[i]], mode = modes[[i]], frame_rule = frames[[i]],
                                                           complete_null = identical(cn[[i]], "TRUE"))),
@@ -130,15 +140,20 @@ scScoreRuns <- function(plan, records_dir, cells_dir, out_dir, truth_fn = NULL, 
             }
             cmap <- scReadContrastMap(row$contrast_map, row$set)
             pl <- scPlanRun(row, cmap)
+            des <- designs[[row$design_file]]
+            if (nzchar(row$rep_from)) {
+                des$rep_group_sheet <- scReplicateGroups(des, row$rep_from)
+                pl$rep_col <- "rep_group_sheet"
+            }
             truth <- if (nzchar(row$truth_dir) || !is.null(truth_fn)) scLoadTruth(row, cmap, truth_fn)
             base <- if (nzchar(row$baseline_run) && !identical(row$baseline_run, row$run)) file.path(cells_dir, row$baseline_run)
-            scScoreCell(file.path(records_dir, row$run), file.path(cells_dir, row$run), pl, designs[[row$design_file]], base,
+            scScoreCell(file.path(records_dir, row$run), file.path(cells_dir, row$run), pl, des, base,
                         truth, key_fn)
         }, error = function(e) scErrorRows(e))
         d <- attr(m, "da")
         if (!is.null(d)) das[[row$run]] <- d
         all_m[[i]] <- cbind(data.frame(run = row$run, set = row$set, unit = row$unit, level = row$level, option = row$option,
-                                       stringsAsFactors = FALSE), m)
+                                       variant = row$variant, design = row$design, stringsAsFactors = FALSE), m)
     }
     metrics <- do.call(rbind, all_m)
     scWriteTsv(metrics, file.path(out_dir, "metrics.tsv"))
@@ -156,11 +171,13 @@ scFeatKey <- function(d) paste(d$assay, d$feature_id, sep = "\r")
 scUnitSummary <- function(metrics, plan) {
     m <- metrics[nzchar(metrics$level) & is.finite(metrics$value) & metrics$status %in% "computed", , drop = FALSE]
     if (!nrow(m)) return(NULL)
-    key <- paste(m$level, m$option, m$measure, m$assay, m$contrast, m$detail, sep = "\r")
+    for (cn in c("variant", "design")) if (!cn %in% names(m)) m[[cn]] <- ""
+    key <- paste(m$level, m$variant, m$design, m$option, m$measure, m$assay, m$contrast, m$detail, sep = "\r")
     parts <- split(seq_len(nrow(m)), key)
     do.call(rbind, lapply(parts, function(ix) {
         u <- scAcrossUnits(m$value[ix])
-        data.frame(level = m$level[ix[[1L]]], option = m$option[ix[[1L]]], measure = m$measure[ix[[1L]]],
+        data.frame(level = m$level[ix[[1L]]], variant = m$variant[ix[[1L]]], design = m$design[ix[[1L]]],
+                   option = m$option[ix[[1L]]], measure = m$measure[ix[[1L]]],
                    assay = m$assay[ix[[1L]]], contrast = m$contrast[ix[[1L]]], detail = m$detail[ix[[1L]]],
                    n_units = u$n, median = u$median %||% u$value %||% NA_real_, lower = u$lower %||% NA_real_,
                    upper = u$upper %||% NA_real_, basis = u$basis %||% u$status, stringsAsFactors = FALSE)
@@ -172,8 +189,13 @@ scUnitSummary <- function(metrics, plan) {
 scKsLevel <- function(plan, das) {
     rows <- list()
     pl <- plan[nzchar(plan$level) & plan$run %in% names(das), , drop = FALSE]
-    for (lv in unique(pl$level)) for (op in unique(pl$option[pl$level == lv])) {
-        runs <- pl$run[pl$level == lv & pl$option == op]
+    for (cn in c("variant", "design")) if (!cn %in% names(pl)) pl[[cn]] <- ""
+    grp <- paste(pl$level, pl$variant, pl$design, pl$option, sep = "\r")
+    for (g in unique(grp)) {
+        ix <- which(grp == g)
+        runs <- pl$run[ix]
+        lv <- pl$level[ix[[1L]]]
+        op <- pl$option[ix[[1L]]]
         a_c <- unique(do.call(rbind, lapply(runs, function(r) unique(das[[r]][, c("assay", "contrast")]))))
         for (i in seq_len(nrow(a_c))) {
             ps <- lapply(runs, function(r) {
@@ -182,7 +204,8 @@ scKsLevel <- function(plan, das) {
             })
             ps <- ps[lengths(ps) > 0L]
             if (!length(ps)) next
-            rows[[length(rows) + 1L]] <- data.frame(level = lv, option = op, assay = a_c$assay[[i]], contrast = a_c$contrast[[i]],
+            rows[[length(rows) + 1L]] <- data.frame(level = lv, variant = pl$variant[ix[[1L]]], design = pl$design[ix[[1L]]],
+                                                    option = op, assay = a_c$assay[[i]], contrast = a_c$contrast[[i]],
                                                     n_units = length(ps), ks_median_units = stats::median(vapply(ps, scKs, numeric(1))),
                                                     ks_mean_ecdf = scKsMean(ps), stringsAsFactors = FALSE)
         }
@@ -281,6 +304,7 @@ scPairTable <- function(plan, das) {
 #' interval per option and contrast
 scSubsampleTable <- function(plan, das) {
     pl <- plan[nzchar(plan$full_run), , drop = FALSE]
+    for (cn in c("variant", "design")) if (!cn %in% names(pl)) pl[[cn]] <- ""
     rows <- list()
     unpaired <- list()
     for (i in seq_len(nrow(pl))) {
@@ -296,7 +320,8 @@ scSubsampleTable <- function(plan, das) {
             x <- d[d$assay == a & d$contrast == ct & is.finite(d$p), , drop = FALSE]
             y <- f[f$assay == a & f$contrast == ct & is.finite(f$p), , drop = FALSE]
             s <- scSubsample(scSignedCalls(scFeatKey(x), x$log2fc, x$called), scSignedCalls(scFeatKey(y), y$log2fc, y$called))
-            rows[[length(rows) + 1L]] <- data.frame(run = dr, full_run = fr, option = pl$option[[i]], level = pl$level[[i]], assay = a,
+            rows[[length(rows) + 1L]] <- data.frame(run = dr, full_run = fr, option = pl$option[[i]], level = pl$level[[i]],
+                                                    variant = pl$variant[[i]], design = pl$design[[i]], assay = a,
                                                     contrast = ct, jaccard = s$jaccard, precision = s$precision, recall = s$recall,
                                                     n_draw = s$n_draw, n_full = s$n_full, stringsAsFactors = FALSE)
         }
@@ -304,11 +329,12 @@ scSubsampleTable <- function(plan, das) {
     draws <- if (length(rows)) do.call(rbind, rows)
     summ <- NULL
     if (!is.null(draws)) {
-        key <- paste(draws$level, draws$option, draws$assay, draws$contrast, sep = "\r")
+        key <- paste(draws$level, draws$variant, draws$design, draws$option, draws$assay, draws$contrast, sep = "\r")
         summ <- do.call(rbind, lapply(split(seq_len(nrow(draws)), key), function(ix) {
             do.call(rbind, lapply(c("jaccard", "precision", "recall"), function(mm) {
                 u <- scAcrossUnits(draws[[mm]][ix])
-                data.frame(level = draws$level[ix[[1L]]], option = draws$option[ix[[1L]]], assay = draws$assay[ix[[1L]]],
+                data.frame(level = draws$level[ix[[1L]]], variant = draws$variant[ix[[1L]]], design = draws$design[ix[[1L]]],
+                           option = draws$option[ix[[1L]]], assay = draws$assay[ix[[1L]]],
                            contrast = draws$contrast[ix[[1L]]], measure = mm, n_draws = u$n, median = u$median %||% u$value %||% NA_real_,
                            lower = u$lower %||% NA_real_, upper = u$upper %||% NA_real_, min = u$min %||% NA_real_,
                            max = u$max %||% NA_real_, basis = u$basis %||% u$status, stringsAsFactors = FALSE)
@@ -437,6 +463,12 @@ scPlanChecks <- function(plan, records_dir, cells_dir, key_fn = NULL) {
                 ms$n_matrix, ms$n_unmatched)
             if (ms$n_unmatched == 0L) add("plan", run, basename(row$design_file), "sample name match", "exact or lowercased", "ok", ms$n_matrix, 0L)
         }
+        if (nzchar(row$primary_file) && file.exists(row$primary_file) && file.exists(row$design_file)) {
+            lab <- trimws(readLines(row$primary_file, n = 1L, warn = FALSE))
+            grp_names <- unique(as.character(utils::read.delim(row$design_file, colClasses = "character", quote = "")$group))
+            add("plan", run, basename(row$primary_file), "primary contrast against the declared primary", "the declared primary, same orientation",
+                scCheckPrimary(lab, scSplit(row$primary), grp_names))
+        }
         df <- file.path(cd, "da.tsv")
         if (file.exists(df)) {
             da <- utils::read.delim(df, colClasses = "character", na.strings = c("NA", ""), quote = "", check.names = FALSE)
@@ -446,6 +478,12 @@ scPlanChecks <- function(plan, records_dir, cells_dir, key_fn = NULL) {
                 miss <- setdiff(labels, names(cmap))
                 add("plan", run, "da.tsv", "contrast labels in the contrast map", "every label mapped",
                     if (!length(miss)) "ok" else sprintf("fail: %d label(s) not mapped", length(miss)), length(labels), length(miss))
+                grp_names <- unique(as.character(utils::read.delim(row$design_file, colClasses = "character", quote = "")$group))
+                ori <- vapply(names(cmap), function(l) scContrastOrientation(l, cmap[[l]], grp_names), integer(1))
+                add("plan", run, "da.tsv", "contrast label orientation against the truth contrast", "same orientation",
+                    if (all(ori %in% 1L)) "ok" else if (anyNA(ori)) "fail: orientation unknown for a label" else
+                        "fail: a label is reversed against the truth contrast (the scorer flips the sign)",
+                    length(ori), sum(!(ori %in% 1L)))
                 for (id in scSplit(row$truth_ids)) for (tc in unique(unname(cmap))) {
                     f <- file.path(row$truth_dir, id, paste0(tc, ".tsv"))
                     add("plan", run, paste0(id, "/", tc, ".tsv"), "truth file of a mapped contrast", "exists",
