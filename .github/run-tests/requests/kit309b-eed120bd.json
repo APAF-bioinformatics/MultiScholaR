@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-309b (pre-tag items R-01, R-03, R-04): changed tests and DA summary dependents, base 0b4be6ef (staging 0b2f824c + the two changed test files) against head eed120bd; R CMD check both sides; ceiling 6 core-hours",
+  "label": "KIT-309b base 0b4be6ef head eed120bd",
+  "package_commit": "eed120bd5568cee249509525640942b821039bf8",
+  "base_commit": "0b4be6ef21010e9f68e50c33c8041f98b5431b76",
+  "tools_ref": "",
+  "tests": [
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit196-da-no-value-features.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-omic-da-module.R",
+    "test-workflow-dia-products.R",
+    "test-workflow-saved-da.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-workflow-memory-mechanism-member.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit172-downstream.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
