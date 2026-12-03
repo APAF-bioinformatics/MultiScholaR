@@ -1,0 +1,6 @@
+2026-12-01T19:14:54Z
+run Z168_legacy_manual
+route metab_lc
+option legacy_manual
+the first completed RUV cell has no readable k: the request is stopped (lifecycle read 3, point 4)
+ NULL

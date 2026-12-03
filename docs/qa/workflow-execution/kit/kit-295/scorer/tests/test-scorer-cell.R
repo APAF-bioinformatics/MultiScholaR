@@ -352,3 +352,25 @@ test_that("the command line writes schema-check.tsv with the plan checks and sco
     expect_null(attr(log2, "status"), info = paste(log2, collapse = "\n"))
     expect_true(file.exists(file.path(out2, "table-twin.tsv")))
 })
+
+test_that("P2-03: in quartet_rna and tl4 the TPR interval is written and the FDP interval is not; in standard both", {
+    f <- mk_cell(tempfile("k295sc"), "run1")
+    for (md in c("quartet_rna", "tl4", "standard")) {
+        pl <- plan0; pl$bootstrap <- TRUE; pl$seed <- 1L; pl$truths[[1L]]$mode <- md
+        m <- scScoreCell(f$rec, f$cell, pl, samples, truth = truth)
+        expect_equal(any(m$measure == "truth_tpr_lower_feature_resampling"), TRUE, info = md)
+        expect_equal(any(m$measure == "truth_fdp_lower_feature_resampling"), identical(md, "standard"), info = md)
+    }
+})
+
+test_that("P2-15: tested rows with an unmapped: key are counted, and the true-null status carries n", {
+    base <- tempfile("k295sc"); f <- mk_cell(base, "run1")
+    da <- utils::read.delim(file.path(f$cell, "da.tsv"), colClasses = "character", na.strings = character(), quote = "")
+    da$feature_id[1:3] <- paste0("unmapped:", da$feature_id[1:3])
+    utils::write.table(da, file.path(f$cell, "da.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    pl <- plan0; pl$truths[[1L]]$complete_null <- FALSE
+    m <- scScoreCell(f$rec, f$cell, pl, samples, truth = truth)
+    expect_equal(val(m, "n_unmapped_keys", assay = ""), 3)
+    expect_equal(val(m, "truth_n_unmapped", "truth", contrast = "B-A"), 3)
+    expect_match(st(m, "true_null_share", "share of the tested features that are truth nulls", contrast = "B-A"), "(3 tested features have no unique truth key)", fixed = TRUE)
+})

@@ -230,7 +230,7 @@ k295WriteTruth <- function(tables, truth_dir, truth_id, species = NULL) {
 }
 
 #' The job-level scorer call (SC-10): `mode` is "score" (metrics and the set-level files) or "schema-check" (counts only).
-k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", root = Sys.getenv("K295_ROOT"), truth_fn = NULL, key_fn = NULL) {
+k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", root = Sys.getenv("K295_ROOT"), truth_fn = NULL, key_fn = NULL, private_dir = NULL) {
     sdir <- file.path(root, "docs/qa/workflow-execution/kit/kit-295/scorer")
     for (f in c("scorer-lib.R", "scorer-cell.R", "scorer-set.R")) source(file.path(sdir, f), local = FALSE)
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
@@ -241,13 +241,39 @@ k295ScoreJob <- function(plan, records_dir, cells_dir, out_dir, mode = "score", 
         scWriteTsv(res, file.path(out_dir, "scorer-schema-check.tsv"))
         return(invisible(res))
     }
+    if (identical(mode, "sealed-score")) {   # P2-07: every measure is computed in a private folder; only counts leave the job
+        priv <- if (is.null(private_dir)) file.path(tempdir(), "sealed-score") else private_dir
+        unlink(priv, recursive = TRUE); dir.create(priv, recursive = TRUE, showWarnings = FALSE)
+        res <- scScoreRuns(plan, records_dir, cells_dir, priv, truth_fn = truth_fn, key_fn = key_fn)
+        k295SealedExport(priv, out_dir)
+        return(invisible(res))
+    }
     scScoreRuns(plan, records_dir, cells_dir, out_dir, truth_fn = truth_fn, key_fn = key_fn)
+}
+
+#' What a sealed-score run exports from its private folder: the count of metric rows per measure and status, the count of scorer errors, the
+#' unpaired rows of the set layer (run and partner names only) and the row count of every set-level file. No metric value, no table of values.
+k295SealedExport <- function(private_dir, out_dir) {
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    m <- utils::read.delim(file.path(private_dir, "metrics.tsv"), colClasses = "character", na.strings = character(), quote = "", check.names = FALSE)
+    st <- sub(" *[(].*$", "", m$status)       # the status class without any parenthesised detail
+    ct <- as.data.frame(table(measure = m$measure, status = st), stringsAsFactors = FALSE)
+    ct <- ct[ct$Freq > 0L, , drop = FALSE]; names(ct)[names(ct) == "Freq"] <- "n_rows"
+    k295Write(ct, file.path(out_dir, "sealed-counts.tsv"))
+    k295Write(data.frame(runs = length(unique(m$run)), metric_rows = nrow(m), scorer_error_rows = sum(m$measure == "scorer_error"),
+                         stringsAsFactors = FALSE), file.path(out_dir, "sealed-totals.tsv"))
+    fl <- setdiff(list.files(private_dir, "[.]tsv$"), "metrics.tsv")
+    nrows <- vapply(fl, function(f) max(0L, length(readLines(file.path(private_dir, f), warn = FALSE)) - 1L), 1L)
+    k295Write(data.frame(file = fl, n_rows = unname(nrows), stringsAsFactors = FALSE), file.path(out_dir, "sealed-files.tsv"))
+    up <- file.path(private_dir, "set-unpaired.tsv")
+    if (file.exists(up)) file.copy(up, file.path(out_dir, "set-unpaired.tsv"), overwrite = TRUE)
+    invisible(NULL)
 }
 
 #' The truth tables of the pinned ExFold table for the SEQC ERCC truth (R3-08): for each ERCC id and each contrast X-Y of the declared mixes
 #' (A = Mix 1 only, B = Mix 2 only, C = 3:1 and D = 1:3 of Mix 1 : Mix 2), the expected log2 ratio of the mix concentrations; class `null`
 #' where it is 0 (the ratio-1 subgroup is constant across all four) and `changed` otherwise. The table is read inside the job only.
-k295ErccTruth <- function(exfold, contrasts = c("A-B", "A-C", "C-D", "D-B"), ids = NULL) {
+k295ErccTruth <- function(exfold, contrasts = "A-B", ids = NULL) {   # P2-12: A-B only (the only ERCC contrast declared for the supplied controls and expected ratios)
     tab <- if (is.data.frame(exfold)) exfold else utils::read.delim(exfold, check.names = FALSE, stringsAsFactors = FALSE, quote = "")
     idc <- grep("ERCC.*ID", names(tab), ignore.case = TRUE, value = TRUE)[[1L]]
     m1 <- grep("mix *1", names(tab), ignore.case = TRUE, value = TRUE); m1 <- m1[grepl("conc", m1, ignore.case = TRUE)][[1L]]
@@ -330,5 +356,8 @@ k295SeqcControls <- function(exfold, ids) {
     ratio1 <- ratio1$key[ratio1$class == "null"]
     ids <- as.character(ids)
     ctl <- ids[ids %in% ratio1]
-    list(controls = ctl, n_matched = length(ctl), share_matched = length(ctl) / length(ratio1), unmatched = setdiff(ratio1, ids))
+    # P2-11: the declared gate: at least 20 ratio-1 ids must remain after the route's expression filter, else the option is not applicable at that site
+    ok <- length(ctl) >= 20L
+    list(controls = if (ok) ctl else character(), n_matched = length(ctl), share_matched = length(ctl) / length(ratio1), unmatched = setdiff(ratio1, ids),
+         applicable = ok, gate = if (ok) "applicable" else "not applicable: n < 20 ratio-1 ERCC after the expression filter")
 }

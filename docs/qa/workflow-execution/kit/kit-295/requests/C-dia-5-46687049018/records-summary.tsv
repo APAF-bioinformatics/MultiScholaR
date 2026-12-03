@@ -1,0 +1,8 @@
+run	option	induced	outcome	pre_state	pre_sha256	matrix_pre_sha256	samples_retained	seconds
+lc-full_first_pass_nulls	first_pass_nulls		refused	protein_replicate_filtered	NA	NA	NA	383.309535503387
+lc-full_groups_all_features	groups_all_features		refused	protein_replicate_filtered	NA	NA	NA	383.930400371552
+lc-full_legacy_automatic	legacy_automatic		refused	protein_replicate_filtered	NA	NA	NA	380.897205352783
+lc-full_legacy_manual	legacy_manual		refused	protein_replicate_filtered	NA	NA	NA	375.165194272995
+lc-full_none_alone	none	alone	refused	protein_replicate_filtered	NA	NA	NA	214.944196224213
+lc-full_none_failure	none	failure	refused	protein_replicate_filtered	NA	NA	NA	118.541060686111
+lc-full_none	none		refused	protein_replicate_filtered	NA	NA	NA	217.254176855087

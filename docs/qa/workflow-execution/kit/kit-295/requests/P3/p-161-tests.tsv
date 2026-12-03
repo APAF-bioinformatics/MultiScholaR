@@ -1,0 +1,18 @@
+test	nb	failed	skipped	error	warning
+Cox species: human, E. coli, both, none, neither, truncated, flagged and unflagged decoys	8	0	FALSE	FALSE	0
+Cox: a newer file's Potential contaminant column is read as the contaminant flag	1	0	FALSE	FALSE	0
+IonStar species: organism, contam_ names, members of another species, Cont_ counted only	6	0	FALSE	FALSE	0
+a table without a required column or with a repeated key is refused	2	0	FALSE	FALSE	0
+both IonStar truths match the printed table and an independent form to 1e-12	72	0	FALSE	FALSE	0
+the Cox truth is E. coli at log2(30/10) and human null	2	0	FALSE	FALSE	0
+the truth tables carry the classes, expected values and the statuses of the species rule	79	0	FALSE	FALSE	0
+Cox featureKey maps by accession: one, none, several; isoforms; decoy entries dropped	7	0	FALSE	FALSE	0
+IonStar featureKey maps to the row's Protein ID, tolerating an isoform suffix	3	0	FALSE	FALSE	0
+featureKey needs the data set when several are built, and reads the declared one	5	0	FALSE	FALSE	0
+inTaxon is TRUE only for a row whose organism annotation is human and not a decoy	3	0	FALSE	FALSE	0
+controls are the single-species human rows of a pre-RUV state, none dropped silently	7	0	FALSE	FALSE	0
+columns of omitted samples are recognised without touching neighbours	3	0	FALSE	FALSE	0
+the IonStar design is read from the table and the annotation and refused when they differ	9	0	FALSE	FALSE	0
+prepareInputs builds the Cox units, files, baseline input and counts	37	0	FALSE	FALSE	0
+prepareInputs builds the IonStar units: full, four deletions, two halves; ten contrasts	27	0	FALSE	FALSE	0
+prepareInputs refuses an annotation that disagrees with the table	1	0	FALSE	FALSE	0

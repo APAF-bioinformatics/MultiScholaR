@@ -1,0 +1,84 @@
+{
+ "run": "Z168_legacy_manual",
+ "set": "Z168",
+ "unit": "Z168",
+ "option": "legacy_manual",
+ "route": "metab_lc",
+ "induced": "",
+ "seed": 20261201,
+ "outcome": "failed",
+ "exit": "did_not_complete",
+ "reason": "unexpected_state",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_intensity",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_duplicates",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_itsd",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "04829a43ad8bc22ce9ea4850b25d87753dd3ea3a5fb744c0868602e6b32b7c79",
+   "message": "NA"
+  },
+  {
+   "step": "qc_finalize",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "did_not_complete",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  }
+ ],
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "metab_qc_complete",
+  "held": [
+   "initial",
+   "metab_raw_data_s4",
+   "metab_intensity_filtered",
+   "metab_duplicates_resolved",
+   "metab_qc_complete",
+   "metab_log2",
+   "metab_normalized"
+  ],
+  "sha256": "fe625f24b526066403e6f437841b8b077742eaa0e791f3187fc7358805bbeef8"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [],
+ "controls_sha256": "NA",
+ "seconds": 96.9061551094055
+}

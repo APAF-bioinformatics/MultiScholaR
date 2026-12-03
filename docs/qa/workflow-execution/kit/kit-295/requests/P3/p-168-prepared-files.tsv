@@ -1,0 +1,6 @@
+file	bytes	sha256
+airway/airway-full/contrasts.tsv	19	e4cccb4ab16f7d45c2edcb0890b6282cd0e1dbb1e8942842514521d65e8e0a21
+airway/airway-full/counts.tsv	3306531	9c7942337e2c6b88e05097054a9594dde18d4ce6476c4ea59fe7add477bb79a8
+airway/airway-full/design.tsv	234	388a4596d2cf0b7a195daf6ae0f1c6746a553a6892646afedea3db75eb33368f
+airway/airway-full/gene-lengths.tsv	3083620	b239e02592b73e4c2e1ff29477efa6ca12df0531f26426e96146e56acb41451c
+prepare-counts.tsv	145	2bb528780ffef5e5dc964d9afe830c30038197cb88ce9194fd6703f1a6571f39

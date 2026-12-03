@@ -1,0 +1,1 @@
+LC-05: proteomics k fields come from the normalisation step's saved value | expectation_failure | Expected `is.na(r$res$value$k_proteomics$best_k) || !is.null(r$res$value$k_proteomics$note)` to be TRUE. Differences: `actual`:   FALSE `expected`: TRUE  

@@ -1,0 +1,18 @@
+test	nb	failed	skipped	error	warning
+T166-1 a member: a duplicated name is kept, an empty or NA name is dropped and counted	4	0	FALSE	FALSE	0
+T166-1 a header that is not metabolites,<stem>, a zero or a negative value is refused	7	0	FALSE	FALSE	0
+T166-1 the archive: 264 members read, one row dropped per odd member, counts refused	6	0	FALSE	FALSE	0
+T166-2 batches: 1 to 45 give batches 1 to 15 and replicates 1 to 3	3	0	FALSE	FALSE	0
+T166-2 a supplied table overrides and a run number out of range is refused	5	0	FALSE	FALSE	0
+T166-3 map first, normalised reference name second, ambiguous before rule 2	6	0	FALSE	FALSE	0
+T166-3 two names to one identifier, and a repeated name, are duplicates; no synonym	4	0	FALSE	FALSE	0
+T166-4 allocation: 12 runs per material, phi over 48 runs and per contrast	30	0	FALSE	FALSE	0
+T166-4 D6 is in every batch at s = 0 and 2, once per L batch at s = 2	36	0	FALSE	FALSE	0
+T166-4 seeds: batch and run draws differ, same seed same design, batches paired across s	7	0	FALSE	FALSE	0
+T166-5 theta = sign(v) log2 |v|; |v| below 1 is refused	4	0	FALSE	FALSE	0
+T166-5 the reference holds 47, 44, 51 entries of 92 metabolites; other counts refuse	5	0	FALSE	FALSE	0
+T166-5 the truth tables: classes, expected values, statuses, one table per contrast	10	0	FALSE	FALSE	0
+T166-10 splits are 7 + 7 disjoint over the pool; the same seed gives the same split	43	0	FALSE	FALSE	0
+prepareInputs: the sets of ticket 4.6, the unit table, the files and the counts	74	0	FALSE	FALSE	0
+prepareInputs: a declared mapping hash that differs is refused; the same is accepted	2	0	FALSE	FALSE	0
+prepareInputs: the C levels and designs the runner asks for, a named reference batch	5	0	FALSE	FALSE	0

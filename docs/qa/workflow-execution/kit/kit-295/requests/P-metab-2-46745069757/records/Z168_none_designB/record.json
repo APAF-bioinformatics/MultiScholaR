@@ -1,0 +1,165 @@
+{
+ "run": "Z168_none_designB",
+ "set": "Z168",
+ "unit": "Z168",
+ "option": "none",
+ "route": "metab_lc",
+ "induced": "",
+ "variant": "N1",
+ "design": "B",
+ "app_refusal_continued": false,
+ "seed": 20261201,
+ "outcome": "completed",
+ "exit": "completed",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_intensity",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_duplicates",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_itsd",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "04829a43ad8bc22ce9ea4850b25d87753dd3ea3a5fb744c0868602e6b32b7c79",
+   "message": "Error analyzing internal standards: No internal standard pattern provided. Please enter a regex pattern to identify IS."
+  },
+  {
+   "step": "qc_finalize",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "norm",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "correlation",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "da",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  }
+ ],
+ "hook": {
+  "status": "ok"
+ },
+ "ruv_record": {
+  "ruv_wanted": "off",
+  "ruv_read_as": "off",
+  "assay_without_factors": false,
+  "no_corrected_state": false,
+  "history": [
+   "initial",
+   "metab_raw_data_s4",
+   "metab_intensity_filtered",
+   "metab_duplicates_resolved",
+   "metab_qc_complete",
+   "metab_log2",
+   "metab_normalized",
+   "metab_correlation_filtered"
+  ],
+  "analysis_record": "written",
+  "k_proteomics": null,
+  "k_trx": null,
+  "k_omics": null,
+  "tables": [
+   "da",
+   "matrix_pre_ruv",
+   "matrix",
+   "features",
+   "itsd"
+  ]
+ },
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "metab_qc_complete",
+  "held": [
+   "initial",
+   "metab_raw_data_s4",
+   "metab_intensity_filtered",
+   "metab_duplicates_resolved",
+   "metab_qc_complete",
+   "metab_log2",
+   "metab_normalized",
+   "metab_correlation_filtered"
+  ],
+  "sha256": "57a25a97a403df1e65be7ecc2fa3fbad75acb38aecc79d0a5f230c1eb8128d9b"
+ },
+ "matrix_pre_ruv_sha256": "1aa152a6b3b68bfeebec9b30b1b46d14666625af9e52e0d47851f4a9d5aa4975",
+ "samples_retained": 168,
+ "tables": [
+  {
+   "table": "da.tsv",
+   "columns": "feature_id,assay,contrast,log2fc,p,s_own,call_statistic,called_own,mean_expression",
+   "rows": 405,
+   "sha256": "015097a8295dd4fce7242ae34cb81d6d2be4272ae1ce7a786e2c13cabd31511a"
+  },
+  {
+   "table": "features.tsv",
+   "columns": "feature_id,assay,in_matrix_pre_ruv,in_matrix,tested",
+   "rows": 135,
+   "sha256": "3808c75057492f679aa5b53bac076d96ad867952330707e891b521b72ef580d9"
+  },
+  {
+   "table": "itsd.tsv",
+   "columns": "assay,applied,standards_n",
+   "rows": 1,
+   "sha256": "e1f82d67abeef18bc627db75a90c963e435364abd3a821012778e473198bd34e"
+  },
+  {
+   "table": "matrix_pre_ruv.tsv",
+   "columns": "feature_id,assay,tl4_b01_d5_1,tl4_b01_d5_2,tl4_b01_d5_3,tl4_b01_d6_1,tl4_b01_d6_2,tl4_b01_d6_3,tl4_b01_f7_1,tl4_b01_f7_2,tl4_b01_f7_3,tl4_b01_m8_1,tl4_b01_m8_2,tl4_b01_m8_3,tl4_b02_d5_1,tl4_b02_d5_2,tl4_b02_d5_3,tl4_b02_d6_1,tl4_b02_d6_2,tl4_b02_d6_3,tl4_b02_f7_1,tl4_b02_f7_2,tl4_b02_f7_3,tl4_b02_m8_1,tl4_b02_m8_2,tl4_b02_m8_3,tl4_b03_d5_1,tl4_b03_d5_2,tl4_b03_d5_3,tl4_b03_d6_1,tl4_b03_d6_2,tl4_b03_d6_3,tl4_b03_f7_1,tl4_b03_f7_2,tl4_b03_f7_3,tl4_b03_m8_1,tl4_b03_m8_2,tl4_b03_m8_3,tl4_b04_d5_1,tl4_b04_d5_2,tl4_b04_d5_3,tl4_b04_d6_1,tl4_b04_d6_2,tl4_b04_d6_3,tl4_b04_f7_1,tl4_b04_f7_2,tl4_b04_f7_3,tl4_b04_m8_1,tl4_b04_m8_2,tl4_b04_m8_3,tl4_b05_d5_1,tl4_b05_d5_2,tl4_b05_d5_3,tl4_b05_d6_1,tl4_b05_d6_2,tl4_b05_d6_3,tl4_b05_f7_1,tl4_b05_f7_2,tl4_b05_f7_3,tl4_b05_m8_1,tl4_b05_m8_2,tl4_b05_m8_3,tl4_b06_d5_1,tl4_b06_d5_2,tl4_b06_d5_3,tl4_b06_d6_1,tl4_b06_d6_2,tl4_b06_d6_3,tl4_b06_f7_1,tl4_b06_f7_2,tl4_b06_f7_3,tl4_b06_m8_1,tl4_b06_m8_2,tl4_b06_m8_3,tl4_b07_d5_1,tl4_b07_d5_2,tl4_b07_d5_3,tl4_b07_d6_1,tl4_b07_d6_2,tl4_b07_d6_3,tl4_b07_f7_1,tl4_b07_f7_2,tl4_b07_f7_3,tl4_b07_m8_1,tl4_b07_m8_2,tl4_b07_m8_3,tl4_b08_d5_1,tl4_b08_d5_2,tl4_b08_d5_3,tl4_b08_d6_1,tl4_b08_d6_2,tl4_b08_d6_3,tl4_b08_f7_1,tl4_b08_f7_2,tl4_b08_f7_3,tl4_b08_m8_1,tl4_b08_m8_2,tl4_b08_m8_3,tl4_b09_d5_1,tl4_b09_d5_2,tl4_b09_d5_3,tl4_b09_d6_1,tl4_b09_d6_2,tl4_b09_d6_3,tl4_b09_f7_1,tl4_b09_f7_2,tl4_b09_f7_3,tl4_b09_m8_1,tl4_b09_m8_2,tl4_b09_m8_3,tl4_b10_d5_1,tl4_b10_d5_2,tl4_b10_d5_3,tl4_b10_d6_1,tl4_b10_d6_2,tl4_b10_d6_3,tl4_b10_f7_1,tl4_b10_f7_2,tl4_b10_f7_3,tl4_b10_m8_1,tl4_b10_m8_2,tl4_b10_m8_3,tl4_b11_d5_1,tl4_b11_d5_2,tl4_b11_d5_3,tl4_b11_d6_1,tl4_b11_d6_2,tl4_b11_d6_3,tl4_b11_f7_1,tl4_b11_f7_2,tl4_b11_f7_3,tl4_b11_m8_1,tl4_b11_m8_2,tl4_b11_m8_3,tl4_b12_d5_1,tl4_b12_d5_2,tl4_b12_d5_3,tl4_b12_d6_1,tl4_b12_d6_2,tl4_b12_d6_3,tl4_b12_f7_1,tl4_b12_f7_2,tl4_b12_f7_3,tl4_b12_m8_1,tl4_b12_m8_2,tl4_b12_m8_3,tl4_b13_d5_1,tl4_b13_d5_2,tl4_b13_d6_1,tl4_b13_d6_2,tl4_b13_f7_1,tl4_b13_f7_2,tl4_b13_m8_1,tl4_b13_m8_2,tl4_b14_d5_1,tl4_b14_d5_2,tl4_b14_d6_1,tl4_b14_d6_2,tl4_b14_f7_1,tl4_b14_f7_2,tl4_b14_m8_1,tl4_b14_m8_2,tl4_b15_d5_1,tl4_b15_d5_2,tl4_b15_d6_1,tl4_b15_d6_2,tl4_b15_f7_1,tl4_b15_f7_2,tl4_b15_m8_1,tl4_b15_m8_2",
+   "rows": 135,
+   "sha256": "1aa152a6b3b68bfeebec9b30b1b46d14666625af9e52e0d47851f4a9d5aa4975"
+  },
+  {
+   "table": "matrix.tsv",
+   "columns": "feature_id,assay,tl4_b01_d5_1,tl4_b01_d5_2,tl4_b01_d5_3,tl4_b01_d6_1,tl4_b01_d6_2,tl4_b01_d6_3,tl4_b01_f7_1,tl4_b01_f7_2,tl4_b01_f7_3,tl4_b01_m8_1,tl4_b01_m8_2,tl4_b01_m8_3,tl4_b02_d5_1,tl4_b02_d5_2,tl4_b02_d5_3,tl4_b02_d6_1,tl4_b02_d6_2,tl4_b02_d6_3,tl4_b02_f7_1,tl4_b02_f7_2,tl4_b02_f7_3,tl4_b02_m8_1,tl4_b02_m8_2,tl4_b02_m8_3,tl4_b03_d5_1,tl4_b03_d5_2,tl4_b03_d5_3,tl4_b03_d6_1,tl4_b03_d6_2,tl4_b03_d6_3,tl4_b03_f7_1,tl4_b03_f7_2,tl4_b03_f7_3,tl4_b03_m8_1,tl4_b03_m8_2,tl4_b03_m8_3,tl4_b04_d5_1,tl4_b04_d5_2,tl4_b04_d5_3,tl4_b04_d6_1,tl4_b04_d6_2,tl4_b04_d6_3,tl4_b04_f7_1,tl4_b04_f7_2,tl4_b04_f7_3,tl4_b04_m8_1,tl4_b04_m8_2,tl4_b04_m8_3,tl4_b05_d5_1,tl4_b05_d5_2,tl4_b05_d5_3,tl4_b05_d6_1,tl4_b05_d6_2,tl4_b05_d6_3,tl4_b05_f7_1,tl4_b05_f7_2,tl4_b05_f7_3,tl4_b05_m8_1,tl4_b05_m8_2,tl4_b05_m8_3,tl4_b06_d5_1,tl4_b06_d5_2,tl4_b06_d5_3,tl4_b06_d6_1,tl4_b06_d6_2,tl4_b06_d6_3,tl4_b06_f7_1,tl4_b06_f7_2,tl4_b06_f7_3,tl4_b06_m8_1,tl4_b06_m8_2,tl4_b06_m8_3,tl4_b07_d5_1,tl4_b07_d5_2,tl4_b07_d5_3,tl4_b07_d6_1,tl4_b07_d6_2,tl4_b07_d6_3,tl4_b07_f7_1,tl4_b07_f7_2,tl4_b07_f7_3,tl4_b07_m8_1,tl4_b07_m8_2,tl4_b07_m8_3,tl4_b08_d5_1,tl4_b08_d5_2,tl4_b08_d5_3,tl4_b08_d6_1,tl4_b08_d6_2,tl4_b08_d6_3,tl4_b08_f7_1,tl4_b08_f7_2,tl4_b08_f7_3,tl4_b08_m8_1,tl4_b08_m8_2,tl4_b08_m8_3,tl4_b09_d5_1,tl4_b09_d5_2,tl4_b09_d5_3,tl4_b09_d6_1,tl4_b09_d6_2,tl4_b09_d6_3,tl4_b09_f7_1,tl4_b09_f7_2,tl4_b09_f7_3,tl4_b09_m8_1,tl4_b09_m8_2,tl4_b09_m8_3,tl4_b10_d5_1,tl4_b10_d5_2,tl4_b10_d5_3,tl4_b10_d6_1,tl4_b10_d6_2,tl4_b10_d6_3,tl4_b10_f7_1,tl4_b10_f7_2,tl4_b10_f7_3,tl4_b10_m8_1,tl4_b10_m8_2,tl4_b10_m8_3,tl4_b11_d5_1,tl4_b11_d5_2,tl4_b11_d5_3,tl4_b11_d6_1,tl4_b11_d6_2,tl4_b11_d6_3,tl4_b11_f7_1,tl4_b11_f7_2,tl4_b11_f7_3,tl4_b11_m8_1,tl4_b11_m8_2,tl4_b11_m8_3,tl4_b12_d5_1,tl4_b12_d5_2,tl4_b12_d5_3,tl4_b12_d6_1,tl4_b12_d6_2,tl4_b12_d6_3,tl4_b12_f7_1,tl4_b12_f7_2,tl4_b12_f7_3,tl4_b12_m8_1,tl4_b12_m8_2,tl4_b12_m8_3,tl4_b13_d5_1,tl4_b13_d5_2,tl4_b13_d6_1,tl4_b13_d6_2,tl4_b13_f7_1,tl4_b13_f7_2,tl4_b13_m8_1,tl4_b13_m8_2,tl4_b14_d5_1,tl4_b14_d5_2,tl4_b14_d6_1,tl4_b14_d6_2,tl4_b14_f7_1,tl4_b14_f7_2,tl4_b14_m8_1,tl4_b14_m8_2,tl4_b15_d5_1,tl4_b15_d5_2,tl4_b15_d6_1,tl4_b15_d6_2,tl4_b15_f7_1,tl4_b15_f7_2,tl4_b15_m8_1,tl4_b15_m8_2",
+   "rows": 135,
+   "sha256": "1aa152a6b3b68bfeebec9b30b1b46d14666625af9e52e0d47851f4a9d5aa4975"
+  }
+ ],
+ "ruv": null,
+ "treat_ledger": [
+  "da de-run_da_analysis de-treat_lfc_cutoff 0 ui_default ui"
+ ],
+ "controls_sha256": "NA",
+ "seconds": 175.94615983963
+}

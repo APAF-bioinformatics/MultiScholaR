@@ -1,0 +1,8 @@
+2026-12-01T14:35:19Z
+proteomics
+160
+prot_dia
+lc-full
+datasets=lc
+k295-c-dia3
+opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none

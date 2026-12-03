@@ -1,0 +1,9 @@
+run	option	induced	outcome	pre_state	pre_sha256	matrix_pre_sha256	samples_retained	seconds
+lipid_s0-u921_first_pass_nulls	first_pass_nulls		failed	lipid_qc_complete	NA	NA	NA	9.91512250900269
+lipid_s0-u921_groups_all_features	groups_all_features		failed	lipid_qc_complete	NA	NA	NA	9.93307828903198
+lipid_s0-u921_legacy_automatic	legacy_automatic		failed	lipid_qc_complete	NA	NA	NA	9.4453980922699
+lipid_s0-u921_legacy_manual	legacy_manual		failed	lipid_qc_complete	NA	NA	NA	9.55504202842712
+lipid_s0-u921_none_alone	none	alone	failed	lipid_qc_complete	NA	NA	NA	5.632399559021
+lipid_s0-u921_none_failure	none	failure	failed	lipid_qc_complete	NA	NA	NA	2.84384489059448
+lipid_s0-u921_none	none		failed	lipid_qc_complete	NA	NA	NA	2.90006279945374
+lipid_s0-u921-few_groups_all_features_refusal	groups_all_features	refusal	failed	lipid_qc_complete	NA	NA	NA	2.08418202400208

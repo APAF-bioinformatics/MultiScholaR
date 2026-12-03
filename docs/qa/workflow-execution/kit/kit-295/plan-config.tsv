@@ -8,12 +8,13 @@ unit_regex	band	nuisance_cols	nuisance_types	batch_main	rep_col	key_adapter	trut
 ^R0-full$|^tmt$	proteomics_tmt	batch	categorical	batch		featureKey	k162	standard	uncentred	TRUE	FALSE	FALSE	TRUE		TRUE	L1,L05		TRUE	20261201						
 ^tmt_tech	proteomics_tmt	mixture	categorical	mixture	tech_unit	featureKey	k162	standard	uncentred	TRUE	FALSE	FALSE	FALSE		TRUE	L1,L05		TRUE	20261201						
 ^airway	transcriptomics	cell	categorical	cell		identity		none	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE			FALSE	20261201						
-^qbal$	transcriptomics	batch,protocol	categorical,categorical	batch		featureKey	k163	quartet_rna	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	D5,D6		FALSE	20261201				batch;protocol		
+^qbal$	transcriptomics	batch,protocol	categorical,categorical	batch		featureKey	k163	quartet_rna	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	D5,D6		TRUE	20261201				batch;protocol		
 ^qpair-	transcriptomics	batch,protocol	categorical,categorical	batch		featureKey	k163	quartet_rna	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	D5,D6		FALSE	20261201	level			batch;protocol		^qpair-.*$>>quartet_pairs
 ^qbatch-	transcriptomics					featureKey	k163	quartet_rna	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	D5,D6		FALSE	20261201	level					^qbatch-.*$>>quartet_batch
-^seqc	transcriptomics	library	categorical	library	tech_rep_group	featureKey	k163qpcr,k163ercc	qpcr,standard	uncentred,uncentred	FALSE,FALSE	TRUE	FALSE	TRUE		TRUE	A,B		TRUE	20261201						^seqc.*$>>seqc
-^schurch	transcriptomics					featureKey	k163	standard	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	Snf2,WT		FALSE	20261201		schurch-full				^schurch-n6-.*$>>schurch_n6
-^(A15|Z168|Z156)$	metabolomics	batch	categorical	batch	tech_rep_group	featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	TRUE		TRUE	D5,D6		FALSE	20261201					regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$	
-^C[0-9]+_[0-9]+$	metabolomics	batch,side	categorical,categorical	batch	tech_rep_group	featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	FALSE		TRUE	D5,D6		FALSE	20261201				batch;side	regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$	^C([0-9]+)_[0-9]+$>>tl4_c\1
+^seqc	transcriptomics	library	categorical	library	tech_rep_group	featureKey	k163qpcr,k163ercc	qpcr,standard	uncentred,uncentred	FALSE,FALSE	TRUE	FALSE	TRUE		TRUE	A,B		FALSE	20261201						^seqc.*$>>seqc
+^schurch-full$	transcriptomics					featureKey	k163	standard	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	Snf2,WT		TRUE	20261201		schurch-full				^schurch-n6-.*$>>schurch_n6
+^schurch-n6	transcriptomics					featureKey	k163	standard	uncentred	FALSE	TRUE	FALSE	FALSE		TRUE	Snf2,WT		FALSE	20261201		schurch-full				^schurch-n6-.*$>>schurch_n6
+^(A15|Z168|Z156)$	metabolomics	batch	categorical	batch	tech_rep_group	featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	TRUE		TRUE	D5,D6		TRUE	20261201					regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$	
+^C[0-9]+_[0-9]+$	metabolomics	batch,side	categorical,categorical	batch	tech_rep_group	featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	FALSE		TRUE	D5,D6		FALSE	20261201	level			batch;side	regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$	^C([0-9]+)_[0-9]+$>>tl4_c\1
 ^H[0-9]+[ab]$	metabolomics	batch	categorical	batch		featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	FALSE		TRUE	D5,D6		FALSE	20261201	split				regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$	^H[0-9]+[ab]$>>tl4_h
 ^lipid_	lipidomics	plate,order_within_plate	categorical,order	plate		assay_feature	k165	all_null	uncentred	TRUE	FALSE	FALSE	TRUE		TRUE	B,A	LCMS_Pos	FALSE	20261201						^(lipid_s[0-9]|lipid_full)-.*$>>\1

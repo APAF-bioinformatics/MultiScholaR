@@ -23,7 +23,8 @@ scNormaliseDa <- function(da, key_adapter = "identity", key_fn = NULL) {
     out <- data.frame(key = tk$key, feature_id = as.character(da$feature_id), assay = da$assay, contrast = da$contrast,
                       log2fc = as.numeric(da$log2fc), p = as.numeric(da$p),
                       called = as.character(da$called_own) %in% c("TRUE", "T", "true"), stringsAsFactors = FALSE)
-    attr(out, "n_unmapped") <- tk$n_unmapped
+    # P2-15: the runner's key remap marks a feature with no unique truth key as `unmapped:<id>`; the adapter is then identity and counts 0, so the marked tested rows are added
+    attr(out, "n_unmapped") <- tk$n_unmapped + sum(startsWith(out$key %||% "", "unmapped:") & is.finite(out$p), na.rm = TRUE)
     out
 }
 
@@ -338,12 +339,12 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             if (identical(ts$id, truths[[1L]]$id)) {
                 add("true_null_share", if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) mean(tt$role[match(d$key[is.finite(d$p)], tt$key)] %in% "null") else NA_real_,
                     status = if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) "computed" else
-                        scNotApplicable("the reference defines no complete null class"),
+                        scNotApplicable(sprintf("the reference defines no complete null class (%d tested features have no unique truth key)", as.integer(sc_t$n_unmapped %||% 0L))),   # P2-15: with n
                     assay = a, contrast = ct, detail = "share of the tested features that are truth nulls")
             }
-            if (isTRUE(plan$bootstrap) && identical(sc_t$mode, "standard")) {
+            if (isTRUE(plan$bootstrap) && sc_t$mode %in% c("standard", "quartet_rna", "tl4")) {   # P2-03: the TPR interval also applies in quartet_rna and tl4; FDP only in standard
                 bs <- scTruthBootstrap(sc_t, seed = plan$seed %||% 1L)
-                for (m in c("fdp", "tpr")) for (b in c("lower", "upper")) {
+                for (m in if (identical(sc_t$mode, "standard")) c("fdp", "tpr") else "tpr") for (b in c("lower", "upper")) {
                     add(paste0("truth_", m, "_", b, "_feature_resampling"), bs[[m]][[b]] %||% NA_real_, status = bs[[m]]$status,
                         assay = a, contrast = ct, detail = paste(id, "feature-resampling interval: supplementary table only"))
                 }

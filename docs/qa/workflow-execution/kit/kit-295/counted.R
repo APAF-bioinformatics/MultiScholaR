@@ -206,7 +206,8 @@ for (unit_id in unit_ids) {
                     cells2 <- rbind(cells2, mk(unit_id, "none", induced = "trace", ctl = all_file))
                 }
             } else {
-                k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else "no controls matched"),
+                k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else if (!is.null(sc$gate) && !identical(sc$gate, "applicable")) sc$gate else "no controls matched",
+                                     n_ratio1_after_filter = if (inherits(sc, "error")) NA_integer_ else sc$n_matched %||% NA_integer_),
                           file.path(out, "controls-record.tsv"))
             }
             # the induced refusal (lifecycle read 5, point 5): a two-id supplied list, which the kernel refuses (fixture-proven, LC-02)
@@ -414,6 +415,9 @@ for (unit_id in unit_ids) {
                                  truth_files = n_truth, key_remapped_tables = n_keys[["tables"]], unmapped_ids_marked = n_keys[["marked"]],
                                  reversed_labels = if (exists("cl") && "orientation" %in% names(cl)) sum(cl$orientation %in% "reversed") else NA_integer_,
                                  label_rewrite_ambiguous = norm_res$ambiguous, groups_with_hyphen = sum(grepl("-", gnames, fixed = TRUE)), groups_with_vs = sum(grepl("_vs_", gnames, fixed = TRUE)), stringsAsFactors = FALSE), file.path(out, "scorer-wiring.tsv"))
+            n_plan <- if (is.null(plan)) 0L else nrow(plan)
+            checks <- rbind(checks, data.frame(check = "plan_rows_equal_completed_cells", result = identical(n_plan, nrow(cdone)), n_cells_compared = nrow(cdone)))   # P2-01: no completed non-induced cell may be left out of the plan
+            if (!identical(n_plan, nrow(cdone))) message("PLAN ROWS DO NOT EQUAL COMPLETED CELLS: ", n_plan, " plan rows, ", nrow(cdone), " completed non-induced cells")
             "plan written"
         }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
         writeLines(sres, file.path(out, "scorer-status.txt"))

@@ -572,8 +572,67 @@ test_that("SEQC supplied controls: the ratio-1 ERCC subgroup of the ExFold table
     ex <- data.frame(`ERCC ID` = c("ERCC-1", "ERCC-2", "ERCC-3", "ERCC-4"), subgroup = c("A", "B", "C", "A"),
                      `concentration in Mix 1 (attomoles/ul)` = c(100, 40, 10, 50), `concentration in Mix 2 (attomoles/ul)` = c(100, 10, 20, 50), check.names = FALSE)
     r <- k295SeqcControls(ex, c("ERCC-1", "ERCC-2", "ERCC-4", "GENE1"))
-    expect_identical(r$controls, c("ERCC-1", "ERCC-4")); expect_identical(r$n_matched, 2L); expect_equal(r$share_matched, 1)
+    expect_identical(r$n_matched, 2L); expect_equal(r$share_matched, 1)
+    expect_false(r$applicable); expect_identical(r$controls, character()); expect_match(r$gate, "not applicable: n < 20 ratio-1 ERCC after the expression filter", fixed = TRUE)   # P2-11
     r2 <- k295SeqcControls(ex, c("ERCC-1", "GENE1"))
-    expect_identical(r2$controls, "ERCC-1"); expect_identical(r2$unmatched, "ERCC-4"); expect_equal(r2$share_matched, 0.5)
+    expect_identical(r2$n_matched, 1L); expect_identical(r2$unmatched, "ERCC-4"); expect_equal(r2$share_matched, 0.5)
     expect_identical(length(k295SeqcControls(ex, character())$controls), 0L)
+})
+
+test_that("P2-09: log lines that could carry a call count have their digits masked", {
+    x <- c("Glimma: Highlighting 123 significant genes (45 up, 78 down)", "Found 9 significant proteins", "INFO read 1000 rows", "12 up and 3 down", "plain 7", "Highlighting 4 genes")
+    m <- k295MaskLines(x)
+    expect_identical(m[[1L]], "Glimma: Highlighting <n> significant genes (<n> up, <n> down)")
+    expect_identical(m[[2L]], "Found <n> significant proteins"); expect_identical(m[[3L]], "INFO read 1000 rows")
+    expect_false(any(grepl("[0-9]", m[c(1L, 2L, 4L, 6L)]))); expect_identical(m[[5L]], "plain 7")
+    expect_identical(k295MaskLines(character()), character())
+})
+
+test_that("P2-01: every counted pre-flight unit id finds exactly one active plan-config row", {
+    cfg <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    ids <- readLines(file.path(root, "docs/qa/workflow-execution/kit/kit-295/tests/preflight-unit-ids.txt"))
+    ids <- ids[!grepl("^ion0", ids)]            # ion0 is not a counted unit (KIT-161 counts ion1 only)
+    expect_gt(length(ids), 100L)
+    n <- vapply(ids, function(u) sum(vapply(cfg$unit_regex, function(r) grepl(r, u), logical(1))), 1L)
+    expect_equal(unname(n), rep(1L, length(ids)))
+})
+
+test_that("P2-04: a refused assay carries a refusal note and k 0; a computed assay carries none", {
+    r <- k295FactorsPerAssay(list(a = list(status = "refused", reason = "x"), b = list(status = "computed", k = 2)))
+    expect_equal(r$a$k, "0"); expect_true(grepl("refused", r$a$note)); expect_null(r$b$note); expect_equal(r$b$k, "2")
+})
+
+test_that("P2-02, P2-03: C sets pair by level; bootstrap flags are as declared", {
+    cfg <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    g <- function(u) k295ConfigFor(cfg, u)
+    expect_equal(g("C0_3")$pair_rule, "level"); expect_equal(k295LevelOf(g("C2_7")$level_rule, "C2_7"), "tl4_c2")
+    expect_equal(g("qbal")$bootstrap, "TRUE"); expect_equal(g("schurch-full")$bootstrap, "TRUE"); expect_equal(g("schurch-n6-d1")$bootstrap, "FALSE")
+    expect_equal(g("A15")$bootstrap, "TRUE"); expect_equal(g("seqc-site1")$bootstrap, "FALSE")
+})
+
+test_that("P2-11: with 23 ratio-1 ids all present the SEQC gate is applicable and lists them", {
+    n <- 25L
+    ex <- data.frame(`ERCC ID` = sprintf("ERCC-%02d", 1:n), `concentration in Mix 1 (attomoles/ul)` = rep(10, n), `concentration in Mix 2 (attomoles/ul)` = rep(10, n), check.names = FALSE)
+    r <- k295SeqcControls(ex, sprintf("ERCC-%02d", 1:n))
+    expect_true(r$applicable); expect_length(r$controls, n); expect_identical(r$gate, "applicable")
+    r2 <- k295SeqcControls(ex, sprintf("ERCC-%02d", 1:19)); expect_false(r2$applicable); expect_identical(r2$n_matched, 19L)
+})
+
+test_that("P2-12: the ERCC truth defaults to the A-B contrast only", {
+    ex <- data.frame(`ERCC ID` = c("E1", "E2"), `concentration in Mix 1 (attomoles/ul)` = c(100, 40), `concentration in Mix 2 (attomoles/ul)` = c(100, 10), check.names = FALSE)
+    expect_identical(names(k295ErccTruth(ex)), "A-B")
+})
+
+test_that("P2-07: the sealed export holds counts per measure and status, never a metric value", {
+    d <- withr::local_tempdir(); o <- file.path(d, "out"); dir.create(file.path(d, "priv"))
+    m <- data.frame(run = c("r1", "r1", "r2", "r2"), measure = c("truth_fdp", "truth_tpr", "truth_fdp", "scorer_error"), assay = "", contrast = "", detail = "",
+                    value = c(0.123456, 0.654321, 0.111111, NA), status = c("computed", "computed", "computed", "not computed (scorer error)"), stringsAsFactors = FALSE)
+    k295Write(m, file.path(d, "priv", "metrics.tsv")); k295Write(data.frame(run = "r1", needs = "r2", partner = "r3"), file.path(d, "priv", "set-unpaired.tsv"))
+    k295Write(data.frame(a = 1:3), file.path(d, "priv", "agreement.tsv"))
+    k295SealedExport(file.path(d, "priv"), o)
+    expect_false(file.exists(file.path(o, "metrics.tsv")))
+    ct <- utils::read.delim(file.path(o, "sealed-counts.tsv")); expect_equal(ct$n_rows[ct$measure == "truth_fdp" & ct$status == "computed"], 2L)
+    expect_equal(utils::read.delim(file.path(o, "sealed-totals.tsv"))$scorer_error_rows, 1L)
+    expect_equal(utils::read.delim(file.path(o, "sealed-files.tsv"))$n_rows[1L], 3L)
+    all_txt <- unlist(lapply(list.files(o, full.names = TRUE), readLines)); expect_false(any(grepl("0.123456|0.654321|0.111111", all_txt)))
 })

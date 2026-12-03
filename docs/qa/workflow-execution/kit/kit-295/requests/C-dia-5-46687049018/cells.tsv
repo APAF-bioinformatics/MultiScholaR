@@ -1,0 +1,8 @@
+cell	unit	run	arm	exit	stop_reason	step	class	seconds	random_state_changed	vmhwm_mib	chunk	fresh_chunk
+lc-full_none_alone	lc-full	lc-full_none_alone	none	refused	NA	qc_peptide_qvalue_filter	unclassed	214.97784948349	FALSE	2059.7421875	a01	FALSE
+lc-full_legacy_automatic	lc-full	lc-full_legacy_automatic	legacy_automatic	refused	NA	qc_peptide_qvalue_filter	unclassed	380.946087837219	FALSE	1986.87890625	a01	FALSE
+lc-full_legacy_manual	lc-full	lc-full_legacy_manual	legacy_manual	refused	NA	qc_peptide_qvalue_filter	unclassed	375.219345092773	FALSE	1987.29296875	a02	FALSE
+lc-full_groups_all_features	lc-full	lc-full_groups_all_features	groups_all_features	refused	NA	qc_peptide_qvalue_filter	unclassed	383.963771343231	FALSE	1999.73046875	a03	FALSE
+lc-full_first_pass_nulls	lc-full	lc-full_first_pass_nulls	first_pass_nulls	refused	NA	qc_peptide_qvalue_filter	unclassed	383.363312959671	FALSE	1994.15625	a04	FALSE
+lc-full_none	lc-full	lc-full_none	none	refused	NA	qc_peptide_qvalue_filter	unclassed	217.360305309296	FALSE	2711.41015625	a01	FALSE
+lc-full_none_failure	lc-full	lc-full_none_failure	none	refused	NA	design	unclassed	118.654853820801	FALSE	2741.32421875	a02	FALSE

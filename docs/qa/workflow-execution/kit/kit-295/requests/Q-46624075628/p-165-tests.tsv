@@ -1,0 +1,30 @@
+test	nb	failed	skipped	error	warning
+(T165-1) k165ReadBlock keeps the block's rows and drops zero-only and outside rows	8	2	FALSE	FALSE	0
+(T165-1) a block row with a value in another block is refused	1	0	FALSE	FALSE	0
+(T165-1) a block that lacks a column of R1 to R64 is refused	1	0	FALSE	FALSE	0
+the block columns are mapped by R number whatever their order in the table	1	0	FALSE	FALSE	0
+k165ReadSd7 reads the rows between the first two Name headers, mapped by R number	5	0	FALSE	FALSE	0
+a supplement whose plate token disagrees with the R number is refused	2	0	FALSE	FALSE	0
+(T165-2) names are matched by equality of all 64 truncated areas	3	0	FALSE	FALSE	0
+(T165-2) an empty cell equals only an empty or zero cell	3	0	FALSE	FALSE	0
+(G-L8) the comparison counts unequal cells and the largest absolute difference	5	0	FALSE	FALSE	0
+(T165-3) ITSD_ names match the package's candidate pattern and ^ITSD_; LBL_ and endogenous do not	4	0	FALSE	FALSE	0
+the declared lists have 12 normalisers per polarity and 10 and 11 other labelled standards	2	0	FALSE	FALSE	0
+k165Standards resolves every declared name to one row and refuses otherwise	5	0	FALSE	FALSE	0
+(T165-4) an allocation is 6 and 6 with phi = s / 3 and no extract in both groups	32	0	FALSE	FALSE	0
+(T165-4) the same seed gives the same allocation, another seed another	3	0	FALSE	FALSE	0
+(T165-4) the lifecycle seeds are disjoint from the counted seeds	2	0	FALSE	FALSE	0
+a full-set split is 32 and 32, 16 per plate and group, phi 0	6	0	FALSE	FALSE	0
+the unit table: ids, seeds, roles and the set of the full splits	7	0	FALSE	FALSE	0
+(T165-5) k165PlantScale is 2 x the median pooled within-plate SD after median centring	2	0	FALSE	FALSE	0
+(T165-5) the planted set is round(0.2 n) features with ceiling(m / 2) positive	6	0	FALSE	FALSE	0
+(T165-5) k165Plant multiplies group B of the planted scored features only	8	0	FALSE	FALSE	0
+prepareInputs builds units, designs, tables and counts; the supplement is the input	45	0	FALSE	FALSE	0
+the deposit as the areas input keeps every block row; an unmatched row is UNANNOTATED	0	0	FALSE	TRUE	0
+a standard that the supplement lacks stops the preparation	1	0	FALSE	FALSE	0
+a missing input stops the preparation	1	0	FALSE	FALSE	0
+compareCounts reads the ticket's counts; the scored features depend on the input	2	0	FALSE	FALSE	0
+the truth is all null: standards excluded, every other feature expected 0	10	0	FALSE	FALSE	0
+featureKey maps an id to its assay key, after name cleaning, or reports it	0	0	FALSE	TRUE	0
+suppliedControls finds the LBL_ rows of a pre-RUV state and names those it lacks	8	0	FALSE	FALSE	0
+workflowCall gives the files, the design and the import settings of a unit	10	0	FALSE	FALSE	0

@@ -1,0 +1,5 @@
+check	result	n_cells_compared
+pre_ruv_state_identical_across_completed_options	NA	0
+matrix_pre_ruv_identical_across_completed_options	NA	0
+induced_failure_recorded_failed	TRUE	NA
+induced_refusal_recorded	NA	NA

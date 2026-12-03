@@ -1,0 +1,33 @@
+{
+ "run": "lipid_s0-u921_legacy_manual",
+ "set": "lipid_s0",
+ "unit": "lipid_s0-u921",
+ "option": "legacy_manual",
+ "route": "lipid_canonical",
+ "induced": "",
+ "seed": 20261201,
+ "outcome": "failed",
+ "exit": "did_not_complete",
+ "reason": "unexpected_state",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "did_not_complete",
+   "class": "NA",
+   "message_sha256": "NA"
+  }
+ ],
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "lipid_qc_complete",
+  "held": "initial",
+  "sha256": "NA"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [],
+ "controls_sha256": "NA",
+ "seconds": 7.62180829048157
+}

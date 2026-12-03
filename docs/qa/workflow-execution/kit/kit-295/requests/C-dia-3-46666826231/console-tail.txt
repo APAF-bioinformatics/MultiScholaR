@@ -1,0 +1,17 @@
+Warning message:
+In system2("curl", c("-sS", "-A", K295_UA, args, if (!is.null(dest)) c("-o",  :
+  running command ''curl' -sS -A data-fetch/1.0 -L --fail --max-time 3300 https://ftp.pride.ebi.ac.uk/pride/data/archive/2025/12/PXD055981/yeast_canonical_uniprotkb_proteome_UP000002311_2023_12_16.fasta -o '/home/runner/work/_temp/val-data/160/pxd055981/yeast_canonical_uniprotkb_proteome_UP000002311
+Error in `parseRunNames()`:
+! 288 run name(s) do not match the pattern of section 2.1; first:
+  T20240509_LS_QPT015_4_200_DIA_15_H1E_F_S2-B9_1_4115
+Backtrace:
+    ▆
+ 1. ├─utils::capture.output(...)
+ 2. │ └─base::withVisible(...elt(i))
+ 3. ├─base::do.call(...)
+ 4. └─`<fn>`(...)
+ 5.   └─parseRunNames(as.character(runs))
+ 6.     └─abortPrep(...)
+ 7.       └─cli::cli_abort(msg, class = c(class, "val_error"), .envir = .envir)
+ 8.         └─rlang::abort(...)
+Error in `parseRunNames()`:

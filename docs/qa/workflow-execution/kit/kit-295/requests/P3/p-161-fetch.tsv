@@ -1,0 +1,6 @@
+role	member	status
+cox_zip		verified
+cox_zip	proteinGroups.txt	verified
+cox_zip	parameters.txt	verified
+fasta_human		verified
+fasta_ecoli		verified

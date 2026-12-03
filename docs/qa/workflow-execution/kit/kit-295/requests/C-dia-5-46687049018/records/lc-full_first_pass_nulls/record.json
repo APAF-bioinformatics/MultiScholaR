@@ -1,0 +1,53 @@
+{
+ "run": "lc-full_first_pass_nulls",
+ "set": "lc",
+ "unit": "lc-full",
+ "option": "first_pass_nulls",
+ "route": "prot_dia",
+ "induced": "",
+ "seed": 20261201,
+ "outcome": "refused",
+ "exit": "refused",
+ "reason": "NA",
+ "steps": [
+  {
+   "step": "import",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "design",
+   "outcome": "ok",
+   "class": "NA",
+   "message_sha256": "NA",
+   "message": "NA"
+  },
+  {
+   "step": "qc_peptide_qvalue_filter",
+   "outcome": "refused",
+   "class": "unclassed",
+   "message_sha256": "8769c7f8e39166548f1a0787037a732ca26863adf7fa345c5bf9d2c5a6f6574b",
+   "message": "Error applying Q-value filter: summary dictionary exceeds limits"
+  }
+ ],
+ "hook": null,
+ "ruv_record": null,
+ "warning_classes": [],
+ "pre_ruv": {
+  "state": "protein_replicate_filtered",
+  "held": [
+   "initial",
+   "raw_data_s4"
+  ],
+  "sha256": "NA"
+ },
+ "matrix_pre_ruv_sha256": [],
+ "samples_retained": "NA",
+ "tables": [],
+ "ruv": null,
+ "treat_ledger": [],
+ "controls_sha256": "NA",
+ "seconds": 383.309535503387
+}
