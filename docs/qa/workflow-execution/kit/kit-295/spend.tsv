@@ -64,4 +64,5 @@ FT-8	46981297462	1.40	job minutes (scripts + results jobs) x 4 / 60; runner proo
 FT-8b	46985518813	1.05	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-8
 FT-9	46996714813	1.65	job minutes (scripts + results jobs) x 4 / 60; Declaration read 2 runner proof
 FT-9b	47000801116	1.33	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-9
-TOTAL		136.58	
+FT-10	47007474151	0.76	job minutes (scripts + results jobs) x 4 / 60; scorer wiring on the trx_screen fixture
+TOTAL		137.34	
