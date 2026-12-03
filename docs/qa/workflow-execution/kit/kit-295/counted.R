@@ -329,6 +329,7 @@ for (unit_id in unit_ids) {
         checks <- rbind(checks, data.frame(check = "matrix_differs_from_pre_ruv_for_correcting_cells",
                                            result = if (nrow(corr)) all(corr$differs) else NA, n_cells_compared = nrow(corr)))
     }
+    if (exists("cl", inherits = FALSE)) rm(cl)       # a counted request loops over units: never read the previous unit's contrast labels
     cl_files <- list.files(rec_out, "^contrast-labels[.]tsv$", recursive = TRUE, full.names = TRUE)
     if (length(cl_files)) {
         cl <- do.call(rbind, lapply(cl_files, utils::read.delim, stringsAsFactors = FALSE))
