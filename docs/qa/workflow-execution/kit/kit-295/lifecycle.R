@@ -320,11 +320,11 @@ if (nzchar(scorer_mode)) {
         # R3-08: one truth file per truth id and contrast name, from each preparation's tables; the Schurch draw's hold-out gold standard
         # and the SEQC ERCC truth (built from the pinned ExFold table, inside the job only) are written under their own ids
         sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
-        truth_dir_of <- function(u) if (grepl("^schurch_n6", u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir
+        truth_dir_of <- function(u) if (k295IsSchurchDraw(u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir
         n_truth <- tryCatch({
             tbl <- env$buildTruth(data_dir)
             ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
-            hold <- if (grepl("^schurch_n6", unit_id) && is.function(env$gsHoldout)) env$gsHoldout(unit) else NULL
+            hold <- if (k295IsSchurchDraw(unit_id) && is.function(env$gsHoldout)) env$gsHoldout(unit) else NULL
             ercc <- NULL
             if (grepl("^seqc", unit_id)) {
                 ex <- file.path(k295Tmp(), "val-private", "exfold.txt")

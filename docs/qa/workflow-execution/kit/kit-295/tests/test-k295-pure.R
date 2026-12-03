@@ -433,3 +433,15 @@ test_that("R3-03 and the real unit ids: every family's unit id finds exactly one
     expect_identical(fo$LCMS_Pos$k, "2"); expect_identical(fo$LCMS_Neg$k, "0"); expect_identical(fo$LCMS_Neg$status, "refused"); expect_identical(fo$T$k, "0")
     expect_null(k295FactorsPerAssay(NULL))
 })
+
+test_that("production unit tests use the real unit ids (a Schurch draw is schurch-n6-d<k>; the old name matches nothing)", {
+    expect_true(k295IsSchurchDraw("schurch-n6-d1")); expect_true(k295IsSchurchDraw("schurch-n6-d10"))
+    expect_false(k295IsSchurchDraw("schurch-full")); expect_false(k295IsSchurchDraw("schurch_n6-d1"))
+    tb <- function(k) data.frame(key = k, class = "null", expected = 0, truth_status = "scored", reason = NA)
+    sn <- k295TruthItems(163L, list("Snf2-WT" = tb("full")), "schurch-n6-d3", "schurch_n6", holdout = tb("hold"))
+    expect_identical(sn[[1L]]$table$key, "hold")
+    sf <- k295TruthItems(163L, list("Snf2-WT" = tb("full")), "schurch-full", "schurch_full", holdout = tb("hold"))
+    expect_identical(sf[[1L]]$table$key, "full")
+    expect_length(k295TruthItems(163L, list("D5-D6" = tb("a"), "F7-D6" = tb("b"), "M8-D6" = tb("c")), "qpair-cross_time-D5", "quartet_pairs"), 3L)
+    expect_length(k295TruthItems(163L, list("D5-D6" = tb("a"), "F7-D6" = tb("b"), "M8-D6" = tb("c")), "qbatch-P_ILM_L1_B1", "quartet_batch"), 3L)
+})
