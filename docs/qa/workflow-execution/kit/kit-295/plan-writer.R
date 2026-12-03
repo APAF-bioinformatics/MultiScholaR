@@ -307,3 +307,4 @@ k295ResolveControls <- function(control_names, ids) {
     })
     if (length(rows)) do.call(rbind, rows) else data.frame(table_spelling = character(), exact_identifier = character(), status = character())
 }
+
