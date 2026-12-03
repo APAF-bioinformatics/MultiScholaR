@@ -169,7 +169,7 @@ if (wants_supplied) {
             ctl <- unique(c(as.character(ctl), rs$exact_identifier[rs$status == "resolved"]))
             un <- rs$table_spelling[rs$status != "resolved"]
             writeLines(as.character(ctl), ctl_file)
-            k295Write(data.frame(unmatched = un, resolved = sum(rs$status == "resolved"), absent = sum(rs$status == "absent"), ambiguous = sum(rs$status == "ambiguous")), file.path(out, "controls-unmatched.tsv"))
+            k295Write(data.frame(unmatched = if (length(un)) un else NA_character_, resolved = sum(rs$status == "resolved"), absent = sum(rs$status == "absent"), ambiguous = sum(rs$status == "ambiguous")), file.path(out, "controls-unmatched.tsv"))
             cells2 <- mk(unit_id, "supplied_controls", ctl = ctl_file)
             if (identical(route, "metab_lc")) {   # the names-only trace of the 11 names (the matched and the unmatched) through the states
                 all_file <- file.path(k295Tmp(), "val-private", "controls-all.txt")
@@ -358,7 +358,7 @@ if (nzchar(scorer_mode)) {
         norm_res <- k295NormaliseContrastLabels(cells_work, cdone$run, pairs_decl)
         gdes <- file.path(cells_work, cdone$run[1L], "design.tsv")
         gnames <- if (file.exists(gdes)) unique(as.character(utils::read.delim(gdes, check.names = FALSE, colClasses = "character")$group)) else character()
-        cln <- if (exists("cl")) { z <- cl; z$app_label <- gsub("_vs_", "-", z$app_label, fixed = TRUE); z } else NULL
+        cln <- if (exists("cl")) { z <- cl; z$app_label <- k295NormaliseLabels(z$app_label, pairs_decl); z } else NULL
         cmap <- file.path(job, paste0("contrast-map-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv"))
         if (!is.null(cln) && is.data.frame(cln) && nrow(cln)) {
             # R3-11 (writer): the map carries the orientation of each app label against the declared pair; the scorer reads `orientation`

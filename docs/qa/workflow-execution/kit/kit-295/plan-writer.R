@@ -39,9 +39,22 @@ k295IsSchurchDraw <- function(unit) grepl("^schurch-n6", unit)
 #' from the DECLARED group pair, not by string surgery: a label is rewritten only when it equals exactly `<g1>_vs_<g2>` or `<g2>_vs_<g1>` for a declared
 #' pair (`pairs`: a list of c(g1, g2)); any other label containing `_vs_` is left unchanged and counted as ambiguous. The originals are kept as
 #' `da-label-app.tsv`. Returns list(rewritten = tables rewritten, ambiguous = labels left unchanged).
-k295NormaliseContrastLabels <- function(cells_dir, runs, pairs = list()) {
+k295LabelForms <- function(pairs) {
     one <- function(a, b) c(stats::setNames(paste0(a, "-", b), paste0(a, "_vs_", b)), stats::setNames(paste0(a, "-", b), paste0("group", a, "-group", b)))
-    forms <- unlist(lapply(pairs, function(p) c(one(p[[1L]], p[[2L]]), one(p[[2L]], p[[1L]]))))
+    unlist(lapply(pairs, function(p) c(one(p[[1L]], p[[2L]]), one(p[[2L]], p[[1L]]))))
+}
+
+#' The normalised form of each label (the same declared-pair rule as `k295NormaliseContrastLabels`): a label naming no declared pair is returned unchanged.
+k295NormaliseLabels <- function(labels, pairs) {
+    forms <- k295LabelForms(pairs)
+    hit <- as.character(labels) %in% names(forms)
+    out <- as.character(labels)
+    out[hit] <- unname(forms[out[hit]])
+    out
+}
+
+k295NormaliseContrastLabels <- function(cells_dir, runs, pairs = list()) {
+    forms <- k295LabelForms(pairs)
     n <- 0L; amb <- 0L
     for (run in runs) {
         p <- file.path(cells_dir, run, "da.tsv")
