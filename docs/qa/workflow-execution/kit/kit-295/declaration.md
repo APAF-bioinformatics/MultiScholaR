@@ -1,53 +1,70 @@
-# KIT-295 declaration (section 10): DRAFT for the freeze (2026-12-03)
+# KIT-295 declaration (section 10): consolidated text for the freeze (2026-12-04)
 
-Status: DRAFT. Nothing here is frozen. Placeholders are marked `<...>`. The declaration is committed, with the counted-run predictions, before any counted request is sent; the auditor reads it (Declaration read 2) and the scorer audit (D-01, D-07).
+Status: consolidated for Declaration read 5. The one open placeholder is the run-branch commit in section 1 (written at the freeze). Nothing counted has been sent. The declaration is committed with the counted-run predictions (`predictions.md`, `counted-predictions.tsv`) before any counted request is sent.
 
 ## 1. Binding
 
-- **Bound commit:** `<NEW RELEASE COMMIT, TBD>` (the release commit after KIT-305, KIT-306, KIT-307 and KIT-308; VAL-523 to VAL-526; to be relayed). Run branch: that commit plus files under `docs/qa/workflow-execution/kit/` only. R/ is frozen from the redo to the counted runs (item 16 update).
-- **Scorer pin:** `<SCORER COMMIT AND SHA-256 OF THE ANALYSIS SCRIPTS: branch kit-295-scorer, D-01; pinned after its audit>`.
-- **Runner pin:** `<kit-295 commit and SHA-256 of k295-lib.R, k295-cell.R, lifecycle.R, message-patterns.tsv at the freeze>`.
-- **Trial evidence:** the 2fe37708 lifecycles (eight runs, FT-7, FT-7b) are trial evidence and do not carry over.
+- **Bound release commit:** `5319416e` (the release commit after KIT-305 to KIT-308; `R/`, `DESCRIPTION`, `NAMESPACE` and `inst/` are unchanged from it to the staging head c2cdcd1e). `2fe37708` was an earlier candidate and is superseded.
+- **Run branch:** `k295-redo-run`, the bound commit plus files under `docs/qa/workflow-execution/kit/` only. Run-branch commit of the counted requests: `<RUN-BRANCH COMMIT, WRITTEN AT THE FREEZE>`.
+- **Scorer pin:** branch `kit-295-scorer` at `a3bc422d5`, merged into `kit-295`, plus the scorer-side changes listed in section 5h and 5i with their file and line; the scorer's own test set is run on a runner at the freeze commit (63 or more tests, 0 failed).
+- **Runner, scorer, configuration, generator, request and corrected-preparation pins:** the full SHA-256 table in section 8.
+- **Trial evidence:** the 2fe37708 lifecycles, the nine-lifecycle redo on 5319416e and the sealed-score rehearsal (14 requests, run at several run-branch commits, section 5j) are trial evidence; none of their measures is read as a result.
 
 ## 2. What the counted runs run
 
-- Routes: `prot_dia`, `prot_dia_limpa` (PXD055981 `p15`), `prot_lfq` (Cox), `prot_lfq_fragpipe` (IonStar), `prot_tmt` (TMT `R0`), `tmt_tech` (declared; item 36), `trx_screen` (airway, Quartet RNA, SEQC, Schurch), `metab_lc` (T-L4, designs A and B), `lipid_canonical` (ST002402, N1 and N2). Sets, units and options: the tickets KIT-296 to KIT-299 as revised 2026-12-03.
-- Options per route: legacy Automatic, legacy Manual, `groups_all_features`, `technical_replicates` (where a replicate design is declared), `supplied_controls` (where the tickets allow: not on `quartet_*` and `schurch_*`, item 37), `first_pass_nulls`, `none`; limpa: covariates and correction modes. The shipped default is read from the recorded options, never run separately (items 29).
-- Seeds, contrasts, the pre-RUV states and the identity rules: the freeze records of KIT-160 to KIT-166 and KIT-168, `inputs.tsv`, `step-p-pins.tsv`, items 23 and 32.
+- Routes: `prot_dia`, `prot_dia_limpa` (PXD055981 `p15`), `prot_lfq` (Cox), `prot_lfq_fragpipe` (IonStar), `prot_tmt` (TMT `R0`), `tmt_tech`, `trx_screen` (airway, Quartet RNA, SEQC, Schurch), `metab_lc` (T-L4, designs A and B), `lipid_canonical` (ST002402, N1 and N2). Sets, units and options: the tickets KIT-296 to KIT-299 as revised 2026-12-03.
+- Options per route: legacy Automatic, legacy Manual, `groups_all_features`, `technical_replicates` (where a replicate design is declared), `supplied_controls`, `first_pass_nulls`, `none`; limpa: covariates and correction modes.
+- **`supplied_controls` is not applicable in transcriptomics on any set:** not on the Quartet and Schurch sets (item 37) and not on any SEQC site by the declared gate (section 5i, D4-06). Transcriptomics therefore runs the five options `legacy_automatic`, `legacy_manual`, `groups_all_features`, `first_pass_nulls` and `none` on every set; `supplied_controls` remains in proteomics, lipidomics and metabolomics.
+- Seeds, contrasts, pre-RUV states and identity rules: the freeze records of KIT-160 to KIT-166 and KIT-168, `inputs.tsv`, `step-p-pins.tsv`, items 23 and 32.
 
 ## 3. Runner rules (declaration-inputs.md items 1 to 42)
 
-Guard (15); analysis record and its size rule (22); identity (23, 32); induced failure and induced refusal (24); status of a refused cell (25, 27, 28); message patterns (33, rechecked against KIT-308); da-counts (42); download rule (6); sizing with a 260-minute timeout (7, D-05); console and messages (5, 10); data licences (11 to 14; VAL-47, VAL-467).
+Guard (15); analysis record and its size rule (22); identity (23, 32); induced failure and induced refusal (24, with section 5h (b) per family; the counted runs hold no induced cell); status of a refused cell (25, 27, 28); message patterns (33); da-counts (42); download rule (6); console and messages (5, 10); data licences (11 to 14). **Sizing (supersedes the 260 minutes of item 7):** the real limits are 280 minutes per script and 360 minutes per job; each counted script's timeout is 150 percent of its measured minutes plus 10 (at most 280), each score job's is three times its measured minutes plus 10 (at least 30, at most 90), and the generator refuses a request whose script, score and 15 minutes of set-up exceed 345 minutes (`make-counted-requests.py`).
 
 ## 4. Facts declared with their labels
 
-- F1, KIT-162: UPS entries from the fallback build, F1 not recorded (35). F-T: desk read holds; `tmt_tech` declared (36). F-S passed and F1 of KIT-163 answered (37). G-M2b: no reference batch named (39); G-M2a: inferred (39). G-L8: Supplementary Data 7 areas (41). The 11 supplied metabolomics controls: where they drop out, `<from the redo's controls-dropout.tsv>` (38).
+- F1, KIT-162: UPS entries from the fallback build, F1 not recorded (35). F-T: desk read holds; `tmt_tech` declared (36). F-S passed and F1 of KIT-163 answered (37). G-M2b: no reference batch named (39); G-M2a: inferred (39). G-L8: Supplementary Data 7 areas (41).
+- **Item 38, the 11 supplied metabolomics controls:** section 5h (c). **Item 24, the induced refusal:** section 5h (b).
 
 ## 5. Requests and spend
 
-`spend-restatement-method.md` (D-05); the table `spend-restated-redo.tsv` is filled in after the redo: `<requests, sets, planned minutes and core-hours>`.
+Fourteen requests, one per route or level group (R1 split by route, R4 into `quartet_bal` and pairs versus batches, R5 into airway and SEQC versus Schurch, R6 into A15 and C0, C2 and H, R7 to R9 by ST002402 level group), each sized from the measured seconds of the sealed rehearsal.
+
+| Request (file) | Script timeouts (min) | Score timeout (min) | Job sum with 15 min set-up | Planned core-h |
+|---|---|---|---|---|
+| `k295-counted-r1a-dia.json` | 106 | 30 | 151 | 5.33 |
+| `k295-counted-r1b-limpa.json` | 117 | 30 | 162 | 5.78 |
+| `k295-counted-r2-lfq-tmt.json` | 39, 52, 42 | 30 | 178 | 5.57 |
+| `k295-counted-r3-tmt-tech.json` | 42 | 30 | 87 | 2.48 |
+| `k295-counted-r4a-trx-quartet-bal-pairs.json` | 143 | 89 | 247 | 6.95 |
+| `k295-counted-r4b-trx-quartet-batch.json` | 151 | 71 | 237 | 7.33 |
+| `k295-counted-r5a-trx-airway-seqc.json` | 16, 65 | 47 | 143 | 3.73 |
+| `k295-counted-r5b-trx-schurch.json` | 44 | 30 | 89 | 2.56 |
+| `k295-counted-r6a-metab-a15-c0.json` | 120 | 30 | 165 | 5.93 |
+| `k295-counted-r6b-metab-h.json` | 174 | 30 | 219 | 8.34 |
+| `k295-counted-r6c-metab-c2.json` | 67 | 30 | 112 | 3.58 |
+| `k295-counted-r7-lipid-s01.json` | 239 | 30 | 284 | 11.21 |
+| `k295-counted-r8-lipid-s23.json` | 280 | 30 | 325 | 13.46 |
+| `k295-counted-r9-lipid-full.json` | 66 | 30 | 111 | 3.53 |
+
+Total planned: 85.78 core-h (from the measured seconds; the rehearsal spent about 144.1 core-h by job wall time including the re-sends and the six SEQC diagnostics).
+
+Spend of the rehearsal: about 144.1 core-h by job wall time (upper bound), under ceilings of 110, 150 and 170 core-h, each raised and recorded before the send it covered (VAL-537); the redo before it cost 64.4 core-h.
 
 ## 5b. Per-set plan (Declaration read 2, item 4)
 
-`set-plans.tsv` (committed with this draft): one row per set with the route and option class, nuisance columns and types, replicate groups, the run-rank derivation, frames, truth adapters, flags, seeds and exemplar candidates, from the tickets and the preparations. Open before the freeze: the PXD055981 run-rank derivation (verify against KIT-160's design, record), IonStar's run order (read `experiment_annotation.tsv` raw-file names; else none), the per-set contrast-label map (from `contrast-labels.tsv` of the redo, names only), the exemplar rule applied by the scorer.
+`set-plans.tsv`: one row per set with the route and option class, nuisance columns and types, replicate groups, the run-rank derivation, frames, truth adapters, flags, seeds and exemplar candidates. **IonStar run order:** the raw-file names have not been read for an order and none is assumed; `ion1` runs with no recorded nuisance factor (`plan-config.tsv` row `^ion1`); a later order would be a new declaration before any use. **Quartet protocol reading (D4-07): a stated limit, not derived.** KIT-297 3.2 declares a second nuisance reading, protocol with two levels. The Quartet design file carries no `protocol` column (`nuisance_missing = protocol` on every `qbal` and `qpair` plan row); the runner drops a declared reading whose column the design lacks, and the counted runs do not derive protocol from the batch names. The protocol reading is therefore not computed for `quartet_bal` and `quartet_pairs`; only the batch reading is.
 
-## 6. Predictions
+## 5c. SEQC exemplar labels (RETIRED, D4-06)
 
-Committed with this declaration: the counted-run predictions drawn from the redo (D-06; skeleton in `predictions.md`, "Declaration preparation"): `<per route, set and option: outcome class, k, identity, supplied-list check, analysis record, wall time>`.
-
-## 7. Open before the freeze
-
-D-01 (scorer, separate agent), the new release commit, the redo and its record, D-05 and D-06 filled in, Declaration read 2 (auditor).
-
-## 5c. SEQC exemplar labels (DRAFT for the coordinator's review, 9.4 item 16; not frozen)
-
-The transcriptomics exemplar by the frozen rule (9.2 item 4) is a SEQC site (the sets that run the full option list: `supplied_controls` enters because F-S passed, and only the SEQC sites run it); the alphabetically first site among equal sample counts. Draft labels for its e and f cells: **e (truth accuracy on the ERCC truth)**: "ERCC spike-ins, A against B: FDP and TPR over the changed and the unchanged (ratio-1) spike-in ids the option tested; the TPR denominator is the spike-ins the `none` option tested"; **f (reference agreement)**: "TaqMan qPCR, A against B: fold-change error only (the RMSD of the centred fold changes over the genes the option tested that carry a qPCR value; the offset is reported); not a call-based measure: no FDP, no TPR"; both cells state "used to estimate W: few calls by construction" for `supplied_controls`, and the SEQC supplied-controls band carries the near-oracle mark ‡ (the controls are the ratio-1 ERCC spike-ins, which are the ERCC truth's own null class: P2-13; 9.4 item 17 lists SEQC beside PXD055981, Cox, IonStar and TMT), and the Quartet `quartet_bal` set appears as the grey context set with its PVCA label "two-level group, weakly estimated". Whether `quartet_bal` or the SEQC site is drawn as the exemplar follows the rule's output, read from `exemplar.tsv` of the counted scoring, not from this draft.
-
+The draft SEQC exemplar labels are retired: the transcriptomics exemplar is `quartet_bal` by 9.2 item 4 (section 5i), and the 9.4 item 16 `quartet_bal` labels apply. The near-oracle mark on SEQC supplied controls is moot because no SEQC supplied cell runs.
 
 ## 5d. Corrections made at the first real call, before any counted run (Declaration read 3 part 2 audits them)
 
 1. **KIT-160 `readSheetAmounts` (ledger VAL-543).** The frozen preparation read the amounts block J49:N60 of the deposited design sheet as five numeric columns; the deposit holds the mix label in J ("H1E-B") and the four amounts K562, E. coli, HeLa and yeast in K to N, with no ratio column. The reader now takes the label from J, the amounts from K to N, computes the ratio as yeast / E. coli and matches rows to the mixes by label (hyphen to underscore). The section 5.3.1 and lifecycle assertions are unchanged. `kit-160/prepare.R` sha256 before `837a2cb996a4c0b897aceb9dcf15d355ce2cdd7cdc5158dc2fcc3921f27b8d5f` (d9ddb6ee2), after `9bcb765faa6e9fba10942e4001ec5b208df9931e5a0d26f54f3edf7b5bf2e580`. The five reference ratios the ticket prints equal yeast / E. coli of the deposited amounts (a desk read of the cached design-sheet values, design amounts and no run data): H1E-B 0.4862987192, H1E-C 1.6938110015, H1E-D 3.3722905827, H1E-E 4.9673512121, H4E-E 4.9094993 (the ticket's 4.9095 to 1e-4). No declared value changes.
 2. **p15 primary-group names.** The config declared the primary as `E` against `C`; the deposited group names are `H1E_E` and `H1E_C` (the lifecycle unit `lc-full` has H1E_F, H2E_A, H2E_E, H3E_E with primary H1E_F against H2E_E). ONLY THE GROUP NAMES changed: the declared mixes E and C did not.
+
+3. **KIT-163 corrections found by the sealed rehearsal (ledger VAL-546).** `kit-163/prepare.R` (full SHA-256 in section 8) reads the TaqMan columns `A1_value` to `D4_value` (detection `A1_detection` to `D4_detection`, levels A and P), and declares the SEQC lanes as technical replicates with a `replicates` column (the library 1 to 4). Before: `719b7c59cf94b6d3d4a6aca01d6e8751e4cf26099fd796d222bab3b14111a980`. `kit-163/prelook.md` (d) carries both rows; no count could have informed either (the first was a column-name read of the public object, the second an abort at the app's design step).
 
 ## 5e. Scoring scope: features without a unique truth key (DECLARED BEFORE ANY COUNT IS SEEN; added 2026-12-03 from the redo's coverage counts only)
 
@@ -64,17 +81,15 @@ The transcriptomics exemplar by the frozen rule (9.2 item 4) is a SEQC site (the
 
 **Why this is not a choice after a count.** The rule is the preparation's own key status (one accession per group) applied as written in KIT-160 5.3.4 and KIT-161 to KIT-166; the counts above are lifecycle counts of coverage, not of calls; no call count has been seen. If a counted set shows a coverage far from the redo's (more than 5 percentage points of marked features), it is reported with its count; the rule does not change.
 
-## 5f. Counted-run preparation (committed, NOT pushed; the freeze and the send wait for the audit verdict and the coordinator's word)
+## 5f. Counted-run preparation (committed, NOT pushed to run-tests; the send waits for the freeze and the coordinator's word)
 
-`counted-plan.tsv` (one row per script of a request: units, options, variants, designs, the reference lifecycle and the planned minutes), `spend-restated-redo.tsv` (D-05), `counted-predictions.tsv` (D-06, from the redo's lifecycle facts only), `counted-requests/*.json` (nine requests, `K295_SCORER=score`, the package commit is a placeholder until the freeze) and the generator `make-counted-requests.py`; the per-unit driver `counted.R` is generated from `lifecycle.R` by `make-counted.py` (a counted unit has no alone, induced-failure, induced-refusal or trace cell; the ticket is fetched and prepared once per script; N2 and design B cells are built from the declared tokens; SEQC supplied controls are the ratio-1 ERCC subgroup of the pinned ExFold table intersected with the unit's pre-RUV features; the Quartet and Schurch sets run without `supplied_controls`, F1 of KIT-163 answered: no ERCC rows).
+`counted-plan.tsv`, `spend-restated-redo.tsv`, `counted-predictions.tsv` (SEQC `supplied_controls` is predicted "not applicable (gate)"), the 14 files of `counted-requests/` (`K295_SCORER=score`; the package commit is the placeholder `<BOUND-RUN-COMMIT>` until the freeze) and the generator `make-counted-requests.py`; the per-unit driver `counted.R` is generated from `lifecycle.R` by `make-counted.py` (a counted unit has no alone, induced-failure, induced-refusal or trace cell).
 
 ### 5g Job-log disclosure (Declaration read 3, P2-09)
 
 Logs of the nine-lifecycle redo contained call-count lines; not read by anyone. Counts of matching lines over the 25 redo run logs (counted with `grep -c` on the downloaded log archives; no line shown or read): narrow pattern (`significant (genes|proteins|metabolites|lipids|features)`, `Glimma: Highlighting`, `differentially (expressed|abundant)`) = 0 lines; full masking pattern (`significant|glimma|highlight|differentially|[( ]up[, ].*down|[0-9] up\b`, case-insensitive) = 135 lines (5 in each of 23 runs, 10 in each of 2). Whether those lines carry call counts is not known and will not be checked. The first dress rehearsal never started (dispatcher rejected upper-case request names), so it produced no logs. From the next rehearsal on, `k295MaskLines` masks all digits on any re-printed app line matching the full pattern.
 
-## 5h. Declaration read 3 part 2: text items and fixes (P2-01 to P2-16; written 2026-12-03; DRAFT until the freeze)
-
-**Bound commit and pins.** Bound release commit (the commit the counted runs bind to, item 16): `5319416e` (staging v0.9-staging, release candidate; `2fe37708` was the earlier candidate and is superseded). Run branch `k295-redo-run`; the rehearsal ran on `c35661f2f58b57c03137f26c2581eba785ce6e86` (docs/qa only above the bound commit). The counted run branch commit is written at the freeze. Scorer pin: branch `kit-295-scorer` at `a3bc422d5` (59 tests) merged into `kit-295`, plus the scorer-side changes below (61 tests, 0 failed). Runner pins (sha256, first 16 hex, at kit-295 commit `82d6fcdcd`): plan-writer.R 107b312b9108e8e0; lifecycle.R 6c65b39e4164cdd5; k295-cell.R 1fc626d625ab3f1a; score-job.R b61e5d4424614c00; counted.R 82f28fce4bc72c2a; plan-config.tsv 14514688403169a6; make-counted-requests.py 4696cfad4a2273e7; scorer-cell.R 6135110a74fb1cda; scorer-lib.R 15916f419844af69; scorer-set.R 83729a366b69c9f0. Full sha256 values are recomputed and written into `step-p-pins.tsv` at the freeze.
+## 5h. Records folded in from Declaration read 3 part 2
 
 **Scorer-side changes (listed for Declaration read 4; made on `kit-295` only, `kit-295-scorer` untouched):** (1) `scorer/scorer-lib.R:619`: `n_unmapped` in `scTruthAccuracy` adds the tested rows whose key starts `unmapped:` (the runner's key remap marks a feature with no unique truth key that way, and the adapter is then `identity` and counts 0). (2) `scorer/scorer-cell.R:26`: the `n_unmapped_keys` attribute adds the same count (finite p, key starts `unmapped:`). (3) `scorer/scorer-cell.R:342`: the true-null share's status reads "the reference defines no complete null class (n tested features have no unique truth key)" with n. (4) `scorer/scorer-cell.R:345-346`: the feature-resampling interval is written for TPR in modes `quartet_rna` and `tl4` too, for FDP only in `standard`. Known-answer tests: `scorer/tests/test-scorer-cell.R` (two tests added); the scorer's own set: 61 tests, 0 failed.
 
@@ -85,8 +100,6 @@ Logs of the nine-lifecycle redo contained call-count lines; not read by anyone. 
 **P2-06 (c) Item 38, the T-L4 supplied controls.** The 11 spiked standards of the T-L4 design meet the shipped intensity filter at the step `metab_intensity_filtered` (R/func_metab_qc_filtering_helpers.R:17-67, `omicsIntensityFilterKeep` R/utils_workflow_omics_declarations.R:369); 7 are removed before RUV (the names are those of the ticket's public table: ledger VAL-541). The 4 that survive are cholic acid, deoxycholic acid, ursodeoxycholic acid and indoleacetic acid (three bile acids and one indole). The supplied cell uses those 4 and completes with k 0, which is equivalent to RUV off. Limit: the T-L4 `supplied_controls` result says nothing about KIT-166's 11-standard design. Quirk row Q-metab-005 (category default, severity needs_workaround, candidate action owner_decision or help_text).
 
 **P2-06 (d) IonStar run order.** KIT-161's preparation carries the raw-file column as `raw_file` and states that acquisition order is not decided (kit-161/prepare.R:231). The raw-file names have not been read for an order and none is assumed: `ion1` runs with no recorded nuisance factor (`plan-config.tsv` row `^ion1`, nuisance_cols empty); W-based options read their W only as a design-matrix output. If the names show an order later, it is a new declaration before any use.
-
-**P2-14 sizing and limits.** Real limits: 280 minutes per script (workflow maximum), 360 minutes per job (GitHub); the 260 of the earlier text is superseded. Basis: the redo-measured minutes per request (`counted-plan.tsv`, from `redo-journey.tsv` f and cell seconds); each script's timeout is 140 percent of its planned minutes plus 10, capped at 280, and the score job's is 30; with about 15 minutes of set-up every request totals at most 325 minutes (R9). Splits along pair and level boundaries: R5 into `r5a` (airway, SEQC) and `r5b` (Schurch: full and ten draws together); R6 into `r6a` (A15 and the C levels, designs A and B) and `r6b` (the H half-units: ten `split:H` groups). Eleven requests, planned 81.7 core-h by `spend-restated-redo.tsv`.
 
 **P2-02, P2-03 and P2-16 plan flags.** `pair_rule = level` for `^C[0-9]+_[0-9]+$` (T-L4 C0 and C2 separately, 45 pairs each). `bootstrap` (feature resampling, 6.4 (ii)) TRUE for `qbal`, `schurch-full` and `A15` (and the non-counted Z168, Z156) and FALSE for SEQC (multi-unit, across sites: no feature resampling declared), the Schurch draws, Quartet pairs and batches, the C and H units; the TPR interval is also written in `quartet_rna` and `tl4` modes.
 
@@ -102,4 +115,101 @@ Logs of the nine-lifecycle redo contained call-count lines; not read by anyone. 
 
 (6) `kit-163/prepare.R` `workflowCall` now declares the SEQC lanes as technical replicates and passes `replicates` (the library 1 to 4): the SEQC cells ended at the app's design step before this change and complete after it (diagnostic runs 47084851166, 47087464476, 47090101331). `prepare.R` sha256 after all 2026-12-03 changes `4c723a01e132e8112305a8c1039a05c16594662138381332c27eed72a2c6f65b`; `prelook.md` (d) of KIT-163 carries both rows. Methods-relevant: for the ledger.
 
-**Measured wall minutes of the rehearsal (P2-14 basis for the counted requests; counted script seconds in the run list, 2026-12-03).** R1a DIA 3,832 s (64 min), R1b limpa 4,244 s (71 min), R2 3 scripts 1,132 + 1,648 + 1,271 s, R3 1,270 s, R4a (qbal and 12 qpair units) 3,955 s, R4b (21 qbatch units) 5,638 s, R5a airway 218 s and SEQC six sites with the supplied-controls attempt 2,183 s, R5b Schurch 1,345 s, R6a (A15 and C0) 4,379 s, R6b (H, 20 half-units) 6,546 s, R6c (C2) 2,262 s, R7 9,123 s, R8 11,156 s, R9 2,216 s; score jobs 33 to 1,203 s. The planning model underestimated R4 (about 165 against 90 minutes), R6 (A15 and C about 150 against 77) and R8 (186 against 146); counted requests take the measured minutes (150 percent plus 10 per script, capped at 280); R8 at 186 minutes stays inside its 229-minute limit.
+## 5i. Declaration read 4: repairs and rulings (2026-12-04)
+
+- **D4-01, transcriptomics legacy W.** The legacy cells (RUVs grid) keep W_1..W_k in the state's design matrix (`R/utils_workflow_trx_declarations.R:498`); the runner now reads it for `legacy_automatic` and `legacy_manual` (`k295-cell.R:323` `k295WantsWFromDesign`, used at `k295-cell.R:624`). Test: `tests/test-k295-pure.R` "D4-01".
+- **D4-02, k 0.** A W-in-model cell whose assay has k 0 is scored with no W (the none model on the test values; the sensitivity representation equals the test values) and labelled "k 0" by a `w_status` row and the detail "sensitivity k 0" (`scorer/scorer-cell.R:162` to `:178`). Test: `scorer/tests/test-scorer-cell.R` "D4-02". Scorer-side change, listed for Read 5.
+- **D4-03, quartet_pairs primaries.** One config row per donor (`^qpair-.*-D5$`, `-F7$`, `-M8$`: primaries `D5,D6`, `F7,D6`, `M8,D6`, `plan-config.tsv:12` to `:14`). Test: "D4-03" over the pre-flight unit ids.
+- **D4-04, the shadowing `n`.** The supplied-count helper is `as_int` (`lifecycle.R:424`, `counted.R:432`); `n` stays the ticket number. Test: "D4-04" scans both sources.
+- **D4-05, requests.** All 14 counted requests regenerated from the measured seconds, pinned in section 8; R8's job sum is 325 minutes (script 280, score 30, set-up 15), inside the 345 assertion, so R8 is not split. Test: "D4-05" over the files.
+- **D4-06, the SEQC gate outcome.** The gate (at least 20 ratio-1 ERCC ids after the expression filter, else "not applicable: n < 20 ratio-1 ERCC after the expression filter") was declared in KIT-297 3.3 r1.1 and item 14 and implemented before the sends (P2-11). The rehearsal's coverage counts at the six sites (AGR, BGI, CNL, COH, MAY, NVS) were 18, 16, 17, 16, 18 and 18: counts of identifiers, not results. Consequences: (1) `supplied_controls` is not applicable in transcriptomics on every set; (2) the full option list of 9.2 item 4 after the gates is the five options every transcriptomics set runs, and the exemplar is the set with the most samples, `quartet_bal` (126 samples); `plan-config.tsv` has `exemplar_candidate` TRUE for `qbal` and FALSE for `seqc` (test "D4-06"); (3) `counted-predictions.tsv` carries the SEQC supplied rows as not applicable.
+- **D4-07, Quartet protocol:** section 5b (a stated limit).
+- **D4-08, overlap labels.** `shares` is computed on the batch (`k295AddPairing`), so the readings are labelled "pairs sharing no batch" (stricter than the run or library 6.4.2 names). Rehearsal counts: `quartet_pairs` 27 of 66 pairs share no batch (39 share); `quartet_batch` 210 of 210; T-L4 H 10 groups of two halves, all share no batch; **T-L4 C: not computed: every pair shares a batch** (45 of 45 at C0 and at C2). 6.4 (i) labels every unit set "not independent replication".
+- **D4-10, VAL-545.** A changed feature counts as recalled whatever the sign of its estimate (class-based, as the source's precision-recall); this differs from TPR, which requires the sign. The Cox path `k161` (the KIT-311 target) was not run on real data in the rehearsal (R2 ran on a commit before the measure); it shares the function proven on `k160` in R1a and R1b (72 computed rows each) and by the known-answer tests. The measure is also written for `k160` and `k161share`, declared before any result.
+- **D4-11, the rehearsal record** is committed (section 5j); R4a-3 is recorded in `predictions.md` and `runs.tsv`.
+- **D4-12, the sealed proof** of the repairs: `predictions.md` (section "D4-12") and `rehearsal-record/d4-proof/`.
+
+## 5j. Rehearsal record (counts only), one folder per final request
+
+`rehearsal-record/<request>/`: `scripts.tsv` (seconds), `sealed-totals`, `sealed-counts`, `sealed-files`, `pairing-check`, `set-unpaired`, `plan-columns`, and per unit `checks`, `scorer-wiring`, `schema-check`, with the list of units that logged a truth-write error (resolved by D4-04). No `metrics.tsv`, `da-counts.tsv` or console log is committed.
+
+| Request | Rehearsal run id |
+|---|---|
+| `r1a-dia` | 47102766257 |
+| `r1b-limpa` | 47102771577 |
+| `r2-lfq-tmt` | 47073839142 |
+| `r3-tmt-tech` | 47073845040 |
+| `r4a-trx-quartet-bal-pairs` | 47136956882 |
+| `r4b-trx-quartet-batch` | 47098988177 |
+| `r5a-trx-airway-seqc` | 47100560195 |
+| `r5b-trx-schurch` | 47092765208 |
+| `r6a-metab-a15-c0` | 47099608133 |
+| `r6b-metab-h` | 47076800755 |
+| `r6c-metab-c2` | 47099613387 |
+| `r7-lipid-s01` | 47073878532 |
+| `r8-lipid-s23` | 47073883425 |
+| `r9-lipid-full` | 47073888583 |
+| `d4-proof` | 47159556902 |
+| `d4-failfirst` | 47159281335 |
+
+## 6. Predictions
+
+Committed with this declaration: `predictions.md` (the redo, the rehearsal, the repairs) and `counted-predictions.tsv` (per route, set and option: outcome class, k, with the SEQC gate outcome); these are the D-06 predictions the counted runs are read against.
+
+## 7. Open before the freeze
+
+Only the run-branch commit of section 1, then Declaration read 5 (limited to D4-01 to D4-12) and the coordinator's word.
+
+## 8. Pins (full SHA-256 at the commit that carries this declaration)
+
+| File (under docs/qa/workflow-execution/kit/) | SHA-256 |
+|---|---|
+| `kit-295/k295-lib.R` | `18570182ae596f92db6eaed7932d985d1a633df13f359ef3c257ee1e1bfa9412` |
+| `kit-295/k295-cell.R` | `b28d904c7974e30f9986f81cb00d66c151f04f32dc649b9832f65b6c82af1bc2` |
+| `kit-295/lifecycle.R` | `327b866b26fce244e891363985a98403fef7bbb2e9a5e71f1cb6cfac1c00c14c` |
+| `kit-295/counted.R` | `3091e8cdefb05b2aa326a38c01f7498e8a7bddf7b6efc5bb3eda47a1f21b26d6` |
+| `kit-295/plan-writer.R` | `fb40e559ff8fe78b520b5dbc301d9789234c4627c8195046e76995ead0e76ebd` |
+| `kit-295/score-job.R` | `b61e5d4424614c00107e4a706e1f46d77625a917b1940b08d88429cf03dd4a84` |
+| `kit-295/names-check.R` | `d87a3edcdf5da0457d62e05342ebfd11fc5a70f6ad0d25663024b4f8177210ce` |
+| `kit-295/names-controls.R` | `1025c719c92bd32937c09c0652b28b25096da3aba937ca8b157808225fbde60f` |
+| `kit-295/truth-160-check.R` | `0fda66ebef0a1f8c645bc24e9ec411b5c956c5983ecbd30c641821854a60fc25` |
+| `kit-295/truth-163-check.R` | `e9a5712bc4b219730aad98889d0db4da05649cb5da6cfce87f674983ae6919db` |
+| `kit-295/make-counted.py` | `bbbdb81379e2176fe19c7a11a15319b92cf4066937ab602bb3000c5eb8bdded2` |
+| `kit-295/make-counted-requests.py` | `b255974614942be518aa7ec65767cbda510af26b7d55d8647bf6af1387e17454` |
+| `kit-295/plan-config.tsv` | `81ab124e32520000299da3fe40eb6024b4f7b1f767f3c623ea5ee0c2fba93f3f` |
+| `kit-295/message-patterns.tsv` | `c4788d327c25f64d8b23667b488c5981d22fd95d9fe545220ecf14a9114fd956` |
+| `kit-295/run-pure-tests.R` | `fdaf97aae97ea87379fa17a20f9b4636057bd875b732475239fd7070f4fd3dfe` |
+| `kit-295/tests/test-k295-pure.R` | `b5d93e34b2428d46209a0dcd03de4b809c9586918cae5140be624a4a2ef5d243` |
+| `kit-295/tests/preflight-unit-ids.txt` | `cb14cf6fd86b19d35ada2f8bf78aafcac9e6900cfc7daf4c56ee39b52c8b6808` |
+| `kit-295/scorer/scorer-lib.R` | `e172ef8c0e6bfc98bbe13a8da28460fc86a86817f6ee95e7849301e358b27bab` |
+| `kit-295/scorer/scorer-cell.R` | `e29a0bfe73197e3516c3bf69247e361787a5852a8d1edf70975ce7a8a3c6569b` |
+| `kit-295/scorer/scorer-set.R` | `83729a366b69c9f01cbff5ab5c5d3e9b87d14527f081cef822e5feffb2ed246d` |
+| `kit-295/scorer/scorer-run.R` | `26001244b521f6c2220c1e13972cbe8d954bfea7eb6ac92ce1597443d68c2769` |
+| `kit-295/scorer/run-scorer-tests.R` | `ef5519cf5b5eacee3d75c2b908db237785b631ea8f11a114a67cf67d137c17d9` |
+| `kit-295/scorer/tests/test-scorer-cell.R` | `a978cfbb85673ca56793670a10dc2ac2434c12655a71ab06435c9e16cc8f37e3` |
+| `kit-295/scorer/tests/test-scorer-truth.R` | `a7edb2f7201403bec67a0b2cbfa69452044a7c893df2a071a7a690b0bc141a4f` |
+| `kit-295/step-p-pins.tsv` | `bd714437ea73cad73efae0029a2ea2f8df3d0cf43f94a6f7a5e7bf0c1126c840` |
+| `kit-295/counted-plan.tsv` | `f1bbb8fed49122c3ec084356bb1305da78f1593fa793860764f2b8278a91d8bc` |
+| `kit-295/counted-predictions.tsv` | `d56c3b3f2a613c6c484412e0b1dfa1a9741a6a39e0dbabb4757e0d42180e9041` |
+| `kit-295/spend-restated-redo.tsv` | `c75f1e4b4d6d7be021da1a5def1a580bf8d1f6a022121eac239d39d8c8f700ac` |
+| `kit-295/counted-requests/k295-counted-r1a-dia.json` | `fa2c080e3b6d5d016fe1e78e0336616d96136f3d8c588410ffde4f2c87f48375` |
+| `kit-295/counted-requests/k295-counted-r1b-limpa.json` | `d3462b1550617e1da07ea1d3b227af526f15622d5ad044b700d5f83a372b4145` |
+| `kit-295/counted-requests/k295-counted-r2-lfq-tmt.json` | `d9e95e7a1115e7a6dc4fbd2ec9239331522efb468ae1eadf76fc217af60c3a12` |
+| `kit-295/counted-requests/k295-counted-r3-tmt-tech.json` | `d3bdb4b9762bb464fc7302b1ad13002aaaa32f5289cf425ffb049086a845e6df` |
+| `kit-295/counted-requests/k295-counted-r4a-trx-quartet-bal-pairs.json` | `7cf5b146849423d31043671b3d78d45fad013cfa547889d3282b7ed2c7fc8b19` |
+| `kit-295/counted-requests/k295-counted-r4b-trx-quartet-batch.json` | `ec9b7d7b3e1521204dafc472aa2bce5ff6fd26098482a4e0e48757d40aa2f60e` |
+| `kit-295/counted-requests/k295-counted-r5a-trx-airway-seqc.json` | `4d12bcf9a442d50148e54a84d32581072692aa2dc14e3e5a0866ee3d5db2477b` |
+| `kit-295/counted-requests/k295-counted-r5b-trx-schurch.json` | `edcaf15b8e1d54b38b9ffe1aa84a0fc0515bd8988ac4f7582ec289fe1eb111f9` |
+| `kit-295/counted-requests/k295-counted-r6a-metab-a15-c0.json` | `ab5597cf57ee265f8080dc67dcdc142fb555d23389d69400e6bc9f2b0f71966c` |
+| `kit-295/counted-requests/k295-counted-r6b-metab-h.json` | `7ac2d8aef5c9a1ed41d1f90c95faba21a299c04655e59072a98ffc17eb59fada` |
+| `kit-295/counted-requests/k295-counted-r6c-metab-c2.json` | `4baf353e14d54cd2779c1dc82c1d1529ba97c633b80c3de0084669c122bbfab3` |
+| `kit-295/counted-requests/k295-counted-r7-lipid-s01.json` | `7964b95e08d4f3d111c97357b4c393ff0ffeb359e9045c59ffb78cedb1a3e56e` |
+| `kit-295/counted-requests/k295-counted-r8-lipid-s23.json` | `8068113ec28de41bc2db2844e88c8d95d153717aa05887e0e261dc5185dcd2a6` |
+| `kit-295/counted-requests/k295-counted-r9-lipid-full.json` | `0da128132d6be5b99256d89c029602d6669f36bc111b24866955657dee247852` |
+| `kit-160/prepare.R` | `9bcb765faa6e9fba10942e4001ec5b208df9931e5a0d26f54f3edf7b5bf2e580` |
+| `kit-160/tests/test-prepare.R` | `e2016a834795ec1f6a50fb42c5567a5c69996ec49a141db1a5756bb2953878f7` |
+| `kit-160/prelook.md` | `70c7f00cd0f0382f97a259e4b478001f2aaa83c1e56a144eafdbd18005d2d1d5` |
+| `kit-163/prepare.R` | `4c723a01e132e8112305a8c1039a05c16594662138381332c27eed72a2c6f65b` |
+| `kit-163/tests/test-prepare.R` | `12a0bd361c0499dba3a36249d0d5cada608b5fbe8491742d3f2779a71c4a656d` |
+| `kit-163/prelook.md` | `170686240a83b628b37e104af25f43c8450524ef6bc7c12bcf5266a5f12519f3` |
+| `ticket-snapshots.sha256` | `2c63c3466b71922cb6112eac46ab9e95e322f36eadc2c5d6fe2f246f9cb3126e` |

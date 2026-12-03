@@ -1,0 +1,7 @@
+run	primary_ok	nuisance_missing
+p15-full_legacy_automatic	TRUE	
+p15-full_legacy_manual	TRUE	
+p15-full_groups_all_features	TRUE	
+p15-full_first_pass_nulls	TRUE	
+p15-full_none	TRUE	
+p15-full_supplied_controls	TRUE	

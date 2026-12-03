@@ -1,0 +1,4 @@
+lipid_full-sp2
+lipid_full-sp3
+lipid_full-sp4
+lipid_full-sp5

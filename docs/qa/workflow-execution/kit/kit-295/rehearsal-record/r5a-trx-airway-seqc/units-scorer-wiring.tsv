@@ -1,0 +1,8 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+airway-full	sealed-score	5	0	0	NA	NA	0	0	0	0
+seqc-AGR	sealed-score	5	0	2	10	0	0	0	0	0
+seqc-BGI	sealed-score	5	0	2	10	0	0	0	0	0
+seqc-CNL	sealed-score	5	0	2	10	0	0	0	0	0
+seqc-COH	sealed-score	5	0	2	10	0	0	0	0	0
+seqc-MAY	sealed-score	5	0	2	10	0	0	0	0	0
+seqc-NVS	sealed-score	5	0	2	10	0	0	0	0	0

@@ -1,0 +1,94 @@
+measure	status	n_rows
+cell_status	completed	18
+calls_call_rate	computed	102
+calls_calls	computed	102
+calls_down	computed	102
+calls_tested	computed	102
+calls_up	computed	102
+chance_level	computed	36
+control_call_share	computed	102
+control_calls	computed	102
+control_calls_label	computed	17
+D_b_full	computed	36
+D_b_mean	computed	36
+D_b_primary	computed	45
+D_w	computed	45
+D_w_df	computed	36
+k_assay	computed	18
+k_recorded	computed	18
+ks_distance	computed	102
+lisi_batch	computed	12
+lisi_batch_full_space	computed	12
+lisi_batch_perfect_mixing	computed	12
+lisi_group	computed	24
+lisi_group_full_space	computed	24
+n_common_features	computed	18
+n_unmapped_keys	computed	18
+null_rate_p01	computed	102
+null_rate_p05	computed	102
+p_hist	computed	2040
+p_hist_label	computed	102
+partial_r2_df_resid	computed	36
+partial_r2_group	computed	36
+partial_r2_nuisance	computed	12
+partial_r2_q	computed	36
+pca_status	computed	18
+pi0	computed	102
+pvca_batch	computed	15
+pvca_group	computed	15
+pvca_residual	computed	15
+ratio_D_b_primary	computed	18
+ratio_D_w	computed	18
+ratio_S	computed	18
+ratio_S_df	computed	18
+rle_abs_median	computed	45
+rle_iqr	computed	45
+S	computed	45
+S_df	computed	45
+S_mean	computed	36
+samples_matched	computed	18
+samples_retained	computed	18
+seconds	computed	18
+silhouette_batch	computed	12
+silhouette_group	computed	36
+true_null_share	computed	36
+truth_bias	computed	324
+truth_calls_on_excluded_reference	computed	162
+truth_calls_outside_reference	computed	162
+truth_error_n	computed	324
+truth_fdp	computed	162
+truth_fdp_lower_feature_resampling	computed	157
+truth_fdp_upper_feature_resampling	computed	157
+truth_n_calls	computed	162
+truth_n_false_calls	computed	162
+truth_n_null_calls	computed	162
+truth_n_nulls_tested	computed	162
+truth_n_positive_direction_only	computed	162
+truth_n_positive_no_sign	computed	162
+truth_n_positives_tested	computed	162
+truth_n_scored	computed	162
+truth_n_tested	computed	162
+truth_n_true_calls	computed	162
+truth_n_true_calls_in_denominator	computed	162
+truth_n_true_calls_outside_denominator	computed	162
+truth_n_truth_not_scored	computed	162
+truth_n_unmapped	computed	162
+truth_n_wrong_sign_calls	computed	162
+truth_null_call_rate	computed	162
+truth_rmse	computed	324
+truth_tpr	computed	162
+truth_tpr_denominator	computed	162
+truth_tpr_lower_feature_resampling	computed	162
+truth_tpr_upper_feature_resampling	computed	162
+words_D_b	computed	18
+words_D_w	computed	18
+words_S	computed	18
+lisi_batch	no batch	24
+pvca	no batch	30
+silhouette_batch	no batch	24
+partial_r2_nuisance	no recorded nuisance factor	24
+true_null_share	not applicable: the reference defines no complete null class	66
+truth_fdp_lower_feature_resampling	not computed: fewer than 10 calls	5
+truth_fdp_upper_feature_resampling	not computed: fewer than 10 calls	5
+lisi_group	not computed: too few samples	12
+lisi_group_full_space	not computed: too few samples	12

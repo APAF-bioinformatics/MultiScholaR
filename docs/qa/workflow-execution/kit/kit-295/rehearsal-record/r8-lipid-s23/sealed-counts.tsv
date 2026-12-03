@@ -1,0 +1,87 @@
+measure	status	n_rows
+cell_status	completed	240
+calls_call_rate	computed	480
+calls_calls	computed	480
+calls_down	computed	480
+calls_tested	computed	480
+calls_up	computed	480
+chance_level	computed	918
+control_call_share	computed	400
+control_calls	computed	400
+D_b_full	computed	960
+D_b_mean	computed	960
+D_b_primary	computed	1158
+D_w	computed	1158
+D_w_df	computed	960
+k_assay	computed	480
+k_recorded	computed	240
+ks_distance	computed	480
+lisi_batch	computed	480
+lisi_batch_full_space	computed	480
+lisi_batch_perfect_mixing	computed	480
+lisi_group	computed	960
+lisi_group_full_space	computed	960
+n_common_features	computed	480
+n_unmapped_keys	computed	240
+null_rate_p01	computed	480
+null_rate_p05	computed	480
+p_hist	computed	9600
+p_hist_label	computed	480
+partial_r2_df_resid	computed	918
+partial_r2_group	computed	918
+partial_r2_nuisance	computed	918
+partial_r2_q	computed	918
+pca_status	computed	480
+pi0	computed	470
+ratio_D_b_primary	computed	480
+ratio_D_w	computed	480
+ratio_S	computed	480
+ratio_S_df	computed	480
+rle_abs_median	computed	1158
+rle_iqr	computed	1158
+S	computed	1158
+S_df	computed	1158
+S_mean	computed	960
+samples_matched	computed	240
+samples_retained	computed	240
+seconds	computed	240
+silhouette_batch	computed	480
+silhouette_group	computed	960
+true_null_share	computed	80
+truth_bias	computed	960
+truth_calls_on_excluded_reference	computed	480
+truth_calls_outside_reference	computed	480
+truth_error_n	computed	960
+truth_n_calls	computed	480
+truth_n_false_calls	computed	480
+truth_n_null_calls	computed	480
+truth_n_nulls_tested	computed	480
+truth_n_positive_direction_only	computed	480
+truth_n_positive_no_sign	computed	480
+truth_n_positives_tested	computed	480
+truth_n_scored	computed	480
+truth_n_tested	computed	480
+truth_n_true_calls	computed	480
+truth_n_true_calls_in_denominator	computed	480
+truth_n_true_calls_outside_denominator	computed	480
+truth_n_truth_not_scored	computed	480
+truth_n_unmapped	computed	480
+truth_n_wrong_sign_calls	computed	480
+truth_null_call_rate	computed	480
+truth_rmse	computed	960
+truth_tpr_denominator	computed	480
+words_D_b	computed	480
+words_D_w	computed	480
+words_S	computed	480
+truth_fdp	not applicable: every call is false by construction	480
+truth_tpr	not applicable: no positives exist	480
+true_null_share	not applicable: the reference defines no complete null class	400
+lisi_batch	not computable: batch aliased with group	480
+pvca	not computable: batch aliased with group	576
+silhouette_batch	not computable: batch aliased with group	480
+pvca	not computed: n = 12 is below 24	582
+pi0	not computed: pi0 estimator failed	10
+partial_r2	not computed: W not in the outputs	42
+sensitivity	not computed: W not in the outputs	42
+control_call_share	not tested: the option leaves them out	80
+control_calls	not tested: the option leaves them out	80

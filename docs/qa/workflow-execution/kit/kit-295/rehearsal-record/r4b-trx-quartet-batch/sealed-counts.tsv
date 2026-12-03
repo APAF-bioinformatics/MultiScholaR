@@ -1,0 +1,81 @@
+measure	status	n_rows
+cell_status	completed	105
+calls_call_rate	computed	105
+calls_calls	computed	105
+calls_down	computed	105
+calls_tested	computed	105
+calls_up	computed	105
+chance_level	computed	164
+D_b_full	computed	210
+D_b_mean	computed	210
+D_b_primary	computed	248
+D_w	computed	248
+D_w_df	computed	210
+k_assay	computed	105
+k_recorded	computed	105
+ks_distance	computed	105
+n_common_features	computed	105
+n_unmapped_keys	computed	105
+null_rate_p01	computed	105
+null_rate_p05	computed	105
+p_hist	computed	2100
+p_hist_label	computed	105
+partial_r2_df_resid	computed	164
+partial_r2_group	computed	162
+partial_r2_label	computed	105
+partial_r2_q	computed	164
+pca_status	computed	105
+pi0	computed	105
+ratio_D_b_primary	computed	105
+ratio_D_w	computed	105
+ratio_S	computed	105
+ratio_S_df	computed	105
+rle_abs_median	computed	248
+rle_iqr	computed	248
+S	computed	248
+S_df	computed	248
+S_mean	computed	210
+samples_matched	computed	105
+samples_retained	computed	105
+seconds	computed	105
+silhouette_group	computed	210
+truth_bias	computed	210
+truth_calls_on_excluded_reference	computed	105
+truth_calls_outside_reference	computed	105
+truth_error_n	computed	210
+truth_n_calls	computed	105
+truth_n_false_calls	computed	105
+truth_n_null_calls	computed	105
+truth_n_nulls_tested	computed	105
+truth_n_positive_direction_only	computed	105
+truth_n_positive_no_sign	computed	105
+truth_n_positives_tested	computed	105
+truth_n_scored	computed	105
+truth_n_tested	computed	105
+truth_n_true_calls	computed	105
+truth_n_true_calls_in_denominator	computed	105
+truth_n_true_calls_outside_denominator	computed	105
+truth_n_truth_not_scored	computed	105
+truth_n_unmapped	computed	105
+truth_n_wrong_sign_calls	computed	105
+truth_null_call_rate	computed	105
+truth_rmse	computed	210
+truth_tpr	computed	105
+truth_tpr_denominator	computed	105
+words_D_b	computed	105
+words_D_w	computed	105
+words_S	computed	105
+lisi_batch	no batch	210
+pvca	no batch	248
+silhouette_batch	no batch	210
+control_call_share	no control features	105
+control_calls	no control features	105
+partial_r2_nuisance	no recorded nuisance factor	162
+true_null_share	not applicable: the reference defines no complete null class	105
+truth_fdp	not applicable: the reference defines no confirmed nulls	105
+partial_r2_group	not computable: no residual degrees of freedom	2
+partial_r2_nuisance	not computable: no residual degrees of freedom	2
+lisi_group	not computed: too few samples	210
+lisi_group_full_space	not computed: too few samples	210
+partial_r2	not computed: W not in the outputs	46
+sensitivity	not computed: W not in the outputs	46

@@ -1,0 +1,52 @@
+test	nb	failed	skipped	error	warning
+app messages map to classes by the pattern table (KIT-305, KIT-306; rows still to fill never match)	13	0	FALSE	FALSE	0
+a completed omics legacy cell without a corrected state never passes the guard (KIT-305)	3	0	FALSE	FALSE	0
+the limpa correction read takes the analysis record's step outcomes	7	0	FALSE	FALSE	0
+the analysis record check withholds feature-level values and replaces control id lists by their count	6	0	FALSE	FALSE	0
+the record sanitiser keeps NULL elements and the order of a record (the preview hook error)	6	0	FALSE	FALSE	0
+the limpa correction read carries the W-group association from the analysis record	4	0	FALSE	FALSE	0
+lifecycle read 7: the refusal is mapped from the last matching step (any outcome, ITSD excluded); control elements are held as count and sha256	18	0	FALSE	FALSE	0
+da-counts: one row per assay and contrast, counts only, k as a string	14	0	FALSE	FALSE	0
+KIT-308: not_tested lists are held as count and sha256; the unmatched-controls pattern covers the hint and the other routes	7	0	FALSE	FALSE	0
+Declaration read 2: W from the design, the schema check, the contrast map, truth coverage and the record sanitiser	25	0	FALSE	FALSE	0
+scorer wiring: option class, config, nuisance resolution, plan rows, key remap and truth files with species	30	0	FALSE	FALSE	0
+FT-10b: a design with technical libraries is collapsed to the matrix's units	5	0	FALSE	FALSE	0
+FT-10c: the collapse matches a summed unit named without its leading zeros	3	0	FALSE	FALSE	0
+the schema check counts matches after the collapse (SEQC lane summing)	4	0	FALSE	FALSE	0
+R3-12: da-counts go to the private folder unless the mode is score	4	0	FALSE	FALSE	0
+R3-09: the collapse takes the declared unit column, refuses non-injective keys and varying columns, and counts	12	0	FALSE	FALSE	0
+R3-10: only status ok keeps its key; the rest can never equal a truth key	3	0	FALSE	FALSE	0
+R3-11 writer: the contrast map carries the orientation, and reversed labels are counted	2	0	FALSE	FALSE	0
+R3-08: truth items are written per id and contrast; KIT-161 is split by reading; KIT-165 is B-A; Schurch n6 uses the hold-out	11	0	FALSE	FALSE	0
+R3-08: the ERCC truth is the log2 ratio of the declared mixes	6	0	FALSE	FALSE	0
+R3-04: the plan row carries the declared fields; pairing and the safeguard	20	0	FALSE	FALSE	0
+p15: A and B are one config line each and only one is active	5	0	FALSE	FALSE	0
+R3-04: the treat threshold is read from the record's ledger line	2	0	FALSE	FALSE	0
+scorer round 3 columns: readings, the replicate-group rule and the primary file are written from the config	7	0	FALSE	FALSE	0
+R3-03 and the real unit ids: every family's unit id finds exactly one active config row; levels from the rule; per-assay k on a mixed refusal	43	0	FALSE	FALSE	0
+production unit tests use the real unit ids (a Schurch draw is schurch-n6-d<k>; the old name matches nothing)	8	0	FALSE	FALSE	0
+the plan is built from the cell specification joined to the results, completed non-induced cells only (the redo's wiring defect)	5	0	FALSE	FALSE	0
+the scorer's label forms: A_vs_B is rewritten from the declared pair (original kept); ambiguous labels are counted and unchanged	8	0	FALSE	FALSE	0
+limma labels group<g1>-group<g2> are normalised to g1-g2 from the declared pair; a plain label is left alone	5	0	FALSE	FALSE	0
+control names resolve one-to-one and case-insensitively to the data's exact identifiers; no match or ambiguity stays unmatched	4	0	FALSE	FALSE	0
+the controls trace compares names case-insensitively (the table spells a control with a capital, the data in lowercase)	2	0	FALSE	FALSE	0
+a parameter record {name, value} whose name carries control has its value held as count and sha256 (the withheld supplied record)	4	0	FALSE	FALSE	0
+the contrast map uses the same declared-pair normalisation as the DA table; an undeclared label is unchanged	3	0	FALSE	FALSE	0
+cross-unit pairing on multi-unit fixtures: Schurch draws and their full unit, a two-level lipid set, T-L4 halves with a split boundary, Quartet batch units	20	0	FALSE	FALSE	0
+SEQC supplied controls: the ratio-1 ERCC subgroup of the ExFold table intersected with the unit's features	9	0	FALSE	FALSE	0
+P2-09: log lines that could carry a call count have their digits masked	6	0	FALSE	FALSE	0
+P2-01: every counted pre-flight unit id finds exactly one active plan-config row	2	0	FALSE	FALSE	0
+P2-04: a refused assay carries a refusal note and k 0; a computed assay carries none	4	0	FALSE	FALSE	0
+P2-02, P2-03: C sets pair by level; bootstrap flags are as declared	7	0	FALSE	FALSE	0
+P2-11: with 23 ratio-1 ids all present the SEQC gate is applicable and lists them	5	0	FALSE	FALSE	0
+P2-12: the ERCC truth defaults to the A-B contrast only	1	0	FALSE	FALSE	0
+P2-07: the sealed export holds counts per measure and status, never a metric value	5	0	FALSE	FALSE	0
+extra preparation arguments: integer lists are integers (KIT-166 c_levels), names stay character	4	0	FALSE	FALSE	0
+KIT-163 truth components follow the request's units	4	0	FALSE	FALSE	0
+a truth shared by the units of a job is written once; the first file stays	2	0	FALSE	FALSE	0
+declared nuisance readings are kept only where every named column exists in the design	4	0	FALSE	FALSE	0
+D4-04: no helper named n shadows the ticket number in the runner sources	2	2	FALSE	FALSE	0
+D4-03: each quartet_pairs unit declares its own donor against D6 as the primary contrast	14	8	FALSE	FALSE	0
+D4-01: the transcriptomics legacy cells read their W from the design matrix like the other W-in-model options	0	0	FALSE	TRUE	0
+D4-06: the exemplar candidates let the 9.2 item 4 rule decide: quartet_bal, not a SEQC site	2	2	FALSE	FALSE	0
+D4-05: the 14 counted requests exist, use lower-case names and fit the job limit with set-up	25	1	FALSE	FALSE	0

@@ -1,0 +1,6 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+lipid_full-sp1	sealed-score	12	0	1	NA	NA	0	0	0	0
+lipid_full-sp2	sealed-score	12	0	NA	NA	NA	0	0	0	0
+lipid_full-sp3	sealed-score	12	0	NA	NA	NA	0	0	0	0
+lipid_full-sp4	sealed-score	12	0	NA	NA	NA	0	0	0	0
+lipid_full-sp5	sealed-score	12	0	NA	NA	NA	0	0	0	0

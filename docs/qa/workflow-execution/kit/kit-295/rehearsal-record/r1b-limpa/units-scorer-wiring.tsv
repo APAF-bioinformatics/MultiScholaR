@@ -1,0 +1,2 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+p15-full	sealed-score	6	0	10	12	25074	0	0	0	0

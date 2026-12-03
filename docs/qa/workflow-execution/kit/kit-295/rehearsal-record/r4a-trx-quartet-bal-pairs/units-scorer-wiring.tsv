@@ -1,0 +1,14 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+qbal	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_laboratory-D5	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_laboratory-F7	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_laboratory-M8	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_platform-D5	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_platform-F7	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_platform-M8	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_protocol-D5	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_protocol-F7	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_protocol-M8	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_time-D5	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_time-F7	sealed-score	5	0	3	10	0	0	0	0	0
+qpair-cross_time-M8	sealed-score	5	0	3	10	0	0	0	0	0

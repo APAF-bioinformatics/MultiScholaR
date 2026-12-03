@@ -1,0 +1,19 @@
+run	primary_ok	nuisance_missing
+cox-full_legacy_automatic	TRUE	
+cox-full_legacy_manual	TRUE	
+cox-full_groups_all_features	TRUE	
+cox-full_first_pass_nulls	TRUE	
+cox-full_none	TRUE	
+cox-full_supplied_controls	TRUE	
+ion1-full_legacy_automatic	TRUE	
+ion1-full_legacy_manual	TRUE	
+ion1-full_groups_all_features	TRUE	
+ion1-full_first_pass_nulls	TRUE	
+ion1-full_none	TRUE	
+ion1-full_supplied_controls	TRUE	
+R0-full_legacy_automatic	TRUE	
+R0-full_legacy_manual	TRUE	
+R0-full_groups_all_features	TRUE	
+R0-full_first_pass_nulls	TRUE	
+R0-full_none	TRUE	
+R0-full_supplied_controls	TRUE	

@@ -1,0 +1,4 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+cox-full	sealed-score	6	0	1	12	384	0	0	0	0
+ion1-full	sealed-score	6	0	20	12	0	0	0	0	0
+R0-full	sealed-score	6	0	6	12	0	0	0	0	0

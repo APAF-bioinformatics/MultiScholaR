@@ -1,0 +1,83 @@
+measure	status	n_rows
+cell_status	completed	55
+calls_call_rate	computed	55
+calls_calls	computed	55
+calls_down	computed	55
+calls_tested	computed	55
+calls_up	computed	55
+chance_level	computed	88
+control_call_share	computed	55
+control_calls	computed	55
+D_b_full	computed	110
+D_b_mean	computed	110
+D_b_primary	computed	132
+D_w	computed	132
+D_w_df	computed	110
+k_assay	computed	55
+k_recorded	computed	55
+ks_distance	computed	55
+lisi_group	computed	110
+lisi_group_full_space	computed	110
+n_common_features	computed	55
+n_unmapped_keys	computed	55
+null_rate_p01	computed	55
+null_rate_p05	computed	55
+p_hist	computed	1100
+p_hist_label	computed	55
+partial_r2_df_resid	computed	88
+partial_r2_group	computed	88
+partial_r2_label	computed	55
+partial_r2_q	computed	88
+pca_status	computed	55
+pi0	computed	55
+ratio_D_b_primary	computed	55
+ratio_D_w	computed	55
+ratio_S	computed	55
+ratio_S_df	computed	55
+rle_abs_median	computed	132
+rle_iqr	computed	132
+S	computed	132
+S_df	computed	132
+S_mean	computed	110
+samples_matched	computed	55
+samples_retained	computed	55
+seconds	computed	55
+silhouette_group	computed	110
+truth_bias	computed	110
+truth_calls_on_excluded_reference	computed	55
+truth_calls_outside_reference	computed	55
+truth_error_n	computed	110
+truth_fdp	computed	55
+truth_fdp_lower_feature_resampling	computed	5
+truth_fdp_upper_feature_resampling	computed	5
+truth_n_calls	computed	55
+truth_n_false_calls	computed	55
+truth_n_null_calls	computed	55
+truth_n_nulls_tested	computed	55
+truth_n_positive_direction_only	computed	55
+truth_n_positive_no_sign	computed	55
+truth_n_positives_tested	computed	55
+truth_n_scored	computed	55
+truth_n_tested	computed	55
+truth_n_true_calls	computed	55
+truth_n_true_calls_in_denominator	computed	55
+truth_n_true_calls_outside_denominator	computed	55
+truth_n_truth_not_scored	computed	55
+truth_n_unmapped	computed	55
+truth_n_wrong_sign_calls	computed	55
+truth_null_call_rate	computed	55
+truth_rmse	computed	110
+truth_tpr	computed	55
+truth_tpr_denominator	computed	55
+truth_tpr_lower_feature_resampling	computed	5
+truth_tpr_upper_feature_resampling	computed	5
+words_D_b	computed	55
+words_D_w	computed	55
+words_S	computed	55
+lisi_batch	no batch	110
+pvca	no batch	132
+silhouette_batch	no batch	110
+partial_r2_nuisance	no recorded nuisance factor	88
+true_null_share	not applicable: the reference defines no complete null class	55
+partial_r2	not computed: W not in the outputs	22
+sensitivity	not computed: W not in the outputs	22

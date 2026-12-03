@@ -1,0 +1,93 @@
+measure	status	n_rows
+cell_status	completed	35
+calls_call_rate	computed	125
+calls_calls	computed	125
+calls_down	computed	125
+calls_tested	computed	125
+calls_up	computed	125
+chance_level	computed	56
+D_b_full	computed	70
+D_b_mean	computed	70
+D_b_primary	computed	84
+D_w	computed	84
+D_w_df	computed	70
+k_assay	computed	35
+k_recorded	computed	35
+ks_distance	computed	125
+lisi_batch	computed	60
+lisi_batch_full_space	computed	60
+lisi_batch_perfect_mixing	computed	70
+lisi_group	computed	60
+lisi_group_full_space	computed	60
+n_common_features	computed	35
+n_unmapped_keys	computed	35
+null_rate_p01	computed	125
+null_rate_p05	computed	125
+p_hist	computed	2500
+p_hist_label	computed	125
+partial_r2_df_resid	computed	56
+partial_r2_group	computed	56
+partial_r2_label	computed	35
+partial_r2_nuisance	computed	54
+partial_r2_q	computed	56
+pca_status	computed	35
+pi0	computed	125
+qpcr_bias_uncentred	computed	30
+qpcr_n	computed	30
+qpcr_offset	computed	30
+qpcr_rmsd_centred	computed	30
+qpcr_rmse_uncentred	computed	30
+ratio_D_b_primary	computed	35
+ratio_D_w	computed	35
+ratio_S	computed	35
+ratio_S_df	computed	35
+rle_abs_median	computed	84
+rle_iqr	computed	84
+S	computed	84
+S_df	computed	84
+S_mean	computed	70
+samples_matched	computed	35
+samples_retained	computed	35
+seconds	computed	35
+silhouette_batch	computed	70
+silhouette_group	computed	70
+truth_bias	computed	60
+truth_calls_on_excluded_reference	computed	30
+truth_calls_outside_reference	computed	30
+truth_error_n	computed	60
+truth_fdp	computed	30
+truth_n_calls	computed	30
+truth_n_false_calls	computed	30
+truth_n_null_calls	computed	30
+truth_n_nulls_tested	computed	30
+truth_n_positive_direction_only	computed	30
+truth_n_positive_no_sign	computed	30
+truth_n_positives_tested	computed	30
+truth_n_scored	computed	30
+truth_n_tested	computed	30
+truth_n_true_calls	computed	30
+truth_n_true_calls_in_denominator	computed	30
+truth_n_true_calls_outside_denominator	computed	30
+truth_n_truth_not_scored	computed	30
+truth_n_unmapped	computed	30
+truth_n_wrong_sign_calls	computed	30
+truth_null_call_rate	computed	30
+truth_rmse	computed	60
+truth_tpr	computed	30
+truth_tpr_denominator	computed	30
+words_D_b	computed	35
+words_D_w	computed	35
+words_S	computed	35
+control_call_share	no control features	125
+control_calls	no control features	125
+partial_r2_nuisance	not computable: no residual degrees of freedom	2
+pvca	not computed: n = 16 is below 24	72
+pvca	not computed: n = 8 is below 24	12
+techrep_median_pearson	not computed: no replicate group with two samples	72
+techrep_median_sd	not computed: no replicate group with two samples	72
+lisi_batch	not computed: too few samples	10
+lisi_batch_full_space	not computed: too few samples	10
+lisi_group	not computed: too few samples	10
+lisi_group_full_space	not computed: too few samples	10
+partial_r2	not computed: W not in the outputs	14
+sensitivity	not computed: W not in the outputs	14

@@ -1,0 +1,35 @@
+run	primary_ok	nuisance_missing
+airway-full_legacy_automatic	TRUE	
+airway-full_legacy_manual	TRUE	
+airway-full_groups_all_features	TRUE	
+airway-full_first_pass_nulls	TRUE	
+airway-full_none	TRUE	
+lipid_s0-u001_legacy_automatic	TRUE	
+lipid_s0-u001_legacy_manual	TRUE	
+lipid_s0-u001_groups_all_features	TRUE	
+lipid_s0-u001_first_pass_nulls	TRUE	
+lipid_s0-u001_none	TRUE	
+lipid_s0-u001_legacy_automatic_N2	TRUE	
+lipid_s0-u001_legacy_manual_N2	TRUE	
+lipid_s0-u001_groups_all_features_N2	TRUE	
+lipid_s0-u001_first_pass_nulls_N2	TRUE	
+lipid_s0-u001_none_N2	TRUE	
+lipid_s0-u001_supplied_controls	TRUE	
+lipid_s0-u001_supplied_controls_N2	TRUE	
+lipid_s0-u002_legacy_automatic	TRUE	
+lipid_s0-u002_legacy_manual	TRUE	
+lipid_s0-u002_groups_all_features	TRUE	
+lipid_s0-u002_first_pass_nulls	TRUE	
+lipid_s0-u002_none	TRUE	
+lipid_s0-u002_legacy_automatic_N2	TRUE	
+lipid_s0-u002_legacy_manual_N2	TRUE	
+lipid_s0-u002_groups_all_features_N2	TRUE	
+lipid_s0-u002_first_pass_nulls_N2	TRUE	
+lipid_s0-u002_none_N2	TRUE	
+lipid_s0-u002_supplied_controls	TRUE	
+lipid_s0-u002_supplied_controls_N2	TRUE	
+qpair-cross_platform-F7_legacy_automatic	TRUE	protocol
+qpair-cross_platform-F7_legacy_manual	TRUE	protocol
+qpair-cross_platform-F7_groups_all_features	TRUE	protocol
+qpair-cross_platform-F7_first_pass_nulls	TRUE	protocol
+qpair-cross_platform-F7_none	TRUE	protocol

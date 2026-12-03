@@ -1,0 +1,4 @@
+index	path	exit	seconds	status
+1	docs/qa/workflow-execution/kit/kit-295/counted.R	0	218	ok
+2	docs/qa/workflow-execution/kit/kit-295/counted.R	0	2183	ok
+3	docs/qa/workflow-execution/kit/kit-295/score-job.R	0	732	ok

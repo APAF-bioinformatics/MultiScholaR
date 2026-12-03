@@ -1,0 +1,5 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+airway-full	sealed-score	5	0	0	NA	NA	0	0	0	0
+qpair-cross_platform-F7	sealed-score	5	0	3	10	0	0	0	0	0
+lipid_s0-u001	sealed-score	12	0	1	NA	NA	0	0	0	0
+lipid_s0-u002	sealed-score	12	0	1	NA	NA	0	0	0	0

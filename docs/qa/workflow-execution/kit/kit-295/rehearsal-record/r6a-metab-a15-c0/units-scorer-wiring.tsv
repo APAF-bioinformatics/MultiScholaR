@@ -1,0 +1,12 @@
+unit	mode	plan_rows	dropped_no_primary	truth_files	key_remapped_tables	unmapped_ids_marked	reversed_labels	label_rewrite_ambiguous	groups_with_hyphen	groups_with_vs
+A15	sealed-score	7	0	3	14	84	0	0	0	0
+C0_01	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_02	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_03	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_04	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_05	sealed-score	7	0	NA	14	84	0	0	0	0
+C0_06	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_07	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_08	sealed-score	8	0	NA	16	96	0	0	0	0
+C0_09	sealed-score	7	0	NA	14	84	0	0	0	0
+C0_10	sealed-score	7	0	NA	14	84	0	0	0	0
