@@ -254,6 +254,11 @@ test_that("(KIT-309 T6, C-3) limpa's correction mode lists the proteins left wit
     expect_identical(nrow(table), proteins)
     expect_setequal(result$da_model$ruv_df_adjustment$not_tested, gone)
     expect_setequal(result$contrasts_results$features_without_values, gone)
+    # KIT-309b (VAL-535): limpa's second not-tested line states its own reason
+    view <- kit309Quiet(diaDaSummaryStatsView(list(da_proteins_long = result$contrasts_results_table, da_model = result$da_model),
+        unique(result$contrasts_results_table$comparison)[1L], 0.05, 0))
+    expect_match(view, "Not tested (too few degrees of freedom left after RUV): 3", fixed = TRUE)
+    expect_false(grepl("because of missing values", view, fixed = TRUE))
 })
 
 # --- C-4: the exported wrappers take the recorded k and the rows ---------------------------------------------------------------
