@@ -342,6 +342,15 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                         scNotApplicable(sprintf("the reference defines no complete null class (%d tested features have no unique truth key)", as.integer(sc_t$n_unmapped %||% 0L))),   # P2-15: with n
                     assay = a, contrast = ct, detail = "share of the tested features that are truth nulls")
             }
+            if (identical(sc_t$mode, "standard") && id %in% c("k160", "k161", "k161share")) {   # VAL-545: the owner-requested recall at a fixed precision, with its own error handler
+                for (tg in c(0.98, 0.95)) {
+                    ra <- tryCatch(scRecallAtPrecision(sc_t$recall_rows, tg), error = function(e) list(status = scNC(paste("error", class(e)[[1L]])), recall = NA_real_, n_called = NA_real_, p = NA_real_))
+                    dd <- format(tg)
+                    add("truth_recall_at_precision", ra$recall, status = ra$status, assay = a, contrast = ct, detail = dd)
+                    add("truth_recall_at_precision_n_called", ra$n_called, status = ra$status, assay = a, contrast = ct, detail = dd)
+                    add("truth_recall_at_precision_p", ra$p, status = ra$status, assay = a, contrast = ct, detail = dd)
+                }
+            }
             if (isTRUE(plan$bootstrap) && sc_t$mode %in% c("standard", "quartet_rna", "tl4")) {   # P2-03: the TPR interval also applies in quartet_rna and tl4; FDP only in standard
                 bs <- scTruthBootstrap(sc_t, seed = plan$seed %||% 1L)
                 for (m in if (identical(sc_t$mode, "standard")) c("fdp", "tpr") else "tpr") for (b in c("lower", "upper")) {
