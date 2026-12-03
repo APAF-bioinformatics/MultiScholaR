@@ -76,7 +76,10 @@ for (omic in c("lipid", "metab")) {
         test_that(sprintf("(KIT-309 T2) %s: the app's route adjusts the degrees of freedom by the recorded k (VAL-499, a1)", omic), {
             adjusted <- kit309App(omic, kit309Object(omic))$run$results[[long_table]]
             plain <- kit309App(omic, kit309Object(omic, record = FALSE))$run$results[[long_table]]
-            expect_false(any(listed %in% plain[[id_col]]))
+            # without a record the removed id is not a row, and the three sparse features are tested like any other
+            expect_false("gone_1" %in% plain[[id_col]])
+            expect_true(all(c("F1_51", "F1_52", "F1_53") %in% plain[[id_col]]))
+            expect_true(all(is.finite(plain$raw_pvalue[match(c("F1_51", "F1_52", "F1_53"), plain[[id_col]])])))
             # a feature with complete data: the adjusted p-value is larger than the unadjusted one
             p_adjusted <- adjusted$raw_pvalue[match("F1_20", adjusted[[id_col]])]
             p_plain <- plain$raw_pvalue[match("F1_20", plain[[id_col]])]
