@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-295 combined pure known-answer run on the merged head (runner + scorer round 3, final p15 config); ceiling 1 core-h",
+  "label": "k295-r3b-pure-a80d649e",
+  "package_commit": "a80d649e53f50113fbe3861c144c99b6283e54fd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-r3b-pure",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-r3b-pure",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 5
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k295-r3b-scorer",
+        "tiny"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-r3b-scorer",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
