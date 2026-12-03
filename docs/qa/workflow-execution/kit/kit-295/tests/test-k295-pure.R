@@ -237,3 +237,11 @@ test_that("FT-10b: a design with technical libraries is collapsed to the matrix'
     d3 <- k295CollapseDesign(des, c("feature_id", "assay", "zzz"))
     expect_identical(nrow(d3), 4L)                                       # no column matches: unchanged
 })
+
+test_that("FT-10c: the collapse matches a summed unit named without its leading zeros", {
+    des <- data.frame(sample = c("RPMI_01_r1", "RPMI_01_r2", "Sera_02_r1", "Sera_02_r2"), group = c("RPMI", "RPMI", "Sera", "Sera"),
+                      tech_rep_group = c("RPMI_01", "RPMI_01", "Sera_02", "Sera_02"), stringsAsFactors = FALSE)
+    d <- k295CollapseDesign(des, c("feature_id", "assay", "Sera_2", "RPMI_1"))
+    expect_identical(sort(d$sample), c("RPMI_1", "Sera_2")); expect_identical(nrow(d), 2L)
+    expect_identical(d$group[d$sample == "Sera_2"], "Sera")
+})

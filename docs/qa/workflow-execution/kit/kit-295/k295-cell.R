@@ -344,14 +344,16 @@ k295AppendW <- function(w_long, cell_dir, design, k) {
 #' (`sample` = that column's value, other columns from the unit's first row). Otherwise the design is returned as it is.
 k295CollapseDesign <- function(design, matrix_columns) {
     mc <- setdiff(as.character(matrix_columns), c("feature_id", "assay"))
-    hit <- function(v) all(tolower(mc) %in% tolower(as.character(v)))
+    # the workflow names a summed unit with the leading zeros of a number removed (RPMI_01 -> RPMI_1): compare by that key
+    key <- function(x) gsub("(^|[^0-9])0+([0-9])", "\\1\\2", tolower(as.character(x)))
+    hit <- function(v) all(key(mc) %in% key(v))
     if (!length(mc) || !is.data.frame(design) || !"sample" %in% names(design) || hit(design$sample)) return(design)
     for (col in setdiff(names(design), "sample")) {
         v <- as.character(design[[col]])
         if (hit(unique(v))) {
-            d <- design[!duplicated(v), , drop = FALSE]
-            d$sample <- as.character(d[[col]])
-            return(d)
+            d <- design[!duplicated(key(v)), , drop = FALSE]
+            d$sample <- mc[match(key(d[[col]]), key(mc))]
+            return(d[!is.na(d$sample), , drop = FALSE])
         }
     }
     design
