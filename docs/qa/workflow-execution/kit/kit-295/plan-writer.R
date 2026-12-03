@@ -143,7 +143,7 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    rep_col = rep_col, truth_dir = if (is.function(truth_dir_of)) truth_dir_of(r$unit) else truth_dir, truth_ids = cf$truth_ids, truth_modes = cf$truth_modes,
                    truth_frame_rules = cf$truth_frame_rules, truth_complete_null = cf$truth_complete_null, contrast_map = contrast_map,
                    primary_contrast = pc, primary_file = file.path(dirname(dfile), "primary.txt"),
-                   nuisance_readings = if ("nuisance_readings" %in% names(cf)) cf$nuisance_readings else "",
+                   nuisance_readings = if ("nuisance_readings" %in% names(cf)) k295KeepReadings(cf$nuisance_readings, nz$cols) else "",
                    rep_from = if ("rep_from" %in% names(cf)) cf$rep_from else "", display_assay = cf$display_assay, bootstrap = cf$bootstrap, seed = cf$seed,
                    treat_lfc = k295TreatLfc(if (!is.null(records_dir)) file.path(records_dir, r$run, "record.json") else NA_character_),
                    pair_rule = cf$pair_rule, full_unit = cf$full_unit,
@@ -368,4 +368,12 @@ k295SeqcControls <- function(exfold, ids) {
 k295TruthComponents <- function(unit_ids) {
     comps <- c(if (any(grepl("^q(bal|batch|pair)", unit_ids))) "quartet", if (any(grepl("^seqc", unit_ids))) "taqman", if (any(k295IsSchurchDraw(unit_ids) | grepl("^schurch", unit_ids))) "schurch")
     if (length(comps)) comps else c("quartet", "taqman", "primepcr", "schurch")
+}
+
+#' The declared nuisance readings (`;`-separated groups of comma-separated columns) whose columns all exist in the design: a reading that names a
+#' column the design lacks is dropped (the missing column is already recorded in `nuisance_missing`), so the scorer's check cannot fail on it.
+k295KeepReadings <- function(readings, available) {
+    g <- if (nzchar(readings)) trimws(strsplit(readings, ";", fixed = TRUE)[[1L]]) else character()
+    keep <- vapply(g, function(x) all(trimws(strsplit(x, ",", fixed = TRUE)[[1L]]) %in% available), logical(1))
+    paste(g[keep], collapse = ";")
 }
