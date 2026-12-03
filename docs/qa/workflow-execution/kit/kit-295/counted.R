@@ -112,7 +112,7 @@ for (unit_id in unit_ids) {
     if (length(tokval("opts"))) opts <- tokval("opts")
     n2_opts <- tokval("n2")
     designb_opts <- tokval("designb")
-    wants_supplied <- family %in% c("proteomics", "lipidomics", "metabolomics") && !identical(only, "core")
+    wants_supplied <- (family %in% c("proteomics", "lipidomics", "metabolomics") || grepl("^seqc", unit_id)) && !identical(only, "core")   # SEQC (transcriptomics) has supplied controls: the ratio-1 ERCC subgroup (KIT-297 3.3)
     if (identical(only, "core")) opts <- c("legacy_automatic", "groups_all_features", "none")   # none, a legacy and a design cell: the k reader
     if (length(tokval("opts")) && !("supplied_controls" %in% opts)) wants_supplied <- FALSE
     opts <- setdiff(opts, "supplied_controls")

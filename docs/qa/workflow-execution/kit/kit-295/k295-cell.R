@@ -760,6 +760,8 @@ k295RunCell <- function(cell) {
             for (e in extra) base[[e]] <- full[[e]][at]
         }
         if (all(c("mixture", "channel") %in% names(base))) base$tech_unit <- paste(base$mixture, base$channel, sep = "_")
+        # SEQC: the app names a summed library `<group>_<replicates>` (R/func_omics_design_shared.R:717), not the preparation's site-prefixed tech_rep_group
+        if (all(c("group", "replicates", "tech_rep_group") %in% names(base))) base$app_key <- paste(base$group, base$replicates, sep = "_")
         base
     }, error = function(e) NULL)
     collapsed <- if (!is.null(design_full)) k295CollapseDesign(design_full, mh_all, unit_col, plan_cols) else NULL
