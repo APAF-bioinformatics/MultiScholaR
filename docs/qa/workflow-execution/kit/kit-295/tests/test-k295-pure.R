@@ -491,3 +491,12 @@ test_that("limma labels group<g1>-group<g2> are normalised to g1-g2 from the dec
     k295Write(data.frame(feature_id = "a", contrast = "groupX-groupY", p = 0.1), file.path(d, "u", "da.tsv"))
     expect_identical(k295NormaliseContrastLabels(d, "u", list(c("D5", "D6")))$ambiguous, 1L)
 })
+
+test_that("control names resolve one-to-one and case-insensitively to the data's exact identifiers; no match or ambiguity stays unmatched", {
+    ids <- c("cholic acid", "glycocholic acid", "Taurocholic Acid", "taurocholic acid", "Other")
+    r <- k295ResolveControls(c("Glycocholic acid", "Sulfadimethoxine", "Taurocholic acid", "cholic acid"), ids)
+    expect_identical(r$status, c("resolved", "absent", "ambiguous", "resolved"))
+    expect_identical(r$exact_identifier, c("glycocholic acid", NA, NA, "cholic acid"))
+    expect_identical(r$table_spelling[[1L]], "Glycocholic acid")           # the table's spelling stays beside the exact identifier
+    expect_identical(nrow(k295ResolveControls(character(), ids)), 0L)
+})

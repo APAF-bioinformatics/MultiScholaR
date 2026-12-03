@@ -293,3 +293,17 @@ k295WriteTruthItems <- function(items, truth_dir, species = NULL) {
     }
     length(items)
 }
+
+
+#' Resolve control names (the table's spelling) to the data's EXACT identifiers, one-to-one and case-insensitively: a name matching no identifier, or
+#' more than one identifier that differs only in case, stays unmatched and is counted; nothing is picked. Names only.
+#' @return data.frame(table_spelling, exact_identifier, status) with status `resolved`, `absent` or `ambiguous`.
+k295ResolveControls <- function(control_names, ids) {
+    ids <- unique(as.character(ids))
+    rows <- lapply(as.character(control_names), function(nm) {
+        hit <- ids[tolower(ids) == tolower(nm)]
+        data.frame(table_spelling = nm, exact_identifier = if (length(hit) == 1L) hit else NA_character_,
+                   status = if (length(hit) == 1L) "resolved" else if (length(hit) == 0L) "absent" else "ambiguous", stringsAsFactors = FALSE)
+    })
+    if (length(rows)) do.call(rbind, rows) else data.frame(table_spelling = character(), exact_identifier = character(), status = character())
+}

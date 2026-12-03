@@ -161,7 +161,15 @@ if (wants_supplied) {
                                  list_sha256 = k295Sha256(ctl_file)), file.path(out, "controls-record.tsv"))
             # KIT-295 4.6: unmatched controls are named, never dropped silently (the names are the ticket's public tables')
             un <- as.character(unlist(sc$unmatched %||% character()))
-            k295Write(data.frame(unmatched = un), file.path(out, "controls-unmatched.tsv"))
+            # coordinator ruling (provisional): the unmatched names are resolved one-to-one and case-insensitively to the data's EXACT identifiers;
+            # no match or an ambiguous one stays unmatched and is counted; the mapping is names only
+            rs <- k295ResolveControls(un, ids)
+            k295Write(rbind(data.frame(table_spelling = as.character(ctl), exact_identifier = as.character(ctl), status = "matched by the preparation", stringsAsFactors = FALSE), rs),
+                      file.path(out, "controls-mapping.tsv"))
+            ctl <- unique(c(as.character(ctl), rs$exact_identifier[rs$status == "resolved"]))
+            un <- rs$table_spelling[rs$status != "resolved"]
+            writeLines(as.character(ctl), ctl_file)
+            k295Write(data.frame(unmatched = un, resolved = sum(rs$status == "resolved"), absent = sum(rs$status == "absent"), ambiguous = sum(rs$status == "ambiguous")), file.path(out, "controls-unmatched.tsv"))
             cells2 <- mk(unit_id, "supplied_controls", ctl = ctl_file)
             if (identical(route, "metab_lc")) {   # the names-only trace of the 11 names (the matched and the unmatched) through the states
                 all_file <- file.path(k295Tmp(), "val-private", "controls-all.txt")
@@ -175,7 +183,7 @@ if (wants_supplied) {
         # the induced refusal (lifecycle read 5, point 5): a two-id supplied list, which the kernel refuses (fixture-proven, LC-02)
         if (family %in% c("lipidomics", "metabolomics")) {
             ctl2_file <- file.path(k295Tmp(), "val-private", "controls-two.txt")
-            writeLines(as.character(unique(ids)[1:2]), ctl2_file)
+            writeLines(if (identical(route, "metab_lc")) c("k295_absent_control_1", "k295_absent_control_2") else as.character(unique(ids)[1:2]), ctl2_file)   # metabolomics: refused by construction (absent identifiers), a declaration change before the freeze
             cells2 <- rbind(cells2, mk(unit_id, "supplied_controls", induced = "refusal", ctl = ctl2_file))
         }
         if (!is.null(cells2)) wave2 <- run_cells(cells2, 2L, "wave2")
