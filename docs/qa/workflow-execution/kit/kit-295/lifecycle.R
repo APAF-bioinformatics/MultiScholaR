@@ -346,16 +346,18 @@ if (nzchar(scorer_mode)) {
             key_of <- function(x) { f <- env$featureKey; if (!is.null(ds) && "dataset" %in% names(formals(f))) f(x, "app", ds) else f(x, "app") }
             n_keys <- k295RemapKeys(cells_work, cdone$run, key_of)
         }
+        k295NormaliseContrastLabels(cells_work, cdone$run)
+        cln <- if (exists("cl")) { z <- cl; z$app_label <- gsub("_vs_", "-", z$app_label, fixed = TRUE); z } else NULL
         cmap <- file.path(job, paste0("contrast-map-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv"))
-        if (exists("cl") && is.data.frame(cl) && nrow(cl)) {
+        if (!is.null(cln) && is.data.frame(cln) && nrow(cln)) {
             # R3-11 (writer): the map carries the orientation of each app label against the declared pair; the scorer reads `orientation`
-            k295Write(data.frame(set = set_id, app_contrast = cl$app_label, truth_contrast = gsub("|", "-", cl$declared, fixed = TRUE),
-                                 orientation = if ("orientation" %in% names(cl)) cl$orientation else NA_character_, stringsAsFactors = FALSE), cmap)
+            k295Write(data.frame(set = set_id, app_contrast = cln$app_label, truth_contrast = gsub("|", "-", cln$declared, fixed = TRUE),
+                                 orientation = if ("orientation" %in% names(cln)) cln$orientation else NA_character_, stringsAsFactors = FALSE), cmap)
         } else cmap <- ""
         plan <- k295BuildPlan(allx, config,
             design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
-            primary_of = function(run) { p <- file.path(cells_work, run, "primary.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
-            truth_dir = truth_dir, contrast_map = cmap, records_dir = rec_out, contrast_labels = if (exists("cl")) cl else NULL, truth_dir_of = truth_dir_of)
+            primary_of = function(run) { p <- file.path(cells_work, run, "primary-groups.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
+            truth_dir = truth_dir, contrast_map = cmap, records_dir = rec_out, contrast_labels = cln, truth_dir_of = truth_dir_of)
         n_drop <- 0L
         if (!is.null(plan)) {
             ok2 <- vapply(strsplit(plan$primary, ",", fixed = TRUE), length, 1L) == 2L

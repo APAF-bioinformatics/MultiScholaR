@@ -461,3 +461,14 @@ test_that("the plan is built from the cell specification joined to the results, 
     # results without the specification select no cell (the defect)
     expect_null(tryCatch(k295BuildPlan(res, config, function(run) f, function(run) "dex,untrt"), error = function(e) NULL))
 })
+
+test_that("the scorer's label forms: A_vs_B is rewritten to A-B in the private DA table (original kept); primary.txt is a label", {
+    d <- withr::local_tempdir()
+    k295Write(data.frame(feature_id = c("g1", "g2"), contrast = c("dex_vs_untrt", "dex_vs_untrt"), p = c(0.1, 0.2)), file.path(d, "r1", "da.tsv"))
+    k295Write(data.frame(feature_id = "g1", contrast = "groupB-groupA", p = 0.1), file.path(d, "r2", "da.tsv"))
+    n <- k295NormaliseContrastLabels(d, c("r1", "r2", "r3"))
+    expect_identical(n, 1L)
+    expect_identical(unique(utils::read.delim(file.path(d, "r1", "da.tsv"), stringsAsFactors = FALSE)$contrast), "dex-untrt")
+    expect_identical(unique(utils::read.delim(file.path(d, "r1", "da-label-app.tsv"), stringsAsFactors = FALSE)$contrast), "dex_vs_untrt")
+    expect_false(file.exists(file.path(d, "r2", "da-label-app.tsv")))
+})

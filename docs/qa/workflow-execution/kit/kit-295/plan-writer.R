@@ -35,6 +35,23 @@ k295ResolveNuisance <- function(cands, types, design_cols) {
 #' Is this unit a Schurch draw (`schurch-n6-d<k>`, the preparation's real unit id)? Its truth is the draw's hold-out gold standard.
 k295IsSchurchDraw <- function(unit) grepl("^schurch-n6", unit)
 
+#' Normalise the contrast labels of the private DA tables to the scorer's `A-B` form (the transcriptomics app labels them `A_vs_B`); the originals are kept as
+#' `da-label-app.tsv`. Returns the number of tables rewritten.
+k295NormaliseContrastLabels <- function(cells_dir, runs) {
+    n <- 0L
+    for (run in runs) {
+        p <- file.path(cells_dir, run, "da.tsv")
+        if (!file.exists(p)) next
+        tb <- utils::read.delim(p, check.names = FALSE, stringsAsFactors = FALSE, quote = "", na.strings = character())
+        if (!"contrast" %in% names(tb) || !any(grepl("_vs_", tb$contrast, fixed = TRUE))) next
+        file.copy(p, file.path(cells_dir, run, "da-label-app.tsv"), overwrite = TRUE)
+        tb$contrast <- gsub("_vs_", "-", tb$contrast, fixed = TRUE)
+        k295Write(tb, p)
+        n <- n + 1L
+    }
+    n
+}
+
 #' Join the cell specifications (one row per cell: run, unit, option, route, set, variant, design, induced) to the harness's results (`run`, `exit`): the
 #' results do not carry the specification, so a plan built from them alone selects no cell.
 k295JoinSpecs <- function(specs, results) {

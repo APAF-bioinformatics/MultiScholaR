@@ -732,7 +732,8 @@ k295RunCell <- function(cell) {
     # the design file the scorer reads and the primary groups
     tryCatch({
         k295Write(collapsed, file.path(cell_dir, "design.tsv"))
-        writeLines(paste(as.character(wc$script_args$contrasts[[1L]]), collapse = ","), file.path(cell_dir, "primary.txt"))
+        writeLines(paste(as.character(wc$script_args$contrasts[[1L]]), collapse = "-"), file.path(cell_dir, "primary.txt"))       # the scorer reads an app contrast label `g1-g2`
+        writeLines(paste(as.character(wc$script_args$contrasts[[1L]]), collapse = ","), file.path(cell_dir, "primary-groups.txt"))
     }, error = function(e) NULL)
     contrast_map <- tryCatch({
         if (file.exists(file.path(cell_dir, "da.tsv"))) {
