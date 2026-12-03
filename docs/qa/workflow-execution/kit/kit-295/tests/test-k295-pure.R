@@ -514,3 +514,10 @@ test_that("a parameter record {name, value} whose name carries control has its v
     expect_identical(pr[[2L]]$value$count, 2122L); expect_identical(nchar(pr[[2L]]$value$sha256), 64L)
     expect_true(k295RecordCheck(clean)$ok)
 })
+
+test_that("the contrast map uses the same declared-pair normalisation as the DA table; an undeclared label is unchanged", {
+    pairs <- list(c("D5", "D6"), c("F7", "D6"))
+    expect_identical(k295NormaliseLabels(c("groupD5-groupD6", "dex_vs_x", "groupF7-groupD6", "D5-D6"), pairs), c("D5-D6", "dex_vs_x", "F7-D6", "D5-D6"))
+    expect_identical(k295NormaliseLabels(character(), pairs), character())
+    expect_identical(k295NormaliseLabels("dex_vs_untrt", list(c("dex", "untrt"))), "dex-untrt")
+})
