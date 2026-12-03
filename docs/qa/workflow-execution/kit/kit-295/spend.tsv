@@ -62,4 +62,6 @@ FT-7	46843528691	1.03	job minutes (scripts + results jobs) x 4 / 60; fixture pro
 FT-7b	46847018161	0.93	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-7
 FT-8	46981297462	1.40	job minutes (scripts + results jobs) x 4 / 60; runner proof at staging 7c41f74c (the earlier 1.26 in the note was a slip)
 FT-8b	46985518813	1.05	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-8
-TOTAL		133.60	
+FT-9	46996714813	1.65	job minutes (scripts + results jobs) x 4 / 60; Declaration read 2 runner proof
+FT-9b	47000801116	1.33	job minutes (scripts + results jobs) x 4 / 60; the one correction pass of FT-9
+TOTAL		136.58	
