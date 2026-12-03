@@ -194,7 +194,7 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
     expect_identical(k295OptionClass("trx_screen", "legacy_manual"), "w_in_model")
     expect_identical(k295OptionClass("metab_lc", "technical_replicates"), "w_in_model")
     config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
-    expect_identical(config$band[config$unit_regex == "^(lc-full|p15)$"], "proteomics_dia")
+    expect_identical(config$band[config$unit_regex == "^(lc-full|p15)"], "proteomics_dia")
     expect_false(is.null(k295ConfigFor(config, "lc-full"))); expect_false(is.null(k295ConfigFor(config, "airway-full")))
     expect_false(is.null(k295ConfigFor(config, "lipid_s0-u921"))); expect_false(is.null(k295ConfigFor(config, "Z168")))
     expect_null(k295ConfigFor(config, "nothing"))
@@ -320,7 +320,7 @@ test_that("R3-08: truth items are written per id and contrast; KIT-161 is split 
     expect_identical(i165[[1L]]$id, "k165"); expect_identical(i165[[1L]]$contrast, "B-A")
     t163 <- list("D5-D6" = tb("e1"), "F7-D6" = tb("e2"), "M8-D6" = tb("e3"), "A-B" = tb("g1"), "Snf2-WT" = tb("y1"))
     hold <- tb("hold")
-    expect_identical(vapply(k295TruthItems(163L, t163, "quartet_bal", "quartet_bal"), function(x) x$id, ""), c("k163", "k163", "k163"))
+    expect_identical(vapply(k295TruthItems(163L, t163, "qbal", "quartet_bal"), function(x) x$id, ""), c("k163", "k163", "k163"))
     sn <- k295TruthItems(163L, t163, "schurch_n6-d1", "schurch_n6", holdout = hold)
     expect_identical(sn[[1L]]$table$key, "hold")
     sf <- k295TruthItems(163L, t163, "schurch_full", "schurch_full", holdout = hold)
@@ -347,19 +347,20 @@ test_that("R3-08: the ERCC truth is the log2 ratio of the declared mixes", {
 test_that("R3-04: the plan row carries the declared fields; pairing and the safeguard", {
     config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
     expect_true(all(c("primary_groups", "display_assay", "bootstrap", "seed", "pair_rule", "full_unit") %in% names(config)))
-    expect_identical(sum(config$unit_regex == "^(lc-full|p15)$"), 1L)          # one p15 line is active (the other is switched off)
+    expect_identical(sum(config$unit_regex == "^(lc-full|p15)"), 1L)          # one p15 line is active (the other is switched off)
     d <- withr::local_tempdir()
     mk <- function(u, batch) { f <- file.path(d, paste0(u, ".tsv")); k295Write(data.frame(sample = paste0(u, 1:2), group = c("D5", "D6"), batch = batch), f); f }
-    cells <- data.frame(run = c("lipid_s0-u1@none", "lipid_s0-u1@groups_all_features", "schurch_full@none", "schurch_n6-d1@none", "tl4_h-H1a@none", "tl4_h-H1b@none", "tl4_h-H2a@none"),
-                        unit = c("lipid_s0-u1", "lipid_s0-u1", "schurch_full", "schurch_n6-d1", "tl4_h-H1a", "tl4_h-H1b", "tl4_h-H2a"),
+    cells <- data.frame(run = c("lipid_s0-u001@none", "lipid_s0-u001@groups_all_features", "schurch-full@none", "schurch-n6-d1@none", "H01a@none", "H01b@none", "H02a@none"),
+                        unit = c("lipid_s0-u001", "lipid_s0-u001", "schurch-full", "schurch-n6-d1", "H01a", "H01b", "H02a"),
                         option = c("none", "groups_all_features", "none", "none", "none", "none", "none"),
                         route = c("lipid_canonical", "lipid_canonical", "trx_screen", "trx_screen", "metab_lc", "metab_lc", "metab_lc"),
-                        set = c("lipid_s0", "lipid_s0", "schurch_full", "schurch_n6", "tl4_h", "tl4_h", "tl4_h"), variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
+                        set = c("lipid_s0", "lipid_s0", "schurch_full", "schurch_n6", "H", "H", "H"), variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
     files <- stats::setNames(c(mk("a", "b1"), mk("a", "b1"), mk("sf", "x"), mk("sn", "x"), mk("h1a", c("b2", "b3")), mk("h1b", c("b4", "b5")), mk("h2a", c("b2", "b3"))), cells$run)
     labels <- data.frame(app_label = "groupB-groupA", declared = "B|A", stringsAsFactors = FALSE)
     primary_of <- function(run) if (grepl("schurch", run)) "Snf2,WT" else if (grepl("tl4", run)) "D5,D6" else "B,A"
     plan <- k295BuildPlan(cells, config, function(run) files[[run]], primary_of, records_dir = d, contrast_labels = labels)
-    lp <- plan[plan$unit == "lipid_s0-u1", ]
+    lp <- plan[plan$unit == "lipid_s0-u001", ]
+    expect_identical(unique(lp$level), "lipid_s0")
     expect_identical(unique(lp$display_assay), "LCMS_Pos"); expect_identical(unique(lp$seed), "20261201")
     expect_identical(unique(lp$primary_contrast), "groupB-groupA"); expect_identical(unique(lp$n_samples), "2")
     expect_identical(unique(lp$nuisance_missing), "plate,order_within_plate")      # the declared columns the design lacks are listed
@@ -368,15 +369,15 @@ test_that("R3-04: the plan row carries the declared fields; pairing and the safe
     pr <- k295AddPairing(plan, file.path(d, "pair"))
     p2 <- pr$plan
     expect_identical(p2$full_run[p2$unit == "schurch_n6-d1"], "schurch_full@none")
-    expect_identical(p2$full_run[p2$unit == "schurch_full"], "")
-    th <- p2[p2$unit == "tl4_h-H1a", ]
-    expect_identical(th$pair_group, "tl4_h:tl4_h-H1")
+    expect_identical(p2$full_run[p2$unit == "schurch-full"], "")
+    th <- p2[p2$unit == "H01a", ]
+    expect_identical(th$pair_group, "split:H01"); expect_identical(th$level, "tl4_h")
     expect_true(file.exists(th$pair_shared_file))
     sh <- utils::read.delim(th$pair_shared_file, stringsAsFactors = FALSE)
     expect_identical(sh$shares, FALSE)
-    expect_true(any(pr$check$status == "UNPAIRED" & pr$check$item == "tl4_h:tl4_h-H2"))     # H2a has no partner: the safeguard fires
-    expect_true(any(pr$check$status == "paired" & pr$check$item == "tl4_h:tl4_h-H1"))
-    shared_unit <- k295AddPairing(transform(plan[plan$unit == "tl4_h-H1a", ], design_file = files[["tl4_h-H1a@none"]]), file.path(d, "p3"))
+    expect_true(any(pr$check$status == "UNPAIRED" & pr$check$item == "split:H02"))     # H2a has no partner: the safeguard fires
+    expect_true(any(pr$check$status == "paired" & pr$check$item == "split:H01"))
+    shared_unit <- k295AddPairing(transform(plan[plan$unit == "H01a", ], design_file = files[["H01a@none"]]), file.path(d, "p3"))
     expect_true(any(shared_unit$check$status == "UNPAIRED"))
     # the declared primary is checked against the cell's own
     bad <- k295BuildPlan(cells[1L, ], config, function(run) files[[run]], function(run) "A,B", records_dir = d, contrast_labels = labels)
@@ -385,7 +386,7 @@ test_that("R3-04: the plan row carries the declared fields; pairing and the safe
 
 test_that("p15: A and B are one config line each and only one is active", {
     cfg <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), colClasses = "character", na.strings = character(), quote = "")
-    p <- cfg[cfg$unit_regex == "^(lc-full|p15)$", ]
+    p <- cfg[cfg$unit_regex == "^(lc-full|p15)", ]
     expect_identical(nrow(p), 2L); expect_identical(sort(p$active), c("FALSE", "TRUE"))
     expect_identical(p$nuisance_cols[p$active == "TRUE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "FALSE"], "")        # (A) active: VAL-536
     expect_true(all(nzchar(p$nuisance_note)))
@@ -400,16 +401,35 @@ test_that("R3-04: the treat threshold is read from the record's ledger line", {
 
 test_that("scorer round 3 columns: readings, the replicate-group rule and the primary file are written from the config", {
     config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
-    expect_identical(config$nuisance_readings[config$unit_regex == "^tl4_c"], "batch;side")
-    expect_identical(config$nuisance_readings[config$unit_regex == "^quartet_bal"], "batch;protocol")
-    expect_true(all(grepl("^regex:", config$rep_from[grepl("^\\^tl4_|Z168", config$unit_regex)])))
+    expect_identical(config$nuisance_readings[config$unit_regex == "^C[0-9]+_[0-9]+$"], "batch;side")
+    expect_identical(config$nuisance_readings[config$unit_regex == "^qbal$"], "batch;protocol")
+    expect_true(all(grepl("^regex:", config$rep_from[config$unit_regex %in% c("^(A15|Z168|Z156)$", "^C[0-9]+_[0-9]+$", "^H[0-9]+[ab]$")])))
     d <- withr::local_tempdir(); f <- file.path(d, "design.tsv")
     k295Write(data.frame(sample = c("tl4_b01_d5_1", "tl4_b01_d6_1"), group = c("D5", "D6"), batch = "b01", side = "H"), f)
-    cells <- data.frame(run = "tl4_c0-i1@none", unit = "tl4_c0-i1", option = "none", route = "metab_lc", set = "tl4_c0", variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
+    cells <- data.frame(run = "C0_01@none", unit = "C0_01", option = "none", route = "metab_lc", set = "C", variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
     pl <- k295BuildPlan(cells, config, function(run) f, function(run) "D5,D6")
     expect_identical(pl$nuisance_readings, "batch;side"); expect_identical(pl$primary_file, file.path(d, "primary.txt"))
     expect_true(grepl("^regex:", pl$rep_from))
     # the regex rule gives the T-L4 replicate group <batch>_<material> from the sample name
     m <- regmatches("tl4_b01_d5_1", regexec("^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$", "tl4_b01_d5_1"))[[1L]]
     expect_identical(paste(m[-1L], collapse = "_"), "b01_d5")
+})
+
+test_that("R3-03 and the real unit ids: every family's unit id finds exactly one active config row; levels from the rule; per-assay k on a mixed refusal", {
+    config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    ids <- c("lc-full", "p15", "cox-full", "ion1-full", "R0-full", "tmt_tech-full", "airway-full", "qbal", "qpair-cross_time-D5", "qbatch-P_ILM_L1_B1",
+             "seqc-AGR", "schurch-full", "schurch-n6-d3", "A15", "Z168", "Z156", "H01a", "H10b", "C0_01", "C2_10", "lipid_s0-u001", "lipid_s3-u010", "lipid_full-sp1", "lipid_s0-u921")
+    for (u in ids) expect_identical(sum(vapply(config$unit_regex, function(r) grepl(r, u), logical(1))), 1L, info = u)
+    lv <- function(u) k295LevelOf(config$level_rule[vapply(config$unit_regex, function(r) grepl(r, u), logical(1))][[1L]], u)
+    expect_identical(lv("lipid_s0-u001"), "lipid_s0"); expect_identical(lv("lipid_s3-u010"), "lipid_s3"); expect_identical(lv("lipid_full-sp1"), "lipid_full")
+    expect_identical(lv("qbatch-P_ILM_L1_B1"), "quartet_batch"); expect_identical(lv("qpair-cross_time-D5"), "quartet_pairs")
+    expect_identical(lv("seqc-AGR"), "seqc"); expect_identical(lv("schurch-n6-d3"), "schurch_n6"); expect_identical(lv("schurch-full"), "")
+    expect_identical(lv("C0_01"), "tl4_c0"); expect_identical(lv("C2_10"), "tl4_c2"); expect_identical(lv("H10b"), "tl4_h")
+    expect_identical(lv("A15"), ""); expect_identical(lv("cox-full"), ""); expect_identical(lv("qbal"), "")
+    # mixed refusal: LCMS_Pos kept 2 factors, LCMS_Neg was refused (no k): each assay keeps its own k
+    fa <- list(LCMS_Pos = list(assay = "LCMS_Pos", status = "ok", k = 2L, ruv_k_estimate = 2L),
+               LCMS_Neg = list(assay = "LCMS_Neg", status = "refused", reason = "too few controls"), T = list(status = "none", k = 0L))
+    fo <- k295FactorsPerAssay(fa)
+    expect_identical(fo$LCMS_Pos$k, "2"); expect_identical(fo$LCMS_Neg$k, "0"); expect_identical(fo$LCMS_Neg$status, "refused"); expect_identical(fo$T$k, "0")
+    expect_null(k295FactorsPerAssay(NULL))
 })
