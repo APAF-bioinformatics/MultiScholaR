@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 COUNTED R2-lfq-tmt on the frozen binding (score mode); NOT PUSHED until the freeze and the coordinator's word",
   "label": "k295-counted-R2-lfq-tmt",
-  "package_commit": "<FREEZE-COMMIT>",
+  "package_commit": "9804ea84be9d2a6e91c2dcc8927f14874e7c581a",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],

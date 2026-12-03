@@ -1,0 +1,74 @@
+{
+  "requested_by": "KIT-295 FULL DRESS REHEARSAL of counted R1-dia-limpa (schema-check mode: da-counts sealed; ceiling 95 core-h for the nine; VAL-537)",
+  "label": "k295-reh-R1-dia-limpa",
+  "package_commit": "9804ea84be9d2a6e91c2dcc8927f14874e7c581a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia",
+        "-",
+        "datasets=p15",
+        "k295-reh-R1-dia-limpa-1",
+        "counted;units=p15-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-reh-R1-dia-limpa-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 170
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia_limpa",
+        "-",
+        "datasets=p15",
+        "k295-reh-R1-dia-limpa-2",
+        "counted;units=p15-full;opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-reh-R1-dia-limpa-2",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 150
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-reh-R1-dia-limpa-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-reh-R1-dia-limpa-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
