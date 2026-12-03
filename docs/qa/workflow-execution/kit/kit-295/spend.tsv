@@ -78,4 +78,7 @@ R3b-pure	47031250502	0.84	job minutes (scripts + results) x 4 / 60; combined pur
 PF2-161	47031500691	1.19	job minutes (scripts + results) x 4 / 60; pre-flight re-send 1 of 3 (KIT-161)
 R3c	47032853754	0.75	job minutes (scripts + results) x 4 / 60; runner pure + scorer tiny; two test-text defects
 PF2-160	47031496705	2.73	job minutes (scripts + results) x 4 / 60; pre-flight re-send 1 (KIT-160): timed out at 30 min (no result)
-TOTAL		152.83	(without r3d, r3e and PF3-160, pending)
+R3d	47035461058	0.87	job minutes (scripts + results) x 4 / 60; test-text rerun
+R3e	47035561484	0.84	job minutes (scripts + results) x 4 / 60; Schurch-draw production fix proof
+R3f	47037698470	0.83	job minutes (scripts + results) x 4 / 60; last test-text fix: 26 tests, 0 failed
+TOTAL		155.37	(without PF3-160 and the nine redo requests, pending)
