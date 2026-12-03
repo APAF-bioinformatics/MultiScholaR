@@ -656,3 +656,9 @@ test_that("a truth shared by the units of a job is written once; the first file 
     k295WriteTruthItems(it1, d); expect_identical(k295WriteTruthItems(it2, d), 1L)
     expect_identical(utils::read.delim(file.path(d, "k165", "B-A.tsv"))$key, "a")
 })
+
+test_that("declared nuisance readings are kept only where every named column exists in the design", {
+    expect_identical(k295KeepReadings("batch;protocol", "batch"), "batch")
+    expect_identical(k295KeepReadings("batch,protocol;lane", c("batch", "lane")), "lane")
+    expect_identical(k295KeepReadings("", "batch"), ""); expect_identical(k295KeepReadings("batch", character()), "")
+})
