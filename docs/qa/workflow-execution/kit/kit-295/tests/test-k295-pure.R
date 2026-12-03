@@ -210,7 +210,7 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
     expect_identical(nrow(plan), 3L)                                   # the induced failure is not scored
     expect_identical(plan$option_class, c("none", "correcting", "w_in_model"))
     expect_identical(unique(plan$baseline_run), "lc-full@none")
-    expect_identical(unique(plan$nuisance_cols), "")        # p15 (B) is active while O-1 is held
+    expect_identical(unique(plan$nuisance_cols), "replicate"); expect_identical(unique(plan$nuisance_types), "order")   # p15 (A), VAL-536
     expect_identical(unique(plan$key_adapter), "identity")          # featureKey sets are remapped before scoring
     expect_identical(unique(plan$truth_frame_rules), "ecoli")
     expect_identical(unique(plan$batch_main), "")
@@ -387,7 +387,7 @@ test_that("p15: A and B are one config line each and only one is active", {
     cfg <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), colClasses = "character", na.strings = character(), quote = "")
     p <- cfg[cfg$unit_regex == "^(lc-full|p15)$", ]
     expect_identical(nrow(p), 2L); expect_identical(sort(p$active), c("FALSE", "TRUE"))
-    expect_identical(p$nuisance_cols[p$active == "FALSE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "TRUE"], "")
+    expect_identical(p$nuisance_cols[p$active == "TRUE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "FALSE"], "")        # (A) active: VAL-536
     expect_true(all(nzchar(p$nuisance_note)))
 })
 

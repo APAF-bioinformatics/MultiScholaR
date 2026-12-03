@@ -1,6 +1,6 @@
 unit_regex	band	nuisance_cols	nuisance_types	batch_main	rep_col	key_adapter	truth_ids	truth_modes	truth_frame_rules	truth_complete_null	linear_label	sens_exact	exemplar_candidate	level_regex	active	primary_groups	display_assay	bootstrap	seed	pair_rule	full_unit	nuisance_note
-^(lc-full|p15)$	proteomics_dia	replicate	order			featureKey	k160	standard	ecoli	TRUE	FALSE	FALSE	TRUE		FALSE	E,C		TRUE	20261201			p15 (A): rank by well position within the mix (acquisition order not recorded); HELD pending owner O-1
-^(lc-full|p15)$	proteomics_dia					featureKey	k160	standard	ecoli	TRUE	FALSE	FALSE	TRUE		TRUE	E,C		TRUE	20261201			p15 (B): no recorded nuisance factor; ACTIVE while O-1 is held
+^(lc-full|p15)$	proteomics_dia	replicate	order			featureKey	k160	standard	ecoli	TRUE	FALSE	FALSE	TRUE		TRUE	E,C		TRUE	20261201			p15 (A): rank by well position within the mix (acquisition order not recorded); ACTIVE: owner decision O-1 (A), ledger VAL-536
+^(lc-full|p15)$	proteomics_dia					featureKey	k160	standard	ecoli	TRUE	FALSE	FALSE	TRUE		FALSE	E,C		TRUE	20261201			p15 (B): no recorded nuisance factor; INACTIVE (owner chose A, VAL-536)
 ^cox	proteomics_label_free					featureKey	k161	standard	uncentred	TRUE	FALSE	FALSE	FALSE		TRUE	H,L		TRUE	20261201			
 ^ion1	proteomics_label_free					featureKey	k161share,k161fold	standard,standard	uncentred,uncentred	TRUE,TRUE	FALSE	FALSE	FALSE		TRUE	E,A		TRUE	20261201			
 ^R0-full$|^tmt$	proteomics_tmt	batch	categorical	batch		featureKey	k162	standard	uncentred	TRUE	FALSE	FALSE	TRUE		TRUE	L1,L05		TRUE	20261201			
