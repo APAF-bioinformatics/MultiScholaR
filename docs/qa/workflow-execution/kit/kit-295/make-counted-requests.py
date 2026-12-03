@@ -45,6 +45,12 @@ def parallel_gain(life):
     """wave 1's parallel gain in the redo: the sum of its cells' seconds over its wall clock (4 chunks)."""
     s1 = sum(float(r["seconds"]) for r in facts if r["lifecycle"] == life and r["induced"] in ("", "failure") and r["option"] != "supplied_controls" and r["seconds"])
     return s1 / float(jour[life]["wave1_wall_seconds"])
+MEAS = {"R1a-dia": ([3832], 33), "R1b-limpa": ([4244], 60), "R2-lfq-tmt": ([1132, 1648, 1271], 109), "R3-tmt-tech": ([1270], 60),
+        "R4a-trx-quartet-bal-pairs": ([5291], 1563), "R4b-trx-quartet-batch": ([5638], 1203), "R5a-trx-airway-seqc": ([218, 2183], 732),
+        "R5b-trx-schurch": ([1345], 364), "R6a-metab-a15-c0": ([4379], 97), "R6b-metab-h": ([6546], 144), "R6c-metab-c2": ([2262], 50),
+        "R7-lipid-s01": ([9123], 118), "R8-lipid-s23": ([11156], 143), "R9-lipid-full": ([2216], 104)}   # D4-05: seconds of the sealed rehearsal (scripts.tsv)
+import math
+SCORE_MIN = {k: v[1] / 60.0 for k, v in MEAS.items()}
 SETUP, SCORE = 14.0, 2.0     # runner set-up (observed 12 to 15 minutes) and score-job
 plan = []; req = collections.OrderedDict()
 for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, cA, cN2, cB, prep) in rows:
@@ -54,9 +60,9 @@ for (rq, kit, fam, tk, route, label, life, extra, units, opts, n2, dB, nu, ns, c
     sec2 = ns * s2a / ref                                                          # wave 2: the supplied cells, in parallel (one wall clock of the largest)
     f = float(jour[life]["f"])
     minutes = nu * (sec1 / g + sec2) / 60.0 + prep
-    # measured in the sealed-score rehearsal (script minutes of the whole request, 2026-12-03): R4 timed out at 135 minutes (qbatch unit about 250 s, qbal about 23 minutes, qpair about 250 s), R6b took 109
-    MEASURED = {"R4a-trx-quartet-bal-pairs": 88.0, "R4b-trx-quartet-batch": 92.0, "R6b-metab-h": 109.0, "R6a-metab-a15-c0": 80.0, "R1a-dia": 84.0, "R1b-limpa": 71.0, "R6c-metab-c2": 72.0}
-    if rq in MEASURED: minutes = MEASURED[rq]
+    # measured in the sealed-score rehearsal (counted-script seconds per script, in the order of the request's rows; the slowest run where a request ran more than once)
+    k_idx = sum(1 for y in plan if y["request"] == rq)
+    if rq in MEAS: minutes = MEAS[rq][0][k_idx] / 60.0
     sec_unit = sec1 + sec2
     only = f"counted;units={units};opts={opts}" + (f";n2={n2}" if n2 else "") + (f";designb={dB}" if dB else "")
     plan.append(dict(request=rq, ticket=kit, family=fam, kit=tk, route=route, set=label, units=units, n_units=nu, samples_per_unit=ns, reference_lifecycle=life,
@@ -79,8 +85,11 @@ with open(os.path.join(here, "spend-restated-redo.tsv"), "w") as fh:
         env = {"OMP_NUM_THREADS": "1", "K295_SCORER": MODE}
         for i, x in enumerate(items):
             d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/counted.R", "args": [x["family"], x["kit"], x["route"], "-", x["extra"], f"{PREFIX}-{rqn}-{i + 1}", x["only"]],
-                                 "env": env, "out": f"{PREFIX}-{rqn}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, int(x["planned_script_minutes"] * 1.5) + 10)})   # P2-14: 40 percent over the redo-measured minutes (the declared margin is at least 25 percent); real limits 280 per script, 360 per job
-        d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"{PREFIX}-{rqn}-score"], "env": env, "out": f"{PREFIX}-{rqn}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": 90})
+                                 "env": env, "out": f"{PREFIX}-{rqn}-{i + 1}", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": min(280, math.ceil(x["planned_script_minutes"] * 1.5) + 10)})   # P2-14: 40 percent over the redo-measured minutes (the declared margin is at least 25 percent); real limits 280 per script, 360 per job
+        SCORE_T = min(90, max(30, math.ceil(SCORE_MIN.get(rq, 30) * 3) + 10))   # D4-05: three times the measured score minutes plus 10, at least 30, at most 90
+        d["scripts"].append({"path": "docs/qa/workflow-execution/kit/kit-295/score-job.R", "args": [f"{PREFIX}-{rqn}-score"], "env": env, "out": f"{PREFIX}-{rqn}-score", "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": SCORE_T})
+        job_sum = sum(x["timeout_minutes"] for x in d["scripts"]) + 15
+        assert job_sum <= 345, f"{rq}: script + score + set-up = {job_sum} minutes exceeds 345 (split the request)"   # D4-05: GitHub's job limit is 360
         json.dump(d, open(os.path.join(here, OUTDIR, f"{PREFIX}-{rqn}.json"), "w"), indent=2)
     w.writerow(["TOTAL", "", "", round(tot, 2), "", "no ceiling (VAL-471 (2))"])
 print("requests", len(req), "planned core-h", round(tot, 1))
@@ -108,6 +117,8 @@ for x in plan:
                 outc, kk, why = "completed", "NA", f"no redo cell for this option; as the route"
             scaled = x["samples_per_unit"] != {"dia": 16, "limpa": 16, "cox": 6, "ion": 20, "tmt": 50, "tmttech": 150, "trx": 8, "lipid": 12, "metab": 168}[life]
             note = "outcome class predicted; k is the set's own (the redo's k is for the lifecycle unit); a refusal at a small unit (k above the limit) is possible and is read, not predicted" if scaled or x["n_units"] > 1 else ("the redo's unit is the lifecycle set `lc` (the same size, other mixes): k is the set's own" if life in ("dia", "limpa") else "same unit family as the redo cell")
+            if o == "supplied_controls" and "^seqc" in x["units"]:   # D4-06: the declared gate (at least 20 ratio-1 ids after the expression filter); the rehearsal's coverage counts were 16 to 18 at every site
+                outc, why = "not applicable (gate: fewer than 20 ratio-1 ERCC after the expression filter)", "KIT-297 3.3 gate; sealed rehearsal ratio-1 counts 16, 16, 17, 18, 18, 18 per site (coverage counts, not results)"
             pred.append([x["ticket"], x["set"], x["units"], x["route"], variant, design, o, outc, kk, why, note])
 with open(os.path.join(here, "counted-predictions.tsv"), "w") as fh:
     w = csv.writer(fh, delimiter="\t"); w.writerow(["ticket", "set", "units", "route", "variant", "design", "option", "predicted_outcome", "redo_k", "basis", "note"]); w.writerows(pred)

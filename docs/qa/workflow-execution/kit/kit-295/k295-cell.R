@@ -318,6 +318,14 @@ k295ControlsTrace <- function(manager, ns, ids, history) {
     if (length(rows)) do.call(rbind, rows) else NULL
 }
 
+#' Whether the cell's W is read from the head state's design matrix (D4-01): the W-in-model options of proteomics and transcriptomics, and the
+#' transcriptomics legacy cells (the RUVs state keeps W_1..W_k in its design, R/utils_workflow_trx_declarations.R:498).
+k295WantsWFromDesign <- function(omic_tag, option) {
+    omic_tag %in% c("proteomics", "transcriptomics") &&
+        (option %in% c("groups_all_features", "first_pass_nulls", "supplied_controls", "technical_replicates", "legacy_covariates") ||
+             (identical(omic_tag, "transcriptomics") && option %in% c("legacy_automatic", "legacy_manual")))
+}
+
 #' The factors W of the head state (Declaration read 2, SC-02): `W1..Wk` (proteomics, limpa; transcriptomics `W_1..W_k`) in the
 #' state's design matrix, as a long table: sample, factor, w (sample x factor; never feature-level). NULL when the design holds none.
 k295WFromDesign <- function(design_matrix, sample_id = NULL) {
@@ -613,8 +621,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     }
     # Declaration read 2 (SC-02): W from the head state's design matrix into ruv.tsv for the designs (proteomics, limpa, transcriptomics)
     w_from_design <- list(n_factors = 0L, n_samples = 0L)
-    if (omic_tag %in% c("proteomics", "transcriptomics") && option %in% c("groups_all_features", "first_pass_nulls", "supplied_controls",
-                                                                            "technical_replicates", "legacy_covariates")) {
+    if (k295WantsWFromDesign(omic_tag, option)) {
         w_from_design <- tryCatch({
             # the W columns are in the design of the corrected object; a later state (the correlation filter) may not hold them
             wl <- NULL

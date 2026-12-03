@@ -429,9 +429,9 @@ for (unit_id in unit_ids) {
     # dropping entries); a cell whose record carries no app count is listed as not recorded, not as a mismatch
     sup <- Filter(function(r) identical(r$option, "supplied_controls"), recs)
     if (length(sup)) {
-        n <- function(x) suppressWarnings(as.integer(as.character(x)))
-        pair <- lapply(sup, function(r) list(runner = n(r$controls_check$runner_listed), app = n(r$controls_check$app_listed),
-                                            found = n(r$controls_check$app_found)))
+        as_int <- function(x) suppressWarnings(as.integer(as.character(x)))
+        pair <- lapply(sup, function(r) list(runner = as_int(r$controls_check$runner_listed), app = as_int(r$controls_check$app_listed),
+                                            found = as_int(r$controls_check$app_found)))
         has <- vapply(pair, function(p) length(p$app) == 1L && !is.na(p$app), logical(1))
         eq <- vapply(pair[has], function(p) identical(p$runner, p$app), logical(1))
         checks <- rbind(checks, data.frame(check = "supplied_listed_count_equals_app_listed", result = if (any(has)) all(eq) else NA,
