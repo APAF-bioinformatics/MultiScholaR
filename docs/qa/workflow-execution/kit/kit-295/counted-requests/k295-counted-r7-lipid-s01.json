@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 COUNTED R7-lipid-s01 on the frozen binding (score mode); NOT PUSHED until the freeze and the coordinator's word",
   "label": "k295-counted-r7-lipid-s01",
-  "package_commit": "<FREEZE-COMMIT>",
+  "package_commit": "<BOUND-RUN-COMMIT>",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -33,7 +33,7 @@
       },
       "out": "k295-counted-r7-lipid-s01-1",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 214
+      "timeout_minutes": 239
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",

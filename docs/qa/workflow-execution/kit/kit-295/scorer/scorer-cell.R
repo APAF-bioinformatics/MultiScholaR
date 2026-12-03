@@ -157,7 +157,13 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         W <- NULL
         sens <- NULL
         w_missing <- identical(cls, "w_in_model")
-        if (identical(cls, "w_in_model") && !is.null(ra)) {
+        # D4-02: with k 0 the test model holds no W: the partial R squared is the none model on the test values and the sensitivity
+        # representation equals the test values; the rows are labelled "k 0", never "W not in the outputs"
+        k_zero <- identical(cls, "w_in_model") && length(k) == 1L && is.finite(k) && k == 0
+        if (k_zero) {
+            w_missing <- FALSE
+            add("w_status", NA_real_, assay = a, detail = "k 0: no W in the model; computed as the model without W")
+        } else if (identical(cls, "w_in_model") && !is.null(ra)) {
             W <- scWFromRuv(ra, a, cm$samples)
             w_missing <- is.null(W)
         }
@@ -167,9 +173,9 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 add("sensitivity", NA_real_, status = scNC("W not in the outputs"), assay = a)
             } else {
                 rn <- intersect(rownames(cm$a), rownames(ma))
-                sens <- scCommon(scSensitivity(ma[rn, cm$samples, drop = FALSE], g, W))$a
+                sens <- scCommon(if (k_zero) ma[rn, cm$samples, drop = FALSE] else scSensitivity(ma[rn, cm$samples, drop = FALSE], g, W))$a
                 ss <- scPcaSeparation(sens, g, primary, k = k)
-                lab <- if (isTRUE(plan$sens_exact)) "sensitivity" else paste("sensitivity", lab_lin)
+                lab <- if (k_zero) "sensitivity k 0" else if (isTRUE(plan$sens_exact)) "sensitivity" else paste("sensitivity", lab_lin)
                 for (nm in c("D_w", "D_b_primary", "S", "S_df")) {
                     if (scIsOk(ss$status) && (nm != "S_df" || scIsOk(ss$status_df))) add(nm, ss[[nm]], assay = a, detail = trimws(lab))
                 }
