@@ -321,3 +321,14 @@ k295ResolveControls <- function(control_names, ids) {
     if (length(rows)) do.call(rbind, rows) else data.frame(table_spelling = character(), exact_identifier = character(), status = character())
 }
 
+
+
+#' The SEQC supplied controls (KIT-297 3.3): the ratio-1 ERCC subgroup (the ids whose expected log2 ratio of the A and B mixes is 0 in the pinned ExFold table)
+#' intersected with the pre-RUV features of the unit. Returns the shape of the preparations' `suppliedControls`: controls, n_matched, share_matched, unmatched.
+k295SeqcControls <- function(exfold, ids) {
+    ratio1 <- k295ErccTruth(exfold, "A-B")[["A-B"]]
+    ratio1 <- ratio1$key[ratio1$class == "null"]
+    ids <- as.character(ids)
+    ctl <- ids[ids %in% ratio1]
+    list(controls = ctl, n_matched = length(ctl), share_matched = length(ctl) / length(ratio1), unmatched = setdiff(ratio1, ids))
+}

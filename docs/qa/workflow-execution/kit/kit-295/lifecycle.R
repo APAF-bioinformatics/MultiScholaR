@@ -29,7 +29,8 @@ options(error = function() {      # a failed script still says what failed (the 
 })
 a <- commandArgs(trailingOnly = TRUE)
 family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]]; extra_s <- a[[5L]]; out <- a[[6L]]
-only <- if (length(a) >= 7L) a[[7L]] else ""   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
+only <- if (length(a) >= 7L) a[[7L]] else ""
+counted <- "counted" %in% strsplit(only, ";", fixed = TRUE)[[1L]]   # a counted unit: no alone, induced failure, induced refusal or trace cell   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "started.txt"))
 root <- normalizePath(".")
@@ -59,7 +60,7 @@ if (nzchar(extra_s) && extra_s != "-") {
         extra[[p[[1L]]]] <- if (grepl("^[0-9]+$", p[[2L]])) as.integer(p[[2L]]) else strsplit(p[[2L]], ",", fixed = TRUE)[[1L]]
     }
 }
-if (n == 165L) extra <- list(datasets = "lipid_s0", unit_indices = list(lipid_s0 = 921L))  # the lifecycle's own index (KIT-299 3.1)
+if (n == 165L && !counted) extra <- list(datasets = "lipid_s0", unit_indices = list(lipid_s0 = 921L))  # the lifecycle's own index (KIT-299 3.1)
 utils::capture.output(prep <- do.call(env$prepareInputs, c(list(data_dir, work_prep), extra)))
 units <- prep$units
 if (is.null(units[[unit_id]])) stop(sprintf("unit %s not prepared", unit_id), call. = FALSE)
@@ -83,10 +84,13 @@ rec_out <- file.path(out, "records")
 Sys.setenv(K295_ROOT = root, K295_UNITS = units_rds, K295_PREP = file.path(kit, "prepare.R"),
            K295_WORK = cells_work, K295_OUT = rec_out)
 # the pure tests of the guard's evidence rule, the limpa record read and the record check run before any cell (FT is spent)
-pt <- testthat::test_file(file.path(root, K295_DIR, "tests", "test-k295-pure.R"), reporter = "silent", stop_on_failure = FALSE)
-ptd <- as.data.frame(pt)
-k295Write(ptd[, intersect(c("test", "nb", "failed", "skipped", "error", "warning"), names(ptd))], file.path(out, "pure-tests.tsv"))
-if (any(ptd$failed > 0L) || any(ptd$error)) stop("the pure tests failed before any cell: see pure-tests.tsv", call. = FALSE)
+if (!exists(".k295_pure_done", inherits = TRUE)) {     # once per process (a counted request loops over many units)
+    pt <- testthat::test_file(file.path(root, K295_DIR, "tests", "test-k295-pure.R"), reporter = "silent", stop_on_failure = FALSE)
+    ptd <- as.data.frame(pt)
+    k295Write(ptd[, intersect(c("test", "nb", "failed", "skipped", "error", "warning"), names(ptd))], file.path(out, "pure-tests.tsv"))
+    if (any(ptd$failed > 0L) || any(ptd$error)) stop("the pure tests failed before any cell: see pure-tests.tsv", call. = FALSE)
+    .k295_pure_done <- TRUE
+}
 if (family == "lipidomics") Sys.setenv(K295_MESSAGES = "1")   # diagnostic: masked step messages in the record
 set_id <- if (!is.null(unit$dataset)) as.character(unit$dataset) else unit_id
 opts <- switch(family,
@@ -121,7 +125,7 @@ run_cells <- function(cells, k, tag) {
     K295_SPECS <<- rbind(K295_SPECS, cells)      # the cell specification (option, route, set, variant, design, induced) the results do not carry
     t0 <- Sys.time()
     res <- msrval::valRunCells(cells, file.path(root, K295_DIR, "k295-cell.R"), k = k, cell_minutes = 60,
-                               work_dir = file.path(k295Tmp(), "val-private", paste0("chunks-", tag)),
+                               work_dir = file.path(k295Tmp(), "val-private", paste0("chunks-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), "-", tag)),
                                chunk_minutes = 200)
     attr(res, "wall") <- as.numeric(difftime(Sys.time(), t0, units = "secs"))
     res
@@ -133,6 +137,12 @@ if (identical(only, "supplied")) {
 } else if (identical(only, "core")) {      # the failure path and the k reader (lifecycle read 1, LC-03, LC-05)
     alone <- NULL
     wave1 <- run_cells(rbind(mk(unit_id, opts), mk(unit_id, "none", induced = "failure", absent = "ZZ")), 4L, "wave1")
+} else if (counted) {                       # a counted unit: every option, the variants and the designs; no induced cell
+    alone <- NULL
+    wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
+                             if (length(n2_opts)) mk(unit_id, n2_opts, variant = "N2"),
+                             if (length(designb_opts)) mk(unit_id, designb_opts, design = "B")),
+                       4L, "wave1")
 } else {
     alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
     wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
@@ -150,8 +160,18 @@ if (wants_supplied) {
     if (file.exists(pre)) {
         ids <- utils::read.delim(pre, check.names = FALSE, stringsAsFactors = FALSE, quote = "")[[1L]]
         sc <- tryCatch({
-            f <- env$suppliedControls
-            if ("dataset" %in% names(formals(f))) f(ids, set_id) else if ("unit" %in% names(formals(f))) f(ids, unit) else f(ids)
+            if (grepl("^seqc", unit_id)) {      # KIT-297 3.3: the ratio-1 ERCC subgroup of the pinned ExFold table, intersected with the unit's pre-RUV features
+                ex <- file.path(k295Tmp(), "val-private", "exfold.txt")
+                if (!file.exists(ex)) {
+                    options(k295.expected = NULL)
+                    k295Download("https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt", ex)
+                    if (!identical(k295Sha256(ex), "5151b394332477301851404d37b907cb6f27c9aaa2569e288531a839d6ca2b3b")) stop("the ExFold table's SHA-256 differs from the pin", call. = FALSE)
+                }
+                k295SeqcControls(ex, ids)
+            } else {
+                f <- env$suppliedControls
+                if ("dataset" %in% names(formals(f))) f(ids, set_id) else if ("unit" %in% names(formals(f))) f(ids, unit) else f(ids)
+            }
         }, error = function(e) e)
         ctl <- if (inherits(sc, "error")) NULL else sc$controls
         if (length(ctl)) {
@@ -171,7 +191,8 @@ if (wants_supplied) {
             writeLines(as.character(ctl), ctl_file)
             k295Write(data.frame(unmatched = if (length(un)) un else NA_character_, resolved = sum(rs$status == "resolved"), absent = sum(rs$status == "absent"), ambiguous = sum(rs$status == "ambiguous")), file.path(out, "controls-unmatched.tsv"))
             cells2 <- mk(unit_id, "supplied_controls", ctl = ctl_file)
-            if (identical(route, "metab_lc")) {   # the names-only trace of the 11 names (the matched and the unmatched) through the states
+            if (counted && length(n2_opts)) cells2 <- rbind(cells2, mk(unit_id, "supplied_controls", ctl = ctl_file, variant = "N2"))   # KIT-299: every option under N2 too
+            if (identical(route, "metab_lc") && !counted) {   # the names-only trace of the 11 names (the matched and the unmatched) through the states
                 all_file <- file.path(k295Tmp(), "val-private", "controls-all.txt")
                 writeLines(unique(c(as.character(ctl), un)), all_file)
                 cells2 <- rbind(cells2, mk(unit_id, "none", induced = "trace", ctl = all_file))
@@ -181,7 +202,7 @@ if (wants_supplied) {
                       file.path(out, "controls-record.tsv"))
         }
         # the induced refusal (lifecycle read 5, point 5): a two-id supplied list, which the kernel refuses (fixture-proven, LC-02)
-        if (family %in% c("lipidomics", "metabolomics")) {
+        if (family %in% c("lipidomics", "metabolomics") && !counted) {
             ctl2_file <- file.path(k295Tmp(), "val-private", "controls-two.txt")
             writeLines(if (identical(route, "metab_lc")) c("k295_absent_control_1", "k295_absent_control_2") else as.character(unique(ids)[1:2]), ctl2_file)   # metabolomics: refused by construction (absent identifiers), a declaration change before the freeze
             cells2 <- rbind(cells2, mk(unit_id, "supplied_controls", induced = "refusal", ctl = ctl2_file))
@@ -232,7 +253,7 @@ checks <- data.frame(
               "induced_failure_recorded_failed", "induced_refusal_ends_at_norm_with_class"),
     result = c(if (nrow(main_state) < 2L) NA else length(unique(main_state$pre_sha256[!is.na(main_state$pre_sha256)])) <= 1L,
                if (nrow(main) < 2L) NA else length(unique(main$matrix_pre_sha256[!is.na(main$matrix_pre_sha256)])) <= 1L,
-               any(allc$cell %in% runname(unit_id, "none", "failure") &
+               if (counted) NA else any(allc$cell %in% runname(unit_id, "none", "failure") &
                    allc$exit != "completed"),
                # lifecycle read 7: the two-id supplied list ends at norm with a mapped class and no later step ran
                if (family %in% c("lipidomics", "metabolomics")) any(vapply(recs, function(r) identical(r$induced, "refusal") &&
@@ -333,7 +354,8 @@ if (nzchar(scorer_mode)) {
         sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
         truth_dir_of <- function(u) if (k295IsSchurchDraw(u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir
         n_truth <- tryCatch({
-            tbl <- env$buildTruth(data_dir)
+            if (!exists("K295_TRUTH", inherits = TRUE)) K295_TRUTH <<- env$buildTruth(data_dir)       # built once per process (a counted request loops over units)
+            tbl <- K295_TRUTH
             ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
             hold <- if (k295IsSchurchDraw(unit_id) && is.function(env$gsHoldout)) env$gsHoldout(unit) else NULL
             ercc <- NULL
