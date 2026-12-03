@@ -374,7 +374,7 @@ setMethod(
           dpc_fit <- ruvAdjustFitForRemovedFactors(dpc_fit, limpa_adjustment$k_apply, drop = TRUE)
           limpa_adjustment$not_tested <- dpc_fit$ruv_not_tested
           if (length(limpa_adjustment$not_tested)) {
-            message(sprintf("   differentialAbundanceAnalysisHelper: %d proteins were measured in too few samples to be tested after the correction; they are listed as not tested.",
+            message(sprintf("   differentialAbundanceAnalysisHelper: %d proteins have too few degrees of freedom left after RUV to be tested; they are listed as not tested.",
               length(limpa_adjustment$not_tested)))
           }
         }

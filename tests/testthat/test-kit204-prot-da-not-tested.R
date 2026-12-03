@@ -387,6 +387,13 @@ test_that("KIT-309b R-01 (VAL-531): the saved-results path counts the proteins R
     text <- k204Summary(fixture, manifest, "C.vs.A")
     expect_match(text, "Not tested (no value in a compared group): 0", fixed = TRUE)
     expect_match(text, "Not tested (RUV could not correct them, because of missing values): 1", fixed = TRUE)
+    # S6-02 (VAL-535): limpa's correction mode (model dpcDE) states its own reason
+    limpa <- manifest
+    limpa$model$model <- "dpcDE"
+    limpa$model$ruv_df_adjustment <- list(not_tested_by_ruv = "P5")
+    limpa_text <- k204Summary(fixture, limpa, "C.vs.A")
+    expect_match(limpa_text, "Not tested (too few degrees of freedom left after RUV): 1", fixed = TRUE)
+    expect_false(grepl("because of missing values", limpa_text, fixed = TRUE))
     # the second line is absent when the list holds no untested protein
     manifest$model$ruv_df_adjustment <- list(not_tested_by_ruv = "P1")
     other <- k204Summary(fixture, manifest, "C.vs.A")
