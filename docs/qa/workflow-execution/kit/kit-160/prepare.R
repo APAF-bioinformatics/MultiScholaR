@@ -630,19 +630,30 @@ readSheetAmounts <- function(path) {
             )
         }
     )
+    # DEPLOYED SHEET LAYOUT (found at the first real call of the truth builder, KIT-295 redo, 2026-12-03): the block J49:N60 holds the mix LABEL in its
+    # first column (J, written with a hyphen: "H1E-B") and the four amounts K562, E. coli, HeLa and yeast in K to N; there is no ratio column. The
+    # ratio of section 5.3.1 is the yeast to E. coli amount (it reproduces every reference ratio of the ticket); rows are matched to `SHEET_MIXES`
+    # by their label (hyphen written as an underscore), not by position.
     if (nrow(raw) != length(SHEET_MIXES) || ncol(raw) != 5L) {
         abortPrep(
             "the amounts block {SHEET_RANGE} is not {length(SHEET_MIXES)} rows by 5 columns",
             "val_truth_invalid"
         )
     }
-    vals <- suppressWarnings(lapply(raw, as.numeric))
+    labels <- gsub("-", "_", as.character(raw[[1L]]), fixed = TRUE)
+    at <- match(SHEET_MIXES, labels)
+    if (anyNA(at)) {
+        abortPrep("the amounts block {SHEET_RANGE} lacks a mix label of SHEET_MIXES", "val_truth_invalid")
+    }
+    vals <- suppressWarnings(lapply(raw[2:5], as.numeric))
     if (!all(vapply(vals, \(v) all(is.finite(v)), logical(1L)))) {
         abortPrep(
             "the amounts block {SHEET_RANGE} holds a missing or non-numeric cell",
             "val_truth_invalid"
         )
     }
+    vals <- lapply(vals, \(v) v[at])
+    vals[[5L]] <- ifelse(vals[[2L]] > 0, vals[[4L]] / vals[[2L]], NA_real_)
     out <- data.frame(mix = SHEET_MIXES, stringsAsFactors = FALSE)
     out$k562 <- vals[[1L]]
     out$ecoli <- vals[[2L]]

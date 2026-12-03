@@ -194,7 +194,7 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
     expect_identical(k295OptionClass("trx_screen", "legacy_manual"), "w_in_model")
     expect_identical(k295OptionClass("metab_lc", "technical_replicates"), "w_in_model")
     config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
-    expect_identical(config$band[config$unit_regex == "^(lc-full|p15)"], "proteomics_dia")
+    expect_identical(config$band[config$unit_regex == "^p15"], "proteomics_dia"); expect_identical(config$primary_groups[config$unit_regex == "^p15"], "H1E_E,H1E_C")
     expect_false(is.null(k295ConfigFor(config, "lc-full"))); expect_false(is.null(k295ConfigFor(config, "airway-full")))
     expect_false(is.null(k295ConfigFor(config, "lipid_s0-u921"))); expect_false(is.null(k295ConfigFor(config, "Z168")))
     expect_null(k295ConfigFor(config, "nothing"))
@@ -347,7 +347,7 @@ test_that("R3-08: the ERCC truth is the log2 ratio of the declared mixes", {
 test_that("R3-04: the plan row carries the declared fields; pairing and the safeguard", {
     config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
     expect_true(all(c("primary_groups", "display_assay", "bootstrap", "seed", "pair_rule", "full_unit") %in% names(config)))
-    expect_identical(sum(config$unit_regex == "^(lc-full|p15)"), 1L)          # one p15 line is active (the other is switched off)
+    expect_identical(sum(config$unit_regex == "^p15"), 1L)          # one p15 line is active (the other is switched off)
     d <- withr::local_tempdir()
     mk <- function(u, batch) { f <- file.path(d, paste0(u, ".tsv")); k295Write(data.frame(sample = paste0(u, 1:2), group = c("D5", "D6"), batch = batch), f); f }
     cells <- data.frame(run = c("lipid_s0-u001@none", "lipid_s0-u001@groups_all_features", "schurch-full@none", "schurch-n6-d1@none", "H01a@none", "H01b@none", "H02a@none"),
@@ -386,7 +386,7 @@ test_that("R3-04: the plan row carries the declared fields; pairing and the safe
 
 test_that("p15: A and B are one config line each and only one is active", {
     cfg <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), colClasses = "character", na.strings = character(), quote = "")
-    p <- cfg[cfg$unit_regex == "^(lc-full|p15)", ]
+    p <- cfg[cfg$unit_regex == "^p15", ]
     expect_identical(nrow(p), 2L); expect_identical(sort(p$active), c("FALSE", "TRUE"))
     expect_identical(p$nuisance_cols[p$active == "TRUE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "FALSE"], "")        # (A) active: VAL-536
     expect_true(all(nzchar(p$nuisance_note)))
