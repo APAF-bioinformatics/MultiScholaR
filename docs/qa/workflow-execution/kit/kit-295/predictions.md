@@ -507,3 +507,7 @@ All 11 cells as predicted; the two-id refusal ends `refused` at norm `omics_ruv_
 
 ## KIT-160 amounts reader proof (47055280727, success, about 0.9 core-h): PASS
 `readSheetAmounts` on the deposited sheet: 12 rows, 12 of 12 mixes matched, 12 finite ratios; `checkAmounts` (the section 5.3.1 reference amounts to 1e-12 and ratios to 1e-4) ok; `checkLifecycleAmounts` ok; 33 runner pure tests, 0 failed. The DIA and limpa re-sends (redo8) carry the reader into the real truth build.
+
+## Metabolomics re-send (redo7, 47054179595, success, about 1.8 core-h): CLEAN
+
+All 12 cells as predicted at the final head: legacy_manual `refused` at norm `omics_ruv_insufficient_controls`; the induced refusal with identifiers absent from the data ends `refused` at norm `omics_ruv_controls_unmatched` (check TRUE); supplied (4 controls) listed 4 = app 4, found 4, and its analysis record is now WRITTEN (the sanitiser fix proven on the metabolomics structure); design B technical_replicates and none complete (identity within B); the scorer's plan check 637 of 637 rows ok (the contrast map and orientation fixed, `primary_ok` TRUE); plan_rows 7, 3 truth files, 14 tables key-remapped, 84 unmapped ids marked (counts), 0 reversed labels, `label_rewrite_ambiguous` 0, groups with hyphen or `_vs_` 0; the corrected trace and mapping as reported (7 controls first absent from `metab_intensity_filtered`).
