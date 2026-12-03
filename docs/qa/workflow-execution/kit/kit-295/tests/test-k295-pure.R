@@ -357,7 +357,7 @@ test_that("R3-04: the plan row carries the declared fields; pairing and the safe
                         set = c("lipid_s0", "lipid_s0", "schurch_full", "schurch_n6", "H", "H", "H"), variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
     files <- stats::setNames(c(mk("a", "b1"), mk("a", "b1"), mk("sf", "x"), mk("sn", "x"), mk("h1a", c("b2", "b3")), mk("h1b", c("b4", "b5")), mk("h2a", c("b2", "b3"))), cells$run)
     labels <- data.frame(app_label = "groupB-groupA", declared = "B|A", stringsAsFactors = FALSE)
-    primary_of <- function(run) if (grepl("schurch", run)) "Snf2,WT" else if (grepl("tl4", run)) "D5,D6" else "B,A"
+    primary_of <- function(run) if (grepl("schurch", run)) "Snf2,WT" else if (grepl("^H[0-9]", run)) "D5,D6" else "B,A"
     plan <- k295BuildPlan(cells, config, function(run) files[[run]], primary_of, records_dir = d, contrast_labels = labels)
     lp <- plan[plan$unit == "lipid_s0-u001", ]
     expect_identical(unique(lp$level), "lipid_s0")
@@ -368,7 +368,7 @@ test_that("R3-04: the plan row carries the declared fields; pairing and the safe
     expect_true(all(plan$primary_ok))
     pr <- k295AddPairing(plan, file.path(d, "pair"))
     p2 <- pr$plan
-    expect_identical(p2$full_run[p2$unit == "schurch_n6-d1"], "schurch_full@none")
+    expect_identical(p2$full_run[p2$unit == "schurch-n6-d1"], "schurch_full@none")
     expect_identical(p2$full_run[p2$unit == "schurch-full"], "")
     th <- p2[p2$unit == "H01a", ]
     expect_identical(th$pair_group, "split:H01"); expect_identical(th$level, "tl4_h")
