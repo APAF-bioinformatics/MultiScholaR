@@ -1,0 +1,626 @@
+session	step	input	value	utc
+WJ-prot_lfq	S1	tile-proteomics	click	2026-12-02T09:15:45Z
+WJ-prot_lfq	S1	btn-start-analysis	click	2026-12-02T09:15:45Z
+WJ-prot_lfq	S1	experiment_label	k237_wj_prot_lfq	2026-12-02T09:15:46Z
+WJ-prot_lfq	S1	btn-confirm-setup	click	2026-12-02T09:15:46Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-search_results	click	2026-12-02T09:15:51Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick Users	2026-12-02T09:15:52Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick runneradmin	2026-12-02T09:15:52Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick Documents	2026-12-02T09:15:53Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick k237-input	2026-12-02T09:15:53Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	click proteinGroups.txt	2026-12-02T09:15:54Z
+WJ-prot_lfq	S2	#proteomics_workflow-setup_import-search_results-modal #sF-selectButton	click	2026-12-02T09:15:54Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file	click	2026-12-02T09:15:54Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick Users	2026-12-02T09:15:55Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick runneradmin	2026-12-02T09:15:56Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick Documents	2026-12-02T09:15:56Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick k237-input	2026-12-02T09:15:57Z
+WJ-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	click proteins.fasta	2026-12-02T09:15:57Z
+WJ-prot_lfq	S2	#proteomics_workflow-setup_import-fasta_file-modal #sF-selectButton	click	2026-12-02T09:15:57Z
+WJ-prot_lfq	S2	prot-import-process	click	2026-12-02T09:15:58Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-new_factor	WT	2026-12-02T09:16:01Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-add_factor	click	2026-12-02T09:16:01Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-new_factor	KO	2026-12-02T09:16:01Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-add_factor	click	2026-12-02T09:16:01Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-selected_runs	wt_1,wt_2,wt_3,wt_4,wt_5	2026-12-02T09:16:02Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-factor1_select	WT	2026-12-02T09:16:02Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-assign_metadata	click	2026-12-02T09:16:02Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-selected_runs	ko_1,ko_2,ko_3,ko_4,ko_5	2026-12-02T09:16:02Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-factor1_select	KO	2026-12-02T09:16:03Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-assign_metadata	click	2026-12-02T09:16:03Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-contrast_group1	KO	2026-12-02T09:16:03Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-contrast_group2	WT	2026-12-02T09:16:03Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-add_contrast	click	2026-12-02T09:16:04Z
+WJ-prot_lfq	S3	proteomics_workflow-design_matrix-builder-save_results	click	2026-12-02T09:16:04Z
+WJ-prot_lfq	S5.1	proteomics_workflow-quality_control-protein_qc-cleanup-apply_accession_cleanup	click	2026-12-02T09:16:15Z
+WJ-prot_lfq	S5.2	proteomics_workflow-quality_control-protein_qc-intensity_filter-apply_protein_intensity_filter	click	2026-12-02T09:16:30Z
+WJ-prot_lfq	S5.3	proteomics_workflow-quality_control-protein_qc-duplicate_removal-apply_duplicate_removal	click	2026-12-02T09:16:45Z
+WJ-prot_lfq	S5.4	proteomics_workflow-quality_control-protein_qc-replicate_filter-apply_protein_replicate_filter	click	2026-12-02T09:16:58Z
+WJ-prot_lfq	S6.1	prot-norm-run	click	2026-12-02T09:17:13Z
+WJ-prot_lfq	S6.2	proteomics_workflow-normalization-apply_correlation_filter	click	2026-12-02T09:19:04Z
+WJ-prot_lfq	S7	prot-norm-export-session	click	2026-12-02T09:19:31Z
+WJ-prot_lfq	S8.1	prot-da-load-session	click	2026-12-02T09:19:40Z
+WJ-prot_lfq	S8.2	prot-da-run	click	2026-12-02T09:19:44Z
+WJ-prot_lfq	S8.3	#proteomics_workflow-differential_expression-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T09:20:10Z
+WJ-prot_lfq	S8.3	proteomics_workflow-differential_expression-table_contrast	KO_vs_WT	2026-12-02T09:20:13Z
+WJ-prot_lfq	S9	proteomics_workflow-enrichment_analysis-selected_contrast	KO_vs_WT	2026-12-02T09:20:15Z
+WJ-prot_lfq	S9	proteomics_workflow-enrichment_analysis-run_enrichment_analysis	click	2026-12-02T09:20:16Z
+WJ-prot_lfq	S9.d	proteomics_workflow-enrichment_analysis-download_enrichment_results	download (the link's file fetched)	2026-12-02T09:21:19Z
+WJ-prot_lfq	S10.1	proteomics_workflow-session_summary-experiment_label	k237_wj_prot_lfq	2026-12-02T09:21:22Z
+WJ-prot_lfq	S10.1	proteomics_workflow-session_summary-description	KIT-237 label-free journey on prot_lfq_maxquant	2026-12-02T09:21:22Z
+WJ-prot_lfq	S10.1	prot-summary-save-args	click	2026-12-02T09:21:22Z
+WJ-prot_lfq	S10.2	prot-summary-copy-publication	click	2026-12-02T09:21:33Z
+WJ-prot_lfq	S10.3	prot-summary-generate-report	click	2026-12-02T09:21:39Z
+WJ-prot_lfq	S10.4	prot-summary-download-report	download (the link's file fetched)	2026-12-02T09:21:45Z
+WJ-prot_lfq	S10.5	prot-summary-export-state	click	2026-12-02T09:21:48Z
+WJ-lipid_canonical	S1	tile-lipidomics	click	2026-12-02T09:21:58Z
+WJ-lipid_canonical	S1	btn-start-analysis	click	2026-12-02T09:21:59Z
+WJ-lipid_canonical	S1	experiment_label	k237_wj_lipid_canonical	2026-12-02T09:21:59Z
+WJ-lipid_canonical	S1	btn-confirm-setup	click	2026-12-02T09:21:59Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T09:22:03Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-vendor_format	lipidsearch	2026-12-02T09:22:03Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_file	click	2026-12-02T09:22:04Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T09:22:04Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T09:22:05Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T09:22:05Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T09:22:06Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	click lipidsearch_lcms_pos.txt	2026-12-02T09:22:06Z
+WJ-lipid_canonical	S2	#lipidomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T09:22:06Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T09:22:07Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_file	click	2026-12-02T09:22:07Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Users	2026-12-02T09:22:08Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick runneradmin	2026-12-02T09:22:08Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Documents	2026-12-02T09:22:09Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick k237-input	2026-12-02T09:22:09Z
+WJ-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	click lipidsearch_lcms_neg.txt	2026-12-02T09:22:10Z
+WJ-lipid_canonical	S2	#lipidomics_workflow-import-assay2_file-modal #sF-selectButton	click	2026-12-02T09:22:10Z
+WJ-lipid_canonical	S2	lipid-import-process	click	2026-12-02T09:22:10Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-new_factor	WT	2026-12-02T09:22:12Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:22:13Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-new_factor	KO	2026-12-02T09:22:13Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:22:13Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-selected_runs	wt_1,wt_2,wt_3	2026-12-02T09:22:13Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-factor1_select	WT	2026-12-02T09:22:14Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:22:14Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-selected_runs	ko_1,ko_2,ko_3	2026-12-02T09:22:14Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-factor1_select	KO	2026-12-02T09:22:14Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:22:14Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-contrast_group1	KO	2026-12-02T09:22:15Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-contrast_group2	WT	2026-12-02T09:22:15Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-add_contrast	click	2026-12-02T09:22:15Z
+WJ-lipid_canonical	S3	lipidomics_workflow-design-builder-save_results	click	2026-12-02T09:22:15Z
+WJ-lipid_canonical	S5.1	lipidomics_workflow-qc-intensity-apply_filter	click	2026-12-02T09:22:18Z
+WJ-lipid_canonical	S5.2	lipidomics_workflow-qc-duplicates-detect_duplicates	click	2026-12-02T09:22:33Z
+WJ-lipid_canonical	S5.3	lipidomics_workflow-qc-duplicates-resolve_duplicates	click	2026-12-02T09:22:35Z
+WJ-lipid_canonical	S5.4	lipidomics_workflow-qc-itsd-analyze_is	click	2026-12-02T09:22:49Z
+WJ-lipid_canonical	S5.5	lipidomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T09:23:51Z
+WJ-lipid_canonical	S6.1	lipid-norm-run	click	2026-12-02T09:24:17Z
+WJ-lipid_canonical	S6.2	lipidomics_workflow-norm-apply_correlation_filter	click	2026-12-02T09:25:08Z
+WJ-lipid_canonical	S7	lipid-norm-export-session	click	2026-12-02T09:25:37Z
+WJ-lipid_canonical	S8.1	lipid-da-load-session	click	2026-12-02T09:25:44Z
+WJ-lipid_canonical	S8.2	lipid-da-run	click	2026-12-02T09:25:47Z
+WJ-lipid_canonical	S8.3	#lipidomics_workflow-de-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T09:26:17Z
+WJ-lipid_canonical	S10.1	lipidomics_workflow-summary-experiment_label	k237_wj_lipid_canonical	2026-12-02T09:26:19Z
+WJ-lipid_canonical	S10.1	lipidomics_workflow-summary-description	KIT-237 lipidomics journey on lipid_canonical	2026-12-02T09:26:20Z
+WJ-lipid_canonical	S10.1	lipid-summary-save-args	click	2026-12-02T09:26:20Z
+WJ-lipid_canonical	S10.2	lipid-summary-copy-publication	click	2026-12-02T09:26:29Z
+WJ-lipid_canonical	S10.3	lipid-summary-generate-report	click	2026-12-02T09:26:36Z
+WJ-lipid_canonical	S10.4	lipid-summary-download-report	download (the link's file fetched)	2026-12-02T09:26:42Z
+WJ-lipid_canonical	S10.5	lipid-summary-export-state	click	2026-12-02T09:26:44Z
+WJ-lipid_auto	S1	tile-lipidomics	click	2026-12-02T09:26:55Z
+WJ-lipid_auto	S1	btn-start-analysis	click	2026-12-02T09:26:55Z
+WJ-lipid_auto	S1	experiment_label	k237_wj_lipid_auto	2026-12-02T09:26:56Z
+WJ-lipid_auto	S1	btn-confirm-setup	click	2026-12-02T09:26:56Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T09:27:00Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-vendor_format	lipidsearch	2026-12-02T09:27:00Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_file	click	2026-12-02T09:27:01Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T09:27:01Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T09:27:02Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T09:27:02Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T09:27:03Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	click lipidsearch_lcms_pos.txt	2026-12-02T09:27:03Z
+WJ-lipid_auto	S2	#lipidomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T09:27:03Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T09:27:04Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_file	click	2026-12-02T09:27:04Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Users	2026-12-02T09:27:05Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick runneradmin	2026-12-02T09:27:05Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Documents	2026-12-02T09:27:06Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick k237-input	2026-12-02T09:27:06Z
+WJ-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	click lipidsearch_lcms_neg.txt	2026-12-02T09:27:07Z
+WJ-lipid_auto	S2	#lipidomics_workflow-import-assay2_file-modal #sF-selectButton	click	2026-12-02T09:27:07Z
+WJ-lipid_auto	S2	lipid-import-process	click	2026-12-02T09:27:07Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-new_factor	WT	2026-12-02T09:27:09Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:27:09Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-new_factor	KO	2026-12-02T09:27:10Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:27:10Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-selected_runs	wt_1,wt_2,wt_3	2026-12-02T09:27:10Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-factor1_select	WT	2026-12-02T09:27:10Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:27:11Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-selected_runs	ko_1,ko_2,ko_3	2026-12-02T09:27:11Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-factor1_select	KO	2026-12-02T09:27:11Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:27:11Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-contrast_group1	KO	2026-12-02T09:27:12Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-contrast_group2	WT	2026-12-02T09:27:12Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-add_contrast	click	2026-12-02T09:27:12Z
+WJ-lipid_auto	S3	lipidomics_workflow-design-builder-save_results	click	2026-12-02T09:27:12Z
+WJ-lipid_auto	S5.1	lipidomics_workflow-qc-intensity-apply_filter	click	2026-12-02T09:27:15Z
+WJ-lipid_auto	S5.2	lipidomics_workflow-qc-duplicates-detect_duplicates	click	2026-12-02T09:27:31Z
+WJ-lipid_auto	S5.3	lipidomics_workflow-qc-duplicates-resolve_duplicates	click	2026-12-02T09:27:32Z
+WJ-lipid_auto	S5.4	lipidomics_workflow-qc-itsd-analyze_is	click	2026-12-02T09:27:47Z
+WJ-lipid_auto	S5.5	lipidomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T09:28:49Z
+WJ-lipid_auto	S6.1	lipidomics_workflow-norm-ruv_mode	automatic	2026-12-02T09:29:24Z
+WJ-lipid_auto	S6.1	lipid-norm-run	click	2026-12-02T09:29:25Z
+WJ-lipid_auto	S6.2	lipidomics_workflow-norm-apply_correlation_filter	click	2026-12-02T09:31:06Z
+WJ-lipid_auto	S7	lipid-norm-export-session	click	2026-12-02T09:31:36Z
+WJ-lipid_auto	S8.1	lipid-da-load-session	click	2026-12-02T09:31:45Z
+WJ-lipid_auto	S8.2	lipid-da-run	click	2026-12-02T09:31:48Z
+WJ-lipid_auto	S8.3	#lipidomics_workflow-de-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T09:32:20Z
+WJ-lipid_auto	S10.1	lipidomics_workflow-summary-experiment_label	k237_wj_lipid_auto	2026-12-02T09:32:23Z
+WJ-lipid_auto	S10.1	lipidomics_workflow-summary-description	KIT-237 lipidomics journey on lipid_canonical	2026-12-02T09:32:24Z
+WJ-lipid_auto	S10.1	lipid-summary-save-args	click	2026-12-02T09:32:24Z
+WJ-lipid_auto	S10.2	lipid-summary-copy-publication	click	2026-12-02T09:32:35Z
+WJ-lipid_auto	S10.3	lipid-summary-generate-report	click	2026-12-02T09:32:43Z
+WJ-lipid_auto	S10.4	lipid-summary-download-report	download (the link's file fetched)	2026-12-02T09:32:51Z
+WJ-lipid_auto	S10.5	lipid-summary-export-state	click	2026-12-02T09:32:54Z
+WJ-metab_lc	S1	tile-metabolomics	click	2026-12-02T09:33:05Z
+WJ-metab_lc	S1	btn-start-analysis	click	2026-12-02T09:33:05Z
+WJ-metab_lc	S1	experiment_label	k237_wj_metab_lc	2026-12-02T09:33:06Z
+WJ-metab_lc	S1	btn-confirm-setup	click	2026-12-02T09:33:06Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T09:33:10Z
+WJ-metab_lc	S2	metabolomics_workflow-import-vendor_format	custom	2026-12-02T09:33:10Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_file	click	2026-12-02T09:33:11Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T09:33:11Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T09:33:12Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T09:33:12Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T09:33:13Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	click lcms_pos_features.tsv	2026-12-02T09:33:13Z
+WJ-metab_lc	S2	#metabolomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T09:33:13Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T09:33:14Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_file	click	2026-12-02T09:33:14Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick Users	2026-12-02T09:33:15Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick runneradmin	2026-12-02T09:33:15Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick Documents	2026-12-02T09:33:16Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick k237-input	2026-12-02T09:33:16Z
+WJ-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	click lcms_neg_features.tsv	2026-12-02T09:33:17Z
+WJ-metab_lc	S2	#metabolomics_workflow-import-assay2_file-modal #sF-selectButton	click	2026-12-02T09:33:17Z
+WJ-metab_lc	S2	metabolomics_workflow-import-metabolite_id_col_custom	Feature.Name	2026-12-02T09:33:17Z
+WJ-metab_lc	S2	metabolomics_workflow-import-annotation_col_custom		2026-12-02T09:33:18Z
+WJ-metab_lc	S2	metabolomics_workflow-import-sample_cols_pattern	^(WT|KO)_	2026-12-02T09:33:18Z
+WJ-metab_lc	S2	metabolomics_workflow-import-is_pattern	^ITSD|_d[0-9]+$	2026-12-02T09:33:18Z
+WJ-metab_lc	S2	metab-import-process	click	2026-12-02T09:33:19Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-new_factor	WT	2026-12-02T09:33:21Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-add_factor	click	2026-12-02T09:33:21Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-new_factor	KO	2026-12-02T09:33:21Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-add_factor	click	2026-12-02T09:33:21Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-selected_runs	wt_1,wt_2,wt_3	2026-12-02T09:33:21Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-factor1_select	WT	2026-12-02T09:33:22Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:33:22Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-selected_runs	ko_1,ko_2,ko_3	2026-12-02T09:33:22Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-factor1_select	KO	2026-12-02T09:33:22Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:33:23Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-contrast_group1	KO	2026-12-02T09:33:23Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-contrast_group2	WT	2026-12-02T09:33:23Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-add_contrast	click	2026-12-02T09:33:23Z
+WJ-metab_lc	S3	metabolomics_workflow-design-builder-save_results	click	2026-12-02T09:33:24Z
+WJ-metab_lc	S5.1	metabolomics_workflow-qc-intensity-apply_filter	click	2026-12-02T09:33:27Z
+WJ-metab_lc	S5.2	metabolomics_workflow-qc-duplicates-detect_duplicates	click	2026-12-02T09:33:42Z
+WJ-metab_lc	S5.3	metabolomics_workflow-qc-duplicates-resolve_duplicates	click	2026-12-02T09:33:43Z
+WJ-metab_lc	S5.4	metabolomics_workflow-qc-itsd-analyze_is	click	2026-12-02T09:33:59Z
+WJ-metab_lc	S5.5	metabolomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T09:35:00Z
+WJ-metab_lc	S6.1	metab-norm-run	click	2026-12-02T09:35:30Z
+WJ-metab_lc	S6.2	metabolomics_workflow-norm-apply_correlation_filter	click	2026-12-02T09:36:29Z
+WJ-metab_lc	S7	metab-norm-export-session	click	2026-12-02T09:36:59Z
+WJ-metab_lc	S8.1	metab-da-load-session	click	2026-12-02T09:37:07Z
+WJ-metab_lc	S8.2	metab-da-run	click	2026-12-02T09:37:10Z
+WJ-metab_lc	S8.3	#metabolomics_workflow-de-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T09:37:37Z
+WJ-metab_lc	S8.3	metabolomics_workflow-de-table_contrast	KO_vs_WT	2026-12-02T09:37:39Z
+WJ-metab_lc	S10.1	metabolomics_workflow-summary-experiment_label	k237_wj_metab_lc	2026-12-02T09:37:42Z
+WJ-metab_lc	S10.1	metabolomics_workflow-summary-description	KIT-237 metabolomics journey on metab_lc	2026-12-02T09:37:42Z
+WJ-metab_lc	S10.1	metab-summary-save-args	click	2026-12-02T09:37:42Z
+WJ-metab_lc	S10.2	metab-summary-copy-publication	click	2026-12-02T09:37:52Z
+WJ-metab_lc	S10.3	metab-summary-generate-report	click	2026-12-02T09:37:59Z
+WJ-metab_lc	S10.4	metab-summary-download-report	download (the link's file fetched)	2026-12-02T09:38:05Z
+WJ-metab_lc	S10.5	metab-summary-export-state	click	2026-12-02T09:38:08Z
+WJ-trx_screen	S1	tile-transcriptomics	click	2026-12-02T09:38:19Z
+WJ-trx_screen	S1	btn-start-analysis	click	2026-12-02T09:38:19Z
+WJ-trx_screen	S1	experiment_label	k237_wj_trx_screen	2026-12-02T09:38:19Z
+WJ-trx_screen	S1	btn-confirm-setup	click	2026-12-02T09:38:19Z
+WJ-trx_screen	S2	transcriptomics_workflow-import-assay1_file	click	2026-12-02T09:38:23Z
+WJ-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T09:38:24Z
+WJ-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T09:38:24Z
+WJ-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T09:38:25Z
+WJ-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T09:38:26Z
+WJ-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	click counts.tsv	2026-12-02T09:38:26Z
+WJ-trx_screen	S2	#transcriptomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T09:38:26Z
+WJ-trx_screen	S2	trx-import-process	click	2026-12-02T09:38:27Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-new_factor	RPMI	2026-12-02T09:38:28Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-add_factor	click	2026-12-02T09:38:29Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-new_factor	Sera	2026-12-02T09:38:29Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-add_factor	click	2026-12-02T09:38:29Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-selected_runs	RPMI_01_r1,RPMI_01_r2,RPMI_02_r1,RPMI_02_r2,RPMI_03_r1,RPMI_03_r2	2026-12-02T09:38:29Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-factor1_select	RPMI	2026-12-02T09:38:30Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:38:30Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-selected_runs	Sera_01_r1,Sera_01_r2,Sera_02_r1,Sera_02_r2,Sera_03_r1,Sera_03_r2	2026-12-02T09:38:30Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-factor1_select	Sera	2026-12-02T09:38:30Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:38:31Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	RPMI_01_r1,RPMI_01_r2	2026-12-02T09:38:31Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T09:38:31Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	1	2026-12-02T09:38:31Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T09:38:32Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	Sera_01_r1,Sera_01_r2	2026-12-02T09:38:32Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T09:38:32Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	1	2026-12-02T09:38:33Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T09:38:33Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	RPMI_02_r1,RPMI_02_r2	2026-12-02T09:38:34Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T09:38:34Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	2	2026-12-02T09:38:34Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T09:38:35Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	Sera_02_r1,Sera_02_r2	2026-12-02T09:38:35Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T09:38:36Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	2	2026-12-02T09:38:36Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T09:38:36Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	RPMI_03_r1,RPMI_03_r2	2026-12-02T09:38:37Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T09:38:37Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	3	2026-12-02T09:38:37Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T09:38:37Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	Sera_03_r1,Sera_03_r2	2026-12-02T09:38:38Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T09:38:38Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	3	2026-12-02T09:38:38Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T09:38:39Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-contrast_group1	Sera	2026-12-02T09:38:39Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-contrast_group2	RPMI	2026-12-02T09:38:40Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-add_contrast	click	2026-12-02T09:38:40Z
+WJ-trx_screen	S3	transcriptomics_workflow-design-builder-save_results	click	2026-12-02T09:38:40Z
+WJ-trx_screen	S5.1	trx-qc-apply-filter	click	2026-12-02T09:38:43Z
+WJ-trx_screen	S5.2	transcriptomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T09:38:58Z
+WJ-trx_screen	S6.1	trx-norm-run	click	2026-12-02T09:39:06Z
+WJ-trx_screen	S8	trx-da-run	click	2026-12-02T09:40:20Z
+WJ-trx_screen	S10.0	trx-summary-ruviii-export	click	2026-12-02T09:40:57Z
+WJ-trx_screen	S10.1	transcriptomics_workflow-summary-experiment_label	k237_wj_trx_screen	2026-12-02T09:41:22Z
+WJ-trx_screen	S10.1	transcriptomics_workflow-summary-description	KIT-237 transcriptomics journey on trx_screen	2026-12-02T09:41:22Z
+WJ-trx_screen	S10.1	trx-summary-save-args	click	2026-12-02T09:41:22Z
+WJ-trx_screen	S10.2	trx-summary-copy-publication	click	2026-12-02T09:41:31Z
+WJ-trx_screen	S10.3	trx-summary-generate-report	click	2026-12-02T09:41:37Z
+WJ-trx_screen	S10.4	trx-summary-download-report	download (the link's file fetched)	2026-12-02T09:41:43Z
+WJ-trx_screen	S10.5	trx-summary-export-state	click	2026-12-02T09:41:45Z
+WP1	S1	tile-proteomics	click	2026-12-02T09:41:56Z
+WP1	S1	btn-start-analysis	click	2026-12-02T09:41:57Z
+WP1	S1	experiment_label	k237_wlp_lfq	2026-12-02T09:41:57Z
+WP1	S1	btn-confirm-setup	click	2026-12-02T09:41:57Z
+WP1	S2	proteomics_workflow-setup_import-search_results_standard	upload proteinGroups.txt	2026-12-02T09:42:02Z
+WP1	S2	proteomics_workflow-setup_import-fasta_file_standard	upload proteins.fasta	2026-12-02T09:42:03Z
+WP1	S2	prot-import-process	click	2026-12-02T09:42:03Z
+WP1	S3	proteomics_workflow-design_matrix-builder-new_factor	WT	2026-12-02T09:42:06Z
+WP1	S3	proteomics_workflow-design_matrix-builder-add_factor	click	2026-12-02T09:42:07Z
+WP1	S3	proteomics_workflow-design_matrix-builder-new_factor	KO	2026-12-02T09:42:07Z
+WP1	S3	proteomics_workflow-design_matrix-builder-add_factor	click	2026-12-02T09:42:07Z
+WP1	S3	proteomics_workflow-design_matrix-builder-selected_runs	wt_1,wt_2,wt_3,wt_4,wt_5	2026-12-02T09:42:08Z
+WP1	S3	proteomics_workflow-design_matrix-builder-factor1_select	WT	2026-12-02T09:42:08Z
+WP1	S3	proteomics_workflow-design_matrix-builder-assign_metadata	click	2026-12-02T09:42:08Z
+WP1	S3	proteomics_workflow-design_matrix-builder-selected_runs	ko_1,ko_2,ko_3,ko_4,ko_5	2026-12-02T09:42:09Z
+WP1	S3	proteomics_workflow-design_matrix-builder-factor1_select	KO	2026-12-02T09:42:09Z
+WP1	S3	proteomics_workflow-design_matrix-builder-assign_metadata	click	2026-12-02T09:42:09Z
+WP1	S3	proteomics_workflow-design_matrix-builder-contrast_group1	KO	2026-12-02T09:42:10Z
+WP1	S3	proteomics_workflow-design_matrix-builder-contrast_group2	WT	2026-12-02T09:42:10Z
+WP1	S3	proteomics_workflow-design_matrix-builder-add_contrast	click	2026-12-02T09:42:10Z
+WP1	S3	proteomics_workflow-design_matrix-builder-save_results	click	2026-12-02T09:42:11Z
+WP1	S5.1	proteomics_workflow-quality_control-protein_qc-cleanup-apply_accession_cleanup	click	2026-12-02T09:42:20Z
+WP1	S5.2	proteomics_workflow-quality_control-protein_qc-intensity_filter-apply_protein_intensity_filter	click	2026-12-02T09:42:36Z
+WP1	S5.3	proteomics_workflow-quality_control-protein_qc-duplicate_removal-apply_duplicate_removal	click	2026-12-02T09:42:51Z
+WP1	S5.4	proteomics_workflow-quality_control-protein_qc-replicate_filter-apply_protein_replicate_filter	click	2026-12-02T09:43:04Z
+WP1	S6.1	prot-norm-run	click	2026-12-02T09:43:19Z
+WP1	S6.2	proteomics_workflow-normalization-apply_correlation_filter	click	2026-12-02T09:45:09Z
+WP1	S7	prot-norm-export-session	click	2026-12-02T09:45:36Z
+WP1	S8.1	prot-da-load-session	click	2026-12-02T09:45:46Z
+WP1	S8.2	prot-da-run	click	2026-12-02T09:45:49Z
+WP1	S8.3	#proteomics_workflow-differential_expression-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T09:46:18Z
+WP1	S8.3	proteomics_workflow-differential_expression-table_contrast	KO_vs_WT	2026-12-02T09:46:23Z
+WP2	S1	tile-proteomics	click	2026-12-02T09:46:33Z
+WP2	S1	btn-start-analysis	click	2026-12-02T09:46:34Z
+WP2	S1	experiment_label	k237_wlp2	2026-12-02T09:46:34Z
+WP2	S1	project_dir	C:/Users/runneradmin/AppData/Local/Temp/Rtmp6hQhhf/k237-work/no-such-folder	2026-12-02T09:46:34Z
+WP2	S1	btn-confirm-setup	click	2026-12-02T09:46:34Z
+WP3	S1	tile-proteomics	click	2026-12-02T09:47:44Z
+WP3	S1	btn-start-analysis	click	2026-12-02T09:47:45Z
+WP3	S1	experiment_label	k237_wlp3	2026-12-02T09:47:45Z
+WP3	S1	btn-confirm-setup	click	2026-12-02T09:47:45Z
+WP3	S2	proteomics_workflow-setup_import-search_results_standard	upload proteinGroups.txt	2026-12-02T09:47:50Z
+WP3	S2	proteomics_workflow-setup_import-fasta_file_standard	upload proteins.fasta	2026-12-02T09:47:51Z
+WP3	S2	prot-import-process	click	2026-12-02T09:47:51Z
+WPd	S1	tile-proteomics	click	2026-12-02T09:48:02Z
+WPd	S1	btn-start-analysis	click	2026-12-02T09:48:02Z
+WPd	S1	experiment_label	k237_wlpd	2026-12-02T09:48:03Z
+WPd	S1	btn-confirm-setup	click	2026-12-02T09:48:03Z
+WPd	S2	proteomics_workflow-setup_import-search_results_standard	upload proteinGroups.txt	2026-12-02T09:48:08Z
+WPd	S2	proteomics_workflow-setup_import-fasta_file_standard	upload proteins.fasta	2026-12-02T09:48:08Z
+WPd	S2	prot-import-process	click	2026-12-02T09:48:09Z
+WPm	S1	tile-proteomics	click	2026-12-02T09:48:18Z
+WPm	S1	btn-start-analysis	click	2026-12-02T09:48:19Z
+WPm	S1	experiment_label	k237_wlpm	2026-12-02T09:48:19Z
+WPm	S1	btn-confirm-setup	click	2026-12-02T09:48:19Z
+WPm	PM	#proteomics_workflow-workflow_tabs a[data-value='setup']	click	2026-12-02T09:48:24Z
+WP5-lipid_canonical	S1	tile-lipidomics	click	2026-12-02T09:50:34Z
+WP5-lipid_canonical	S1	btn-start-analysis	click	2026-12-02T09:50:34Z
+WP5-lipid_canonical	S1	experiment_label	k237_wlp_lipid_canonical	2026-12-02T09:50:34Z
+WP5-lipid_canonical	S1	btn-confirm-setup	click	2026-12-02T09:50:34Z
+WP5-lipid_canonical	S2	lipidomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T09:50:39Z
+WP5-lipid_canonical	S2	lipidomics_workflow-import-vendor_format	lipidsearch	2026-12-02T09:50:39Z
+WP5-lipid_canonical	S2	lipidomics_workflow-import-assay1_file_std	upload lipidsearch_lcms_pos.txt	2026-12-02T09:50:39Z
+WP5-lipid_canonical	S2	lipidomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T09:50:40Z
+WP5-lipid_canonical	S2	lipidomics_workflow-import-assay2_file_std	upload lipidsearch_lcms_neg.txt	2026-12-02T09:50:40Z
+WP5-lipid_canonical	S2	lipid-import-process	click	2026-12-02T09:50:41Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-new_factor	WT	2026-12-02T09:50:43Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:50:44Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-new_factor	KO	2026-12-02T09:50:44Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:50:44Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-selected_runs	wt_1,wt_2,wt_3	2026-12-02T09:50:44Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-factor1_select	WT	2026-12-02T09:50:45Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:50:45Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-selected_runs	ko_1,ko_2,ko_3	2026-12-02T09:50:45Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-factor1_select	KO	2026-12-02T09:50:45Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:50:46Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-contrast_group1	KO	2026-12-02T09:50:46Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-contrast_group2	WT	2026-12-02T09:50:47Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-add_contrast	click	2026-12-02T09:50:47Z
+WP5-lipid_canonical	S3	lipidomics_workflow-design-builder-save_results	click	2026-12-02T09:50:47Z
+WP5-lipid_canonical	S5.1	lipidomics_workflow-qc-intensity-apply_filter	click	2026-12-02T09:50:50Z
+WP5-lipid_canonical	S5.2	lipidomics_workflow-qc-duplicates-detect_duplicates	click	2026-12-02T09:51:06Z
+WP5-lipid_canonical	S5.3	lipidomics_workflow-qc-duplicates-resolve_duplicates	click	2026-12-02T09:51:08Z
+WP5-lipid_canonical	S5.4	lipidomics_workflow-qc-itsd-analyze_is	click	2026-12-02T09:51:24Z
+WP5-lipid_canonical	S5.5	lipidomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T09:52:25Z
+WP5-lipid_canonical	S6.1	lipid-norm-run	click	2026-12-02T09:52:57Z
+WP5-lipid_canonical	S6.2	lipidomics_workflow-norm-apply_correlation_filter	click	2026-12-02T09:53:58Z
+WP5-lipid_canonical	S7	lipid-norm-export-session	click	2026-12-02T09:54:30Z
+WP5-lipid_canonical	S8.1	lipid-da-load-session	click	2026-12-02T09:54:40Z
+WP5-lipid_canonical	S8.2	lipid-da-run	click	2026-12-02T09:54:44Z
+WP5-lipid_canonical	S8.3	#lipidomics_workflow-de-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T09:55:17Z
+WP5-lipid_auto	S1	tile-lipidomics	click	2026-12-02T09:55:30Z
+WP5-lipid_auto	S1	btn-start-analysis	click	2026-12-02T09:55:30Z
+WP5-lipid_auto	S1	experiment_label	k237_wlp_lipid_auto	2026-12-02T09:55:30Z
+WP5-lipid_auto	S1	btn-confirm-setup	click	2026-12-02T09:55:31Z
+WP5-lipid_auto	S2	lipidomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T09:55:35Z
+WP5-lipid_auto	S2	lipidomics_workflow-import-vendor_format	lipidsearch	2026-12-02T09:55:35Z
+WP5-lipid_auto	S2	lipidomics_workflow-import-assay1_file_std	upload lipidsearch_lcms_pos.txt	2026-12-02T09:55:36Z
+WP5-lipid_auto	S2	lipidomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T09:55:36Z
+WP5-lipid_auto	S2	lipidomics_workflow-import-assay2_file_std	upload lipidsearch_lcms_neg.txt	2026-12-02T09:55:37Z
+WP5-lipid_auto	S2	lipid-import-process	click	2026-12-02T09:55:37Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-new_factor	WT	2026-12-02T09:55:39Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:55:40Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-new_factor	KO	2026-12-02T09:55:40Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-add_factor	click	2026-12-02T09:55:40Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-selected_runs	wt_1,wt_2,wt_3	2026-12-02T09:55:41Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-factor1_select	WT	2026-12-02T09:55:41Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:55:41Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-selected_runs	ko_1,ko_2,ko_3	2026-12-02T09:55:42Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-factor1_select	KO	2026-12-02T09:55:42Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-assign_metadata	click	2026-12-02T09:55:42Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-contrast_group1	KO	2026-12-02T09:55:43Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-contrast_group2	WT	2026-12-02T09:55:43Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-add_contrast	click	2026-12-02T09:55:43Z
+WP5-lipid_auto	S3	lipidomics_workflow-design-builder-save_results	click	2026-12-02T09:55:43Z
+WP5-lipid_auto	S5.1	lipidomics_workflow-qc-intensity-apply_filter	click	2026-12-02T09:55:46Z
+WP5-lipid_auto	S5.2	lipidomics_workflow-qc-duplicates-detect_duplicates	click	2026-12-02T09:56:02Z
+WP5-lipid_auto	S5.3	lipidomics_workflow-qc-duplicates-resolve_duplicates	click	2026-12-02T09:56:04Z
+WP5-lipid_auto	S5.4	lipidomics_workflow-qc-itsd-analyze_is	click	2026-12-02T09:56:19Z
+WP5-lipid_auto	S5.5	lipidomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T09:57:22Z
+WP5-lipid_auto	S6.1	lipidomics_workflow-norm-ruv_mode	automatic	2026-12-02T09:57:52Z
+WP5-lipid_auto	S6.1	lipid-norm-run	click	2026-12-02T09:57:52Z
+WP5-lipid_auto	S6.2	lipidomics_workflow-norm-apply_correlation_filter	click	2026-12-02T09:59:15Z
+WP5-lipid_auto	S7	lipid-norm-export-session	click	2026-12-02T09:59:47Z
+WP5-lipid_auto	S8.1	lipid-da-load-session	click	2026-12-02T09:59:58Z
+WP5-lipid_auto	S8.2	lipid-da-run	click	2026-12-02T10:00:01Z
+WP5-lipid_auto	S8.3	#lipidomics_workflow-de-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T10:00:36Z
+WP5-metab_lc	S1	tile-metabolomics	click	2026-12-02T10:00:49Z
+WP5-metab_lc	S1	btn-start-analysis	click	2026-12-02T10:00:50Z
+WP5-metab_lc	S1	experiment_label	k237_wlp_metab_lc	2026-12-02T10:00:50Z
+WP5-metab_lc	S1	btn-confirm-setup	click	2026-12-02T10:00:50Z
+WP5-metab_lc	S2	metabolomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T10:00:54Z
+WP5-metab_lc	S2	metabolomics_workflow-import-vendor_format	custom	2026-12-02T10:00:55Z
+WP5-metab_lc	S2	metabolomics_workflow-import-assay1_file_std	upload lcms_pos_features.tsv	2026-12-02T10:00:55Z
+WP5-metab_lc	S2	metabolomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T10:00:56Z
+WP5-metab_lc	S2	metabolomics_workflow-import-assay2_file_std	upload lcms_neg_features.tsv	2026-12-02T10:00:56Z
+WP5-metab_lc	S2	metabolomics_workflow-import-metabolite_id_col_custom	Feature.Name	2026-12-02T10:00:57Z
+WP5-metab_lc	S2	metabolomics_workflow-import-annotation_col_custom		2026-12-02T10:00:57Z
+WP5-metab_lc	S2	metabolomics_workflow-import-sample_cols_pattern	^(WT|KO)_	2026-12-02T10:00:57Z
+WP5-metab_lc	S2	metabolomics_workflow-import-is_pattern	^ITSD|_d[0-9]+$	2026-12-02T10:00:58Z
+WP5-metab_lc	S2	metab-import-process	click	2026-12-02T10:00:58Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-new_factor	WT	2026-12-02T10:01:00Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-add_factor	click	2026-12-02T10:01:00Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-new_factor	KO	2026-12-02T10:01:01Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-add_factor	click	2026-12-02T10:01:01Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-selected_runs	wt_1,wt_2,wt_3	2026-12-02T10:01:01Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-factor1_select	WT	2026-12-02T10:01:01Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-assign_metadata	click	2026-12-02T10:01:02Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-selected_runs	ko_1,ko_2,ko_3	2026-12-02T10:01:02Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-factor1_select	KO	2026-12-02T10:01:02Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-assign_metadata	click	2026-12-02T10:01:02Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-contrast_group1	KO	2026-12-02T10:01:03Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-contrast_group2	WT	2026-12-02T10:01:03Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-add_contrast	click	2026-12-02T10:01:03Z
+WP5-metab_lc	S3	metabolomics_workflow-design-builder-save_results	click	2026-12-02T10:01:04Z
+WP5-metab_lc	S5.1	metabolomics_workflow-qc-intensity-apply_filter	click	2026-12-02T10:01:07Z
+WP5-metab_lc	S5.2	metabolomics_workflow-qc-duplicates-detect_duplicates	click	2026-12-02T10:01:23Z
+WP5-metab_lc	S5.3	metabolomics_workflow-qc-duplicates-resolve_duplicates	click	2026-12-02T10:01:24Z
+WP5-metab_lc	S5.4	metabolomics_workflow-qc-itsd-analyze_is	click	2026-12-02T10:01:40Z
+WP5-metab_lc	S5.5	metabolomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T10:02:42Z
+WP5-metab_lc	S6.1	metab-norm-run	click	2026-12-02T10:03:12Z
+WP5-metab_lc	S6.2	metabolomics_workflow-norm-apply_correlation_filter	click	2026-12-02T10:04:09Z
+WP5-metab_lc	S7	metab-norm-export-session	click	2026-12-02T10:04:41Z
+WP5-metab_lc	S8.1	metab-da-load-session	click	2026-12-02T10:04:50Z
+WP5-metab_lc	S8.2	metab-da-run	click	2026-12-02T10:04:54Z
+WP5-metab_lc	S8.3	#metabolomics_workflow-de-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T10:05:23Z
+WP5-metab_lc	S8.3	metabolomics_workflow-de-table_contrast	KO_vs_WT	2026-12-02T10:05:27Z
+WP5-trx_screen	S1	tile-transcriptomics	click	2026-12-02T10:05:38Z
+WP5-trx_screen	S1	btn-start-analysis	click	2026-12-02T10:05:38Z
+WP5-trx_screen	S1	experiment_label	k237_wlp_trx_screen	2026-12-02T10:05:38Z
+WP5-trx_screen	S1	btn-confirm-setup	click	2026-12-02T10:05:39Z
+WP5-trx_screen	S2	transcriptomics_workflow-import-assay1_file_std	upload counts.tsv	2026-12-02T10:05:43Z
+WP5-trx_screen	S2	trx-import-process	click	2026-12-02T10:05:44Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-new_factor	RPMI	2026-12-02T10:05:46Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-add_factor	click	2026-12-02T10:05:46Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-new_factor	Sera	2026-12-02T10:05:46Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-add_factor	click	2026-12-02T10:05:47Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-selected_runs	RPMI_01_r1,RPMI_01_r2,RPMI_02_r1,RPMI_02_r2,RPMI_03_r1,RPMI_03_r2	2026-12-02T10:05:47Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-factor1_select	RPMI	2026-12-02T10:05:47Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_metadata	click	2026-12-02T10:05:47Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-selected_runs	Sera_01_r1,Sera_01_r2,Sera_02_r1,Sera_02_r2,Sera_03_r1,Sera_03_r2	2026-12-02T10:05:48Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-factor1_select	Sera	2026-12-02T10:05:48Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_metadata	click	2026-12-02T10:05:48Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	RPMI_01_r1,RPMI_01_r2	2026-12-02T10:05:49Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T10:05:49Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	1	2026-12-02T10:05:49Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T10:05:50Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	Sera_01_r1,Sera_01_r2	2026-12-02T10:05:50Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T10:05:51Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	1	2026-12-02T10:05:51Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T10:05:52Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	RPMI_02_r1,RPMI_02_r2	2026-12-02T10:05:52Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T10:05:53Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	2	2026-12-02T10:05:53Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T10:05:53Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	Sera_02_r1,Sera_02_r2	2026-12-02T10:05:54Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T10:05:54Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	2	2026-12-02T10:05:54Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T10:05:55Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	RPMI_03_r1,RPMI_03_r2	2026-12-02T10:05:55Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T10:05:56Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	3	2026-12-02T10:05:56Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T10:05:56Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_samples	Sera_03_r1,Sera_03_r2	2026-12-02T10:05:57Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-tech_rep_assignment_mode	manual	2026-12-02T10:05:57Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-manual_replicate_number	3	2026-12-02T10:05:58Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-assign_tech_reps	click	2026-12-02T10:05:58Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-contrast_group1	Sera	2026-12-02T10:05:59Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-contrast_group2	RPMI	2026-12-02T10:05:59Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-add_contrast	click	2026-12-02T10:05:59Z
+WP5-trx_screen	S3	transcriptomics_workflow-design-builder-save_results	click	2026-12-02T10:05:59Z
+WP5-trx_screen	S5.1	trx-qc-apply-filter	click	2026-12-02T10:06:03Z
+WP5-trx_screen	S5.2	transcriptomics_workflow-qc-s4_finalize-finalize_qc	click	2026-12-02T10:06:19Z
+WP5-trx_screen	S6.1	trx-norm-run	click	2026-12-02T10:06:27Z
+WP5-trx_screen	S8	trx-da-run	click	2026-12-02T10:07:43Z
+WPu-lipid_canonical	S1	tile-lipidomics	click	2026-12-02T10:08:29Z
+WPu-lipid_canonical	S1	btn-start-analysis	click	2026-12-02T10:08:29Z
+WPu-lipid_canonical	S1	experiment_label	k237_wlpu_lipid_canonical	2026-12-02T10:08:29Z
+WPu-lipid_canonical	S1	btn-confirm-setup	click	2026-12-02T10:08:29Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T10:08:34Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-vendor_format	lipidsearch	2026-12-02T10:08:35Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_file	click	2026-12-02T10:08:35Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T10:08:35Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T10:08:36Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T10:08:36Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T10:08:37Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay1_file chooser	click lipidsearch_lcms_pos.txt	2026-12-02T10:08:38Z
+WPu-lipid_canonical	S2	#lipidomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T10:08:38Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T10:08:38Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_file	click	2026-12-02T10:08:38Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Users	2026-12-02T10:08:39Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick runneradmin	2026-12-02T10:08:40Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Documents	2026-12-02T10:08:40Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	dblclick k237-input	2026-12-02T10:08:41Z
+WPu-lipid_canonical	S2	lipidomics_workflow-import-assay2_file chooser	click lipidsearch_lcms_neg.txt	2026-12-02T10:08:41Z
+WPu-lipid_canonical	S2	#lipidomics_workflow-import-assay2_file-modal #sF-selectButton	click	2026-12-02T10:08:41Z
+WPu-lipid_canonical	S2	lipid-import-process	click	2026-12-02T10:08:42Z
+WPu-lipid_auto	S1	tile-lipidomics	click	2026-12-02T10:08:52Z
+WPu-lipid_auto	S1	btn-start-analysis	click	2026-12-02T10:08:52Z
+WPu-lipid_auto	S1	experiment_label	k237_wlpu_lipid_auto	2026-12-02T10:08:52Z
+WPu-lipid_auto	S1	btn-confirm-setup	click	2026-12-02T10:08:53Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T10:08:57Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-vendor_format	lipidsearch	2026-12-02T10:08:57Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_file	click	2026-12-02T10:08:57Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T10:08:58Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T10:08:59Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T10:08:59Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T10:09:00Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay1_file chooser	click lipidsearch_lcms_pos.txt	2026-12-02T10:09:00Z
+WPu-lipid_auto	S2	#lipidomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T10:09:00Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T10:09:01Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_file	click	2026-12-02T10:09:01Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Users	2026-12-02T10:09:02Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick runneradmin	2026-12-02T10:09:02Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick Documents	2026-12-02T10:09:03Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	dblclick k237-input	2026-12-02T10:09:03Z
+WPu-lipid_auto	S2	lipidomics_workflow-import-assay2_file chooser	click lipidsearch_lcms_neg.txt	2026-12-02T10:09:04Z
+WPu-lipid_auto	S2	#lipidomics_workflow-import-assay2_file-modal #sF-selectButton	click	2026-12-02T10:09:04Z
+WPu-lipid_auto	S2	lipid-import-process	click	2026-12-02T10:09:04Z
+WPu-metab_lc	S1	tile-metabolomics	click	2026-12-02T10:09:15Z
+WPu-metab_lc	S1	btn-start-analysis	click	2026-12-02T10:09:15Z
+WPu-metab_lc	S1	experiment_label	k237_wlpu_metab_lc	2026-12-02T10:09:15Z
+WPu-metab_lc	S1	btn-confirm-setup	click	2026-12-02T10:09:15Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_name	LCMS_Pos	2026-12-02T10:09:20Z
+WPu-metab_lc	S2	metabolomics_workflow-import-vendor_format	custom	2026-12-02T10:09:20Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_file	click	2026-12-02T10:09:20Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T10:09:21Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T10:09:21Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T10:09:22Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T10:09:22Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay1_file chooser	click lcms_pos_features.tsv	2026-12-02T10:09:23Z
+WPu-metab_lc	S2	#metabolomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T10:09:23Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_name	LCMS_Neg	2026-12-02T10:09:24Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_file	click	2026-12-02T10:09:24Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick Users	2026-12-02T10:09:24Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick runneradmin	2026-12-02T10:09:25Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick Documents	2026-12-02T10:09:25Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	dblclick k237-input	2026-12-02T10:09:26Z
+WPu-metab_lc	S2	metabolomics_workflow-import-assay2_file chooser	click lcms_neg_features.tsv	2026-12-02T10:09:27Z
+WPu-metab_lc	S2	#metabolomics_workflow-import-assay2_file-modal #sF-selectButton	click	2026-12-02T10:09:27Z
+WPu-metab_lc	S2	metabolomics_workflow-import-metabolite_id_col_custom	Feature.Name	2026-12-02T10:09:27Z
+WPu-metab_lc	S2	metabolomics_workflow-import-annotation_col_custom		2026-12-02T10:09:27Z
+WPu-metab_lc	S2	metabolomics_workflow-import-sample_cols_pattern	^(WT|KO)_	2026-12-02T10:09:28Z
+WPu-metab_lc	S2	metabolomics_workflow-import-is_pattern	^ITSD|_d[0-9]+$	2026-12-02T10:09:28Z
+WPu-metab_lc	S2	metab-import-process	click	2026-12-02T10:09:28Z
+WPu-trx_screen	S1	tile-transcriptomics	click	2026-12-02T10:09:38Z
+WPu-trx_screen	S1	btn-start-analysis	click	2026-12-02T10:09:38Z
+WPu-trx_screen	S1	experiment_label	k237_wlpu_trx_screen	2026-12-02T10:09:39Z
+WPu-trx_screen	S1	btn-confirm-setup	click	2026-12-02T10:09:39Z
+WPu-trx_screen	S2	transcriptomics_workflow-import-assay1_file	click	2026-12-02T10:09:43Z
+WPu-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick Users	2026-12-02T10:09:44Z
+WPu-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick runneradmin	2026-12-02T10:09:45Z
+WPu-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick Documents	2026-12-02T10:09:45Z
+WPu-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	dblclick k237-input	2026-12-02T10:09:46Z
+WPu-trx_screen	S2	transcriptomics_workflow-import-assay1_file chooser	click counts.tsv	2026-12-02T10:09:46Z
+WPu-trx_screen	S2	#transcriptomics_workflow-import-assay1_file-modal #sF-selectButton	click	2026-12-02T10:09:46Z
+WPu-trx_screen	S2	trx-import-process	click	2026-12-02T10:09:47Z
+WPu-prot_lfq	S1	tile-proteomics	click	2026-12-02T10:09:57Z
+WPu-prot_lfq	S1	btn-start-analysis	click	2026-12-02T10:09:57Z
+WPu-prot_lfq	S1	experiment_label	k237_wlpu_prot_lfq	2026-12-02T10:09:57Z
+WPu-prot_lfq	S1	btn-confirm-setup	click	2026-12-02T10:09:58Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-search_results	click	2026-12-02T10:10:03Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick Users	2026-12-02T10:10:04Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick runneradmin	2026-12-02T10:10:04Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick Documents	2026-12-02T10:10:05Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	dblclick k237-input	2026-12-02T10:10:05Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-search_results chooser	click proteinGroups.txt	2026-12-02T10:10:06Z
+WPu-prot_lfq	S2	#proteomics_workflow-setup_import-search_results-modal #sF-selectButton	click	2026-12-02T10:10:06Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file	click	2026-12-02T10:10:06Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick Users	2026-12-02T10:10:07Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick runneradmin	2026-12-02T10:10:07Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick Documents	2026-12-02T10:10:08Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	dblclick k237-input	2026-12-02T10:10:08Z
+WPu-prot_lfq	S2	proteomics_workflow-setup_import-fasta_file chooser	click proteins.fasta	2026-12-02T10:10:09Z
+WPu-prot_lfq	S2	#proteomics_workflow-setup_import-fasta_file-modal #sF-selectButton	click	2026-12-02T10:10:09Z
+WPu-prot_lfq	S2	prot-import-process	click	2026-12-02T10:10:09Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-new_factor	WT	2026-12-02T10:10:12Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-add_factor	click	2026-12-02T10:10:13Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-new_factor	KO	2026-12-02T10:10:13Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-add_factor	click	2026-12-02T10:10:13Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-selected_runs	wt_1,wt_2,wt_3,wt_4,wt_5	2026-12-02T10:10:13Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-factor1_select	WT	2026-12-02T10:10:14Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-assign_metadata	click	2026-12-02T10:10:14Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-selected_runs	ko_1,ko_2,ko_3,ko_4,ko_5	2026-12-02T10:10:14Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-factor1_select	KO	2026-12-02T10:10:14Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-assign_metadata	click	2026-12-02T10:10:15Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-contrast_group1	KO	2026-12-02T10:10:15Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-contrast_group2	WT	2026-12-02T10:10:15Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-add_contrast	click	2026-12-02T10:10:15Z
+WPu-prot_lfq	S3	proteomics_workflow-design_matrix-builder-save_results	click	2026-12-02T10:10:16Z
+WPu-prot_lfq	S5.1	proteomics_workflow-quality_control-protein_qc-cleanup-apply_accession_cleanup	click	2026-12-02T10:10:23Z
+WPu-prot_lfq	S5.2	proteomics_workflow-quality_control-protein_qc-intensity_filter-apply_protein_intensity_filter	click	2026-12-02T10:10:38Z
+WPu-prot_lfq	S5.3	proteomics_workflow-quality_control-protein_qc-duplicate_removal-apply_duplicate_removal	click	2026-12-02T10:10:53Z
+WPu-prot_lfq	S5.4	proteomics_workflow-quality_control-protein_qc-replicate_filter-apply_protein_replicate_filter	click	2026-12-02T10:11:06Z
+WPu-prot_lfq	S6.1	prot-norm-run	click	2026-12-02T10:11:21Z
+WPu-prot_lfq	S6.2	proteomics_workflow-normalization-apply_correlation_filter	click	2026-12-02T10:13:15Z
+WPu-prot_lfq	S7	prot-norm-export-session	click	2026-12-02T10:13:42Z
+WPu-prot_lfq	S8.1	prot-da-load-session	click	2026-12-02T10:13:52Z
+WPu-prot_lfq	S8.2	prot-da-run	click	2026-12-02T10:13:55Z
+WPu-prot_lfq	S8.3	#proteomics_workflow-differential_expression-da_results_tabs a[data-value='DA Results Table']	click	2026-12-02T10:14:23Z
+WPu-prot_lfq	S8.3	proteomics_workflow-differential_expression-table_contrast	KO_vs_WT	2026-12-02T10:14:26Z

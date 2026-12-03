@@ -1,0 +1,26 @@
+pattern	path	bytes	sha256	status
+(^|/)Publication_tables/DA_results_metabolomics\.xlsx$	results_summary/metabolomics/Publication_tables/DA_results_metabolomics.xlsx	10658	7412bf3030f2c802ddcaf33523db20271cab215c9578c2b7814f888cb6683c5a	ok
+(not named; written during the step)	results_summary/metabolomics/Publication_tables/Pathway_enrichment_results_metabolomics.xlsx	6786	125bb49db7ad45f91ad62cb11d20973d5d22d1902744d4365c4031cf172911ae	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/2_Intensity_Filtered_combined_plots.png	514674	f5080bbc9fd4d068696ac9f497265aa243b73e64d60a767c2f160dafe7300f57	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/3_Duplicates_Resolved_combined_plots.png	612742	2fdba0ae3f5493d93bae9ec1bddb37a448f3478796a907179d44084f8c36e5e3	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/4_QC_Complete_combined_plots.png	674049	0c0422a3ce59f27ac19463cf674ed19840adc92cab33462027b92c66e58c44ed	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_post_norm_correlation.png	18785	1800f8efa997403c9d7182af91d565e8a244dee9aadf8e2cf1cb21156da00b46	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_post_norm_density.png	15476	6b8648fd1748baac199467d5308467baf8664dc8e26a23c536d47e292ff797c5	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_post_norm_pca.png	27875	5bf37e31d4b5a2b9f1454234f3f02ab4b4f626f97e5707701a80ffaad99aefb7	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_post_norm_rle.png	17108	9f0c290cfcdce24ab8f2f3d403d56d790f0cf10de1999c304e70c8146b45e192	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_pre_norm_correlation.png	19720	268650a7c41941d0b162a4a096c519e2aee3bea35e1b014dcc34a64cd9278dc2	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_pre_norm_density.png	38043	d8b0f708b3083b07153e0f21df3cdd3fe90d8414be2c6631918dc16cddc507ae	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_pre_norm_pca.png	26582	e55a8cdc98b144bcbb5409cbf5187c3d73953feb376b590cd577468026e48c3b	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_neg_pre_norm_rle.png	17869	9497ceda8a6860c7543fff80fc9f52bf5550009d608e581505c575652e05f312	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_post_norm_correlation.png	18785	1800f8efa997403c9d7182af91d565e8a244dee9aadf8e2cf1cb21156da00b46	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_post_norm_density.png	15394	5a990291dc7b6373556ecf6b3ff2c226df69bd05953860ab227f49ebab3d6b5b	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_post_norm_pca.png	27875	5bf37e31d4b5a2b9f1454234f3f02ab4b4f626f97e5707701a80ffaad99aefb7	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_post_norm_rle.png	17108	9f0c290cfcdce24ab8f2f3d403d56d790f0cf10de1999c304e70c8146b45e192	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_pre_norm_correlation.png	19720	268650a7c41941d0b162a4a096c519e2aee3bea35e1b014dcc34a64cd9278dc2	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_pre_norm_density.png	37964	315389b16fb8a01e9c1a71ea2bec0d7854c53b102055bbae54be6357d1cf31c3	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_pre_norm_pca.png	26582	e55a8cdc98b144bcbb5409cbf5187c3d73953feb376b590cd577468026e48c3b	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/lcms_pos_pre_norm_rle.png	17869	9497ceda8a6860c7543fff80fc9f52bf5550009d608e581505c575652e05f312	new
+(not named; written during the step)	results_summary/metabolomics/QC_figures/metabolomics_composite_QC_figure.png	229084	b7884191150d26e62b5849bb9ee9991189f0022c7b6c55780cdf74f4d035065d	new
+(not named; written during the step)	results_summary/metabolomics/Study_report/contrasts_tbl.tab	89	ae5841990c0f855df84cb94ad52f277b3cf922330924dc0b8b7867badbb5b9f1	new
+(not named; written during the step)	results_summary/metabolomics/Study_report/design_matrix.tab	251	3b8962f51c498004b26f18b736c03fe214d377e202f942cf8d4a92f3b4cbb409	new
+(not named; written during the step)	results_summary/metabolomics/Study_report/study_parameters.txt	4468	8e1104a679ce17fea9871539899c3e053b275533fae64bade52993adaf11b0e4	new

@@ -1,1 +1,4 @@
 run	ref	what	job_minutes	core_hours	ceiling_job_min	outcome
+46833755998	v0.9-staging	(a) real run at 2fe37708: stage full windows, encrypted installer	155.3	10.35	150	failure at GUI-entry lanes only (classified); installer, upload, lifecycle, e2e, figure paths pass
+46833750803	run-k237-journey	(b) real run at 2fe37708: journey WJprime, 5 routes, gui_entry and e2e true	160.3	10.68	250	failure at GUI-entry lanes only; journey verdict 60 pass 0 fail
+46833761062	run-k237-linux	(c) real run at 2fe37708: stage full linux (ubuntu-22.04 + 24.04), nothing uploaded	120.4	8.02	130	failure at GUI-entry lanes only; lipid e2e skipped on 22.04 (chromote start)

@@ -1,0 +1,6 @@
+pattern	path	bytes	sha256	status
+^scripts/proteomics/LFQ_report\.rmd$	scripts/proteomics/LFQ_report.rmd	93910	5564f0ea1f9675d237bfbb02ded8ed77914e6a1cedd85851697ecc753943a2a8	ok
+(^|/)LFQ_report_proteomics_[^/]*\.(docx|html|pdf)$	results_summary/proteomics/LFQ_report_proteomics_k237_wj_prot_lfq.docx	279775	a5ca560ee22b8ecea50359c7c7ab13b851d9f097953a3faa9ccb8466765819a1	ok
+(not named; written during the step)	results_summary/proteomics/Study_report/analysis_record.docx	18149	e5ab58ec6f38d3ce7c37bbfce60b2182889690c801c5f53805122fab5178f093	new
+(not named; written during the step)	results_summary/proteomics/Study_report/analysis_record.json	39373	b195de3266ff70113d69b016ebacb83990f8fcb096b3ad75666aecc56bc1a8bf	new
+(not named; written during the step)	results_summary/proteomics/Study_report/analysis_record.xlsx	26791	b95ad6b6dcfdec0744c161d64f5b2a4a613161dff63af2f0cfd2c8055db8e4ac	new

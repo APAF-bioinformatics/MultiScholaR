@@ -1,0 +1,19 @@
+# sva 3.60.0 in the install logs of the real run at 2fe37708 (lines of the job logs)
+## a-windows (run job 143297059441)
+1311:[31;1mtrying URL 'https://packagemanager.posit.co/bioconductor/2026-07-30/packages/3.23/bioc/bin/windows/contrib/4.6/sva_3.60.0.zip'[0m
+1693:package 'sva' successfully unpacked and MD5 sums checked
+## b-windows-journey (run job 143297029785)
+1335:[31;1mtrying URL 'https://packagemanager.posit.co/bioconductor/2026-07-30/packages/3.23/bioc/bin/windows/contrib/4.6/sva_3.60.0.zip'[0m
+1717:package 'sva' successfully unpacked and MD5 sums checked
+## c-linux-22.04 (run job 143297086180)
+2094:trying URL 'https://packagemanager.posit.co/bioconductor/__linux__/jammy/2026-07-30/packages/3.23/bioc/src/contrib/sva_3.60.0.tar.gz'
+3646:begin installing package ‘sva’
+3658:* installing *binary* package ‘sva’ ...
+3659:* package ‘sva’ successfully unpacked and SHA256 sums checked
+3660:* DONE (sva)
+## c-linux-24.04 (run job 143297086267)
+3866:trying URL 'https://packagemanager.posit.co/bioconductor/__linux__/jammy/2026-07-30/packages/3.23/bioc/src/contrib/sva_3.60.0.tar.gz'
+5415:begin installing package ‘sva’
+5431:* installing *binary* package ‘sva’ ...
+5432:* package ‘sva’ successfully unpacked and SHA256 sums checked
+5433:* DONE (sva)
