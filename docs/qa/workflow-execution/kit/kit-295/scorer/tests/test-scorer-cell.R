@@ -193,7 +193,7 @@ test_that("SC-08 and SC-09: nuisance columns, PVCA of option, baseline and sensi
     pl <- utils::modifyList(plan0, list(option = "groups_all_features", option_class = "w_in_model", nuisance_cols = "batch",
                                         nuisance_types = "categorical", batch_main = "batch"))
     m <- scScoreCell(f$rec, f$cell, pl, des)
-    expect_identical(st(m, "samples_matched"), "computed")
+    expect_identical(m$status[m$measure == "samples_matched"], "computed")
     expect_identical(m$detail[m$measure == "samples_matched"], "lowercased")
     for (side in c("option", "baseline", "sensitivity")) {
         expect_gt(val(m, "pvca_batch", side), 0.5)
@@ -205,7 +205,7 @@ test_that("SC-08 and SC-09: nuisance columns, PVCA of option, baseline and sensi
     expect_equal(val(m, "lisi_batch_perfect_mixing", "option"), 4)
     # a design that misses a matrix column: not computed, no abort
     miss <- scScoreCell(f$rec, f$cell, pl, des[-1, ])
-    expect_match(st(miss, "samples_matched"), "^not computed: 1 of 48 matrix samples have no design row")
+    expect_match(miss$status[miss$measure == "samples_matched"], "^not computed: 1 of 48 matrix samples have no design row")
     expect_false(any(miss$measure == "D_w"))
 })
 

@@ -185,3 +185,9 @@ the new tests, hand computed:
   design (upper-case names) matches the lowercase matrix columns; coverage 60 tested, 0 unmapped, 60 in the truth.
 - **Requests:** (1) a tiny check: parse of every file, the PCA, truth and round-2 pure tests (about 0.8 core-hours); (2) all test files (about 0.9);
   (3) one correction pass for test-text or mechanics defects (about 0.9). Total expected about 2.6 against the ceiling of 10 core-hours.
+
+### Round 2, result of the all-tests request (run 47001211984, commit 5c849d9b) and the correction pass
+
+52 tests, 51 passed, 1 failed (2 expectations): the test helper `st()` looked for an empty `detail` on the `samples_matched` row, whose detail is
+the match method. A defect of the test text; the scorer files are unchanged. Corrected by reading the row by measure; one correction request
+(about 0.9 core-hours), expected 52 of 52.
