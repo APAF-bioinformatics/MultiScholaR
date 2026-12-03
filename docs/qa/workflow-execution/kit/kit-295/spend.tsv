@@ -73,4 +73,5 @@ PF-161	47028560776	1.09	job minutes (scripts + results) x 4 / 60; timed out at 8
 PF-162	47028564625	1.33	job minutes (scripts + results) x 4 / 60; ok
 PF-163	47028568458	1.18	job minutes (scripts + results) x 4 / 60; ok
 PF-small	47028572457	1.32	job minutes (scripts + results) x 4 / 60; ok (165, 166, 168)
-TOTAL		146.57	(pre-flight 6.30 core-h, above its ceiling of 4: the per-job set-up (about 12 to 15 minutes) was not in my estimate)
+R3-pure	47030129992	0.75	job minutes (scripts + results) x 4 / 60; pure known-answer tests of the Declaration read 3 repairs
+TOTAL		147.32	
