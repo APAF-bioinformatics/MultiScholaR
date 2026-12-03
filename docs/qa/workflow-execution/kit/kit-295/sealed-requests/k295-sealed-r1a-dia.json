@@ -1,6 +1,6 @@
 {
-  "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R1-dia-limpa (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
-  "label": "k295-sealed-r1-dia-limpa",
+  "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R1a-dia (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
+  "label": "k295-sealed-r1a-dia",
   "package_commit": "05dafcbd4624c6633b6f0883f09d4cf214138f74",
   "base_commit": "none",
   "tools_ref": "",
@@ -24,46 +24,27 @@
         "prot_dia",
         "-",
         "datasets=p15",
-        "k295-sealed-r1-dia-limpa-1",
+        "k295-sealed-r1a-dia-1",
         "counted;units=p15-full;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
         "K295_SCORER": "sealed-score"
       },
-      "out": "k295-sealed-r1-dia-limpa-1",
+      "out": "k295-sealed-r1a-dia-1",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 94
-    },
-    {
-      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
-      "args": [
-        "proteomics",
-        "160",
-        "prot_dia_limpa",
-        "-",
-        "datasets=p15",
-        "k295-sealed-r1-dia-limpa-2",
-        "counted;units=p15-full;opts=legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none"
-      ],
-      "env": {
-        "OMP_NUM_THREADS": "1",
-        "K295_SCORER": "sealed-score"
-      },
-      "out": "k295-sealed-r1-dia-limpa-2",
-      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 82
+      "timeout_minutes": 136
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
       "args": [
-        "k295-sealed-r1-dia-limpa-score"
+        "k295-sealed-r1a-dia-score"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
         "K295_SCORER": "sealed-score"
       },
-      "out": "k295-sealed-r1-dia-limpa-score",
+      "out": "k295-sealed-r1a-dia-score",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
       "timeout_minutes": 30
     }

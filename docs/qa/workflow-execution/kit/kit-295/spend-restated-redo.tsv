@@ -1,5 +1,6 @@
 request	scripts	planned_job_minutes	core_hours	split_needed	basis
-R1-dia-limpa	2	120.3	8.02	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
+R1a-dia	1	100.0	6.67	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
+R1b-limpa	1	87.0	5.8	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
 R2-lfq-tmt	3	94.9	6.33	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
 R3-tmt-tech	1	37.2	2.48	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
 R4a-trx-quartet-bal-pairs	1	96.0	6.4	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
@@ -12,4 +13,4 @@ R6b-metab-h	1	125.0	8.33	no	redo-measured f and cell seconds per sample (proport
 R7-lipid-s01	1	162.0	10.8	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
 R8-lipid-s23	1	162.0	10.8	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
 R9-lipid-full	1	209.1	13.94	no	redo-measured f and cell seconds per sample (proportional to samples, unmeasured for the other sizes); set-up 14 min; score-job 2 min
-TOTAL			96.21		no ceiling (VAL-471 (2))
+TOTAL			100.65		no ceiling (VAL-471 (2))
