@@ -567,3 +567,13 @@ test_that("cross-unit pairing on multi-unit fixtures: Schurch draws and their fu
     p4one <- k295AddPairing(plan_of(s4[1L, ], "D5,D6"), file.path(d, "o4b"))
     expect_identical(p4one$check$status, "UNPAIRED")                   # a request that holds one unit of a group (the group split across jobs)
 })
+
+test_that("SEQC supplied controls: the ratio-1 ERCC subgroup of the ExFold table intersected with the unit's features", {
+    ex <- data.frame(`ERCC ID` = c("ERCC-1", "ERCC-2", "ERCC-3", "ERCC-4"), subgroup = c("A", "B", "C", "A"),
+                     `concentration in Mix 1 (attomoles/ul)` = c(100, 40, 10, 50), `concentration in Mix 2 (attomoles/ul)` = c(100, 10, 20, 50), check.names = FALSE)
+    r <- k295SeqcControls(ex, c("ERCC-1", "ERCC-2", "ERCC-4", "GENE1"))
+    expect_identical(r$controls, c("ERCC-1", "ERCC-4")); expect_identical(r$n_matched, 2L); expect_equal(r$share_matched, 1)
+    r2 <- k295SeqcControls(ex, c("ERCC-1", "GENE1"))
+    expect_identical(r2$controls, "ERCC-1"); expect_identical(r2$unmatched, "ERCC-4"); expect_equal(r2$share_matched, 0.5)
+    expect_identical(length(k295SeqcControls(ex, character())$controls), 0L)
+})
