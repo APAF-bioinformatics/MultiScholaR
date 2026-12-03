@@ -5,6 +5,8 @@
 # controls, hashes, counts and column names. Tables stay in RUNNER_TEMP.
 # Usage: Rscript lifecycle.R <family> <ticket> <route> <unit> <dataset args as key=value;...> <out dir>
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
+source("docs/qa/workflow-execution/kit/kit-295/k295-cell.R")    # the cell functions the blind checks below use (FT-10: they were not sourced here before)
+source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
 k295Prelude()
 # LC-10: the app's console output goes to a private file; only the summary at the end is printed
 k295_private_log <- file.path(k295Tmp(), "val-private", "console.log")
@@ -298,11 +300,60 @@ if (file.exists(tc_da)) {
     k295Write(data.frame(run = tc_run, n_tested = cov$n_tested, ok = cov$ok, unmapped = cov$unmapped, ambiguous = cov$ambiguous,
                          note = cov$note, stringsAsFactors = FALSE), file.path(out, "truth-coverage.tsv"))
 }
-# the scorer hook (SC-10): `K295_SCORER` names an R file defining `k295ScoreJob(cells_dir, out, route, unit, set)`; unset = not wired
-scorer <- Sys.getenv("K295_SCORER")
-if (nzchar(scorer) && file.exists(scorer)) {
-    sres <- tryCatch({ source(scorer); k295ScoreJob(cells_work, out, route, unit_id, set_id); "scored" },
-                     error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
+# the scorer wiring (SC-10; lifecycle read 7 and the scorer's plan-format.md): `K295_SCORER` is "" (not wired), "schema-check" (the redo:
+# blind, counts only) or "score" (the counted jobs). The unit's plan rows, records, truth files and key-remapped private tables go to
+# the job folder; the request's last script, `score-job.R`, scores the job (all options of a set, a draw with its full design, the units
+# of a pair group are in the same job: `job-plan.tsv`).
+scorer_mode <- Sys.getenv("K295_SCORER")
+if (nzchar(scorer_mode)) {
+    sres <- tryCatch({
+        job <- file.path(k295Tmp(), "val-private", "job")
+        dir.create(file.path(job, "records"), recursive = TRUE, showWarnings = FALSE)
+        config <- k295PlanConfig(file.path(root, K295_DIR, "plan-config.tsv"))
+        cfu <- k295ConfigFor(config, unit_id)
+        if (is.null(cfu)) stop("no plan-config row for unit ", unit_id, call. = FALSE)
+        truth_dir <- file.path(job, "truth")
+        ids <- strsplit(cfu$truth_ids, ",", fixed = TRUE)[[1L]]
+        n_truth <- tryCatch({
+            tbl <- env$buildTruth(data_dir)
+            sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
+            n <- 0L
+            if (length(ids) && is.list(tbl)) {
+                if (all(vapply(tbl, is.data.frame, logical(1)))) n <- k295WriteTruth(tbl, truth_dir, ids[[1L]], sp)
+                else for (nm in intersect(names(tbl), ids)) n <- n + k295WriteTruth(tbl[[nm]], truth_dir, nm, sp)
+            }
+            n
+        }, error = function(e) NA_integer_)
+        cdone <- allc[allc$exit %in% "completed" & !(allc$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
+        n_keys <- NA_integer_
+        if (identical(cfu$key_adapter, "featureKey") && is.function(env$featureKey) && nrow(cdone)) {
+            ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
+            key_of <- function(x) { f <- env$featureKey; r <- if (!is.null(ds) && "dataset" %in% names(formals(f))) f(x, "app", ds) else f(x, "app"); as.character(r$key) }
+            n_keys <- k295RemapKeys(cells_work, cdone$run, key_of)
+        }
+        cmap <- file.path(job, paste0("contrast-map-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv"))
+        if (exists("cl") && is.data.frame(cl) && nrow(cl)) {
+            k295Write(data.frame(set = set_id, app_contrast = cl$app_label, truth_contrast = gsub("|", "-", cl$declared, fixed = TRUE),
+                                 stringsAsFactors = FALSE), cmap)
+        } else cmap <- ""
+        plan <- k295BuildPlan(allc, config,
+            design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
+            primary_of = function(run) { p <- file.path(cells_work, run, "primary.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
+            truth_dir = truth_dir, contrast_map = cmap)
+        n_drop <- 0L
+        if (!is.null(plan)) {
+            ok2 <- vapply(strsplit(plan$primary, ",", fixed = TRUE), length, 1L) == 2L
+            n_drop <- sum(!ok2); plan <- plan[ok2, , drop = FALSE]
+            k295Write(plan, file.path(job, paste0("plan-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv")))
+            for (run in plan$run) {
+                src <- file.path(rec_out, run, "record.json")
+                if (file.exists(src)) { dir.create(file.path(job, "records", run), showWarnings = FALSE); file.copy(src, file.path(job, "records", run, "record.json"), overwrite = TRUE) }
+            }
+        }
+        k295Write(data.frame(mode = scorer_mode, plan_rows = if (is.null(plan)) 0L else nrow(plan), dropped_no_primary = n_drop,
+                             truth_files = n_truth, key_remapped_tables = n_keys, stringsAsFactors = FALSE), file.path(out, "scorer-wiring.tsv"))
+        "plan written"
+    }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
     writeLines(sres, file.path(out, "scorer-status.txt"))
 } else {
     writeLines("scorer: not wired (K295_SCORER unset)", file.path(out, "scorer-status.txt"))

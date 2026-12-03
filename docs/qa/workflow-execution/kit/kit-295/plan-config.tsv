@@ -1,0 +1,14 @@
+unit_regex	band	nuisance_cols	nuisance_types	batch_main	rep_col	key_adapter	truth_ids	truth_modes	truth_frame_rules	truth_complete_null	linear_label	sens_exact	exemplar_candidate	level_regex
+^(lc-full|p15)$	proteomics_dia	replicate	order			featureKey	k160	standard	ecoli	TRUE	FALSE	FALSE	TRUE	
+^cox	proteomics_label_free					featureKey	k161	standard	uncentred	TRUE	FALSE	FALSE	FALSE	
+^ion1	proteomics_label_free					featureKey	k161share,k161fold	standard,standard	uncentred,uncentred	TRUE,TRUE	FALSE	FALSE	FALSE	
+^R0-full$|^tmt$	proteomics_tmt	batch	categorical	batch		featureKey	k162	standard	uncentred	TRUE	FALSE	FALSE	TRUE	
+^tmt_tech	proteomics_tmt	mixture	categorical	mixture	tech_unit	featureKey	k162	standard	uncentred	TRUE	FALSE	FALSE	FALSE	
+^airway	transcriptomics	cell	categorical	cell		identity		none	uncentred	FALSE	TRUE	FALSE	FALSE	
+^quartet_bal|^quartet_pairs|^quartet_batch	transcriptomics	batch,protocol	categorical,categorical	batch		featureKey	k163	quartet_rna	uncentred	FALSE	TRUE	FALSE	FALSE	
+^seqc	transcriptomics	library	categorical	library	tech_rep_group	featureKey	k163qpcr,k163ercc	qpcr,standard	uncentred,uncentred	FALSE,FALSE	TRUE	FALSE	TRUE	
+^schurch	transcriptomics					featureKey	k163	standard	uncentred	FALSE	TRUE	FALSE	FALSE	
+^(Z168|tl4_a15)$|^tl4_a	metabolomics	batch	categorical	batch	tech_rep_group	featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	TRUE	
+^tl4_c	metabolomics	batch,side	categorical,categorical	batch	tech_rep_group	featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	FALSE	
+^tl4_h	metabolomics	batch	categorical	batch		featureKey	k166	tl4	uncentred	FALSE	FALSE	FALSE	FALSE	
+^lipid_	lipidomics	plate	categorical	plate		assay_feature	k165	all_null	uncentred	TRUE	FALSE	FALSE	TRUE	^lipid_s[0-9]
