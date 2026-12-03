@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-295 SEQC diagnostic: taqman column names and the failure text of one unit's none cell (names and masked error lines only; ceiling 1.5 core-h; VAL-537)",
+  "label": "k295-sealed-diag-seqc-3",
+  "package_commit": "750c9c0794887a6e078054bc579e5e2a219ecf92",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=seqc",
+        "k295-sealed-diag-seqc-3-b",
+        "counted;units=seqc-AGR;opts=legacy_automatic"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "sealed-score"
+      },
+      "out": "k295-sealed-diag-seqc-3-b",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
