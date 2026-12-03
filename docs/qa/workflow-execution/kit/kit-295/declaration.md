@@ -38,3 +38,7 @@ Committed with this declaration: the counted-run predictions drawn from the redo
 ## 7. Open before the freeze
 
 D-01 (scorer, separate agent), the new release commit, the redo and its record, D-05 and D-06 filled in, Declaration read 2 (auditor).
+
+## 5c. SEQC exemplar labels (DRAFT for the coordinator's review, 9.4 item 16; not frozen)
+
+The transcriptomics exemplar by the frozen rule (9.2 item 4) is a SEQC site (the sets that run the full option list: `supplied_controls` enters because F-S passed, and only the SEQC sites run it); the alphabetically first site among equal sample counts. Draft labels for its e and f cells: **e (truth accuracy on the ERCC truth)**: "ERCC spike-ins, A against B: FDP and TPR over the changed and the unchanged (ratio-1) spike-in ids the option tested; the TPR denominator is the spike-ins the `none` option tested"; **f (reference agreement)**: "TaqMan qPCR, A against B: fold-change error only (the RMSD of the centred fold changes over the genes the option tested that carry a qPCR value; the offset is reported); not a call-based measure: no FDP, no TPR"; both cells state "used to estimate W: few calls by construction" for `supplied_controls`, and the Quartet `quartet_bal` set appears as the grey context set with its PVCA label "two-level group, weakly estimated". Whether `quartet_bal` or the SEQC site is drawn as the exemplar follows the rule's output, read from `exemplar.tsv` of the counted scoring, not from this draft.

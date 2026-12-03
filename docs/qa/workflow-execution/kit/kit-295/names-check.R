@@ -4,6 +4,7 @@
 # collapse). Names are counted, never written; no value of any table. Usage: Rscript names-check.R <ticket> <dataset args> <out dir>
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 source("docs/qa/workflow-execution/kit/kit-295/k295-cell.R")
+source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
 k295Prelude()
 a <- commandArgs(trailingOnly = TRUE)
 n <- as.integer(a[[1L]]); extra_s <- a[[2L]]; out <- a[[3L]]
@@ -30,7 +31,8 @@ rows <- lapply(names(prep$units), function(u) {
     cols <- if (!is.null(cf) && file.exists(cf)) names(utils::read.delim(cf, nrows = 1L, check.names = FALSE, quote = "")) else character()
     cols <- setdiff(cols, c("GeneID", "GeneName", "feature_id", "assay", "Name", "Symbol", "metabolite", "hmdb", "annotation", "Accession", "accession"))
     ser <- if (length(cols)) k295SchemaCheck(des$sample, cols) else NULL
-    col <- if (length(cols)) k295CollapseDesign(des, cols) else des
+    cfg <- tryCatch(k295ConfigFor(k295PlanConfig(file.path(root, K295_DIR, "plan-config.tsv")), u), error = function(e) NULL)
+    col <- if (length(cols)) k295CollapseDesign(des, cols, if (!is.null(cfg)) cfg$rep_col else "") else des
     ser2 <- if (length(cols)) k295SchemaCheck(col$sample, cols) else NULL
     data.frame(unit = u, design_rows = nrow(des), replicate_units = if ("tech_rep_group" %in% names(des)) length(unique(des$tech_rep_group)) else NA_integer_,
                table_columns = length(cols), matched_exact = ser$matched_exact %||% NA, matched_lowercased = ser$matched_lowercased %||% NA,

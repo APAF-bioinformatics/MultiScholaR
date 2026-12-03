@@ -255,7 +255,7 @@ if (length(tr_files)) {
 # the owner's aggregate table: every completed cell's counts of tested and called features, up and down, and k (counts only)
 dac <- lapply(list.files(rec_out, "^da-counts[.]tsv$", recursive = TRUE, full.names = TRUE), utils::read.delim,
               stringsAsFactors = FALSE, colClasses = "character")
-if (length(dac)) k295Write(do.call(rbind, dac), file.path(out, "da-counts.tsv"))
+if (length(dac) && identical(Sys.getenv("K295_SCORER"), "score")) k295Write(do.call(rbind, dac), file.path(out, "da-counts.tsv"))   # R3-12: sealed outside score mode
 # Declaration read 2 (blind schema check): design samples against matrix columns, matrix against matrix_pre_ruv by hash, the
 # contrast labels, and the truth-key coverage (counts only)
 sc_rows <- lapply(recs, function(r) {
@@ -265,12 +265,13 @@ sc_rows <- lapply(recs, function(r) {
                matched_lowercased = one(s$matched_lowercased), unmatched_design = one(s$unmatched_design),
                unmatched_matrix = one(s$unmatched_matrix), case_only = one(s$case_only),
                matched_after_collapse = one(s$matched_after_collapse), unmatched_after_collapse = one(s$unmatched_after_collapse),
-               unmatched_matrix_after_collapse = one(s$unmatched_matrix_after_collapse), stringsAsFactors = FALSE)
+               unmatched_matrix_after_collapse = one(s$unmatched_matrix_after_collapse), key_collisions = one(s$key_collisions),
+               nonconstant_units = one(s$nonconstant_units), na_cells = one(s$na_cells), collapse_refused = one(s$collapse_refused), stringsAsFactors = FALSE)
 })
 sc <- do.call(rbind, Filter(Negate(is.null), sc_rows))
 if (!is.null(sc) && nrow(sc)) {
     k295Write(sc, file.path(out, "schema-check.tsv"))
-    checks <- rbind(checks, data.frame(check = "design_samples_match_matrix_columns", result = all(as.integer(sc$unmatched_after_collapse) == 0L),
+    checks <- rbind(checks, data.frame(check = "design_samples_match_matrix_columns", result = all(as.integer(sc$unmatched_after_collapse) == 0L) && !any(as.logical(sc$collapse_refused), na.rm = TRUE),
                                        n_cells_compared = nrow(sc)))
 }
 mv_rows <- lapply(recs, function(r) {
@@ -316,32 +317,42 @@ if (nzchar(scorer_mode)) {
         if (is.null(cfu)) stop("no plan-config row for unit ", unit_id, call. = FALSE)
         truth_dir <- file.path(job, "truth")
         ids <- strsplit(cfu$truth_ids, ",", fixed = TRUE)[[1L]]
+        # R3-08: one truth file per truth id and contrast name, from each preparation's tables; the Schurch draw's hold-out gold standard
+        # and the SEQC ERCC truth (built from the pinned ExFold table, inside the job only) are written under their own ids
+        sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
+        truth_dir_of <- function(u) if (grepl("^schurch_n6", u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir
         n_truth <- tryCatch({
             tbl <- env$buildTruth(data_dir)
-            sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
-            n <- 0L
-            if (length(ids) && is.list(tbl)) {
-                if (all(vapply(tbl, is.data.frame, logical(1)))) n <- k295WriteTruth(tbl, truth_dir, ids[[1L]], sp)
-                else for (nm in intersect(names(tbl), ids)) n <- n + k295WriteTruth(tbl[[nm]], truth_dir, nm, sp)
+            ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
+            hold <- if (grepl("^schurch_n6", unit_id) && is.function(env$gsHoldout)) env$gsHoldout(unit) else NULL
+            ercc <- NULL
+            if (grepl("^seqc", unit_id)) {
+                ex <- file.path(k295Tmp(), "val-private", "exfold.txt")
+                options(k295.expected = NULL)
+                k295Download("https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt", ex)
+                if (!identical(k295Sha256(ex), "5151b394332477301851404d37b907cb6f27c9aaa2569e288531a839d6ca2b3b")) stop("the ExFold table's SHA-256 differs from the pin", call. = FALSE)
+                ercc <- k295ErccTruth(ex, ids = unit$ercc_ids)
             }
-            n
-        }, error = function(e) NA_integer_)
+            items <- k295TruthItems(n, tbl, unit_id, ds, hold, ercc)
+            k295WriteTruthItems(items, truth_dir_of(unit_id), sp)
+        }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(out, "truth-error.txt")); NA_integer_ })
         cdone <- allc[allc$exit %in% "completed" & !(allc$induced %in% c("failure", "refusal", "trace", "alone")), , drop = FALSE]
-        n_keys <- NA_integer_
+        n_keys <- c(tables = NA_integer_, marked = NA_integer_)
         if (identical(cfu$key_adapter, "featureKey") && is.function(env$featureKey) && nrow(cdone)) {
             ds <- if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL
-            key_of <- function(x) { f <- env$featureKey; r <- if (!is.null(ds) && "dataset" %in% names(formals(f))) f(x, "app", ds) else f(x, "app"); as.character(r$key) }
+            key_of <- function(x) { f <- env$featureKey; if (!is.null(ds) && "dataset" %in% names(formals(f))) f(x, "app", ds) else f(x, "app") }
             n_keys <- k295RemapKeys(cells_work, cdone$run, key_of)
         }
         cmap <- file.path(job, paste0("contrast-map-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv"))
         if (exists("cl") && is.data.frame(cl) && nrow(cl)) {
+            # R3-11 (writer): the map carries the orientation of each app label against the declared pair; the scorer reads `orientation`
             k295Write(data.frame(set = set_id, app_contrast = cl$app_label, truth_contrast = gsub("|", "-", cl$declared, fixed = TRUE),
-                                 stringsAsFactors = FALSE), cmap)
+                                 orientation = if ("orientation" %in% names(cl)) cl$orientation else NA_character_, stringsAsFactors = FALSE), cmap)
         } else cmap <- ""
         plan <- k295BuildPlan(allc, config,
             design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
             primary_of = function(run) { p <- file.path(cells_work, run, "primary.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
-            truth_dir = truth_dir, contrast_map = cmap)
+            truth_dir = truth_dir, contrast_map = cmap, records_dir = rec_out, contrast_labels = if (exists("cl")) cl else NULL, truth_dir_of = truth_dir_of)
         n_drop <- 0L
         if (!is.null(plan)) {
             ok2 <- vapply(strsplit(plan$primary, ",", fixed = TRUE), length, 1L) == 2L
@@ -353,7 +364,8 @@ if (nzchar(scorer_mode)) {
             }
         }
         k295Write(data.frame(mode = scorer_mode, plan_rows = if (is.null(plan)) 0L else nrow(plan), dropped_no_primary = n_drop,
-                             truth_files = n_truth, key_remapped_tables = n_keys, stringsAsFactors = FALSE), file.path(out, "scorer-wiring.tsv"))
+                             truth_files = n_truth, key_remapped_tables = n_keys[["tables"]], unmapped_ids_marked = n_keys[["marked"]],
+                             reversed_labels = if (exists("cl") && "orientation" %in% names(cl)) sum(cl$orientation %in% "reversed") else NA_integer_, stringsAsFactors = FALSE), file.path(out, "scorer-wiring.tsv"))
         "plan written"
     }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
     writeLines(sres, file.path(out, "scorer-status.txt"))

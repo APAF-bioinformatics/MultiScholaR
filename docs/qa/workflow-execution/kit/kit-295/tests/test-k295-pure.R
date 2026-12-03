@@ -210,16 +210,16 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
     expect_identical(nrow(plan), 3L)                                   # the induced failure is not scored
     expect_identical(plan$option_class, c("none", "correcting", "w_in_model"))
     expect_identical(unique(plan$baseline_run), "lc-full@none")
-    expect_identical(unique(plan$nuisance_cols), "replicate"); expect_identical(unique(plan$nuisance_types), "order")
+    expect_identical(unique(plan$nuisance_cols), "")        # p15 (B) is active while O-1 is held
     expect_identical(unique(plan$key_adapter), "identity")          # featureKey sets are remapped before scoring
     expect_identical(unique(plan$truth_frame_rules), "ecoli")
     expect_identical(unique(plan$batch_main), "")
     cd <- file.path(d, "cells"); dir.create(file.path(cd, "r1"), recursive = TRUE)
     k295Write(data.frame(feature_id = c("P1;P2", "P3"), p = c(0.1, 0.2)), file.path(cd, "r1", "da.tsv"))
-    n <- k295RemapKeys(cd, "r1", function(ids) c("K1", NA)[seq_along(ids)])
-    expect_identical(n, 1L)
+    n <- k295RemapKeys(cd, "r1", function(ids) data.frame(key = c("K1", NA)[seq_along(ids)], status = c("ok", "unmapped")[seq_along(ids)]))
+    expect_identical(unname(n[["tables"]]), 1L); expect_identical(unname(n[["marked"]]), 1L)
     nw <- utils::read.delim(file.path(cd, "r1", "da.tsv"), stringsAsFactors = FALSE)
-    expect_identical(nw$feature_id, c("K1", "P3"))
+    expect_identical(nw$feature_id, c("K1", "unmapped:P3"))
     expect_true(file.exists(file.path(cd, "r1", "da-app.tsv")))
     tb <- list("E-C" = data.frame(key = c("K1", "K2"), class = c("changed", "null"), expected = c(1, 0), truth_status = "scored", reason = NA))
     expect_identical(k295WriteTruth(tb, file.path(d, "truth"), "k160", data.frame(key = c("K1", "K2"), species = c("yeast", "ecoli"))), 1L)
@@ -230,18 +230,18 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
 test_that("FT-10b: a design with technical libraries is collapsed to the matrix's units", {
     des <- data.frame(sample = c("RPMI_01_r1", "RPMI_01_r2", "Sera_01_r1", "Sera_01_r2"), group = c("RPMI", "RPMI", "Sera", "Sera"),
                       tech_rep_group = c("RPMI_1", "RPMI_1", "Sera_1", "Sera_1"), stringsAsFactors = FALSE)
-    d <- k295CollapseDesign(des, c("feature_id", "assay", "RPMI_1", "Sera_1"))
+    d <- k295CollapseDesign(des, c("feature_id", "assay", "RPMI_1", "Sera_1"), "tech_rep_group")
     expect_identical(d$sample, c("RPMI_1", "Sera_1")); expect_identical(d$group, c("RPMI", "Sera")); expect_identical(nrow(d), 2L)
-    d2 <- k295CollapseDesign(des, c("feature_id", "assay", "rpmi_01_r1", "rpmi_01_r2", "sera_01_r1", "sera_01_r2"))
+    d2 <- k295CollapseDesign(des, c("feature_id", "assay", "rpmi_01_r1", "rpmi_01_r2", "sera_01_r1", "sera_01_r2"), "tech_rep_group")
     expect_identical(nrow(d2), 4L)                                       # lowercased match: unchanged
-    d3 <- k295CollapseDesign(des, c("feature_id", "assay", "zzz"))
+    d3 <- k295CollapseDesign(des, c("feature_id", "assay", "zzz"), "tech_rep_group")
     expect_identical(nrow(d3), 4L)                                       # no column matches: unchanged
 })
 
 test_that("FT-10c: the collapse matches a summed unit named without its leading zeros", {
     des <- data.frame(sample = c("RPMI_01_r1", "RPMI_01_r2", "Sera_02_r1", "Sera_02_r2"), group = c("RPMI", "RPMI", "Sera", "Sera"),
                       tech_rep_group = c("RPMI_01", "RPMI_01", "Sera_02", "Sera_02"), stringsAsFactors = FALSE)
-    d <- k295CollapseDesign(des, c("feature_id", "assay", "Sera_2", "RPMI_1"))
+    d <- k295CollapseDesign(des, c("feature_id", "assay", "Sera_2", "RPMI_1"), "tech_rep_group")
     expect_identical(sort(d$sample), c("RPMI_1", "Sera_2")); expect_identical(nrow(d), 2L)
     expect_identical(d$group[d$sample == "Sera_2"], "Sera")
 })
@@ -251,8 +251,149 @@ test_that("the schema check counts matches after the collapse (SEQC lane summing
                       tech_rep_group = c("s1_A_1", "s1_A_1", "s1_B_1", "s1_B_1"), stringsAsFactors = FALSE)
     mc <- c("feature_id", "assay", "s1_A_1", "s1_B_1")
     raw <- k295SchemaCheck(des$sample, mc)
-    col <- k295CollapseDesign(des, mc)
+    col <- k295CollapseDesign(des, mc, "tech_rep_group")
     after <- k295SchemaCheck(col$sample, mc)
     expect_identical(raw$unmatched_design, 4L)
     expect_identical(after$unmatched_design, 0L); expect_identical(after$matched_lowercased, 2L); expect_identical(after$unmatched_matrix, 0L)
+})
+
+# ---- Declaration read 3, part 1 (wiring repairs; known-answer tests) ----
+
+test_that("R3-12: da-counts go to the private folder unless the mode is score", {
+    expect_identical(k295DaCountsPath("score", "/rec", "/cell"), "/rec/da-counts.tsv")
+    for (m in c("", "schema-check", "anything")) expect_identical(k295DaCountsPath(m, "/rec", "/cell"), "/cell/private/da-counts.tsv")
+})
+
+test_that("R3-09: the collapse takes the declared unit column, refuses non-injective keys and varying columns, and counts", {
+    des <- data.frame(sample = paste0("L", 1:4), group = c("x", "x", "y", "y"), batch = c("b1", "b1", "b2", "b2"),
+                      unit = c("A_1", "A_1", "B_1", "B_1"), stringsAsFactors = FALSE)
+    d <- k295CollapseDesign(des, c("feature_id", "assay", "A_1", "B_1"), "unit", "batch")
+    expect_identical(sort(d$sample), c("A_1", "B_1")); expect_false(attr(d, "diag")$refused)
+    # no declared unit column: nothing is searched
+    d0 <- k295CollapseDesign(des, c("feature_id", "assay", "A_1", "B_1"), NULL)
+    expect_identical(nrow(d0), 4L)
+    # A_01 and A_1 collide
+    des2 <- des; des2$unit <- c("A_01", "A_01", "A_1", "A_1")
+    d2 <- k295CollapseDesign(des2, c("feature_id", "assay", "A_1", "A_01"), "unit")
+    expect_true(attr(d2, "diag")$refused); expect_identical(attr(d2, "diag")$reason, "keys are not injective")
+    expect_true(attr(d2, "diag")$key_collisions > 0L); expect_identical(nrow(d2), 4L)
+    # 0.05 and 0.5 collide in the matrix columns
+    des3 <- des; des3$unit <- c("0.05", "0.05", "0.5", "0.5")
+    d3 <- k295CollapseDesign(des3, c("feature_id", "assay", "0.05", "0.5"), "unit")
+    expect_true(attr(d3, "diag")$refused)
+    # a column that varies within a unit: refused, counted
+    des4 <- des; des4$batch <- c("b1", "b2", "b2", "b2")
+    d4 <- k295CollapseDesign(des4, c("feature_id", "assay", "A_1", "B_1"), "unit", "batch")
+    expect_true(attr(d4, "diag")$refused); expect_identical(attr(d4, "diag")$nonconstant_units, 1L)
+    # NA cells per plan column
+    des5 <- des; des5$batch[[2L]] <- NA
+    d5 <- k295CollapseDesign(des5, c("feature_id", "assay", "A_1", "B_1"), "unit", "batch")
+    expect_identical(unname(attr(d5, "diag")$na_cells[["batch"]]), 1L)
+    # a column that is not in the design
+    d6 <- k295CollapseDesign(des, c("feature_id", "assay", "A_1", "B_1"), "zzz")
+    expect_true(attr(d6, "diag")$refused)
+})
+
+test_that("R3-10: only status ok keeps its key; the rest can never equal a truth key", {
+    d <- withr::local_tempdir(); k295Write(data.frame(feature_id = c("P1", "P2", "P3"), p = 1), file.path(d, "r", "da.tsv"))
+    n <- k295RemapKeys(d, "r", function(ids) data.frame(key = c("P2", "P3", "P3"), status = c("ok", "ambiguous", "unmapped")))
+    tb <- utils::read.delim(file.path(d, "r", "da.tsv"), stringsAsFactors = FALSE)
+    expect_identical(tb$feature_id, c("P2", "unmapped:P2", "unmapped:P3"))   # P2's id maps to the truth key P3's id? no: the second id is marked, its text is the app id P2
+    expect_identical(unname(n[["marked"]]), 2L)
+    expect_false(any(tb$feature_id[2:3] %in% c("P1", "P2", "P3")))
+})
+
+test_that("R3-11 writer: the contrast map carries the orientation, and reversed labels are counted", {
+    cm <- k295ContrastLabels(c("groupE-groupC", "groupC-groupE", "groupE-groupZ"), list(c("E", "C")))
+    expect_identical(cm$orientation, c("same", "reversed", NA_character_))
+    expect_identical(cm$matched, c(TRUE, TRUE, FALSE))
+})
+
+test_that("R3-08: truth items are written per id and contrast; KIT-161 is split by reading; KIT-165 is B-A; Schurch n6 uses the hold-out", {
+    tb <- function(k) data.frame(key = k, class = "null", expected = 0, truth_status = "scored", reason = NA)
+    t161 <- list("ion1:E-A:share" = tb("a"), "ion1:E-A:fold" = tb("b"), "ion1:E-A:total" = tb("c"), "cox:H-L:human_constant" = tb("d"))
+    it <- k295TruthItems(161L, t161, "ion1-full", "ion1")
+    expect_identical(vapply(it, function(x) paste(x$id, x$contrast), ""), c("k161share E-A", "k161fold E-A"))
+    ic <- k295TruthItems(161L, t161, "cox-full", "cox")
+    expect_identical(vapply(ic, function(x) paste(x$id, x$contrast), ""), "k161 H-L")
+    i165 <- k295TruthItems(165L, list(null = tb("lA:x")), "lipid_s0-u1")
+    expect_identical(i165[[1L]]$id, "k165"); expect_identical(i165[[1L]]$contrast, "B-A")
+    t163 <- list("D5-D6" = tb("e1"), "F7-D6" = tb("e2"), "M8-D6" = tb("e3"), "A-B" = tb("g1"), "Snf2-WT" = tb("y1"))
+    hold <- tb("hold")
+    expect_identical(vapply(k295TruthItems(163L, t163, "quartet_bal", "quartet_bal"), function(x) x$id, ""), c("k163", "k163", "k163"))
+    sn <- k295TruthItems(163L, t163, "schurch_n6-d1", "schurch_n6", holdout = hold)
+    expect_identical(sn[[1L]]$table$key, "hold")
+    sf <- k295TruthItems(163L, t163, "schurch_full", "schurch_full", holdout = hold)
+    expect_identical(sf[[1L]]$table$key, "y1")
+    sq <- k295TruthItems(163L, t163, "seqc-s1", "seqc", ercc = list("A-B" = tb("ERCC-1")))
+    expect_identical(vapply(sq, function(x) x$id, ""), c("k163qpcr", "k163ercc"))
+    d <- withr::local_tempdir()
+    expect_identical(k295WriteTruthItems(it, d), 2L)
+    expect_true(file.exists(file.path(d, "k161share", "E-A.tsv"))); expect_true(file.exists(file.path(d, "k161fold", "E-A.tsv")))
+})
+
+test_that("R3-08: the ERCC truth is the log2 ratio of the declared mixes", {
+    ex <- data.frame(`ERCC ID` = c("E1", "E2", "E3"), subgroup = c("A", "B", "C"), `concentration in Mix 1 (attomoles/ul)` = c(100, 40, 10),
+                     `concentration in Mix 2 (attomoles/ul)` = c(100, 10, 20), check.names = FALSE)
+    tr <- k295ErccTruth(ex, c("A-B", "A-C", "C-D", "D-B"))
+    expect_identical(tr[["A-B"]]$class, c("null", "changed", "changed"))
+    expect_equal(tr[["A-B"]]$expected, c(0, 2, -1))
+    expect_equal(tr[["A-C"]]$expected[[1L]], 0)                  # E1 is constant across mixes: 0 in every contrast
+    expect_equal(tr[["A-C"]]$expected[[2L]], log2(40 / (0.75 * 40 + 0.25 * 10)))
+    expect_equal(tr[["C-D"]]$expected[[3L]], log2((0.75 * 10 + 0.25 * 20) / (0.25 * 10 + 0.75 * 20)))
+    expect_identical(nrow(k295ErccTruth(ex, "A-B", ids = "E2")[["A-B"]]), 1L)
+})
+
+test_that("R3-04: the plan row carries the declared fields; pairing and the safeguard", {
+    config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    expect_true(all(c("primary_groups", "display_assay", "bootstrap", "seed", "pair_rule", "full_unit") %in% names(config)))
+    expect_identical(sum(config$unit_regex == "^(lc-full|p15)$"), 1L)          # one p15 line is active (the other is switched off)
+    d <- withr::local_tempdir()
+    mk <- function(u, batch) { f <- file.path(d, paste0(u, ".tsv")); k295Write(data.frame(sample = paste0(u, 1:2), group = c("D5", "D6"), batch = batch), f); f }
+    cells <- data.frame(run = c("lipid_s0-u1@none", "lipid_s0-u1@groups_all_features", "schurch_full@none", "schurch_n6-d1@none", "tl4_h-H1a@none", "tl4_h-H1b@none", "tl4_h-H2a@none"),
+                        unit = c("lipid_s0-u1", "lipid_s0-u1", "schurch_full", "schurch_n6-d1", "tl4_h-H1a", "tl4_h-H1b", "tl4_h-H2a"),
+                        option = c("none", "groups_all_features", "none", "none", "none", "none", "none"),
+                        route = c("lipid_canonical", "lipid_canonical", "trx_screen", "trx_screen", "metab_lc", "metab_lc", "metab_lc"),
+                        set = c("lipid_s0", "lipid_s0", "schurch_full", "schurch_n6", "tl4_h", "tl4_h", "tl4_h"), variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
+    files <- stats::setNames(c(mk("a", "b1"), mk("a", "b1"), mk("sf", "x"), mk("sn", "x"), mk("h1a", c("b2", "b3")), mk("h1b", c("b4", "b5")), mk("h2a", c("b2", "b3"))), cells$run)
+    labels <- data.frame(app_label = "groupB-groupA", declared = "B|A", stringsAsFactors = FALSE)
+    primary_of <- function(run) if (grepl("schurch", run)) "Snf2,WT" else if (grepl("tl4", run)) "D5,D6" else "B,A"
+    plan <- k295BuildPlan(cells, config, function(run) files[[run]], primary_of, records_dir = d, contrast_labels = labels)
+    lp <- plan[plan$unit == "lipid_s0-u1", ]
+    expect_identical(unique(lp$display_assay), "LCMS_Pos"); expect_identical(unique(lp$seed), "20261201")
+    expect_identical(unique(lp$primary_contrast), "groupB-groupA"); expect_identical(unique(lp$n_samples), "2")
+    expect_identical(unique(lp$nuisance_missing), "plate,order_within_plate")      # the declared columns the design lacks are listed
+    expect_identical(unique(lp$treat_lfc), "0")
+    expect_true(all(plan$primary_ok))
+    pr <- k295AddPairing(plan, file.path(d, "pair"))
+    p2 <- pr$plan
+    expect_identical(p2$full_run[p2$unit == "schurch_n6-d1"], "schurch_full@none")
+    expect_identical(p2$full_run[p2$unit == "schurch_full"], "")
+    th <- p2[p2$unit == "tl4_h-H1a", ]
+    expect_identical(th$pair_group, "tl4_h:tl4_h-H1")
+    expect_true(file.exists(th$pair_shared_file))
+    sh <- utils::read.delim(th$pair_shared_file, stringsAsFactors = FALSE)
+    expect_identical(sh$shares, FALSE)
+    expect_true(any(pr$check$status == "UNPAIRED" & pr$check$item == "tl4_h:tl4_h-H2"))     # H2a has no partner: the safeguard fires
+    expect_true(any(pr$check$status == "paired" & pr$check$item == "tl4_h:tl4_h-H1"))
+    shared_unit <- k295AddPairing(transform(plan[plan$unit == "tl4_h-H1a", ], design_file = files[["tl4_h-H1a@none"]]), file.path(d, "p3"))
+    expect_true(any(shared_unit$check$status == "UNPAIRED"))
+    # the declared primary is checked against the cell's own
+    bad <- k295BuildPlan(cells[1L, ], config, function(run) files[[run]], function(run) "A,B", records_dir = d, contrast_labels = labels)
+    expect_false(bad$primary_ok)
+})
+
+test_that("p15: A and B are one config line each and only one is active", {
+    cfg <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), colClasses = "character", na.strings = character(), quote = "")
+    p <- cfg[cfg$unit_regex == "^(lc-full|p15)$", ]
+    expect_identical(nrow(p), 2L); expect_identical(sort(p$active), c("FALSE", "TRUE"))
+    expect_identical(p$nuisance_cols[p$active == "FALSE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "TRUE"], "")
+    expect_true(all(nzchar(p$nuisance_note)))
+})
+
+test_that("R3-04: the treat threshold is read from the record's ledger line", {
+    d <- withr::local_tempdir()
+    jsonlite::write_json(list(treat_ledger = list("da x differential_expression-treat_lfc_cutoff 0.58 ui_default ui")), file.path(d, "record.json"), auto_unbox = TRUE)
+    expect_identical(k295TreatLfc(file.path(d, "record.json")), "0.58")
+    expect_identical(k295TreatLfc(file.path(d, "none.json")), "0")
 })

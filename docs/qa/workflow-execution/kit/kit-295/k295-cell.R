@@ -339,24 +339,36 @@ k295AppendW <- function(w_long, cell_dir, design, k) {
     list(n_factors = length(unique(w_long$factor)), n_samples = length(unique(w_long$sample)))
 }
 
-#' The design the scorer reads when the workflow sums technical libraries: if the sample names do not match the matrix columns
-#' (exact or lowercased) but the unique values of one design column do, the design is collapsed to one row per unit
-#' (`sample` = that column's value, other columns from the unit's first row). Otherwise the design is returned as it is.
-k295CollapseDesign <- function(design, matrix_columns) {
+#' The design the scorer reads when the workflow sums technical libraries (R3-09). The collapse takes the DECLARED unit column
+#' (`unit_col`, the plan config's `rep_col`), never a column found by search. It is refused (the design is returned unchanged, with the
+#' reason in `attr(, "diag")`) when the keys (lowercased, the leading zeros of a number removed: `A_01` and `A_1` agree) of the unit values or of
+#' the matrix columns are not injective (`A_01` and `A_1`, `0.05` and `0.5` would merge), or when `group` or a plan column varies
+#' within a unit. `matrix_columns` should be the superset (`matrix_pre_ruv.tsv`'s columns plus `matrix.tsv`'s). The diag holds the
+#' counts: `key_collisions`, `nonconstant_units`, and `na_cells` per column of `group` and `plan_cols`.
+k295CollapseDesign <- function(design, matrix_columns, unit_col = NULL, plan_cols = character()) {
     mc <- setdiff(as.character(matrix_columns), c("feature_id", "assay"))
-    # the workflow names a summed unit with the leading zeros of a number removed (RPMI_01 -> RPMI_1): compare by that key
     key <- function(x) gsub("(^|[^0-9])0+([0-9])", "\\1\\2", tolower(as.character(x)))
     hit <- function(v) all(key(mc) %in% key(v))
-    if (!length(mc) || !is.data.frame(design) || !"sample" %in% names(design) || hit(design$sample)) return(design)
-    for (col in setdiff(names(design), "sample")) {
-        v <- as.character(design[[col]])
-        if (hit(unique(v))) {
-            d <- design[!duplicated(key(v)), , drop = FALSE]
-            d$sample <- mc[match(key(d[[col]]), key(mc))]
-            return(d[!is.na(d$sample), , drop = FALSE])
-        }
-    }
-    design
+    diag <- list(refused = FALSE, reason = NA_character_, key_collisions = 0L, nonconstant_units = 0L, na_cells = integer())
+    ret <- function(d, ...) { attr(d, "diag") <- utils::modifyList(diag, list(...)); d }
+    if (!length(mc) || !is.data.frame(design) || !"sample" %in% names(design)) return(ret(design))
+    cols <- intersect(c("group", plan_cols), names(design))
+    na <- vapply(cols, function(cc) sum(is.na(design[[cc]]) | !nzchar(as.character(design[[cc]]))), 1L)
+    diag$na_cells <- stats::setNames(as.integer(na), cols)
+    if (hit(design$sample)) return(ret(design))
+    if (is.null(unit_col) || !nzchar(unit_col)) return(ret(design))                      # no declared unit column: nothing is searched
+    if (!unit_col %in% names(design)) return(ret(design, refused = TRUE, reason = "the declared unit column is not in the design"))
+    v <- as.character(design[[unit_col]])
+    uv <- unique(v)
+    coll <- (length(uv) - length(unique(key(uv)))) + (length(mc) - length(unique(key(mc))))
+    if (coll > 0L) return(ret(design, refused = TRUE, reason = "keys are not injective", key_collisions = as.integer(coll)))
+    if (!hit(uv)) return(ret(design, refused = TRUE, reason = "the declared unit column does not cover the matrix columns"))
+    nonconst <- 0L
+    for (cc in cols) nonconst <- nonconst + sum(vapply(split(as.character(design[[cc]]), v), function(x) length(unique(x[!is.na(x)])) > 1L, logical(1)))
+    if (nonconst > 0L) return(ret(design, refused = TRUE, reason = "a column varies within a unit", nonconstant_units = as.integer(nonconst)))
+    d <- design[!duplicated(v), , drop = FALSE]
+    d$sample <- mc[match(key(d[[unit_col]]), key(mc))]
+    ret(d[!is.na(d$sample), , drop = FALSE])
 }
 
 #' Declaration read 2, schema check (counts only): the design's samples against the matrix's columns, with and without case.
@@ -374,10 +386,19 @@ k295ContrastLabels <- function(app_labels, declared_pairs) {
     labs <- unique(as.character(app_labels))
     rows <- lapply(labs, function(l) {
         hit <- Filter(function(p) all(vapply(as.character(p), function(g) grepl(g, l, fixed = TRUE), logical(1))), declared_pairs)
-        data.frame(app_label = l, declared = if (length(hit)) paste(as.character(hit[[1L]]), collapse = "|") else NA_character_,
-                   matched = length(hit) > 0L, stringsAsFactors = FALSE)
+        p <- if (length(hit)) as.character(hit[[1L]]) else NULL
+        # R3-11 (writer side): orientation of the app's label against the declared pair: the first declared group precedes the second
+        ori <- if (is.null(p)) NA_character_ else if (as.integer(regexpr(p[[1L]], l, fixed = TRUE)) < as.integer(regexpr(p[[2L]], l, fixed = TRUE))) "same" else "reversed"
+        data.frame(app_label = l, declared = if (length(hit)) paste(p, collapse = "|") else NA_character_,
+                   matched = length(hit) > 0L, orientation = ori, stringsAsFactors = FALSE)
     })
-    if (length(rows)) do.call(rbind, rows) else data.frame(app_label = character(), declared = character(), matched = logical())
+    if (length(rows)) do.call(rbind, rows) else data.frame(app_label = character(), declared = character(), matched = logical(), orientation = character())
+}
+
+#' Where a cell's `da-counts.tsv` goes (R3-12): the output folder only in `score` mode; otherwise the cell's private folder, so the counts
+#' stay sealed until the declaration is committed.
+k295DaCountsPath <- function(mode, rec_dir, cell_dir) {
+    if (identical(mode, "score")) file.path(rec_dir, "da-counts.tsv") else file.path(cell_dir, "private", "da-counts.tsv")
 }
 
 #' Counts of the tested ids by the preparation's own `featureKey` status (ok, unmapped, ambiguous): how many reach a truth key.
@@ -663,17 +684,18 @@ k295RunCell <- function(cell) {
     ruv <- if (file.exists(file.path(cell_dir, "ruv.tsv"))) utils::read.delim(file.path(cell_dir, "ruv.tsv"),
                                                                               stringsAsFactors = FALSE)
     if (is.data.frame(ruv) && "fallback" %in% names(ruv)) ruv <- ruv[!(ruv$fallback %in% "w_from_design_matrix"), , drop = FALSE]   # W stays in ruv.tsv, not in the record
-    # Declaration read 2: the schema check of the design against the matrix and the map of the contrast labels (counts and names only)
-    schema_check <- tryCatch({
-        mh <- names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
-        sc0 <- k295SchemaCheck(wc$design[[intersect(c("sample", "sample_id"), names(wc$design))[[1L]]]], mh)
-        col <- k295CollapseDesign(as.data.frame(wc$design, stringsAsFactors = FALSE), mh)   # the design the scorer reads (units summed from libraries)
-        sc1 <- k295SchemaCheck(col$sample, mh)
-        c(sc0, list(matched_after_collapse = sc1$matched_lowercased, unmatched_after_collapse = sc1$unmatched_design,
-                    unmatched_matrix_after_collapse = sc1$unmatched_matrix))
-    }, error = function(e) list(note = paste("schema:", class(e)[[1L]])))
-    # the design file the scorer reads (the workflow's design plus the unit's columns: nuisance, replicate group) and the primary groups
-    tryCatch({
+    # Declaration read 2 and Declaration read 3 (R3-09): the schema check of the design against the matrix (the superset of matrix.tsv and
+    # matrix_pre_ruv.tsv) with the collapse on the DECLARED unit column; counts only
+    cfg_row <- tryCatch({
+        if (!exists("k295ConfigFor", mode = "function")) source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
+        k295ConfigFor(k295PlanConfig("docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), cell$unit)
+    }, error = function(e) NULL)
+    unit_col <- if (!is.null(cfg_row)) cfg_row$rep_col else ""
+    plan_cols <- if (!is.null(cfg_row) && nzchar(cfg_row$nuisance_cols)) trimws(strsplit(cfg_row$nuisance_cols, ",", fixed = TRUE)[[1L]]) else character()
+    mh_all <- tryCatch(unique(c(names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE)),
+                                if (file.exists(file.path(cell_dir, "matrix_pre_ruv.tsv"))) names(utils::read.delim(file.path(cell_dir, "matrix_pre_ruv.tsv"), nrows = 1L, check.names = FALSE)))),
+                       error = function(e) character())
+    design_full <- tryCatch({
         base <- as.data.frame(wc$design, stringsAsFactors = FALSE)
         up <- unit$design_path
         full <- if (!is.null(up) && file.exists(up)) utils::read.delim(up, check.names = FALSE, stringsAsFactors = FALSE, quote = "") else NULL
@@ -683,9 +705,21 @@ k295RunCell <- function(cell) {
             for (e in extra) base[[e]] <- full[[e]][at]
         }
         if (all(c("mixture", "channel") %in% names(base))) base$tech_unit <- paste(base$mixture, base$channel, sep = "_")
-        mh2 <- names(utils::read.delim(file.path(cell_dir, "matrix.tsv"), nrows = 1L, check.names = FALSE))
-        base <- k295CollapseDesign(base, mh2)
-        k295Write(base, file.path(cell_dir, "design.tsv"))
+        base
+    }, error = function(e) NULL)
+    collapsed <- if (!is.null(design_full)) k295CollapseDesign(design_full, mh_all, unit_col, plan_cols) else NULL
+    cdiag <- if (!is.null(collapsed)) attr(collapsed, "diag") else NULL
+    schema_check <- tryCatch({
+        sc0 <- k295SchemaCheck(design_full$sample, mh_all)
+        sc1 <- k295SchemaCheck(collapsed$sample, mh_all)
+        c(sc0, list(matched_after_collapse = sc1$matched_lowercased, unmatched_after_collapse = sc1$unmatched_design,
+                    unmatched_matrix_after_collapse = sc1$unmatched_matrix,
+                    key_collisions = cdiag$key_collisions, nonconstant_units = cdiag$nonconstant_units,
+                    na_cells = sum(cdiag$na_cells), collapse_refused = isTRUE(cdiag$refused), collapse_reason = cdiag$reason %||% NA_character_))
+    }, error = function(e) list(note = paste("schema:", class(e)[[1L]])))
+    # the design file the scorer reads and the primary groups
+    tryCatch({
+        k295Write(collapsed, file.path(cell_dir, "design.tsv"))
         writeLines(paste(as.character(wc$script_args$contrasts[[1L]]), collapse = ","), file.path(cell_dir, "primary.txt"))
     }, error = function(e) NULL)
     contrast_map <- tryCatch({
@@ -703,7 +737,7 @@ k295RunCell <- function(cell) {
     da_path <- file.path(cell_dir, "da.tsv")
     if (identical(outcome, "completed") && file.exists(da_path)) {
         counts <- k295DaCounts(utils::read.delim(da_path, stringsAsFactors = FALSE, check.names = FALSE), k295KValue(res$value))
-        k295Write(cbind(data.frame(run = rep(run, nrow(counts)), stringsAsFactors = FALSE), counts), file.path(rec_dir, "da-counts.tsv"))
+        k295Write(cbind(data.frame(run = rep(run, nrow(counts)), stringsAsFactors = FALSE), counts), k295DaCountsPath(Sys.getenv("K295_SCORER"), rec_dir, cell_dir))
     }
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
                 induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, seed = as.integer(cell$seed), outcome = outcome,
