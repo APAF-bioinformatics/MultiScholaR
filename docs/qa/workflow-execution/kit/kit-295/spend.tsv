@@ -84,4 +84,5 @@ R3f	47037698470	0.83	job minutes (scripts + results) x 4 / 60; last test-text fi
 REDO-lipid-p1	47037889361	1.30	first-pass redo lipidomics (completed before the cancel; valid lifecycle result, plan outputs empty)
 REDO-trx-p1	47037905370	0.30	first-pass redo trx (valid lifecycle result, plan outputs empty)
 REDO2-trx	47040457852	1.30	wiring fix proof (plan rows 5)
-TOTAL		158.27	(redo cancelled first-pass runs not costed here: cancelled runs billed up to their cancel time, to be read from the Actions usage)
+REDO-TOTAL		64.40	all redo runs on 5319416e (the nine lifecycles, their re-sends and fixes, the FT proofs, the cancelled first-pass runs up to their cancel time); under the redo ceiling of 75 core-h; per-run costs in the report
+TOTAL		(redo 64.40 added to 149.35 before it: about 213.75)	
