@@ -445,3 +445,19 @@ test_that("production unit tests use the real unit ids (a Schurch draw is schurc
     expect_length(k295TruthItems(163L, list("D5-D6" = tb("a"), "F7-D6" = tb("b"), "M8-D6" = tb("c")), "qpair-cross_time-D5", "quartet_pairs"), 3L)
     expect_length(k295TruthItems(163L, list("D5-D6" = tb("a"), "F7-D6" = tb("b"), "M8-D6" = tb("c")), "qbatch-P_ILM_L1_B1", "quartet_batch"), 3L)
 })
+
+test_that("the plan is built from the cell specification joined to the results, completed non-induced cells only (the redo's wiring defect)", {
+    specs <- data.frame(run = c("a@none", "a@x", "a@none@failure", "a@y"), unit = "airway-full", option = c("none", "groups_all_features", "none", "legacy_automatic"),
+                        route = "trx_screen", set = "airway", variant = "N1", design = "A", induced = c("", "", "failure", ""), stringsAsFactors = FALSE)
+    res <- data.frame(run = c("a@y", "a@x", "a@none", "a@none@failure"), exit = c("refused", "completed", "completed", "refused"), stringsAsFactors = FALSE)
+    jx <- k295JoinSpecs(specs, res)
+    expect_identical(jx$exit, c("completed", "completed", "refused", "refused"))
+    expect_null(k295JoinSpecs(NULL, res))
+    d <- withr::local_tempdir(); f <- file.path(d, "design.tsv"); k295Write(data.frame(sample = c("s1", "s2"), group = c("dex", "untrt"), cell = c("c1", "c2")), f)
+    config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    pl <- k295BuildPlan(jx, config, function(run) f, function(run) "dex,untrt")
+    expect_identical(sort(pl$run), c("a@none", "a@x"))            # the refused cell and the induced failure are not scored
+    expect_identical(unique(pl$nuisance_cols), "cell")
+    # results without the specification select no cell (the defect)
+    expect_null(tryCatch(k295BuildPlan(res, config, function(run) f, function(run) "dex,untrt"), error = function(e) NULL))
+})
