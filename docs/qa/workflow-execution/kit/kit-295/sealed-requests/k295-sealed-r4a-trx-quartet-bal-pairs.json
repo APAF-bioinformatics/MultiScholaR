@@ -1,7 +1,7 @@
 {
-  "requested_by": "KIT-295 COUNTED R4-trx-quartet on the frozen binding (score mode); NOT PUSHED until the freeze and the coordinator's word",
-  "label": "k295-counted-r4-trx-quartet",
-  "package_commit": "<FREEZE-COMMIT>",
+  "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R4a-trx-quartet-bal-pairs (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
+  "label": "k295-sealed-r4a-trx-quartet-bal-pairs",
+  "package_commit": "510580982a7af5a6eb46ce4fd04eaca2ed2034f9",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -24,27 +24,27 @@
         "trx_screen",
         "-",
         "datasets=quartet_bal,quartet_pairs,quartet_batch",
-        "k295-counted-r4-trx-quartet-1",
-        "counted;units=re:^(qbal|qpair-|qbatch-);opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none"
+        "k295-sealed-r4a-trx-quartet-bal-pairs-1",
+        "counted;units=re:^(qbal|qpair-);opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
-        "K295_SCORER": "score"
+        "K295_SCORER": "sealed-score"
       },
-      "out": "k295-counted-r4-trx-quartet-1",
+      "out": "k295-sealed-r4a-trx-quartet-bal-pairs-1",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
-      "timeout_minutes": 135
+      "timeout_minutes": 130
     },
     {
       "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
       "args": [
-        "k295-counted-r4-trx-quartet-score"
+        "k295-sealed-r4a-trx-quartet-bal-pairs-score"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",
-        "K295_SCORER": "score"
+        "K295_SCORER": "sealed-score"
       },
-      "out": "k295-counted-r4-trx-quartet-score",
+      "out": "k295-sealed-r4a-trx-quartet-bal-pairs-score",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
       "timeout_minutes": 30
     }
