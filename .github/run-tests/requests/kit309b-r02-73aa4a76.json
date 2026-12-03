@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-309b R-02 (VAL-535): limpa second not-tested line reason; three files, one shard per side, no check; ceiling 3 core-hours",
+  "label": "KIT-309b R-02 base ea00c7d10bceba4c9e56328ce448924f87e7db58 head 73aa4a76",
+  "package_commit": "73aa4a76d4182c16c809d2c07a7122e372d52026",
+  "base_commit": "ea00c7d10bceba4c9e56328ce448924f87e7db58",
+  "tools_ref": "",
+  "tests": [
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit308-ruv-uncorrected-not-tested.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
