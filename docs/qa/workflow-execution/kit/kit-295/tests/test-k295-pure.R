@@ -483,7 +483,7 @@ test_that("the scorer's label forms: A_vs_B is rewritten from the declared pair 
 test_that("limma labels group<g1>-group<g2> are normalised to g1-g2 from the declared pair; a plain label is left alone", {
     d <- withr::local_tempdir()
     k295Write(data.frame(feature_id = c("a", "b", "c"), contrast = c("groupD5-groupD6", "groupF7-groupD6", "groupD6-groupD5"), p = 0.1), file.path(d, "m", "da.tsv"))
-    k295Write(data.frame(feature_id = "a", contrast = "B-A", p = 0.1), file.path(d, "p", "da.tsv"))
+    k295Write(data.frame(feature_id = "a", contrast = "D5-D6", p = 0.1), file.path(d, "p", "da.tsv"))
     res <- k295NormaliseContrastLabels(d, c("m", "p"), list(c("D5", "D6"), c("F7", "D6")))
     expect_identical(res$rewritten, 1L); expect_identical(res$ambiguous, 0L)
     expect_identical(utils::read.delim(file.path(d, "m", "da.tsv"), stringsAsFactors = FALSE)$contrast, c("D5-D6", "F7-D6", "D6-D5"))
