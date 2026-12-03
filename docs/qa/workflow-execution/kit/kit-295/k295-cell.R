@@ -691,6 +691,13 @@ k295RunCell <- function(cell) {
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") }))
     writeLines(k295MaskLines(app_lines))      # P2-09: no call-count line leaves in a public log (digits of significance and highlight lines are masked)
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")
+    # diagnostic for a cell that did not complete (mechanics): the first error-like app lines, digits masked, 200 characters each
+    if (!identical(res$exit, "completed") && !is.null(rec_dir)) {
+        el <- grep("rror|annot|nvalid|not found|unused|subscript", app_lines, value = TRUE)
+        el <- gsub("[0-9]+", "<n>", substr(el, 1L, 200L))
+        dir.create(rec_dir, recursive = TRUE, showWarnings = FALSE)
+        writeLines(utils::head(el, 6L), file.path(rec_dir, "failure-text.txt"))
+    }
     # a cell that did not complete: the refusal step and class mapped from the steps' messages by the pattern table
     # (KIT-305, KIT-306; lifecycle read 7: the last matching step whatever its outcome, the ITSD step excluded). The
     # app's stop is a notice from a step the harness reports as ok, so a mapped class makes the cell `refused`.
