@@ -699,6 +699,10 @@ k295RunCell <- function(cell) {
         el <- gsub("[0-9]+", "<n>", substr(el, 1L, 200L))
         dir.create(rec_dir, recursive = TRUE, showWarnings = FALSE)
         writeLines(utils::head(el, 6L), file.path(rec_dir, "failure-text.txt"))
+        # the harness result's own fields (names), and any short text field about an error or reason, digits masked
+        flds <- names(res)
+        txt <- unlist(lapply(flds, function(f) { v <- res[[f]]; if (is.character(v) && length(v) >= 1L && grepl("err|reason|stop|session|log", f, ignore.case = TRUE)) paste0(f, ": ", gsub("[0-9]+", "<n>", substr(paste(utils::head(v, 5L), collapse = " | "), 1L, 400L))) else if (inherits(v, "condition")) paste0(f, ": ", gsub("[0-9]+", "<n>", substr(conditionMessage(v), 1L, 400L))) else NULL }))
+        writeLines(c(paste("fields:", paste(flds, collapse = ",")), txt), file.path(rec_dir, "result-fields.txt"))
     }
     # a cell that did not complete: the refusal step and class mapped from the steps' messages by the pattern table
     # (KIT-305, KIT-306; lifecycle read 7: the last matching step whatever its outcome, the ITSD step excluded). The

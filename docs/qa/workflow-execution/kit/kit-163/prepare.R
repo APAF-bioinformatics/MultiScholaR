@@ -1071,16 +1071,20 @@ featureKey <- function(feature_id, arm) {
 workflowCall <- function(unit, route = "trx_screen") {
     checkmate::assert_choice(route, "trx_screen")
     keep <- intersect(c("sample", "group", "tech_rep_group"), names(unit$design))
+    tech <- "tech_rep_group" %in% keep
+    design <- unit$design[, keep, drop = FALSE]
+    # the app's design carries `replicates` (the biological replicate: here the library 1 to 4) beside tech_rep_group, as KIT-162's tmt_tech design does
+    if (tech && "library" %in% names(unit$design)) design$replicates <- as.integer(unit$design$library)
     list(
         script_args = list(
             route = route, assays = unit$assays, import_tool = unit$import_tool,
             import_values = unit$import_values, contrasts = unit$contrast_pairs
         ),
         files = unit$files["counts"],
-        design = unit$design[, keep, drop = FALSE],
+        design = design,
         forced_inputs = list(),
         # the SEQC lanes are technical replicates of one library (tech_rep_group): declared so, as KIT-162's tmt_tech does (KIT-295 sealed rehearsal, 2026-12-03)
-        technical_replicates = "tech_rep_group" %in% keep
+        technical_replicates = tech
     )
 }
 
