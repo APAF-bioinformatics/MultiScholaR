@@ -1,0 +1,66 @@
+{
+  "requested_by": "KIT-295 REDO cox re-send: the supplied-controls analysis record written (sanitiser handles the {name, value} parameter record); pure tests first; redo ceiling 75 core-h",
+  "label": "k295-redo5-cox-97976775",
+  "package_commit": "979767750ef9be915a4f05c95aa876f4eeeb4407",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k295-redo5-pure",
+        "test-k295-pure.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-redo5-pure",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "cox-full",
+        "datasets=cox",
+        "k295-redo5-cox",
+        ""
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo5-cox",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 150
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-redo5-cox-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo5-cox-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
