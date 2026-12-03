@@ -210,7 +210,7 @@ test_that("scorer wiring: option class, config, nuisance resolution, plan rows, 
     expect_identical(nrow(plan), 3L)                                   # the induced failure is not scored
     expect_identical(plan$option_class, c("none", "correcting", "w_in_model"))
     expect_identical(unique(plan$baseline_run), "lc-full@none")
-    expect_identical(unique(plan$nuisance_cols), "")        # p15 (B) is active while O-1 is held
+    expect_identical(unique(plan$nuisance_cols), "replicate"); expect_identical(unique(plan$nuisance_types), "order")   # p15 (A), VAL-536
     expect_identical(unique(plan$key_adapter), "identity")          # featureKey sets are remapped before scoring
     expect_identical(unique(plan$truth_frame_rules), "ecoli")
     expect_identical(unique(plan$batch_main), "")
@@ -387,7 +387,7 @@ test_that("p15: A and B are one config line each and only one is active", {
     cfg <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), colClasses = "character", na.strings = character(), quote = "")
     p <- cfg[cfg$unit_regex == "^(lc-full|p15)$", ]
     expect_identical(nrow(p), 2L); expect_identical(sort(p$active), c("FALSE", "TRUE"))
-    expect_identical(p$nuisance_cols[p$active == "FALSE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "TRUE"], "")
+    expect_identical(p$nuisance_cols[p$active == "TRUE"], "replicate"); expect_identical(p$nuisance_cols[p$active == "FALSE"], "")        # (A) active: VAL-536
     expect_true(all(nzchar(p$nuisance_note)))
 })
 
@@ -396,4 +396,20 @@ test_that("R3-04: the treat threshold is read from the record's ledger line", {
     jsonlite::write_json(list(treat_ledger = list("da x differential_expression-treat_lfc_cutoff 0.58 ui_default ui")), file.path(d, "record.json"), auto_unbox = TRUE)
     expect_identical(k295TreatLfc(file.path(d, "record.json")), "0.58")
     expect_identical(k295TreatLfc(file.path(d, "none.json")), "0")
+})
+
+test_that("scorer round 3 columns: readings, the replicate-group rule and the primary file are written from the config", {
+    config <- k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    expect_identical(config$nuisance_readings[config$unit_regex == "^tl4_c"], "batch;side")
+    expect_identical(config$nuisance_readings[config$unit_regex == "^quartet_bal"], "batch;protocol")
+    expect_true(all(grepl("^regex:", config$rep_from[grepl("^\\^tl4_|Z168", config$unit_regex)])))
+    d <- withr::local_tempdir(); f <- file.path(d, "design.tsv")
+    k295Write(data.frame(sample = c("tl4_b01_d5_1", "tl4_b01_d6_1"), group = c("D5", "D6"), batch = "b01", side = "H"), f)
+    cells <- data.frame(run = "tl4_c0-i1@none", unit = "tl4_c0-i1", option = "none", route = "metab_lc", set = "tl4_c0", variant = "N1", design = "A", induced = "", stringsAsFactors = FALSE)
+    pl <- k295BuildPlan(cells, config, function(run) f, function(run) "D5,D6")
+    expect_identical(pl$nuisance_readings, "batch;side"); expect_identical(pl$primary_file, file.path(d, "primary.txt"))
+    expect_true(grepl("^regex:", pl$rep_from))
+    # the regex rule gives the T-L4 replicate group <batch>_<material> from the sample name
+    m <- regmatches("tl4_b01_d5_1", regexec("^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$", "tl4_b01_d5_1"))[[1L]]
+    expect_identical(paste(m[-1L], collapse = "_"), "b01_d5")
 })

@@ -191,3 +191,29 @@ the new tests, hand computed:
 52 tests, 51 passed, 1 failed (2 expectations): the test helper `st()` looked for an empty `detail` on the `samples_matched` row, whose detail is
 the match method. A defect of the test text; the scorer files are unchanged. Corrected by reading the row by measure; one correction request
 (about 0.9 core-hours), expected 52 of 52.
+
+## Round 3 (Declaration read 3, part 1: R3-01, 02, 03, 05, 06, 07 and the scorer side of 11), written before the code
+
+One runner request (all test files), ceiling 4 core-hours, expected 0.9; no fixture re-run. Expected answers of the new pure tests:
+- **R3-01:** a record with `assay_without_factors` TRUE and `k_omics$factors` = pos k 3 (neg absent) gives pos 3, neg 0 with the refused-assay note
+  on neg only (the round-2 test that expected 0 for both was wrong and is replaced); with no factors recorded, both 0; with `ruv.tsv` rows giving k 2 for
+  pos and 4 for neg and nothing in the record, k is 2 and 4.
+- **R3-02:** lipid units u1..u10 in level L with variants N1 (S values 1..10) and N2 (101..110), one option: two summaries, medians 5.5 and 105.5, never
+  one pooled median of 53 (n_units 10 each); the KS level table has two rows per option as well; design A against B likewise.
+- **R3-03:** `scDeclaredLevel` gives `lipid_s0-u3` -> `lipid_s0`, `lipid_s3-u1` -> `lipid_s3`, `lipid_full` -> `lipid_full`, `tl4_c0` and `tl4_c2` (also
+  with a `-u<n>` suffix) -> the set id, `tl4_h` -> `tl4_h`, `seqc-site2` -> `seqc`, `quartet_pairs-D5` -> `quartet_pairs`, `quartet_batch-b04` ->
+  `quartet_batch`, `schurch_n6-d7` -> `schurch_n6`, and "" for `cox`, `p15`, `tmt`, `quartet_bal`, `schurch_full`, `tl4_a15`; `scReadPlan` fills a blank
+  `level` this way and keeps a given one.
+- **R3-05:** with `nuisance_readings` = "batch;side" the 8-sample design (batch 1 1 2 2 1 1 2 2, a second column side = c(L,H,L,H,L,H,L,H), orthogonal
+  to batch and group) gives two readings, each partial R^2 from its own model with q 1 and df 5 (not one joint q 2, df 4): the batch reading equals the
+  single-column value 0.5, the first reading keeps the plain detail "option", the second is "option [side]"; blank readings keep the joint model (q 2).
+  A side that is a function of batch has its own reading, not absorbed.
+- **R3-06:** a constant nuisance column (one batch in a unit) gives "no nuisance factor within a unit (one batch)" for partial R^2 and for the batch
+  measures (silhouette, LISI, PVCA), never "aliased with the group" and no error.
+- **R3-07:** `rep_from` = "batch,material" gives groups "b01_d5"; `rep_from` = "regex:^tl4_(b[0-9]+)_([a-z0-9]+)_[0-9]+$" on sample `tl4_b01_d5_1` gives
+  "b01_d5"; with three runs per group the technical-replicate agreement (6.4.4) is computed for design A and a half-set (status computed, 6 groups).
+- **R3-11 (scorer side):** `scContrastOrientation("E-C", "E-C", groups)` 1; reversed "C-E" against "E-C" -1; a hyphenated group (`H1E-B`, `H1E-C`):
+  "H1E-B-H1E-C" against "H1E-C-H1E-B" -1; labels that do not name the same two groups: NA. A reversed label flips the sign of log2FC for the truth rows
+  (a positive called with the app's sign is a true call only after the flip; one row `contrast_orientation` -1 is written); an undeterminable orientation
+  gives "not computed: contrast orientation unknown" for the truth rows, not a silent score. `scCheckPrimary`: primary.txt "E-C" with primary "E,C" ok;
+  "C-E" "fail: primary contrast reversed"; another pair "fail: not the declared primary"; the plan check writes both.
