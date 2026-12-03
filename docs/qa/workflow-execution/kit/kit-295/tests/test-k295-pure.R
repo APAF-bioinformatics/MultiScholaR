@@ -636,3 +636,8 @@ test_that("P2-07: the sealed export holds counts per measure and status, never a
     expect_equal(utils::read.delim(file.path(o, "sealed-files.tsv"))$n_rows[1L], 3L)
     all_txt <- unlist(lapply(list.files(o, full.names = TRUE), readLines)); expect_false(any(grepl("0.123456|0.654321|0.111111", all_txt)))
 })
+
+test_that("extra preparation arguments: integer lists are integers (KIT-166 c_levels), names stay character", {
+    expect_identical(k295ParseExtraValue("0,2"), c(0L, 2L)); expect_identical(k295ParseExtraValue("10"), 10L)
+    expect_identical(k295ParseExtraValue("A15,C,H"), c("A15", "C", "H")); expect_identical(k295ParseExtraValue("quartet_bal"), "quartet_bal")
+})

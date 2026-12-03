@@ -1,7 +1,7 @@
 {
   "requested_by": "KIT-295 SEALED-SCORE REHEARSAL of counted R5b-trx-schurch (every measure computed in a private folder, counts only exported; ceiling 110 core-h for the eleven; VAL-537)",
   "label": "k295-sealed-r5b-trx-schurch",
-  "package_commit": "<RUN-COMMIT>",
+  "package_commit": "c35661f2f58b57c03137f26c2581eba785ce6e86",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
