@@ -91,6 +91,30 @@ for (omic in c("lipid", "metab")) {
             expect_true(all(is.na(app$raw_pvalue[app[[id_col]] %in% listed])))
         })
 
+        test_that(sprintf("(KIT-309 T9, VAL-531) %s: the tab's not-tested line is split by reason, the two counts sum to the old count", omic), {
+            object <- kit309Object(omic)
+            slot_name <- if (identical(omic, "lipid")) "lipid_data" else "metabolite_data"
+            assays <- methods::slot(object, slot_name)
+            assays$pos[assays$pos[[1L]] == "F1_60", -1L] <- NA_real_ # a row that had no value before RUV
+            methods::slot(object, slot_name) <- assays
+            out <- kit309App(omic, object)
+            results <- out$run$results
+            expect_setequal(out$run$manifest$model$ruv_df_adjustment$pos$not_tested_by_ruv, listed)
+            expect_setequal(results$ruv_not_tested$pos, listed)
+            summary <- list(noun = "x", significance_label = "Q", not_tested = TRUE)
+            comparison <- unique(results[[long_table]]$comparison)[1L]
+            text <- omicDaSummaryText(results[[long_table]], comparison, "pos", 0.05, summary,
+                ruv_ids = results$ruv_not_tested, id_column = id_col)
+            old_total <- sum(is.na(results[[long_table]]$logFC[results[[long_table]]$assay == "pos"]))
+            expect_identical(old_total, 5L)
+            expect_match(text, "Not tested (no value in a compared group): 1", fixed = TRUE)
+            expect_match(text, "Not tested (RUV could not correct them, because of missing values): 4", fixed = TRUE)
+            # without the RUV ids the one line is what it was
+            plain <- omicDaSummaryText(results[[long_table]], comparison, "pos", 0.05, summary)
+            expect_match(plain, "Not tested (no value in a compared group): 5", fixed = TRUE)
+            expect_false(grepl("RUV could not correct", plain, fixed = TRUE))
+        })
+
         test_that(sprintf("(KIT-309 T2) %s: the app's route adjusts the degrees of freedom by the recorded k (VAL-499, a1)", omic), {
             adjusted <- kit309App(omic, kit309Object(omic))$run$results[[long_table]]
             plain <- kit309App(omic, kit309Object(omic, record = FALSE))$run$results[[long_table]]
@@ -308,4 +332,18 @@ test_that("(KIT-309 T8, C-5) the hint is added to the four refusals' own wording
     expect_identical(omicNormRuvControlListHint(some), some)
     some <- kit309ProducerMessage("func_trx_ruv.R", "supplied control ids are genes of the filtered counts; at least", list(10L, 50L, 10L))
     expect_identical(omicNormRuvControlListHint(some), some)
+})
+
+# --- VAL-531: proteomics' summary, split by reason ------------------------------------------------------------------------------
+
+test_that("(KIT-309 T10, VAL-531) the proteomics summary splits the not-tested line by reason; the second line only above 0", {
+    long <- data.frame(Protein.Ids = paste0("P", 1:10), comparison = "C", fdr_qvalue = c(rep(0.5, 6), rep(NA, 4)),
+        log2FC = 1, raw_pvalue = c(rep(0.5, 6), rep(NA, 4)), stringsAsFactors = FALSE)
+    view <- function(model) kit309Quiet(diaDaSummaryStatsView(list(da_proteins_long = long, da_model = model), "C", 0.05, 0))
+    split <- view(list(ruv_df_adjustment = list(not_tested_by_ruv = c("P8", "P9"))))
+    expect_match(split, "Not tested (no value in a compared group): 2", fixed = TRUE)
+    expect_match(split, "Not tested (RUV could not correct them, because of missing values): 2", fixed = TRUE)
+    whole <- view(list())
+    expect_match(whole, "Not tested (no value in a compared group): 4", fixed = TRUE)
+    expect_false(grepl("RUV could not correct", whole, fixed = TRUE))
 })

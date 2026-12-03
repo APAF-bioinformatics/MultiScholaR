@@ -1877,7 +1877,10 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 # KIT-309: the record of the adjustment, with every feature not tested after the correction (as `runLipidsDA`)
                 if (legacy$k_recorded > 0L) {
                     accepted$model$ruv_df_adjustment[[assay]] <- c(legacy[c("status", "k_apply", "k_recorded", "note", "caveat")],
-                        list(not_tested = as.character(outcome$applied$features_without_values)))
+                        list(not_tested = as.character(outcome$applied$features_without_values),
+                            # VAL-531: those of them that had a value before RUV (or were removed by it), not the rows that were empty
+                            not_tested_by_ruv = setdiff(as.character(outcome$applied$features_without_values),
+                                rownames(input$expr_matrix)[rowSums(is.finite(input$expr_matrix)) == 0L])))
                 }
                 products[[assay]] <- list(results = outcome$applied$results[[contrast]], table = outcome$table,
                     fit.eb = outcome$applied$fit.eb)
@@ -2050,7 +2053,19 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
     failed <- Filter(length, lapply(manifest$results, `[[`, "errors"))
     c(list(contrasts_results = contrasts_results), stats::setNames(list(dplyr::bind_rows(per_assay)), binding$long_table),
         list(per_assay_results = per_assay, significant_counts = lapply(per_assay, binding$da_count), qvalue_warnings = warnings,
-            da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed))
+            da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
+        # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
+        omicsDaRuvNotTested(manifest))
+}
+
+#' The features each assay's legacy RUV adjustment left untested because RUV could not correct them (KIT-309, VAL-531).
+#' @param manifest A `<prefix>.da_results.v2` manifest.
+#' @return `list(ruv_not_tested = <ids by assay>)`, or an empty list when no assay recorded any.
+#' @noRd
+omicsDaRuvNotTested <- function(manifest) {
+    ids <- lapply(manifest$model$ruv_df_adjustment, function(record) as.character(record$not_tested_by_ruv))
+    ids <- Filter(length, ids)
+    if (length(ids)) list(ruv_not_tested = ids) else list()
 }
 
 #' What a managed DA tab holds (KIT-082): the kernel's list without its per-sample columns and without the per-assay tables

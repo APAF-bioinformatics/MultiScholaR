@@ -72,6 +72,7 @@ test_that("(KIT-308 T1) the legacy RUV step at k = 3 records the features it can
     expect_true(all(is.na(listed$fdr_qvalue)))
     expect_true(all(is.na(listed$logFC)))
     expect_setequal(da$result$da_model$ruv_df_adjustment$not_tested, fixture$uncorrectable)
+    expect_setequal(da$result$da_model$ruv_df_adjustment$not_tested_by_ruv, fixture$uncorrectable) # KIT-309 (VAL-531)
     expect_true(any(grepl("4 proteins were measured in too few samples", da$messages, fixed = TRUE)) ||
         any(grepl("4 protein(s) with no value", da$messages, fixed = TRUE)))
 
