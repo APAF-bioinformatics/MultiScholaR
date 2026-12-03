@@ -500,3 +500,8 @@ test_that("control names resolve one-to-one and case-insensitively to the data's
     expect_identical(r$table_spelling[[1L]], "Glycocholic acid")           # the table's spelling stays beside the exact identifier
     expect_identical(nrow(k295ResolveControls(character(), ids)), 0L)
 })
+
+test_that("the controls trace compares names case-insensitively (the table spells a control with a capital, the data in lowercase)", {
+    expect_identical(k295PresentCaseless(c("Glycocholic acid", "cholic acid", "Sulfadimethoxine"), c("glycocholic acid", "cholic acid", "x")), c(TRUE, TRUE, FALSE))
+    expect_identical(k295PresentCaseless(character(), "a"), logical())
+})

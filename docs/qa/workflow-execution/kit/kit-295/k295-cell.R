@@ -296,6 +296,11 @@ k295DaCounts <- function(da, k = NA_character_) {
         significant = integer(), up = integer(), down = integer(), k = character(), stringsAsFactors = FALSE)
 }
 
+#' Is each control name among the identifiers of a state? Compared case-insensitively: the table's spelling of a control (Table S1: "Glycocholic acid") is
+#' capitalised while the data's identifier is lowercase ("glycocholic acid"); an exact comparison reported a control as absent from every state (KIT-295 redo, found
+#' by the names-only investigation). Names only.
+k295PresentCaseless <- function(names, have) tolower(as.character(names)) %in% tolower(as.character(have))
+
 #' Names-only trace of a supplied control list through the states of the journey (KIT-298, the 7 of 11 controls that are not
 #' in `metab_qc_complete`): for each state the history holds, which control names are among the metabolite identifiers of the
 #' state's assays. Names and TRUE or FALSE only; the names are the public tables' (KIT-166 Table S1).
@@ -308,7 +313,7 @@ k295ControlsTrace <- function(manager, ns, ids, history) {
         have <- unique(unlist(lapply(obj@metabolite_data, function(d) {
             if (is.data.frame(d) && col %in% names(d)) as.character(d[[col]]) else character()
         })))
-        rows[[length(rows) + 1L]] <- data.frame(control = ids, state = s, present = ids %in% have, stringsAsFactors = FALSE)
+        rows[[length(rows) + 1L]] <- data.frame(control = ids, state = s, present = k295PresentCaseless(ids, have), stringsAsFactors = FALSE)
     }
     if (length(rows)) do.call(rbind, rows) else NULL
 }
