@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-295 scorer round 2: the one correction pass (test-text helper only, scorer unchanged); predictions.md; expected 0.9 core-h, ceiling 10 in total",
+  "label": "k295-scorer-r2-all-63233bb4",
+  "package_commit": "63233bb46a4b22ef6723185e491eec4ff8192432",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/scorer/run-scorer-tests.R",
+      "args": [
+        "k295-scorer-all",
+        "all"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k295-scorer-all",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
