@@ -68,4 +68,9 @@ FT-10	47007474151	0.76	job minutes (scripts + results jobs) x 4 / 60; scorer wir
 FT-10b	47009483170	0.92	job minutes (scripts + results jobs) x 4 / 60; diagnostic re-send 1 of 3 of FT-10 (VAL-54)
 FT-10c	47012533628	0.91	job minutes (scripts + results jobs) x 4 / 60; re-send 2 of 3 of FT-10 (VAL-54)
 FT-10d	47015519134	1.10	job minutes (scripts + results jobs) x 4 / 60; re-send 3 of 3: the last of FT-10 (VAL-54)
-TOTAL		140.27	
+PF-160	47028556708	1.38	job minutes (scripts + results) x 4 / 60; pre-flight names check, timed out at 12 min (instrument failure, no result)
+PF-161	47028560776	1.09	job minutes (scripts + results) x 4 / 60; timed out at 8 min (no result)
+PF-162	47028564625	1.33	job minutes (scripts + results) x 4 / 60; ok
+PF-163	47028568458	1.18	job minutes (scripts + results) x 4 / 60; ok
+PF-small	47028572457	1.32	job minutes (scripts + results) x 4 / 60; ok (165, 166, 168)
+TOTAL		146.57	(pre-flight 6.30 core-h, above its ceiling of 4: the per-job set-up (about 12 to 15 minutes) was not in my estimate)
