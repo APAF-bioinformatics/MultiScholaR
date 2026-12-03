@@ -438,6 +438,9 @@ k295FactorsPerAssay <- function(fa) {
         o <- lapply(a[vapply(a, function(x) is.atomic(x) && length(x) <= 3L, logical(1))], function(x) paste(format(x), collapse = ","))
         kk <- suppressWarnings(as.numeric(o$k %||% NA))
         if (length(kk) != 1L || !is.finite(kk)) o$k <- "0"
+        # P2-04: a refused assay carries a note, so a k of 0 is never read as a chosen RUV-off
+        if (grepl("refus", paste(o$status %||% ""), ignore.case = TRUE))
+            o$note <- "assay refused by the kernel: no factors; k recorded as 0 (the assay is scored as RUV off), not a chosen k"
         o
     })
 }

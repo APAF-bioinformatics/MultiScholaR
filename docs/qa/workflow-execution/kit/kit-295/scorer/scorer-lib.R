@@ -616,7 +616,7 @@ scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "un
                             positive_classes = c("changed", "reference"),
                             null_classes = c("null", "spike", "endogenous", "unannotated")) {
     tp <- scTruthPrep(truth, positive_classes, null_classes)
-    n_unmapped <- sum(is.na(da$key) & is.finite(da$p))
+    n_unmapped <- sum(is.na(da$key) & is.finite(da$p)) + sum(startsWith(da$key[!is.na(da$key)], "unmapped:") & is.finite(da$p[!is.na(da$key)]))   # P2-15: runner-marked keys count too
     d <- da[is.finite(da$p) & !is.na(da$key), , drop = FALSE]
     dup <- sum(duplicated(d$key))
     d <- d[!duplicated(d$key), , drop = FALSE]

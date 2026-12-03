@@ -40,6 +40,7 @@ Empty at commit. Any later change to a benchmark ticket's declared choice is add
 
 | Choice made after the look | Reason given a priori | Could the look favour it? | Handling |
 |---|---|---|---|
+| 2026-12-02 (VAL-543): `prepare.R` `readSheetAmounts` reads the mix label from column J and the four amounts from K to N of the deposited design sheet, and computes the ratio as yeast / E. coli, matching rows to the mixes by label (hyphen to underscore); the frozen reader read five numeric columns | The frozen reader did not match the deposited sheet: the label sits in J and no ratio column exists (found at the first real truth build). The correction reads the same deposited weighed amounts; the five reference ratios printed by the ticket equal yeast / E. coli of those amounts (desk read of the design sheet, no run data). | No: the amounts are design amounts from the deposited sheet, read before and independent of any run data; no run result enters the reader. The truth values are unchanged in meaning. | Both hashes recorded: `prepare.R` sha256 before `837a2cb996a4c0b897aceb9dcf15d355ce2cdd7cdc5158dc2fcc3921f27b8d5f`, after `9bcb765faa6e9fba10942e4001ec5b208df9931e5a0d26f54f3edf7b5bf2e580`. Declared in the stage declaration section 5d. |
 
 ## (e) Methods sentence
 
