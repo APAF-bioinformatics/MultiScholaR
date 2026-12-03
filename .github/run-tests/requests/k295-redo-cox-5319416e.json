@@ -1,0 +1,53 @@
+{
+  "requested_by": "KIT-295 REDO cox: lifecycle cox-full on v0.9-staging 5319416e (run branch k295-redo-run), schema-check mode, score-job last; combined ceiling 40 core-h",
+  "label": "k295-redo-cox-5319416e",
+  "package_commit": "5c7423d9ef71f4364c8f5976892bc81cebc73996",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/lifecycle.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "cox-full",
+        "datasets=cox",
+        "k295-redo-cox",
+        ""
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo-cox",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 150
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k295-redo-cox-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "schema-check"
+      },
+      "out": "k295-redo-cox-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
