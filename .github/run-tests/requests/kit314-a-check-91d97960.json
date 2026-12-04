@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 Part A R CMD check, base b89778ca against head, with the small design-core test file as the one test",
+  "label": "KIT-314 Part A R CMD check 91d97960 vs b89778ca",
+  "package_commit": "91d97960d88a874f9b42321cd8851e17db85ab74",
+  "base_commit": "b89778cac9432de47788a43419720b189b60ac67",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-design-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

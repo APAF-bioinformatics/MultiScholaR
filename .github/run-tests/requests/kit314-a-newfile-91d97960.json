@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 Part A: fail-first of the new test file, base+file (kit-314-base-file) against head; T1 builders and T2 omicBatchDeclaration",
+  "label": "KIT-314 Part A new file, base+file vs head 91d97960",
+  "package_commit": "91d97960d88a874f9b42321cd8851e17db85ab74",
+  "base_commit": "f1ca41c72c99961be713907e0d1ecbda56481773",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-declaration.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
