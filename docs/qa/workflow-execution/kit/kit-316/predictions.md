@@ -16,3 +16,18 @@ Not predicted with confidence, and what follows if it fails on head: "T4 D3: the
 ## E2. Dependents of the statistics change (committed before the request)
 
 The only edit of existing code in sequence A's statistics is the optional argument `additional_term` of `estimateRuvFactorCount` and the helper `ruvFactorCountModel` it now calls for the removed model. Prediction: every dependent that calls the estimate is `same` on base and head (`test-ruv-factor-count.R`, `test-kit127-omics-ruv-factors.R`, `test-trx-ruv-designs.R`, `test-prot-ruv-factors-in-model.R`, `test-dia-limpa-ruv-rules.R`, `test-omic-norm-ruv-design.R`), because with the argument NULL the model matrix is built by the same expression and the returned list has the same fields and values.
+
+## E3. D7 and D8, statistics file (committed before the request that carries them)
+
+Seven tests are added to the same file (32 in all): five named "T7 D7" and two named "T8 D8".
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | all seven fail with an error | each calls a function base does not define (`ruvDiagD7Fits`, `ruvDiagD7`, `ruvDiagOverlapReference`, `ruvDiagD8`, `ruvDiagD8Kernel`) |
+| head | all seven pass, none skipped | |
+
+Not predicted with confidence (never run; the laptop runs no R):
+- "T8 D8: held-out controls differ ... before and not after": the counts are asserted against `stats::lm` on the same split, which holds whatever the values are; the three plain inequalities (share before at least 0.6, share after at most 0.2, median absolute difference after below a quarter of before) rest on the fixture's construction (one unwanted factor with a group difference of 2 and a within-group standard deviation of 0.5, noise 0.1, 30 controls per half). If one of them fails with the counts equal to the hand computation, the fixture is weaker than designed, and that is a fixture correction, not a change of D8.
+- "T7 D7: the overlap ... is exact": the value `sqrt(1.5)` for `limma::contrasts.fit` is the ticket's and was checked by hand for the orthogonal branch of `contrasts.fit`; a limma that takes another branch on this fixture would fail that line only.
+
+A finding made while writing D7 (reported, no prediction rests on it): `limma::contrasts.fit` and `ruvExactContrastsFit` keep a comparison for a feature whose own samples alias a factor with it, because `lm.fit` drops the aliased column for that feature and the comparison's weight on it is 0. D7 therefore counts "can no longer be compared" from its own check of each pattern of measured samples (`ruvDiagEstimable`), and takes every number from the two limma fits as the ticket states.

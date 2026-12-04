@@ -9,6 +9,8 @@
 #   D3 patterns left after the groups              ruvDiagD3
 #   D4 what the patterns go with                   ruvDiagD4
 #   D5 the control features between the groups     ruvDiagD5
+#   D7 the effect on each comparison               ruvDiagD7
+#   D8 held-out controls, before and after         ruvDiagD8
 # Rule L (one rule for every level drawn by rearranging labels) is `ruvDiagLabelLevel`.
 
 #' The schema of the diagnostics product and the version of the diagnostic scale; both are recorded with every value.
@@ -21,6 +23,25 @@ RUV_DIAGNOSTICS_SCALE_VERSION <- "1"
 #' The seed of every level drawn by rearranging labels (rule L, case iv) and of the split of the controls (D8).
 #' @noRd
 RUV_DIAGNOSTICS_LABEL_SEED <- 20261205L
+
+#' The seed of the 2,000 random factor sets D7's overlap is read against (the number KIT-313's reference uses).
+#' @noRd
+RUV_DIAGNOSTICS_REFERENCE_SEED <- 20261204L
+
+#' @noRd
+RUV_DIAGNOSTICS_REFERENCE_DRAWS <- 2000L
+
+#' The fold-change difference between the two fits that D7 counts, in log2 units (draft: the amount is the owner's).
+#' @noRd
+RUV_DIAGNOSTICS_FOLD_CHANGE <- 1
+
+#' D8 is computed only at the size it is validated at: at least this many controls usable for the estimate (25 per
+#' half) and at most this many factors (VAL-562 item 8).
+#' @noRd
+RUV_DIAGNOSTICS_D8_CONTROLS <- 50L
+
+#' @noRd
+RUV_DIAGNOSTICS_D8_MAX_K <- 5L
 
 #' Rule L: below this number of distinct arrangements no level is shown; up to `RUV_DIAGNOSTICS_ENUMERATED` labelled
 #' arrangements all are enumerated; above it `RUV_DIAGNOSTICS_DRAWS` arrangements are drawn.
@@ -145,18 +166,24 @@ ruvDiagResidualSs <- function(y, basis) {
     rowSums((y - (y %*% basis) %*% t(basis))^2)
 }
 
-#' The unscaled variance of an estimable contrast, c'(X'X)^- c, or NA when the contrast is not estimable.
-#' @param x Model matrix (may be rank deficient).
-#' @param contrast One weight per column of `x`.
+#' The decomposition `ruvDiagContrastVariance` reads: the right singular vectors and singular values of a model matrix
+#' that carry its rank.
 #' @noRd
-ruvDiagContrastVariance <- function(x, contrast) {
+ruvDiagRowSpace <- function(x) {
     decomposition <- svd(x)
     keep <- decomposition$d > 1e-8 * max(decomposition$d, 1)
-    v <- decomposition$v[, keep, drop = FALSE]
-    coordinates <- drop(crossprod(v, contrast))
-    outside <- sqrt(sum((contrast - drop(v %*% coordinates))^2))
+    list(v = decomposition$v[, keep, drop = FALSE], d = decomposition$d[keep])
+}
+
+#' The unscaled variance of an estimable contrast, c'(X'X)^- c, or NA when the contrast is not estimable.
+#' @param space The value of `ruvDiagRowSpace` for the model matrix (may be rank deficient).
+#' @param contrast One weight per column of the model matrix.
+#' @noRd
+ruvDiagContrastVariance <- function(space, contrast) {
+    coordinates <- drop(crossprod(space$v, contrast))
+    outside <- sqrt(sum((contrast - drop(space$v %*% coordinates))^2))
     if (outside > 1e-6 * sqrt(sum(contrast^2))) return(NA_real_)
-    sum((coordinates / decomposition$d[keep])^2)
+    sum((coordinates / space$d)^2)
 }
 
 #' The group pairs of a design: every pair of the sorted groups, named "b - a" (the order `omicBatchDeclaration` uses).
@@ -181,14 +208,23 @@ ruvDiagPairOverlap <- function(group, terms) {
     x0 <- ruvDiagIndicators(group)
     x1 <- cbind(x0, terms)
     pairs <- ruvDiagGroupPairs(group)
-    sizes <- colSums(x0)
+    space0 <- ruvDiagRowSpace(x0)
+    space1 <- ruvDiagRowSpace(x1)
     vapply(seq_len(nrow(pairs)), function(row) {
-        contrast <- numeric(ncol(x1))
-        contrast[match(pairs$group_b[[row]], colnames(x0))] <- 1
-        contrast[match(pairs$group_a[[row]], colnames(x0))] <- -1
-        variance0 <- 1 / sizes[[pairs$group_a[[row]]]] + 1 / sizes[[pairs$group_b[[row]]]]
-        sqrt(ruvDiagContrastVariance(x1, contrast) / variance0)
+        contrast <- ruvDiagPairContrast(colnames(x0), pairs$group_a[[row]], pairs$group_b[[row]], ncol(x1))
+        sqrt(ruvDiagContrastVariance(space1, contrast) / ruvDiagContrastVariance(space0, contrast[seq_len(ncol(x0))]))
     }, numeric(1))
+}
+
+#' The weights of the comparison "b - a" over the columns of a model whose first columns are the group indicators.
+#' NA weights when a group has no column (it is not observed).
+#' @noRd
+ruvDiagPairContrast <- function(groups, group_a, group_b, columns) {
+    contrast <- numeric(columns)
+    if (!all(c(group_a, group_b) %in% groups)) return(rep(NA_real_, columns))
+    contrast[match(group_b, groups)] <- 1
+    contrast[match(group_a, groups)] <- -1
+    contrast
 }
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -612,6 +648,249 @@ ruvDiagD5 <- function(values, group, control_ids = NULL, technical_replicates = 
     list(status = "ok", listed = length(control_ids), found = sum(found), usable = usable, below = below,
         share = if (usable > 0L) below / usable else NA_real_, pairs = pairs,
         bins = if (usable >= 20L) ruvDiagUnitBins(tested$p[tested$usable]) else NULL, level = level)
+}
+
+# ------------------------------------------------------------------------------------------------------------------
+# D7: the effect of the option's terms on each comparison (after the run).
+# ------------------------------------------------------------------------------------------------------------------
+
+#' `limma::lmFit` without the warning it gives when a term cannot be estimated on a feature's own samples (D7 counts
+#' those features itself, `ruvDiagEstimable`).
+#' @noRd
+ruvDiagLmFit <- function(values, design) {
+    withCallingHandlers(limma::lmFit(values, design), warning = function(w) {
+        if (grepl("Partial NA coefficients", conditionMessage(w), fixed = TRUE)) invokeRestart("muffleWarning")
+    })
+}
+
+#' Whether each comparison can be estimated in a model on each feature's own samples: one check per pattern of
+#' measured samples. limma keeps a comparison when a further term is aliased with it on a feature's samples (it drops
+#' the term from that feature's fit and reports the comparison of the groups alone), so this is not read from the fit.
+#' @param observed Logical feature-by-sample matrix.
+#' @param design The model matrix on all samples.
+#' @param contrasts Weights over the columns of `design`, one column per comparison.
+#' @return Logical feature-by-comparison matrix.
+#' @noRd
+ruvDiagEstimable <- function(observed, design, contrasts) {
+    keys <- if (all(observed)) rep("", nrow(observed)) else apply(observed, 1L, function(row) paste(which(!row), collapse = "."))
+    first <- which(!duplicated(keys))
+    by_pattern <- vapply(first, function(feature) {
+        rows <- observed[feature, ]
+        if (!any(rows)) return(rep(FALSE, ncol(contrasts)))
+        space <- ruvDiagRowSpace(design[rows, , drop = FALSE])
+        apply(contrasts, 2L, function(contrast) !is.na(ruvDiagContrastVariance(space, contrast)))
+    }, logical(ncol(contrasts)))
+    t(matrix(by_pattern, nrow = ncol(contrasts)))[match(keys, keys[first]), , drop = FALSE]
+}
+
+#' The two fits of D7, per feature on its observed samples: the groups alone (`~ 0 + groups`, comparisons by
+#' `limma::contrasts.fit`, exact for that design) and the groups with the terms, each comparison by
+#' `ruvExactContrastsFit` (decision M29). Unweighted ordinary least squares in both. Columns of `terms` that add nothing
+#' to the groups on all samples (one indicator of a batch, a term equal to the groups) are left out.
+#' @param values Feature-by-sample matrix the test uses (missing values as NA).
+#' @param group The group of each sample.
+#' @param terms Sample-by-term matrix of the option's further model columns.
+#' @return `list(q, pairs)` and, when `q` is at least 1 and there is a pair: `noise` (per feature, the ratio of the
+#'   residual standard deviations), and feature-by-pair matrices `overlap` (the ratio of the unscaled standard errors),
+#'   `product`, `difference` (fold change with the terms minus without), `tested0`, `tested1` and `both`. A feature is
+#'   tested for a pair in a fit when the pair can be estimated on its samples and a residual degree of freedom is left.
+#' @noRd
+ruvDiagD7Fits <- function(values, group, terms) {
+    group <- as.character(group)
+    x0 <- ruvDiagIndicators(group)
+    full <- cbind(x0, unname(as.matrix(terms)))
+    decomposition <- qr(full)
+    design1 <- full[, sort(decomposition$pivot[seq_len(decomposition$rank)]), drop = FALSE]
+    q <- ncol(design1) - ncol(x0)
+    pairs <- ruvDiagGroupPairs(group)
+    if (q < 1L || nrow(pairs) < 1L) return(list(q = q, pairs = pairs))
+    colnames(design1) <- c(colnames(x0), paste0("term", seq_len(q)))
+    contrasts1 <- vapply(seq_len(nrow(pairs)), function(row) {
+        ruvDiagPairContrast(colnames(x0), pairs$group_a[[row]], pairs$group_b[[row]], ncol(design1))
+    }, numeric(ncol(design1)))
+    dimnames(contrasts1) <- list(colnames(design1), pairs$label)
+    fit0 <- ruvDiagLmFit(values, x0)
+    fit1 <- ruvDiagLmFit(values, design1)
+    compared0 <- limma::contrasts.fit(fit0, contrasts1[seq_len(ncol(x0)), , drop = FALSE])
+    compared1 <- ruvExactContrastsFit(fit1, contrasts1, design1, function(design) ruvDiagLmFit(values, design))
+    tested0 <- is.finite(compared0$coefficients) & is.finite(fit0$sigma) & fit0$sigma > 0
+    tested1 <- ruvDiagEstimable(!is.na(values), design1, contrasts1) & is.finite(compared1$coefficients) &
+        is.finite(fit1$sigma)
+    both <- unname(tested0 & tested1)
+    noise <- unname(fit1$sigma / fit0$sigma)
+    overlap <- unname(compared1$stdev.unscaled / compared0$stdev.unscaled)
+    overlap[!both] <- NA_real_
+    difference <- unname(compared1$coefficients - compared0$coefficients)
+    difference[!both] <- NA_real_
+    list(q = q, pairs = pairs, noise = noise, overlap = overlap, product = overlap * noise, difference = difference,
+        tested0 = unname(tested0), tested1 = unname(tested1), both = both)
+}
+
+#' The 95th percentile, per group pair, of the overlap term on all samples for random factor sets of the same size:
+#' a sample-level reference for D7's overlap. The draws are those of KIT-313's reference (the same seed, RNG kinds and
+#' order: `draws` matrices of `length(group) * q` standard normal numbers); the caller's random stream is untouched.
+#' @return One number per pair of `ruvDiagGroupPairs(group)`; NA when the factors would leave no residual degree of
+#'   freedom.
+#' @noRd
+ruvDiagOverlapReference <- function(group, q, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95,
+    seed = RUV_DIAGNOSTICS_REFERENCE_SEED) {
+    group <- as.character(group)
+    n <- length(group)
+    pairs <- nrow(ruvDiagGroupPairs(group))
+    if (n - length(unique(group)) - q < 1L) return(rep(NA_real_, pairs))
+    drawn <- withr::with_seed(seed, vapply(seq_len(draws), function(draw) {
+        ruvDiagPairOverlap(group, matrix(stats::rnorm(n * q), n, q))
+    }, numeric(pairs)), .rng_kind = RUV_FACTOR_COUNT_RNG[["kind"]], .rng_normal_kind = RUV_FACTOR_COUNT_RNG[["normal_kind"]],
+        .rng_sample_kind = RUV_FACTOR_COUNT_RNG[["sample_kind"]])
+    apply(matrix(drawn, nrow = pairs), 1L, function(values) unname(stats::quantile(values, level, type = 7)))
+}
+
+#' D7. From the two fits of `ruvDiagD7Fits`: the median noise term over the features tested in both fits; per group
+#' pair the median overlap term and the median product over the features tested for the pair in both fits, the number
+#' of those features whose own overlap term exceeds 2, 5 and 10, the number tested without the terms and not with them
+#' (`lost`), and the number whose fold change differs between the fits by more than `amount`. The product is the ratio
+#' of the two fits' standard errors before any variance moderation (ticket 3.1). For the frozen reading P-R13 the
+#' features with a missing value are also counted per pair, in any sample (`with_missing`) and in the pair's own
+#' samples (`pair_missing`), each with its number above an overlap of 5.
+#' @param values Feature-by-sample matrix the test uses.
+#' @param group The group of each sample.
+#' @param terms Sample-by-term matrix of the option's further model columns (the factors, or the batch indicators).
+#' @param legacy Whether the option tests corrected values (no model terms to describe).
+#' @param technical_replicates Whether the design declares technical replicates.
+#' @param noise_shuffled D3's shuffled-data value of the noise term, for the options whose factors are the leading
+#'   patterns of all features; NA otherwise.
+#' @param amount The fold-change difference counted, in log2 units.
+#' @param random_reference Whether the terms are estimated factors, read against random factor sets.
+#' @return A list with `status` `ok`, `legacy_option`, `technical_replicates`, `no_terms` or `not_computable`.
+#' @noRd
+ruvDiagD7 <- function(values, group, terms, legacy = FALSE, technical_replicates = FALSE, noise_shuffled = NA_real_,
+    amount = RUV_DIAGNOSTICS_FOLD_CHANGE, random_reference = TRUE) {
+    if (isTRUE(legacy)) return(list(status = "legacy_option"))
+    if (isTRUE(technical_replicates)) return(list(status = "technical_replicates"))
+    if (is.null(terms) || NCOL(terms) == 0L) return(list(status = "no_terms"))
+    group <- as.character(group)
+    values[!is.finite(values)] <- NA_real_
+    fits <- ruvDiagD7Fits(values, group, terms)
+    if (nrow(fits$pairs) < 1L) return(list(status = "not_computable", reason_code = "one_group"))
+    if (fits$q < 1L) return(list(status = "not_computable", reason_code = "terms_add_nothing"))
+    missing <- is.na(values)
+    incomplete <- rowSums(missing) > 0L
+    pairs <- fits$pairs
+    counted <- lapply(seq_len(nrow(pairs)), function(pair) {
+        both <- fits$both[, pair]
+        overlap <- fits$overlap[, pair]
+        in_pair <- rowSums(missing[, group %in% c(pairs$group_a[[pair]], pairs$group_b[[pair]]), drop = FALSE]) > 0L
+        data.frame(features = sum(both), overlap = stats::median(overlap[both]),
+            product = stats::median(fits$product[both, pair]), above_2 = sum(overlap[both] > 2),
+            above_5 = sum(overlap[both] > 5), above_10 = sum(overlap[both] > 10),
+            lost = sum(fits$tested0[, pair] & !fits$tested1[, pair]),
+            moved = sum(abs(fits$difference[both, pair]) > amount),
+            with_missing = sum(both & incomplete), with_missing_above_5 = sum(overlap[both & incomplete] > 5),
+            pair_missing = sum(both & in_pair), pair_missing_above_5 = sum(overlap[both & in_pair] > 5))
+    })
+    pairs <- cbind(pairs, do.call(rbind, counted))
+    pairs$reference <- if (isTRUE(random_reference)) ruvDiagOverlapReference(group, fits$q) else NA_real_
+    tested <- rowSums(fits$both) > 0L
+    list(status = "ok", q = as.integer(fits$q), amount = amount, features = sum(tested),
+        noise = stats::median(fits$noise[tested]), noise_shuffled = as.numeric(noise_shuffled), pairs = pairs,
+        reference = if (isTRUE(random_reference)) {
+            list(seed = RUV_DIAGNOSTICS_REFERENCE_SEED, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
+        })
+}
+
+# ------------------------------------------------------------------------------------------------------------------
+# D8: the controls not used for the estimate, before and after (after a run with a supplied control list).
+# ------------------------------------------------------------------------------------------------------------------
+
+#' The F test of the groups for each feature measured in every sample, with further terms in the model.
+#' @param values Feature-by-sample matrix without missing values.
+#' @param group The group of each sample.
+#' @param terms Sample-by-term matrix.
+#' @return `list(p, coefficients)`: the p-value per feature and the feature-by-group coefficients of the groups.
+#' @noRd
+ruvDiagGroupFGiven <- function(values, group, terms) {
+    indicators <- ruvDiagIndicators(group)
+    bases <- ruvDiagModelBases(cbind(1, terms), indicators)
+    rss0 <- ruvDiagResidualSs(values, bases$base)
+    rss1 <- ruvDiagResidualSs(values, cbind(bases$base, bases$added))
+    df1 <- bases$rank1 - bases$rank0
+    df2 <- ncol(values) - bases$rank1
+    coefficients <- t(qr.coef(qr(cbind(indicators, terms)), t(values)))[, seq_len(ncol(indicators)), drop = FALSE]
+    colnames(coefficients) <- colnames(indicators)
+    list(p = stats::pf(((rss0 - rss1) / df1) / (rss1 / df2), df1, df2, lower.tail = FALSE), coefficients = coefficients)
+}
+
+#' The factor estimate D8 repeats for lipidomics and metabolomics: the route's kernel (`computeOmicsRuvAssayFactors`)
+#' with the same k and replicate sets, as a function of the controls to estimate from and the features to leave out of
+#' the matrix altogether (RUV-III reads every feature of the matrix it is given, so the held-out controls are removed
+#' from it, not only from the control list).
+#' @return A function `(control_ids, excluded_ids)` returning `list(status, reason, W)`.
+#' @noRd
+ruvDiagD8Kernel <- function(values, replicate_matrix, k, units = NULL, groups = ncol(replicate_matrix)) {
+    function(control_ids, excluded_ids) {
+        computeOmicsRuvAssayFactors(values[!rownames(values) %in% excluded_ids, , drop = FALSE], replicate_matrix, k,
+            control_ids = control_ids, units = units, groups = groups)
+    }
+}
+
+#' D8. The controls measured in every sample are split in two halves under the seed; the factors are estimated twice
+#' with the run's kernel, each time from one half, and the other half is tested with those factors in the model.
+#' Pooled over the two halves: the number and share of held-out controls with p < 0.05 for the groups and, per group
+#' pair, the median absolute group difference, before (no factors) and after. The level of "before" is D5's (rule L);
+#' "after" has none: about 5 % is expected when the removal leaves the held-out controls with no group difference.
+#' Computed only at the size it is validated at (VAL-562 item 8).
+#' @param values Feature-by-sample matrix the RUV step read, rows named by feature id.
+#' @param group The group of each sample.
+#' @param control_ids The control list.
+#' @param k The number of factors of the run.
+#' @param kernel A function `(control_ids, excluded_ids)` returning `list(status, reason, W)`: the run's factor
+#'   estimate from the named controls on the matrix without the excluded features.
+#' @param technical_replicates Whether the design declares technical replicates.
+#' @param seed The seed of the split and of rule L.
+#' @return A list with `status` `ok`, `no_list`, `no_factor`, `outside_validated_size` (`reason_code`
+#'   `too_few_controls` or `k_above_limit`) or `not_computable`.
+#' @noRd
+ruvDiagD8 <- function(values, group, control_ids, k, kernel, technical_replicates = FALSE,
+    seed = RUV_DIAGNOSTICS_LABEL_SEED) {
+    if (!length(control_ids)) return(list(status = "no_list"))
+    group <- as.character(group)
+    k <- as.integer(k)
+    ids <- sort(unique(rownames(values)[rownames(values) %in% as.character(control_ids) & rowSums(!is.finite(values)) == 0L]))
+    usable <- length(ids)
+    if (is.na(k) || k < 1L) return(list(status = "no_factor", usable = usable))
+    if (usable < RUV_DIAGNOSTICS_D8_CONTROLS || k > RUV_DIAGNOSTICS_D8_MAX_K) {
+        return(list(status = "outside_validated_size", usable = usable, k = k,
+            reason_code = if (usable < RUV_DIAGNOSTICS_D8_CONTROLS) "too_few_controls" else "k_above_limit"))
+    }
+    first <- withr::with_seed(seed, sample.int(usable, usable %/% 2L), .rng_kind = RUV_FACTOR_COUNT_RNG[["kind"]],
+        .rng_normal_kind = RUV_FACTOR_COUNT_RNG[["normal_kind"]], .rng_sample_kind = RUV_FACTOR_COUNT_RNG[["sample_kind"]])
+    halves <- list(ids[sort(first)], ids[-first])
+    held_out <- lapply(1:2, function(half) {
+        estimated <- kernel(halves[[half]], halves[[3L - half]])
+        if (!identical(estimated$status, "ok")) return(list(status = "not_computable", reason = estimated$reason))
+        c(list(status = "ok"), ruvDiagGroupFGiven(values[halves[[3L - half]], , drop = FALSE], group, estimated$W))
+    })
+    refused <- vapply(held_out, function(half) !identical(half$status, "ok"), logical(1))
+    if (any(refused)) {
+        return(list(status = "not_computable", usable = usable, k = k, reason_code = "estimate_refused",
+            reason = held_out[[which(refused)[[1L]]]]$reason))
+    }
+    before <- ruvDiagD5(values[ids, , drop = FALSE], group, ids, technical_replicates = technical_replicates, seed = seed)
+    means <- ruvDiagGroupF(values[ids, , drop = FALSE], group)$means
+    p_after <- c(held_out[[1L]]$p, held_out[[2L]]$p)
+    adjusted <- rbind(held_out[[1L]]$coefficients, held_out[[2L]]$coefficients)
+    pairs <- ruvDiagGroupPairs(group)
+    pairs$before_median_abs <- vapply(seq_len(nrow(pairs)), function(row) {
+        stats::median(abs(means[, pairs$group_b[[row]]] - means[, pairs$group_a[[row]]]))
+    }, numeric(1))
+    pairs$after_median_abs <- vapply(seq_len(nrow(pairs)), function(row) {
+        stats::median(abs(adjusted[, pairs$group_b[[row]]] - adjusted[, pairs$group_a[[row]]]))
+    }, numeric(1))
+    list(status = "ok", k = k, usable = usable, halves = lengths(halves), seed = as.integer(seed),
+        before = before[c("below", "share", "bins", "level")],
+        after = list(below = sum(p_after < 0.05), share = mean(p_after < 0.05), bins = ruvDiagUnitBins(p_after),
+            expected_share = 0.05),
+        pairs = pairs)
 }
 
 # ------------------------------------------------------------------------------------------------------------------
