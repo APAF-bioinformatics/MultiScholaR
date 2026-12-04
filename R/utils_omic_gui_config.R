@@ -264,7 +264,7 @@ omicGuiConfigSchema <- function() {
         # the optional ones.
         norm_ruv_designs = c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls",
             "legacy", "none"),
-        norm_ruv_designs_optional = "legacy_correction",
+        norm_ruv_designs_optional = c("legacy_correction", "batch_in_model", "groups_all_features_batch"),
         # An option: `status` says whether its figure is measured, pending (a simulation still running) or
         # unavailable (with the reason). A measured option carries `norm_ruv_figure`; no other carries a number.
         norm_ruv_option = c(id = "chr1", tier = "chr1", label = "chr1", description = "chr1", tooltip = "chr1",
@@ -1364,6 +1364,14 @@ omicGuiRuvDesignEnabled <- function(omic = NULL) {
     isTRUE(length(omic) == 1L && omic %in% OMIC_RUV_DESIGN_DEFAULT_OMICS)
 }
 
+#' KIT-314 (VAL-560 B). Whether the two batch options are shown: only when test features set the panel option explicitly
+#' to TRUE (`MULTISCHOLAR_TEST_FEATURES=1`), until the simulator's decision table is read. The omic's own default of
+#' `omicGuiRuvDesignEnabled()` is not enough: with the panel on by default for every omic it no longer separates the
+#' two settings.
+#' @return One logical.
+#' @noRd
+omicGuiRuvBatchOptionsEnabled <- function() isTRUE(getOption("MultiScholaR.ruv_design_panel", NULL))
+
 #' The log2 step's texts of lipidomics and metabolomics (KIT-172; proposed wording, implemented as proposed, the owner
 #' edits before release, VAL-41): the section's sentence, the recorded-offset sentence of a project whose record used an
 #' offset (`%s` the offset), the step-log line of the values set to missing (`%s` the counts per assay), the
@@ -1546,6 +1554,22 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
                 "run and the 25%% most significant %s are left out. %s"), method[["controls"]], features, in_model),
             replicate_structure = "group", control_rule = "first_pass_drop_top_25", test_form = "factors_in_model",
             k_rules = c("num_sv_be", "sweep_bounded", "user"), k_rule = "num_sv_be"),
+        # KIT-314 (VAL-559, VAL-560): the two candidate options for a declared batch; DRAFT wording for the owner (VAL-560 F).
+        batch_in_model = list(id = "batch_in_model", tier = "valid_with_conditions",
+            label = "Use the batch you entered in the model",
+            description = "Uses the batch you entered in the statistical model. Does not remove other unwanted variation.",
+            tooltip = sprintf(paste("No removal of unwanted variation. The differential model is the groups plus the batch",
+                "you entered in the design (~ group + batch), fitted to the normalised values of the %s."), features),
+            test_form = "batch_in_model", k_rules = character()),
+        groups_all_features_batch = list(id = "groups_all_features_batch", tier = "valid_with_conditions",
+            label = sprintf("Estimate from all %s within your groups, and use the batch you entered", features),
+            description = paste("Removes unwanted variation as the default does, and also uses the batch you entered in the",
+                "statistical model."),
+            tooltip = sprintf(paste("%s with the experimental groups as replicate sets and all %s as negative controls. %s",
+                "The batch you entered in the design is also a term of the differential model (~ group + batch + the factors)."),
+                method[["replicates"]], features, in_model),
+            replicate_structure = "group", control_rule = "all_features", test_form = "factors_and_batch_in_model",
+            k_rules = c("num_sv_be", "user"), k_rule = "num_sv_be"),
         legacy = list(id = "legacy", tier = "legacy", label = "Approach of earlier versions", description = earlier,
             tooltip = sprintf(paste("The approach of earlier versions: the least significant %s of a first test are",
                 "the negative controls, and a search over the share of controls (a sweep) chooses how many and k."),
@@ -1577,8 +1601,19 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
 #'   section is shown only with its gate on, so today's tab is unchanged.
 #' @noRd
 omicGuiRuvTable <- function(features, method, rows, selected_with_technical_replicates = "technical_replicates",
-    k_rules_not_offered = NULL) {
+    k_rules_not_offered = NULL, batch_options = TRUE) {
     catalogue <- omicGuiRuvDesignCatalogue(features, method)
+    # KIT-314: the two batch options, not yet checked on the simulator (a pending row, no number); shown only by
+    # `omicNormRuvMarkTable()` when test features are on and a batch is declared. DRAFT wording for the owner.
+    if (isTRUE(batch_options)) {
+        batch_note <- "Not yet checked on our simulations."
+        batch_source <- "KIT-314: candidate option; the simulator's decision table (cells B0 to BM) is not yet read"
+        at <- match("legacy", names(rows), nomatch = length(rows) + 1L)
+        rows <- append(rows, list(
+            batch_in_model = list(status = "pending", note = batch_note, source = batch_source),
+            groups_all_features_batch = list(status = "pending", note = batch_note, source = batch_source)),
+            after = at - 1L)
+    }
     reads <- c(corrected_then_tested = "The values are corrected first, and the differential test is run on the corrected values.",
         factors_in_model = paste("The estimated factors are included as covariates in the differential test, which",
             "is run on the uncorrected values."))
@@ -1635,6 +1670,13 @@ omicGuiRuvTexts <- function(features) {
             "spreadsheet) is read as one identifier."),
         seed = "Random seed for the estimated number:",
         k_missing = "Enter the number of factors (k) as a whole number of 1 or more.",
+        # KIT-314 (DRAFT wording for the owner, VAL-560 F): the batch options' refusals. `%s`: the group pairs.
+        batch_aliased = paste("Your batches and groups cannot be separated (a batch lies within one group, a batch holds",
+            "several whole groups, or the batches are the same as the groups), so a difference between these groups could be a",
+            "batch difference. This option cannot be used for: %s."),
+        batch_too_few_df = "there are too few samples left over after the groups and the batches for this option.",
+        batch_combined_too_few_df = "there are too few samples left over after the groups, the batches and one removed factor for this option.",
+        batch_supplied_list = "a supplied control list needs the supplied-controls option.",
         seed_invalid = "Enter the random seed for the estimated number as a whole number.",
         list_missing = sprintf("Enter at least one control %s identifier in the design tab and save the design again.", feature),
         # KIT-129 fourth pass item 3: what the run did, under the options.
@@ -1696,6 +1738,9 @@ omicGuiRuvRecordTexts <- function() {
         design_technical_replicates = "all features as controls, the declared technical replicates as replicates",
         design_supplied_controls = "a supplied list of control features, the experimental groups as replicates",
         design_first_pass_nulls = "controls chosen from the data: the features outside the 25% most significant of a first test",
+        design_batch_in_model = "no removal of unwanted variation; the batch entered in the design is in the differential model",
+        design_groups_all_features_batch = paste("all features as controls, the experimental groups as replicates; the batch",
+            "entered in the design is also in the differential model"),
         design_none = "no correction for unwanted variation",
         replicates = "Replicates",
         # %s: the design's column
@@ -2073,7 +2118,8 @@ omicGuiRuvTableFeature <- function(features) {
         none = list(status = "measured", fdp = 0.059, fdp_where = cell[["c7"]], power = 0.003,
             note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
                 "target, but almost no real differences are found when the signal drifts during the run."),
-            source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003")))
+            source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003"),
+        batch_options = FALSE)
 }
 
 #' The DA tab of lipid and metab at the KIT-106 start commit (b75561de; the DA files unchanged since
