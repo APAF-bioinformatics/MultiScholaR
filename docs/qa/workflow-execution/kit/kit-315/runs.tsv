@@ -6,3 +6,6 @@ run_id	request	package_commit	base_commit	purpose	result
 47400556961	k315-dependents-2-059465cb	059465cb	7eac7f07	dependents re-run of the 8 and 13 neighbours, 21 files	kit294/kit304/ruv-design count-changed (a); kit305, residency cleared; omic-da-module and omic-norm-module (b) VAL-410, provenance and states identical, only outputs differ (290 job-min)
 47408126831	k315-newfile-3-f91def56	f91def56	86e72dd9	new file, base 7eac7f07+file vs head	head 187/0/0, base 115/72/0; fixed; clean (27 job-min)
 47408120888	k315-check-2-f91def56	f91def56	7eac7f07	R CMD check base vs head	identical, 6 findings both sides (30 job-min)
+47414754601	k315-newfile-4-9c3755b8	9c3755b8	34246b74	new file (repair pass: T8, T9, T10 added), base 7eac7f07+file vs head	pending
+47414749898	k315-dependents-3-9c3755b8	9c3755b8	7eac7f07	dependents, 32 files	pending
+47414744595	k315-check-3-9c3755b8	9c3755b8	7eac7f07	R CMD check base vs head	pending
