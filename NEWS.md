@@ -15,8 +15,8 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics and classic proteomics, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
-   "supplied controls" change. A run with a supplied list is refused unless the quality filters were run with the same list.
-   Projects made with 0.9.1 replay as recorded.
+   "supplied controls" change. In lipidomics, metabolomics and transcriptomics a run with a supplied list is refused unless the quality filters were run with the same list.
+   Projects made with 0.9.1 replay as recorded. (Classic proteomics removes the controls after RUV; DIA with limpa is unchanged in this change.)
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 
