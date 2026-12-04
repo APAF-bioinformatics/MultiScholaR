@@ -492,7 +492,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     if (applied) {
                         corrected <- ruvIII_C_VaryingFn(protRuvGroupReplicateObject(normalized),
                             ruv_grouping_variable = replicate_sets, ruv_number_k = resolved$k, ctrl = resolved$controls)
-                        corrected <- removeRowsWithMissingValuesPercentFn(theObject = corrected)
+                        # KIT-312: the clean-up after RUV is not exempt: the protected list does not travel into it.
+                corrected@args[[QC_PROTECTED_ARGS_KEY]] <- NULL
+                corrected <- removeRowsWithMissingValuesPercentFn(theObject = corrected)
                         corrected <- attachProtRuvModelFactors(corrected, normalized, ruv_model)
                     }
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (decision M27).
@@ -503,6 +505,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 } else {
                 corrected <- ruvIII_C_VaryingFn(normalized,
                     ruv_grouping_variable = parameters$grouping, ruv_number_k = resolved$k, ctrl = resolved$controls)
+                # KIT-312: the clean-up after RUV is not exempt: the protected list does not travel into it.
+                corrected@args[[QC_PROTECTED_ARGS_KEY]] <- NULL
                 corrected <- removeRowsWithMissingValuesPercentFn(theObject = corrected)
                 }
                 # A count of 0 under the new design applies no RUV: the final state is the normalised one, declaring

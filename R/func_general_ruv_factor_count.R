@@ -692,9 +692,52 @@ QC_PROTECTED_IDENTITY_PARAMETERS <- RUV_SUPPLIED_LIST_PARAMETERS
 
 #' The operations whose protected variant exists (KIT-312): the feature-removing intensity, expression and missingness
 #' filters of every omic. Lipidomics, metabolomics and transcriptomics are declared by their bindings; the four
-#' proteomics filters run through their compute functions (`diaProteomicsProtectedOperations`).
+#' proteomics filters (DIA peptide intensity and replicate, protein missingness and replicate; DIA, TMT and LFQ) run
+#' through their compute functions and the replay handler branch, which write the list into the object's `args`.
 #' @noRd
-QC_PROTECTED_OPERATIONS <- c("lipid_intensity_filter", "metab_intensity_filter", "trx_expression_filter")
+QC_PROTECTED_OPERATIONS <- c("lipid_intensity_filter", "metab_intensity_filter", "trx_expression_filter",
+    "peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter")
+
+#' A proteomics quality filter's request split into the supplied controls it protects and its own parameters (KIT-312):
+#' the list and its identity (`RUV_SUPPLIED_LIST_PARAMETERS`) are not arguments of the exported methods, so they leave
+#' the parameters here; the compute function writes the list into the object's `args` (`qcSetProtected`).
+#' @param parameters A request's parameters.
+#' @return `list(protected, parameters)`; `protected` is empty for a request that carries no list.
+#' @noRd
+qcSplitProtectedRequest <- function(parameters) {
+    drop <- names(parameters) %in% c("protected_features", RUV_SUPPLIED_LIST_PARAMETERS)
+    list(protected = qcProtectedFeatures(parameters), parameters = parameters[!drop])
+}
+
+#' The parameters a protected variant's kernel hands to the compute function: the declared ones, and the list when the
+#' variant is the protected one (the unprotected declaration's kernel passes exactly what it did).
+#' @noRd
+qcProtectedKernelParameters <- function(parameters, declared, protected) {
+    selected <- parameters[declared]
+    if (protected && !is.null(parameters[["protected_features", exact = TRUE]])) selected["protected_features"] <- list(parameters[["protected_features", exact = TRUE]])
+    selected
+}
+
+#' The object with the protected list in its `args` (`QC_PROTECTED_ARGS_KEY`), for the exported methods and the RUV step's
+#' consistency check; no entry is written for an empty list (no-list checkpoints are what they were).
+#' @noRd
+qcSetProtected <- function(object, protected) {
+    if (length(protected)) object@args[[QC_PROTECTED_ARGS_KEY]] <- protected
+    object
+}
+
+#' Name the protected list in the pending step provenance of a proteomics quality filter (KIT-312), for the in-process
+#' steps, the worker's and the replay's alike: the registry's names, the list's identity and the list whole. Nothing for an
+#' empty list.
+#' @param manager The state owner. @param operation The registry name. @param variant The variant run.
+#' @param protected The protected list.
+#' @noRd
+qcRecordProtectedProvenance <- function(manager, operation, variant, protected) {
+    if (!length(protected)) return(invisible(NULL))
+    entry <- workflowActionSpec(operation)
+    setWorkflowStepProvenance(manager, operation, variant, union(entry$parameters, c(RUV_SUPPLIED_LIST_PARAMETERS, "protected_features")),
+        entry$declaration$fixed, values = qcProtectedIdentity(list(protected_features = protected)))
+}
 
 #' Whether a RUV step removes its supplied controls at its end and checks the filters' protected list (KIT-312): TRUE
 #' except while a record made before is replayed under its earlier rule (`workflowReplayRuleMarkers$ruv_supplied_controls`).

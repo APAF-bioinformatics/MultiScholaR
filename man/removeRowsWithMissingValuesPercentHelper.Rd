@@ -14,7 +14,8 @@ removeRowsWithMissingValuesPercentHelper(
   groupwise_percentage_cutoff = 1,
   max_groups_percentage_cutoff = 50,
   proteins_intensity_cutoff_percentile = 1,
-  temporary_abundance_column = "Abundance"
+  temporary_abundance_column = "Abundance",
+  protected_ids = NULL
 )
 }
 \arguments{
@@ -39,6 +40,8 @@ more groups is removed. One finite number from 0 to 100, read as rounded to thre
 \item{proteins_intensity_cutoff_percentile}{The percentile of the protein intensity values that sets the intensity threshold. Since KIT-280 it does not decide which proteins are kept (only the replay of an earlier step uses it for that); \code{computeDIAReferenceProteinIntensityFilter()} marks the values at or below it.}
 
 \item{temporary_abundance_column}{The name of a temporary column to keep the abundance value you want to filter upon}
+
+\item{protected_ids}{Optional. Protein identifiers kept whatever the rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no protein is exempt.}
 }
 \value{
 A list, the name of each element is the sample ID and each element is a vector containing the protein accessions (e.g. row_id) with enough number of values.

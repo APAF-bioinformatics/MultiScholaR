@@ -1023,7 +1023,10 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                     parameters = parameters, worker_cap = worker_cap, directory = directory)
                 value <- get(entry$handler, mode = "function")(manager, request, variant)
                 value$operation <- operation
-                setWorkflowStepProvenance(manager, operation, variant, entry$parameters, entry$declaration$fixed, values = parameters)
+                # KIT-312: a quality filter recorded with supplied controls records them again (the list and its identity).
+                names_recorded <- if (length(qcProtectedFeatures(parameters)) && operation %in% QC_PROTECTED_OPERATIONS)
+                    union(entry$parameters, c(RUV_SUPPLIED_LIST_PARAMETERS, "protected_features")) else entry$parameters
+                setWorkflowStepProvenance(manager, operation, variant, names_recorded, entry$declaration$fixed, values = parameters)
                 # The controller's completion (`completeWorkflowAction`) on the replay's one workflow owner.
                 workflow$filtering_progress <- progress$filtering_progress
                 if (entry$completion == "protein") completeDIAProteinAction(workflow, value)

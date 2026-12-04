@@ -104,7 +104,8 @@ setMethod(
       replicate_group_column = !!sym(grouping_variable),
       protein_id_column = !!sym(protein_id_column),
       quantity_column = !!sym(quantity_column),
-      core_utilisation = core_utilisation
+      core_utilisation = core_utilisation,
+      protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
     )
 
 
@@ -344,7 +345,8 @@ setMethod(
       groupwise_percentage_cutoff = groupwise_percentage_cutoff,
       max_groups_percentage_cutoff = max_groups_percentage_cutoff,
       proteins_intensity_cutoff_percentile = proteins_intensity_cutoff_percentile,
-      temporary_abundance_column = "Log_Abundance"
+      temporary_abundance_column = "Log_Abundance",
+      protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
     )
 
     flush.console()
