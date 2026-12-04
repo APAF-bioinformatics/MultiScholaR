@@ -94,5 +94,8 @@ test_that("MCI-030.4 the norm tab under the transcriptomics profile: automatic o
   # The lipid tab is unchanged.
   lipid <- htmltools::renderTags(mod_lipid_norm_ui("norm"))$html
   expect_match(lipid, "ITSD Selection", fixed = TRUE)
-  expect_match(lipid, "value=\"skip\"", fixed = TRUE)
+  # KIT-315 (VAL-561): lipidomics' Skip is the design radio's `none` entry; today's tab (option FALSE) keeps the Skip mode radio.
+  expect_match(lipid, "name=\"norm-ruv_design\" value=\"none\"", fixed = TRUE)
+  expect_match(withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), htmltools::renderTags(mod_lipid_norm_ui("norm"))$html),
+    "value=\"skip\"", fixed = TRUE)
 })

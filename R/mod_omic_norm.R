@@ -529,7 +529,13 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                 logger::log_error(paste("Normalization pipeline error:", conditionMessage(error)))
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
                 # as in process. (KIT-305: the stop sentence is shown by the core, once.)
-                if (omicGuiRuvDesignEnabled(binding$omic_type)) shiny::showNotification(paste("Error:", omicNormRuvControlListHint(conditionMessage(error))), type = "error")
+                # KIT-315: lipidomics and metabolomics show the panel by default, and their step already shows the refusal once
+                # (KIT-305), so the tab adds its notice only where it adds the control list hint.
+                shown <- omicNormRuvControlListHint(conditionMessage(error))
+                if (omicGuiRuvDesignEnabled(binding$omic_type) &&
+                    (!isTRUE(binding$omic_type %in% OMIC_RUV_SKIP_ENTRY_OMICS) || !identical(shown, conditionMessage(error)))) {
+                    shiny::showNotification(paste("Error:", shown), type = "error")
+                }
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
