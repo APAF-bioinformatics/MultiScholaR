@@ -103,3 +103,13 @@ One test added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` after req
 | head | passes: 4 identity expectations (two omics, diagnostics present and extreme against absent) and 4 on the arguments of the functions that decide | `omicNormRunSettings` reads `norm_data$assay_names` only; none of the four deciding functions takes the tab's state |
 
 Not predicted with confidence (never run): `omicNormRunSettings` is called with a plain list for `input` and for the plot settings; a field it reads that the list lacks would error as a defect of the test's fixture, not of the guard.
+
+## E8. R CMD check, base against head (committed before the request)
+
+Request with no test files, `check` on, base 91d97960 (KIT-314 Part A head, this branch's base) against the head.
+
+Prediction: the same counts of ERRORs, WARNINGs and NOTEs on both sides, and the same texts except where a text lists the package's files or its size. Mechanism: the ticket exports nothing (no `NAMESPACE` or `man/` change; every new function is `@noRd`), the two new R files are in `Collate` in the order their callers need, every call into another package is `pkg::name` of a package already in `Imports` and already used by the base, the plots read columns through `.data` (imported on the base), and the head installs (the test jobs of three requests loaded it).
+
+Not predicted with confidence: a NOTE of the kind "no visible binding" or "no visible global function" for a name of the new files would be this ticket's and is corrected; a NOTE on non-ASCII characters in the new R files likewise.
+
+The dependents request (E6) also lists the two KIT-316 test files, so 112 files; it is ordered by the seconds earlier runs recorded, longest first, because the shards are dealt round-robin.
