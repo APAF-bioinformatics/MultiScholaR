@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 lipid/metab batch: new file at the fix commit (re-send, instrument defect: the fix was not in 86aa0f89), base c2e712a7 vs head 6f4ee28f; predictions-b-omics.md",
+  "label": "KIT-314 omics new file base c2e712a7 vs head 6f4ee28f",
+  "package_commit": "6f4ee28f06fe46391f2d57408f69e90ca16e8847",
+  "base_commit": "c2e712a79abe8b8509d262cca9c8bb350da939ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-omics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
