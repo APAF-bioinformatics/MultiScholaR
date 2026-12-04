@@ -40,3 +40,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47375559193	kit316-f-panel-1	tests head 1	success	13.28	0.89
 47375559193	kit316-f-panel-1	tests base 1	success	12.17	0.81
 47375559193	kit316-f-panel-1	results	success	0.82	0.05
+47379881001	kit316-g-panel-1	plan	success	0.48	0.03
+47379881001	kit316-g-panel-1	tests head 1	success	12.67	0.84
+47379881001	kit316-g-panel-1	results	success	0.42	0.03
