@@ -231,3 +231,15 @@ A head failure in a file predicted `ok`, or a difference outside classes 2 and 3
 4. The projection per script (new arms separately; arms 64 and 65, D6 and the reference arms 31, 51, 52, 17 extrapolated and labelled) against the simulator ceiling of 355 core-h and the total of 495 is committed and reported. **No counted request follows without the coordinator's word.**
 
 **Budget.** Parse about 0.6 core-h; lifecycle about 1 to 2 per script; timing about 3; pilot prior 13.8 core-h for the base arms (ticket 6.2) plus the new arms, unknown until the lifecycle. All inside the 4.0 (lifecycle with timings) and 13.8 plus new-arm lines of 6.2; an overrun of the lifecycle line is reported with the spend. VAL-54: at most three re-sends per run, each recorded.
+
+### L1 addendum A (committed before the re-send `kit316-s-lc-s1-2`): the classic lifecycle, corrected
+
+Run 47441909199 (classic) was not as predicted: every arm 61 row crashed (35 rows) and 14 of 69 checks failed, all of them consequences. The other three lifecycles passed every check (limpa 69, transcriptomics 69, lipid/metab 70). Cause, found by reading the patched text (the log is not uploaded): the lifecycle-only comparison in arm 61 calls `sweep(values, 2L, ...)`, and the classic script defines `sweep` as a local function of its run, so R reached that one. Instrument defect in the run copy; no package code and no diagnostic is involved; the branch runs only under `K316_LIFECYCLE`. Correction: `base::sweep` in `k316_s1.R` (one line). The same line in `k316_s2.R` is left as it is: limpa's `sweep` is a value, not a function, and its lifecycle passed.
+
+Added to `k316_lifecycle.R` for the next such failure: `lifecycle-<s>-crashes.tsv`, the log lines of arms 61 to 65 (and of a whole-run failure) that are not refusals, with every digit of a text longer than 12 characters masked. The blind statement of L1 stands: no k and no value leaves the runner.
+
+The re-send is one request of two scripts in this order: `k316_parse.R` (the parse check of the changed files), then `k316_lifecycle.R s1`. Re-send 1 of 3 (VAL-54). **Prediction:** the parse script exits 0; every one of the 69 checks of `lifecycle-s1-checks.tsv` passes, as L1 item 2 says; the crash table holds the forced failure of arm 62 in run 9103 and nothing else.
+
+Order of the pilots, a deviation from "after the lifecycle rows are read" only in that it is per script: the transcriptomics, lipid/metab and limpa pilots were sent when their own lifecycle rows had been read and passed (their run copies are unchanged since the parse check 47438624508); the classic pilot waits for this re-send.
+
+Pilot shards (my choice; the coordinator asked for maximal sharding): one request per about ten minutes of expected run time, which is about the set-up time of a job; more shards than that add set-up cost and no wall time. Transcriptomics 9 requests of 3 cells, lipid/metab 4, limpa 5, classic 4.

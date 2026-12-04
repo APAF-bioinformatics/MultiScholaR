@@ -205,6 +205,17 @@ unknown <- runCopy("unknown", "NOPE", "1")
 text <- if (file.exists(unknown$output)) readLines(unknown$output, warn = FALSE) else character()
 addCheck("unknown: a non-zero exit status and the message in the output", !identical(as.integer(unknown$status), 0L) && any(grepl("unknown cell|%in%", text)),
     sprintf("exit status %s", unknown$status))
+# ---- the crash lines of the new arms -----------------------------------------------------------------------------------------
+# For the diagnosis of an instrument failure: the log lines of arms 61 to 65 that are not refusals, of every part, with
+# the digits of their texts masked (no k and no value leaves the runner; a cell, run and arm field is kept as it is).
+crash_lines <- unlist(lapply(c("complete", "forced", "timeout"), function(part) {
+    path <- file.path(out_dir, part, facts$log)
+    if (!file.exists(path)) return(character())
+    fields <- strsplit(readLines(path, warn = FALSE), "\t", fixed = TRUE)
+    keep <- vapply(fields, function(f) any(f %in% c(as.character(61:65), "all")) && !any(f == "refused"), logical(1L))
+    vapply(fields[keep], function(f) paste(c(part, ifelse(nchar(f) > 12L, gsub("[0-9]", "#", f), f)), collapse = "\t"), character(1L))
+}))
+writeLines(c("part\tline", unique(crash_lines)), file.path(out_dir, sprintf("lifecycle-%s-crashes.tsv", simulator)))
 writeChecks()
 cat(sprintf("lifecycle %s: %d checks, %d failing\n", simulator, nrow(checks), sum(!checks$pass)))
 print(checks[!checks$pass, c("check", "detail")], row.names = FALSE)

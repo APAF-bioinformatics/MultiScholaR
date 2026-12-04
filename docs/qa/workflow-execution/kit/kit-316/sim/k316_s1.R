@@ -52,7 +52,7 @@ edits <- list(
         '            if (!is.null(sim$degraded)) pieces <- c(pieces, list(k316Before(inputs_of(declared), names(which(sim$degraded)), "degraded.", parts = "cheap")))\n',
         '            direct <- NULL\n',
         '            if (nzchar(Sys.getenv("K316_LIFECYCLE"))) {\n',
-        '                scaled <- sweep(values, 2L, apply(values, 2L, stats::median, na.rm = TRUE))\n',
+        '                scaled <- base::sweep(values, 2L, apply(values, 2L, stats::median, na.rm = TRUE))   # the script has a local `sweep`\n',
         '                direct <- k316Same(pieces[[1L]]$leaves, k316DirectBefore(scaled, declared, oracle_ids, "proteins"), "proteins", c("d2", "d5"))\n',
         '            }\n',
         '            arm_stats[["k316:61"]] <<- k316Pack(pieces, direct, k316PeakMb())\n',

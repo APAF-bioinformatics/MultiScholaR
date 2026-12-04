@@ -47,3 +47,21 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47431910208	kit316-h-merged-1	tests head 1	success	41.28	2.75
 47431910208	kit316-h-merged-1	tests base 1	success	28.93	1.93
 47431910208	kit316-h-merged-1	results	success	0.53	0.04
+47438624508	kit316-s-parse-1	plan	success	0.40	0.03
+47438624508	kit316-s-parse-1	scripts	success	12.47	0.83
+47438624508	kit316-s-parse-1	results	success	0.48	0.03
+47440702645	kit316-h-merged-resend1	plan	success	0.40	0.03
+47440702645	kit316-h-merged-resend1	tests head 1	success	11.27	0.75
+47440702645	kit316-h-merged-resend1	results	success	0.82	0.05
+47441909199	kit316-s-lc-s1-1	plan	success	0.45	0.03
+47441909199	kit316-s-lc-s1-1	scripts	success	11.60	0.77
+47441909199	kit316-s-lc-s1-1	results	success	0.43	0.03
+47441913738	kit316-s-lc-s2-1	plan	success	0.48	0.03
+47441913738	kit316-s-lc-s2-1	scripts	success	20.42	1.36
+47441913738	kit316-s-lc-s2-1	results	success	0.57	0.04
+47441917004	kit316-s-lc-s3-1	plan	success	0.43	0.03
+47441917004	kit316-s-lc-s3-1	scripts	success	19.95	1.33
+47441917004	kit316-s-lc-s3-1	results	success	0.65	0.04
+47441921958	kit316-s-lc-s4-1	plan	success	0.50	0.03
+47441921958	kit316-s-lc-s4-1	scripts	success	19.48	1.30
+47441921958	kit316-s-lc-s4-1	results	success	0.47	0.03
