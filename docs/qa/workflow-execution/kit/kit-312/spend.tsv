@@ -1,2 +1,3 @@
 request	run_id	core_hours	note
-k312-probe-lifecycle-1-b252a82f	47300923886	pending	job minutes x 4 / 60; ceiling: cap of 40 core-hours for the probe and its lifecycle together (predictions.md); script timeout 30 min
+k312-probe-lifecycle-1-b252a82f	47300923886	0.71	job minutes x 4 / 60; ceiling: cap of 40 core-hours for the probe and its lifecycle together (predictions.md); script timeout 30 min
+k312-probe-lifecycle-2-24d7d996	47304323160	pending	job minutes x 4 / 60; VAL-54 re-send 1 of 3; within the cap of 40

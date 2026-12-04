@@ -15,4 +15,5 @@ run_id	request	package_commit	base_commit	purpose	result
 
 47287375931	k312-c-gui-base-file	428d5f84	5332db507 (kit-312-gui-base-file)	real fail-first of the C file (coordinator)	base 7 passed 25 failed 6 errors (absent functions, unused controlList argument), head 54/0/0, verdict fixed
 47295966547	k312-c-gui-3	6e794e70	5332db507	C10 (real lipid and proteomics design tab, list-only re-save) and design module; the KIT-247 lane drivers moved unchanged into helper-kit247-lane.R (test-kit247-design-resave.R not in this run)	pending (dispatcher run id as listed; confirm)
-47300923886	k312-probe-lifecycle-1-b252a82f	b252a82f	none	probe lifecycle: synthetic fixture, completion at 2 sites, forced failures (fractional count at import; no listed feature at RUV), frozen-helper read; predictions a2fc6d9f6	pending
+47300923886	k312-probe-lifecycle-1-b252a82f	b252a82f	none	probe lifecycle: synthetic fixture, completion at 2 sites, forced failures (fractional count at import; no listed feature at RUV), frozen-helper read; predictions a2fc6d9f6	instrument defect, no result: lifecycle.R checks table init failed after 3 s of script (a sed had added quote= to a data.frame call); VAL-54 re-send 1 of 3
+47304323160	k312-probe-lifecycle-2-24d7d996	24d7d996	none	probe lifecycle re-send 1 of 3 (VAL-54), same fixture and checks	pending
