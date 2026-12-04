@@ -14,3 +14,23 @@ Classes: (a) expected by the ticket (old per-omic gate, Skip/three-mode or "reco
 | omic-norm-module scenarios (run state `lipid_ruv_corrected` missing, F105-02 history) | fixture artefact, (a) | Same mechanism: the scenario driver sets `ruv_mode` manual/automatic with the default `ruv_design = none`; `run()` now chooses `legacy` with the mode where the design default is `none`. |
 | omic-norm-module (a) UI html/ids, outputs/provenance digests | (b) | Stored references: norm UI parts, capture digests (these were already failing on base, VAL-470 class). Not changed. |
 | omic-da-module (a) DA UI parts and (b) captures | (b) | The DA UI gains the `ruv_association_warning` output (K315 ticket section 7). Frozen UI id lists/digests (also already failing on base). Not changed. |
+
+## Re-run 47400556961 (21 files, head 059465cb, base 7eac7f07): result rows
+
+| File | Result | Class |
+|---|---|---|
+| test-kit294-lipid-metab-ruv-default.R, test-kit304-prot-ruv-default.R, test-omic-norm-ruv-design.R | ok (count-changed only) | (a) done |
+| test-module-ci-trx-norm.R (MCI-030.4) | back to its base failure | (a) done |
+| test-workflow-omics-residency.R, test-kit305-ruv-failed-run-stops.R | out of the failing list | fixture artefact and (c) fixed |
+| test-omic-da-module.R | still failing like base; the head differs from base only in the output-id list (`ruv_association_warning` added) | (b) VAL-410 |
+| test-omic-norm-module.R | still failing like base; head differs from base only in the `outputs` field | (b) VAL-410 |
+
+Condition for accepting (b) on the norm-module scenarios: which fields differ between base (7eac7f07) and head, read from the run's compare-failures (no stored reference changed). All eight Skip, manual and automatic scenario captures (lipid and metab) give, per field, base actual against head actual:
+
+| Field (digest) | Skip scenarios (run, reset, correlation, final_plot, export; both omics) | Manual and automatic scenarios (run, skip_correlation, reset) |
+|---|---|---|
+| `provenance` (the run provenance: operations, parameters, values, identities) | identical on base and head (e.g. lipid run 1c4d02c3, reset 500c67aa, correlation/export/final_plot ba45865b; metab run b83aa045, reset 898330c8, others acf4a0c1) | identical |
+| `states` (state digests) | identical | identical |
+| `outputs` (the rendered output values of the tab: `ruv_design_summary`, the control list read-only and count slots, the design section's outputs) | differ on head (output set gained) | differ on head |
+
+So the Skip request, run provenance and states are unchanged by KIT-315; the only digest that moves is the tab's output set. The provenance and state digests already differ from the frozen references on base (earlier drift), unchanged by KIT-315.
