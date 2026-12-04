@@ -287,9 +287,11 @@ protNormDiaRuvDesignMode <- function(choice) {
 protNormDiaRuvDesignRules <- function(choice) {
   if (is.null(choice) || isTRUE(choice$legacy) || identical(choice$ruv_design, "none")) return(list())
   rule <- c(groups_all_features = "all_features", technical_replicates = "all_features", supplied_controls = "supplied_list",
-    first_pass_nulls = "first_pass_drop_top_25")[[choice$ruv_design]]
+    first_pass_nulls = "first_pass_drop_top_25", batch_in_model = "all_features",
+    groups_all_features_batch = "all_features")[[choice$ruv_design]]
+  # KIT-314: the batch designs name the design's batch column; the batch alone in the model gives no k rule or seed.
   list(ruv_control_rule = rule, ruv_k_rule = choice$ruv_k_rule, ruv_k = choice$ruv_k, ruv_control_ids = choice$ruv_control_ids,
-    ruv_k_seed = choice$ruv_k_seed, ruv_design = choice$ruv_design)
+    ruv_k_seed = choice$ruv_k_seed, ruv_design = choice$ruv_design, ruv_batch_column = choice$ruv_batch_column)
 }
 
 #' The classic normalisation's settings under the RUV design section's choice (KIT-129 fourth pass item 2): the new

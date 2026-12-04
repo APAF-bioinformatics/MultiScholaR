@@ -236,7 +236,7 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
     declared <- switch(entry$name,
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
         `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, batch = batch)),
-        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared")),
+        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", batch = batch)),
         trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared")),
         lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied)),
         NULL)
@@ -296,7 +296,10 @@ workflowRuvDaMethodOfArgs <- function(args) {
         }
         return(if (factors) "ruv_factors_exact_se_trend_robust" else "ruv_none_trend_robust")
     }
-    if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
+    if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) {
+        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_batch_exact_se" else "dpcde_ruv_batch")
+        return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
+    }
     NULL
 }
 

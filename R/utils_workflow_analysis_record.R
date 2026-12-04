@@ -209,7 +209,7 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
             control_rule <- saved$ruv_control_rule
             listed <- if (identical(control_rule, "supplied_list")) length(unique(saved$parameters$ruv_control_ids %||% character()))
             outcomes[RUV_DESIGN_RECORD_FIELDS] <- ruvDesignRecordFields(
-                ruv_design = switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = "first_pass_nulls",
+                ruv_design = saved$parameters$ruv_design %||% switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = "first_pass_nulls",
                     all_features = if (identical(saved$replicate_structure, "technical_replicates")) "technical_replicates" else
                         "groups_all_features", NULL),
                 ruv_replicate_structure = saved$replicate_structure, ruv_grouping_variable = saved$parameters$ruv_grouping_variable,
@@ -220,7 +220,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_count = listed, ruv_control_list_found = if (length(listed)) listed - length(result$controls_unmatched),
                 ruv_control_count = saved$control_count,
                 ruv_first_pass_rule = if (identical(control_rule, "first_pass_drop_top_25")) "dpcde_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column)
             outcomes$ruv_applied <- isTRUE(saved$ruv_applied)
             outcomes$ruv_not_applied_reason <- saved$ruv_not_applied_reason %||% NA_character_
             association <- result$ruv_group_association
