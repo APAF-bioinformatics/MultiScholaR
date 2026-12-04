@@ -25,11 +25,13 @@ test_that("(KIT-312 T5 trx, I-01) the supplied controls are in no reader after t
     filtered <- rownames(trxAssayInputs(readTrxWorkflowState(probe$owner, getWorkflowStateReference(probe$owner)))$counts)
     raw <- vroom::vroom(file.path(probe$dir, "counts.tsv"), show_col_types = FALSE)
     raw_ids <- as.character(raw[[1L]])
-    values <- as.matrix(raw[, -1L])
+    values <- as.matrix(raw[, vapply(raw, is.numeric, NA), drop = FALSE])
     lost <- setdiff(raw_ids, filtered)
+    lost <- lost[!is.na(lost)]
     lost <- lost[apply(values[match(lost, raw_ids), , drop = FALSE], 1L, stats::var) > 0]
     skip_if(length(lost) < 1L, "the corpus's filter removes no gene with variation")
     listed <- c(filtered[seq(1L, length(filtered), by = 7L)], utils::head(lost, 3L))
+    listed <- listed[!is.na(listed) & nzchar(listed)]
     fixture <- k312TrxOwner(environment(), protected = listed)
     owner <- fixture$owner
     design <- trxRuvDesignParameters("supplied_controls", 2L, "user", ruv_control_ids = listed)

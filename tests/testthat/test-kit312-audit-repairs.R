@@ -14,7 +14,7 @@ k312ItsdJourney <- function(listed, class = "lipid", env = parent.frame()) {
     run <- kit172Quiet(withCallingHandlers({
         runWorkflowOmicsReferenceIntensityFilter(binding, owner, 1, 0.5, config, protected_features = listed)
         commitWorkflowOmicsStoreStep(owner, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"), config, "QC complete")
-        runWorkflowOmicsReferenceItsdNormalisation(binding, owner, "median", NULL, config)
+        runWorkflowOmicsReferenceItsdNormalisation(binding, owner, "median", list(LCMS_Pos = "IS_1"), config)
         runWorkflowOmicsReferenceLog2(binding, owner, 0, config)
         runWorkflowOmicsReferenceBetweenSampleNormalisation(binding, owner, "cyclicloess", config)
         runWorkflowOmicsReferenceRuv(binding, owner, list(ruv_design = "supplied_controls", ruv_grouping_variable = "group", ruv_k = 1L,
@@ -49,7 +49,9 @@ test_that("(KIT-312 T9) the panel's list line names the standards removed, and f
         "group", list(all = list(k = 1L, applied = TRUE)), control_list = control_list), presets, omicNormRuvRunTable("lipidomics")$texts))
     expect_match(line(list(listed = 10L, unmatched = 2L, itsd = 1L)), "of which 7 were found", fixed = TRUE)
     expect_match(line(list(listed = 10L, unmatched = 2L, itsd = 1L)), "1 of them were removed as internal standards", fixed = TRUE)
-    expect_no_match(line(list(listed = 10L, unmatched = 2L)), "internal standards", fixed = TRUE)
+    sentence <- sprintf(omicNormRuvRunTable("lipidomics")$texts[["result_list_itsd"]], 1L)
+    expect_match(line(list(listed = 10L, unmatched = 2L, itsd = 1L)), sentence, fixed = TRUE)
+    expect_false(grepl(sentence, line(list(listed = 10L, unmatched = 2L)), fixed = TRUE))
 })
 
 for (class in c("lipid", "metab")) {
