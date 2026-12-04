@@ -1386,12 +1386,11 @@ diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared"), firs
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         output_class = "ProteinQuantitativeData", product_type = "dia-ruv-covariates",
         # KIT-312 (VAL-553): the replay marker; a recorded step without it replays with the supplied controls tested.
-        fixed = list(ruv_supplied_controls = "removed"),
         parameters = c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
             if (declared_rules) diaRuvCovariatesRuleParameters, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS),
         # KIT-313: the replay markers of the first-pass rule; the first-pass variant declares the share and the floor.
-        fixed = ruvFirstPassMarkerFixed(),
+        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()),
         kernel = function(object, parameters, store) {
             if (declared_rules) return(diaRuvCovariatesByRuleKernel(object, parameters, store))
             assertDiaRuvSweepParameters(parameters)

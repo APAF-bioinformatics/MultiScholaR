@@ -1762,6 +1762,86 @@ test_that("(KIT-312 T6b) transcriptomics: a record without the marker replays un
     }
 })
 
+# KIT-313 T6b: a record as 0.9.1 wrote it: the first-pass replay markers are not there, and the earlier first-pass rule applies.
+kit313StripMarker <- function(record) {
+    markers <- c("ruv_first_pass_controls", "ruv_first_pass_estimator")
+    for (i in seq_along(record$steps)) {
+        record$steps[[i]]$parameters <- Filter(function(parameter) !(parameter$name %in% markers), record$steps[[i]]$parameters)
+    }
+    record
+}
+
+# A planted bound every small design is inside (refusal and warning at 0), so that a refusal would show.
+kit313PlantedLimits <- function(omic, estimators) {
+    grid <- expand.grid(estimator = estimators, groups = 2:6, k = 1:3, stringsAsFactors = FALSE)
+    data.frame(omic = omic, estimator = grid$estimator, samples_per_group = 1L, groups = grid$groups, k = grid$k, warn_above = 0,
+        refuse_above = 0, basis = "simulator", setting_run = "test", acceptance_run = "test", warn_acceptance_outcome = "accepted",
+        refuse_acceptance_outcome = "accepted", stringsAsFactors = FALSE)
+}
+
+test_that("(KIT-313 T6b) classic proteomics and DIA: a record without the first-pass markers replays under the earlier rule to the same states, past a planted bound", {
+    skip_if_not_installed("sva")
+    planted <- kit313PlantedLimits("proteomics", "RUV-III")
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
+    newManager <- function(root) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-t6b", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+        manager
+    }
+    normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    root <- withr::local_tempdir()
+    manager <- newManager(root)
+    withr::defer(closeDIAStateAdapter(manager))
+    # what 0.9.1 did: the earlier first-pass rule, the supplied-list rule untouched (no list here)
+    withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"), normalise(manager))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(manager, json)
+    record <- kit313StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+    project <- kit129ReplayProject(root, c("initial", "protein_replicate_filtered"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin, kit129ReplayInputs(record, root),
+        list(), withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    # non-vacuity: the current rule refuses at that bound
+    other <- newManager(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(other))
+    expect_error(normalise(other), "follow your groups")
+})
+
+test_that("(KIT-313 T6b) transcriptomics: a record without the first-pass markers replays under the earlier rule and RUVg to the same states, past a planted bound", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    planted <- kit313PlantedLimits("transcriptomics", c("RUVs", "RUVg"))
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
+    preconditions <- c("initial", "trx_raw_data_s4")
+    design <- trxRuvDesignParameters("first_pass_nulls", 2L, "user")
+    fixture <- kit129TrxOwner()
+    owner <- fixture$owner
+    # what 0.9.1 did: the first pass takes the controls outside the top 25 per cent and estimates the factors with RUVg
+    withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25", MultiScholaR.ruv_first_pass_estimator = "ruvg"),
+        kit129Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = design)))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(owner, json)
+    record <- kit313StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+    project <- kit129ReplayProject(fixture$source_dir, preconditions)
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin,
+        kit129ReplayInputs(record, fixture$source_dir), fixture$paths, withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(owner$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    # non-vacuity: the current rule (RUVs, least changed) refuses at that bound
+    current <- kit129TrxOwner()
+    expect_error(kit129Quiet(runTrxReferenceRuvs(current$owner, NULL, list(), design_parameters = design)), "follow your groups")
+})
+
 test_that("(sixth pass items 4 and 5) DIA with limpa: the record carries the declared rules; save, reopen and replay give the same states", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     skip_if_not_installed("sva")
