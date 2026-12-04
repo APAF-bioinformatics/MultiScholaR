@@ -75,7 +75,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
         runner <- workflowOmicsManagedActions("transcriptomics")
         if (!is.null(runner)) {
             held <- new.env(parent = emptyenv())
-            actions <- list(omicsManagedCommit(trxExpressionFilterStep(), workflowData$config_list, function(result) {
+            actions <- list(omicsManagedCommit(trxExpressionFilterStep(protected_features = qcBusControls(workflowData)), workflowData$config_list, function(result) {
                 held$counts <- result$value$counts
                 held$metrics <- readWorkflowOmicsFilteringMetrics(manager, result)
             }), omicsManagedProduct("trx_qc_figures", list(stage = "raw"), function(result) {
@@ -95,7 +95,7 @@ runTrxQcExpressionFilter <- function(workflowData, shown, output) {
             })
             return(invisible(NULL))
         }
-        run <- runTrxReferenceExpressionFilter(manager, workflowData$config_list)
+        run <- runTrxReferenceExpressionFilter(manager, workflowData$config_list, protected_features = qcBusControls(workflowData))
         # KIT-075: the state is read for this action only; the display keeps numbers.
         object <- readTrxWorkflowState(manager, run$reference)
         metrics <- trxFilteringMetrics(object)

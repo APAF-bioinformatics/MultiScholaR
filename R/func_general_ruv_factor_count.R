@@ -776,6 +776,26 @@ qcProtectedFeatures <- function(parameters) {
     trxCanonicalControlIds(ids[!is.na(ids) & nzchar(ids)])
 }
 
+#' The supplied controls the design tab left on the bus (`ruv_control_list`), as the protected list of a quality filter's
+#' request (KIT-312): `NULL` when there is none, so a request without a list is the request it always was.
+#' @param workflowData The workflow bus (a list, environment or `reactiveValues`; read inside a reactive context).
+#' @return Character identifiers, or NULL.
+#' @noRd
+qcBusControls <- function(workflowData) {
+    listed <- workflowData$ruv_control_list
+    if (length(listed)) as.character(listed) else NULL
+}
+
+#' A quality filter's request parameters with the bus list added as `protected_features` when the design tab saved one.
+#' @param parameters A request's parameters. @param workflowData The workflow bus.
+#' @return `parameters`.
+#' @noRd
+qcWithBusControls <- function(parameters, workflowData) {
+    listed <- qcBusControls(workflowData)
+    if (length(listed)) parameters[["protected_features"]] <- listed
+    parameters
+}
+
 #' A request's parameters with the identity of its protected list (KIT-312): the canonical list, its hash and count.
 #' @param parameters A request's parameters.
 #' @return `parameters`.
