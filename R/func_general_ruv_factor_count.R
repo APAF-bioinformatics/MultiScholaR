@@ -54,6 +54,24 @@ permuteRuvResidualShares <- function(dat, mod, permutations, seed) {
     list(observed = observed, null = null)
 }
 
+#' The model the estimated count removes: the groups, or the biological units of a design with technical replicates
+#' (decision M28); KIT-316: with a further term, a full-rank basis of that model and the term's indicators, chosen by
+#' QR pivoting, so that a nested or coarse term does not make the cross-product singular.
+#' @param group The group of each sample (character or factor without unused levels).
+#' @param units The biological unit of each sample, or NULL.
+#' @param additional_term A further label per sample, or NULL.
+#' @return A model matrix of full column rank.
+#' @noRd
+ruvFactorCountModel <- function(group, units = NULL, additional_term = NULL) {
+    mod <- if (is.null(units)) stats::model.matrix(~ group, data.frame(group = group)) else
+        stats::model.matrix(~ unit, data.frame(unit = as.character(units)))
+    if (is.null(additional_term)) return(mod)
+    term <- as.character(additional_term)
+    full <- cbind(mod, outer(term, sort(unique(term)), "==") * 1)
+    decomposition <- qr(full)
+    full[, decomposition$pivot[seq_len(decomposition$rank)], drop = FALSE]
+}
+
 #' The estimated number of unwanted factors (KIT-129 W6)
 #'
 #' The permutation estimate of Buja and Eyuboglu (1992) as `sva::num.sv(dat, model.matrix(~ group), method = "be",
@@ -79,6 +97,10 @@ permuteRuvResidualShares <- function(dat, mod, permutations, seed) {
 #' @param units The biological unit of each column (the declared technical-replicate id) on a design with technical
 #'   replicates, or NULL. Given, the count removes the units, not only the groups (decision M28; the exactness
 #'   round's arm 29: `sva::num.sv(dat, model.matrix(~ unit), method = "be", B, seed)`), and `removed` says so.
+#' @param additional_term KIT-316: a further term removed with the groups (or units) before the count, one label per
+#'   column (the declared batch), or NULL. A full-rank basis of the two is removed, so a nested or coarse term is
+#'   allowed; a term that adds nothing to the groups is refused (`ruv_factor_count_term_adds_nothing`). With NULL the
+#'   value is as before.
 #' @return `list(k, rule = "num_sv_be", seed, permutations, p_threshold, features_used, features_total, samples,
 #'   groups, components, null_shares, sva_version, rng_kind, rng_normal_kind, rng_sample_kind, removed,
 #'   technical_replicates_ignored)`: `components` has one row per residual component (`component`,
@@ -87,7 +109,8 @@ permuteRuvResidualShares <- function(dat, mod, permutations, seed) {
 #'   or `"biological units"`).
 #' @noRd
 estimateRuvFactorCount <- function(values, groups, seed = RUV_FACTOR_COUNT_SEED, permutations = 200L,
-                                   min_features = 20L, technical_replicates = FALSE, units = NULL) {
+                                   min_features = 20L, technical_replicates = FALSE, units = NULL,
+                                   additional_term = NULL) {
     checkmate::assert_matrix(values, mode = "numeric", min.cols = 2L)
     checkmate::assert_atomic_vector(groups, len = ncol(values))
     seed <- checkmate::assert_int(seed, coerce = TRUE)
@@ -95,6 +118,7 @@ estimateRuvFactorCount <- function(values, groups, seed = RUV_FACTOR_COUNT_SEED,
     checkmate::assert_count(min_features, positive = TRUE)
     checkmate::assert_flag(technical_replicates)
     if (!is.null(units)) checkmate::assert_atomic_vector(units, len = ncol(values), any.missing = FALSE)
+    if (!is.null(additional_term)) checkmate::assert_atomic_vector(additional_term, len = ncol(values), any.missing = FALSE)
     refuse <- function(reason, class) {
         cli::cli_abort("the number of unwanted factors cannot be estimated: {reason}",
             class = c(class, "ruv_factor_count_unavailable"), call = NULL)
@@ -118,12 +142,20 @@ estimateRuvFactorCount <- function(values, groups, seed = RUV_FACTOR_COUNT_SEED,
             min_features), "ruv_factor_count_too_few_features")
     }
     removed_columns <- if (is.null(units)) n_groups else length(unique(as.character(units)))
+    # KIT-316: with a further term the removed model is a full-rank basis of the groups (or units) and the term.
+    mod <- NULL
+    if (!is.null(additional_term)) {
+        mod <- ruvFactorCountModel(group, units, additional_term)
+        if (ncol(mod) == removed_columns) {
+            refuse("the additional term is the same as the groups: nothing further to remove", "ruv_factor_count_term_adds_nothing")
+        }
+        removed_columns <- ncol(mod)
+    }
     if (min(dim(dat)) - removed_columns < 2L) {
         refuse(sprintf("%d samples in %d %s leave fewer than two residual components to compare", ncol(dat), removed_columns,
             if (is.null(units)) "groups" else "biological units"), "ruv_factor_count_too_few_samples")
     }
-    mod <- if (is.null(units)) stats::model.matrix(~ group, data.frame(group = group)) else
-        stats::model.matrix(~ unit, data.frame(unit = as.character(units)))
+    if (is.null(mod)) mod <- ruvFactorCountModel(group, units)
     # Both calls seed themselves with `seed`; the kind they draw under is fixed here, and withr restores the
     # caller's kind and stream.
     counted <- withr::with_seed(seed, list(
@@ -147,7 +179,8 @@ estimateRuvFactorCount <- function(values, groups, seed = RUV_FACTOR_COUNT_SEED,
         features_used = nrow(dat), features_total = nrow(values), samples = ncol(dat), groups = n_groups,
         components = components, null_shares = null, sva_version = as.character(utils::packageVersion("sva")),
         rng_kind = RUV_FACTOR_COUNT_RNG[["kind"]], rng_normal_kind = RUV_FACTOR_COUNT_RNG[["normal_kind"]],
-        rng_sample_kind = RUV_FACTOR_COUNT_RNG[["sample_kind"]], removed = if (is.null(units)) "groups" else "biological units",
+        rng_sample_kind = RUV_FACTOR_COUNT_RNG[["sample_kind"]],
+        removed = paste0(if (is.null(units)) "groups" else "biological units", if (!is.null(additional_term)) " and the additional term"),
         technical_replicates_ignored = technical_replicates && is.null(units))
 }
 
