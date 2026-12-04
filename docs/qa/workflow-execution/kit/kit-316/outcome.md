@@ -1,18 +1,19 @@
-# KIT-316 outcome (in progress: engineering part verified on its base; D6, T12 and the validation stages parked)
+# KIT-316 outcome (in progress: engineering part verified on its base; origin/v0.9-staging with KIT-312 + KIT-315 merged; D6, T12 and the validation stages parked)
 
-Branch `kit-316` on 91d97960 (KIT-314 Part A head). Ticket r1.2, sha256 `7a2372f7...dc02`.
+Branch `kit-316` on 91d97960 (KIT-314 Part A head), with origin/v0.9-staging 53ab6227 (KIT-312 + KIT-315) merged at 41fe8400. Ticket r1.2, sha256 `7a2372f7...dc02`.
 
 ## Parked, and why (coordinator, 2026-12-04: nothing is merged into kit-316 until it lands on v0.9-staging)
 
 | Item | Waits for | Reason |
 |---|---|---|
 | D6 (the estimated factors) | KIT-313 on staging | it calls `ruvFactorDesignCorrelation` and `ruvDesignCorrelationReference`, which exist only on branch kit-313 |
-| T12 (shipped gates in all four omics), the lipid/metab half of T9 | KIT-315 on staging | on this base the section is shown for proteomics and transcriptomics only |
-| T9 fixture "a control list held pre-selects `supplied_controls`" | the KIT-312 correction pass on staging | the pre-selection is that pass's code |
+| T12 (shipped gates in all four omics) | KIT-314 (coordinator, 2026-12-05: T12 waits with the batch options) | its second half reads the batch options; the section is on for all four omics since the merge of staging |
 | D1's cost clause and D7 for `batch_in_model` and `groups_all_features_batch` | KIT-314 Part B | the options do not exist yet |
 | Simulator lifecycle and pilot, `predictions.md` section 5, arms 61 to 65 | KIT-314 Part C (cells and seed table) and KIT-313's run copies | ticket 5.1: the predictions are frozen only after both tables are committed; no request before the freeze |
 | Public lifecycle and public stage | the coordinator's ledger row extending VAL-557 | ticket 5.1 |
 | P-R13 outcome | the public stage (IonStar) | OQ-11 is closed by ledger row VAL-563 (owner, 2026-12-04): "supported on this set" only if all three contrasts lead both by the count and by the share above an overlap of 5 among features with a missing value; "consistent with, not separated from the amount of missing values" if they lead by the count only; "not shown" otherwise. The rule is the one ticket 5.6 already tabulates, so no code or prediction changes; the ticket file (hash-pinned) is not edited, its "pending owner" on that row is read as closed. No outcome exists until the public stage is run |
+
+Released by the merge of origin/v0.9-staging and written (section "After the merge of origin/v0.9-staging"): the lipid/metab half of T9 and the T9 fixture "a control list held pre-selects `supplied_controls`".
 
 ## Engineering decisions (recorded here; the coordinator's to confirm)
 
@@ -84,6 +85,14 @@ Seen in the dependents and worth the owner's eye (no string of this ticket): und
 - Consequence outside this ticket (not changed here; for the legacy-pipeline change report): under the automatic grid the first transcriptomics factor can be sequencing depth, which the count model already has as an offset. D7 shows it as a noise number that does not fall.
 
 Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raised by 45 for the dependents pass on the merged head; the adaptive method is accepted as a recorded deviation). Spent 64.70 core-h in 8 runs (`spend.tsv`), of which the dependents 55.45 (head 43.19, base 12.26). The merged-head pass at this ticket's observed cost is about 43 core-h for the head side, more with a base side for the files that differ.
+
+## After the merge of origin/v0.9-staging (41fe8400: KIT-312 and KIT-315; coordinator, 2026-12-05)
+
+- **Conflict:** `NEWS.md` only (both sides added entries under the unreleased heading; the KIT-316 draft entry is kept first, then staging's KIT-315 and KIT-312 entries as they are). Every other file merged without a conflict.
+- **This ticket's R code:** no line changed for the merge. What staging brought and how the diagnostics meet it: the held control list on the bus is what D5 and D8 read before a run (`omicNormRuvInput`); under `supplied_controls` the listed controls are removed at the end of the RUV step (VAL-567), and the after-stage readers already read the matrix that entered the RUV step (controls in it) for D2 to D5 and D8 and the values the test uses (controls out) for D7; `omicGuiRuvDesignEnabled` is TRUE for every omic when the option is unset, so the section and its two requests are now on in lipidomics and metabolomics; the Skip entry, the pre-selection and the run settings are untouched by any diagnostic (T9).
+- **Observation, lipidomics and metabolomics:** with ITSD normalisation on, the listed internal standards are removed by that step before RUV (VAL-568), so the number of controls D5 finds can differ between the before stage and the after stage. The sentence prints the count it used at each stage.
+- **Tests written on the merged head:** the lipid/metab half of T9 (every `diag_` text is present in each omic's run table and holds no verdict word) and the T9 guard with a held control list (settings identical with the diagnostics absent, present and extreme, for Skip, the declared design, legacy and `supplied_controls` with a list); the two test files made green, test-only, each changed line named in prediction E11.
+- **Run 47431910208** (`kit316-h-merged-1`, head adc3d41a against base 063b89a2 = the same tree without this ticket's `R/`, `DESCRIPTION`, `NEWS.md` and docs): as predicted in 10 of 11 files. Statistics file 33 tests, 346 expectations; panel file 15 tests, 453 expectations; `test-prot-norm-worker-figures.R` base 68 passed and 3 failed, head 71 passed; `test-omic-norm-ruv-design.R` base 1,149 passed and 4 failed, head 1,153 passed; the KIT-315 panel file 224 on both sides; `test-kit312-audit-repairs.R` 26, `test-kit312-correction-pass.R` 44, `test-kit294-lipid-metab-ruv-default.R` 66 and `test-kit304-prot-ruv-default.R` 82 on both sides; `test-omic-norm-module.R` 550 passed and 89 failed on both sides, its 9 failing tests differing between the sides only by the `ruv_diag` output ids and the digests that hold them (classes 2 and 3; the file holds frozen lists that KIT-312 and KIT-315 already moved, re-recorded at VAL-410). **Not as predicted:** `test-kit312-trx-controls-removed.R`, 23 passed and 2 failed on both sides: both are the corpus manifest digest of `trxDeclReference`, which differs off the laptop unless the request sets `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`; my request did not. An instrument defect of the request, the same on both sides (VAL-54); the file is re-sent alone with the switch (E11 addendum).
 
 ## Not verified on this base (stated so that no reader takes them as tested)
 

@@ -43,3 +43,7 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47379881001	kit316-g-panel-1	plan	success	0.48	0.03
 47379881001	kit316-g-panel-1	tests head 1	success	12.67	0.84
 47379881001	kit316-g-panel-1	results	success	0.42	0.03
+47431910208	kit316-h-merged-1	plan	success	0.58	0.04
+47431910208	kit316-h-merged-1	tests head 1	success	41.28	2.75
+47431910208	kit316-h-merged-1	tests base 1	success	28.93	1.93
+47431910208	kit316-h-merged-1	results	success	0.53	0.04

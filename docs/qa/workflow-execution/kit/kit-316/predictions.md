@@ -183,6 +183,9 @@ Not predicted with confidence: the number of failing expectations of `test-omic-
 
 A head failure in a file predicted `ok`, or a difference outside classes 2 and 3 in `test-omic-norm-module.R`, is investigated before anything else is sent (one correction pass).
 
+### E11 addendum (committed before the re-send): the one file of run 47431910208 that was not as predicted
+`test-kit312-trx-controls-removed.R` gave 23 passed and 2 failed on both sides. Both failures are the corpus manifest digest inside `trxDeclReference` (`helper-workflow-trx-declarations.R:34`), which differs off the laptop unless the request sets `MULTISCHOLAR_TRX_MANIFEST_NOTE=1` (the switch every request that runs a `trxDeclReference` file sets; request `kit316-h-merged-1` did not). An instrument defect of the request, the same on base and head, no result (VAL-54). Re-send 1 of at most 3: that file alone on the head with the switch set, no base side. Prediction: `ok`, 31 expectations, none failed.
+
 ## Frozen ahead of section 5 (coordinator, 2026-12-05)
 
 **P-R13, the denominator.** Per contrast, the share above an overlap of 5 and the reading "lead by the share" are computed among the features with a missing value among the samples of that contrast's two groups (`pair_missing` and its count above 5 in D7's record), as ledger row VAL-563 reads. The reading's count (features above an overlap of 5) stays as ticket 5.5 writes it, over features with a missing value in any sample. This is fixed before any public request and is not changed by a result.
