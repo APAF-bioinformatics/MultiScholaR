@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-313 implementer: (b3) the two new test files (cap and check, T6b replay) against the merged head; base is staging 53ab6227 plus the files",
+  "label": "KIT-313 new test files, base+files bc412968 versus head 6a2c5ffa (merged head A candidate)",
+  "package_commit": "6a2c5ffa4c282eea5fbefc7b2e38dfff91854810",
+  "base_commit": "bc41296861e3d3d280cdbde93f8d23ece4a1820b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
