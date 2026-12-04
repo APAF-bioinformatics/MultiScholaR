@@ -37,6 +37,6 @@ A different transport that delivers different bytes fails those checks; it canno
 
 ## Run branch
 
-k295-run-fetchfix = 9df15aeb5 plus only the files of this folder listed above (this note included); its commit id is
-recorded by the coordinator in the ledger row. Code desk-checked only (no R on the authoring laptop); the lifecycle
+k295-run-fetchfix = 9df15aeb5 plus only the three files of this folder listed above (note included): commit 1e223c96b0a29f632454d5d6ed1febdd68cbc20c (its copy of this note omits the id, which cannot name itself).
+Code desk-checked only (no R on the authoring laptop); the lifecycle
 request k295-fetchcheck-1 is the first execution.
