@@ -3,3 +3,5 @@ run_id	request	package_commit	base_commit	purpose	result
 47244248937	k312-a-dependents-1	764558ce	1043dd58	dependents, 54 files	50 same; kit129-run-path, trx-ruv-designs, metab-qc-shared new failures (live-run lists not protected; stub signature); binding-steps stale snapshot pre-existing
 47263415450	k312-b-failfirst-1	e267d824	06515170	fail-first, new file + limpa file	pending
 47263436942	k312-b-dependents-2	e267d824	1043dd58	dependents, 61 files	pending
+47275296705	k312-c-gui-1	b622e6a9	f40b2c08	section C GUI: new file, design/norm dependents	green; C file only-on-head 48/0/0 (base absent, no true base+file); omic-design-module 10 and prot-04b 2 failures = frame digests and output lists (expected, updated); kit129-run-path 14, trx-ruv-designs 7, module-ci-trx-design 1 identical on base
+47287084101	k312-c-gui-2	428d5f84	f40b2c08	correction: digests updated, C8 C9, gui-entry/re-save predicted to differ	pending
