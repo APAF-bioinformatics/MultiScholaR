@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-316: fail-first of the panel test file with the transcriptomics route test and the T9 decision guard, base+files against head (predictions E10, E7)",
+  "label": "KIT-316 F panel file, base+files a5ea14e5 vs head a8097f79",
+  "package_commit": "a8097f79663fdc2b80d1c0fff015dfd0fed11b57",
+  "base_commit": "a5ea14e5b0922b701104ec1527649a6f71694ed4",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
