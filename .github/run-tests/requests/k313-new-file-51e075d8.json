@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-313 implementer: (b2) the new test file after the helper fix and the per-bound limits (audit U-04), base+file against head 51e075d8",
+  "label": "KIT-313 new test file, base+file 1b29ccfd versus head 51e075d8",
+  "package_commit": "51e075d80478f876e09466e4a32135126cd7a410",
+  "base_commit": "1b29ccfda5cc3477d4eaab5dacd5333daca516fb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-first-pass-cap-and-check.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
