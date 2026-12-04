@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-312 proteomics filters: fail-first of the new test file on base+file against head, and the limpa file re-run (row-name fix f40b2c087)",
+  "label": "KIT-312 prot filters new tests, base+file vs head a3ed6657",
+  "package_commit": "a3ed66574b97ed0d6bbd813bd6b9fe7671107bb1",
+  "base_commit": "f40b2c0878f9ad4a77e1b19f2dcd5adcf7c51b24",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-supplied-controls-qc-exempt.R",
+    "test-dia-limpa-ruv-rules.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
