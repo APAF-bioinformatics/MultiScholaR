@@ -715,7 +715,11 @@ kit129ProtKernelDa <- function(normalised, factors, replicate_sets, contrast, wi
     corrected <- kit129Quiet(removeRowsWithMissingValuesPercent(theObject = ruvIII_C_Varying(protRuvGroupReplicateObject(normalised),
         ruv_grouping_variable = replicate_sets, ruv_number_k = factors$k, ctrl = factors$controls)))
     if (length(without)) {
-        drop <- function(table, id) table[!as.character(table[[id]]) %in% without, , drop = FALSE]
+        drop <- function(table, id) {
+            kept <- table[!as.character(table[[id]]) %in% without, , drop = FALSE]
+            rownames(kept) <- NULL
+            kept
+        }
         corrected@protein_quant_table <- drop(corrected@protein_quant_table, corrected@protein_id_column)
         normalised@protein_quant_table <- drop(normalised@protein_quant_table, normalised@protein_id_column)
     }

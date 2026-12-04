@@ -1392,7 +1392,11 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             removed <- NULL
             if (supplied && ruvSuppliedControlsRemovedInForce()) {
                 id_column <- methods::slot(corrected, slots$id)
-                without <- function(tables) lapply(tables, function(table) table[!as.character(table[[id_column]]) %in% listed, , drop = FALSE])
+                without <- function(tables) lapply(tables, function(table) {
+                    kept <- table[!as.character(table[[id_column]]) %in% listed, , drop = FALSE]
+                    if (is.data.frame(kept)) rownames(kept) <- NULL
+                    kept
+                })
                 removed <- lapply(assays, function(table) sort(intersect(listed, as.character(table[[id_column]])), method = "radix"))
                 assays <- without(assays)
                 methods::slot(corrected, slots$data) <- without(methods::slot(corrected, slots$data))
