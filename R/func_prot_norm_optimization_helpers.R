@@ -1510,7 +1510,11 @@ attachProtRuvModelFactors <- function(corrected, normalised, factors) {
 #' @noRd
 dropProtSuppliedControls <- function(object, listed) {
   id <- object@protein_id_column
-  without <- function(table) table[!as.character(table[[id]]) %in% listed, , drop = FALSE]
+  without <- function(table) {
+    kept <- table[!as.character(table[[id]]) %in% listed, , drop = FALSE]
+    if (is.data.frame(kept)) rownames(kept) <- NULL
+    kept
+  }
   object@protein_quant_table <- without(object@protein_quant_table)
   if (is.data.frame(object@protein_id_table) && id %in% names(object@protein_id_table)) {
     object@protein_id_table <- without(object@protein_id_table)
