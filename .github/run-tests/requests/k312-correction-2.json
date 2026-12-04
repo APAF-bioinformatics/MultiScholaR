@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-312 correction pass 2: K3 test fix, Skip refusal (K4), kit247 at 90 min (VAL-54 1 of 3); base = base-file branch kit-312-basefile 861dbaab (b89778cac plus the new test file); predictions committed",
+  "label": "KIT-312 correction-2 4fdf3121 vs basefile 861dbaab",
+  "package_commit": "4fdf3121169a3a01692aac189f1204f4ecf8565c",
+  "base_commit": "861dbaab640ed5835c54317f6a85a06917d8601d",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-correction-pass.R",
+    "test-kit247-design-resave.R",
+    "test-kit172-downstream.R",
+    "test-kit260-itsd-default-pattern.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-module-ci-metab-norm.R",
+    "test-module-ci-lipid-norm.R",
+    "test-omics-norm-itsd-selection.R",
+    "test-omics-norm-core.R",
+    "test-ruv-control-anova-grouping.R",
+    "test-omics-cyclic-loess-minimum.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
