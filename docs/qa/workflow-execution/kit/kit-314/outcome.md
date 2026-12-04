@@ -27,3 +27,5 @@ Part A:
 6. Refusal "The design was not saved: a batch, plate or plex is entered for some samples but not for <runs>. Enter it for every sample, or remove it from all of them." (R/func_omics_design_shared.R:662)
 
 Part B (slice 1): catalogue labels, descriptions and tooltips for batch_in_model and groups_all_features_batch, the pending note "Not yet checked on our simulations.", and the texts batch_aliased, batch_too_few_df, batch_combined_too_few_df, batch_supplied_list, design_batch_in_model, design_groups_all_features_batch, all in R/utils_omic_gui_config.R. Later slices add theirs here.
+
+Part B classic slice: refusal and step-reason texts are listed in predictions-part-b-classic.md (last section); to be merged here at close.

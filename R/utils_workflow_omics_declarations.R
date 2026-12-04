@@ -3356,7 +3356,7 @@ omicsIntegrationInputCorrection <- function(binding, manager, state, record, vie
         matrix = "ruv_corrected_values",
         da_tests = if (declared) "uncorrected_values_with_factors_in_model" else "this_matrix",
         views = per_view)
-    if (declared && all(RUV_DESIGN_RECORD_FIELDS %in% names(outcomes))) correction <- c(correction, outcomes[RUV_DESIGN_RECORD_FIELDS])
+    if (declared && !is.null(ruvDesignRecordOutcomes(outcomes))) correction <- c(correction, ruvDesignRecordOutcomes(outcomes))
     correction <- lapply(correction, function(value) if (is.null(value)) NA else value)
     correction$grouping_levels <- I(if (is.character(grouping) && length(grouping) == 1L && grouping %in% names(samples))
         unique(as.character(samples[[grouping]])) else character())

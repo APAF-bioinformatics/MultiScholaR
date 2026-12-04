@@ -1307,7 +1307,7 @@ protRuvGroupReplicateObject <- function(theObject) {
 #' @noRd
 computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("user", "sweep_bounded", "num_sv_be"),
                                        controls = NULL, ruv_grouping_variable = "group", ruv_k_seed = RUV_FACTOR_COUNT_SEED,
-                                       ruv_design = NULL) {
+                                       ruv_design = NULL, ruv_batch_column = NULL) {
   if (!inherits(theObject, "ProteinQuantitativeData")) abortProtRuvModelInput("theObject must be a ProteinQuantitativeData object")
   ruv_design <- ruv_design %||% if (is.null(controls)) "groups_all_features" else "supplied_controls"
   if (!checkmate::test_choice(ruv_design, c("groups_all_features", "supplied_controls", "first_pass_nulls"))) {
@@ -1342,6 +1342,11 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
   # replicate sets are the biological units, and the limit counts the groups across them.
   group_column <- if (isTRUE(theObject@group_id %in% names(design_matrix))) theObject@group_id else ruv_grouping_variable
   group_count <- length(unique(as.character(design_matrix[[group_column]])))
+  # KIT-314: with a declared batch in the model the second limit is n - rank([groups, batch]) - 1.
+  batch_declaration <- if (!is.null(ruv_batch_column)) {
+    if (!identical(ruv_batch_column, "batch")) abortProtRuvModelInput("the batch column is `batch`")
+    assertProtRuvBatchEstimable(design_matrix, group_column)
+  }
   ruv_controls <- switch(ruv_design, groups_all_features = "all", supplied_controls = "supplied", first_pass_nulls = "first_pass")
   if (identical(ruv_design, "first_pass_nulls")) controls <- protRuvFirstPassControls(values, design_matrix[[group_column]])
   if (is.null(controls)) controls <- rep(TRUE, length(ids))
@@ -1358,7 +1363,8 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
   # min(samples - replicate sets, samples - groups - 1, controls - 1), and the units' limit beside it when there are
   # technical replicates (units - groups - 1: the rank of the group design across the units). With the groups as the
   # replicate sets this is the limit as before.
-  limit <- ruvFactorCountLimit(length(sample_ids), length(unique(replicate_sets)), group_count, control_count, units = unit_count)
+  limit <- ruvFactorCountLimit(length(sample_ids), length(unique(replicate_sets)), group_count, control_count, units = unit_count,
+    batch_residual_df = batch_declaration$residual_df)
   k_max <- limit$k_max
   refuse <- function(reason) cli::cli_abort(c("the RUV factors for the model cannot be computed: {reason}",
     i = "{control_count} control protein{?s} observed in every sample, {length(sample_ids)} sample{?s}, {group_count} group{?s}",
@@ -1381,7 +1387,7 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
     list(W = W, k = k, ruv_k_rule = ruv_k_rule, ruv_k_estimate = resolved$k_estimate, k_max = k_max, k_estimate = resolved$estimate,
       status = resolved$status, reason = resolved$reason, controls = controls, ruv_controls = ruv_controls,
       control_count = control_count, protein_count = length(ids), replicate_structure = replicate_structure,
-      ruv_grouping_variable = ruv_grouping_variable)
+      ruv_grouping_variable = ruv_grouping_variable, ruv_batch_column = ruv_batch_column)
   }
   if (k == 0L) return(record(NULL, if (sets_are_units) "technical_replicates" else NA_character_))
   complete_object <- protRuvGroupReplicateObject(theObject)
@@ -1396,7 +1402,46 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
 #' control with the groups as replicate sets, a supplied control set, or every protein a control with the declared
 #' biological units as replicate sets (the technical-replicate design).
 #' @noRd
-PROT_RUV_MODEL_DESIGNS <- c("groups_all_features", "supplied_controls", "technical_replicates", "first_pass_nulls")
+PROT_RUV_MODEL_DESIGNS <- c("groups_all_features", "supplied_controls", "technical_replicates", "first_pass_nulls",
+  "batch_in_model", "groups_all_features_batch")
+
+#' What the declared batch allows, as a refusal (KIT-314): NULL when the design's `batch` column is declared and the groups
+#' are estimable beside it with a residual degree of freedom (`omicBatchDeclaration`); otherwise the reason, in plain words
+#' (draft wording for the owner).
+#' @param design_matrix The design table. @param group_column The group column.
+#' @return The declaration, or an error of class `prot_ruv_batch_not_estimable`.
+#' @noRd
+assertProtRuvBatchEstimable <- function(design_matrix, group_column) {
+  declaration <- omicBatchDeclaration(design_matrix, group_column)
+  reason <- if (!declaration$declared) {
+    "no batch is declared: every sample needs a batch, plate or plex, and at least two different ones"
+  } else if (identical(declaration$class, "aliased")) {
+    pairs <- declaration$inestimable_pairs
+    paste0("the batch cannot be told apart from the groups",
+      if (nrow(pairs)) paste0(" for ", paste(sprintf("%s and %s", pairs$group_a, pairs$group_b), collapse = "; ")))
+  } else if (identical(declaration$class, "too_few_df")) {
+    "the groups and the batch leave no residual degree of freedom"
+  }
+  if (!is.null(reason)) {
+    cli::cli_abort("the batch cannot be carried in the model: {reason}", class = "prot_ruv_batch_not_estimable", call = NULL)
+  }
+  declaration
+}
+
+#' The DA formula with the declared batch term (KIT-314): the named column appended; a formula that already holds that
+#' term alone is unchanged; one that holds the column inside another term (a respelled `factor(batch)`) is refused.
+#' @param formula_string The DA formula. @param batch_column The batch column.
+#' @return The formula string.
+#' @noRd
+protRuvBatchFormula <- function(formula_string, batch_column) {
+  labels <- attr(stats::terms(stats::as.formula(formula_string)), "term.labels")
+  if (batch_column %in% labels) return(formula_string)
+  if (any(vapply(labels, function(label) batch_column %in% all.vars(stats::as.formula(paste("~", label))), logical(1)))) {
+    cli::cli_abort(paste0("the formula {formula_string} holds the batch `{batch_column}` in a term of its own spelling; ",
+      "write it as `{batch_column}` so that the batch is carried once"), class = "prot_ruv_batch_not_estimable", call = NULL)
+  }
+  paste(formula_string, "+", batch_column)
+}
 
 #' The controls of the design `first_pass_nulls` (decision M7; KIT-124 simulator S1, arms 5, 23 and 24, `wide_controls`
 #' and `first_pass`): a first test without RUV, `limma::lmFit(~ group)` and `limma::eBayes` on the normalised matrix
@@ -1439,6 +1484,7 @@ protRuvSeparationRuleK <- function(theObject, controls, grouping) {
 #' The design a value of `computeProtRuvModelFactors` computed (KIT-129 section 1e).
 #' @noRd
 protRuvModelDesign <- function(factors) {
+  if (!is.null(factors$ruv_batch_column)) return("groups_all_features_batch")
   if (identical(factors$ruv_controls, "supplied")) return("supplied_controls")
   if (identical(factors$ruv_controls, "first_pass")) return("first_pass_nulls")
   if (identical(factors$replicate_structure, "technical_replicates")) return("technical_replicates")
@@ -1458,11 +1504,11 @@ protRuvModelDesign <- function(factors) {
 #' @noRd
 protRuvModelReplicateSets <- function(theObject, ruv_design, grouping) {
   invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
-  designs <- c("groups_all_features", "technical_replicates", "first_pass_nulls", "supplied_controls")
+  designs <- c("groups_all_features", "technical_replicates", "first_pass_nulls", "supplied_controls", RUV_BATCH_DESIGNS)
   if (!checkmate::test_choice(ruv_design, designs)) {
     invalid(sprintf("ruv_design must be one of %s on the classic route's new design", paste(designs, collapse = ", ")))
   }
-  if (ruv_design %in% c("groups_all_features", "supplied_controls")) return(grouping)
+  if (ruv_design %in% c("groups_all_features", "supplied_controls", RUV_BATCH_DESIGNS)) return(grouping)
   design_matrix <- theObject@design_matrix
   technical <- resolveProtTechnicalReplicateBlock(design_matrix, theObject@group_id, theObject@technical_replicate_id)
   if (!isTRUE(technical$technical)) {
@@ -1474,6 +1520,20 @@ protRuvModelReplicateSets <- function(theObject, ruv_design, grouping) {
       "in more than one group); give each unit its own value"), theObject@technical_replicate_id))
   }
   theObject@technical_replicate_id
+}
+
+#' The DA formula of a batch design (KIT-314): the batch term appended once, after the declared batch is checked estimable on
+#' the samples the object holds at DA time, and the formula's residual degree of freedom (the W terms are added by the caller).
+#' @noRd
+protRuvBatchModel <- function(theObject, formula_string, batch_column) {
+  assertProtRuvBatchEstimable(theObject@design_matrix, theObject@group_id)
+  formula_used <- protRuvBatchFormula(formula_string, batch_column)
+  model <- stats::model.matrix(stats::as.formula(formula_used), theObject@design_matrix)
+  if (nrow(model) - qr(model)$rank < 1L) {
+    cli::cli_abort("the model {formula_used} leaves no residual degree of freedom on {nrow(model)} sample{?s}; the test is refused",
+      class = "omics_ruv_no_residual_df")
+  }
+  formula_used
 }
 
 #' The RUV state of the factors-in-the-model design (KIT-126): the corrected object (its protein table stays the
@@ -1498,7 +1558,8 @@ attachProtRuvModelFactors <- function(corrected, normalised, factors) {
   corrected@args$ruv_uncorrected_quant <- uncorrected
   corrected@args$ruvCovariates <- c(list(ruv_mode = "covariates", ruv_design = protRuvModelDesign(factors)),
     factors[c("k", "ruv_k_rule", "ruv_k_estimate", "k_max", "ruv_controls", "control_count", "protein_count",
-      "replicate_structure", "ruv_grouping_variable")], list(tested_matrix = "uncorrected"))
+      "replicate_structure", "ruv_grouping_variable")], if (!is.null(factors$ruv_batch_column)) list(ruv_batch_column = factors$ruv_batch_column),
+    list(tested_matrix = "uncorrected"))
   corrected
 }
 
@@ -1553,6 +1614,8 @@ declareProtRuvNoFactors <- function(normalised, record) {
   normalised@args$ruvCovariates <- list(ruv_mode = "none", ruv_design = record$ruv_design, k = 0L,
     ruv_k_rule = record$ruv_k_rule %||% NA_character_, ruv_k_estimate = record$ruv_k_estimate %||% NA_integer_,
     ruv_applied = FALSE, ruv_not_applied_reason = record$reason %||% NA_character_, tested_matrix = "normalised")
+  # KIT-314: a batch design names the column the DA carries as a fixed term (absent for every earlier design).
+  if (!is.null(record$ruv_batch_column)) normalised@args$ruvCovariates$ruv_batch_column <- record$ruv_batch_column
   normalised
 }
 
@@ -1618,7 +1681,10 @@ resolveProtRuvModelInput <- function(theObject, formula_string) {
       cli::cli_abort("the object declares a RUV design without factors but carries factors or a second matrix; the test is refused",
         class = "prot_ruv_model_invalid")
     }
-    return(list(matrix = NULL, formula_used = formula_string, w_terms = character(), declaration = theObject@args$ruvCovariates,
+    declaration <- theObject@args$ruvCovariates
+    formula_used <- formula_string
+    if (!is.null(declaration$ruv_batch_column)) formula_used <- protRuvBatchModel(theObject, formula_string, declaration$ruv_batch_column)
+    return(list(matrix = NULL, formula_used = formula_used, w_terms = character(), declaration = declaration,
       no_corrected_intensity = character(), exact = FALSE))
   }
   uncorrected <- theObject@args$ruv_uncorrected_quant
@@ -1643,6 +1709,7 @@ resolveProtRuvModelInput <- function(theObject, formula_string) {
     refuse("the stored normalised matrix does not cover its protein table")
   }
   formula_used <- paste(c(formula_string, w_terms), collapse = " + ")
+  if (!is.null(declaration$ruv_batch_column)) formula_used <- protRuvBatchModel(theObject, formula_used, declaration$ruv_batch_column)
   # Audit F-04: the residual degrees of freedom of the model that will be fitted (groups, any covariates of the
   # formula, W) on the samples left at DA time. The RUV step checked the groups-only model on its own samples.
   model <- stats::model.matrix(stats::as.formula(formula_used), theObject@design_matrix)

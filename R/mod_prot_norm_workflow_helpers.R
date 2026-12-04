@@ -307,6 +307,14 @@ applyProtNormRuvDesign <- function(settings, choice) {
     settings$ruv_design <- "none"
     return(settings)
   }
+  # KIT-314: the batch alone in the model runs with the skip mode, naming the batch column.
+  if (identical(choice$ruv_design, "batch_in_model")) {
+    settings$ruv_mode <- "skip"
+    settings$ruv_design <- "batch_in_model"
+    settings$ruv_batch_column <- choice$ruv_batch_column
+    return(settings)
+  }
+  if (identical(choice$ruv_design, "groups_all_features_batch")) settings$ruv_batch_column <- choice$ruv_batch_column
   settings$ruv_mode <- if (identical(choice$ruv_k_rule, "user")) "manual" else "automatic"
   if (!is.null(choice$ruv_k)) settings$ruv_k <- choice$ruv_k
   settings$ruv_design <- choice$ruv_design

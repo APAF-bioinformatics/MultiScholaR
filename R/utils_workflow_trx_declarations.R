@@ -1186,7 +1186,7 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
         replicate_structure = if (by_technical) "technical_replicates" else "group", grouping_variable = grouping,
         matrix = "ruviii_export_values", levels = "restored_to_tmm_logcpm", da_tests = "counts_with_ruvs_factors_in_model")
     outcomes <- workflowRecordStepOutcomes(manager$.context, "trx_ruvs", "trx_ruvs", state$record, list())
-    if (all(RUV_DESIGN_RECORD_FIELDS %in% names(outcomes))) correction <- c(correction, outcomes[RUV_DESIGN_RECORD_FIELDS])
+    if (!is.null(ruvDesignRecordOutcomes(outcomes))) correction <- c(correction, ruvDesignRecordOutcomes(outcomes))
     correction <- lapply(correction, function(value) if (is.null(value)) NA else value)
     correction$grouping_levels <- I(if (is.character(grouping) && length(grouping) == 1L && isTRUE(grouping %in% names(samples)))
         unique(as.character(samples[[grouping]])) else character())
