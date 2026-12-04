@@ -71,3 +71,27 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47335205828	run-tests kit314-a-kit247-resend1-91d97960	tests head 1	success	77.7	5.18
 47335205828	run-tests kit314-a-kit247-resend1-91d97960	tests base 1	success	76.6	5.11
 47335205828	run-tests kit314-a-kit247-resend1-91d97960	results	success	0.5	0.04
+47342769897	run-tests kit314-m-dependents-24c6c8a6	plan	success	0.6	0.04
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 2	success	23.6	1.58
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 2	success	20.6	1.37
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 1	success	31.6	2.11
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 1	success	25.5	1.70
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 8	success	27.5	1.84
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 3	success	24.3	1.62
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 3	success	34.6	2.31
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 5	success	22.5	1.50
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 4	success	40.1	2.67
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 7	success	39.2	2.62
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests head 6	success	64.2	4.28
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 4	success	25.1	1.67
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 6	success	68.4	4.56
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 8	success	26.9	1.80
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 5	success	15.9	1.06
+47342769897	run-tests kit314-m-dependents-24c6c8a6	tests base 7	success	34.4	2.29
+47342769897	run-tests kit314-m-dependents-24c6c8a6	results	success	0.8	0.05
+47342764519	run-tests kit314-m-check-24c6c8a6	plan	success	0.6	0.04
+47342764519	run-tests kit314-m-check-24c6c8a6	tests head 1	success	8.6	0.57
+47342764519	run-tests kit314-m-check-24c6c8a6	tests base 1	success	9.8	0.65
+47342764519	run-tests kit314-m-check-24c6c8a6	R CMD check head	success	15.4	1.03
+47342764519	run-tests kit314-m-check-24c6c8a6	R CMD check base	success	14.8	0.98
+47342764519	run-tests kit314-m-check-24c6c8a6	results	success	0.4	0.03

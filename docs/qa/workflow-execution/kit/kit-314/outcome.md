@@ -31,3 +31,5 @@ Part B (slice 1): catalogue labels, descriptions and tooltips for batch_in_model
 Part B classic slice: refusal and step-reason texts are listed in predictions-part-b-classic.md (last section); to be merged here at close.
 
 IA-01 closed: the kit247 re-send (47335205828, 90-minute limit) gave base 190/0 and head 190/0, same, as predicted; cost 10.37 core-h. Spend recorded in spend.tsv: 61.29 core-h to date (before the merged dependents run and check).
+
+Part B merged runs on 24c6c8a6 (head, all three compute slices) against b89778ca: dependents 47342769897 clean (59 same; test-omic-norm-ruv-design.R 1159/0 to 1214/0 from the added expectations; no new failure) and R CMD check 47342764519 clean (the same 6 findings on both sides), both as predicted. Spend to date 99.66 core-h of the 117 engineering ceiling (the merged dependents 35.07, above the 30 projected; the check 3.30). Lipid/metab wiring waits for KIT-312 and KIT-315 to land together.
