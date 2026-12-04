@@ -18,3 +18,22 @@ Dependents, expected named differences (option unset means the panel is now on f
 - `test-omic-norm-module.R` html digests of the lipid/metab norm UI (VAL-470 class), `test-omic-design-module.R` unchanged expected.
 - Stored references (gui-entry fixtures, oracles) are not edited: lipid/metab normalisation and DA tab structure and texts move; the default lipid/metab request, step identity and DA table do not (T4).
 R CMD check: no new finding predicted. Install passes.
+
+## Correction pass (after run 47317519402; head = merge of kit-312 7eac7f07 into kit-315)
+
+Base for this run = staging f52f47ba2 plus the test file only (KIT-312 code not on base); head = kit-315 after the merge.
+Changes to the tests: T4a is the guard only (request, step, identity); the head-only expectations are T4d. `kit315Journey` omits the RUV
+step for Skip and holds no list. T5 is split: pre-selection by `omicNormRuvMarkTable(controls=)` (KIT-312's rule) and by the
+radio-update probe, the held-list journey (supplied passes; Automatic and Manual refused) and Skip refused at the run start
+(`omicsAssertNoProtectedListWithoutRuv`). A-03: with a held list lipid/metab pre-select `supplied_controls` (KIT-312's mechanism
+reaches the opened panel unchanged: `omicNormRuvMarkTable` is called with `controls`); without one Skip stays.
+
+| Test | Base (staging) | Head |
+|---|---|---|
+| T1, T2, T3, T6 | fail by the stated mechanisms | pass |
+| T4a, T7 | pass | pass |
+| T4b (no RUV step on either side), T4c | pass | pass |
+| T4d | fails (gate off, no skip mapping) | passes |
+| T5 (all three) | fail or error (no `controls` argument, no `omicsAssertNoProtectedListWithoutRuv`, no panel) | pass |
+
+Ticket revision-history line to add (r1.2, section 1 outcome 3 and section 3.3): "r1.2 (2026-12-05; audit A-03): pre-selection in lipid/metab is Skip unless a supplied control list is held; with a held list `supplied_controls` is pre-selected (VAL-560 A, KIT-312's `omicNormRuvMarkTable(controls)`), with and without technical replicates; Skip with a held list is refused at the run's start (KIT-312 `omicsAssertNoProtectedListWithoutRuv`)."

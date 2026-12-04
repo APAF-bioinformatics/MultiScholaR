@@ -1,6 +1,6 @@
 # KIT-315 (VAL-561): lipidomics and metabolomics offer every RUV method in the shipped app (the declared-design panel is
 # on for every omic when MultiScholaR.ruv_design_panel is unset), and Skip stays pre-selected on today's route
-# (VAL-458, VAL-469): the declared `none` row is the single Skip entry, mapped to today's legacy Skip request.
+# (VAL-458, VAL-469) unless a supplied control list is held (then supplied_controls, VAL-560 A): the declared `none` row is the single Skip entry, mapped to today's legacy Skip request.
 # How each test fails on the base (staging plus KIT-312): T1 the gate list returns FALSE for lipid/metab; T2 `omicsRuvStep`
 # ignores the omic; T3 the table inherits `groups_all_features` once opened; T5 there is no panel to pre-select in;
 # T6 the DA node is switched on by the gate. T4 and T7 are guards (they pass on both).
@@ -153,13 +153,18 @@ test_that("KIT-315 T4a: the default lipid/metab request, step and identity equal
         expect_identical(default_step, today_step, info = omic)
         expect_identical(names(default_step$parameters), omicsRuvParameterNames, info = omic)
         expect_identical(default_request, today_request, info = omic)
-        # a non-GUI request that names the declared none still runs the declared none
-        withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
+    }
+})
+
+test_that("KIT-315 T4d: a non-GUI request naming the declared none still runs it; Skip chosen after Automatic is still Skip (head behaviour, not a guard)", {
+    for (omic in kit315Omics) {
+        binding <- kit315Binding(omic)
+        kit315Unset()
+        default <- kit315Settings(omic, kit315Defaults(omic))
         declared <- omicsRuvStep(binding, c(default$ruv_parameters, list(ruv_design = "none", ruv_k = NULL, ruv_k_rule = NULL,
             ruv_k_seed = NULL, ruv_control_ids = NULL)))
         expect_identical(names(declared$parameters), omicsRuvDesignParameterNames, info = omic)
         expect_identical(declared$parameters$ruv_design, "none", info = omic)
-        # a Skip chosen after Automatic was picked is still Skip
         after <- kit315Settings(omic, utils::modifyList(kit315Defaults(omic), list(ruv_design = "none", ruv_mode = "automatic")))
         expect_identical(after$ruv_mode, "skip", info = omic)
         expect_identical(after$ruv_parameters$ruv_mode, "skip", info = omic)
@@ -168,14 +173,40 @@ test_that("KIT-315 T4a: the default lipid/metab request, step and identity equal
 
 # The journeys: the same steps through the wrappers the modules call, with the RUV parameters the tab's request carries.
 kit315Journey <- function(omic, ruv, env = parent.frame()) {
-    owner_fn <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner else metabDeclarationsOwner
-    journey_fn <- if (identical(omic, "lipidomics")) lipidDeclarationsJourney else metabDeclarationsJourney
+    lipid <- identical(omic, "lipidomics")
+    owner_fn <- if (lipid) lipidDeclarationsOwner else metabDeclarationsOwner
     fixture <- owner_fn(withr::local_tempdir(.local_envir = env))
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
-    out <- kit315Quiet(journey_fn(fixture, ruv))
-    record <- buildWorkflowAnalysisRecord(fixture$owner)
+    owner <- fixture$owner
+    config <- fixture$workflow$config_list
+    da_settings <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
+    out <- if (identical(ruv$ruv_mode, "skip")) {
+        # A Skip run has no RUV step (the managed route runs it only `if (ruv)`); no supplied list is held.
+        kit315Quiet(if (lipid) {
+            runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
+            runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
+            commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+            runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
+            runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
+            runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
+            runLipidReferenceCorrelation(owner, "group", 0.5, config, hydrate = FALSE)
+            list(da = runLipidReferenceDaAnalysis(owner, getWorkflowStateReference(owner), da_settings, fixture$workflow$contrasts_tbl))
+        } else {
+            runMetabReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE)
+            runMetabReferenceDuplicateResolution(owner, config, hydrate = FALSE)
+            commitWorkflowOmicsStoreStep(owner, "metab_qc_finalize", "metab_qc_complete", config, "QC processing complete - ready for normalization")
+            runMetabReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
+            runMetabReferenceLog2(owner, 1, config, hydrate = FALSE)
+            runMetabReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
+            runMetabReferenceCorrelation(owner, "group", 0.5, config, hydrate = FALSE)
+            list(da = runMetabReferenceDaAnalysis(owner, getWorkflowStateReference(owner), da_settings, fixture$workflow$contrasts_tbl))
+        })
+    } else {
+        kit315Quiet((if (lipid) lipidDeclarationsJourney else metabDeclarationsJourney)(fixture, ruv))
+    }
+    record <- buildWorkflowAnalysisRecord(owner)
     ruv_step <- Filter(function(step) isTRUE(step$operation %in% c("lipid_ruv", "metab_ruv")), record$steps)
-    long <- if (identical(omic, "lipidomics")) "da_lipids_long" else "da_metabolites_long"
+    long <- if (lipid) "da_lipids_long" else "da_metabolites_long"
     list(out = out, ruv_step = ruv_step, summary = workflowRuvDesignSummary(record), da = as.data.frame(out$da$results[[long]]))
 }
 
@@ -188,9 +219,9 @@ test_that("KIT-315 T4b: the default journey (RUV step record, methods summary, D
         today_input <- utils::modifyList(kit315Defaults(omic), list(ruv_mode = "skip"))
         today_input$ruv_design <- NULL
         today <- kit315Journey(omic, kit315Settings(omic, today_input)$ruv_parameters)
-        expect_length(default$ruv_step, 1L)
-        step_of <- function(x) x$ruv_step[[1L]][c("operation", "parameters", "outcomes")]
-        expect_identical(step_of(default), step_of(today), info = omic)
+        # the default is Skip: no RUV step on either side
+        expect_length(default$ruv_step, 0L)
+        expect_length(today$ruv_step, 0L)
         expect_identical(default$summary, today$summary, info = omic)
         expect_identical(default$da, today$da, info = omic)
     }
@@ -230,9 +261,15 @@ kit315Preselected <- function(omic, held) {
     if (length(chosen)) chosen[[length(chosen)]]$selected else NA_character_
 }
 
-test_that("KIT-315 T5: a held supplied list pre-selects supplied_controls in lipid and metab; no list leaves Skip", {
+test_that("KIT-315 T5 (A-03): a held supplied list pre-selects supplied_controls in lipid and metab, with and without technical replicates; no list leaves Skip", {
     kit315Unset()
     for (omic in kit315Omics) {
+        table <- omicNormRuvRunTable(omic)
+        for (technical in c(FALSE, TRUE)) {
+            info <- paste(omic, technical)
+            expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = TRUE)$selected, "supplied_controls", info = info)
+            expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = FALSE)$selected, "none", info = info)
+        }
         expect_identical(kit315Preselected(omic, c("g1", "g2")), "supplied_controls", info = omic)
         expect_true(kit315Preselected(omic, NULL) %in% c("none", NA_character_), info = omic)
     }
@@ -254,7 +291,7 @@ kit315HeldJourney <- function(listed, ruv, env = parent.frame()) {
     kit315Quiet(runLipidReferenceRuv(owner, ruv, config, hydrate = FALSE))
 }
 
-test_that("KIT-315 T5: with a held list the default (supplied_controls) run passes the consistency rule; Skip, Automatic and Manual by hand are refused", {
+test_that("KIT-315 T5: with a held list the default (supplied_controls) run passes the consistency rule; Skip, Automatic and Manual by hand are refused (Skip at the run's start)", {
     skip_if_not(workflowOwnerCapable())
     kit315Unset()
     listed <- c(sprintf("pos_L%02d", 5:16), sprintf("neg_L%02d", 5:16))
@@ -262,10 +299,14 @@ test_that("KIT-315 T5: with a held list the default (supplied_controls) run pass
         ruv_k_user = 1, ruv_control_list = paste(listed, collapse = "\n")))
     supplied <- omicsRuvStep(lipidomicsDeclarationBinding, kit315Settings("lipidomics", panel_input)$ruv_parameters)$parameters
     expect_false(inherits(tryCatch(kit315HeldJourney(listed, supplied), error = function(e) e), "error"))
-    for (mode in c("skip", "automatic", "manual")) {
+    for (mode in c("automatic", "manual")) {
         legacy <- utils::modifyList(lipidDeclarationsRuvParameters(), list(ruv_mode = mode))
         expect_s3_class(tryCatch(kit315HeldJourney(listed, legacy), error = function(e) e), "workflow_execution_invalid")
     }
+    # Skip never reaches the RUV step: KIT-312's rule is applied where a Skip run starts (managed and in process)
+    expect_s3_class(tryCatch(omicsAssertNoProtectedListWithoutRuv(stats::setNames(list(listed), QC_PROTECTED_ARGS_KEY),
+        list(ruv_mode = "skip")), error = function(e) e), "workflow_execution_invalid")
+    expect_null(omicsAssertNoProtectedListWithoutRuv(list(), list(ruv_mode = "skip")))
 })
 
 # ---- T6: the DA tab ---------------------------------------------------------------------------------------------------
