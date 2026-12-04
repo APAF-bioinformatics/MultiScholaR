@@ -103,10 +103,10 @@ lipidomicsDeclarationBinding <- list(
     da_count = function(...) countLipidDaSignificant(...),
     # KIT-079: the kernels' per-page and per-batch halves, for the partitioned variants.
     filter_intensity_page = function(page, threshold, proportion, id_column, sample_columns, group_labels = NULL,
-        min_values_per_group = NULL, min_groups = NULL) lipidIntensityFilteringHelper(assay_table = page,
+        min_values_per_group = NULL, min_groups = NULL, protected_ids = NULL) lipidIntensityFilteringHelper(assay_table = page,
         min_lipid_intensity_threshold = threshold, lipids_proportion_of_samples_below_cutoff = proportion, lipid_id_column = id_column,
         sample_columns = sample_columns, group_labels = group_labels, min_values_per_group = min_values_per_group,
-        min_groups = min_groups),
+        min_groups = min_groups, protected_ids = protected_ids),
     resolve_duplicates_batch = function(batch, id_column, sample_columns) resolveLipidDuplicateFeaturesByIntensity(assay_tibble = batch,
         id_col = id_column, sample_cols = sample_columns),
     duplicate_value = function(before, after, without_samples) list(counts = list(before = before, after = after)),
@@ -179,9 +179,9 @@ commitLipidReferenceStoreStep <- commitWorkflowOmicsStoreStep
 
 #' @noRd
 runLipidReferenceIntensityFilter <- function(manager, percentile, proportion, config, description = NULL, state_name = NULL,
-    hydrate = FALSE) {
+    hydrate = FALSE, protected_features = NULL) {
     runWorkflowOmicsReferenceIntensityFilter(lipidomicsDeclarationBinding, manager, percentile, proportion, config, description,
-        state_name, hydrate)
+        state_name, hydrate, protected_features = protected_features)
 }
 
 #' @noRd

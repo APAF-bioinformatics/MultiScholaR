@@ -463,7 +463,7 @@ runProtDesignImportConfirmationFlowNow <- function(workflowData, experimentPaths
   recordDIAWorkflowInputs(workflowData$state_manager, c(design_file = importArtifacts$designFile,
     fasta = appliedFasta))
   rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
-    workflowData$config_list)
+    workflowData$config_list, workflowData$ruv_control_list)
   didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, stateName)
   # KIT-177: the values the design step set to missing, named and counted.
   notifyProtDesignLog2Counts(workflowData)

@@ -91,6 +91,8 @@ setMethod(
             theObject <- updateParamInObject(theObject, config_min_groups)
             group_labels_of <- function(sample_cols) as.character(design_matrix[[group_id]])[match(sample_cols, design_samples)]
         }
+        # KIT-312: the supplied controls each assay's filter kept although they failed it.
+        exempt_entries <- list()
         # Iterate using indices
         filtered_assay_list <- lapply(seq_along(original_assay_list), function(i) {
             assay_table <- original_assay_list[[i]]
@@ -145,8 +147,10 @@ setMethod(
                 sample_columns = sample_cols,
                 group_labels = group_labels_of(sample_cols),
                 min_values_per_group = count_settings$min_values_per_group,
-                min_groups = count_settings$min_groups
+                min_groups = count_settings$min_groups,
+                protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
             )
+            exempt_entries[[length(exempt_entries) + 1L]] <<- attr(filtered_assay, "kept_by_exemption")
 
             message("Filtered assay '", assay_name_for_msg, "'. Original rows: ", nrow(assay_table), ", Filtered rows: ", nrow(filtered_assay))
             return(filtered_assay)
@@ -159,6 +163,7 @@ setMethod(
 
         # Assign the list of filtered assays back to the object
         theObject@metabolite_data <- filtered_assay_list
+        theObject <- qcSetKeptByExemption(theObject, "metab_intensity_filter", qcCombineKeptByExemption(exempt_entries))
 
         # Optional: Call a generic cleanup/design matrix function if applicable
         # theObject <- cleanDesignMatrix(theObject) # If a generic method exists

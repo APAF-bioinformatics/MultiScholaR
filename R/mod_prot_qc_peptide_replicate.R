@@ -130,7 +130,7 @@ runPeptideReplicateApplyStep <- function(workflowData,
                                          logInfoFn = logger::log_info,
                                          nowFn = Sys.time) {
   runDIAReferencePeptideGroups(workflowData, "removePeptidesWithOnlyOneReplicate",
-    list(replicate_group_column = replicateGroupColumn), "replicate_filtered", "Applied distinct-run replicate support filter (supported in any group)")
+    qcWithBusControls(list(replicate_group_column = replicateGroupColumn), workflowData), "replicate_filtered", "Applied distinct-run replicate support filter (supported in any group)")
 }
 
 updatePeptideReplicateOutputs <- function(output,
@@ -244,7 +244,7 @@ mod_prot_qc_peptide_replicate_server <- function(id, workflow_data, omic_type, e
     shiny::observeEvent(input$apply_replicate_filter, {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "peptide replicate filter", "replicate_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-        managed_step$apply(list(replicate_group_column = input$replicate_group_column))
+        managed_step$apply(qcWithBusControls(list(replicate_group_column = input$replicate_group_column), workflow_data)) # KIT-312
         return(invisible(NULL))
       }
       apply_arguments <- list(

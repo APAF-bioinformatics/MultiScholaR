@@ -756,7 +756,8 @@ boundDIAProvenanceValues <- function(values, parameter_names) {
         # KIT-031: a declared parameter whose value is NULL (the lipid ITSD selection when none is made) is recorded
         # as null rather than dropped (`out[[name]] <- NULL` would remove the entry).
         # KIT-129 sixth pass item 5: a supplied control list is kept whole, so that the saved declaration reproduces it.
-        kept <- identical(name, "ruv_control_ids") && is.character(value)
+        # KIT-312: the list a protected quality filter kept is whole too, whatever its size.
+        kept <- name %in% c("ruv_control_ids", "protected_features") && is.character(value)
         out[name] <- list(if (kept || plain(value) && as.numeric(object.size(value)) <= 65536) value else
             list(omitted = class(value)[[1L]], bytes = as.numeric(object.size(value))))
     }

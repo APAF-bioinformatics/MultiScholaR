@@ -138,8 +138,8 @@ runProteinIntensityFilterApplyStep <- function(workflowData,
   assertQcStepNotApplied(workflowData, "protein_intensity_filtered") # KIT-279 (VAL-359 (1))
   # KIT-015: an unmanaged launch runs the registered declaration in process with its production variant.
   entry <- workflowActionSpec("protein_intensity_filter")
-  parameters <- list(strict_mode = isTRUE(useStrictMode), min_reps_per_group = minRepsPerGroup, min_groups = minGroups,
-    proteins_intensity_cutoff_percentile = intensityCutoffPercentile)
+  parameters <- qcWithBusControls(list(strict_mode = isTRUE(useStrictMode), min_reps_per_group = minRepsPerGroup, min_groups = minGroups,
+    proteins_intensity_cutoff_percentile = intensityCutoffPercentile), workflowData) # KIT-312: the design tab's supplied controls
   validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
   value <- computeDIAReferenceProteinIntensityFilter(workflowData$state_manager, getDIAStateReference(workflowData$state_manager),
     parameters, variant = entry$default_variant, now_fn = nowFn)
@@ -304,8 +304,8 @@ mod_prot_qc_protein_intensity_server <- function(id, workflow_data, experiment_p
     shiny::observeEvent(input$apply_protein_intensity_filter, {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "protein intensity filter", "protein_intensity_filtered", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
-        managed_step$apply(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
-          min_groups = input$min_groups, proteins_intensity_cutoff_percentile = input$proteins_intensity_cutoff_percentile))
+        managed_step$apply(qcWithBusControls(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
+          min_groups = input$min_groups, proteins_intensity_cutoff_percentile = input$proteins_intensity_cutoff_percentile), workflow_data))
         return(invisible(NULL))
       }
       runProteinIntensityFilterApplyObserver(

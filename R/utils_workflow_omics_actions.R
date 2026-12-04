@@ -410,6 +410,14 @@ runWorkflowOmicsManagedNormalisation <- function(binding, runner, manager, setti
         list(stage = stage, grouping_variable = settings$grouping_variable, shape_variable = settings$shape_variable),
         function(result) addLog(done), before)
     ruv <- !identical(settings$ruv_mode, "skip")
+    # KIT-312: a Skip run is refused before any step when the quality filters kept a supplied list's controls.
+    refusal <- if (!ruv) tryCatch(omicsAssertNoProtectedListWithoutRuv(readWorkflowOmicsMetadata(binding, manager)$slots$args, settings),
+        error = function(error) error)
+    if (inherits(refusal, "error")) {
+        progress$close()
+        failed(refusal)
+        return(invisible(FALSE))
+    }
     actions <- list(figures("post_filter", "Pre-normalization QC plots generated", function() {
         advance("Capturing pre-normalization state...")
         addLog("Post-filtering state captured")
@@ -550,6 +558,16 @@ omicsRuvRunStopped <- function(normData, settings, addLog, error, delivered, not
     invisible(TRUE)
 }
 
+#' KIT-312 (VAL-553): a run that skips RUV hands the normalised state to the DA as it is, so controls the quality filters
+#' kept for a supplied list would be tested. The legacy route's rule applies: a protected list with no RUV step is refused
+#' (`assertRuvProtectedListMatches`, the class and hint of the RUV step's refusal). A run without a list passes.
+#' @param args The head state's `args`. @param settings The run's settings (`ruv_mode`).
+#' @noRd
+omicsAssertNoProtectedListWithoutRuv <- function(args, settings) {
+    if (identical(settings$ruv_mode, "skip")) assertRuvProtectedListMatches(args[[QC_PROTECTED_ARGS_KEY]], NULL)
+    invisible(NULL)
+}
+
 #' The normalisation tab's pipeline in process (KIT-105 W2), the twin of `runWorkflowOmicsManagedNormalisation`, from
 #' `handleLipidNormRunNormalization` and metab's `runMetabNormNormalizationPipelineShell`, which ran the same sequence: the
 #' QC figures of the state read for this action, ITSD, log2 and between-sample normalisation through the
@@ -584,6 +602,8 @@ runWorkflowOmicsInProcessNormalisation <- function(binding, manager, settings, n
     tryCatch({
         current <- readWorkflowOmicsState(binding, manager)
         shiny::req(current)
+        # KIT-312: the same refusal as the managed route, before any step runs.
+        omicsAssertNoProtectedListWithoutRuv(current@args, settings)
         advance("Capturing pre-normalization state...")
         normData$post_filter_obj <- getWorkflowStateReference(manager)
         addLog("Post-filtering state captured")

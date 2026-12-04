@@ -230,6 +230,15 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
     for (binding in omicsDeclarationBindings()) {
         if (isTRUE(startsWith(operation, paste0(binding$prefix, "_")))) outcomes <- binding$record_outcomes(binding, context, operation, record, outcomes)
     }
+    # KIT-312: a quality filter run with supplied controls records the controls it kept although they failed its rule
+    # (count and hash), and with and without a value in every sample; nothing for a run without a list.
+    kept <- if (operation %in% QC_PROTECTED_OPERATIONS) record$data$slots$args[[QC_PROTECTED_KEPT_KEY]][[operation]]
+    if (!is.null(kept)) outcomes[names(qcKeptByExemptionOutcomes(kept))] <- qcKeptByExemptionOutcomes(kept)
+    # The RUV step states how many of its supplied controls the filters kept so (one count over every filter).
+    if (identical(unlist(outcomes[["ruv_control_rule", exact = TRUE]]), "supplied_list")) {
+        exempt <- qcKeptByExemptionIds(record$data$slots$args)
+        if (!is.null(exempt)) outcomes$ruv_control_count_kept_by_exemption <- length(exempt)
+    }
     outcomes
 }
 
@@ -274,6 +283,7 @@ workflowRuvDesignSummary <- function(record) {
     permutations <- one(o$ruv_k_permutations) %||% one(o$ruv_k_permutations_per_assay)
     controls <- per_assay(o$ruv_control_count_per_assay) %||% one(o$ruv_control_count)
     listed <- one(o$ruv_control_list_count)
+    kept <- one(o$ruv_control_count_kept_by_exemption) # KIT-312
     association <- function(a) {
         value <- one(a$ruv_group_association)
         outcome <- one(a$ruv_group_association_outcome)
@@ -306,6 +316,7 @@ workflowRuvDesignSummary <- function(record) {
         list(t[["controls"]], controls),
         list(t[["list"]], if (!is.null(listed)) sprintf(t[["list_value"]], listed, one(o$ruv_control_list_found) %||% "not recorded",
             one(o$ruv_control_list_sha256) %||% "not recorded")),
+        list(t[["list_kept"]], kept),
         list(t[["first_pass"]], word("first_", o$ruv_first_pass_rule)),
         list(t[["se"]], word("se_", o$ruv_se_method)),
         list(t[["test"]], word("test_", o$ruv_test_method)),
@@ -332,7 +343,8 @@ workflowRuvDesignSummary <- function(record) {
         } else if (identical(one(o$ruv_group_association_outcome), "detectable")) {
             list(value = one(o$ruv_group_association), limit = one(o$ruv_group_association_threshold))
         }
-        paste(c(sentence, if (!is.null(detected)) sprintf(t[["methods_association"]], sprintf("%.3f", detected$value),
+        paste(c(sentence, if (!is.null(kept) && kept > 0) sprintf(t[["methods_kept"]], kept),
+            if (!is.null(detected)) sprintf(t[["methods_association"]], sprintf("%.3f", detected$value),
             sprintf("%.3f", detected$limit))), collapse = " ")
     }
     rows[[length(rows) + 1L]] <- list(t[["methods"]], methods)
@@ -789,7 +801,11 @@ workflowReplayRuleMarkers <- list(
     # ("present"), and the filter step marks the proteins kept with one (`low_intensity_groups`); records made before
     # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
     threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
-        earlier = "missing"))
+        earlier = "missing"),
+    # KIT-312 (VAL-547, VAL-553): a RUV step under the design supplied_controls removes the listed controls from the
+    # tables that go to the DA and to every other consumer, and refuses a protected list other than its own ("removed");
+    # records made before tested them in transcriptomics and proteomics and checked nothing ("tested").
+    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1019,7 +1035,10 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
                     parameters = parameters, worker_cap = worker_cap, directory = directory)
                 value <- get(entry$handler, mode = "function")(manager, request, variant)
                 value$operation <- operation
-                setWorkflowStepProvenance(manager, operation, variant, entry$parameters, entry$declaration$fixed, values = parameters)
+                # KIT-312: a quality filter recorded with supplied controls records them again (the list and its identity).
+                names_recorded <- if (length(qcProtectedFeatures(parameters)) && operation %in% QC_PROTECTED_OPERATIONS)
+                    union(entry$parameters, c(RUV_SUPPLIED_LIST_PARAMETERS, "protected_features")) else entry$parameters
+                setWorkflowStepProvenance(manager, operation, variant, names_recorded, entry$declaration$fixed, values = parameters)
                 # The controller's completion (`completeWorkflowAction`) on the replay's one workflow owner.
                 workflow$filtering_progress <- progress$filtering_progress
                 if (entry$completion == "protein") completeDIAProteinAction(workflow, value)

@@ -1363,7 +1363,8 @@ adoptDIANativeSession <- function(imported, workflow_data, session, source_dir, 
     previous <- NULL
     workflow_data$state_manager <- attachDIAStateSession(manager, session, workflow_data)
     for (field in c("data_tbl", "data_cln")) workflow_data[[field]] <- imported$extra_references[[field]]
-    for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping")) {
+    # KIT-312 (section C): the design tab's supplied RUV control list is saved with the session
+    for (field in c("aa_seq_tbl_final", "uniprot_dat_cln", "data_format", "data_type", "column_mapping", "ruv_control_list")) {
         workflow_data[[field]] <- imported$metadata[[field]]
     }
     workflow_data$native_session_restored <- Sys.time()
@@ -2048,7 +2049,7 @@ collectDIANativeSessionMetadata <- function(workflow_data, norm_data, input) {
         final_protein_count = summary$proteins, final_sample_count = summary$samples)
     for (field in c("fasta_metadata", "accession_cleanup_results", "ruv_optimization_result",
         "qc_params", "protein_counts", "mixed_species_analysis", "aa_seq_tbl_final", "uniprot_dat_cln",
-        "data_format", "data_type", "column_mapping")) metadata[field] <- list(workflow_data[[field]])
+        "data_format", "data_type", "column_mapping", "ruv_control_list")) metadata[field] <- list(workflow_data[[field]])
     list(metadata = metadata, references = extra)
 }
 

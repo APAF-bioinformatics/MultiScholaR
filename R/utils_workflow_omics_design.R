@@ -101,6 +101,8 @@ commitOmicsDesign <- function(workflowData, results, sourceDir, config) {
             paste(preflight$errors, collapse = "; ")))
     }
     workflowData$design_matrix <- results$design_matrix
+    # KIT-312 (section C): the supplied RUV control list is a design-tab field (a result without one leaves the bus's).
+    if ("ruv_control_list" %in% names(results)) workflowData$ruv_control_list <- omicsDesignControlIds(results$ruv_control_list)
     bindWorkflowOmicsOwnerAtImport(workflowData, route, workflowData$data_format)
     setWorkflowOmicsBusTables(workflowData, "data_cln", held)
     workflowData$contrasts_tbl <- results$contrasts_tbl
@@ -373,6 +375,20 @@ omicsDesignSameData <- function(a, b, manager) {
     identical(digest::digest(canonical(a), algo = "sha256"), digest::digest(canonical(b), algo = "sha256"))
 }
 
+#' KIT-312 (section C). The supplied RUV control list of the design tab as the bus keeps it: the distinct identifiers in
+#' entry order (one per line when given as text), or NULL when there are none (absent = empty).
+#' @param value Text, a character vector or NULL.
+#' @return A character vector, or NULL.
+#' @noRd
+omicsDesignControlIds <- function(value) {
+    ids <- omicNormParseControlList(value)
+    if (length(ids)) ids
+}
+
+#' KIT-312 (section C). The control list in the form two saves are compared in: sorted, distinct, absent = empty.
+#' @noRd
+omicsDesignCanonicalControlList <- function(value) sort(unique(omicsDesignControlIds(value) %||% character()))
+
 #' KIT-247 (OD-1 (D); Re-check 1 R1-02, the coordinator's ruling): a pure comparison, made by the GUI frames before the
 #' bus is hydrated, of a design save's result with the design the session holds. The state's side is read from the bus
 #' as the last design commit left it (its design table and data input): the transcriptomics design state holds its
@@ -393,6 +409,10 @@ compareOmicsDesignResult <- function(manager, results, stateName, current) {
         return("changed")
     }
     if (!isTRUE(omicsDesignSameData(results$data, current$data, manager))) return("changed")
+    # KIT-312 (section C): the supplied RUV control list is part of the design (absent = empty; a save that carries no
+    # list field, an import, leaves the bus's list as it is).
+    if ("ruv_control_list" %in% names(results) && !identical(omicsDesignCanonicalControlList(results$ruv_control_list),
+        omicsDesignCanonicalControlList(current$ruv_control_list))) return("changed")
     "unchanged"
 }
 
@@ -400,10 +420,11 @@ compareOmicsDesignResult <- function(manager, results, stateName, current) {
 #' the session owner, so that a save that failed after replacing the bus cannot make the next save of the same design
 #' look unchanged.
 #' @noRd
-rememberOmicsDesignCommit <- function(manager, design, data, config = NULL) {
+rememberOmicsDesignCommit <- function(manager, design, data, config = NULL, controlList = NULL) {
     # KIT-277 (C03): the record also holds the saved formula, so that a later save of the same design is compared with it.
+    # KIT-312 (section C): and the supplied RUV control list.
     if (inherits(manager, "DIAStateAdapter")) {
-        manager$.context$kit247_design_compared <- list(design_matrix = design, data = data,
+        manager$.context$kit247_design_compared <- list(design_matrix = design, data = data, ruv_control_list = controlList,
             formula = if (!is.null(config)) resolveOmicsDesignFormula(config))
     }
     invisible(NULL)
@@ -441,7 +462,7 @@ omicsDesignFormulaChange <- function(manager, workflowData, config) {
 omicsDesignCompared <- function(manager, workflowData) {
     remembered <- if (inherits(manager, "DIAStateAdapter")) manager$.context$kit247_design_compared
     if (!is.null(remembered)) return(remembered)
-    list(design_matrix = workflowData$design_matrix, data = workflowData$data_cln)
+    list(design_matrix = workflowData$design_matrix, data = workflowData$data_cln, ruv_control_list = workflowData$ruv_control_list)
 }
 
 #' KIT-247. The states of the active history after the design state.
