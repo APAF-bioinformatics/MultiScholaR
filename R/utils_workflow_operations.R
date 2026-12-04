@@ -238,7 +238,7 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, batch = batch)),
         protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", batch = batch)),
         trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", batch = batch)),
-        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied)),
+        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied, batch = batch)),
         NULL)
     if (!is.null(declared)) {
         # the identity of a supplied list (its hash and count), from the list the request carries
@@ -286,7 +286,12 @@ workflowSourceRuvDaMethod <- function(manager, source) {
 #' @noRd
 workflowRuvDaMethodOfArgs <- function(args) {
     omics <- args[["ruvFactorsDeclaration", exact = TRUE]]
-    if (is.list(omics)) return("limma_ruv_factors_exact_se")
+    if (is.list(omics)) {
+        if (!is.null(omics[["ruv_batch_column", exact = TRUE]])) {
+            return(if (isTRUE(any(unlist(omics$k) > 0L))) "limma_ruv_factors_batch_exact_se" else "limma_ruv_batch")
+        }
+        return("limma_ruv_factors_exact_se")
+    }
     declaration <- args[["ruvCovariates", exact = TRUE]]
     if (!is.list(declaration)) return(NULL)
     factors <- isTRUE(declaration$k > 0) && identical(declaration$ruv_mode, "covariates")

@@ -2137,7 +2137,7 @@ omicGuiRuvTableFeature <- function(features) {
             note = paste("Only when little unwanted variation is expected. False discoveries stay near the 5%",
                 "target, but almost no real differences are found when the signal drifts during the run."),
             source = "KIT-129 1d; KIT-124 S4 arm 37 (scored/confirm-gha; identical to arm 1): worst cell C7 0.059, power C0 0.003")),
-        selected_with_technical_replicates = "none", selected = "none", batch_options = FALSE)
+        selected_with_technical_replicates = "none", selected = "none")
 }
 
 #' The DA tab of lipid and metab at the KIT-106 start commit (b75561de; the DA files unchanged since

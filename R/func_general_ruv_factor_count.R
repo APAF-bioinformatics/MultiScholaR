@@ -658,6 +658,8 @@ ruvDesignDaMethods <- function(method) {
         dpcde_ruv_factors_batch_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
         dpcde_ruv_batch = c(se = "contrasts_fit", test = "limpa_dpcde"),
         limma_ruv_factors_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
+        limma_ruv_factors_batch_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
+        limma_ruv_batch = c(se = "contrasts_fit", test = "limma_da_settings"),
         edger_qlf_factors_in_model = c(se = "edger_contrast", test = "edger_qlf"),
         edger_qlf_none = c(se = "edger_contrast", test = "edger_qlf"),
         edger_qlf_factors_batch_in_model = c(se = "edger_contrast", test = "edger_qlf"),

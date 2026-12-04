@@ -359,6 +359,8 @@ omicNormApplyRuvDesign <- function(settings, choice, grouping) {
     settings$ruv_parameters <- list(ruv_design = choice$ruv_design,
         ruv_grouping_variable = if (!identical(choice$ruv_design, "technical_replicates")) grouping,
         ruv_k = choice$ruv_k, ruv_k_rule = choice$ruv_k_rule, ruv_k_seed = choice$ruv_k_seed, ruv_control_ids = choice$ruv_control_ids)
+    # KIT-314: the batch designs name the design's batch column.
+    if (!is.null(choice$ruv_batch_column)) settings$ruv_parameters$ruv_batch_column <- choice$ruv_batch_column
     settings
 }
 

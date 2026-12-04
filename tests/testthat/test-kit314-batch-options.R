@@ -1,7 +1,6 @@
 # KIT-314 Part B (panel slice; VAL-559, VAL-560 B and C): the two batch options in the RUV design tables of proteomics
 # (classic and limpa) and transcriptomics, their gate (test features only), availability from `omicBatchDeclaration`, the
-# unchanged pre-selection and the kept choice. Lipidomics and metabolomics are wired after KIT-315 (their tables carry no
-# batch row yet). Predictions: docs/qa/workflow-execution/kit/kit-314/predictions-part-b.md.
+# unchanged pre-selection and the kept choice. Lipidomics and metabolomics: test-kit314-batch-omics.R (VAL-561). Predictions: docs/qa/workflow-execution/kit/kit-314/predictions-part-b.md.
 
 kit314Batch <- c("batch_in_model", "groups_all_features_batch")
 
@@ -50,7 +49,7 @@ test_that("T3/T7 shipped (option unset) and FALSE: the options are absent in eve
   }
 })
 
-test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics carry none yet", {
+test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics carry them too (VAL-561)", {
   schema <- omicGuiConfigSchema()
   for (name in names(kit314Tables())) {
     table <- kit314Tables()[[name]]
@@ -63,7 +62,11 @@ test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics
       expect_match(option$note, "Not yet checked on our simulations", fixed = TRUE)
     }
   }
-  for (features in c("lipids", "metabolites")) expect_false(any(kit314Batch %in% kit314Ids(omicGuiRuvTableFeature(features))))
+  for (features in c("lipids", "metabolites")) {
+    table <- omicGuiRuvTableFeature(features)
+    expect_true(all(kit314Batch %in% kit314Ids(table)), label = features)
+    expect_identical(table$selected, "none")
+  }
   expect_no_error(omicGuiConfig("proteomics"))
   expect_no_error(omicGuiConfig("transcriptomics"))
 })

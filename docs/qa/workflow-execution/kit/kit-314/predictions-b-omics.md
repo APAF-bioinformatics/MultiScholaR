@@ -1,0 +1,22 @@
+# KIT-314 Part B: lipidomics and metabolomics batch options (VAL-561), predictions committed before the requests
+
+Scope (coordinator plan approved 2026-12-05, engineering ceiling 155 core-h, spent 99.66 before this slice): lipid/metab offer `batch_in_model` and
+`groups_all_features_batch` under the same test-features gate as proteomics and transcriptomics. `batch_options = FALSE` on the lipid/metab table ends.
+Skip (`none`) stays pre-selected. A supplied control list closes both rows with the reason. Every driver sets `ruv_design` explicitly (F-08).
+
+Wiring: `runOmicsRuvFactors(ruv_batch_column=)` and the k limit n - rank([groups, batch]) - 1 (`ruv_k_above_limit`); `applyOmicsRuvFactorsToDaInput`
+puts the batch term after W and applies the per-feature rule (reason "batch not estimable for this feature"); `omicsRuvOperation(batch=)` selects the
+declaration variant that declares `ruv_batch_column`; DA method codes `limma_ruv_factors_batch_exact_se` and `limma_ruv_batch`. Existing designs keep
+their records, parameters and hashes (the batch field is added only when non-NULL).
+
+Parse check before any request: `parse()` of every file of R/ and of the kit314 and omic-norm-ruv tests, run locally (parse only): all parse.
+
+## Predictions
+
+| Request | Tests | Base | Predicted base | Predicted head |
+|---|---|---|---|---|
+| new file | test-kit314-batch-omics.R (8 test blocks), base-file branch kit-314-base-file-o = 53ab6227 + this file only | 53ab6227 | fails by name: the table, request-variant, step-parameter and DA-method blocks (unknown ids, no `ruv_batch_column` argument, no variant); the T8 supplied-list block and the Skip assertions pass | 0 failed, 0 errors |
+| merged-head pass | dependents (RUV/DA/run-path files incl. test-omic-norm-ruv-design.R, test-kit314-batch-options.R, test-kit315-*, test-kit312-*, test-kit294-*, test-kit129-run-path.R), install, R CMD check | 53ab6227 | n/a | no new failure; the lipid/metab count expectations of test-omic-norm-ruv-design.R and test-kit314-batch-options.R change as edited; R CMD check the same findings on both sides |
+
+Any test that fails on the head is matched to the slice it reads before it is named a regression. Counted cost: new-file pair about 1-2 core-h; merged-head
+pass about 25-30 core-h (dependents 8 shards, check both sides).

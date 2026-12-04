@@ -917,10 +917,11 @@ omicsRuvParameterNames <- c("ruv_mode", "ruv_grouping_variable", "percentage_min
 #' optimisation results are a product of the step.
 #' @param ruv_design KIT-129 integration item 1. `"legacy"` (the default): today's declaration, unchanged. `"declared"`:
 #'   the new design's declaration (`omicsRuvDesignOperation`).
+#' @param batch KIT-314: under `"declared"`, the variant of the two batch designs, which declares `ruv_batch_column`.
 #' @param supplied KIT-129 fifth pass item 3: under `"declared"`, the declaration of the design `supplied_controls`.
 #' @noRd
-omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), supplied = FALSE) {
-    if (identical(match.arg(ruv_design), "declared")) return(omicsRuvDesignOperation(binding, supplied = supplied))
+omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), supplied = FALSE, batch = FALSE) {
+    if (identical(match.arg(ruv_design), "declared")) return(omicsRuvDesignOperation(binding, supplied = supplied, batch = batch))
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = omicsRuvParameterNames,
         product_type = paste0(binding$prefix, ".ruv_result"),
         kernel = function(object, parameters, store) {
@@ -1232,13 +1233,14 @@ omicsRuvDesignParameterNames <- c("ruv_design", "ruv_grouping_variable", "ruv_k"
 
 #' The new design's parameters today's declaration does not declare (its refusal reads these).
 #' @noRd
-omicsRuvDesignOnlyParameterNames <- setdiff(omicsRuvDesignParameterNames, omicsRuvParameterNames)
+omicsRuvDesignOnlyParameterNames <- c(setdiff(omicsRuvDesignParameterNames, omicsRuvParameterNames), "ruv_batch_column")
 
 #' The designs the new declaration takes: the factors kernel's three (all features, supplied controls, first-pass
 #' nulls), the technical-replicate design (KIT-129 third pass item 3: all features as controls, the declared units as
 #' the replicate sets) and `none` (no RUV, the option set's None).
 #' @noRd
-OMICS_RUV_DESIGNS <- c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "none")
+OMICS_RUV_DESIGNS <- c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "none",
+    "batch_in_model", "groups_all_features_batch")
 
 #' The replicate sets of a declared lipidomics or metabolomics design (KIT-129 third pass item 3), as simulator S4's arms
 #' define them: the technical-replicate design (arm 16) the declared technical-replicate column, the biological units,
@@ -1304,10 +1306,11 @@ omicsRuvAbsent <- function(value) is.null(value) || (length(value) == 1L && !is.
 #'   in a warning (`ruv_control_ids_unmatched`) and in the product. Too few controls in an assay are the kernel's
 #'   refusal (k below the controls observed in every sample, decision M32).
 #' @noRd
-omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
+omicsRuvDesignOperation <- function(binding, supplied = FALSE, batch = FALSE) {
     supplied <- isTRUE(supplied)
-    declared_names <- if (supplied) c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"), RUV_SUPPLIED_LIST_PARAMETERS) else
-        omicsRuvDesignParameterNames
+    batch <- isTRUE(batch)
+    declared_names <- c(if (supplied) c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"), RUV_SUPPLIED_LIST_PARAMETERS) else
+        omicsRuvDesignParameterNames, if (batch) "ruv_batch_column")
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = declared_names,
         product_type = paste0(binding$prefix, ".ruv_result"),
         # KIT-129 fourth pass item 1: the replicate sets by design (`omicsRuvDesignReplicateSets`), not the groups alone.
@@ -1321,6 +1324,12 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             if (!checkmate::test_choice(design, OMICS_RUV_DESIGNS)) {
                 invalid(sprintf("ruv_design must be one of %s", paste(OMICS_RUV_DESIGNS, collapse = ", ")))
             }
+            # KIT-314: the two batch designs run under their own declaration, with the design's one `batch` column.
+            batch_design <- design %in% RUV_BATCH_DESIGNS
+            if (batch_design != batch || (batch_design && !identical(parameters$ruv_batch_column, "batch"))) {
+                invalid("the batch designs run under their own declaration, with ruv_batch_column = \"batch\"")
+            }
+            batch_column <- if (batch_design) parameters$ruv_batch_column
             slots <- omicsRuvAssaySlots(object)
             assays <- methods::slot(object, slots$data)
             sets <- omicsRuvDesignReplicateSets(object, design, parameters$ruv_grouping_variable)
@@ -1329,7 +1338,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             seed <- if (omicsRuvAbsent(parameters$ruv_k_seed)) RUV_FACTOR_COUNT_SEED else parameters$ruv_k_seed
             # KIT-129 fifth pass item 3: the one supplied list, checked against the request's identity of it, then per
             # assay the listed features that assay holds.
-            listed <- if (!identical(design, "none")) ruvDeclaredSuppliedList(parameters)
+            listed <- if (!design %in% c("none", "batch_in_model")) ruvDeclaredSuppliedList(parameters)
             if (!is.null(listed) != supplied) invalid("the design supplied_controls runs under its own declaration, with its list")
             # KIT-312: the controls the quality filters kept are the supplied list, or none.
             protected <- object@args[[QC_PROTECTED_ARGS_KEY]]
@@ -1357,24 +1366,29 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                     if (identical(binding$omic_type, "lipidomics")) "lipids" else "metabolites")
                 parameters$ruv_control_ids <- lapply(held, \(ids) listed[listed %in% ids])
             }
-            if (identical(design, "none")) {
+            if (design %in% c("none", "batch_in_model")) {
                 if (!omicsRuvAbsent(parameters$ruv_k) || !omicsRuvAbsent(rule) || !is.null(parameters$ruv_control_ids)) {
-                    invalid("the design none takes no k, no k rule and no controls")
+                    invalid(sprintf("the design %s takes no k, no k rule and no controls", design))
                 }
+                # KIT-314: the batch alone in the model needs the declaration estimable beside the groups (refused otherwise).
+                if (batch_design) assertProtRuvBatchEstimable(as.data.frame(object@design_matrix), object@group_id)
                 rule <- NA_character_
-                factors <- lapply(stats::setNames(names(assays), names(assays)), function(assay) list(assay = assay, status = "none",
-                    reason = "the design none: no correction for unwanted variation", reason_class = NA_character_, W = NULL, k = 0L,
+                factors <- lapply(stats::setNames(names(assays), names(assays)), function(assay) c(list(assay = assay, status = "none",
+                    reason = if (batch_design) "the design batch_in_model: no removal, the batch is in the model" else
+                        "the design none: no correction for unwanted variation", reason_class = NA_character_, W = NULL, k = 0L,
                     k_requested = NA_integer_, ruv_k_rule = NA_character_, ruv_k_estimate = NA_integer_, k_estimate = NULL,
                     control_ids = character(), control_count = 0L, controls_left_out = character(), complete_features = NA_integer_,
-                    not_tested = character(), ruv_design = "none", ruv_grouping_variable = grouping))
+                    not_tested = character(), ruv_design = design, ruv_grouping_variable = grouping),
+                    if (batch_design) list(ruv_batch_column = batch_column)))
                 corrected <- object
             } else {
                 counted <- identical(rule, "num_sv_be")
                 if (counted && !omicsRuvAbsent(parameters$ruv_k)) invalid("a k is not given with ruv_k_rule num_sv_be: the count gives k")
                 # the technical-replicate design is the factors kernel's all-features design on the units (arm 16)
                 kernel_design <- if (identical(design, "technical_replicates")) "groups_all_features" else design
-                arguments <- list(theObject = object, ruv_design = kernel_design, ruv_k_rule = rule, ruv_control_ids = parameters$ruv_control_ids,
-                    ruv_grouping_variable = grouping, ruv_k_seed = seed)
+                arguments <- list(theObject = object, ruv_design = if (batch_design) "groups_all_features" else kernel_design,
+                    ruv_k_rule = rule, ruv_control_ids = parameters$ruv_control_ids, ruv_grouping_variable = grouping, ruv_k_seed = seed)
+                if (batch_design) arguments$ruv_batch_column <- batch_column
                 if (!counted) arguments$ruv_k <- parameters$ruv_k
                 # KIT-129 fifth pass item 4: the separation rule, computed here per assay on the design's own controls
                 # (`omicsRuvSeparationRuleK`; arms 22 and 5 of simulator S4), when the request gives no k under it.
@@ -1441,11 +1455,12 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             corrected@args$ruv_uncorrected_assays <- assays
             corrected@args$ruv_factors <- records
             seed_used <- if (rule %in% c("num_sv_be", "user")) as.integer(seed) else NA_integer_
-            corrected@args$ruvFactorsDeclaration <- list(ruv_design = design, ruv_k_rule = rule, ruv_k_seed = seed_used, k = k,
-                tested_matrix = "uncorrected", ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping)
+            corrected@args$ruvFactorsDeclaration <- c(list(ruv_design = design, ruv_k_rule = rule, ruv_k_seed = seed_used, k = k,
+                tested_matrix = "uncorrected", ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping),
+                if (batch_design) list(ruv_batch_column = batch_column))
             final <- store$checkpoint(corrected, paste0(binding$prefix, "-ruv-corrected"))
             corrected <- assays <- NULL
-            list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
+            result_value <- list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
                 best_k = k, control_count = lapply(factors, `[[`, "control_count"),
                 percentage = lapply(factors, function(record) NA_real_), ruv_k_rule = rule, ruv_k_seed = seed_used,
                 ruv_k_estimate = lapply(factors, `[[`, "ruv_k_estimate"), k_estimate = lapply(factors, `[[`, "k_estimate"),
@@ -1464,6 +1479,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
+            if (batch_design) result_value$ruv_batch_column <- batch_column
+            result_value
         })
 }
 
@@ -2043,7 +2060,7 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 if (is.null(input)) next
                 # KIT-127's DA input: the supplied controls left out, W in the design and the formula (M28's checks).
                 ruv_input <- tryCatch(applyOmicsRuvFactorsToDaInput(input$expr_matrix, design, parameters$formula,
-                    object@sample_id, ruv_factors[[assay]], assay, object@group_id, object@technical_replicate_id),
+                    object@sample_id, ruv_factors[[assay]], assay, object@group_id, object@technical_replicate_id, contrast),
                     error = function(e) list(error = conditionMessage(e)))
                 if (!is.null(ruv_input$error)) {
                     accepted$errors[[assay]] <- ruv_input$error
@@ -2311,7 +2328,7 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
                 ruv_control_list_sha256 = saved$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = if (length(listed)) listed - length(saved$ruv_control_list_unmatched),
                 ruv_first_pass_rule = if (identical(saved$ruv_design, "first_pass_nulls")) "limma_smallest_pairwise_p",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args), ruv_batch_column = saved$ruv_batch_column)
             outcomes$ruv_k_per_assay <- as.list(saved$best_k)
             outcomes$ruv_control_count_per_assay <- as.list(saved$control_count)
             outcomes$ruv_k_permutations_per_assay <- lapply(saved$k_estimate, function(estimate) estimate$permutations %||% NA_integer_)
@@ -2698,8 +2715,10 @@ omicsRuvStep <- function(binding, parameters, description = NULL, state_name = N
     # (KIT-315: the gate of the step's own omic, so the shipped lipidomics and metabolomics request follows the panel).
     declared <- omicGuiRuvDesignEnabled(binding$omic_type) && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
         !identical(parameters$ruv_design, "legacy")
-    list(operation = paste0(binding$prefix, "_ruv"), parameters = if (declared) stats::setNames(lapply(omicsRuvDesignParameterNames,
-        \(name) parameters[[name, exact = TRUE]]), omicsRuvDesignParameterNames) else parameters[omicsRuvParameterNames],
+    # KIT-314: the batch designs name the design's batch column beside the others.
+    declared_names <- c(omicsRuvDesignParameterNames, if (declared && !is.null(parameters[["ruv_batch_column", exact = TRUE]])) "ruv_batch_column")
+    list(operation = paste0(binding$prefix, "_ruv"), parameters = if (declared) stats::setNames(lapply(declared_names,
+        \(name) parameters[[name, exact = TRUE]]), declared_names) else parameters[omicsRuvParameterNames],
         state_name = state_name %||% paste0(binding$prefix, "_ruv_corrected"),
         description = description %||% "RUV-III batch correction complete")
 }
