@@ -119,3 +119,43 @@ test_that("(KIT-312 C7) the design tab's text is the list's wording for each omi
     expect_identical(vapply(kit312GuiOmics, omicsDesignControlListFeatures, ""),
         c(proteomics = "proteins", lipidomics = "lipids", metabolomics = "metabolites", transcriptomics = "genes"))
 })
+
+test_that("(KIT-312 C8) after a restore with an empty bus list and an empty box, saving the design again is 'unchanged'", {
+    # a restored lipid, metab or trx session holds no list on the bus and nothing remembered; the box is empty
+    manager <- kit312GuiManager()
+    design <- kit312GuiDesign()
+    data <- list(assay = data.frame(id = 1:3, A = 1:3, B = 4:6, C = 7:9, D = 10:12))
+    bus <- list(design_matrix = design, data_cln = data)
+    current <- omicsDesignCompared(manager, bus)
+    expect_null(current$ruv_control_list)
+    results <- list(design_matrix = design, data = data, ruv_control_list = omicNormParseControlList(""))
+    expect_identical(compareOmicsDesignResult(manager, results, "lipid_raw_data_s4", current), "unchanged")
+    # a list typed after such a restore is a change
+    results$ruv_control_list <- omicNormParseControlList("g1")
+    expect_identical(compareOmicsDesignResult(manager, results, "lipid_raw_data_s4", current), "changed")
+})
+
+test_that("(KIT-312 C9) a result saved again with the same builder value and only a new list does not fire the commit (characterisation)", {
+    fired <- 0L
+    shiny::testServer(function(input, output, session) {
+        saved <- shiny::reactiveVal(NULL)
+        withList <- omicsDesignResultsWithControlList(saved, input)
+        shiny::observeEvent(withList(), fired <<- fired + 1L, ignoreNULL = TRUE)
+        session$userData$saved <- saved
+    }, {
+        saved <- session$userData$saved
+        session$setInputs(ruv_control_list = "g1")
+        saved(list(design_matrix = kit312GuiDesign()))
+        session$flushReact()
+        expect_identical(fired, 1L)
+        session$setInputs(ruv_control_list = "g1\ng2")
+        saved(list(design_matrix = kit312GuiDesign()))
+        session$flushReact()
+        # shiny's reactiveVal does not invalidate on an identical value: the builder must hand over a new result
+        # (the shared builder holds the tables by a new reference at each save, KIT-075)
+        expect_identical(fired, 1L)
+        saved(list(design_matrix = kit312GuiDesign(), data_cln = "new reference"))
+        session$flushReact()
+        expect_identical(fired, 2L)
+    })
+})
