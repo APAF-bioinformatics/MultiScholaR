@@ -2,6 +2,21 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.2)
 
+### Changes
+
+ * RUV option "Estimate from control features chosen from the data" (`first_pass_nulls`) is now described by its assumption
+   (draft wording, the owner's): most features do not change between your groups, and the controls are the features that
+   changed least in a first test of the groups, at most a declared share of them (`ruv_first_pass_control_share`, with a
+   floor `ruv_first_pass_control_min`; declared parameters of a first-pass variant of each RUV declaration, not exposed in
+   the application; the shipped share stays 75 percent until the validation run of KIT-313 sets it). In transcriptomics the
+   first-pass factors are now estimated by RUVSeq's RUVs with the groups as replicate sets (the other omics already used
+   RUV-III), after the counted transcriptomics sets showed the earlier RUVg estimate following the groups. A new check
+   compares all estimated factors together with the groups (their first canonical correlation) and records the value, with a
+   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain, and the domain is empty
+   until the validation sets its limits. Analysis records made before this change replay as recorded (the earlier 75 percent
+   rule, RUVg in transcriptomics, a warning and never a refusal); new records name the rule `first_pass_least_changed`
+   (KIT-313; VAL-550, VAL-554, VAL-555).
+
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 
 ### New features
