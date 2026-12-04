@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-314 transcriptomics compute slice fail-first, base+file against head; predictions-part-b-trx.md and predictions-b-resend.md",
+  "label": "KIT-314 trx slice new file, base+file vs head 732457fb",
+  "package_commit": "732457fbf3207b94bebb761f7cd294c931aaa512",
+  "base_commit": "0d34941753c7e1bd9fd90961a1bbda2497850212",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-trx.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

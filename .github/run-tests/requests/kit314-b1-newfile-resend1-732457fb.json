@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-314 slice 1 new-file re-send 1 of 3 (VAL-54 instrument defect: bracket parse error at ed46ac0e); predictions-b-resend.md",
+  "label": "KIT-314 slice 1 new file re-send 1 (VAL-54), base+files vs head 732457fb",
+  "package_commit": "732457fbf3207b94bebb761f7cd294c931aaa512",
+  "base_commit": "f6ec42df18a7fe2dd7235538691cca814544b1d3",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-options.R",
+    "test-kit314-batch-declaration.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-314 limpa compute slice fail-first, base+file against head; predictions-part-b-limpa.md and predictions-b-resend.md",
+  "label": "KIT-314 limpa slice new file, base+file vs head 732457fb",
+  "package_commit": "732457fbf3207b94bebb761f7cd294c931aaa512",
+  "base_commit": "36e19aa6442089cb06b5757aee96a21d4b2dc217",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-limpa.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
