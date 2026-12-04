@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-314 IA-01 VAL-54 instrument re-send 1 of 3: test-kit247-design-resave.R alone, base b89778ca vs head 91d97960, 90-minute limit; predicted 190/0 same both sides",
+  "label": "KIT-314 Part A kit247 re-send 1, base b89778ca vs head 91d97960",
+  "package_commit": "91d97960d88a874f9b42321cd8851e17db85ab74",
+  "base_commit": "b89778cac9432de47788a43419720b189b60ac67",
+  "tools_ref": "",
+  "tests": ["test-kit247-design-resave.R"],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {"test-kit247-design-resave.R": 90},
+  "extra_packages": ["sva"],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
