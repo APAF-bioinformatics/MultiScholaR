@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-312 R CMD check, base staging against kit-312 head, with the small QC-modules test file as the one test",
+  "label": "KIT-312 R CMD check 0507706c vs staging 2d31cd49",
+  "package_commit": "0507706c2f1f0e13791c244eaf78e6911d4eca0a",
+  "base_commit": "2d31cd496b5247dcbae7cc99ac8bad6ff64ad654",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-qc-modules-control-list.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
