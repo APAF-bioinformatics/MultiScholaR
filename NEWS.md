@@ -7,14 +7,8 @@
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer every RUV method that the other
    omics offer, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
-   "Skip RUV" stays the pre-selected choice, and a default run is unchanged.
-
- * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are now kept through the
-   intensity filter (lipidomics, metabolomics) and the expression filter (transcriptomics), as long as they have a value in
-   at least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. After the RUV
-   step they are removed from the tables that go to the differential analysis, the exports and the integration input: a
-   control you supply is never tested. A control with missing values cannot serve as a control. No improvement of the results
-   is claimed. The proteomics filters and the design-tab entry of the list follow in a later change of this release.
+   "Skip RUV" stays the pre-selected choice, unless you have supplied a control list (then the method that uses your list is
+   pre-selected), and a default run is unchanged.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
@@ -51,8 +45,8 @@
    RETICULATE_PYTHON, the first software check lets reticulate download and set up a Python of its own (about 50 MB,
    observed with reticulate 1.46.0), and a mofapy2 installed into the system Python is then not used. The Results tab
    now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
-   (the ELBO), how far it is below the highest and the range over the seeds. The test setting
-   `MULTISCHOLAR_TEST_FEATURES=1` now shows only the RUV design choices. `options(MultiScholaR.integration_gui = FALSE)`
+   (the ELBO), how far it is below the highest and the range over the seeds. The RUV design choices
+   that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
    hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
    to human and can be changed for other species (KIT-240, KIT-267).
 

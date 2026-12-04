@@ -425,7 +425,13 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "unwanted variation differs between the groups, for example when most of one group was run in the same",
             "batch."),
         if (!is.null(design$conditions)) shiny::helpText(design$conditions),
-        shiny::helpText("Whichever approach you choose, the corrected values are still calculated and used for the",
+        # KIT-315 (audit F-05): with a Skip entry (lipidomics, metabolomics) the sentence names Skip and no hidden tier (draft wording for the owner).
+        if (length(design$skip_design)) {
+            shiny::helpText("Unless you choose Skip RUV, the corrected values are still calculated and used for the",
+                "plots, the exported tables and the multi-omics integration; with Skip RUV nothing is corrected. The",
+                "approach decides what the differential test uses: in the approaches valid with conditions, the test is",
+                "run on the uncorrected values with the estimated factors included as covariates.")
+        } else shiny::helpText("Whichever approach you choose, the corrected values are still calculated and used for the",
             "plots, the exported tables and the multi-omics integration. The approach decides what the differential",
             "test uses: in the recommended approach and those valid with conditions, the test is run on the",
             "uncorrected values with the estimated factors included as covariates."),
@@ -880,7 +886,14 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE) {
     ids <- vapply(table$options, `[[`, character(1), "id")
     table$selected <- if (!is.null(preferred) && preferred %in% ids[open]) preferred else
         if (table$selected %in% ids[open]) table$selected else table$recommended
-    if (isTRUE(controls) && "supplied_controls" %in% ids[open]) table$selected <- "supplied_controls"
+    if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
+        table$selected <- "supplied_controls"
+        # KIT-315 (audit F-05): Skip is then not the default; its row drops the label's "(default)" (draft wording for the owner).
+        table$options <- lapply(table$options, function(option) {
+            if (identical(option$id, "none") && !is.null(option$label)) option$label <- sub(" \\(default\\)$", "", option$label)
+            option
+        })
+    }
     table
 }
 

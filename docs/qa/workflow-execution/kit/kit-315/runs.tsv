@@ -1,2 +1,8 @@
 run_id	request	package_commit	base_commit	purpose	result
 47317519402	k315-newfile-1-70d47706	70d47706	31da716c	new file, base+file vs head	head 160/5/1, base 94/71/1; message-changed. Head: T5 preselect x2 and T5 Automatic/Manual refusal x2 expected (pending KIT-312 correction); T5 Skip refusal and T4b error are test defects (Skip never reaches the RUV step: match.arg(ruv_mode) in runLipidReferenceRuv, also on base). Base: T1,T2,T3,T6 and T5 by predicted mechanism; T4a failed on base on 4 expectations that are head behaviours mislabelled as guard (declared none, none after Automatic), a wrong prediction; T4b not yet evidence
+47377832659	k315-newfile-2-2a0097be	2a0097be	90dc6d65	new file, base+file (staging) vs head	head 187/0/0, base 105/69/2; fixed; clean (28 job-min)
+47377979850	k315-check-1-2a0097be	2a0097be	7eac7f07	R CMD check base vs head	identical, 6 findings both sides, 0 only on head (27 job-min)
+47377985059	k315-dependents-1-2a0097be	2a0097be	7eac7f07	dependents, 96 files	88 same, 8 new-failure; classified in dependents-classification.md (1034 job-min)
+47400556961	k315-dependents-2-059465cb	059465cb	7eac7f07	dependents re-run of the 8 and 13 neighbours, 21 files	kit294/kit304/ruv-design count-changed (a); kit305, residency cleared; omic-da-module and omic-norm-module (b) VAL-410, provenance and states identical, only outputs differ (290 job-min)
+47408126831	k315-newfile-3-f91def56	f91def56	86e72dd9	new file, base 7eac7f07+file vs head	head 187/0/0, base 115/72/0; fixed; clean (27 job-min)
+47408120888	k315-check-2-f91def56	f91def56	7eac7f07	R CMD check base vs head	identical, 6 findings both sides (30 job-min)

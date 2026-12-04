@@ -362,6 +362,26 @@ omicNormApplyRuvDesign <- function(settings, choice, grouping) {
     settings
 }
 
+#' The Skip entry of lipidomics and metabolomics at a run's start (KIT-315 audit F-03): the design `none` is the result, so an earlier
+#' run's summary and association table leave the tab, as proteomics' Skip does.
+#' @return TRUE when the choice is the Skip entry.
+#' @noRd
+omicNormSkipEntry <- function(choice, normData, omic) {
+    if (!isTRUE(choice$skip)) return(FALSE)
+    omicNormSetRuvDesignResult(normData, omicNormRuvDesignResult("none", NA, NA, NA, list()), omic)
+    TRUE
+}
+
+#' The RUV mode a run of the tab's inputs records (KIT-315 audit F-01): the run's own rule, so the Skip entry gives `skip`, a
+#' declared design its id, and the legacy design the radio. A choice the run would refuse gives the radio.
+#' @param input The tab's inputs (a list or the module's `input`).
+#' @param omic The omic (`binding$omic_type`).
+#' @noRd
+omicNormEffectiveRuvMode <- function(input, omic) {
+    choice <- tryCatch(omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic), omic), error = function(error) NULL)
+    omicNormApplyRuvDesign(list(ruv_mode = input[["ruv_mode"]], ruv_parameters = list()), choice, NULL)$ruv_mode
+}
+
 #' The RUV design section's choice when a run starts (KIT-129 fourth pass item 2), or NULL; a refusal is the tab's
 #' error notice and its log line, and the run does not start.
 #' @param omic The omic (`binding$omic_type`).
@@ -503,6 +523,9 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     choice <- ruv_design$choice
     new_design <- !is.null(choice) && !isTRUE(choice$legacy)
     ruv_mode <- if (new_design) choice$ruv_design else input$ruv_mode
+    # KIT-315 (audit F-01, F-03): the Skip entry is a Skip (the hidden legacy radio holds Automatic), and it takes an earlier
+    # run's RUV summary off the tab, as proteomics' Skip does.
+    if (omicNormSkipEntry(choice, normData, binding$omic_type)) ruv_mode <- "skip"
     omicNormWarnRuvGrouping(workflowData, input$ruv_grouping_variable, ruv_mode, choice$ruv_design,
         addLog = addLog)
     # KIT-305: a run that asked for RUV and stopped puts the tab's normalisation status back to pending, so the DA tab (which

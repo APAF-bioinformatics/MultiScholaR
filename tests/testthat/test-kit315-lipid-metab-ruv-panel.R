@@ -309,6 +309,78 @@ test_that("KIT-315 T5: with a held list the default (supplied_controls) run pass
     expect_null(omicsAssertNoProtectedListWithoutRuv(list(), list(ruv_mode = "skip")))
 })
 
+# ---- T8: the session export records the effective RUV mode (audit F-01) ----------------------------------------------
+
+for (class in c("lipid", "metab")) {
+    test_that(paste("KIT-315 T8:", class, "the session export records skip for the rendered defaults and the design id for a declared design"), {
+        skip_if_not(workflowOwnerCapable())
+        kit315Unset()
+        testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
+        fixture <- kit172Owner(withr::local_tempdir(), kit172Object(kit172Values(315L)$values, class), class)
+        withr::defer(try(closeDIAStateAdapter(fixture$owner), silent = TRUE))
+        binding <- kit172Binding(class)
+        kit172Quiet(commitWorkflowOmicsStoreStep(fixture$owner, paste0(binding$prefix, "_qc_finalize"), paste0(binding$prefix, "_qc_complete"),
+            fixture$workflow$config_list, "QC complete"))
+        omic <- if (identical(class, "lipid")) "lipidomics" else "metabolomics"
+        export <- omicGuiConfig(omic)$norm$export
+        collect <- function(input) shiny::isolate(kit172Quiet(
+            collectWorkflowOmicsNormSession(binding, fixture$workflow, omicNormReactiveState(), input, "k315", export)))
+        defaults <- kit315Defaults(omic)
+        # the rendered defaults (hidden legacy radio at Automatic, the design at the Skip entry): a Skip run
+        expect_identical(defaults[["ruv_design"]], "none")
+        expect_identical(defaults[["ruv_mode"]], "automatic")
+        session <- collect(defaults)
+        expect_identical(session$ruv_mode, "skip")
+        written <- new.env()
+        kit172Quiet(saveWorkflowOmicsNormSessionArtifacts(binding, session, withr::local_tempdir(),
+            list(request_id = "k315-export", timestamp = "20261205_120000"), export,
+            writeLinesFn = function(text, path) written$text <- paste(text, collapse = "\n")))
+        expect_match(written$text, "- RUV mode: skip", fixed = TRUE)
+        # a declared design records its id; the legacy design records the radio
+        declared <- defaults
+        declared[["ruv_design"]] <- "groups_all_features"
+        declared[["ruv_k_rule"]] <- "num_sv_be"
+        expect_identical(collect(declared)$ruv_mode, "groups_all_features")
+        legacy <- defaults
+        legacy[["ruv_design"]] <- "legacy"
+        legacy[["ruv_mode"]] <- "manual"
+        expect_identical(collect(legacy)$ruv_mode, "manual")
+    })
+}
+
+# ---- T9: the Skip entry takes an earlier run's RUV summary off the tab (audit F-03) ----------------------------------
+
+test_that("KIT-315 T9: a Skip-entry run at its start sets the none result, replacing an earlier declared run's", {
+    kit315Unset()
+    for (omic in kit315Omics) {
+        normData <- omicNormReactiveState()
+        earlier <- omicNormRuvDesignResult("groups_all_features", "num_sv_be", 1L, "groups", list(), route = "groups")
+        omicNormSetRuvDesignResult(normData, earlier, omic)
+        shiny::isolate(expect_identical(normData$ruv_design_result$design, "groups_all_features"))
+        expect_false(omicNormSkipEntry(list(ruv_design = "groups_all_features", legacy = FALSE), normData, omic))
+        shiny::isolate(expect_identical(normData$ruv_design_result$design, "groups_all_features"))
+        choice <- omicNormRuvDesignChoice(list(ruv_design = "none"), omicNormRuvRunTable(omic), omic)
+        expect_true(omicNormSkipEntry(choice, normData, omic))
+        shiny::isolate(expect_identical(normData$ruv_design_result$design, "none"))
+    }
+})
+
+test_that("KIT-315 T10: the wording is accurate: a held list drops \"(default)\" from the Skip row; the help text names Skip and no hidden tier", {
+    kit315Unset()
+    for (omic in kit315Omics) {
+        table <- omicNormRuvRunTable(omic)
+        label <- function(t) Find(\(o) identical(o$id, "none"), t$options)$label
+        expect_identical(label(omicNormRuvMarkTable(table, FALSE, FALSE)), "Skip RUV (default)")
+        marked <- omicNormRuvMarkTable(table, FALSE, TRUE)
+        expect_identical(marked$selected, "supplied_controls")
+        expect_identical(label(marked), "Skip RUV")
+        html <- kit315Html(kit315Ui(omic))
+        expect_match(html, "with Skip RUV nothing is corrected", fixed = TRUE, info = omic)
+        expect_no_match(html, "in the recommended approach", fixed = TRUE, info = omic)
+    }
+    expect_match(kit315Html(mod_prot_norm_ui("norm")), "in the recommended approach", fixed = TRUE)
+})
+
 # ---- T6: the DA tab ---------------------------------------------------------------------------------------------------
 
 test_that("KIT-315 T6: the DA tab of lipid/metab carries the association-warning node with the option unset, and it renders nothing for the Skip default", {

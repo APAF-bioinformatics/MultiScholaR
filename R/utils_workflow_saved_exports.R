@@ -144,7 +144,7 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
         itsd_selections = normData$itsd_selections, ruv_optimization_results = normData$ruv_optimization_results,
         correlation_results = normData$correlation_results, assay_names = normData$assay_names,
         export_timestamp = exportTimestamp, omic_type = binding$omic_type, experiment_label = experimentLabel,
-        normalization_method = input$norm_method, ruv_mode = input$ruv_mode, itsd_applied = input$apply_itsd,
+        normalization_method = input$norm_method, ruv_mode = omicNormEffectiveRuvMode(input, binding$omic_type), itsd_applied = input$apply_itsd,
         itsd_aggregation = if (isTRUE(input$apply_itsd)) input$itsd_aggregation else NA,
         # KIT-172: the offset the log step used (the record's; the tab no longer renders the field).
         log_offset = omicNormRecordedLog2Offset(manager, binding$prefix) %||% input$log_offset %||% NA,
