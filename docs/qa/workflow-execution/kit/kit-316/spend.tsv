@@ -11,3 +11,21 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47335801483	kit316-c-newfile-1	tests head 1	success	13.08	0.87
 47335801483	kit316-c-newfile-1	tests base 1	success	9.17	0.61
 47335801483	kit316-c-newfile-1	results	success	0.50	0.03
+47339538165	kit316-d-check-1	plan	success	0.67	0.04
+47339538165	kit316-d-check-1	R CMD check head	success	16.12	1.07
+47339538165	kit316-d-check-1	R CMD check base	success	14.70	0.98
+47339538165	kit316-d-check-1	results	success	0.45	0.03
+47339543118	kit316-d-dependents-1	plan	success	0.33	0.02
+47339543118	kit316-d-dependents-1	tests head 1	success	110.45	7.36
+47339543118	kit316-d-dependents-1	tests head 2	success	63.63	4.24
+47339543118	kit316-d-dependents-1	tests head 3	success	65.27	4.35
+47339543118	kit316-d-dependents-1	tests head 4	success	56.37	3.76
+47339543118	kit316-d-dependents-1	tests head 5	success	49.22	3.28
+47339543118	kit316-d-dependents-1	tests head 6	success	49.37	3.29
+47339543118	kit316-d-dependents-1	tests head 7	success	44.67	2.98
+47339543118	kit316-d-dependents-1	tests head 8	success	34.75	2.32
+47339543118	kit316-d-dependents-1	tests head 9	success	47.77	3.18
+47339543118	kit316-d-dependents-1	tests head 10	success	58.48	3.90
+47339543118	kit316-d-dependents-1	tests head 11	success	35.05	2.34
+47339543118	kit316-d-dependents-1	tests head 12	success	31.82	2.12
+47339543118	kit316-d-dependents-1	results	success	0.72	0.05
