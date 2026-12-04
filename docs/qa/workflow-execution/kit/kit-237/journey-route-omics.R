@@ -441,7 +441,12 @@ k237StepNormOmic <- function(S, R, step, route) {
         # activated and before the press.
         if (!route$trx) k237WaitRunEnabled(S, route)
         # K294-02: the explicit Automatic run sets the mode a user would pick, before the one press.
-        if (!is.null(route$ruv_mode)) k233Set(S, "S6.1", norm("ruv_mode"), route$ruv_mode)
+        # KIT-315 (VAL-561): lipid and metab render the declared-design panel with Skip (`none`) pre-selected, so the
+        # explicit Automatic run first chooses the legacy design (which shows the Automatic/Manual radio), then the mode.
+        if (!is.null(route$ruv_mode)) {
+            k233Set(S, "S6.1", norm("ruv_design"), "legacy")
+            k233Set(S, "S6.1", norm("ruv_mode"), route$ruv_mode)
+        }
         # Read-back after the set (and the design selector, present once KIT-304 is in; "absent" before it).
         k237ObserveRuvControls(S, "S6 RUV controls read back before the press",
             c(ruv_mode = norm("ruv_mode"), ruv_design = norm("ruv_design")))
@@ -450,7 +455,8 @@ k237StepNormOmic <- function(S, R, step, route) {
     lane <- function(S) {
         if (!route$trx) k233Set(S, "S6.1r", norm("apply_itsd"), FALSE)
         k233Set(S, "S6.1r", norm("norm_method"), "none")
-        k233Set(S, "S6.1r", norm("ruv_mode"), "skip")
+        # KIT-315 (VAL-561): lipid and metab have no Skip in the legacy radio; Skip is the design `none`. trx is unchanged.
+        if (route$trx) k233Set(S, "S6.1r", norm("ruv_mode"), "skip") else k233Set(S, "S6.1r", norm("ruv_design"), "none")
         NULL
     }
     first <- k237Press(S, list(step = "S6.1", name = "normalisation at the defaults", target = paste0(route$prefix, "-norm-run"),
