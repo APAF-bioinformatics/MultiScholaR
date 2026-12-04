@@ -20,3 +20,9 @@ Parse check before any request: `parse()` of every file of R/ and of the kit314 
 
 Any test that fails on the head is matched to the slice it reads before it is named a regression. Counted cost: new-file pair about 1-2 core-h; merged-head
 pass about 25-30 core-h (dependents 8 shards, check both sides).
+
+## Result of the new-file pair (run 47431729432) and the one correction
+Base 7 passed, 15 failed, 6 errors (fails by name as predicted). Head 117 passed, 4 failed: only the per-feature rule block (both omics, both expectations): nothing was
+flagged. Cause (product defect, found by the test as designed): `applyOmicsRuvFactorsToDaInput` read `attr(x, "assign")` after `x <- x[common, , drop = FALSE]`, which
+drops the attribute, so the batch columns were empty and the rule returned no feature. Correction: the assignment vector is read before the subset
+(`x_assign`). Prediction for the re-send: base unchanged (c2e712a7), head 121 passed, 0 failed. This is the one correction of the result.
