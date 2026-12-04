@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-315 second repair pass: sessions, norm-module, kit312 export and control-list files, harness, ruv-design and wording neighbours; base 7eac7f07 against head 5b733c81",
+  "label": "KIT-315 dependents-4 base 7eac7f07 vs head 5b733c81",
+  "package_commit": "5b733c81dff50f91cf52e22d83ca0ff43f43954b",
+  "base_commit": "7eac7f073f4fbff4fdcba6a7fd81d42bc7852be0",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-omics-sessions.R",
+    "test-omic-norm-module.R",
+    "test-kit312-audit-repairs.R",
+    "test-kit312-gui-control-list.R",
+    "test-workflow-kit-harness.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit312-correction-pass.R",
+    "test-omic-gui-config.R",
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-omic-norm-module.R": 60,
+    "test-kit312-gui-control-list.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
