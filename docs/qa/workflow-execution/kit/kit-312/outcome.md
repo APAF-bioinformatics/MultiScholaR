@@ -23,7 +23,7 @@ Not done here: the SEQC probe (branch kit-312-probe, folder probe/, another impl
 
 ## Runs (run id and what was read: runs.tsv has the earlier ones)
 - 47301450631 k312-merged-dependents-1: base staging 2d31cd496 against head 0507706c2, 136 files, predictions committed first (predictions.md, "k312-merged-dependents-1"). Result: pending, to be read per expectation by the coordinator or on resume.
-- k312-check-1 (R CMD check, base against head, one small test file): request pushed to run-tests after the code; run id pending.
+- 47301522744 k312-check-1 (R CMD check, base against head, one small test file): result pending.
 Earlier runs are in runs.tsv (tidied: one row per run, the two GUI dispatcher ids corrected to 47287142433 and 47296016146).
 
 ## Open
