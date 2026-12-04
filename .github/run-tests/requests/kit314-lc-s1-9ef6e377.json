@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-314 Part C lifecycle s1, not counted evidence, on the kit-314 head; predictions-sim-lifecycle.md",
+  "label": "KIT-314 simulator lifecycle s1 at 9ef6e377",
+  "package_commit": "9ef6e3773b975fe86286fcbe761daef7adf085b3",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s1",
+        "k314-lc-s1",
+        "4"
+      ],
+      "out": "k314-lc-s1",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
