@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-312 A/B: fail-first of the new test file and the limpa file, base+file against head (correction pass, proteomics and limpa added)",
+  "label": "KIT-312 new tests, base+file vs head e267d824",
+  "package_commit": "e267d824ac7cd3d3fee02deb15d84fe8cd2349ab",
+  "base_commit": "065151707e255f1a9963dbeff200b4e9afa25b22",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-supplied-controls-qc-exempt.R",
+    "test-dia-limpa-ruv-rules.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
