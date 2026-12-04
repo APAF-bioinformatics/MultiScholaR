@@ -54,9 +54,12 @@ test_that("design and supplied controls: the gate on, the design and k rule; the
     s <- valArmRuvSupplied("controls")
     expect_identical(s$controls_role, "controls")
     y <- valArmInputs(s, "prot_dia", roles = list(controls = c("P1", "P2", "P3")))
-    expect_identical(y$overrides, list(`normalization-ruv_design` = "supplied_controls",
-                                       `normalization-ruv_control_list` = "P1\nP2\nP3"))
-    expect_identical(y$mask, "normalization-ruv_control_list")
+    # KIT-312 (section C): the list is typed in the design tab; the normalisation tab only gets the design
+    expect_identical(y$overrides, list(`normalization-ruv_design` = "supplied_controls"))
+    expect_identical(y$design_overrides, list(`design_matrix-ruv_control_list` = "P1\nP2\nP3"))
+    expect_identical(y$mask, "design_matrix-ruv_control_list")
+    z <- valArmInputs(s, "lipid_canonical", roles = list(controls = c("L1", "L2")))
+    expect_identical(z$design_overrides, list(`design-ruv_control_list` = "L1\nL2"))
     expect_error(valArmInputs(s, "prot_dia", roles = list()), class = "val_spec_invalid")
 })
 

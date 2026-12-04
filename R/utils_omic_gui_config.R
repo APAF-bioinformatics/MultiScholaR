@@ -1613,8 +1613,21 @@ omicGuiRuvTexts <- function(features) {
         k_rule_not_available = "This rule for the number of factors is not available here:",
         # VAL-526 (owner's exact label, used through this frame); the count line below it is a DRAFT for the owner's final look
         # (VAL-41); the hint is the owner's exact text, shown by the app only when nothing in the typed list matched.
+        # VAL-526 (owner's exact label, kept; KIT-312 shows it beside the design tab's box).
         control_list = sprintf(paste("Your control %s: one identifier per line, exactly as it appears in your data's identifier column.",
             "Spaces, commas and semicolons are part of the identifier."), features),
+        # KIT-312 (section C, DRAFT wording for the owner, VAL-41): the list is entered once, in the design tab; the
+        # normalisation tab shows it read-only.
+        control_list_design = "Control features for RUV (optional)",
+        control_list_help = sprintf(paste("%s you list here are kept through the intensity,",
+            "expression and missing-value filters so that RUV can use them as controls, and are not tested for",
+            "differential abundance. A control with a missing value in any sample cannot be used as a control. The list",
+            "is used only when you choose the supplied controls approach for RUV in the normalisation tab. Changing the",
+            "list and saving the design again sets aside the quality control and the later steps made with the old list."),
+            paste0(toupper(substring(features, 1L, 1L)), substring(features, 2L))),
+        control_list_readonly = "Control features for RUV, as entered in the design tab (read only)",
+        control_list_readonly_empty = paste("No control features were entered. To use the supplied controls approach, enter",
+            "them in the design tab and save the design again; quality control and the later steps are then run again."),
         control_list_count = "%d identifiers read from your list",
         control_list_count_one = "1 identifier read from your list",
         control_list_none_matched = paste("None of the identifiers in your list was found in your data. Put each identifier on its own",
@@ -1623,7 +1636,7 @@ omicGuiRuvTexts <- function(features) {
         seed = "Random seed for the estimated number:",
         k_missing = "Enter the number of factors (k) as a whole number of 1 or more.",
         seed_invalid = "Enter the random seed for the estimated number as a whole number.",
-        list_missing = sprintf("Enter at least one control %s identifier.", feature),
+        list_missing = sprintf("Enter at least one control %s identifier in the design tab and save the design again.", feature),
         # KIT-129 fourth pass item 3: what the run did, under the options.
         result_heading = "What the last run did",
         result_design = "Approach used:",
@@ -1640,6 +1653,7 @@ omicGuiRuvTexts <- function(features) {
         result_assay = "Assay",
         # KIT-129 fifth pass item 3: a supplied list. %d: the identifiers listed, then those found in the data.
         result_list = "Your list: %d identifiers, of which %d were found in your data.",
+        result_list_kept = "%d of them were kept through the quality filters although they would otherwise have been removed.",
         result_controls = "Controls used (measured in every sample):",
         separation_plot_heading = "Number of factors (k): the separation rule",
         # KIT-129 sixth pass (decisions M35, M36; drafts, the user sets the final wording): the check that an estimated

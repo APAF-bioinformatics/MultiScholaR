@@ -419,8 +419,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "uncorrected values with the estimated factors included as covariates."),
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
-            shiny::textAreaInput(ns("ruv_control_list"), design$tables[[1L]]$texts[["control_list"]], value = "",
-                rows = 4, width = "100%"),
+            # KIT-312 (section C): the list is entered once, in the design tab; here it is shown, not edited.
+            shiny::uiOutput(ns("ruv_control_list_readonly")),
             shiny::uiOutput(ns("ruv_control_list_count"))),
         shiny::uiOutput(ns("ruv_design_summary")),
         omicNormRuvKSection(ns, design),
@@ -512,7 +512,7 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 #' @noRd
 registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L) {
     if (!isTRUE(design$enabled)) return(invisible(NULL))
-    if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input)
+    if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input, workflowData)
     # KIT-129 fourth pass item 2: the table of the route and whether the session's design declares technical
     # replicates, read again on each state change; the options are shown again, with their default selection, only
     # when what is available changes.
@@ -557,11 +557,13 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
 #' @param slots The tab's assay rows (`norm$assay_slots`).
 #' @return NULL, invisibly.
 #' @noRd
-registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1L, input = NULL) {
+registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1L, input = NULL, workflowData = NULL) {
     presets <- omicNormRuvPresets(design)
     texts <- design$tables[[1L]]$texts
-    # VAL-526: how many identifiers the typed list holds, under the box
-    output$ruv_control_list_count <- shiny::renderUI(omicNormControlListCountTag(input[["ruv_control_list"]], texts))
+    # KIT-312 (section C): the list the design tab saved (bus field `ruv_control_list`), shown read only, and VAL-526's
+    # count of the identifiers read from it under the box.
+    output$ruv_control_list_readonly <- shiny::renderUI(omicNormControlListReadonlyTag(workflowData$ruv_control_list, texts))
+    output$ruv_control_list_count <- shiny::renderUI(omicNormControlListCountTag(workflowData$ruv_control_list, texts))
     output$ruv_design_summary <- shiny::renderUI(omicNormRuvResultTags(normData$ruv_design_result, presets, texts))
     # KIT-129 fifth pass item 5: the RUV QC tab's column of the check, from the same recorded values
     output$ruv_design_association_table <- shiny::renderTable({
@@ -624,8 +626,9 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         line(paste(c(prefix, texts[["result_k"]], paste0(assay$k, " (", rule, beside, ")")), collapse = " "))
     })
     # KIT-129 fifth pass item 3: a supplied list, how much of it the data holds and the controls used per assay.
-    list_lines <- if (!is.null(result$control_list)) c(list(line(sprintf(texts[["result_list"]], result$control_list$listed,
-        result$control_list$listed - result$control_list$unmatched))), lapply(names(assays), function(name) {
+    list_lines <- if (!is.null(result$control_list)) c(list(line(paste(sprintf(texts[["result_list"]], result$control_list$listed,
+        result$control_list$listed - result$control_list$unmatched), if (length(result$control_list$kept) && result$control_list$kept > 0L)
+            sprintf(texts[["result_list_kept"]], as.integer(result$control_list$kept))))), lapply(names(assays), function(name) {
             if (is.null(assays[[name]]$control_count)) return(NULL)
             line(paste(c(if (several) paste(texts[["result_assay"]], name, "-"), texts[["result_controls"]], assays[[name]]$control_count),
                 collapse = " "))
@@ -720,7 +723,10 @@ omicNormRuvDesignResult <- function(design, k_rule, seed, replicate_structure, a
 #' @noRd
 omicNormRuvControlList <- function(record) {
     if (is.null(record$ruv_control_list_count)) return(NULL)
-    list(listed = as.integer(record$ruv_control_list_count), unmatched = length(record$ruv_control_list_unmatched))
+    out <- list(listed = as.integer(record$ruv_control_list_count), unmatched = length(record$ruv_control_list_unmatched))
+    # KIT-312: the controls kept through a quality filter they failed, when the record states it
+    if (!is.null(record$ruv_control_count_kept_by_exemption)) out$kept <- as.integer(record$ruv_control_count_kept_by_exemption)
+    out
 }
 
 #' A run of a legacy design, for the panel (KIT-129 fourth pass item 4): its name and that the check is not available.
@@ -876,6 +882,34 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
 omicNormParseControlList <- function(text) {
     lines <- trimws(strsplit(paste(text, collapse = "\n"), "\r\n|\n|\r")[[1L]], whitespace = "[[:space:]]")
     unique(lines[nzchar(lines)])
+}
+
+#' KIT-312 (section C). The supplied control list as the normalisation tab shows it: the identifiers the design tab saved,
+#' one per line, in a box that cannot be edited; a plain note when none were entered.
+#' @param listed The bus field `ruv_control_list` (identifiers), or NULL.
+#' @param texts The table's texts.
+#' @return A tag.
+#' @noRd
+omicNormControlListReadonlyTag <- function(listed, texts) {
+    ids <- omicNormParseControlList(listed)
+    if (!length(ids)) return(shiny::helpText(texts[["control_list_readonly_empty"]]))
+    shiny::tagList(shiny::tags$label(texts[["control_list_readonly"]]),
+        shiny::tags$textarea(paste(ids, collapse = "\n"), readonly = "readonly", rows = 4L, class = "form-control",
+            style = "width: 100%;"))
+}
+
+#' KIT-312 (section C). The module's input for a run, with the control list the design tab saved (bus field
+#' `ruv_control_list`) as `ruv_control_list`, the text the run path reads. A bus without a list leaves the input's own
+#' value (a test's, or a replayed setting; the app's tab has no such input any more).
+#' @param input The module's input, or a list with its values.
+#' @param workflowData The bus.
+#' @return A list of the input's values (the input itself when it cannot be read as one).
+#' @noRd
+omicNormRuvInput <- function(input, workflowData) {
+    values <- if (inherits(input, "reactivevalues")) shiny::isolate(shiny::reactiveValuesToList(input)) else input
+    listed <- workflowData$ruv_control_list
+    if (length(listed) && is.list(values)) values[["ruv_control_list"]] <- paste(listed, collapse = "\n")
+    values
 }
 
 #' The line under the control list box (VAL-526): how many identifiers were read from the typed list. NULL while the box is empty.

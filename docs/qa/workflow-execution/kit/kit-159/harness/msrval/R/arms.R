@@ -171,6 +171,12 @@ valNormPrefix <- function(route) {
     if (identical(valRoute(route)$omic, "proteomics")) "normalization-" else "norm-"
 }
 
+#' The input-id prefix of a route's design module (the control list box sits at its top, KIT-312)
+#' @noRd
+valDesignPrefix <- function(route) {
+    if (identical(valRoute(route)$omic, "proteomics")) "design_matrix-" else "design-"
+}
+
 #' An arm's options, overrides and expected server values on a route
 #'
 #' Legacy values are those of the panels at a60c4e9a (`R/utils_omic_gui_config.R`: proteomics
@@ -183,10 +189,12 @@ valNormPrefix <- function(route) {
 #' @param route Route id.
 #' @param roles Identifier lists by role (supplied controls).
 #' @param technical_replicates The design has technical replicates.
-#' @return A list: `options`, `overrides`, `expect`, `mask`.
+#' @return A list: `options`, `overrides` (the normalisation step's), `design_overrides` (the design step's),
+#'   `expect`, `mask`.
 #' @export
 valArmInputs <- function(arm, route, roles = list(), technical_replicates = FALSE) {
-    out <- list(options = list(), overrides = list(), expect = list(), mask = character())
+    out <- list(options = list(), overrides = list(), design_overrides = list(), expect = list(),
+                mask = character())
     if (identical(arm$builder, "shipped")) return(out)
     r <- valRoute(route)
     p <- valNormPrefix(route)
@@ -231,10 +239,12 @@ valArmInputs <- function(arm, route, roles = list(), technical_replicates = FALS
                             "val_spec_invalid")
                }
                out$options <- gate(TRUE)
-               out$overrides <- stats::setNames(list("supplied_controls",
-                                                     paste(ids, collapse = "\n")),
-                                                id(c("ruv_design", "ruv_control_list")))
-               out$mask <- id("ruv_control_list")
+               # KIT-312 (section C): the list is typed in the design tab and saved with the design;
+               # the normalisation tab shows it read only, so only the design is set there.
+               out$overrides <- stats::setNames(list("supplied_controls"), id("ruv_design"))
+               list_id <- paste0(valDesignPrefix(route), "ruv_control_list")
+               out$design_overrides <- stats::setNames(list(paste(ids, collapse = "\n")), list_id)
+               out$mask <- list_id
            },
            valAbort("unknown arm builder {arm$builder}", "val_spec_invalid"))
     out

@@ -693,7 +693,7 @@ valRunWorkflow <- function(script, files, design, arm = valArmShipped(), helpers
     valCheckActionScript(script$steps)
     arm_inputs <- if (is.null(arm$builder)) {
         list(options = arm$options %||% list(), overrides = arm$overrides %||% list(),
-             mask = character(), expect = list())
+             design_overrides = list(), mask = character(), expect = list())
     } else {
         valArmInputs(arm, script$route, roles = roles,
                      technical_replicates = technical_replicates)
@@ -1006,6 +1006,24 @@ valWorkflowCell <- function(script, files, design, arm_inputs, helpers, forced_i
                     logAction("set", id, arm_inputs$overrides[[id]])
                 }
                 setFull(arm_inputs$overrides)
+                settle()
+            },
+            # KIT-312 (section C): the arm's inputs of the design step (the supplied control list, typed
+            # in the design tab before the design is saved), as the normalisation step's overrides.
+            design_overrides = function() {
+                for (id in names(arm_inputs$design_overrides)) {
+                    if (!id %in% names(st$values)) {
+                        valAbort("the arm sets {id}, which the route does not render here",
+                                 "val_spec_invalid")
+                    }
+                }
+                if (!length(arm_inputs$design_overrides)) return(invisible())
+                ledgerBefore(paste(names(arm_inputs$design_overrides), collapse = ","))
+                for (id in names(arm_inputs$design_overrides)) {
+                    valSetInput(st, id, arm_inputs$design_overrides[[id]], "override")
+                    logAction("set", id, arm_inputs$design_overrides[[id]])
+                }
+                setFull(arm_inputs$design_overrides)
                 settle()
             },
             design = function(prefix_builder, tech_rep = TRUE, match = NULL) {

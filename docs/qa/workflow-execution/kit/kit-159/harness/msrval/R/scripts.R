@@ -217,6 +217,7 @@ valProtScript <- function(r, tool, summary, alternative = NULL, ruv = "either") 
         module = "design_matrix", structural = "^design_matrix-builder-",
         press = "design_matrix-builder-save_results",
         run = function(api) {
+            api$design_overrides()
             api$design(prefix = "design_matrix-builder-", tech_rep = FALSE,
                        match = "design_matrix-builder-selected_runs")
         })  # nolint
@@ -310,6 +311,7 @@ valOmicsScript <- function(r, short, tool, assays, import_values, summary, alter
     design <- valStep("design", "design", list(head = state("raw_data_s4")), module = "design",
                       structural = "^design-builder-", press = "design-builder-save_results",
                       run = function(api) {
+                          api$design_overrides()
                           api$design(prefix = "design-builder-", tech_rep = TRUE,
                                      match = "design-builder-selected_runs")
                       })
@@ -402,6 +404,7 @@ valTrxScript <- function(summary) {
         valStep("design", "design", list(head = "trx_raw_data_s4"), module = "design",
                 structural = "^design-builder-", press = "design-builder-save_results",
                 run = function(api) {
+                          api$design_overrides()
                           api$design(prefix = "design-builder-", tech_rep = TRUE,  # nolint
                                      match = "design-builder-selected_runs")
                       }),  # nolint
