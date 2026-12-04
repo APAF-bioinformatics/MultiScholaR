@@ -106,3 +106,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47435806464	run-tests kit314-pilot-s3-6aeccd5c	plan+scripts+results	success	25.7	1.72
 47433872342	run-tests kit314-o-newfile-resend-86aa0f89	plan+tests+results	success	22.4	1.49
 47436161834	run-tests kit314-o-newfile-6f4ee28f	plan+tests+results	success	22.0	1.45
+47436156151	run-tests kit314-o-merged-6f4ee28f	all jobs	success	550	36.66
+47446777812	run-tests kit314-o-affected-f82fdf8e	all jobs	success	75	5.02
+47433868709	run-tests kit314-o-merged-86aa0f89	cancelled before the shards ran (head without the fix)	cancelled	0	0.1

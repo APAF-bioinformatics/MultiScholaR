@@ -40,3 +40,7 @@ R CMD check: the same 6 findings on both sides (0 errors, 3 warnings, 3 notes), 
 - test-kit314-batch-options.R T8 (1 error): the test still named the argument `supplied`, which the merge renamed `controls`. Correction in the test.
 Re-send (affected files only, base 53ab6227, the same staging base): test-kit315-lipid-metab-ruv-panel.R, test-kit312-correction-pass.R, test-kit312-gui-control-list.R, test-kit314-batch-options.R,
 test-kit314-batch-omics.R, test-kit314-batch-declaration.R, test-omic-norm-ruv-design.R, test-omic-gui-config.R, test-kit304-prot-ruv-default.R. Predicted: 0 failed on head in every file, nothing new against base.
+
+## Result of the affected-files re-send (run 47446777812, head f82fdf8e)
+Clean under the rule: 9 files, 3,931 passed, 0 failed, 0 errors; kit315 224, kit312 44 and 68, omic-gui-config 1,911 and kit304 82 unchanged; kit314 files 111, 121 and 126; test-omic-norm-ruv-design.R 1153 to 1244
+(the added expectations). Engineering spend of this slice about 46 core-h (total about 146 of 155): new-file runs 4.4, merged-head pass 36.7, affected files 5.0.
