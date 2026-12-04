@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-316: R CMD check of the head against the base (KIT-314 Part A head), no test files (predictions E8)",
+  "label": "KIT-316 D check, base 91d97960 vs head 75fd4b94",
+  "package_commit": "75fd4b9421683f51414db61b64c88b95b147ba52",
+  "base_commit": "91d97960d88a874f9b42321cd8851e17db85ab74",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
