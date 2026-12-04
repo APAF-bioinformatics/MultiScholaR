@@ -254,3 +254,11 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47355699879	run-tests k312-repair-1	tests base 5	success	15.9	1.06
 47355699879	run-tests k312-repair-1	tests base 10	success	18	1.20
 47355699879	run-tests k312-repair-1	results	success	3.6	0.24
+47363969402	run-tests k312-repair-2	plan	success	0.9	0.06
+47363969402	run-tests k312-repair-2	tests base 1	success	9.3	0.62
+47363969402	run-tests k312-repair-2	tests head 1	success	16.1	1.07
+47363969402	run-tests k312-repair-2	tests head 2	success	7.5	0.50
+47363969402	run-tests k312-repair-2	tests base 2	success	10.2	0.68
+47363969402	run-tests k312-repair-2	scripts	skipped	-0	-0.00
+47363969402	run-tests k312-repair-2	R CMD check ${{ matrix.side }}	skipped	-0	-0.00
+47363969402	run-tests k312-repair-2	results	success	0.5	0.03
