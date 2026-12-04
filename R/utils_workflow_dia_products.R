@@ -387,6 +387,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             # KIT-242 Part C (VAL-373 Q-C): a sample with no value leaves the design; the samples removed are carried in
             # the value, so that the record and the tab name them (the limpa route's capture).
             removed <- character()
+            controls_removed <- NULL
             normalized <- withCallingHandlers(normaliseBetweenSamplesFn(object, normalisation_method = parameters$norm_method),
                 omics_normalisation_sample_removed = function(w) {
                     removed <<- unique(c(removed, w$sample))
@@ -504,10 +505,17 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 }
                 # A count of 0 under the new design applies no RUV: the final state is the normalised one, declaring
                 # the design without factors (KIT-129 integration item 2), so that its DA is the new design's.
+                # KIT-312 (VAL-553): the supplied controls leave the final tables, applied or not.
+                supplied_removed <- !is.null(listed) && ruvSuppliedControlsRemovedInForce()
+                if (supplied_removed) {
+                    controls_removed <- sort(intersect(listed, as.character(normalized@protein_quant_table[[normalized@protein_id_column]])),
+                        method = "radix")
+                }
+                without_controls <- function(final) if (supplied_removed) dropProtSuppliedControls(final, listed) else final
                 final_reference <- if (factors_in_model && !applied) {
-                    store$checkpoint(declareProtRuvNoFactors(normalized, c(list(ruv_design = parameters$ruv_design),
-                        ruv_model[c("ruv_k_rule", "ruv_k_estimate", "reason")])), "ruv-none-science", from = normalized_reference)
-                } else store$checkpoint(corrected, "ruv-science", from = normalized_reference)
+                    store$checkpoint(without_controls(declareProtRuvNoFactors(normalized, c(list(ruv_design = parameters$ruv_design),
+                        ruv_model[c("ruv_k_rule", "ruv_k_estimate", "reason")]))), "ruv-none-science", from = normalized_reference)
+                } else store$checkpoint(without_controls(corrected), "ruv-science", from = normalized_reference)
                 corrected <- NULL
                 best_k <- resolved$k
                 controls <- resolved$controls
@@ -520,6 +528,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_percentage", "ruv_k", "grouping")])
             # Only when a sample was removed, so that every other product is as before.
             if (length(removed)) value$samples_removed <- removed
+            # KIT-312: the supplied controls removed at the end of the step and their digest
+            if (!is.null(controls_removed)) value[c("ruv_controls_removed", "ruv_controls_removed_sha256")] <- list(controls_removed,
+                trxControlListSha256(controls_removed))
             # Audit F-08: a skipped RUV step applied no design, so none is recorded on its product; the design none is
             # recorded as itself (KIT-129 integration item 2).
             if (none) value$parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")] <- parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")]
@@ -536,7 +547,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
         # (`threshold_values_in_filter`; neither it nor strict mode was measured), a recorded step without the marker replays
         # with the earlier rule.
         fixed = list(missing_value_comparison = "counts", protein_normalisation_fallback = "remove",
-            threshold_values_in_filter = "present"))
+            threshold_values_in_filter = "present", ruv_supplied_controls = "removed"))
 }
 
 #' Today's normalisation declaration takes none of the new design's parameters (KIT-126 audit F-06, KIT-129 B1): its

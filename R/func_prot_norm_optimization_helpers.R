@@ -1502,6 +1502,24 @@ attachProtRuvModelFactors <- function(corrected, normalised, factors) {
   corrected
 }
 
+#' Remove the supplied controls from the tables a RUV step hands on (KIT-312, VAL-553): the protein table, the id table and
+#' the stored uncorrected matrix the DA tests. They have been used as controls; they are never tested.
+#' @param object The RUV step's final `ProteinQuantitativeData` object.
+#' @param listed The supplied control ids (canonical).
+#' @return `object` without those proteins.
+#' @noRd
+dropProtSuppliedControls <- function(object, listed) {
+  id <- object@protein_id_column
+  without <- function(table) table[!as.character(table[[id]]) %in% listed, , drop = FALSE]
+  object@protein_quant_table <- without(object@protein_quant_table)
+  if (is.data.frame(object@protein_id_table) && id %in% names(object@protein_id_table)) {
+    object@protein_id_table <- without(object@protein_id_table)
+  }
+  uncorrected <- object@args$ruv_uncorrected_quant
+  if (is.matrix(uncorrected)) object@args$ruv_uncorrected_quant <- uncorrected[!rownames(uncorrected) %in% listed, , drop = FALSE]
+  object
+}
+
 #' Declare a new design without factors on the normalised object (KIT-129 integration item 2): the option set's None
 #' (`ruv_design = "none"`) or a design whose k rule gave no factor (a count of 0). The object's table is the normalised
 #' matrix and is what the DA tests (`resolveProtRuvModelInput`), with the test settings of the new designs (decision

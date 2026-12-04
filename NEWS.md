@@ -2,6 +2,22 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.2)
 
+### New features
+
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are now kept through the
+   intensity filter (lipidomics, metabolomics) and the expression filter (transcriptomics), as long as they have a value in
+   at least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. After the RUV
+   step they are removed from the tables that go to the differential analysis, the exports and the integration input: a
+   control you supply is never tested. A control with missing values cannot serve as a control. No improvement of the results
+   is claimed. The proteomics filters and the design-tab entry of the list follow in a later change of this release.
+
+### Changes
+
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics and classic proteomics, the controls you supply are no
+   longer tested for differential abundance and no longer enter the model's variance estimate: the results under
+   "supplied controls" change. A run with a supplied list is refused unless the quality filters were run with the same list.
+   Projects made with 0.9.1 replay as recorded.
+
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 
 ### New features
