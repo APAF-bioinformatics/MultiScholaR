@@ -12,8 +12,8 @@ arguments <- commandArgs(trailingOnly = TRUE)
 if (length(arguments) != 3L) stop("usage: Rscript --vanilla entry.R <port> <run folder> <shell pid>")
 
 # KIT-156: the test setting for data testing. MULTISCHOLAR_TEST_FEATURES=1 in the environment the application is started
-# from switches on, for this session only, the pre-release feature that is off by default: the RUV design panel (option
-# MultiScholaR.ruv_design_panel). KIT-240: the integration module is on by the package's own default
+# from sets, for this session only, the option MultiScholaR.ruv_design_panel to TRUE. KIT-315: the RUV design panel is on by
+# default in every omic, so this no longer changes the screen; the setting keeps the application in this R process (below). KIT-240: the integration module is on by the package's own default
 # (MultiScholaR.integration_gui), so every launcher shows it and this setting no longer touches it. The package's
 # defaults are unchanged; without the variable this file does exactly what it did before. The option lives in this R
 # process, so the application must run here: where the shell's probe chose the systemd worker (whose controller is a

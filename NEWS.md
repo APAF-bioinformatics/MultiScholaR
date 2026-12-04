@@ -10,19 +10,31 @@
    follows a recorded column, whether the supplied controls differ between groups, and after a run what the factors cost each
    comparison. They describe; no setting, default or limit reads them. Their values are kept in the analysis record.
 
- * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are now kept through the
-   intensity filter (lipidomics, metabolomics) and the expression filter (transcriptomics), as long as they have a value in
-   at least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. After the RUV
-   step they are removed from the tables that go to the differential analysis, the exports and the integration input: a
-   control you supply is never tested. A control with missing values cannot serve as a control. No improvement of the results
-   is claimed. The proteomics filters and the design-tab entry of the list follow in a later change of this release.
+ * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
+   omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
+   list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
+   "Skip RUV" stays the pre-selected choice, and a default run is unchanged, unless you have supplied a control list: then the pre-selected
+   choice is the RUV that uses your list, and a default run is corrected.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
+   tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
+   expression filter in transcriptomics, the peptide and protein filters in proteomics), as long as they have a value in at
+   least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. The
+   normalisation tab shows how many were kept although they would otherwise have been removed (not in DIA with limpa,
+   which has no quality filter that keeps them). After the RUV step the
+   controls are removed from the tables that go to the differential analysis, the exports and the integration input in every
+   omic: a control you supply is never tested. A control with missing values cannot serve as a control, and a listed internal
+   standard that the ITSD normalisation removes is reported as removed as internal standard. No improvement of the results
+   is claimed.
 
 ### Changes
 
- * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics and classic proteomics, the controls you supply are no
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
-   "supplied controls" change. In lipidomics, metabolomics and transcriptomics a run with a supplied list is refused unless the quality filters were run with the same list.
-   Projects made with 0.9.1 replay as recorded. (Classic proteomics removes the controls after RUV; DIA with limpa is unchanged in this change.)
+   "supplied controls" change. In every omic, a run with a supplied list is refused unless RUV uses that same list (the supplied
+   controls approach), so any other approach is refused until you clear the list and run the quality control again (lipidomics
+   and metabolomics also refuse skipping RUV). To use a list in a project made with 0.9.1, enter the list in the design tab and run the quality control again; other
+   projects replay as recorded.
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 
@@ -39,8 +51,9 @@
    RETICULATE_PYTHON, the first software check lets reticulate download and set up a Python of its own (about 50 MB,
    observed with reticulate 1.46.0), and a mofapy2 installed into the system Python is then not used. The Results tab
    now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
-   (the ELBO), how far it is below the highest and the range over the seeds. The test setting
-   `MULTISCHOLAR_TEST_FEATURES=1` now shows only the RUV design choices. `options(MultiScholaR.integration_gui = FALSE)`
+   (the ELBO), how far it is below the highest and the range over the seeds. The RUV design choices
+   that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default, so the setting no longer changes the screen (its remaining effect is to keep the application in the R
+   process); under that setting the lipidomics and metabolomics pre-selection moved from the estimate from all features to Skip RUV (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
    hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
    to human and can be changed for other species (KIT-240, KIT-267).
 

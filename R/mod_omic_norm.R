@@ -349,12 +349,39 @@ omicNormRecordedOffsetUi <- function(workflowData, normData, prefix) {
 #' @return `settings`.
 #' @noRd
 omicNormApplyRuvDesign <- function(settings, choice, grouping) {
+    # KIT-315 (VAL-561): the Skip entry of lipidomics and metabolomics is today's legacy Skip request, whatever the legacy
+    # radio (hidden while another design is chosen) holds.
+    if (isTRUE(choice$skip)) {
+        settings$ruv_mode <- "skip"
+        settings$ruv_parameters$ruv_mode <- "skip"
+        return(settings)
+    }
     if (is.null(choice) || isTRUE(choice$legacy)) return(settings)
     settings$ruv_mode <- choice$ruv_design
     settings$ruv_parameters <- list(ruv_design = choice$ruv_design,
         ruv_grouping_variable = if (!identical(choice$ruv_design, "technical_replicates")) grouping,
         ruv_k = choice$ruv_k, ruv_k_rule = choice$ruv_k_rule, ruv_k_seed = choice$ruv_k_seed, ruv_control_ids = choice$ruv_control_ids)
     settings
+}
+
+#' The Skip entry of lipidomics and metabolomics at a run's start (KIT-315 audit F-03): the design `none` is the result, so an earlier
+#' run's summary and association table leave the tab, as proteomics' Skip does.
+#' @return TRUE when the choice is the Skip entry.
+#' @noRd
+omicNormSkipEntry <- function(choice, normData, omic) {
+    if (!isTRUE(choice$skip)) return(FALSE)
+    omicNormSetRuvDesignResult(normData, omicNormRuvDesignResult("none", NA, NA, NA, list()), omic)
+    TRUE
+}
+
+#' The RUV mode a run of the tab's inputs records (KIT-315 audit F-01): the run's own rule, so the Skip entry gives `skip`, a
+#' declared design its id, and the legacy design the radio. A choice the run would refuse gives the radio.
+#' @param input The tab's inputs (a list or the module's `input`).
+#' @param omic The omic (`binding$omic_type`).
+#' @noRd
+omicNormEffectiveRuvMode <- function(input, omic) {
+    choice <- tryCatch(omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic), omic), error = function(error) NULL)
+    omicNormApplyRuvDesign(list(ruv_mode = input[["ruv_mode"]], ruv_parameters = list()), choice, NULL)$ruv_mode
 }
 
 #' The RUV design section's choice when a run starts (KIT-129 fourth pass item 2), or NULL; a refusal is the tab's
@@ -500,6 +527,9 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     choice <- ruv_design$choice
     new_design <- !is.null(choice) && !isTRUE(choice$legacy)
     ruv_mode <- if (new_design) choice$ruv_design else input$ruv_mode
+    # KIT-315 (audit F-01, F-03): the Skip entry is a Skip (the hidden legacy radio holds Automatic), and it takes an earlier
+    # run's RUV summary off the tab, as proteomics' Skip does.
+    if (omicNormSkipEntry(choice, normData, binding$omic_type)) ruv_mode <- "skip"
     omicNormWarnRuvGrouping(workflowData, input$ruv_grouping_variable, ruv_mode, choice$ruv_design,
         addLog = addLog)
     # KIT-305: a run that asked for RUV and stopped puts the tab's normalisation status back to pending, so the DA tab (which
@@ -526,7 +556,13 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
                 logger::log_error(paste("Normalization pipeline error:", conditionMessage(error)))
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
                 # as in process. (KIT-305: the stop sentence is shown by the core, once.)
-                if (omicGuiRuvDesignEnabled(binding$omic_type)) shiny::showNotification(paste("Error:", omicNormRuvControlListHint(conditionMessage(error))), type = "error")
+                # KIT-315: lipidomics and metabolomics show the panel by default, and their step already shows the refusal once
+                # (KIT-305), so the tab adds its notice only where it adds the control list hint.
+                shown <- omicNormRuvControlListHint(conditionMessage(error))
+                if (omicGuiRuvDesignEnabled(binding$omic_type) &&
+                    (!isTRUE(binding$omic_type %in% OMIC_RUV_SKIP_ENTRY_OMICS) || !identical(shown, conditionMessage(error)))) {
+                    shiny::showNotification(paste("Error:", shown), type = "error")
+                }
             }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
