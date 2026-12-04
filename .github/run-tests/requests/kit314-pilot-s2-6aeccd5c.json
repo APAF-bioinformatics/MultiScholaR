@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-314 Part C pilot s2, seeds 9001-9020, not counted evidence, head without KIT-313; predictions-sim-lifecycle.md",
+  "label": "KIT-314 pilot s2 at 6aeccd5c",
+  "package_commit": "6aeccd5cd7ca967323acc4f3d6c825bc71e99c7f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "K124_ARMS": "1,2,7,17,51,52",
+    "K124_FIRST_RUN": "9001"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_s2.R",
+        "k314-pilot-s2",
+        "20",
+        "20",
+        "4",
+        "S8,B0,BP25,BP50,BU,BC,BM,BN,BA,C0-k314,C3-k314,C4-k314,S8-k314",
+        "9001"
+      ],
+      "out": "k314-pilot-s2",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
