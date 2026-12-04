@@ -6,7 +6,7 @@
 # with the k314 columns added to every row; (2) the k314 cells in the cell table, their seed indexes, and the batch layouts
 # BC (5 : 1 per group pair) and BM (six batches of two, one sample of each group each, a step per batch contrast); (3) the
 # declaration of each run (k314Setup) and arms 51 and 52 through the package's batch routes, arm 7 guarded by the extended
-# k limit; (4) the package's refusal classes counted as refusals (scored as arm 1); (5) the arms of a k314 cell.
+# k limit; (4) the package's refusal classes counted as refusals (scored as arm 1); (5) the arms of a k314 cell; (6) arm 17 through the package's no-factor kernel (pre-run decision, see predictions-sim-lifecycle.md).
 this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]])
 source(file.path(dirname(this_file), "k314_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
@@ -53,6 +53,17 @@ edits <- list(
         '    arm_stats <- list()\n    arm_stats[["k314:run"]] <- k314$info\n    object <- function(technical) {'),
     edit('        `7` = function() in_model(all_controls, E(), "no_tech"),',
         '        `7` = function() { k314GuardK(E(), k314); in_model(all_controls, E(), "no_tech") },'),
+    # arm 17 (the true batch in the model) through the package's no-factor kernel with the same settings as arm 51 (exact = FALSE,
+    # TREAT trend and robust, M30, the per-feature rule), so that arm 51 against arm 17 tests the wiring of the batch term alone
+    edit('        `17` = function() list(tab = da(x, design, NULL, "batch"), k = 0L),', paste0(
+        '        `17` = function() {\n',
+        '            value <- NULL\n',
+        '            quietly(value <- runProtRuvModelContrasts(x, test_settings$contrast, design, paste(test_settings$formula_string, "+ batch"),\n',
+        '                treat_lfc_cutoff = test_settings$treat_lfc_cutoff, eBayes_trend = test_settings$eBayes_trend,\n',
+        '                eBayes_robust = test_settings$eBayes_robust, group_id = "group", technical_replicate_id = "tech_rep_group",\n',
+        '                exact = FALSE, batch_column = "batch"))\n',
+        '            list(tab = k314ProtTable(value), k = 0L)\n',
+        '        },')),
     edit('        `31` = function() k313_arm(31L),', paste0(
         '        `51` = function() {\n',
         '            k314ForceFail(51L, run)\n',

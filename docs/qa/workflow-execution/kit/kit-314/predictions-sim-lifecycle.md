@@ -52,6 +52,15 @@ Cost (derived from the per-cell-seed figures of ticket 6, 0.0062 to 0.0090 core-
 of simulation per script and about the job's fixed set-up; the three scripts together are inside the 350 core-h ceiling's
 lifecycle allowance and far below the 17.3 core-h engineering headroom.
 
+## Pre-run decisions (coordinator, before any result)
+- **S1 arm 17.** In S1 arm 17 uses the package's no-factor kernel, `runProtRuvModelContrasts` with `exact = FALSE`, TREAT trend and robust
+  (M30) and the per-feature rule, on the true batch, in place of the harness's `runTestsContrasts`. Reason: `runTestsContrasts` omits the
+  TREAT moderation of M30, so comparing it with arm 51 would compare two moderation settings, not test that the package wires the batch
+  term as the true-batch model does. The tolerance stays 0 in S1 and S3, 1e-12 in S2. Arm 17 is not used in the decision table. This
+  replaces the stated risk in prediction 4 above: arm 51 is expected to equal arm 17 exactly in S1.
+- **B1 seed index in S2.** B1 runs on S8's own seeds: index 15 in S1 and S3, **18 in S2**. The ticket text says 15 for every script; the
+  coordinator will have the ticket corrected.
+
 ## For the owner
 No new user-facing string in these scripts. Not covered here: S4 (package-route arms need the lipid/metab wiring), the pilot
 (seeds 9001-9020) and its projection against the 350 core-h ceiling, which follow the lifecycle.
