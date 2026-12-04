@@ -1,6 +1,6 @@
 # KIT-316 (VAL-559 item 3, VAL-562): the statistics of the diagnostics beside the RUV choice (R/func_ruv_diagnostics.R).
 # Sequence A: T1 (scale), T2 (D1), T3 (D2), T4 (D3), T5 (D4), T6 (D5), rule L, and the function-level halves of T15
-# (technical replicates) and T16 (size and deadline). Predictions: docs/qa/workflow-execution/kit/kit-316/predictions.md.
+# (technical replicates) and T16 (size and deadline). Then T7 (D7; the D6 half waits for KIT-313) and T8 (D8). Predictions: docs/qa/workflow-execution/kit/kit-316/predictions.md.
 # Every function called here is new, so on base (base + this file) each test fails because the function is absent,
 # except the tests named "guard", which hold on both.
 
@@ -678,4 +678,260 @@ test_that("T16 a forced timeout gives the timeout status for the whole shuffle r
     expect_identical(computeRuvDiagnostics(values, design, "group", part = "shuffle", requested = TRUE)$d3$status, "ok")
     expect_error(ruvDiagWithDeadline(function() stop("another failure"), 60), "another failure")
     expect_identical(ruvDiagWithDeadline(function() 7, NULL), 7)
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T7: D7, the effect on each comparison (the D6 half of T7 waits for KIT-313 on the base).
+# ------------------------------------------------------------------------------------------------------------------
+
+# The comparison "B - A" of one feature fitted by stats::lm on its own samples: the estimate, the residual standard
+# deviation and the unscaled standard error, without and with further model columns.
+kit316LmComparison <- function(y, group, group_a, group_b, terms = NULL) {
+    observed <- !is.na(y)
+    x <- outer(group, sort(unique(group)), "==") * 1
+    colnames(x) <- sort(unique(group))
+    contrast <- (colnames(x) == group_b) - (colnames(x) == group_a)
+    if (!is.null(terms)) {
+        contrast <- c(contrast, numeric(ncol(terms)))
+        x <- cbind(x, terms)
+    }
+    fit <- summary(stats::lm(y[observed] ~ 0 + x[observed, , drop = FALSE]))
+    list(estimate = sum(contrast * fit$coefficients[, "Estimate"]), sigma = fit$sigma,
+        unscaled = sqrt(drop(t(contrast) %*% fit$cov.unscaled %*% contrast)))
+}
+
+test_that("T7 D7: the overlap of a feature with missing samples is exact, 1.4142 where contrasts.fit gives 1.2247 (K-01)", {
+    skip_if_not_installed("limma")
+    set.seed(31621)
+    group <- rep(c("A", "B"), each = 3L)
+    w <- matrix(c(1, 0, -1, 1, 0, -1), ncol = 1L)
+    values <- kit316Names(matrix(stats::rnorm(6 * 6), 6, 6))
+    values[4:6, 3:4] <- NA_real_
+    fits <- ruvDiagD7Fits(values, group, w)
+    expect_identical(fits$q, 1L)
+    expect_identical(fits$pairs$label, "B - A")
+    expect_true(all(fits$both))
+    expect_equal(fits$overlap[1:3, 1L], rep(1, 3), tolerance = 1e-10)
+    expect_equal(fits$overlap[4:6, 1L], rep(sqrt(2), 3), tolerance = 1e-10)
+    by_lm <- vapply(4:6, function(i) {
+        kit316LmComparison(values[i, ], group, "A", "B", w)$unscaled / kit316LmComparison(values[i, ], group, "A", "B")$unscaled
+    }, numeric(1))
+    expect_equal(fits$overlap[4:6, 1L], by_lm, tolerance = 1e-10)
+    # limma::contrasts.fit on the fit with the factor: the approximation an implementation must not use.
+    design <- cbind(A = (group == "A") * 1, B = (group == "B") * 1, term1 = w[, 1L])
+    contrast <- matrix(c(-1, 1, 0), dimnames = list(colnames(design), "B - A"))
+    approximate <- suppressWarnings(limma::contrasts.fit(limma::lmFit(values, design), contrast))$stdev.unscaled[4:6, 1L] /
+        limma::contrasts.fit(limma::lmFit(values, design[, 1:2]), contrast[1:2, , drop = FALSE])$stdev.unscaled[4:6, 1L]
+    expect_equal(unname(approximate), rep(sqrt(1.5), 3), tolerance = 1e-10)
+    expect_true(all(abs(fits$overlap[4:6, 1L] - approximate) > 0.18))
+})
+
+test_that("T7 D7: a feature whose own samples alias the factor with the comparison can no longer be compared", {
+    skip_if_not_installed("limma")
+    set.seed(31622)
+    group <- rep(c("A", "B"), each = 4L)
+    w <- matrix(c(1, 1, -1, -1, 1, 1, -1, -1), ncol = 1L)
+    values <- kit316Names(matrix(stats::rnorm(5 * 8), 5, 8))
+    values[5, 3:6] <- NA_real_
+    fits <- ruvDiagD7Fits(values, group, w)
+    expect_identical(fits$tested0[, 1L], rep(TRUE, 5))
+    expect_identical(fits$tested1[, 1L], c(TRUE, TRUE, TRUE, TRUE, FALSE))
+    expect_true(is.na(fits$overlap[5, 1L]))
+    d7 <- ruvDiagD7(values, group, w, random_reference = FALSE)
+    expect_identical(d7$status, "ok")
+    expect_identical(c(d7$pairs$features, d7$pairs$lost), c(4L, 1L))
+    expect_equal(d7$pairs$overlap, 1, tolerance = 1e-10)
+    expect_identical(c(d7$pairs$with_missing, d7$pairs$pair_missing), c(0L, 0L))
+    expect_true(is.na(d7$pairs$reference))
+    expect_null(d7$reference)
+})
+
+test_that("T7 D7: per feature the product is the ratio of the two fits' unmoderated standard errors (K-02)", {
+    skip_if_not_installed("limma")
+    set.seed(31623)
+    group <- rep(c("A", "B", "C"), each = 5L)
+    w <- cbind(stats::rnorm(15) + 0.8 * (group == "B"), stats::rnorm(15) - 0.8 * (group == "C"))
+    values <- kit316Names(matrix(stats::rnorm(40 * 15), 40, 15) + matrix(stats::rnorm(80), 40, 2) %*% t(w))
+    # At most one missing sample per group, so that every pair stays comparable and 7 or more residual df are left.
+    for (feature in 11:40) {
+        for (members in split(1:15, group)) if (stats::runif(1) < 0.6) values[feature, sample(members, 1L)] <- NA_real_
+    }
+    fits <- ruvDiagD7Fits(values, group, w)
+    pairs <- fits$pairs
+    expect_identical(pairs$label, c("B - A", "C - A", "C - B"))
+    expect_true(all(fits$both))
+    by_lm <- lapply(seq_len(nrow(pairs)), function(pair) {
+        t(vapply(seq_len(nrow(values)), function(i) {
+            without <- kit316LmComparison(values[i, ], group, pairs$group_a[[pair]], pairs$group_b[[pair]])
+            with <- kit316LmComparison(values[i, ], group, pairs$group_a[[pair]], pairs$group_b[[pair]], w)
+            c(noise = with$sigma / without$sigma, overlap = with$unscaled / without$unscaled,
+                product = (with$sigma * with$unscaled) / (without$sigma * without$unscaled),
+                difference = with$estimate - without$estimate)
+        }, numeric(4)))
+    })
+    for (pair in seq_len(nrow(pairs))) {
+        expect_equal(fits$noise, by_lm[[pair]][, "noise"], tolerance = 1e-10)
+        expect_equal(fits$overlap[, pair], by_lm[[pair]][, "overlap"], tolerance = 1e-10)
+        expect_equal(fits$product[, pair], by_lm[[pair]][, "product"], tolerance = 1e-10)
+        expect_equal(fits$difference[, pair], by_lm[[pair]][, "difference"], tolerance = 1e-10)
+    }
+    # The printed numbers are medians and counts of those per-feature values, counted here by hand.
+    d7 <- ruvDiagD7(values, group, w, noise_shuffled = 0.93, amount = 0.25)
+    incomplete <- rowSums(is.na(values)) > 0L
+    expect_identical(d7$status, "ok")
+    expect_identical(c(d7$q, d7$features), c(2L, 40L))
+    expect_identical(c(d7$amount, d7$noise_shuffled), c(0.25, 0.93))
+    expect_equal(d7$noise, stats::median(by_lm[[1L]][, "noise"]), tolerance = 1e-10)
+    for (pair in seq_len(nrow(pairs))) {
+        overlap <- by_lm[[pair]][, "overlap"]
+        in_pair <- rowSums(is.na(values[, group %in% c(pairs$group_a[[pair]], pairs$group_b[[pair]])])) > 0L
+        expect_equal(d7$pairs$overlap[[pair]], stats::median(overlap), tolerance = 1e-10)
+        expect_equal(d7$pairs$product[[pair]], stats::median(by_lm[[pair]][, "product"]), tolerance = 1e-10)
+        expect_identical(unlist(d7$pairs[pair, c("features", "above_2", "above_5", "above_10", "lost")], use.names = FALSE),
+            c(40L, sum(overlap > 2), sum(overlap > 5), sum(overlap > 10), 0L))
+        expect_identical(d7$pairs$moved[[pair]], sum(abs(by_lm[[pair]][, "difference"]) > 0.25))
+        expect_identical(unlist(d7$pairs[pair, c("with_missing", "with_missing_above_5", "pair_missing",
+            "pair_missing_above_5")], use.names = FALSE),
+            c(sum(incomplete), sum(overlap[incomplete] > 5), sum(in_pair), sum(overlap[in_pair] > 5)))
+    }
+    expect_gt(sum(d7$pairs$moved), 0L)
+    expect_lt(sum(d7$pairs$moved), 120L)
+    expect_identical(ruvDiagD7(values, group, w)$amount, 1)
+})
+
+test_that("T7 D7: two groups and one factor with correlation r give 1 / sqrt(1 - r^2); the reference is 2,000 random sets", {
+    skip_if_not_installed("limma")
+    set.seed(31624)
+    group <- rep(c("A", "B"), each = 6L)
+    indicator <- (group == "B") * 1
+    w <- matrix(stats::rnorm(12) + 0.9 * indicator, ncol = 1L)
+    values <- kit316Names(matrix(stats::rnorm(30 * 12), 30, 12))
+    stream <- .Random.seed
+    d7 <- ruvDiagD7(values, group, w)
+    expect_identical(.Random.seed, stream)
+    expect_equal(d7$pairs$overlap, 1 / sqrt(1 - stats::cor(w[, 1L], indicator)^2), tolerance = 1e-10)
+    expect_identical(c(d7$pairs$lost, d7$pairs$features), c(0L, 30L))
+    expect_identical(d7$reference, list(seed = 20261204L, draws = 2000L, level = 0.95))
+    # The reference by hand: the same 2,000 draws, each read by the closed form for two groups (R squared of the group
+    # indicator on the drawn factors).
+    by_hand <- function(q) {
+        withr::with_seed(20261204L, vapply(seq_len(2000L), function(draw) {
+            drawn <- matrix(stats::rnorm(12 * q), 12, q)
+            1 / sqrt(1 - summary(stats::lm(indicator ~ drawn))$r.squared)
+        }, numeric(1)), .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion", .rng_sample_kind = "Rejection")
+    }
+    expect_equal(d7$pairs$reference, unname(stats::quantile(by_hand(1L), 0.95, type = 7)), tolerance = 1e-10)
+    expect_equal(ruvDiagOverlapReference(group, 3L), unname(stats::quantile(by_hand(3L), 0.95, type = 7)), tolerance = 1e-10)
+    expect_gt(ruvDiagOverlapReference(group, 3L), d7$pairs$reference)
+    expect_identical(ruvDiagOverlapReference(group, 10L), NA_real_)
+})
+
+test_that("T7 D7: statuses for a legacy option, technical replicates and terms that add nothing; batch terms equal D1", {
+    skip_if_not_installed("limma")
+    set.seed(31625)
+    s8 <- kit316S8()
+    values <- kit316Names(matrix(stats::rnorm(20 * 12), 20, 12))
+    batch_terms <- outer(s8$batch, c("b1", "b2"), "==") * 1
+    expect_identical(ruvDiagD7(values, s8$group, batch_terms, legacy = TRUE), list(status = "legacy_option"))
+    expect_identical(ruvDiagD7(values, s8$group, batch_terms, technical_replicates = TRUE), list(status = "technical_replicates"))
+    expect_identical(ruvDiagD7(values, s8$group, NULL), list(status = "no_terms"))
+    expect_identical(ruvDiagD7(values, s8$group, outer(s8$group, c("A", "B"), "==") * 1),
+        list(status = "not_computable", reason_code = "terms_add_nothing"))
+    expect_identical(ruvDiagD7(values, rep("A", 12L), batch_terms), list(status = "not_computable", reason_code = "one_group"))
+    # On features measured in every sample the overlap of the batch in the model is D1's factor, sqrt(9/8) for S8.
+    d7 <- ruvDiagD7(values, s8$group, batch_terms, random_reference = FALSE)
+    d1 <- kit316D1(s8$group, s8$batch)$d1
+    expect_identical(d7$q, 1L)
+    expect_equal(d7$pairs$overlap, d1$pairs$overlap, tolerance = 1e-10)
+    expect_equal(d7$pairs$overlap, sqrt(9 / 8), tolerance = 1e-10)
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T8: D8, the controls not used for the estimate (the route-level guard of T8 is in the panel's test file).
+# ------------------------------------------------------------------------------------------------------------------
+
+# 60 controls and 240 other features on 6 against 6 samples; one unwanted factor that follows the groups reaches every
+# feature; the controls have no group difference of their own.
+kit316HeldOutFixture <- function() {
+    set.seed(31626)
+    group <- rep(c("A", "B"), each = 6L)
+    unwanted <- c(rep(-1, 6L), rep(1, 6L)) + stats::rnorm(12, sd = 0.5)
+    values <- kit316Names(matrix(stats::rnorm(300), 300, 1) %*% t(unwanted) + matrix(stats::rnorm(300 * 12, sd = 0.1), 300, 12))
+    values[61:120, 7:12] <- values[61:120, 7:12] + 1
+    replicate_matrix <- outer(group, c("A", "B"), "==") * 1
+    dimnames(replicate_matrix) <- list(colnames(values), c("A", "B"))
+    list(values = values, group = group, controls = rownames(values)[1:60], replicate_matrix = replicate_matrix)
+}
+
+test_that("T8 D8: held-out controls differ between the groups before and not after, by count, with the halves under the seed", {
+    skip_if_not_installed("ruv")
+    fixture <- kit316HeldOutFixture()
+    values <- fixture$values
+    group <- fixture$group
+    kernel <- ruvDiagD8Kernel(values, fixture$replicate_matrix, 1L)
+    stream <- .Random.seed
+    d8 <- ruvDiagD8(values, group, c(fixture$controls, "absent"), 1L, kernel)
+    expect_identical(.Random.seed, stream)
+    expect_identical(d8$status, "ok")
+    expect_identical(c(d8$k, d8$usable, d8$halves, d8$seed), c(1L, 60L, 30L, 30L, 20261205L))
+    expect_identical(ruvDiagD8(values, group, rev(fixture$controls), 1L, kernel), d8)
+    # By hand: the split, the kernel's factor from each half on the matrix without the other half, stats::lm per control.
+    first <- withr::with_seed(20261205L, sample.int(60L, 30L), .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion",
+        .rng_sample_kind = "Rejection")
+    halves <- list(fixture$controls[sort(first)], fixture$controls[-first])
+    by_hand <- do.call(rbind, lapply(1:2, function(half) {
+        tested <- halves[[3L - half]]
+        estimated <- computeOmicsRuvAssayFactors(values[!rownames(values) %in% tested, ], fixture$replicate_matrix, 1L,
+            control_ids = halves[[half]])
+        expect_identical(estimated$control_ids, halves[[half]])
+        expect_identical(estimated$complete_features, 270L)
+        factor <- estimated$W[, 1L]
+        t(vapply(tested, function(id) {
+            full <- stats::lm(values[id, ] ~ 0 + group + factor)
+            c(p = stats::anova(stats::lm(values[id, ] ~ factor), full)[["Pr(>F)"]][[2L]],
+                after = unname(stats::coef(full)[["groupB"]] - stats::coef(full)[["groupA"]]),
+                before = mean(values[id, 7:12]) - mean(values[id, 1:6]))
+        }, numeric(3)))
+    }))
+    p_before <- vapply(fixture$controls, function(id) kit316HandF(values[id, ], group), numeric(1))
+    expect_identical(d8$before$below, sum(p_before < 0.05))
+    expect_equal(d8$before$share, mean(p_before < 0.05), tolerance = 1e-12)
+    expect_identical(d8$after$below, sum(by_hand[, "p"] < 0.05))
+    expect_equal(d8$after$share, mean(by_hand[, "p"] < 0.05), tolerance = 1e-12)
+    expect_identical(c(sum(d8$before$bins), sum(d8$after$bins)), c(60L, 60L))
+    expect_identical(d8$pairs$label, "B - A")
+    expect_equal(d8$pairs$before_median_abs, stats::median(abs(by_hand[, "before"])), tolerance = 1e-10)
+    expect_equal(d8$pairs$after_median_abs, stats::median(abs(by_hand[, "after"])), tolerance = 1e-8)
+    # Before high, after low: the unwanted factor follows the groups and the controls have no difference of their own.
+    expect_gte(d8$before$share, 0.6)
+    expect_lte(d8$after$share, 0.2)
+    expect_lt(d8$pairs$after_median_abs, d8$pairs$before_median_abs / 4)
+    # "Before" has rule L's level (6 against 6: 462 distinct arrangements, enumerated); "after" has none, only 5 %.
+    expect_identical(d8$before$level[c("status", "case", "distinct")], list(status = "ok", case = "enumerated", distinct = 462))
+    expect_identical(names(d8$after), c("below", "share", "bins", "expected_share"))
+    expect_identical(d8$after$expected_share, 0.05)
+    replicates <- ruvDiagD8(values, group, fixture$controls, 1L, kernel, technical_replicates = TRUE)
+    expect_identical(replicates$after, d8$after)
+    expect_identical(replicates$before$below, d8$before$below)
+    expect_identical(replicates$before$level$status, "technical_replicates")
+})
+
+test_that("T8 D8: 49 usable controls, 6 factors, no factor and no list are statuses without a number", {
+    skip_if_not_installed("ruv")
+    fixture <- kit316HeldOutFixture()
+    values <- fixture$values
+    values[50, 3] <- NA_real_
+    never <- function(control_ids, excluded_ids) stop("the estimate must not run")
+    expect_identical(ruvDiagD8(values, fixture$group, fixture$controls[1:50], 1L, never),
+        list(status = "outside_validated_size", usable = 49L, k = 1L, reason_code = "too_few_controls"))
+    expect_identical(ruvDiagD8(fixture$values, fixture$group, fixture$controls, 6L, never),
+        list(status = "outside_validated_size", usable = 60L, k = 6L, reason_code = "k_above_limit"))
+    expect_identical(ruvDiagD8(fixture$values, fixture$group, fixture$controls, 0L, never), list(status = "no_factor", usable = 60L))
+    expect_identical(ruvDiagD8(fixture$values, fixture$group, NULL, 1L, never), list(status = "no_list"))
+    expect_identical(ruvDiagD8(fixture$values, fixture$group, fixture$controls[1:50], 5L,
+        ruvDiagD8Kernel(fixture$values, fixture$replicate_matrix, 5L))$status, "ok")
+    refused <- function(control_ids, excluded_ids) list(status = "refused", reason = "k = 1 is not below the controls")
+    expect_identical(ruvDiagD8(fixture$values, fixture$group, fixture$controls, 1L, refused),
+        list(status = "not_computable", usable = 60L, k = 1L, reason_code = "estimate_refused",
+            reason = "k = 1 is not below the controls"))
 })
