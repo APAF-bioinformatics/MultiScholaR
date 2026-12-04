@@ -21,6 +21,7 @@ peptideIntensityFilteringHelper(
   strict_mode = FALSE,
   return_filter_result = FALSE,
   require_complete_design_runs = TRUE,
+  protected_ids = NULL,
   ...
 )
 }
@@ -31,6 +32,9 @@ peptideIntensityFilteringHelper(
 (TRUE on the whole-table path). A feature-group batch of the reference path passes FALSE: it
 legitimately lacks runs where the group was not observed, and group sizes still come from the
 complete design, so the batch result equals the whole-table result.}
+
+\item{protected_ids}{Optional. Protein identifiers whose peptides are kept whatever the rule decides (the user's supplied
+RUV controls), unless a peptide has no finite value in any run. Without it, no peptide is exempt.}
 }
 \description{
 Retain peptide identities observed at or above an intensity

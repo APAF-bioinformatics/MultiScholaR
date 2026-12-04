@@ -53,7 +53,9 @@ test_that("KIT-030: the super-assignments in the lipid and metab code are the li
         "func_omics_design_shared.R",
         "func_lipid_da_model.R", "func_metab_da_core_engine.R",
         "func_lipid_da_results.R", "func_metab_da_orchestration.R",
-        "func_lipid_s4_correlation_methods.R", "func_metab_s4_qc_methods.R"
+        "func_lipid_s4_correlation_methods.R", "func_metab_s4_qc_methods.R",
+        # KIT-308: `uncorrected_by_assay` (defined in the ruvIII_C_Varying method body) filled from the lapply callback
+        "func_lipid_s4_ruv_methods.R", "func_metab_s4_ruv_methods.R"
     )
     # KIT-261: registerOmicNormRunButtonState's `shown_idle` (R/mod_omic_norm.R), the last state sent to the page:
     # the one line is exempt, so any other `<<-` in that shared module still fails.

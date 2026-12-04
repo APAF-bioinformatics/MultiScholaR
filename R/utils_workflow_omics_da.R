@@ -108,6 +108,7 @@ loadWorkflowOmicsDaSession <- function(binding, workflow_data, tab, experiment_p
             }
             tab$current_state_name <- state_name
         }
+        restoreWorkflowOmicsControlList(workflow_data, session_data)
         contrasts <- session_data$contrasts_tbl
         if (!is.null(contrasts) && nrow(contrasts) > 0) {
             workflow_data$contrasts_tbl <- contrasts

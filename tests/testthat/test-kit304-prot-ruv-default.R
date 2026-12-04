@@ -62,15 +62,18 @@ test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and
     expect_identical(shown, character())
 })
 
-test_that("KIT-304 T1c: lipidomics and metabolomics keep today's tab (no design section, Skip); the option overrides the per-omic default", {
+test_that("KIT-304 T1c (KIT-315, VAL-561): lipidomics and metabolomics show the design section with the option unset and pre-select Skip (the `none` entry); the option overrides the per-omic default", {
     kit304Unset()
-    for (omic in c("lipidomics", "metabolomics")) expect_false(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
-    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_mode"]], "skip")
-    expect_identical(omicsUiInputDefaults(mod_metab_norm_ui("norm"))[["norm-ruv_mode"]], "skip")
+    for (omic in c("lipidomics", "metabolomics")) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_design"]], "none")
+    expect_identical(omicsUiInputDefaults(mod_metab_norm_ui("norm"))[["norm-ruv_design"]], "none")
     withr::local_options(list(MultiScholaR.ruv_design_panel = TRUE))
     for (omic in c("lipidomics", "proteomics")) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
     withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
-    for (omic in c("proteomics", "transcriptomics")) expect_false(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    for (omic in c("proteomics", "transcriptomics", "lipidomics", "metabolomics")) {
+        expect_false(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    }
+    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_mode"]], "skip")
 })
 
 kit304Read <- function(omic, route = NULL, ...) omicNormReadRuvDesign(kit304Input(...), omic, function(line) NULL, route)
@@ -85,9 +88,9 @@ test_that("KIT-304 T2: a run from the rendered defaults names groups_all_feature
     trx <- kit304Read("transcriptomics")
     expect_identical(trx$choice$ruv_design, "groups_all_features")
     expect_false(trx$choice$legacy)
-    # Lipidomics and metabolomics: no choice with the option unset (today's request).
-    expect_null(kit304Read("lipidomics")$choice)
-    expect_null(kit304Read("metabolomics")$choice)
+    # Lipidomics and metabolomics (KIT-315): the panel is on with the option unset, so the choice the input names is read.
+    expect_identical(kit304Read("lipidomics")$choice$ruv_design, "groups_all_features")
+    expect_identical(kit304Read("metabolomics")$choice$ruv_design, "groups_all_features")
     # The transcriptomics grid carries the design (the tab's own request builder).
     grid <- trxNormGridParameters(kit304Input())
     expect_identical(grid$ruv_design, "groups_all_features")
@@ -120,8 +123,13 @@ test_that("KIT-304 T3: the legacy choices stay selectable, per route, and map to
     expect_identical(trxNormRuvRequest(grid), list(grid = grid, design = NULL))
 })
 
-test_that("KIT-304 T4a: lipidomics and metabolomics tabs are today's (HTML equals the group without a design section)", {
+test_that("KIT-304 T4a (KIT-315, VAL-561): lipidomics and metabolomics tabs carry the design section and the DA warning node with the option unset; with the option FALSE they are today's", {
     kit304Unset()
+    for (omic in c("lipidomics", "metabolomics")) {
+        expect_true(grepl("ruv_design", kit304Html(mod_omic_norm_ui("norm", omicGuiConfig(omic)$norm))), info = omic)
+        expect_true(grepl("ruv_association_warning", kit304Html(mod_omic_da_ui("da", omicGuiConfig(omic)$da)), fixed = TRUE), info = omic)
+    }
+    withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
     for (omic in c("lipidomics", "metabolomics")) {
         norm <- omicGuiConfig(omic)$norm
         html <- kit304Html(mod_omic_norm_ui("norm", norm))
@@ -130,11 +138,8 @@ test_that("KIT-304 T4a: lipidomics and metabolomics tabs are today's (HTML equal
         expect_identical(gsub("tab-[0-9]+-([0-9]+)", "tab-ID-\\1", gsub("data-tabsetid=\"[0-9]+\"", "data-tabsetid=\"ID\"", html)),
             gsub("tab-[0-9]+-([0-9]+)", "tab-ID-\\1", gsub("data-tabsetid=\"[0-9]+\"", "data-tabsetid=\"ID\"",
                 kit304Html(mod_omic_norm_ui("norm", without)))), info = omic)
-        da <- kit304Html(mod_omic_da_ui("da", omicGuiConfig(omic)$da))
-        expect_false(grepl("ruv_association_warning", da, fixed = TRUE), info = omic)
+        expect_false(grepl("ruv_association_warning", kit304Html(mod_omic_da_ui("da", omicGuiConfig(omic)$da)), fixed = TRUE), info = omic)
     }
-    expect_true(grepl("ruv_association_warning", kit304Html(mod_omic_da_ui("da", omicGuiConfig("proteomics")$da)), fixed = TRUE))
-    expect_true(grepl("ruv_association_warning", kit304Html(mod_omic_da_ui("da", omicGuiConfig("transcriptomics")$da)), fixed = TRUE))
 })
 
 test_that("KIT-304 T5: the labels and legacy texts (DRAFT wording rows, the owner's pass VAL-41)", {

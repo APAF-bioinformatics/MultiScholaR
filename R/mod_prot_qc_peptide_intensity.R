@@ -209,7 +209,7 @@ runPeptideIntensityApplyStep <- function(workflowData,
                                          logInfoFn = logger::log_info,
                                          nowFn = Sys.time) {
   runDIAReferencePeptideGroups(workflowData, "peptideIntensityFiltering",
-    list(strict_mode = useStrictMode, min_reps_per_group = minRepsPerGroup, min_groups = minGroups, peptides_intensity_cutoff_percentile = intensityCutoffPercentile, grouping_variable = "group"), "intensity_filtered", "Applied peptide intensity filter")
+    qcWithBusControls(list(strict_mode = useStrictMode, min_reps_per_group = minRepsPerGroup, min_groups = minGroups, peptides_intensity_cutoff_percentile = intensityCutoffPercentile, grouping_variable = "group"), workflowData), "intensity_filtered", "Applied peptide intensity filter")
 }
 
 updatePeptideIntensityOutputs <- function(output,
@@ -402,9 +402,9 @@ mod_prot_qc_peptide_intensity_server <- function(id, workflow_data, omic_type, e
       runApplyObserverFn = function(...) {
         if (!is.null(workflowSessionApplication(session))) {
           if (!protQcManagedApplyAllowed(workflow_data, "peptide intensity filter", "intensity_filtered", managed_step, head = FALSE)) return(invisible(NULL)) # KIT-279
-          managed_step$apply(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
+          managed_step$apply(qcWithBusControls(list(strict_mode = isTRUE(input$use_strict_mode), min_reps_per_group = input$min_reps_per_group,
             min_groups = input$min_groups, peptides_intensity_cutoff_percentile = input$intensity_cutoff_percentile,
-            grouping_variable = "group"))
+            grouping_variable = "group"), workflow_data)) # KIT-312: the design tab's supplied controls
           return(invisible(NULL))
         }
         runPeptideIntensityApplyObserver(...)
