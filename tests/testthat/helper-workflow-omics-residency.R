@@ -219,7 +219,8 @@ omicsResidencyJourney <- function(omic) {
     # Normalisation: the one tab action (ITSD, log2, between-sample, RUV-III automatic), the correlation filter, the export.
     set(stats::setNames(list("norm"), tabs))
     defaults("norm", "norm")
-    set(list(`norm-apply_itsd` = TRUE, `norm-norm_method` = "cyclicloess", `norm-ruv_mode` = "automatic"))
+    # KIT-315: the legacy Automatic mode is reachable only under the `legacy` design (the design radio defaults to Skip).
+    set(list(`norm-apply_itsd` = TRUE, `norm-norm_method` = "cyclicloess", `norm-ruv_design` = "legacy", `norm-ruv_mode` = "automatic"))
     set(list(`norm-run_normalization` = 1L))
     walk("normalisation")
     set(list(`norm-min_pearson_correlation_threshold` = 0.5))

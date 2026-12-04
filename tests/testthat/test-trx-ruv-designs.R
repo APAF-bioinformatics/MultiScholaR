@@ -480,12 +480,12 @@ test_that("(KIT-129 W4) today's declarations are the default: the grid's and the
 
 # The session's steps on a kit corpus (the helper of test-workflow-trx-declarations.R): the declared design's choice, the
 # RUVs state and the DA, in process on a session owner.
-trxDesignTestOwner <- function(env = parent.frame()) {
+trxDesignTestOwner <- function(env = parent.frame(), protected = NULL) {
     skipWithoutTrxDeclReference()
     reference <- trxDeclReference("trx_edge_12", env = env)
     fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), reference$dir)
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
-    suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(fixture$owner, list())))
+    suppressWarnings(suppressMessages(runTrxReferenceExpressionFilter(fixture$owner, list(), protected_features = protected)))
     commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
     fixture
 }
@@ -600,18 +600,19 @@ test_that("(KIT-129 audit F-01) a second declared design on a RUVs head leaves t
 test_that("(KIT-129 audit F-07) on a session owner, one declared design is one product however its parameters were passed", {
     fixture <- trxDesignTestOwner()
     owner <- fixture$owner
-    runs <- suppressWarnings(suppressMessages(withWorkflowStateScope(owner, function() {
+    genes <- rownames(trxAssayInputs(withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, owner$current_state)))$counts)[1:40]
+    # KIT-312: a supplied list is the list the filter was run with, so its designs run on an owner whose filter kept it
+    listed_fixture <- trxDesignTestOwner(protected = genes)
+    run_designs <- function(owner, designs) suppressWarnings(suppressMessages(withWorkflowStateScope(owner, function() {
         source <- getWorkflowStateReference(owner)
         logcpm <- trxRunProduct(owner, "trx_tmm_logcpm", source, list())
-        one <- function(parameters) trxRunRuvDesign(owner, source, logcpm$reference, parameters)
-        genes <- rownames(trxAssayInputs(readTrxWorkflowState(owner, owner$current_state))$counts)[1:40]
-        list(integer = one(trxRuvDesignParameters("groups_all_features", 2L, "user")),
-            double = one(list(ruv_design = "groups_all_features", ruv_k = 2, ruv_k_rule = "user", ruv_control_ids = character())),
-            listed = one(trxRuvDesignParameters("supplied_controls", 1L, "user", genes)),
-            plain = one(list(ruv_design = "supplied_controls", ruv_k = 1, ruv_k_rule = "user", ruv_control_ids = c(rev(genes), genes[1:3]))),
-            fractional = tryCatch(one(list(ruv_design = "groups_all_features", ruv_k = 1.5, ruv_k_rule = "user", ruv_control_ids = character())),
-                error = function(e) e))
+        lapply(designs, function(parameters) tryCatch(trxRunRuvDesign(owner, source, logcpm$reference, parameters), error = function(e) e))
     })))
+    runs <- c(run_designs(owner, list(integer = trxRuvDesignParameters("groups_all_features", 2L, "user"),
+        double = list(ruv_design = "groups_all_features", ruv_k = 2, ruv_k_rule = "user", ruv_control_ids = character()),
+        fractional = list(ruv_design = "groups_all_features", ruv_k = 1.5, ruv_k_rule = "user", ruv_control_ids = character()))),
+        run_designs(listed_fixture$owner, list(listed = trxRuvDesignParameters("supplied_controls", 1L, "user", genes),
+            plain = list(ruv_design = "supplied_controls", ruv_k = 1, ruv_k_rule = "user", ruv_control_ids = c(rev(genes), genes[1:3])))))
     expect_identical(runs$integer$status, "computed")
     expect_identical(runs$double$status, "hit")
     expect_identical(runs$double$reference$entity_id, runs$integer$reference$entity_id)

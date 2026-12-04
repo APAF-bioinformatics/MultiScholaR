@@ -221,7 +221,7 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 }
 
 w6ProtDesignFrozen <- list(
-  frame = "b44f4421225a1eb23923d82dda123acf353805dceeaae7ff1530e54286ce4401",
+  frame = "ea430ba0ac834aa312f15c36fb3a95d1603ed1f01ec2d942b2f263a8962305ac",
   builder = "73695d2d55355c17e51d08d7f4bc8622791d39cee144bcfce1380869f0de2da0",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
   import_modal = "7b79b991cc614fcaed0e891ef3ad51deaf48b34ac022c9e02522a384c62ba5ee",
@@ -233,7 +233,8 @@ w6ProtDesignFrozen <- list(
   frame_outputs = c("builder-available_factors_display", "builder-contrast_factors_info", "builder-data_table",
     "builder-defined_contrasts_display", "builder-range_preview", "builder-removed_samples_display",
     "builder-replicate_inputs", "builder-tech_rep_summary", "contrasts_preview", "data_available",
-    "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path"))
+    "design_matrix_exists", "design_matrix_preview", "fasta_detection_status", "import_dir_path",
+    "ruv_control_list_count"))
 
 w6ProtDesignTableDigest <- function(x) {
   digest::digest(list(names = names(x), class = class(x), cols = lapply(as.list(as.data.frame(x)), identity)),

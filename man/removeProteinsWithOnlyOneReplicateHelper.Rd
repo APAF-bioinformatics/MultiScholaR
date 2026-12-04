@@ -12,11 +12,14 @@ removeProteinsWithOnlyOneReplicateHelper(
   replicate_group_column = general_sample_info,
   protein_id_column = Protein.Ids,
   quantity_column = Protein.Normalised,
-  core_utilisation
+  core_utilisation,
+  protected_ids = NULL
 )
 }
 \arguments{
 \item{input_table, samples_id_tbl, input_table_sample_id_column, sample_id_tbl_sample_id_column, replicate_group_column, protein_id_column, quantity_column, core_utilisation}{Runtime inputs used by this function; see the usage section for accepted values.}
+
+\item{protected_ids}{Optional. Protein identifiers kept whatever the rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no protein is exempt.}
 }
 \description{
 Remove proteins that have been identified in only one replicate across all patients

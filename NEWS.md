@@ -2,7 +2,35 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.2)
 
-## MultiScholaR 0.9.1 (2026-12-02), the first alpha for testing on real data
+### New features
+
+ * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
+   omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
+   list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
+   "Skip RUV" stays the pre-selected choice, and a default run is unchanged, unless you have supplied a control list: then the pre-selected
+   choice is the RUV that uses your list, and a default run is corrected.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
+   tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
+   expression filter in transcriptomics, the peptide and protein filters in proteomics), as long as they have a value in at
+   least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. The
+   normalisation tab shows how many were kept although they would otherwise have been removed (not in DIA with limpa,
+   which has no quality filter that keeps them). After the RUV step the
+   controls are removed from the tables that go to the differential analysis, the exports and the integration input in every
+   omic: a control you supply is never tested. A control with missing values cannot serve as a control, and a listed internal
+   standard that the ITSD normalisation removes is reported as removed as internal standard. No improvement of the results
+   is claimed.
+
+### Changes
+
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
+   longer tested for differential abundance and no longer enter the model's variance estimate: the results under
+   "supplied controls" change. In every omic, a run with a supplied list is refused unless RUV uses that same list (the supplied
+   controls approach), so any other approach is refused until you clear the list and run the quality control again (lipidomics
+   and metabolomics also refuse skipping RUV). To use a list in a project made with 0.9.1, enter the list in the design tab and run the quality control again; other
+   projects replay as recorded.
+
+## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 
 ### New features
 
@@ -17,8 +45,9 @@
    RETICULATE_PYTHON, the first software check lets reticulate download and set up a Python of its own (about 50 MB,
    observed with reticulate 1.46.0), and a mofapy2 installed into the system Python is then not used. The Results tab
    now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
-   (the ELBO), how far it is below the highest and the range over the seeds. The test setting
-   `MULTISCHOLAR_TEST_FEATURES=1` now shows only the RUV design choices. `options(MultiScholaR.integration_gui = FALSE)`
+   (the ELBO), how far it is below the highest and the range over the seeds. The RUV design choices
+   that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default, so the setting no longer changes the screen (its remaining effect is to keep the application in the R
+   process); under that setting the lipidomics and metabolomics pre-selection moved from the estimate from all features to Skip RUV (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
    hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
    to human and can be changed for other species (KIT-240, KIT-267).
 
@@ -89,8 +118,8 @@
 ### Fixes
 
  * The box for your own control list in the RUV design choices now takes one identifier per line, exactly as it appears in your data. Before, the box split what you typed at every comma, semicolon and space, so an identifier that holds spaces (for example the metabolite "Taurocholic acid") was cut into pieces and, in a mixed list, only the pieces that happened to match were used, without a warning. Spaces, commas and semicolons inside a line are now kept, empty lines are ignored, and a list typed on one line with commas is read as one identifier (which does not match your data and is refused with the existing message about unmatched controls). Lists given from a script and analyses saved earlier are not changed.
- * In the remove-then-test option of RUV (the legacy route), a feature that RUV-III-C cannot correct (it is measured in too few samples for the number of factors k, for example at k = 3) used to disappear from the tables without a word. It is now kept as a "not tested" row without p-value or q-value, counted in the log line and listed in the analysis record, in proteomics on every route and for lipidomics and metabolomics in the application; in DIA with limpa in correction mode, proteins left with too few degrees of freedom after RUV are likewise kept as not-tested rows; when the analysis is run from a script the list is returned with the results (a script makes no analysis record); no other feature's p-value or q-value changes. In proteomics, the analysis record of a manual RUV run in which you typed no k keeps "not set" on the requested-k row (you requested none), and the k that was applied (3, which the run uses when none is typed) is shown in the step's outcome. The control list box now says "one identifier per line, exactly as it appears in your data's identifier column. Spaces, commas and semicolons are part of the identifier.", shows how many identifiers it read from your list, and, when none of them is found in your data, the refusal tells you to put each identifier on its own line. (Draft wording, for the owner's review.)
- * In the application, the remove-then-test analysis of lipidomics and metabolomics, which tests one comparison at a time, now does what the script entry points and proteomics already did, and what the notes above say it does: it accounts for the unwanted factors RUV removed in its degrees of freedom and variance estimate, refuses a model term outside RUV's replicate sets with the same message, and does not adjust a design with technical replicates (with a note). Before, this route ran the unadjusted test and left out the features RUV cannot correct. The p-values and q-values of these analyses therefore change when RUV was used in the remove-then-test option, except in designs with technical replicates, which are not adjusted (there only the not-tested rows are added); a feature that is tested has the same p-value and q-value in the application as from a script. The RUV step also keeps the list of features it could not correct when some sample or feature has no value, the exported protein differential abundance functions `protein_deAnalysisWrapperFunction` and `deAnalysisWrapperFunction` take the recorded correction and list those features, and the hint after a refusal about the control list is now separated from it by a full stop. On the differential abundance tab of proteomics, lipidomics and metabolomics, the line "Not tested (no value in a compared group)" no longer counts the features that RUV could not correct: they are counted on a second line, "Not tested (RUV could not correct them, because of missing values)", shown only when there are some; the two counts add up to the one count there was. In DIA with limpa in correction mode the second line reads "Not tested (too few degrees of freedom left after RUV)" instead. (Draft wording, for the owner's review.)
+ * In the remove-then-test option of RUV (the legacy route), a feature that RUV-III-C cannot correct (it is measured in too few samples for the number of factors k, for example at k = 3) used to disappear from the tables without a word. It is now kept as a "not tested" row without p-value or q-value, counted in the log line and listed in the analysis record, in proteomics on every route and for lipidomics and metabolomics in the application; in DIA with limpa in correction mode, proteins left with too few degrees of freedom after RUV are likewise kept as not-tested rows; when the analysis is run from a script the list is returned with the results (a script makes no analysis record); no other feature's p-value or q-value changes. In proteomics, the analysis record of a manual RUV run in which you typed no k keeps "not set" on the requested-k row (you requested none), and the k that was applied (3, which the run uses when none is typed) is shown in the step's outcome. The control list box now says "one identifier per line, exactly as it appears in your data's identifier column. Spaces, commas and semicolons are part of the identifier.", shows how many identifiers it read from your list, and, when none of them is found in your data, the refusal tells you to put each identifier on its own line.
+ * In the application, the remove-then-test analysis of lipidomics and metabolomics, which tests one comparison at a time, now does what the script entry points and proteomics already did, and what the notes above say it does: it accounts for the unwanted factors RUV removed in its degrees of freedom and variance estimate, refuses a model term outside RUV's replicate sets with the same message, and does not adjust a design with technical replicates (with a note). Before, this route ran the unadjusted test and left out the features RUV cannot correct. The p-values and q-values of these analyses therefore change when RUV was used in the remove-then-test option, except in designs with technical replicates, which are not adjusted (there only the not-tested rows are added); a feature that is tested has the same p-value and q-value in the application as from a script. The RUV step also keeps the list of features it could not correct when some sample or feature has no value, the exported protein differential abundance functions `protein_deAnalysisWrapperFunction` and `deAnalysisWrapperFunction` take the recorded correction and list those features, and the hint after a refusal about the control list is now separated from it by a full stop. On the differential abundance tab of proteomics, lipidomics and metabolomics, the line "Not tested (no value in a compared group)" no longer counts the features that RUV could not correct: they are counted on a second line, "Not tested (RUV could not correct them, because of missing values)", shown only when there are some; the two counts add up to the one count there was. In DIA with limpa in correction mode the second line reads "Not tested (too few degrees of freedom left after RUV)" instead.
  * Differential abundance after RUV correction, the opt-in remove-then-test option (legacy), including DIA with limpa in correction mode, where the excess is reduced but not removed and the application steers you to the default covariates mode:
    the test now accounts for the unwanted factors that were removed from each feature before testing, in its degrees of freedom and in its variance estimate. Before, it treated
    the corrected values as if nothing had been removed and reported too many differences (in simulations about 8 to 19 of 100 true non-differences with complete data, and more with missing values, at 5 expected, in designs of 6 to 12 samples).

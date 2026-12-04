@@ -2045,3 +2045,20 @@ test_that("KIT-106 (D10, P-23): the lipid-or-metab DA step ticks the interactive
     tick <- grep("checkpointSetInput(driver, paste0(de, \"volcano_interactive\"), TRUE)", lines, fixed = TRUE)
     expect_true(any(tick > start & tick < assay_set))
 })
+
+test_that("KIT-315 (audit R-2): the lipid-or-metab normalisation step sets the RUV design where the build has one and the old single ruv_mode set where it has none", {
+    lines <- readLines(testthat::test_path("../../tools/profiling/workflow_kit_driver.R"))
+    start <- grep("checkpointSetInput(driver, paste0(norm, \"apply_itsd\"), isTRUE(settings$apply_itsd))", lines, fixed = TRUE)
+    expect_length(start, 1L)
+    step <- lines[start:(start + 18L)]
+    wait <- grep("document.getElementById('%sruv_mode')!==null", step, fixed = TRUE)
+    probe <- grep("document.getElementById('%sruv_design')!==null", step, fixed = TRUE)
+    expect_length(wait, 1L)
+    expect_length(probe, 1L)
+    expect_true(wait < probe)
+    # the new sequence: Skip is the design none; another mode is the design legacy, then the radio
+    expect_true(any(grepl("paste0(norm, \"ruv_design\"), \"none\")", step, fixed = TRUE)))
+    expect_true(any(grepl("paste0(norm, \"ruv_design\"), \"legacy\")", step, fixed = TRUE)))
+    # the old path: one ruv_mode set (Skip included) when the element is absent
+    expect_true(any(grepl("} else h$checkpointSetInput(driver, paste0(norm, \"ruv_mode\"), settings$ruv_mode %||% \"automatic\")", step, fixed = TRUE)))
+})

@@ -50,6 +50,25 @@ omicsDesignBuilderSlotUi <- function(ns, config) {
         proteomics = mod_prot_design_builder_ui(ns("builder")))
 }
 
+#' KIT-312 (section C). The supplied RUV control list's features in words, by omic.
+#' @noRd
+omicsDesignControlListFeatures <- function(omicType) {
+    switch(omicType, proteomics = "proteins", lipidomics = "lipids", metabolomics = "metabolites",
+        transcriptomics = "genes", "features")
+}
+
+#' KIT-312 (section C). The design tab's box for the supplied RUV control list (optional), above the builder: the one
+#' place the list is entered. It is saved with the design (Save Design); the normalisation tab shows it read only.
+#' Wording: DRAFT, the owner's (VAL-41).
+#' @noRd
+omicsDesignControlListUi <- function(ns, config) {
+    texts <- omicGuiRuvTexts(omicsDesignControlListFeatures(config$shell$omic_type))
+    shiny::wellPanel(
+        shiny::textAreaInput(ns("ruv_control_list"), texts[["control_list_design"]], value = "", rows = 4, width = "100%"),
+        shiny::uiOutput(ns("ruv_control_list_count")),
+        shiny::helpText(texts[["control_list_help"]]))
+}
+
 #' The design tab's UI: the heading with the import button (with an import plugin), the help, the
 #' multi-assay banner (when configured), the builder and the saved-results previews while data is
 #' available, else the no-data note.
@@ -75,6 +94,7 @@ mod_omic_design_ui <- function(id, config) {
             "Design applies uniformly across all assay modes (LCMS_Pos, LCMS_Neg, GCMS, etc.). ",
             "Sample assignments and contrasts are shared."),
         shiny::conditionalPanel(condition = paste0("output['", ns("data_available"), "']"),
+            omicsDesignControlListUi(ns, config),
             omicsDesignBuilderSlotUi(ns, config),
             shiny::hr(),
             shiny::h3("Saved Results Preview"),
@@ -134,9 +154,37 @@ registerOmicsDesignServer <- function(input, output, session, workflow_data, exp
     shiny::outputOptions(output, "design_matrix_exists", suspendWhenHidden = FALSE)
 
     builder_results <- plugins$builder(workflow_data, config)
-    plugins$commit(builder_results, workflow_data, experiment_paths, session, qc_trigger, config)
+    registerOmicsDesignControlList(input, output, session, workflow_data, config)
+    plugins$commit(omicsDesignResultsWithControlList(builder_results, input), workflow_data, experiment_paths, session,
+        qc_trigger, config)
     plugins$previews(output, workflow_data, config)
     invisible(builder_results)
+}
+
+#' KIT-312 (section C). The builder's saved result with the box's list as it stands when the result is saved
+#' (`ruv_control_list`, the distinct identifiers; empty when the box is empty). The commit reads it from the result.
+#' @noRd
+omicsDesignResultsWithControlList <- function(builderResults, input) {
+    withList <- shiny::reactive({
+        results <- builderResults()
+        if (is.null(results)) return(NULL)
+        results$ruv_control_list <- omicNormParseControlList(shiny::isolate(input$ruv_control_list))
+        results
+    })
+    # proteomics' holder names the saved table by a reference the commit's trigger reads without resolving it (KIT-082)
+    attr(withList, "dia_reference") <- attr(builderResults, "dia_reference", exact = TRUE)
+    withList
+}
+
+#' KIT-312 (section C). The box's count line (VAL-526's), and the box shows the list the bus holds when the bus changes
+#' (a saved design, a reopened session).
+#' @noRd
+registerOmicsDesignControlList <- function(input, output, session, workflow_data, config) {
+    texts <- omicGuiRuvTexts(omicsDesignControlListFeatures(config$shell$omic_type))
+    output$ruv_control_list_count <- shiny::renderUI(omicNormControlListCountTag(input$ruv_control_list, texts))
+    shiny::observe(shiny::updateTextAreaInput(session, "ruv_control_list",
+        value = paste(workflow_data$ruv_control_list, collapse = "\n")))
+    invisible(NULL)
 }
 
 #' The design tab's plugins by its configuration: the import plugin (`design_import$plugin`), the
@@ -244,8 +292,8 @@ runOmicsDesignCommit <- function(results, workflowData, experimentPaths, qcTrigg
     # KIT-247 (VAL-239, OD-1 (D)): compared before the bus is hydrated; a changed design over later steps asks first.
     manager <- workflowData$state_manager
     stateName <- config$design$state_name
-    verdict <- compareOmicsDesignResult(manager, list(design_matrix = results$design_matrix, data = results$data_cln),
-        stateName, omicsDesignCompared(manager, workflowData))
+    verdict <- compareOmicsDesignResult(manager, c(list(design_matrix = results$design_matrix, data = results$data_cln),
+        results[intersect("ruv_control_list", names(results))]), stateName, omicsDesignCompared(manager, workflowData))
     # KIT-277 (stage 1): a formula-only change asks (not transcriptomics, whose analysis does not use it) and is carried
     # through on Save.
     formula <- if (identical(verdict, "unchanged")) omicsDesignFormulaChange(manager, workflowData, results$config_list)
@@ -278,7 +326,7 @@ runOmicsDesignCommitNow <- function(results, workflowData, experimentPaths, qcTr
         omics_design_save_failed = function(e) omicsDesignSaveFailed(e$message))
     if (is.null(committed)) return(invisible(NULL))
     rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
-        workflowData$config_list)
+        workflowData$config_list, workflowData$ruv_control_list)
     tryCatch({
         didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, config$design$state_name)
         if (!is.null(qcTrigger)) qcTrigger(TRUE)
@@ -407,7 +455,7 @@ runOmicsDesignImport <- function(workflowData, experimentPaths, importPath, qcTr
     commit <- function(cut) tryCatch({
         committed <- commitOmicsDesignImport(workflowData, imported, experimentPaths$source_dir, config)
         rememberOmicsDesignCommit(workflowData$state_manager, workflowData$design_matrix, workflowData$data_cln,
-            workflowData$config_list)
+            workflowData$config_list, workflowData$ruv_control_list)
         didCut <- isTRUE(cut) && cutOmicsDesignHistory(workflowData$state_manager, config$design$state_name)
         if (!is.null(qcTrigger)) qcTrigger(TRUE)
         status <- workflowData$tab_status
