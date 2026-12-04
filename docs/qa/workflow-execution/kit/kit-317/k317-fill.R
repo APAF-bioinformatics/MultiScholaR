@@ -44,11 +44,20 @@ expected <- do.call(rbind, lapply(TICKETS, function(t) {
         }
     }))
 }))
+# the one declared extra row: the ERCC ExFold table, a pinned public input of the counted harness
+# (counted.R at SRC_COMMIT, two call sites; kit-295/declaration-inputs.md item 11), not in any ticket inputs.tsv
+extra <- data.frame(ticket = "counted.R", role = "ercc_exfold", kind = "whole", name = "cms_095046.txt",
+                    url = "https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt",
+                    sha256 = "5151b394332477301851404d37b907cb6f27c9aaa2569e288531a839d6ca2b3b",
+                    bytes = 4086, source_bytes = 4086, stringsAsFactors = FALSE)
+expected <- rbind(expected, extra)
 m <- k317ReadManifest()
-if (!isTRUE(all.equal(m, expected, check.attributes = FALSE))) {
-    stop("input-manifest.tsv differs from the 0.9.1 ticket manifests at ", SRC_COMMIT, call. = FALSE)
+rownames(m) <- NULL
+rownames(expected) <- NULL
+if (!identical(names(m), names(expected)) || !all(mapply(identical, as.list(m), as.list(expected)))) {
+    stop("input-manifest.tsv differs from the 0.9.1 ticket manifests at ", SRC_COMMIT, " plus the declared ERCC ExFold row", call. = FALSE)
 }
-cat(sprintf("manifest: %d rows, %d distinct blobs, %.0f bytes; equals the 0.9.1 ticket manifests\n",
+cat(sprintf("manifest: %d rows, %d distinct blobs, %.0f bytes; equals the 0.9.1 ticket manifests plus the ExFold row\n",
             nrow(m), nrow(k317Blobs(m)), sum(k317Blobs(m)$bytes)))
 
 # 3. fill: whole files by the 0.9.1 download path, IonStar members by range

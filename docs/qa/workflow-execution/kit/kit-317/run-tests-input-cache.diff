@@ -15,7 +15,7 @@ index 05db78645..975198477 100644
    The library is rebuilt in every job; the action keeps its logs under `RUNNER_TEMP`.
  - Every upload is scanned first (`.github/run-tests/scan.R`, the patterns of the KIT-124 workflow:
 diff --git a/.github/workflows/run-tests.yml b/.github/workflows/run-tests.yml
-index 090f9198a..a4c34db93 100644
+index 090f9198a..d7d75265c 100644
 --- a/.github/workflows/run-tests.yml
 +++ b/.github/workflows/run-tests.yml
 @@ -22,7 +22,8 @@ run-name: ${{ inputs.request != '' && format('run-tests {0}', inputs.request) ||
@@ -28,7 +28,7 @@ index 090f9198a..a4c34db93 100644
  # RUNNER_TEMP (the action) and is never uploaded; every artifact is scanned before upload (.github/run-tests/scan.R),
  # a file that matches is withheld; the assembled artifact is scanned again and a match fails the run.
  
-@@ -433,8 +434,39 @@ jobs:
+@@ -433,8 +434,48 @@ jobs:
            R CMD INSTALL --no-docs --no-multiarch . > "$RUNNER_TEMP/install.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/install.log"; exit 1; }
            tail -n 2 "$RUNNER_TEMP/install.log"
            git status --short | head -n 5
@@ -53,12 +53,21 @@ index 090f9198a..a4c34db93 100644
 +          KEY: ${{ steps.k317.outputs.key }}
 +          HIT: ${{ steps.k317restore.outputs.cache-hit }}
 +        run: |
-+          c="$RUNNER_TEMP/k317-input-cache"; mkdir -p "$RUNNER_TEMP/scripts-out"
-+          save=false; [ -f "$c/COMPLETE" ] && [ "$HIT" != "true" ] && save=true
++          c="$RUNNER_TEMP/k317-input-cache"; m=pkg/docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv
++          mkdir -p "$RUNNER_TEMP/scripts-out"
++          save=false; refused=""
++          if [ -f "$c/COMPLETE" ] && [ "$HIT" != "true" ]; then
++            # fail closed: save only a folder that is exactly this manifest's cache (KIT-317 F-04)
++            grep -qx "manifest_sha256=$(sha256sum "$m" | cut -d' ' -f1)" "$c/COMPLETE" || refused="marker manifest hash differs from the key's manifest"
++            [ -z "$refused" ] && [ "$(ls -A "$c" | LC_ALL=C sort | paste -sd,)" = "COMPLETE,blobs,input-manifest.tsv" ] || refused="${refused:-folder listing is not exactly blobs, input-manifest.tsv, COMPLETE}"
++            [ -z "$refused" ] && { [ -z "$(find "$c/blobs" -mindepth 1 ! -type f)" ] && cmp -s "$c/input-manifest.tsv" "$m"; } || refused="${refused:-blobs holds a non-file or the manifest copy differs}"
++            [ -z "$refused" ] && { (cd "$c/blobs" && for f in *; do echo "$f  $f"; done | sha256sum -c --quiet) > /dev/null 2>&1; } || refused="${refused:-sha256sum -c over the blobs failed}"
++            [ -z "$refused" ] && save=true
++          fi
 +          echo "save=$save" >> "$GITHUB_OUTPUT"
-+          { echo "key=$KEY"; echo "restore_hit=${HIT:-false}"; echo "will_save=$save"
-+            if [ -d "$c/blobs" ]; then echo "blobs=$(ls "$c/blobs" | wc -l)"; echo "bytes=$(du -sb "$c/blobs" | cut -f1)"; fi
-+            [ -f "$c/COMPLETE" ] && cat "$c/COMPLETE" || echo "COMPLETE=absent"; } | tee "$RUNNER_TEMP/scripts-out/input-cache.txt"
++          { echo "key=$KEY"; echo "restore_hit=${HIT:-false}"; echo "will_save=$save"; echo "save_refused=${refused:-none}"
++            if [ -d "$c/blobs" ]; then echo "blobs=$(find "$c/blobs" -type f | wc -l)"; echo "bytes=$(find "$c/blobs" -type f -printf '%s\n' | awk '{s+=$1} END {print s+0}')"; fi
++            if [ -f "$c/COMPLETE" ]; then sed 's/^/marker_/' "$c/COMPLETE"; else echo "marker_COMPLETE=absent"; fi; } | tee "$RUNNER_TEMP/scripts-out/input-cache.txt"
 +      - name: Save the public-input cache (only a complete cache this run filled)
 +        if: always() && steps.k317chk.outputs.save == 'true'
 +        uses: actions/cache/save@v4

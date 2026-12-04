@@ -8,7 +8,7 @@ those of the 0.9.1 ticket manifests (freeze `759d4abd5`, run commit `1e223c96b`)
 
 | file | role |
 |---|---|
-| `input-manifest.tsv` | the 0.9.1 manifests of tickets 160, 161, 162, 163, 165, 166, 168 in one table: 45 rows, 43 distinct SHA-256, 1,877,285,165 bytes. The cache key is the SHA-256 of this file. |
+| `input-manifest.tsv` | the 0.9.1 manifests of tickets 160, 161, 162, 163, 165, 166, 168 in one table: 46 rows, 44 distinct SHA-256, 1,877,289,251 bytes: the 45 rows of the 0.9.1 tickets plus one declared extra row, the ERCC ExFold table `cms_095046.txt` (4,086 bytes, ticket column `counted.R`; source: `counted.R` at `1e223c96b`, two call sites, `declaration-inputs.md` item 11; no ticket `inputs.tsv` holds it). The fill script allows exactly that row. The cache key is `k317-inputs-v1-` plus the first 32 hex digits of the SHA-256 of this file. |
 | `k317-cache-lib.R` | helpers: `k317CacheStatus`, `k317VerifyAll`, `k317Download()` (the `download =` function for `msrval::valFetchInputs`), `k317RestoreMembers()` |
 | `k317-fill.R` | the cache-fill script (one request, once) |
 | `k317-restore-check.R` | restore-and-verify check (a tiny request; also the model for the hook in a counted script) |
@@ -28,7 +28,7 @@ those of the 0.9.1 ticket manifests (freeze `759d4abd5`, run commit `1e223c96b`)
    `input-cache.txt` (key, hit, bytes) into the `scripts` artifact. Requests without the manifest in their tree are unaffected.
 3. Counted request: the script calls `k317CacheStatus()` and passes `download = k317Download()` where it passed `k295Download`
    (and `k317RestoreMembers(161, "ionstar_zip", exdir)` in place of `k295FetchZipMembers`). Every copy out of the cache is checked
-   by size and SHA-256; a damaged blob is deleted and the call stops with class `k317_cache_mismatch`; a missing blob or unknown URL
+   by size and SHA-256; a damaged copy is deleted (the blob stays in the cache) and the call stops with class `k317_cache_mismatch`; a missing blob or unknown URL
    stops with `k317_cache_miss`. There is no silent re-download: only a request that declares `"env": {"K317_ALLOW_DOWNLOAD": "1"}`
    lets a MISS (never a mismatch) fall through to the 0.9.1 transport, and `valFetchInputs` still enforces the manifest hash.
 
@@ -42,4 +42,7 @@ those of the 0.9.1 ticket manifests (freeze `759d4abd5`, run commit `1e223c96b`)
   fill, change nothing and delete the entry (`gh cache delete <key>`) first.
 - Why not a results artifact: `scan.R` withholds `.zip`/`.tar.gz` files from every upload, and a script cannot authenticate a
   cross-run artifact download without handing it a token. Why not the download in every request: that is what failed in 0.9.1.
+- Any request whose package tree carries `input-manifest.tsv` restores the cache (1.44 GiB) and so resets the 7-day eviction clock; this is accepted (audit F-05).
+- The repository is public: a workflow run on `run-tests` (or a pull request with that base) can restore the entry. Every file is public at its own URL; the ExFold file has no stated licence and is used inside jobs only (declaration item 12).
+- Before saving, the workflow checks the marker's manifest hash against the key's manifest, that the folder holds only `blobs/`, `input-manifest.tsv` and `COMPLETE`, and `sha256sum -c` over the blobs; any mismatch means no save (`save_refused=` in `input-cache.txt`). Bytes in `input-cache.txt` are measured over blob files; lines copied from the marker carry the prefix `marker_`.
 - Divergence recorded: the run-tests README rule "no cache of any kind" now has this one exception (public files only, no token).

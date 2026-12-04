@@ -29,6 +29,9 @@ if (isTRUE(st)) {
                  error = function(e) FALSE)
     }, logical(1L))
     chk("every whole file out through k317Download, verified", all(got), sprintf("%d of %d", sum(got), length(got)))
+    ex <- m[m$role == "ercc_exfold", ]
+    chk("the ERCC ExFold row is served through k317Download, verified (4,086 bytes)",
+        nrow(ex) == 1L && ex$bytes == 4086 && file.exists(file.path(dest, ex$ticket, ex$name)) && got[match(ex$name, w$name)])
     z <- unique(m[m$kind == "zip_member", c("ticket", "role")])
     zok <- vapply(seq_len(nrow(z)), function(i) {
         p <- tryCatch(k317RestoreMembers(z$ticket[[i]], z$role[[i]], file.path(dest, "members")), error = function(e) NULL)
