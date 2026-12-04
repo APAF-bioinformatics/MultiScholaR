@@ -141,7 +141,10 @@ base results are `tests-base.tsv`/`failures-base.txt`/`logs-base/`.
 
 - `DEPS_READ_TOKEN` is used only by the library action's install step. Never print it, never write it
   to a file, never pass it to a test or script.
-- No cache of any kind (no `actions/cache`, no setup-action cache).
+- No cache of any kind (no setup-action cache, no cache of the library or of anything built with the token). One exception
+  (KIT-317): a cache of the public benchmark input files only, `actions/cache` key `k317-inputs-v1-<manifest hash>`, restored in the
+  scripts job when `package_commit` carries `docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv`, and saved only when a script
+  left a `COMPLETE` marker in `$RUNNER_TEMP/k317-input-cache` (the fill request). Scripts verify every byte by SHA-256; see that folder's README.
 - Nothing built with the token, and no install or build output of the internal packages, is uploaded.
   The library is rebuilt in every job; the action keeps its logs under `RUNNER_TEMP`.
 - Every upload is scanned first (`.github/run-tests/scan.R`, the patterns of the KIT-124 workflow:

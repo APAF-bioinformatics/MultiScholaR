@@ -22,7 +22,8 @@ run-name: ${{ inputs.request != '' && format('run-tests {0}', inputs.request) ||
 # Outcome: the run fails only on an infrastructure failure (a job failed or was cancelled) or when a file crashed or
 # timed out or a script failed. Failing expectations and check findings are results, reported in the tables.
 #
-# The internal packages (read token DEPS_READ_TOKEN): no cache of any kind; their build output stays under
+# The internal packages (read token DEPS_READ_TOKEN): no cache of any kind (the one exception, KIT-317: a cache of public
+# input files only, never built with or near the token; see .github/run-tests/README.md); their build output stays under
 # RUNNER_TEMP (the action) and is never uploaded; every artifact is scanned before upload (.github/run-tests/scan.R),
 # a file that matches is withheld; the assembled artifact is scanned again and a match fails the run.
 
@@ -433,8 +434,39 @@ jobs:
           R CMD INSTALL --no-docs --no-multiarch . > "$RUNNER_TEMP/install.log" 2>&1 || { tail -n 20 "$RUNNER_TEMP/install.log"; exit 1; }
           tail -n 2 "$RUNNER_TEMP/install.log"
           git status --short | head -n 5
+      - name: Public-input cache key (KIT-317; only when package_commit carries the input manifest)
+        id: k317
+        run: |
+          m=pkg/docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv
+          if [ -f "$m" ]; then echo "key=k317-inputs-v1-$(sha256sum "$m" | cut -c1-32)" >> "$GITHUB_OUTPUT"; else echo "key=" >> "$GITHUB_OUTPUT"; fi
+      - name: Restore the public-input cache (public files only; no token; the scripts verify every byte by SHA-256)
+        id: k317restore
+        if: steps.k317.outputs.key != ''
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/k317-input-cache
+          key: ${{ steps.k317.outputs.key }}
       - name: Run the scripts
         run: bash rt/.github/run-tests/run-scripts.sh "rt/$REQUEST" pkg "$RUNNER_TEMP/scripts-out"
+      - name: Public-input cache state (COMPLETE marker and no restore hit means this run filled it)
+        id: k317chk
+        if: always() && steps.k317.outputs.key != ''
+        env:
+          KEY: ${{ steps.k317.outputs.key }}
+          HIT: ${{ steps.k317restore.outputs.cache-hit }}
+        run: |
+          c="$RUNNER_TEMP/k317-input-cache"; mkdir -p "$RUNNER_TEMP/scripts-out"
+          save=false; [ -f "$c/COMPLETE" ] && [ "$HIT" != "true" ] && save=true
+          echo "save=$save" >> "$GITHUB_OUTPUT"
+          { echo "key=$KEY"; echo "restore_hit=${HIT:-false}"; echo "will_save=$save"
+            if [ -d "$c/blobs" ]; then echo "blobs=$(ls "$c/blobs" | wc -l)"; echo "bytes=$(du -sb "$c/blobs" | cut -f1)"; fi
+            [ -f "$c/COMPLETE" ] && cat "$c/COMPLETE" || echo "COMPLETE=absent"; } | tee "$RUNNER_TEMP/scripts-out/input-cache.txt"
+      - name: Save the public-input cache (only a complete cache this run filled)
+        if: always() && steps.k317chk.outputs.save == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ runner.temp }}/k317-input-cache
+          key: ${{ steps.k317.outputs.key }}
       - name: Scan before upload (a matching file is withheld)
         run: Rscript --vanilla rt/.github/run-tests/scan.R "$RUNNER_TEMP/scripts-out" strict
       - name: Upload the scripts' outputs
