@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-312 section C GUI: fail-first of the new GUI file (base+file) and affected design/norm dependents, base against head",
+  "label": "KIT-312 C GUI tests, base f40b2c08 vs head b622e6a9",
+  "package_commit": "b622e6a9e9e9f6fa5b59f744f4b5abcb734cb342",
+  "base_commit": "f40b2c0878f9ad4a77e1b19f2dcd5adcf7c51b24",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-gui-control-list.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omic-design-module.R",
+    "test-kit247-resave-no-session.R",
+    "test-kit307-ruv-control-list-lines.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-kit129-run-path.R",
+    "test-trx-ruv-designs.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit174-ruv-grouping.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-module-ci-trx-design.R",
+    "test-module-ci-prot-design.R",
+    "test-metab-04-design-module-characterization.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
