@@ -43,7 +43,7 @@ fixtureSite <- function(site, seed, fractional = FALSE, controls = TRUE) {
     list(counts = counts_path, design = design_path)
 }
 
-checks <- data.frame(check = character(), ok = logical(), detail = character(), stringsAsFactors = FALSE, quote = "")
+checks <- data.frame(check = character(), ok = logical(), detail = character(), stringsAsFactors = FALSE)
 chk <- function(name, ok, detail = "") {
     ok <- isTRUE(ok)
     checks[nrow(checks) + 1L, ] <<- list(name, ok, as.character(detail))
