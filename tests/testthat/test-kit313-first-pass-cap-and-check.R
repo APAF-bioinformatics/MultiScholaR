@@ -12,10 +12,11 @@ kit313EarlierRank <- function(p) {
     unname(wide)
 }
 
-kit313Limits <- function(omic, estimator, samples_per_group, groups, k, warn_above, refuse_above) {
+kit313Limits <- function(omic, estimator, samples_per_group, groups, k, warn_above, refuse_above,
+                         warn_outcome = "accepted", refuse_outcome = "accepted") {
     data.frame(omic = omic, estimator = estimator, samples_per_group = samples_per_group, groups = groups, k = k,
         warn_above = warn_above, refuse_above = refuse_above, basis = "simulator", setting_run = "test", acceptance_run = "test",
-        acceptance_outcome = "accepted", stringsAsFactors = FALSE)
+        warn_acceptance_outcome = warn_outcome, refuse_acceptance_outcome = refuse_outcome, stringsAsFactors = FALSE)
 }
 
 # ---- T2: control counts, each caller's own rounding ------------------------------------------------------------------------
@@ -158,12 +159,12 @@ test_that("(T8) the limits table is empty with its schema; every design is then 
     limits <- ruvDesignCorrelationLimits()
     expect_identical(nrow(limits), 0L)
     expect_identical(names(limits), c("omic", "estimator", "samples_per_group", "groups", "k", "warn_above", "refuse_above", "basis",
-        "setting_run", "acceptance_run", "acceptance_outcome"))
+        "setting_run", "acceptance_run", "warn_acceptance_outcome", "refuse_acceptance_outcome"))
     set.seed(8)
     group <- rep(c("A", "B"), each = 6L)
     W <- cbind(as.numeric(group == "A") + 0.01 * stats::rnorm(12L))
     check <- ruvDesignCorrelationCheck(W, group, "lipidomics", "RUV-III")
-    expect_identical(check$ruv_design_correlation_domain, "outside")
+    expect_identical(c(check$ruv_design_correlation_warning_domain, check$ruv_design_correlation_refusal_domain), c("outside", "outside"))
     expect_gt(check$ruv_design_correlation, 0.99)
     expect_identical(check$ruv_design_correlation_outcome, "warning")
     expect_true(is.na(check$ruv_design_correlation_refuse_bound))
@@ -190,30 +191,59 @@ test_that("(T8) the reference: fixed seed, the caller's random stream left as it
     expect_identical(ruvDesignCorrelationReference(group, 11L), 1)
 })
 
-test_that("(T8) inside the domain: the stratum of the largest samples per group not above the design's own; outside beyond the range", {
+test_that("(T8) per bound: the stratum of the largest samples per group not above the design's own; outside beyond the range", {
     limits <- rbind(kit313Limits("lipidomics", "RUV-III", 3L, 2L, 1L, 0.6, 0.9), kit313Limits("lipidomics", "RUV-III", 6L, 2L, 1L, 0.5, 0.8))
-    stratum <- function(...) ruvDesignCorrelationStratum(limits, "lipidomics", "RUV-III", ...)
-    expect_identical(stratum(2L, 1L, 6L)$samples_per_group, 6L)
-    expect_identical(stratum(2L, 1L, 5L)$samples_per_group, 3L)
-    expect_identical(stratum(2L, 1L, 12L)$samples_per_group, 6L)
-    expect_null(stratum(2L, 1L, 2L))
-    expect_null(stratum(3L, 1L, 6L))
-    expect_null(stratum(2L, 2L, 6L))
-    expect_null(ruvDesignCorrelationStratum(limits, "metabolomics", "RUV-III", 2L, 1L, 6L))
-    limits$acceptance_outcome[limits$samples_per_group == 6L] <- "not_accepted"
-    expect_identical(stratum(2L, 1L, 12L)$samples_per_group, 3L)
-    # the check: below, warning, refusal
+    for (bound in c("warning", "refusal")) {
+        stratum <- function(...) ruvDesignCorrelationStratum(limits, "lipidomics", "RUV-III", ..., bound = bound)
+        expect_identical(stratum(2L, 1L, 6L)$samples_per_group, 6L)
+        expect_identical(stratum(2L, 1L, 5L)$samples_per_group, 3L)
+        expect_identical(stratum(2L, 1L, 12L)$samples_per_group, 6L)
+        expect_null(stratum(2L, 1L, 2L))
+        expect_null(stratum(3L, 1L, 6L))
+        expect_null(stratum(2L, 2L, 6L))
+        expect_null(ruvDesignCorrelationStratum(limits, "metabolomics", "RUV-III", 2L, 1L, 6L, bound))
+    }
+    # one acceptance outcome per bound: a bound that was not accepted takes the stratum outside that bound's domain only
+    limits$warn_acceptance_outcome[limits$samples_per_group == 6L] <- "not_accepted"
+    expect_identical(ruvDesignCorrelationStratum(limits, "lipidomics", "RUV-III", 2L, 1L, 12L, "warning")$samples_per_group, 3L)
+    expect_identical(ruvDesignCorrelationStratum(limits, "lipidomics", "RUV-III", 2L, 1L, 12L, "refusal")$samples_per_group, 6L)
+    # a bound that is not set (NA) is no domain of that bound
+    limits$refuse_above[limits$samples_per_group == 3L] <- NA_real_
+    expect_null(ruvDesignCorrelationStratum(limits, "lipidomics", "RUV-III", 2L, 1L, 4L, "refusal"))
+})
+
+test_that("(T8) the check by bound: refusal-only strata cap the reference; the warning domain needs its own acceptance", {
     group <- rep(c("A", "B"), each = 6L)
-    limits <- kit313Limits("lipidomics", "RUV-III", 6L, 2L, 1L, 0.5, 0.8)
     follows <- cbind(as.numeric(group == "A") + 0.01 * seq_along(group) / 100)
-    check <- ruvDesignCorrelationCheck(follows, group, "lipidomics", "RUV-III", limits)
-    expect_identical(c(check$ruv_design_correlation_domain, check$ruv_design_correlation_outcome), c("inside", "refusal"))
     set.seed(3)
     unrelated <- cbind(stats::rnorm(12L))
-    below <- ruvDesignCorrelationCheck(unrelated, group, "lipidomics", "RUV-III", kit313Limits("lipidomics", "RUV-III", 6L, 2L, 1L, 0.999, 1))
-    expect_identical(below$ruv_design_correlation_outcome, "below_bound")
-    warns <- ruvDesignCorrelationCheck(follows, group, "lipidomics", "RUV-III", kit313Limits("lipidomics", "RUV-III", 6L, 2L, 1L, 0.5, NA_real_))
-    expect_identical(warns$ruv_design_correlation_outcome, "warning")
+    check <- function(W, ...) ruvDesignCorrelationCheck(W, group, "lipidomics", "RUV-III", kit313Limits("lipidomics", "RUV-III", 6L, 2L, 1L, ...))
+    # both bounds accepted: inside both domains; above the refusal bound refuses, between warns, below is clear
+    both <- check(follows, 0.5, 0.8)
+    expect_identical(c(both$ruv_design_correlation_warning_domain, both$ruv_design_correlation_refusal_domain, both$ruv_design_correlation_outcome),
+        c("inside", "inside", "refusal"))
+    expect_identical(check(follows, 0.5, 1)$ruv_design_correlation_outcome, "warning")
+    expect_identical(check(unrelated, 0.999, 1)$ruv_design_correlation_outcome, "below_bound")
+    # a warning domain alone: it warns and never refuses
+    warns <- check(follows, 0.5, NA_real_)
+    expect_identical(c(warns$ruv_design_correlation_warning_domain, warns$ruv_design_correlation_refusal_domain, warns$ruv_design_correlation_outcome),
+        c("inside", "outside", "warning"))
+    expect_true(is.na(warns$ruv_design_correlation_refuse_bound))
+    # a refusal-only stratum: the warning is the reference capped at the refusal bound; no band before the refusal
+    reference <- ruvDesignCorrelationReference(group, 1L)
+    low <- check(follows, NA_real_, reference / 2)
+    expect_identical(c(low$ruv_design_correlation_warning_domain, low$ruv_design_correlation_refusal_domain), c("outside", "inside"))
+    expect_identical(low$ruv_design_correlation_bound, reference / 2)
+    expect_identical(low$ruv_design_correlation_outcome, "refusal")
+    high <- check(follows, NA_real_, 1)
+    expect_identical(high$ruv_design_correlation_bound, reference)
+    expect_identical(high$ruv_design_correlation_outcome, "warning")
+    # a refusal bound accepted but the warning bound not accepted: refusal domain only
+    mixed <- check(follows, 0.5, 0.8, warn_outcome = "not_accepted")
+    expect_identical(c(mixed$ruv_design_correlation_warning_domain, mixed$ruv_design_correlation_refusal_domain), c("outside", "inside"))
+    expect_identical(mixed$ruv_design_correlation_outcome, "refusal")
+    # a refusal bound not accepted never refuses
+    expect_identical(check(follows, NA_real_, 0.8, refuse_outcome = "not_accepted")$ruv_design_correlation_outcome, "warning")
 })
 
 # ---- T4: refusal ---------------------------------------------------------------------------------------------------------------
@@ -287,7 +317,7 @@ test_that("(T1, T2, T4) lipidomics: the capped controls, the joint check in the 
         # the joint check is in the record, the value of the factors against the groups
         expect_gte(at_50$factors[[assay]]$ruv_first_pass$ruv_design_correlation, 0)
         expect_identical(at_50$factors[[assay]]$ruv_first_pass$ruv_first_pass_control_share, 0.5)
-        expect_identical(at_50$factors[[assay]]$ruv_first_pass$ruv_design_correlation_domain, "outside")
+        expect_identical(at_50$factors[[assay]]$ruv_first_pass$ruv_design_correlation_refusal_domain, "outside")
     }
     expect_identical(at_50$ruv_first_pass_control_share, 0.5)
     expect_identical(at_50$factors$pos$ruv_first_pass$ruv_first_pass_estimator, "RUV-III")
@@ -438,7 +468,8 @@ test_that("(T7) the assumption is in the preset text of every omic, the record w
     # the panel's words for the joint check
     expect_null(omicNormRuvDesignCorrelationText(NULL))
     words <- omicNormRuvDesignCorrelationText(list(ruv_design_correlation = 0.91234, ruv_design_correlation_bound = 0.8,
-        ruv_design_correlation_outcome = "warning", ruv_design_correlation_domain = "outside"))
+        ruv_design_correlation_outcome = "warning", ruv_design_correlation_warning_domain = "outside",
+        ruv_design_correlation_refusal_domain = "outside"))
     expect_match(words, "0.912", fixed = TRUE)
     expect_match(words, "above 0.800", fixed = TRUE)
 })

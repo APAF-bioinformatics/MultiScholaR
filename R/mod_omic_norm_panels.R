@@ -677,7 +677,8 @@ omicNormRuvDesignCorrelationText <- function(check) {
     if (is.null(value) || is.na(value)) return(NULL)
     bound <- check[["ruv_design_correlation_bound", exact = TRUE]] %||% NA_real_
     outcome <- check[["ruv_design_correlation_outcome", exact = TRUE]] %||% ""
-    inside <- identical(check[["ruv_design_correlation_domain", exact = TRUE]], "inside")
+    inside <- identical(check[["ruv_design_correlation_warning_domain", exact = TRUE]], "inside") ||
+        identical(check[["ruv_design_correlation_refusal_domain", exact = TRUE]], "inside")
     sprintf("Together, the estimated factors have a correlation of %.3f with your groups%s.", value, if (is.na(bound)) "" else
         switch(outcome, warning = , refusal = sprintf(", above %.3f%s", bound, if (inside) " (checked bound for this design)" else
             " (what unrelated factors reach in about 5 in 100 cases)"), sprintf(", not above %.3f", bound)))

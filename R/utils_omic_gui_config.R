@@ -1779,7 +1779,7 @@ omicGuiRuvSuppliedNote <- function(features, contaminated) {
 
 #' The assumption of the design first_pass_nulls in plain words (KIT-313 3.5; DRAFT wording, the owner's, VAL-41): what the
 #' controls are, what goes wrong when many features change, and what the check does. The stopping sentence is part of the
-#' text only once the limits of the joint check hold an accepted stratum (`ruvDesignCorrelationLimits`).
+#' text only once the limits of the joint check hold a stratum whose refusal is accepted (`ruvDesignCorrelationLimits`).
 #' @param features The omic's features in words.
 #' @return One string.
 #' @noRd
@@ -1790,7 +1790,7 @@ omicGuiRuvFirstPassAssumption <- function(features) {
     paste0(sprintf(paste("Assumes that most %s do not change between your groups. The controls are the %s that changed least in a",
         "first test of the groups (%s). If many %s do change, the factors can absorb the differences between your groups. The app",
         "checks whether the estimated factors almost coincide with your groups"), features, features, kept, features),
-        if (any(ruvDesignCorrelationLimits()$acceptance_outcome %in% "accepted")) {
+        if (any(ruvDesignCorrelationLimits()$refuse_acceptance_outcome %in% "accepted")) {
             ", and may stop when they do for designs it has been checked on; for other designs it may show a warning."
         } else ", and may show a warning when they do.")
 }

@@ -200,25 +200,35 @@ ruvDesignCorrelationReference <- function(group, k, draws = 2000L, level = 0.95)
 #' acceptance runs. EMPTY until the validation run of section 5 has set and accepted them (one later commit): with no
 #' row every design is outside the domain, nothing refuses and no stratum warns, and the statistic is only recorded.
 #' The UVR-070 table (`ruvGroupAssociationThresholds`) is not this table and is not changed.
+#' Each bound has its own domain and its own acceptance outcome (the split domain of 5.3): `warn_above` (NA = no warning
+#' domain) with `warn_acceptance_outcome`, `refuse_above` (NA = no refusal domain) with `refuse_acceptance_outcome`.
 #' @return A data frame: `omic`, `estimator` (`RUVs`, `RUV-III`), `samples_per_group`, `groups`, `k`, `warn_above`,
-#'   `refuse_above` (NA = never), `basis` (`simulator`), `setting_run`, `acceptance_run`, `acceptance_outcome`.
+#'   `refuse_above`, `basis` (`simulator`), `setting_run`, `acceptance_run`, `warn_acceptance_outcome`,
+#'   `refuse_acceptance_outcome`.
 #' @noRd
 ruvDesignCorrelationLimits <- function() {
     data.frame(omic = character(), estimator = character(), samples_per_group = integer(), groups = integer(), k = integer(),
         warn_above = numeric(), refuse_above = numeric(), basis = character(), setting_run = character(),
-        acceptance_run = character(), acceptance_outcome = character(), stringsAsFactors = FALSE)
+        acceptance_run = character(), warn_acceptance_outcome = character(), refuse_acceptance_outcome = character(),
+        stringsAsFactors = FALSE)
 }
 
-#' The limits that apply to a design (KIT-313 3.2, N-05): a design is inside the domain when its groups equal an accepted
-#' stratum's groups, its k is an accepted k and its smallest group is at least the smallest accepted size; it then uses
-#' the accepted stratum with the largest samples per group not above its own.
+#' The stratum that applies to a design for one bound (KIT-313 3.2, N-05; the split domain of 5.3): a design is inside that
+#' bound's domain when its groups equal an accepted stratum's groups, its k is an accepted k and its smallest group is at
+#' least the smallest accepted size; it then uses the accepted stratum with the largest samples per group not above its
+#' own. A stratum is in a bound's domain when that bound is set (not NA) and its own acceptance outcome is "accepted".
 #' @param limits `ruvDesignCorrelationLimits()`' shape.
 #' @param omic,estimator,groups,k,samples_per_group The design's.
-#' @return The one row of `limits` that applies, or NULL (outside the domain).
+#' @param bound `warning` (`warn_above`) or `refusal` (`refuse_above`).
+#' @return The one row of `limits` that applies, or NULL (outside that bound's domain).
 #' @noRd
-ruvDesignCorrelationStratum <- function(limits, omic, estimator, groups, k, samples_per_group) {
-    accepted <- limits[limits$acceptance_outcome %in% "accepted" & limits$omic %in% omic & limits$estimator %in% estimator &
-        limits$groups %in% groups & limits$k %in% k & limits$samples_per_group <= samples_per_group, , drop = FALSE]
+ruvDesignCorrelationStratum <- function(limits, omic, estimator, groups, k, samples_per_group, bound = c("warning", "refusal")) {
+    bound <- match.arg(bound)
+    value <- if (bound == "warning") "warn_above" else "refuse_above"
+    outcome <- if (bound == "warning") "warn_acceptance_outcome" else "refuse_acceptance_outcome"
+    accepted <- limits[limits[[outcome]] %in% "accepted" & !is.na(limits[[value]]) & limits$omic %in% omic &
+        limits$estimator %in% estimator & limits$groups %in% groups & limits$k %in% k &
+        limits$samples_per_group <= samples_per_group, , drop = FALSE]
     if (!nrow(accepted)) return(NULL)
     accepted[which.max(accepted$samples_per_group), , drop = FALSE]
 }
@@ -241,21 +251,24 @@ ruvDesignSeInflation <- function(W, group) {
     sqrt(variance(cbind(design, as.matrix(W))) / variance(design))
 }
 
-#' The joint check of one run's factors under the design `first_pass_nulls` (KIT-313 3.2). Inside the calibrated domain
-#' the stratum's `warn_above` warns and `refuse_above` refuses; outside it only a warning can occur, against the
-#' reference of a factor set unrelated to the groups. Every field is recorded; the signalling is `ruvSignalDesignCorrelation`.
+#' The joint check of one run's factors under the design `first_pass_nulls` (KIT-313 3.2; split domain of 5.3). Inside the
+#' refusal domain `refuse_above` refuses; inside the warning domain `warn_above` warns; without a warning domain the
+#' warning is the reference of a factor set unrelated to the groups, capped at `refuse_above` where a refusal domain
+#' applies (so warn <= refuse). Every field is recorded; the signalling is `ruvSignalDesignCorrelation`.
 #' @param W The run's factors (samples in rows), or NULL. @param group The group of each row of `W`.
 #' @param omic `proteomics`, `dia_limpa`, `transcriptomics`, `lipidomics` or `metabolomics`.
 #' @param estimator `RUVs`, `RUV-III` or `RUVg` (the earlier transcriptomics estimator: always outside the domain).
 #' @param limits The limits table (`ruvDesignCorrelationLimits()`).
-#' @return A list: `ruv_design_correlation`, `ruv_design_correlation_bound` (the bound that applied: the stratum's
-#'   `warn_above`, or the reference), `ruv_design_correlation_refuse_bound`, `ruv_design_correlation_outcome`
-#'   (`no_factors`, `not_computed`, `below_bound`, `warning`, `refusal`), `ruv_design_correlation_domain` (`inside`,
-#'   `outside`), `ruv_design_correlation_groups`, `ruv_design_correlation_samples_per_group`, `ruv_design_se_inflation`.
+#' @return A list: `ruv_design_correlation`, `ruv_design_correlation_bound` (the warning bound that applied: the stratum's
+#'   `warn_above`, or the reference, capped at `refuse_above` where only a refusal domain applies),
+#'   `ruv_design_correlation_refuse_bound` (NA outside the refusal domain), `ruv_design_correlation_outcome`
+#'   (`no_factors`, `not_computed`, `below_bound`, `warning`, `refusal`), `ruv_design_correlation_warning_domain` and
+#'   `ruv_design_correlation_refusal_domain` (`inside`, `outside`), `ruv_design_correlation_groups`, `ruv_design_correlation_samples_per_group`, `ruv_design_se_inflation`.
 #' @noRd
 ruvDesignCorrelationCheck <- function(W, group, omic, estimator, limits = ruvDesignCorrelationLimits()) {
     out <- list(ruv_design_correlation = NA_real_, ruv_design_correlation_bound = NA_real_, ruv_design_correlation_refuse_bound = NA_real_,
-        ruv_design_correlation_outcome = "no_factors", ruv_design_correlation_domain = NA_character_,
+        ruv_design_correlation_outcome = "no_factors", ruv_design_correlation_warning_domain = NA_character_,
+        ruv_design_correlation_refusal_domain = NA_character_,
         ruv_design_correlation_groups = NA_integer_, ruv_design_correlation_samples_per_group = NA_integer_,
         ruv_design_se_inflation = NA_real_)
     if (is.null(W) || !NCOL(W)) return(out)
@@ -270,18 +283,17 @@ ruvDesignCorrelationCheck <- function(W, group, omic, estimator, limits = ruvDes
     out$ruv_design_correlation_groups <- length(sizes)
     out$ruv_design_correlation_samples_per_group <- as.integer(min(sizes))
     out$ruv_design_se_inflation <- ruvDesignSeInflation(W, group)
-    stratum <- ruvDesignCorrelationStratum(limits, omic, estimator, length(sizes), ncol(W), min(sizes))
-    out$ruv_design_correlation_domain <- if (is.null(stratum)) "outside" else "inside"
-    if (is.null(stratum)) {
-        bound <- ruvDesignCorrelationReference(group, ncol(W))
-        out$ruv_design_correlation_bound <- bound
-        out$ruv_design_correlation_outcome <- if (value > bound) "warning" else "below_bound"
-        return(out)
-    }
-    out$ruv_design_correlation_bound <- stratum$warn_above
-    out$ruv_design_correlation_refuse_bound <- stratum$refuse_above
-    out$ruv_design_correlation_outcome <- if (!is.na(stratum$refuse_above) && value > stratum$refuse_above) "refusal" else
-        if (value > stratum$warn_above) "warning" else "below_bound"
+    domain <- function(bound) ruvDesignCorrelationStratum(limits, omic, estimator, length(sizes), ncol(W), min(sizes), bound)
+    warning_stratum <- domain("warning")
+    refusal_stratum <- domain("refusal")
+    out$ruv_design_correlation_warning_domain <- if (is.null(warning_stratum)) "outside" else "inside"
+    out$ruv_design_correlation_refusal_domain <- if (is.null(refusal_stratum)) "outside" else "inside"
+    out$ruv_design_correlation_refuse_bound <- if (is.null(refusal_stratum)) NA_real_ else refusal_stratum$refuse_above
+    out$ruv_design_correlation_bound <- if (!is.null(warning_stratum)) warning_stratum$warn_above else
+        min(ruvDesignCorrelationReference(group, ncol(W)), out$ruv_design_correlation_refuse_bound, na.rm = TRUE)
+    out$ruv_design_correlation_outcome <- if (!is.na(out$ruv_design_correlation_refuse_bound) &&
+        value > out$ruv_design_correlation_refuse_bound) "refusal" else
+        if (value > out$ruv_design_correlation_bound) "warning" else "below_bound"
     out
 }
 
