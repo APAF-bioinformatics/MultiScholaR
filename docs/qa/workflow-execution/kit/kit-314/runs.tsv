@@ -13,3 +13,11 @@ run_id	request	package_commit	base_commit	purpose	result
 47342769897	kit314-m-dependents-24c6c8a6	24c6c8a6	b89778ca	merged dependents, 60 RUV/DA/run-path files incl. test-kit129-run-path.R	clean: 59 same, 1 changed count (test-omic-norm-ruv-design.R 1159/0 to 1214/0, the added expectations); no new failure, as predicted
 47342764519	kit314-m-check-24c6c8a6	24c6c8a6	b89778ca	R CMD check base against head	clean: the same 6 findings on both sides
 47431729432	kit314-o-newfile-85f528d1	85f528d1	c2e712a7	lipid/metab batch options new file (VAL-561)	base 7/15/6 (fails by name as predicted); head 117/4: the per-feature rule test fails, defect found: attr(x,"assign") lost by x[common,,drop=FALSE], so the batch columns were empty and nothing was flagged; one correction
+47433515751	kit314-lc-s1-9ef6e377	9ef6e377	none	Part C lifecycle S1 (simulator, not counted)	all 20 check rows pass
+47433519812	kit314-lc-s2-9ef6e377	9ef6e377	none	Part C lifecycle S2	all 20 check rows pass
+47433524520	kit314-lc-s3-9ef6e377	9ef6e377	none	Part C lifecycle S3	all 19 check rows pass
+47435797027	kit314-pilot-s1-6aeccd5c	6aeccd5c	none	Part C pilot S1, seeds 9001-9020, 11 cells + BN/BA, head without KIT-313	exit 0, 0 crashed; BM arms 7 and 52 refused on all 20 seeds (k = 5 above the limit 4); BN and BA aliased 20/20; 6.3 core-s per cell-seed
+47435802029	kit314-pilot-s2-6aeccd5c	6aeccd5c	none	Part C pilot S2	exit 0, 0 crashed; BM arms 7 and 52 refused on 2 of 20 seeds (6, 12); aliased 20/20; wall about 3.5 s per cell-seed on 4 cores
+47435806464	kit314-pilot-s3-6aeccd5c	6aeccd5c	none	Part C pilot S3	exit 0, 0 crashed, no refused row; aliased 20/20; wall about 3.5 s per cell-seed on 4 cores
+47433872342	kit314-o-newfile-resend-86aa0f89	86aa0f89	c2e712a7	omics new file (instrument defect: the fix was not in the commit)	head 117/4 as the first run; no result for the fix
+47436161834	kit314-o-newfile-6f4ee28f	6f4ee28f	c2e712a7	omics new file at the fix commit	base fails as predicted; head 121 passed, 0 failed

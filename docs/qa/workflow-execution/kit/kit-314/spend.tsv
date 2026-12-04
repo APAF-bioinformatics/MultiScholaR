@@ -98,3 +98,11 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47431729432	run-tests kit314-o-newfile-85f528d1	tests head 1	success	9.7	0.65
 47431729432	run-tests kit314-o-newfile-85f528d1	tests base 1	success	10.8	0.72
 47431729432	run-tests kit314-o-newfile-85f528d1	plan+results	success	1.1	0.07
+47433515751	run-tests kit314-lc-s1-9ef6e377	plan+scripts+results	success	12.4	0.83
+47433519812	run-tests kit314-lc-s2-9ef6e377	plan+scripts+results	success	12.5	0.83
+47433524520	run-tests kit314-lc-s3-9ef6e377	plan+scripts+results	success	10.7	0.72
+47435797027	run-tests kit314-pilot-s1-6aeccd5c	plan+scripts+results	success	16.9	1.14
+47435802029	run-tests kit314-pilot-s2-6aeccd5c	plan+scripts+results	success	25.2	1.68
+47435806464	run-tests kit314-pilot-s3-6aeccd5c	plan+scripts+results	success	25.7	1.72
+47433872342	run-tests kit314-o-newfile-resend-86aa0f89	plan+tests+results	success	22.4	1.49
+47436161834	run-tests kit314-o-newfile-6f4ee28f	plan+tests+results	success	22.0	1.45
