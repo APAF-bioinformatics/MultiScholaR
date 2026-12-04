@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 lifecycle 2: restore the public-input cache filled by run 47434122196 and verify every file by SHA-256, plus refusal of a damaged or absent blob",
+  "label": "KIT-317 cache restore and verify on kit-317-cache 481679e5",
+  "package_commit": "481679e5ec4aa50331aec310a5dc96a092b334a0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/k317-restore-check.R",
+      "args": [
+        "k317-restore-out"
+      ],
+      "env": {},
+      "out": "k317-restore-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
