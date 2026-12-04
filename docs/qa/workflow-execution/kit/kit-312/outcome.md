@@ -42,6 +42,11 @@ No finding.
 - (c) Legacy lipid/metab RUV route (Skip/Automatic/Manual): chosen `assertRuvProtectedListMatches(protected, NULL)` at the start of the kernel, not removal of the held list's controls. Reason: ticket section 3.4 refuses a protected list under any other design, and removal would silently change legacy results. A state without a list is untouched (guard test; an earlier-rule record, `ruv_supplied_controls = "tested"`, is not checked).
 - Tests: test-kit312-correction-pass.R (K1, K2, K3). Fail-first: K1 errors on base (no `controls` argument), K2 has no `control_list` on base, K3 has no refusal on base. K3 runs the kernel directly on a stub state (refusal is first in the kernel); the end-to-end legacy lipid/metab run is not exercised by a new test.
 
+## Correction pass, second part (coordinator's budget decision)
+- Run 47319582350 problem 1 was a test defect (K3's `local_options` stayed in force for the second binding), not an ordering defect: the refusal is the first statement of the legacy kernel. Fixed with `with_options`.
+- Skip: a lipid/metab run with RUV skipped never reaches the RUV kernel. `omicsAssertNoProtectedListWithoutRuv` (R/utils_workflow_omics_actions.R) refuses a held protected list there with the same class and hint: in `runWorkflowOmicsManagedNormalisation` before `runner$run` (reads only the head state's stored args through `readWorkflowOmicsMetadata`) and in `runWorkflowOmicsInProcessNormalisation` after the head state is read. I found no other Skip hand-off to DA in the lipid/metab code (no request or replay path carries a Skip mode); a replay of recorded steps has no RUV step to attach it to. Tests K4 (helper, managed, in-process; the no-list managed Skip starts its steps).
+- Run 47335503003 (correction-2) against branch kit-312-basefile 861dbaab6; kit247 at 90 minutes (VAL-54 re-send 1 of 3, instrument defect). Result pending.
+
 ## Open
 - Read 47319582350 (the correction run). 47263415450 and 47295048836 in runs.tsv still read pending: not mine, unresolved.
 - The implementation audit (N-01..N-04, plus the points above); the session-restore gap for lipid/metab/trx (bus list not persisted) recorded earlier.
