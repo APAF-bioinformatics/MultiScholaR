@@ -1,5 +1,5 @@
 # KIT-314 section 5.2: the simulator lifecycle test, one invocation per simulator, before any pilot or counted run:
-#   Rscript docs/qa/workflow-execution/kit/kit-314/sim/k314_lifecycle.R <s1|s2|s3> <out dir> <cores>
+#   Rscript docs/qa/workflow-execution/kit/kit-314/sim/k314_lifecycle.R <s1|s2|s3|s4> <out dir> <cores>
 # From the repository root on the merged head (KIT-312, KIT-313 head A, KIT-315 and this ticket), the package loadable, the KIT-313
 # scripts under K314_BASE_DIR. It runs the k314 run copy three times and checks what the instrument observed; every check is a row
 # of <out dir>/lifecycle-<s>-checks.tsv (check, pass, detail). A failing check is an instrument finding, recorded; the script
@@ -14,7 +14,7 @@
 #             run's other rows and the other runs are not, and the run finished (a failure observed through to the end).
 #   unknown   a cell that does not exist: a non-zero exit status and the message in the output (a failure at start is observed).
 args <- commandArgs(TRUE)
-if (length(args) < 3L || !args[[1L]] %in% c("s1", "s2", "s3")) stop("usage: Rscript k314_lifecycle.R <s1|s2|s3> <out dir> <cores>")
+if (length(args) < 3L || !args[[1L]] %in% c("s1", "s2", "s3", "s4")) stop("usage: Rscript k314_lifecycle.R <s1|s2|s3|s4> <out dir> <cores>")
 simulator <- args[[1L]]
 out_dir <- args[[2L]]
 cores <- args[[3L]]
@@ -22,8 +22,9 @@ here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value =
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 files <- list(s1 = list(runs = "s1-runs.tsv", log = "s1-runs.log", meta = "s1-runs.meta.txt"),
     s2 = list(runs = "s2-runs.tsv", log = "s2-errors.tsv", meta = "s2-runs.meta.txt"),
-    s3 = list(runs = "s3-runs.tsv", log = "s3-events.tsv", meta = "s3-runs.meta.txt"))[[simulator]]
-tolerance <- if (simulator == "s2") 1e-12 else 0
+    s3 = list(runs = "s3-runs.tsv", log = "s3-events.tsv", meta = "s3-runs.meta.txt"),
+    s4 = list(runs = "s4-runs.tsv", log = "s4-notes.tsv", meta = "s4-runs.meta.txt"))[[simulator]]
+tolerance <- if (simulator %in% c("s2", "s4")) 1e-12 else 0
 measure_columns <- c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse")
 checks <- data.frame(check = character(), pass = logical(), detail = character(), stringsAsFactors = FALSE)
 addCheck <- function(name, pass, detail = "") checks[nrow(checks) + 1L, ] <<- list(name, isTRUE(pass), as.character(detail)[[1L]])

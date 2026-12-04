@@ -86,3 +86,19 @@ cells S8 (= B1), B0, BP25, BP50, BU, BC, BM, BN, BA, C0-k314, C3-k314, C4-k314 a
 `refused` rows only where the rule or the k limit refuses (counted, not redrawn). Cost: per cell-seed 0.0062-0.0090 core-h (ticket 6), so about 260 cell-seeds
 per simulator, about 2 core-h each, 6 core-h for the three; the projection against the 350 core-h ceiling is computed from the measured seconds per cell in the
 meta files and committed before any counted request.
+
+## Decision on BM (coordinator, 2026-12-05) and S4 (written before any S4 request)
+BM is kept as specified; no change to the declared workload to obtain an informative result. Its arm 7 and arm 52 refusals (k = E above n - rank([groups, batch]) - 1 = 4) are scored by the
+R3-02 rule (as arm 1, counted, not redrawn) and reported as they fall, with the refusal rate per simulator. Pilot (seeds 9001-9020): S1 20 of 20, S2 2 of 20, S3 0 of 20. **BM in S1 says nothing about
+arms 7 and 52**: every S1 BM seed is a refusal for them.
+
+S4 (`sim/k314_s4.R`, 18 anchored edits of the KIT-313 s4_lipid_metab.R, parse-checked by `K314_DRYRUN=1`; nothing run): cells B0, BP25, BP50, BU, BC, BM, C0-k314, C3-k314, C4-k314, S8-k314 at the
+common seed indexes (S8 = B1 at index 15), BN and BA asserted `aliased` per seed. Generator changes, declared: `first_a` (BC: 5 controls and 1 treated sample in the first batch), `batches` (BM: six
+batches of two, one sample of each group, five standardised indicator contrasts each drawn as S8's step, no batch step on the QC injections), BU = the base "three" cell (drift, step, an undeclared
+factor of rho 0.3), B0 and the controls = the base C0, C3 (no unwanted variation), C4 (no effects) with the decoy declaration. Arms 1, 2, 7, 17, 51, 52 (17 where there is a true batch).
+Arm 51: `runLipidsDA(ruv_factors = )` on the record the package's batch_in_model step builds (status none, `ruv_batch_column = "batch"`); arm 52: `runOmicsRuvFactors("groups_all_features", k = E,
+"user", ruv_batch_column = "batch")` per assay, then `runLipidsDA`; refusals (extended k limit, the package's classes) are scored as arm 1 per assay. Only the lipid class is simulated, as the base
+script does (the start-up check proves lipid and metab identical); in the lifecycle (K314_LIFECYCLE) arm 51 also runs `runMetabolitesDA` on the same records and `direct_diff` is the largest p-value
+difference (the metab cross-check, tolerance 1e-12). B1: arm 51 equals arm 17 (daKernel `~ 0 + group + batch`) within 1e-12 (two routes into the same limma kernel; stated, not tuned).
+Lifecycle predictions as S1-S3: all rows pass (completion, forced failure 52:9003 crashed with its message in s4-notes.tsv and no other row crashed, unknown cell exits 1, BN aliased 5 of 5, B1
+51 = 17 within 1e-12, arm 51 metab difference within 1e-12, BP25 mislabelled 3). S4 per-cell-seed cost is unknown (base all-arm rate is the highest of the four); the pilot measures it.
