@@ -1631,9 +1631,11 @@ omicGuiRuvTexts <- function(features) {
         control_list_design = "Control features for RUV (optional)",
         control_list_help = sprintf(paste("%s you list here are kept through the intensity,",
             "expression and missing-value filters so that RUV can use them as controls, and are not tested for",
-            "differential abundance. A control with a missing value in any sample cannot be used as a control. The list",
-            "is used only when you choose the supplied controls approach for RUV in the normalisation tab. Changing the",
-            "list and saving the design again sets aside the quality control and the later steps made with the old list."),
+            "differential abundance. A control with a missing value in any sample cannot be used as a control. While a list is",
+            "entered, every quality filter keeps it, and RUV runs only with the supplied controls approach: any other approach",
+            "(in lipidomics and metabolomics also skipping RUV) is refused until you clear the list and run the quality control again. A listed internal standard",
+            "that the ITSD normalisation removes is removed before RUV and is reported as removed as internal standard. Changing",
+            "the list and saving the design again sets aside the quality control and the later steps made with the old list."),
             paste0(toupper(substring(features, 1L, 1L)), substring(features, 2L))),
         control_list_readonly = "Control features for RUV, as entered in the design tab (read only)",
         control_list_readonly_empty = paste("No control features were entered. To use the supplied controls approach, enter",
@@ -1663,6 +1665,8 @@ omicGuiRuvTexts <- function(features) {
         result_assay = "Assay",
         # KIT-129 fifth pass item 3: a supplied list. %d: the identifiers listed, then those found in the data.
         result_list = "Your list: %d identifiers, of which %d were found in your data.",
+        # KIT-312 (ticket 3.7, DRAFT wording for the owner): listed identifiers the ITSD normalisation removed as standards.
+        result_list_itsd = "%d of them were removed as internal standards by the ITSD normalisation, so they are not controls.",
         result_list_kept = "%d of them were kept through the quality filters although they would otherwise have been removed.",
         result_controls = "Controls used (measured in every sample):",
         separation_plot_heading = "Number of factors (k): the separation rule",

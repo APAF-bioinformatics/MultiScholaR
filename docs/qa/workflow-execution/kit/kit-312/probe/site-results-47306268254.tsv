@@ -1,0 +1,7 @@
+site	status	failed_stage	error_class	error_message	import_features	import_units	listed	present	constant	all_zero	predicted_reach	base_kept	kept_protected	kept_by_exemption	ruv_control_count	ruv_grid_count	unmatched_at_ruv	verdict	seconds
+AGR	completed	NA	NA	NA	25794	16	23	23	0	0	23	18	23	5	23	23	0	met	113.5
+BGI	completed	NA	NA	NA	25794	16	23	23	0	0	23	16	23	7	23	23	0	met	93.6
+CNL	completed	NA	NA	NA	25794	16	23	23	0	0	23	17	23	6	23	23	0	met	92.2
+COH	completed	NA	NA	NA	25794	16	23	23	0	0	23	16	23	7	23	23	0	met	93.2
+MAY	completed	NA	NA	NA	25794	16	23	23	0	0	23	18	23	5	23	23	0	met	93.7
+NVS	completed	NA	NA	NA	25794	16	23	23	0	0	23	18	23	5	23	23	0	met	96.6
