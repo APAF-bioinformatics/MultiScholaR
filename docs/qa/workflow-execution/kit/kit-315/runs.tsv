@@ -9,3 +9,5 @@ run_id	request	package_commit	base_commit	purpose	result
 47414754601	k315-newfile-4-9c3755b8	9c3755b8	34246b74	new file (repair pass: T8, T9, T10 added), base 7eac7f07+file vs head	head 220/0/0, base 126/85/1; fixed (26 job-min)
 47414749898	k315-dependents-3-9c3755b8	9c3755b8	7eac7f07	dependents, 32 files	26 same; count-changed kit294, kit304, MCI-030.4, omic-norm-ruv-design; omic-norm-module message-changed; omic-da-module new-failure (b) VAL-410; digests beyond outputs unchanged (393 job-min)
 47414744595	k315-check-3-9c3755b8	9c3755b8	7eac7f07	R CMD check base vs head	identical, 6/6, none only on head (46 job-min)
+47425099686	k315-newfile-5-5b733c81	5b733c81	ae9ffadc	new file (second pass: held-list T8 row), base 7eac7f07+file vs head	sent, not read
+47425093613	k315-dependents-4-5b733c81	5b733c81	7eac7f07	dependents, 9 files	sent, not read
