@@ -1,0 +1,103 @@
+{
+  "requested_by": "KIT-313 implementer: section 5.1 lifecycle probe (instrument check only; no pilot, setting or acceptance run); ceiling 10 core-hours; predictions L1-L7 frozen in docs/qa/workflow-execution/kit/kit-313/predictions.md at 406669e7",
+  "label": "KIT-313 lifecycle probe 326351e6",
+  "package_commit": "326351e691e9677ce07918d5025988b7e7a1b019",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "failure",
+        "k313-probe-failure",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-failure",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s1",
+        "k313-probe-s1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s1",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s3",
+        "k313-probe-s3",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s3",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s4",
+        "k313-probe-s4",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s4",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s2",
+        "k313-probe-s2",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s2",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
