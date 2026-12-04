@@ -142,3 +142,13 @@ Stated before the run, as the test asserts: the before stage equals `buildRuvDia
 Not predicted with confidence (never run): that the estimate saved beside a user's k on this corpus is one D3 can read (a refused estimate would give another status than `ok`); the fixture's mechanics outside `trxDeclReference` (the corpus is generated and used without the stored KIT-040 products' hash checks). If D7's pairs differ from the direct call, the after stage's inputs are wrong and that is a defect of this ticket's code, corrected in the one pass.
 
 **E10 addendum (after run 47375559193, before the re-run).** The head failed one expectation of the new test: it expected the scale name `tmm_log_cpm` after a run, and `buildRuvDiagnosticsProduct` names the after stage's scale `as_normalised` on every route (the lipidomics test asserts the same name). The expectation was this test's error, not the code's; it now reads `as_normalised`. Prediction for the re-run of the panel file on the head alone (the base side is run 47375559193's and does not depend on the changed line): 15 tests pass, 359 expectations, none skipped.
+
+## Frozen ahead of section 5 (coordinator, 2026-12-05)
+
+**P-R13, the denominator.** Per contrast, the share above an overlap of 5 and the reading "lead by the share" are computed among the features with a missing value among the samples of that contrast's two groups (`pair_missing` and its count above 5 in D7's record), as ledger row VAL-563 reads. The reading's count (features above an overlap of 5) stays as ticket 5.5 writes it, over features with a missing value in any sample. This is fixed before any public request and is not changed by a result.
+
+**D2's share** is the share on the features measured in every sample, read against the level drawn on the same features (the share over all readable features is printed without a level and judged by no criterion). A1 for D2's set level uses that pair.
+
+**Engineering ceiling** 124 core-h (79 raised by 45 for the dependents pass on the merged head).
+
+**Owed on the merged head, each changed line to be named here before the request that runs it:** the test-only edits of `test-prot-norm-worker-figures.R` and `test-omic-norm-ruv-design.R` (outcome file, deviation 9).
