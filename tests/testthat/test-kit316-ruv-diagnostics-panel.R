@@ -533,3 +533,65 @@ test_that("T13 a managed session queues the same two requests per stage as the i
     requestOmicNormRuvDiagnostics("after", route(NULL), workflow, list(), function(text) NULL, parts = "shuffle", requested = TRUE)
     expect_identical(in_process[[3L]][c("stage", "part", "requested")], list(stage = "after", part = "shuffle", requested = TRUE))
 })
+
+# ---- The proteomics route (DIA, label-free, TMT): the action before and after a run with the factors in the model --
+
+kit316ProtStore <- function(env = parent.frame()) {
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = env), "kit-316-route", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
+    manager$.context$reference_states <- TRUE
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("protein_replicate_filtered", makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small")), list(), "source")
+    manager
+}
+
+test_that("T13 the proteomics action reads the head before a run and, after it, the run's factors, tested matrix and saved estimate", {
+    skip_if_not_installed("sva")
+    manager <- kit316ProtStore()
+    expect_identical(workflowOperationEntry("normalization-ruv-diagnostics")$handler, "computeWorkflowDiaRuvDiagnosticsAction")
+    request <- function(stage, part) {
+        display <- kit316Quiet(withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager,
+            list(operation = "normalization-ruv-diagnostics", parameters = list(stage = stage, part = part),
+                input_references = list(state = getWorkflowStateReference(manager))), NULL)$display))
+        if (!is.null(display$message)) stop(display$message)
+        acceptRuvDiagnosticsProduct(manager, display)
+    }
+    start <- getWorkflowStateReference(manager)
+    before <- request("before", "cheap")
+    expect_identical(before$state, start$entity_id)
+    expect_identical(before$scale$name, "log2_median")
+    expect_identical(names(before$assays), "proteins")
+    expect_identical(before$assays$proteins$d5$status, "no_list")
+    # a run with the factors in the model, as the tab runs and commits it
+    parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
+        separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
+        ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL)
+    kit316Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+    }))
+    corrected <- getWorkflowStateReference(manager)
+    expect_false(identical(corrected$entity_id, start$entity_id))
+    after <- request("after", "cheap")
+    expect_identical(after$stage, "after")
+    expect_identical(after$state, corrected$entity_id)
+    expect_null(after$assays$proteins$d1)
+    object <- withDIAStateScope(manager, function() readWorkflowExecutionComponents(manager, corrected))
+    design <- as.data.frame(object@design_matrix)
+    tested <- object@args$ruv_uncorrected_quant
+    runs <- as.character(design[[object@sample_id]])
+    runs <- runs[runs %in% colnames(tested)]
+    rows <- match(runs, as.character(design[[object@sample_id]]))
+    d7 <- after$assays$proteins$d7
+    by_hand <- ruvDiagD7(tested[, runs, drop = FALSE], as.character(design[[object@group_id]])[rows],
+        matrix(design$W1[rows], ncol = 1L, dimnames = list(runs, "W1")), technical_replicates = isTRUE(after$technical_replicates),
+        noise_shuffled = d7$noise_shuffled %||% NA_real_)
+    expect_identical(d7$status, by_hand$status)
+    expect_equal(d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    shuffled <- request("after", "shuffle")
+    expect_identical(shuffled$assays$proteins$d3$status, "ok")
+    expect_identical(shuffled$assays$proteins$d8$status, "not_supplied_controls")
+    expect_identical(names(buildWorkflowAnalysisRecord(manager)$ruv_diagnostics), c("before", "after"))
+})

@@ -63,3 +63,16 @@ Not predicted with confidence (never run):
 - "T13 the registered action": `expect_identical(before$assays, direct$assays)` rests on the tables read back from the store holding the doubles the fixture wrote.
 
 Dependents expected to move (to be confirmed by the dependents request, not by this one): the registered-operation lists gain `lipid_ruv_diagnostics`, `metab_ruv_diagnostics` and `trx_ruv_diagnostics` (`test-workflow-operation-registry.R`, `test-workflow-omics-declarations.R`, `test-workflow-trx-declarations.R` where they list a binding's publications); a transcriptomics run under a managed session queues two more requests after its last action and an in-process run makes two more calls (`test-trx-norm-module.R`, where it counts requests with the RUV design gate on).
+
+### E5 addendum (committed before the request): the proteomics action, and D1 for a design of one group
+
+Added before any request was sent for E5: (1) the proteomics action `normalization-ruv-diagnostics` (`computeWorkflowDiaRuvDiagnosticsAction`) with its requests in the proteomics tab, and one test of it in the panel file (13 tests in the file): "T13 the proteomics action reads the head before a run and, after it, the run's factors, tested matrix and saved estimate" on the small checkpoint fixture with a classic run of `groups_all_features`, k = 1 by the user; (2) after the coordinator's note on the KIT-314 Part A implementation audit (IA-07: `omicBatchDeclaration` returns the class `estimable` for a design of one group), D1 returns the status `no_group_contrast` without the class for such a design, and one test of it in the statistics file (33 tests in the file).
+
+| Side | Prediction |
+|---|---|
+| base | both new tests fail: the proteomics test at its first expectation (the operation is not registered), the D1 test errors (`ruvDiagD1` absent) |
+| head | both pass |
+
+Not predicted with confidence (never run): the proteomics test's D7 status on the small fixture is compared with `ruvDiagD7` called by hand on the stored uncorrected matrix and the design's W1, whatever the status is; the estimate saved beside a user's k is expected to let D3 read it (`ok`); the limpa half of the action (state `ruv_covariates`, product `ruv_covariates_science`) has no test in this file on this base and is unverified.
+
+Dependents expected to move, beyond E5's list: proteomics tab tests that open the normalisation tab on a session owner with the RUV design panel on now compute the before stage in process (two more head publications, log lines when a state holds no protein table); the registered-operation list gains `normalization-ruv-diagnostics`.

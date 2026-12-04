@@ -2303,6 +2303,124 @@ computeWorkflowDiaQcFiguresAction <- function(manager, request, variant) {
     list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = source)
 }
 
+#' KIT-316: what the after stage reads of a proteomics state a RUV step committed, or NULL when the state holds no RUV
+#' (the run skipped it, or its rule found no factor): the values are then the state's own.
+#'
+#' DIA, label-free and TMT (`normalization-ruv`, product `normalization_science`): the matrix that entered RUV is the
+#' product's `normalized` checkpoint; a run with the factors in the model left `args$ruvCovariates`, the factors as the
+#' design's `W1..Wk` and the tested matrix `args$ruv_uncorrected_quant`; a run without them tested corrected values (a
+#' legacy option). DIA with limpa (`protein_ruv_covariates`, product `ruv_covariates_science`): the matrix that entered
+#' is the state `correlation_filtered`; the mode `covariates` left `W` in the product and tests the EList's values; the
+#' mode `correction` tested corrected values. With supplied controls the kernel is the run's own, on the entered object
+#' without the held-out rows.
+#' @param manager Session owner.
+#' @param source The state's reference.
+#' @return The `inputs` of `buildRuvDiagnosticsProduct` with `estimate` and `run`, or NULL.
+#' @noRd
+diaRuvDiagnosticsRunInputs <- function(manager, source) {
+    record <- readWorkflowStateMetadata(manager, source)$data
+    limpa <- !is.null(record$products$ruv_covariates_science)
+    product <- record$products$ruv_covariates_science %||% record$products$normalization_science
+    if (!isSavedWorkflowReference(product)) return(NULL)
+    value <- hydrateSavedWorkflowEntity(manager$.context$store, product)$value
+    object <- readWorkflowExecutionComponents(manager, source)
+    declared <- if (limpa) value$parameters else object@args$ruvCovariates
+    legacy <- if (limpa) identical(value$ruv_mode, "correction") else {
+        is.null(declared) && !identical(value$parameters$ruv_mode, "skip") && !identical(value$ruv_result$ruv_applied, FALSE)
+    }
+    if (!limpa && is.null(declared) && !legacy) return(NULL)
+    entered_reference <- if (limpa) getWorkflowStateReference(manager, "correlation_filtered") else value$normalized
+    if (!isSavedWorkflowReference(entered_reference)) cli::cli_abort("the RUV diagnostics find no state before the RUV step", class = "workflow_execution_invalid")
+    entered <- readWorkflowExecutionComponents(manager, entered_reference)
+    inputs <- ruvDiagnosticsObjectInputs(entered)
+    assay <- inputs$assays$proteins
+    assay$estimate <- value$ruv_result$k_estimate
+    if (legacy) {
+        assay$run <- list(legacy = TRUE)
+        inputs$assays$proteins <- assay
+        return(inputs)
+    }
+    runs <- colnames(assay$values)
+    final_design <- as.data.frame(object@design_matrix)
+    final_runs <- as.character(final_design[[object@sample_id]])
+    W <- if (limpa) value$W else {
+        columns <- grep("^W[0-9]+$", names(final_design), value = TRUE)
+        if (length(columns)) as.matrix(final_design[, columns, drop = FALSE])
+    }
+    # the design's columns are in the design's sample order; a product's W without sample names is too
+    if (is.matrix(W) && (!limpa || is.null(rownames(W)))) rownames(W) <- final_runs
+    tested <- if (limpa) object@args$limpa_dpc_quant_results$quantified_elist$E else object@args$ruv_uncorrected_quant
+    rule <- if (limpa) declared$ruv_control_rule else declared$ruv_design
+    supplied <- isTRUE(rule %in% c("supplied_list", "supplied_controls"))
+    k <- as.integer((if (limpa) value$best_k else declared$k) %||% 0L)
+    grouping <- declared$ruv_grouping_variable %||% object@group_id
+    ids <- as.character(entered@protein_quant_table[[entered@protein_id_column]])
+    kernel <- function(control_ids, excluded_ids) {
+        kept <- !ids %in% excluded_ids
+        subset <- entered
+        subset@protein_quant_table <- entered@protein_quant_table[kept, , drop = FALSE]
+        tryCatch({
+            estimated <- if (limpa) {
+                computeDiaRuvCovariatesByRule(subset, utils::modifyList(as.list(declared), list(ruv_control_rule = "supplied_list",
+                    ruv_control_ids = control_ids, ruv_k_rule = "user", ruv_k = k, ruv_mode = "covariates")))
+            } else {
+                computeProtRuvModelFactors(subset, ruv_k = k, ruv_k_rule = "user", controls = ids[kept] %in% control_ids,
+                    ruv_grouping_variable = grouping, ruv_design = "supplied_controls")
+            }
+            factors <- if (limpa) estimated$factors$W else estimated$W
+            if (!identical(estimated$status, "ok") || !is.matrix(factors)) {
+                list(status = "refused", reason = estimated$reason %||% "no factor was estimated", W = NULL)
+            } else {
+                list(status = "ok", reason = NA_character_, W = factors)
+            }
+        }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))
+    }
+    assay$run <- list(legacy = FALSE, terms = if (is.matrix(W) && ncol(W) > 0L) W[runs, , drop = FALSE],
+        test_values = as.matrix(tested)[, runs, drop = FALSE],
+        all_features = isTRUE(rule %in% c("all_features", "groups_all_features", "technical_replicates")),
+        estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel)
+    inputs$assays$proteins <- assay
+    inputs
+}
+
+#' KIT-316: the state the RUV step of the proteomics route committed, from the head's history: on DIA with limpa the
+#' RUV step is `protein_ruv_covariates` (the normalisation before it holds no RUV), on DIA, label-free and TMT it is
+#' `normalization-ruv`. NULL before any.
+#' @noRd
+diaRuvDiagnosticsRunState <- function(manager) {
+    snapshot <- manager$.context$snapshot
+    operation <- if (identical(manager$workflow_type, "DIA_LIMPA")) "protein_ruv_covariates" else "normalization-ruv"
+    state <- Find(function(state) identical(snapshot$step_provenance[[state]]$operation, operation),
+        rev(as.character(unlist(snapshot$state_history))))
+    if (!is.null(state)) snapshot$states[[state]]
+}
+
+#' KIT-316: the diagnostics action of the proteomics routes (`ruvDiagnosticsActionDisplay`; the frame omics' is
+#' `computeWorkflowOmicsRuvDiagnosticsAction`). Stage `before` reads the request's state; stage `after` the latest state
+#' of the history a RUV step committed (`diaRuvDiagnosticsRunState`), with what the run saved, or that state as it is
+#' when the run left no RUV. A failure is the tab's to tell (`display$message`).
+#' @noRd
+computeWorkflowDiaRuvDiagnosticsAction <- function(manager, request, variant) {
+    parameters <- request$parameters
+    head <- request$input_references$state
+    display <- tryCatch({
+        after <- identical(parameters$stage, "after")
+        ran <- diaRuvDiagnosticsRunState(manager)
+        source <- if (!is.null(parameters$state)) {
+            getWorkflowStateReference(manager, parameters$state) %||%
+                cli::cli_abort("no state {.val {parameters$state}}", class = "workflow_execution_invalid")
+        } else if (after && !is.null(ran)) {
+            ran
+        } else {
+            head
+        }
+        inputs <- (if (after) diaRuvDiagnosticsRunInputs(manager, source)) %||%
+            ruvDiagnosticsObjectInputs(readWorkflowExecutionComponents(manager, source))
+        ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
+    }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
+    list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
+}
+
 # ---------------------------------------------------------------------------------------------------------------
 # KIT-122 (composite): the normalisation's composite QC figure as a worker product. Assembled in the application, its
 # rasters are the normalisation step's largest memory event there (as the lipid tab's were,

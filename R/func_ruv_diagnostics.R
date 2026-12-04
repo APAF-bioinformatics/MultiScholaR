@@ -365,6 +365,11 @@ ruvDiagD1 <- function(group, batch, declaration) {
     }
     group <- as.character(group)
     batch <- as.character(batch)
+    # KIT-314 implementation audit IA-07: for a design of one group the helper's class is `estimable`, of no comparison.
+    # D1 makes no statement there: a status, without the class.
+    if (length(unique(group)) < 2L) {
+        return(list(status = "no_group_contrast", n_levels = as.integer(declaration$n_levels), groups = length(unique(group))))
+    }
     pairs <- ruvDiagGroupPairs(group)
     inestimable <- paste(declaration$inestimable_pairs$group_a, declaration$inestimable_pairs$group_b, sep = "\r")
     pairs$separable <- !paste(pairs$group_a, pairs$group_b, sep = "\r") %in% inestimable

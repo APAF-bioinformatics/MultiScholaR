@@ -524,3 +524,57 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
     }, ignoreInit = TRUE)
     invisible(NULL)
 }
+
+#' The section's requests on the proteomics routes, from the state of the head (every commit advances
+#' `state_update_trigger`): while the tab is shown, the before stage for the head while no RUV step has run, and the after
+#' stage for the state a RUV step committed, each once per state (a restored project first shows what its head holds);
+#' and the analyst's "Compute". Under a managed session the requests are the worker's unless another module's action
+#' holds the application, as the tab's figures are (`protNormFiguresDispatcher`).
+#' @param input The module's input.
+#' @param selectedTab The reactive of the selected tab, or NULL.
+#' @param workflowData,normData The tab's.
+#' @param addLog The tab's log.
+#' @return NULL, invisibly.
+#' @noRd
+registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowData, normData, addLog) {
+    if (!omicGuiRuvDesignEnabled("proteomics")) return(invisible(NULL))
+    operation <- "normalization-ruv-diagnostics"
+    route <- list(operation = operation, offset = 0,
+        runner = function() {
+            runner <- workflowOmicsManagedActions("proteomics")
+            if (is.null(runner)) return(NULL)
+            application <- workflowSessionApplication(shiny::getDefaultReactiveDomain())
+            if (!is.null(application$active) && is.null(shiny::isolate(runner$step$active()))) NULL else runner
+        },
+        in_process = function(parameters) {
+            manager <- shiny::isolate(workflowData$state_manager)
+            withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager, list(operation = operation,
+                parameters = parameters, input_references = list(state = getWorkflowStateReference(manager))), NULL)$display)
+        })
+    states <- c("protein_replicate_filtered", "peptide_count_filtered", "normalized", "ruv_corrected", "correlation_filtered", "ruv_covariates")
+    shiny::observe({
+        workflowData$state_update_trigger
+        tab <- if (is.function(selectedTab)) selectedTab()
+        manager <- workflowData$state_manager
+        shiny::isolate({
+            if (!identical(tab, "normalization") || !inherits(manager, "DIAStateAdapter") ||
+                !isTRUE(manager$current_state %in% states)) return(invisible(NULL))
+            ran <- diaRuvDiagnosticsRunState(manager)
+            stage <- if (is.null(ran)) "before" else "after"
+            target <- ran %||% getWorkflowStateReference(manager)
+            key <- paste(stage, target$entity_id)
+            if (is.null(target) || identical(normData$ruv_diagnostics_head, key)) return(invisible(NULL))
+            normData$ruv_diagnostics_head <- key
+            held <- readRuvDiagnosticsOfHead(manager)
+            normData$ruv_diagnostics <- held
+            if (!identical(held[[stage]]$cheap$state, target$entity_id)) {
+                requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog)
+            }
+        })
+    })
+    shiny::observeEvent(input$ruv_diag_compute, {
+        stage <- if (length(shiny::isolate(normData$ruv_diagnostics)$after)) "after" else "before"
+        requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog, parts = "shuffle", requested = TRUE)
+    }, ignoreInit = TRUE)
+    invisible(NULL)
+}
