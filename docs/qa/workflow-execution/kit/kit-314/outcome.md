@@ -29,3 +29,5 @@ Part A:
 Part B (slice 1): catalogue labels, descriptions and tooltips for batch_in_model and groups_all_features_batch, the pending note "Not yet checked on our simulations.", and the texts batch_aliased, batch_too_few_df, batch_combined_too_few_df, batch_supplied_list, design_batch_in_model, design_groups_all_features_batch, all in R/utils_omic_gui_config.R. Later slices add theirs here.
 
 Part B classic slice: refusal and step-reason texts are listed in predictions-part-b-classic.md (last section); to be merged here at close.
+
+IA-01 closed: the kit247 re-send (47335205828, 90-minute limit) gave base 190/0 and head 190/0, same, as predicted; cost 10.37 core-h. Spend recorded in spend.tsv: 61.29 core-h to date (before the merged dependents run and check).
