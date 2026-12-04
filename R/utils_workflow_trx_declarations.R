@@ -568,6 +568,9 @@ trxRuvsOperation <- function(binding) {
                 outcomes = if (is.null(declared)) trxRuvOutcomes(grid) else c(trxRuvDesignOutcomes(grid),
                     # KIT-312: the controls removed at the end of the step and their digest
                     if (!is.null(removed)) list(ruv_controls_removed = removed, ruv_controls_removed_sha256 = trxControlListSha256(removed)),
+                    # KIT-312: the listed controls the quality filters kept although they failed a rule (a held list only)
+                    if (identical(declared$control_rule, "supplied_list") && !is.null(qcKeptByExemptionIds(object@args)))
+                        list(ruv_control_count_kept_by_exemption = length(qcKeptByExemptionIds(object@args))),
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (statistic, threshold, outcome).
                     ruvGroupAssociationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics",
                         declared$id, declared$k_rule, grid$chosen$k, grid$k_record$k_estimate %||% NA_integer_)[ruvGroupAssociationRecordFields]))

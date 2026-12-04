@@ -521,7 +521,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         workflowData$state_update_trigger
         name <- omicNormRuvTableName(design, workflowData$state_manager)
         list(name = name, table = omicNormRuvMarkTable(design$tables[[name]],
-            omicNormRuvHeadTechnicalReplicates(workflowData$state_manager)))
+            omicNormRuvHeadTechnicalReplicates(workflowData$state_manager), controls = length(workflowData$ruv_control_list) > 0L))
     })
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
         omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)))
@@ -806,7 +806,11 @@ trxRuvDesignResult <- function(value, outcomes = NULL) {
             estimate = value$k_estimate, association = if (!is.null(outcomes$ruv_group_association_outcome))
                 outcomes[ruvGroupAssociationRecordFields])),
         # KIT-129 fifth pass item 4: the separation rule's plot, where the run computed the rule
-        separation_plot = value[["separation_plot", exact = TRUE]])
+        separation_plot = value[["separation_plot", exact = TRUE]],
+        # KIT-312: the supplied list's counts, with the controls kept through the filters
+        control_list = if (identical(d$control_rule, "supplied_list")) omicNormRuvControlList(list(
+            ruv_control_list_count = length(unique(value$settings$ruv_control_ids %||% character())),
+            ruv_control_list_unmatched = d$unmatched, ruv_control_count_kept_by_exemption = outcomes$ruv_control_count_kept_by_exemption)))
 }
 
 #' Why an option cannot be chosen on this session (KIT-129 fourth pass item 2): the reason the run path does not take
@@ -831,9 +835,11 @@ omicNormRuvUnavailableReason <- function(option, table, technical) {
 #' when the design declares them (decision M6), else the table's (the recommended design, decision M2).
 #' @param table A preset table.
 #' @param technical Whether the session's design declares technical replicates.
+#' @param controls Whether the design tab left a supplied control list on the bus (KIT-312, VAL-560 A): then
+#'   `supplied_controls` is the selection where the table offers it, so the default run is the one the list is for.
 #' @return The table.
 #' @noRd
-omicNormRuvMarkTable <- function(table, technical) {
+omicNormRuvMarkTable <- function(table, technical, controls = FALSE) {
     table$options <- lapply(table$options, function(option) {
         option$unavailable_now <- omicNormRuvUnavailableReason(option, table, technical)
         option
@@ -843,6 +849,7 @@ omicNormRuvMarkTable <- function(table, technical) {
     ids <- vapply(table$options, `[[`, character(1), "id")
     table$selected <- if (!is.null(preferred) && preferred %in% ids[open]) preferred else
         if (table$selected %in% ids[open]) table$selected else table$recommended
+    if (isTRUE(controls) && "supplied_controls" %in% ids[open]) table$selected <- "supplied_controls"
     table
 }
 

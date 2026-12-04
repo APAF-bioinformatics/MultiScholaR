@@ -924,6 +924,9 @@ omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), sup
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = omicsRuvParameterNames,
         product_type = paste0(binding$prefix, ".ruv_result"),
         kernel = function(object, parameters, store) {
+            # KIT-312 (VAL-553): the legacy route takes no supplied list, so controls the quality filters kept are refused here
+            # (the rule of the declared route's other designs), not tested by the DA. A state without a list passes.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]], NULL)
             ruvIII_C_VaryingFn <- ruvIII_C_Varying
             # KIT-242 Part B (VAL-242 OD-1 (c), Q6.1, Q6.2 (c); VAL-290): under the current rule the search and the k cap
             # read each assay without its samples and features with no value (`omicsRuvWithoutEmpty`), and the search's
