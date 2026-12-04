@@ -1,0 +1,29 @@
+run_id	run_name	job	conclusion	job_minutes	core_h
+47317595517	run-tests kit314-a-dependents-91d97960	plan	success	0.6	0.04
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 3	success	45.6	3.04
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 4	success	8.8	0.59
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 6	success	9.7	0.65
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 4	success	9.5	0.63
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 2	success	9.4	0.63
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 6	success	10.5	0.70
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 8	success	8.6	0.57
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 1	success	16.2	1.08
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 7	success	83.8	5.58
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 8	success	9.4	0.62
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 3	success	48.5	3.23
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 7	success	90.0	6.00
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 1	success	17.8	1.18
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 5	success	11.9	0.79
+47317595517	run-tests kit314-a-dependents-91d97960	tests base 2	success	11.2	0.74
+47317595517	run-tests kit314-a-dependents-91d97960	tests head 5	success	11.3	0.76
+47317595517	run-tests kit314-a-dependents-91d97960	results	failure	3.5	0.23
+47317600896	run-tests kit314-a-newfile-91d97960	plan	success	0.7	0.05
+47317600896	run-tests kit314-a-newfile-91d97960	tests head 1	success	10.8	0.72
+47317600896	run-tests kit314-a-newfile-91d97960	tests base 1	success	11.1	0.74
+47317600896	run-tests kit314-a-newfile-91d97960	results	success	0.5	0.03
+47317590706	run-tests kit314-a-check-91d97960	plan	success	0.6	0.04
+47317590706	run-tests kit314-a-check-91d97960	R CMD check head	success	17.0	1.13
+47317590706	run-tests kit314-a-check-91d97960	tests head 1	success	7.4	0.49
+47317590706	run-tests kit314-a-check-91d97960	R CMD check base	success	16.9	1.12
+47317590706	run-tests kit314-a-check-91d97960	tests base 1	success	9.2	0.61
+47317590706	run-tests kit314-a-check-91d97960	results	success	0.6	0.04

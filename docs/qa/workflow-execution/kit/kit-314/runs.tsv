@@ -1,0 +1,4 @@
+run_id	request	package_commit	base_commit	purpose	result
+47317600896	kit314-a-newfile-91d97960	91d97960	f1ca41c7	fail-first, new file (T1, T2), base+file against head	base 13 passed 15 failed 16 errors; head 122/0/0; fixed
+47317595517	kit314-a-dependents-91d97960	91d97960	b89778ca	dependents, 35 design-builder files	32 same; 3 new failures, all frozen UI digests (predicted); kit247-design-resave timed out on both sides (pre-existing)
+47317590706	kit314-a-check-91d97960	91d97960	b89778ca	R CMD check base against head	6 findings identical on base and head; nothing new
