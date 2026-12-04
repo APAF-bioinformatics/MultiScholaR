@@ -125,3 +125,18 @@ Run 47339543118 (head 75fd4b94, 112 files): 84 `ok`, 28 `failed`, no time-out, n
 | C. This ticket's alone | `test-prot-norm-worker-figures.R` (the tab entry's and the run's action lists gain the two diagnostics requests: class 3), `test-omic-norm-ruv-design.R` (the registered outputs gain `ruv_diag_assay*`; the page holds two disclosures where the test counts one, and the new one is open, as ticket 3.6 requires: class 2) | `ok` |
 
 A base result outside this table is analysed before anything is corrected. The assertions of group C and the class 1 to 3 parts of group B are hard-coded lists and counts in existing test files, not stored recordings; whether they are edited in this ticket or left to the VAL-410 re-record is stated in the outcome file after the base is read.
+
+## E10. The transcriptomics route test (committed before the request)
+
+Why it is added: the dependents run showed the transcriptomics after stage executing inside the existing module journeys (its D3 and D7 sentences are rendered with numbers in the captured outputs of `test-trx-norm-module.R`), but no test compared its numbers with a direct call, and D7's noise term there reads 1.00 for a run with two factors. That number is not explained by reading; the test below checks the wiring it rests on (which matrix is tested, which factors, matched to which samples).
+
+One test added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` (15 in the file): "T13 the transcriptomics action reads the TMM log-CPM before a run and, after it, the run's log-CPM, its factors by sample name and its saved estimate". Fixture: the KIT-040 corpus generator's small corpus (three biological samples per group, two runs each), filtered, QC finalised, then the declared design `groups_all_features` with k = 2 given by the user, as `test-trx-ruv-designs.R` runs it. Base is `kit-316-base-file` (91d97960 plus the two test files as of this commit), so the request also gives the T9 decision guard its base side (E7).
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | the new test errors at its first request; the T9 decision guard errors at its first statement; the other 13 tests as in run 47335801483 | "unknown transcriptomics publication"; `buildRuvDiagnosticsProduct` is not defined |
+| head | 15 tests pass, 359 expectations (346 + 13), none skipped | |
+
+Stated before the run, as the test asserts: the before stage equals `buildRuvDiagnosticsProduct` on the state's object (scale `tmm_log_cpm`); after the run D7 is `ok` with 2 terms and its pairs equal `ruvDiagD7` called on the saved log-CPM of the state's genes with the factors computed by direct calls of `RUVSeq::RUVs` on the upper-quartile counts, rows named by the counts' samples and matched to the log-CPM's columns by name (1e-12); the shuffle part reads the estimate saved beside the user's k (`estimateRuvFactorCount` replaced by a function that stops) and D8 has the status `not_supplied_controls`.
+
+Not predicted with confidence (never run): that the estimate saved beside a user's k on this corpus is one D3 can read (a refused estimate would give another status than `ok`); the fixture's mechanics outside `trxDeclReference` (the corpus is generated and used without the stored KIT-040 products' hash checks). If D7's pairs differ from the direct call, the after stage's inputs are wrong and that is a defect of this ticket's code, corrected in the one pass.

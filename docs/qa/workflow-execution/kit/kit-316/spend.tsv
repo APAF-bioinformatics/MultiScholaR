@@ -29,3 +29,10 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47339543118	kit316-d-dependents-1	tests head 11	success	35.05	2.34
 47339543118	kit316-d-dependents-1	tests head 12	success	31.82	2.12
 47339543118	kit316-d-dependents-1	results	success	0.72	0.05
+47360996745	kit316-e-dependents-base-1	plan (the base commit as the request's package)	success	0.50	0.03
+47360996745	kit316-e-dependents-base-1	tests head 1 (the base commit as the request's package)	success	62.00	4.13
+47360996745	kit316-e-dependents-base-1	tests head 2 (the base commit as the request's package)	success	32.02	2.13
+47360996745	kit316-e-dependents-base-1	tests head 3 (the base commit as the request's package)	success	33.03	2.20
+47360996745	kit316-e-dependents-base-1	tests head 4 (the base commit as the request's package)	success	25.88	1.73
+47360996745	kit316-e-dependents-base-1	tests head 5 (the base commit as the request's package)	success	29.87	1.99
+47360996745	kit316-e-dependents-base-1	results (the base commit as the request's package)	success	0.55	0.04
