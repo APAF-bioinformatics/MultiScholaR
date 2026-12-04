@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-316 implementer: timing-only pilot s3 shard g, seeds 9101-9120, blind (K316_REDACT) (prediction L1 item 3); head without KIT-313 and KIT-314 Part B; not counted evidence",
+  "label": "KIT-316 pilot s3 g at cddc25c1",
+  "package_commit": "cddc25c17555b8a602a795a2c0d453d7e501a266",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_s3.R",
+      "args": [
+        "k316-pilot-s3-g",
+        "20",
+        "20",
+        "4",
+        "BP50,C4,C7",
+        "9101"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,8,61,62,63",
+        "K124_FIRST_RUN": "9101",
+        "K316_REDACT": "1"
+      },
+      "out": "k316-pilot-s3-g",
+      "out_pattern": "^s3-(runs\\.tsv|runs\\.meta\\.txt|timing\\.tsv|events\\.tsv)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
