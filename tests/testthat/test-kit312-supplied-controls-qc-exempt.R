@@ -240,3 +240,232 @@ test_that("(KIT-312 T7) classic proteomics: the supplied list is the list the fi
     withr::local_options(MultiScholaR.ruv_supplied_controls = "tested")
     expect_no_error(manual(listed))
 })
+
+# ---- Proteomics filters (DIA peptide intensity and replicate, protein missingness and replicate) --------------------------
+# How each fails on the base: `protected_ids` and `protected_features` are absent there, so a helper call errors by an unused
+# argument and a compute call ignores the list (the control is removed): every test below fails on the base.
+
+test_that("(KIT-312 T0) the protected variants of the four proteomics filters declare the list's identity; the base declarations do not", {
+    for (name in c("peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter")) {
+        variant <- protectedFilterOperation(name, NULL)
+        expect_identical(variant$name, name)
+        expect_true(all(QC_PROTECTED_IDENTITY_PARAMETERS %in% variant$parameters), info = name)
+        expect_false(any(QC_PROTECTED_IDENTITY_PARAMETERS %in% workflowOperationEntry(name)$declaration$parameters), info = name)
+        expect_true(name %in% QC_PROTECTED_OPERATIONS)
+        # the unprotected variant is the registry's: the same declared names and fixed markers
+        expect_identical(variant$fixed, workflowOperationEntry(name)$declaration$fixed, info = name)
+    }
+    # the four validators let the list through, and refuse a malformed one
+    policy <- workflowExecutionPolicy(FALSE)
+    requests <- list(
+        peptide_intensity_filter = list(strict_mode = FALSE, min_reps_per_group = 1L, min_groups = 1L,
+            peptides_intensity_cutoff_percentile = 5),
+        peptide_replicate_filter = list(replicate_group_column = "replicates"),
+        protein_intensity_filter = list(strict_mode = FALSE, min_reps_per_group = 1L, min_groups = 1L,
+            proteins_intensity_cutoff_percentile = 1),
+        protein_replicate_filter = list(grouping_variable = "group"))
+    for (name in names(requests)) {
+        expect_no_error(validateWorkflowActionParameters(name, c(requests[[name]], list(protected_features = c("P1", "P2"))), policy))
+        expect_error(validateWorkflowActionParameters(name, c(requests[[name]], list(protected_features = 1:2)), policy),
+            class = "workflow_execution_invalid")
+        expect_error(validateWorkflowActionParameters(name, c(requests[[name]], list(protected_features = c("P1", NA))), policy),
+            class = "workflow_execution_invalid")
+    }
+})
+
+# Four runs, two groups of two (replicates = the group). P1 is dense; P2 sits in one run of each group's second member; P3 is low
+# everywhere; P4 has no value at all.
+k312PepDesign <- data.frame(Run = paste0("R", 1:4), group = c("A", "A", "B", "B"), replicates = c("A", "A", "B", "B"),
+    stringsAsFactors = FALSE)
+k312PepTable <- function() {
+    long <- function(protein, peptide, runs, values) data.frame(Protein.Group = protein, Stripped.Sequence = peptide, Run = runs,
+        Peptide.Normalised = values, stringsAsFactors = FALSE)
+    rbind(long("P1", "AAK", paste0("R", 1:4), c(20, 21, 22, 23)),
+        long("P2", "BBK", c("R2", "R4"), c(20, 21)),
+        long("P3", "CCK", paste0("R", 1:4), c(1, 1, 1, 1)),
+        long("P4", "DDK", paste0("R", 1:4), rep(NA_real_, 4L)))
+}
+
+test_that("(KIT-312 T1) the DIA peptide intensity filter keeps the peptides of a protected protein that has a value; the twin and the empty one go", {
+    run <- function(protected_ids = NULL) peptideIntensityFilteringHelper(k312PepTable(), k312PepDesign,
+        min_peptide_intensity_threshold = 10, sample_id_column = "Run", grouping_variable = "group",
+        protein_id_column = "Protein.Group", peptide_sequence_column = "Stripped.Sequence",
+        peptide_quantity_column = "Peptide.Normalised", core_utilisation = NA, min_reps_per_group = 2, min_groups = 2,
+        strict_mode = FALSE, return_filter_result = TRUE, protected_ids = protected_ids)
+    # P2 has one run per group, P3 is below the threshold, P4 has no value: only P1 passes
+    expect_identical(unique(run()$data$Protein.Group), "P1")
+    kept <- run(c("P2", "P3", "P4"))
+    expect_identical(unique(kept$data$Protein.Group), c("P1", "P2", "P3"))
+    expect_identical(nrow(kept$data), 4L + 2L + 4L)
+    # the ledger and the summary say the same
+    expect_identical(kept$removal_ledger$Protein.Group, "P4")
+    expect_identical(kept$summary$retained_feature_count, 3L)
+    # an absent id is no error
+    expect_identical(unique(run("NOT_THERE")$data$Protein.Group), "P1")
+})
+
+test_that("(KIT-312 T1) the DIA peptide replicate filter retains the peptides of a protected protein", {
+    peptides <- k312PepTable()
+    names(peptides)[names(peptides) == "Protein.Group"] <- "Protein.Ids"
+    run <- function(protected_ids = NULL) removePeptidesWithOnlyOneReplicateHelper(peptides, k312PepDesign, Run, Run, replicates,
+        Protein.Ids, Stripped.Sequence, core_utilisation = NA, return_filter_result = TRUE, protected_ids = protected_ids)
+    # P2 is in one run of each group: supported by no group
+    expect_false("P2" %in% run()$data$Protein.Ids)
+    kept <- run("P2")
+    expect_true("P2" %in% kept$data$Protein.Ids)
+    expect_identical(nrow(kept$data), nrow(run()$data) + 2L)
+    expect_identical(kept$summary$removed_feature_count, run()$summary$removed_feature_count - 1L)
+    expect_identical(nrow(kept$removal_ledger), nrow(run()$removal_ledger) - 1L)
+})
+
+# Six samples, two groups of three (replicates = the group); P_ctrl has a value in one run of each group, P_twin the same,
+# P_none has no value; the others are dense.
+k312ProtDesign <- data.frame(Run = paste0("R", 1:6), group = rep(c("A", "B"), each = 3L), replicates = rep(c("A", "B"), each = 3L),
+    stringsAsFactors = FALSE)
+k312ProtTable <- function() {
+    ids <- c(sprintf("P%03d", 1:20), "P_ctrl", "P_twin", "P_none")
+    values <- 20 + outer(seq_along(ids), 1:6, function(i, j) i / 10 + ((7 * i + 3 * j) %% 10) / 100)
+    dimnames(values) <- list(ids, k312ProtDesign$Run)
+    values[c("P_ctrl", "P_twin"), ] <- NA_real_
+    values[c("P_ctrl", "P_twin"), c("R1", "R4")] <- 25
+    values["P_none", ] <- NA_real_
+    data.frame(Protein.Ids = ids, values, row.names = NULL, check.names = FALSE, stringsAsFactors = FALSE)
+}
+
+test_that("(KIT-312 T1) the protein missingness filter keeps a protected protein that has a value; the twin and the empty one go", {
+    run <- function(protected_ids = NULL) kit312Quiet(removeRowsWithMissingValuesPercentHelper(k312ProtTable(), cols = "Protein.Ids",
+        design_matrix = k312ProtDesign, sample_id = Run, row_id = Protein.Ids, grouping_variable = group,
+        groupwise_percentage_cutoff = 0, max_groups_percentage_cutoff = 0, proteins_intensity_cutoff_percentile = 0,
+        protected_ids = protected_ids))
+    expect_setequal(run()$Protein.Ids, sprintf("P%03d", 1:20))
+    kept <- run(c("P_ctrl", "P_none"))
+    expect_setequal(kept$Protein.Ids, c(sprintf("P%03d", 1:20), "P_ctrl"))
+    expect_false("P_twin" %in% kept$Protein.Ids)
+    expect_false("P_none" %in% kept$Protein.Ids)
+    # a protein that passes anyway is unchanged, and an absent id is no error
+    expect_identical(run("P001"), run())
+    expect_identical(run("NOT_THERE"), run())
+})
+
+test_that("(KIT-312 T1) the protein replicate filter keeps a protected protein that has a value; the twin and the empty one go", {
+    long <- tidyr::pivot_longer(k312ProtTable(), cols = !dplyr::all_of("Protein.Ids"), names_to = "Run", values_to = "log_values")
+    run <- function(protected_ids = NULL) removeProteinsWithOnlyOneReplicateHelper(input_table = long, samples_id_tbl = k312ProtDesign,
+        input_table_sample_id_column = Run, sample_id_tbl_sample_id_column = Run, replicate_group_column = group,
+        protein_id_column = Protein.Ids, quantity_column = log_values, core_utilisation = NA, protected_ids = protected_ids)
+    expect_setequal(run()$Protein.Ids, sprintf("P%03d", 1:20))
+    kept <- run(c("P_ctrl", "P_none"))
+    expect_setequal(kept$Protein.Ids, c(sprintf("P%03d", 1:20), "P_ctrl"))
+    expect_identical(nrow(kept), 21L * 6L)
+    expect_identical(run("P001"), run())
+})
+
+test_that("(KIT-312 T1) the protein filters on a saved state, whole and by pages: the protected control passes both and the state carries the list", {
+    root <- withr::local_tempdir()
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit-312-prot", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    paths <- list(source_dir = file.path(root, "src"), protein_qc_dir = file.path(root, "pqc"), da_output_dir = file.path(root, "da"),
+        publication_graphs_dir = file.path(root, "pub"), time_dir = file.path(root, "time"), results_dir = file.path(root, "res"))
+    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    manager$.context$experiment_paths <- paths
+    table <- k312ProtTable()
+    object <- ProteinQuantitativeData(protein_quant_table = table, design_matrix = k312ProtDesign, sample_id = "Run", group_id = "group",
+        technical_replicate_id = "replicates", protein_id_column = "Protein.Ids",
+        protein_id_table = data.frame(Protein.Ids = table$Protein.Ids, stringsAsFactors = FALSE),
+        args = list(globalParameters = list(workflow_type = "LFQ")))
+    manager$saveState("protein_accession_cleaned", object, list(), "fixture")
+    source <- getDIAStateReference(manager)
+    listed <- c("P_ctrl", "P_none")
+    intensity <- list(strict_mode = TRUE, min_reps_per_group = 1L, min_groups = 1L, proteins_intensity_cutoff_percentile = 1)
+    # without the list: nothing recorded, no entry in the arguments, the control is removed
+    plain <- kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceProteinIntensityFilter(manager, source, intensity)))
+    expect_null(plain$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]])
+    expect_null(manager$.context$pending_provenance)
+    expect_false("P_ctrl" %in% as.character(materializeDIATable(manager$.context, plain$reference)$Protein.Ids))
+    # with it
+    kept <- kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceProteinIntensityFilter(manager, source,
+        c(intensity, list(protected_features = rev(listed))))))
+    kept_ids <- as.character(materializeDIATable(manager$.context, kept$reference)$Protein.Ids)
+    expect_true("P_ctrl" %in% kept_ids)
+    expect_false(any(c("P_twin", "P_none") %in% kept_ids))
+    expect_identical(kept$config$strict_mode, TRUE)
+    expect_false("protected_features" %in% names(kept$config))
+    expect_identical(unlist(kept$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], use.names = FALSE), sort(listed, method = "radix"))
+    # the step's provenance names the list and its identity, whole
+    pending <- manager$.context$pending_provenance
+    expect_identical(pending$operation, "protein_intensity_filter")
+    expect_true(all(c("protected_features", RUV_SUPPLIED_LIST_PARAMETERS) %in% pending$parameter_names))
+    expect_identical(pending$values$protected_features, sort(listed, method = "radix"))
+    expect_identical(pending$values$ruv_control_count, 2L)
+    expect_identical(pending$values$ruv_control_list_sha256, trxControlListSha256(listed))
+    # the replicate filter on the filtered state, both variants
+    workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list())))
+    kit312Quiet(withDIAStateScope(manager, function() finishDIAReferenceProteinStep(workflow, kept, publish = FALSE)))
+    filtered <- getDIAStateReference(manager)
+    for (variant in c("whole", "rows")) {
+        replicate <- kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceProteinReplicateFilter(manager, filtered,
+            list(grouping_variable = "group", protected_features = listed), variant = variant)))
+        replicate_ids <- as.character(materializeDIATable(manager$.context, replicate$reference)$Protein.Ids)
+        expect_true("P_ctrl" %in% replicate_ids, info = variant)
+        expect_false(any(c("P_twin", "P_none") %in% replicate_ids), info = variant)
+        expect_identical(unlist(replicate$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], use.names = FALSE),
+            sort(listed, method = "radix"), info = variant)
+    }
+    # the list on a state the consistency rule reads: the state's own list passes, another is refused
+    expect_no_error(assertRuvProtectedListMatches(kept$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], listed))
+    expect_error(assertRuvProtectedListMatches(kept$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], "P001"),
+        class = "workflow_execution_invalid")
+})
+
+test_that("(KIT-312 T1) the DIA peptide filters on a saved state, partitioned and grouped: the protected protein keeps its peptides", {
+    precursor <- makeWorkflowCheckpointPeptide(readWorkflowCheckpointRecipe("small"))
+    rolled <- filterMinNumPeptidesPerSample(rollUpPrecursorToPeptide(precursor, core_utilisation = NA),
+        peptides_per_sample_cutoff = 3L, inclusion_list = NULL, core_utilisation = NA)
+    rlang::local_bindings(config_list = list(peptideIntensityFiltering = list(),
+        removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates")), .env = .GlobalEnv)
+    protein <- rolled@protein_id_column
+    peptide <- rolled@peptide_sequence_column
+    quantity <- rolled@norm_quantity_column
+    data <- rolled@peptide_data
+    proteins <- unique(as.character(data[[protein]]))
+    expect_gte(length(proteins), 3L)
+    control <- proteins[[1L]]
+    twin <- proteins[[2L]]
+    # the control and its twin are seen in one run only per peptide, and high: both fail every rule
+    single <- as.character(data[[protein]]) %in% c(control, twin) & duplicated(data[c(protein, peptide)])
+    data <- data[!single, , drop = FALSE]
+    data[[quantity]][as.character(data[[protein]]) %in% c(control, twin)] <- max(data[[quantity]], na.rm = TRUE)
+    rolled@peptide_data <- data
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(), "kit-312-pep", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$saveState("input", rolled, list(), "fixture")
+    reference <- getDIAStateReference(manager)
+    sections <- list(
+        peptideIntensityFiltering = list(strict_mode = TRUE, min_reps_per_group = 1L, min_groups = 1L,
+            peptides_intensity_cutoff_percentile = 5, grouping_variable = "group"),
+        removePeptidesWithOnlyOneReplicate = list(replicate_group_column = "replicates"))
+    keys <- function(value) {
+        table <- materializeDIATable(manager$.context, value$reference)
+        paste(as.character(table[[protein]]), as.character(table[[peptide]]), sep = "|")
+    }
+    for (section in names(sections)) for (variant in c("partitioned", "grouped")) {
+        info <- paste(section, variant)
+        plain <- kit312Quiet(computeDIAReferencePeptideGroups(manager, reference, section, sections[[section]], variant = variant))
+        kept <- kit312Quiet(computeDIAReferencePeptideGroups(manager, reference, section,
+            c(sections[[section]], list(protected_features = control)), variant = variant))
+        control_keys <- unique(paste(control, as.character(data[[peptide]][as.character(data[[protein]]) == control]), sep = "|"))
+        twin_keys <- unique(paste(twin, as.character(data[[peptide]][as.character(data[[protein]]) == twin]), sep = "|"))
+        expect_false(any(control_keys %in% keys(plain)), info = info)
+        expect_true(all(control_keys %in% keys(kept)), info = info)
+        expect_false(any(twin_keys %in% keys(kept)), info = info)
+        # every other peptide is decided as without the list
+        other <- function(value) setdiff(keys(value), control_keys)
+        expect_identical(other(kept), other(plain), info = info)
+        expect_null(plain$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], info = info)
+        expect_identical(unlist(kept$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], use.names = FALSE), control, info = info)
+        expect_false("protected_features" %in% names(kept$config), info = info)
+        expect_identical(manager$.context$pending_provenance$values$protected_features, control, info = info)
+    }
+})
