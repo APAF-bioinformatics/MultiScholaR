@@ -1,4 +1,6 @@
-# KIT-312 outcome (implementer's draft; the coordinator writes the ledger)
+# KIT-312 outcome (implementer's final; the coordinator writes the ledger)
+
+Final state: correction-2 run 47335503003 clean (head 1248/0; the correction-pass file 44/0/0, fixed from 4/6/3).
 
 Branch kit-312, head 0507706c2 (merges kit-312-protfilt and kit-312-gui; base staging 2d31cd496, whose R/ and tests/ equal 1043dd58 = tag v0.9.1 code).
 Not done here: the SEQC probe (branch kit-312-probe, folder probe/, another implementer).
@@ -24,7 +26,7 @@ Not done here: the SEQC probe (branch kit-312-probe, folder probe/, another impl
 ## Runs (run id and what was read: runs.tsv has the earlier ones)
 - 47301450631 k312-merged-dependents-1: base staging 2d31cd496 against head 0507706c2, 136 files, predictions committed first (predictions.md, "k312-merged-dependents-1"). Result: new-failure 0; the nine message-changed, the count-changed and the fixed file are classified below (all predicted or pre-existing).
 - 47301522744 k312-check-1 (R CMD check): base and head 0 errors, 3 warnings, 3 notes, the same 6 findings, none only on head; clean.
-- 47319582350 k312-correction-1 (de71c0cda against b89778cac, 19 files): sent after the correction pass; result pending, the coordinator reads it.
+- 47319582350 k312-correction-1 (de71c0cda against b89778cac, 19 files): sent after the correction pass; not clean (K3 test defect, kit247 timeout), repaired in correction-2.
 Earlier runs are in runs.tsv (tidied: one row per run, the two GUI dispatcher ids corrected to 47287142433 and 47296016146).
 
 ## Departure classification of 47301450631 (read from compare-failures.txt)
@@ -45,16 +47,16 @@ No finding.
 ## Correction pass, second part (coordinator's budget decision)
 - Run 47319582350 problem 1 was a test defect (K3's `local_options` stayed in force for the second binding), not an ordering defect: the refusal is the first statement of the legacy kernel. Fixed with `with_options`.
 - Skip: a lipid/metab run with RUV skipped never reaches the RUV kernel. `omicsAssertNoProtectedListWithoutRuv` (R/utils_workflow_omics_actions.R) refuses a held protected list there with the same class and hint: in `runWorkflowOmicsManagedNormalisation` before `runner$run` (reads only the head state's stored args through `readWorkflowOmicsMetadata`) and in `runWorkflowOmicsInProcessNormalisation` after the head state is read. I found no other Skip hand-off to DA in the lipid/metab code (no request or replay path carries a Skip mode); a replay of recorded steps has no RUV step to attach it to. Tests K4 (helper, managed, in-process; the no-list managed Skip starts its steps).
-- Run 47335503003 (correction-2) against branch kit-312-basefile 861dbaab6; kit247 at 90 minutes (VAL-54 re-send 1 of 3, instrument defect). Result pending.
+- Run 47335503003 (correction-2) against branch kit-312-basefile 861dbaab6; kit247 at 90 minutes (VAL-54 re-send 1 of 3, instrument defect). Result: clean (see runs.tsv).
 
 ## Open
-- Read 47319582350 (the correction run). 47263415450 and 47295048836 in runs.tsv still read pending: not mine, unresolved.
+- Nothing from the implementer. Open for the audit: owner's wording of the new record texts, NEWS lines, trx RUVs kept-count outcome not run by a test, no end-to-end legacy lipid/metab run test.
 - The implementation audit (N-01..N-04, plus the points above); the session-restore gap for lipid/metab/trx (bus list not persisted) recorded earlier.
 - NEWS lines (draft exists from earlier commits); owner's wording of the new record texts.
 - T6b (stored 0.9.1 record replay by the runner) and the SEQC probe are not in this implementer's scope.
 
 ## Spend
-spend.tsv: job minutes x 4 / 60 per job, from `gh run view --json jobs`, for the runs listed in runs.tsv up to 47301522744 (331.8 core-h, dependents 85.3); 47319582350 is added when it completes.
+spend.tsv: job minutes x 4 / 60 per job, from `gh run view --json jobs`, for every run in runs.tsv (376.7 core-h; the two correction runs 44.9).
 
 ## Draft ledger rows (the coordinator writes the real ones)
 - VAL-___ (engineering) The QC modules of every omic read the design tab's list from the bus; the shared lipid/metab tab and the transcriptomics tab did not pass it before and now do. | coordinator | implemented; KIT-312.

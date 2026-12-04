@@ -197,3 +197,31 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47301522744	run-tests k312-check-1	tests head 1	success	11	0.73
 47301522744	run-tests k312-check-1	scripts	skipped	0	0.00
 47301522744	run-tests k312-check-1	results	success	0.8	0.05
+47319582350	run-tests k312-correction-1	plan	success	0.5	0.03
+47319582350	run-tests k312-correction-1	tests head 1	success	93	6.20
+47319582350	run-tests k312-correction-1	tests head 2	success	24	1.60
+47319582350	run-tests k312-correction-1	tests head 5	success	13.5	0.90
+47319582350	run-tests k312-correction-1	tests base 6	success	15.7	1.05
+47319582350	run-tests k312-correction-1	tests base 2	success	26.1	1.74
+47319582350	run-tests k312-correction-1	tests base 3	success	60.5	4.03
+47319582350	run-tests k312-correction-1	tests head 4	success	20.4	1.36
+47319582350	run-tests k312-correction-1	tests head 3	success	43.9	2.93
+47319582350	run-tests k312-correction-1	tests base 4	success	16.4	1.09
+47319582350	run-tests k312-correction-1	tests base 1	success	75.3	5.02
+47319582350	run-tests k312-correction-1	tests head 6	success	21.5	1.43
+47319582350	run-tests k312-correction-1	tests base 5	success	10.5	0.70
+47319582350	run-tests k312-correction-1	scripts	skipped	0	0.00
+47319582350	run-tests k312-correction-1	R CMD check ${{ matrix.side }}	skipped	0	0.00
+47319582350	run-tests k312-correction-1	results	failure	0.4	0.03
+47335503003	run-tests k312-correction-2	plan	success	0.6	0.04
+47335503003	run-tests k312-correction-2	tests base 1	success	15.4	1.03
+47335503003	run-tests k312-correction-2	tests base 2	success	83.4	5.56
+47335503003	run-tests k312-correction-2	tests base 4	success	13.5	0.90
+47335503003	run-tests k312-correction-2	tests head 1	success	10.5	0.70
+47335503003	run-tests k312-correction-2	tests head 2	success	87.6	5.84
+47335503003	run-tests k312-correction-2	tests base 3	success	13.6	0.91
+47335503003	run-tests k312-correction-2	tests head 4	success	12.8	0.85
+47335503003	run-tests k312-correction-2	tests head 3	success	14.1	0.94
+47335503003	run-tests k312-correction-2	R CMD check ${{ matrix.side }}	skipped	0	0.00
+47335503003	run-tests k312-correction-2	scripts	skipped	0	0.00
+47335503003	run-tests k312-correction-2	results	success	0.6	0.04
