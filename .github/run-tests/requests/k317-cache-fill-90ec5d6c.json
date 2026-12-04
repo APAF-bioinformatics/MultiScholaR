@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-317 repair pass: fill the public-input cache again with the ERCC ExFold row (44 blobs, new key), guarded save",
+  "label": "KIT-317 cache fill 2 on kit-317-cache 90ec5d6c",
+  "package_commit": "90ec5d6c53a1b12ec6822b55fbf10be37bae9a26",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/k317-fill.R",
+      "args": [
+        "k317-fill-out"
+      ],
+      "env": {},
+      "out": "k317-fill-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [
+    "k295-run-fetchfix"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
