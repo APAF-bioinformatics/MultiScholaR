@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_platform-D5_first_pass_nulls	all	D5_vs_D6	21943	7	5	2	2
+qpair-cross_platform-D5_groups_all_features	all	D5_vs_D6	21943	8630	4471	4159	2
+qpair-cross_platform-D5_legacy_automatic	all	D5_vs_D6	21943	8635	4474	4161	2
+qpair-cross_platform-D5_legacy_manual	all	D5_vs_D6	21943	8635	4474	4161	2
+qpair-cross_platform-D5_none	all	D5_vs_D6	21943	9476	4697	4779	0
