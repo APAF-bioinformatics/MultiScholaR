@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: classic simulator lifecycle, re-send 1 of 3 (VAL-54; arm 61 instrument defect corrected), parse check first (prediction L1 addendum A); blind; not counted evidence",
+  "label": "KIT-316 simulator lifecycle s1 at 4780f1a1",
+  "package_commit": "4780f1a13275f846ae718633e5e2344ced1f6ccd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s1",
+        "k316-lc-s1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s1",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
