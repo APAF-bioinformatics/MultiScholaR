@@ -1714,6 +1714,8 @@ omicGuiRuvRecordTexts <- function() {
         list = "Supplied control list",
         # %s: identifiers listed, found in the data, the list's sha256
         list_value = "%s identifiers, %s found in the data (sha256 %s)",
+        # KIT-312 (a draft for the owner's wording): the listed controls the quality filters kept although they failed a rule.
+        list_kept = "Supplied controls kept through the quality filters",
         first_pass = "First test for the controls",
         first_limma_f_test_groups = "limma F test of the groups",
         first_dpcde_f_test_groups = "limpa dpcDE F test of the groups",
@@ -1750,6 +1752,8 @@ omicGuiRuvRecordTexts <- function() {
         # %s: the method, the reason
         methods_not_applied = "%s could not be applied (%s); no correction was made.",
         # %s: the largest association, the detection limit
+        # KIT-312 (a draft for the owner's wording). %s: the number of supplied controls
+        methods_kept = "%s supplied controls were kept through the quality filters, which would otherwise have removed them.",
         methods_association = paste("At least one estimated factor was associated with the experimental groups (largest",
             "association %s, above the detection limit of %s for this approach)."),
         method_ruviii = "RUV-III (Molania et al., 2019)",

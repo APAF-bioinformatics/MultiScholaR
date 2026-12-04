@@ -18,7 +18,11 @@ trxExpressionFilter <- function(counts, group, protected = character()) {
     dge_raw <- edgeR::DGEList(counts = counts, group = group)
     dge_raw <- edgeR::calcNormFactors(dge_raw, method = "TMM")
     keep_expr <- edgeR::filterByExpr(dge_raw, group = group)
-    if (length(protected)) keep_expr <- keep_expr | rownames(counts) %in% protected
+    rescued_expr <- NULL
+    if (length(protected)) {
+        rescued_expr <- rownames(counts) %in% protected & !keep_expr
+        keep_expr <- keep_expr | rownames(counts) %in% protected
+    }
     # drop = FALSE: a single surviving gene stays a matrix (the notebook would fail there); identical otherwise.
     filtered <- counts[keep_expr, , drop = FALSE]
     gene_vars <- apply(filtered, 1, stats::var)
@@ -28,8 +32,10 @@ trxExpressionFilter <- function(counts, group, protected = character()) {
         trxAbort("no gene survives the expression and zero-variance filters", c("trx_filter_empty", "trx_error"))
     }
     effective <- dge_raw$samples$lib.size * dge_raw$samples$norm.factors
-    list(effective_lib_size = effective, min_sample_size = trxFilterMinSampleSize(group),
-        median_lib_size = stats::median(effective), keep_expr = keep_expr, keep_var = keep_var, filtered_counts = filtered)
+    # KIT-312: `rescued_expr` (the controls the mask would have removed) is present for a run with a list only.
+    c(list(effective_lib_size = effective, min_sample_size = trxFilterMinSampleSize(group),
+        median_lib_size = stats::median(effective), keep_expr = keep_expr, keep_var = keep_var, filtered_counts = filtered),
+        if (!is.null(rescued_expr)) list(rescued_expr = rescued_expr))
 }
 
 #' filterByExpr.default's minimum group size, by edgeR's own rule and defaults (large.n, min.prop).

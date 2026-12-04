@@ -56,9 +56,10 @@ metaboliteIntensityFilteringHelper <- function(
 
     # Filter metabolites by the rule's decision (the share below the cutoff, and the per-group count)
     filtered_assay_table <- metabolites_below_threshold |>
-        dplyr::filter(keep_rows) |>
+        dplyr::filter(as.vector(keep_rows)) |>
         # Remove the temporary calculation columns
         dplyr::select(-num_below_threshold, -proportion_below_threshold)
 
-    return(filtered_assay_table)
+    return(omicsAttachKeptByExemption(filtered_assay_table, as.character(assay_table[[metabolite_id_column]]), keep_rows,
+        assay_table[, sample_cols, drop = FALSE]))
 }

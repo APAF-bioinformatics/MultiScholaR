@@ -219,7 +219,11 @@ removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
       .groups = "drop"
     )
   # KIT-312: a peptide of a protected protein (a supplied RUV control) is retained whatever the support says.
+  kept_by_exemption <- NULL
   if (length(protected_ids) > 0L) {
+    # The controls with a peptide the support rule would have removed (it reads no quantities: no complete count here).
+    kept_by_exemption <- qcKeptByExemption(feature_decisions$.qc_protein[!feature_decisions$feature_retained &
+      feature_decisions$.qc_protein %in% protected_ids])
     feature_decisions$feature_retained <- feature_decisions$feature_retained |
       feature_decisions$.qc_protein %in% protected_ids
   }
@@ -260,12 +264,14 @@ removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
   )
 
   if (isTRUE(return_filter_result)) {
-    return(list(
+    result <- list(
       data = filtered_data,
       support_table = support_table,
       removal_ledger = removal_ledger,
       summary = summary
-    ))
+    )
+    if (!is.null(kept_by_exemption)) attr(result, "kept_by_exemption") <- kept_by_exemption
+    return(result)
   }
   filtered_data
 }

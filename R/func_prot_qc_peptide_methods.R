@@ -162,6 +162,7 @@ setMethod( f="peptideIntensityFiltering"
              theObject@args$peptideIntensityFiltering <- section
              theObject@peptide_data <- filter_result$data
              theObject <- cleanDesignMatrixPeptide(theObject)
+             theObject <- qcSetKeptByExemption(theObject, "peptide_intensity_filter", attr(filter_result, "kept_by_exemption"))
              theObject
            })
 
@@ -295,6 +296,7 @@ setMethod( f="removePeptidesWithOnlyOneReplicate"
              theObject@args$removePeptidesWithOnlyOneReplicate <- section
              theObject@peptide_data <- filter_result$data
              theObject <- cleanDesignMatrixPeptide(theObject)
+             theObject <- qcSetKeptByExemption(theObject, "peptide_replicate_filter", attr(filter_result, "kept_by_exemption"))
              theObject
            })
 

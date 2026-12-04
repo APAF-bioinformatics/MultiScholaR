@@ -48,7 +48,7 @@ omicsPartitionedWorkingBytesPerColumn <- 48
 #'   `prototype` is the kernel's zero-row output for the assay; `partition` the assay's readers and writers.
 #' @return `list(final, tables, source_tables, id_column)`.
 #' @noRd
-omicsRunPartitioned <- function(binding, store, on_template, label, write_assay) {
+omicsRunPartitioned <- function(binding, store, on_template, label, write_assay, finish = NULL) {
     manager <- store$manager
     context <- manager$.context
     source <- store$source
@@ -68,6 +68,8 @@ omicsRunPartitioned <- function(binding, store, on_template, label, write_assay)
         tables[[assay]] <- tryCatch(suppressWarnings(suppressMessages(write_assay(assay, component,
             methods::slot(result, binding$data_slot)[[assay]], template, partition))), finally = releaseWorkflowTableReadScope(scope))
     }
+    # KIT-312: what the pages found, written to the object before it is checkpointed.
+    if (is.function(finish)) result <- finish(result)
     result <- inheritWorkflowExecutionSource(result, manager, source)
     # The assays are written above; only the design comes from this object.
     attr(result, "dia_execution_fields") <- binding$design_field
@@ -375,8 +377,25 @@ omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_
     keep <- share < proportion
     if (omicsIntensityFilterCountsInForce()) keep <- keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
     # KIT-312: a supplied control is exempt from both rules; a feature with no value in any sample is not.
-    if (length(protected)) keep <- keep | (protected & rowSums(is.finite(values)) > 0L)
+    if (length(protected)) {
+        rescued <- protected & !keep & rowSums(is.finite(values)) > 0L
+        keep <- keep | rescued
+        attr(keep, "rescued") <- rescued
+    }
     keep
+}
+
+#' A filtered table with the supplied controls its decision kept although they failed it (KIT-312), as the attribute
+#' `kept_by_exemption` (`qcKeptByExemption`); the table as it is when no control was exempt.
+#' @param table The filtered table. @param ids The identifiers of the rows decided, in order.
+#' @param keep The decision of `omicsIntensityFilterKeep`. @param values The samples' values of the rows decided.
+#' @noRd
+omicsAttachKeptByExemption <- function(table, ids, keep, values) {
+    rescued <- attr(keep, "rescued")
+    if (is.null(rescued)) return(table)
+    complete <- rowSums(is.finite(as.matrix(values))) == ncol(as.matrix(values))
+    attr(table, "kept_by_exemption") <- qcKeptByExemption(ids[rescued], ids[rescued & complete])
+    table
 }
 
 #' An exported helper's groups and settings (KIT-217, 5.1, SD-14): `group_labels` aligned with the counted columns and
@@ -454,6 +473,7 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
         min_groups <- count_setting(parameters, 4L, 1L)
         listed <- qcProtectedFeatures(parameters)
         removed <- new.env(parent = emptyenv())
+        exempt <- list()
         run <- omicsRunPartitioned(binding, store, function(template) filter(template, parameters), paste0(binding$prefix, "-intensity-filtered"),
             write_assay = function(assay, component, prototype, template, partition) {
                 removed[[assay]] <- c(missing = 0L, low = 0L)
@@ -477,10 +497,13 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
                         group_labels, min_values_per_group, min_groups,
                         if (length(listed)) as.character(page[[id_column]]) %in% listed)
                     removed[[assay]] <- removed[[assay]] + c(missing, nrow(page) - nrow(kept) - missing)
+                    exempt[[length(exempt) + 1L]] <<- attr(kept, "kept_by_exemption")
                     kept
                 }
                 partition$write_rows(suppressWarnings(page_filter(partition$prototype)), page_filter)
-            })
+            },
+            finish = function(result) qcSetKeptByExemption(result, paste0(binding$prefix, "_intensity_filter"),
+                qcCombineKeptByExemption(exempt)))
         per_assay <- function(kind) stats::setNames(vapply(names(run$source_tables), function(assay)
             if (is.null(removed[[assay]])) 0L else as.integer(removed[[assay]][[kind]]), integer(1)), names(run$source_tables))
         value <- list(final = run$final, counts = list(before = omicsPartitionedFeatureCounts(binding, store, run$source_tables, run$id_column),
@@ -1390,6 +1413,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             # corrected and the uncorrected tables here, after W is estimated and applied. The DA's own exclusion (the
             # factors' `not_tested`) then finds none of them.
             removed <- NULL
+            # KIT-312: the listed controls the quality filters kept although they failed a rule.
+            kept_exempt <- if (supplied) qcKeptByExemptionIds(corrected@args)
             if (supplied && ruvSuppliedControlsRemovedInForce()) {
                 id_column <- methods::slot(corrected, slots$id)
                 without <- function(tables) lapply(tables, function(table) {
@@ -1422,6 +1447,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 # KIT-312: the controls removed at the end of the step, per assay, and their digest
                 ruv_controls_removed = removed,
                 ruv_controls_removed_sha256 = if (!is.null(removed)) trxControlListSha256(unlist(removed, use.names = FALSE)),
+                ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
         })

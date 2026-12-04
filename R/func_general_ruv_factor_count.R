@@ -776,6 +776,71 @@ qcProtectedFeatures <- function(parameters) {
     trxCanonicalControlIds(ids[!is.na(ids) & nzchar(ids)])
 }
 
+#' Where a protected quality filter leaves the controls it kept although they failed its rule (KIT-312): the object's `args`,
+#' by operation, so the state's record and the RUV step read them. Absent for a run without a list.
+#' @noRd
+QC_PROTECTED_KEPT_KEY <- "qc_protected_kept"
+
+#' What a protected filter kept by exemption: the controls that failed its rule and were kept, and which of them have a value
+#' in every sample (`complete`; NULL where the filter cannot tell, the peptide-level filters).
+#' @param kept Identifiers. @param complete The complete ones among `kept`, or NULL.
+#' @return `list(kept, complete)`, sorted and unique.
+#' @noRd
+qcKeptByExemption <- function(kept, complete = NULL) {
+    list(kept = sort(unique(as.character(kept))), complete = if (!is.null(complete)) sort(unique(as.character(complete))))
+}
+
+#' The object with one filter's kept-by-exemption entry in its `args` (`QC_PROTECTED_KEPT_KEY`); unchanged for a NULL entry.
+#' @param object A data object with an `args` slot. @param operation The registry name. @param entry `qcKeptByExemption()`.
+#' @noRd
+qcSetKeptByExemption <- function(object, operation, entry) {
+    object@args <- qcSetKeptByExemptionArgs(object@args, operation, entry)
+    object
+}
+
+#' `qcSetKeptByExemption` on a bare `args` list.
+#' @noRd
+qcSetKeptByExemptionArgs <- function(args, operation, entry) {
+    if (is.null(entry)) return(args)
+    held <- args[[QC_PROTECTED_KEPT_KEY]] %||% list()
+    held[[operation]] <- entry
+    args[[QC_PROTECTED_KEPT_KEY]] <- held
+    args
+}
+
+#' One kept-by-exemption entry from the entries of a filter's parts (assays, pages, batches); NULL when no part has one. The
+#' complete ones are unknown (NULL) when any part cannot tell.
+#' @param entries A list of `qcKeptByExemption()` entries or NULLs.
+#' @noRd
+qcCombineKeptByExemption <- function(entries) {
+    entries <- Filter(Negate(is.null), entries)
+    if (!length(entries)) return(NULL)
+    unknown <- any(vapply(entries, function(entry) is.null(entry$complete), logical(1)))
+    qcKeptByExemption(unlist(lapply(entries, `[[`, "kept"), use.names = FALSE),
+        if (!unknown) unlist(lapply(entries, `[[`, "complete"), use.names = FALSE))
+}
+
+#' A filter's record fields (KIT-312): `protected_kept` (count) and its hash, `kept_complete` and `kept_incomplete` apart
+#' (NA where the filter cannot tell).
+#' @param entry `qcKeptByExemption()`.
+#' @noRd
+qcKeptByExemptionOutcomes <- function(entry) {
+    list(protected_kept = length(entry$kept),
+        protected_kept_sha256 = if (length(entry$kept)) trxControlListSha256(entry$kept) else NA_character_,
+        kept_complete = if (is.null(entry$complete)) NA_integer_ else length(entry$complete),
+        kept_incomplete = if (is.null(entry$complete)) NA_integer_ else length(setdiff(entry$kept, entry$complete)))
+}
+
+#' The controls the quality filters kept by exemption, over every filter of a state's `args` (a control kept by two filters
+#' counts once); `NULL` when no filter recorded one.
+#' @param args A state's `args`.
+#' @noRd
+qcKeptByExemptionIds <- function(args) {
+    held <- args[[QC_PROTECTED_KEPT_KEY]]
+    if (is.null(held)) return(NULL)
+    sort(unique(unlist(lapply(held, function(entry) entry$kept), use.names = FALSE)))
+}
+
 #' The supplied controls the design tab left on the bus (`ruv_control_list`), as the protected list of a quality filter's
 #' request (KIT-312): `NULL` when there is none, so a request without a list is the request it always was.
 #' @param workflowData The workflow bus (a list, environment or `reactiveValues`; read inside a reactive context).

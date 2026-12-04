@@ -107,6 +107,7 @@ setMethod(
       core_utilisation = core_utilisation,
       protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
     )
+    exempt <- attr(protein_quant_table, "kept_by_exemption") # KIT-312: the controls the replicate rule would have removed
 
 
     theObject@protein_quant_table <- protein_quant_table |>
@@ -117,6 +118,7 @@ setMethod(
       )
 
     theObject <- cleanDesignMatrix(theObject)
+    theObject <- qcSetKeptByExemption(theObject, "protein_replicate_filter", exempt)
 
     updated_object <- theObject
 
@@ -336,7 +338,7 @@ setMethod(
     # Memory tracking - Before helper
     pre_helper_mem <- checkMemoryBoth("Before helper", context = "removeRowsWithMissingValuesPercent")
 
-    theObject@protein_quant_table <- removeRowsWithMissingValuesPercentHelper(protein_quant_table,
+    filtered_quant_table <- removeRowsWithMissingValuesPercentHelper(protein_quant_table,
       cols = protein_id_column,
       design_matrix = design_matrix,
       sample_id = !!sym(sample_id),
@@ -348,6 +350,10 @@ setMethod(
       temporary_abundance_column = "Log_Abundance",
       protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
     )
+    # KIT-312: the controls the missingness rule would have removed (kept off the table itself).
+    exempt <- attr(filtered_quant_table, "kept_by_exemption")
+    attr(filtered_quant_table, "kept_by_exemption") <- NULL
+    theObject@protein_quant_table <- filtered_quant_table
 
     flush.console()
     flush.console()
@@ -361,6 +367,7 @@ setMethod(
     pre_clean_mem <- checkMemoryBoth("Before cleanDesignMatrix", context = "removeRowsWithMissingValuesPercent")
 
     theObject <- cleanDesignMatrix(theObject)
+    theObject <- qcSetKeptByExemption(theObject, "protein_intensity_filter", exempt)
 
     # Memory tracking - After cleanDesignMatrix (THE SUSPECTED CULPRIT)
     reportMemoryDelta(pre_clean_mem, "cleanDesignMatrix", context = "removeRowsWithMissingValuesPercent")

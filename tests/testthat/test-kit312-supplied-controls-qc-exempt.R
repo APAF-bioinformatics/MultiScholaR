@@ -108,6 +108,10 @@ test_that("(KIT-312 T1) lipidomics step: whole and partitioned variants keep the
         expect_setequal(kept$ids$LCMS_Pos, union(plain$ids$LCMS_Pos, listed))
         expect_identical(kept$ids$LCMS_Neg, plain$ids$LCMS_Neg, info = variant)
         expect_identical(kept$object@args[[QC_PROTECTED_ARGS_KEY]], sort(listed, method = "radix"), info = variant)
+        # the record's note: the two listed controls failed the rule and were kept; a run without a list holds none
+        expect_identical(kept$object@args[[QC_PROTECTED_KEPT_KEY]]$lipid_intensity_filter$kept, sort(listed, method = "radix"),
+            info = variant)
+        expect_null(plain$object@args[[QC_PROTECTED_KEPT_KEY]])
     }
 })
 
@@ -318,6 +322,12 @@ test_that("(KIT-312 T1) the DIA peptide replicate filter retains the peptides of
     expect_identical(nrow(kept$removal_ledger), nrow(run()$removal_ledger) - 1L)
 })
 
+# The table without the kept-by-exemption note the filters attach for a run with a list.
+k312NoKept <- function(x) {
+    attr(x, "kept_by_exemption") <- NULL
+    x
+}
+
 # Six samples, two groups of three (replicates = the group); P_ctrl has a value in one run of each group, P_twin the same,
 # P_none has no value; the others are dense.
 k312ProtDesign <- data.frame(Run = paste0("R", 1:6), group = rep(c("A", "B"), each = 3L), replicates = rep(c("A", "B"), each = 3L),
@@ -343,8 +353,8 @@ test_that("(KIT-312 T1) the protein missingness filter keeps a protected protein
     expect_false("P_twin" %in% kept$Protein.Ids)
     expect_false("P_none" %in% kept$Protein.Ids)
     # a protein that passes anyway is unchanged, and an absent id is no error
-    expect_identical(run("P001"), run())
-    expect_identical(run("NOT_THERE"), run())
+    expect_identical(k312NoKept(run("P001")), run())
+    expect_identical(k312NoKept(run("NOT_THERE")), run())
 })
 
 test_that("(KIT-312 T1) the protein replicate filter keeps a protected protein that has a value; the twin and the empty one go", {
@@ -356,7 +366,7 @@ test_that("(KIT-312 T1) the protein replicate filter keeps a protected protein t
     kept <- run(c("P_ctrl", "P_none"))
     expect_setequal(kept$Protein.Ids, c(sprintf("P%03d", 1:20), "P_ctrl"))
     expect_identical(nrow(kept), 21L * 6L)
-    expect_identical(run("P001"), run())
+    expect_identical(k312NoKept(run("P001")), run())
 })
 
 test_that("(KIT-312 T1) the protein filters on a saved state, whole and by pages: the protected control passes both and the state carries the list", {
@@ -392,6 +402,10 @@ test_that("(KIT-312 T1) the protein filters on a saved state, whole and by pages
     expect_identical(kept$config$strict_mode, TRUE)
     expect_false("protected_features" %in% names(kept$config))
     expect_identical(unlist(kept$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], use.names = FALSE), sort(listed, method = "radix"))
+    # the controls the rule would have removed and that were kept: P_ctrl (P_none has no value); it lacks values in four runs
+    expect_identical(kept$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]]$protein_intensity_filter$kept, "P_ctrl")
+    expect_identical(length(kept$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]]$protein_intensity_filter$complete), 0L)
+    expect_null(plain$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]])
     # the step's provenance names the list and its identity, whole
     pending <- manager$.context$pending_provenance
     expect_identical(pending$operation, "protein_intensity_filter")
@@ -411,6 +425,9 @@ test_that("(KIT-312 T1) the protein filters on a saved state, whole and by pages
         expect_false(any(c("P_twin", "P_none") %in% replicate_ids), info = variant)
         expect_identical(unlist(replicate$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], use.names = FALSE),
             sort(listed, method = "radix"), info = variant)
+        expect_identical(replicate$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]]$protein_replicate_filter$kept, "P_ctrl", info = variant)
+        # the earlier filter's entry stays beside it
+        expect_identical(replicate$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]]$protein_intensity_filter$kept, "P_ctrl", info = variant)
     }
     # the list on a state the consistency rule reads: the state's own list passes, another is refused
     expect_no_error(assertRuvProtectedListMatches(kept$checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]], listed))
@@ -459,6 +476,11 @@ test_that("(KIT-312 T1) the DIA peptide filters on a saved state, partitioned an
         twin_keys <- unique(paste(twin, as.character(data[[peptide]][as.character(data[[protein]]) == twin]), sep = "|"))
         expect_false(any(control_keys %in% keys(plain)), info = info)
         expect_true(all(control_keys %in% keys(kept)), info = info)
+        # the peptide level names the control, and cannot tell a complete one
+        entry <- kept$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]][[diaPeptideGroupOperations[[section]]]]
+        expect_identical(entry$kept, control, info = info)
+        expect_null(entry$complete, info = info)
+        expect_null(plain$checkpoint$slots$args[[QC_PROTECTED_KEPT_KEY]], info = info)
         expect_false(any(twin_keys %in% keys(kept)), info = info)
         # every other peptide is decided as without the list
         other <- function(value) setdiff(keys(value), control_keys)
@@ -468,4 +490,98 @@ test_that("(KIT-312 T1) the DIA peptide filters on a saved state, partitioned an
         expect_false("protected_features" %in% names(kept$config), info = info)
         expect_identical(manager$.context$pending_provenance$values$protected_features, control, info = info)
     }
+})
+
+# ---- The record's fields: the controls a filter kept although they failed its rule (item 3) -------------------------------------
+# How each fails on the base: the note, its helpers and the record fields are absent there.
+
+test_that("(KIT-312 R1) the helpers: entries sort and combine; the record fields count them and say where completeness is unknown", {
+    entry <- qcKeptByExemption(c("b", "a", "a"), c("a"))
+    expect_identical(entry, list(kept = c("a", "b"), complete = "a"))
+    expect_identical(qcKeptByExemptionOutcomes(entry), list(protected_kept = 2L, protected_kept_sha256 = trxControlListSha256(c("a", "b")),
+        kept_complete = 1L, kept_incomplete = 1L))
+    unknown <- qcKeptByExemptionOutcomes(qcKeptByExemption("a"))
+    expect_identical(unknown$protected_kept, 1L)
+    expect_true(is.na(unknown$kept_complete) && is.na(unknown$kept_incomplete))
+    expect_identical(qcKeptByExemptionOutcomes(qcKeptByExemption(character(), character()))$protected_kept_sha256, NA_character_)
+    expect_null(qcCombineKeptByExemption(list(NULL, NULL)))
+    combined <- qcCombineKeptByExemption(list(qcKeptByExemption("a", "a"), NULL, qcKeptByExemption(c("a", "c"), character())))
+    expect_identical(combined, list(kept = c("a", "c"), complete = "a"))
+    expect_null(qcCombineKeptByExemption(list(qcKeptByExemption("a", "a"), qcKeptByExemption("b")))$complete)
+    args <- qcSetKeptByExemptionArgs(qcSetKeptByExemptionArgs(list(), "x", entry), "y", qcKeptByExemption("z"))
+    expect_identical(qcKeptByExemptionIds(args), c("a", "b", "z"))
+    expect_identical(qcSetKeptByExemptionArgs(list(k = 1), "x", NULL), list(k = 1))
+    expect_null(qcKeptByExemptionIds(list()))
+})
+
+test_that("(KIT-312 R2) lipid and metabolite helpers: the note names the controls the rule would have removed, and which have every value", {
+    table <- kit312Table()
+    samples <- paste0("S", 1:8)
+    lipid <- function(protected_ids = NULL) kit312Quiet(lipidIntensityFilteringHelper(table, 15, 0.5, "id", samples, kit312Groups, 2L, 1L,
+        protected_ids = protected_ids))
+    metab <- function(protected_ids = NULL) kit312Quiet(metaboliteIntensityFilteringHelper(table, 15, 0.5, "id", samples, kit312Groups, 2L, 1L,
+        protected_ids = protected_ids))
+    for (filter in list(lipid, metab)) {
+        # L01, L02: low in every sample (complete); L05: one value (incomplete); L04: no value (not kept); L10: passes anyway
+        note <- attr(filter(c("L01", "L02", "L04", "L05", "L10")), "kept_by_exemption")
+        expect_identical(note, list(kept = c("L01", "L02", "L05"), complete = c("L01", "L02")))
+        expect_null(attr(filter(), "kept_by_exemption"))
+    }
+})
+
+test_that("(KIT-312 R2) transcriptomics: the expression mask names the controls it would have removed, for a run with a list only", {
+    skip_if_not_installed("edgeR")
+    set.seed(3120L)
+    group <- factor(rep(c("A", "B"), each = 4L))
+    counts <- matrix(stats::rpois(200L * 8L, 200), 200L, 8L, dimnames = list(sprintf("g%03d", 1:200), paste0("s", 1:8)))
+    counts[1:3, ] <- matrix(stats::rpois(24L, 0.7), 3L, 8L)
+    counts[1:3, 1L] <- 1
+    counts[1:3, 2L] <- 2
+    expect_null(trxExpressionFilter(counts, group)$rescued_expr)
+    rescued <- trxExpressionFilter(counts, group, protected = c("g001", "g002", "g150"))$rescued_expr
+    expect_identical(rownames(counts)[rescued], c("g001", "g002"))
+})
+
+test_that("(KIT-312 R2) protein helpers: the note names the controls kept although they failed, and none of those without a value", {
+    table <- k312ProtTable()
+    missing <- function(protected_ids) kit312Quiet(removeRowsWithMissingValuesPercentHelper(table, cols = "Protein.Ids",
+        design_matrix = k312ProtDesign, sample_id = Run, row_id = Protein.Ids, grouping_variable = group,
+        groupwise_percentage_cutoff = 0, max_groups_percentage_cutoff = 0, proteins_intensity_cutoff_percentile = 0,
+        protected_ids = protected_ids))
+    expect_identical(attr(missing(c("P_ctrl", "P_none", "P001")), "kept_by_exemption"),
+        list(kept = "P_ctrl", complete = character()))
+    expect_null(attr(missing(NULL), "kept_by_exemption"))
+    long <- tidyr::pivot_longer(table, cols = !dplyr::all_of("Protein.Ids"), names_to = "Run", values_to = "log_values")
+    replicate <- function(protected_ids) removeProteinsWithOnlyOneReplicateHelper(input_table = long, samples_id_tbl = k312ProtDesign,
+        input_table_sample_id_column = Run, sample_id_tbl_sample_id_column = Run, replicate_group_column = group,
+        protein_id_column = Protein.Ids, quantity_column = log_values, core_utilisation = NA, protected_ids = protected_ids)
+    expect_identical(attr(replicate(c("P_ctrl", "P_none", "P001")), "kept_by_exemption"),
+        list(kept = "P_ctrl", complete = character()))
+    expect_null(attr(replicate(NULL), "kept_by_exemption"))
+})
+
+test_that("(KIT-312 R3) the record of a filter step carries the note's fields; a step without a list carries none", {
+    entry <- qcKeptByExemption(c("a", "b"), "a")
+    record <- list(config = NULL, data = list(slots = list(args = list(qc_protected_kept = list(lipid_intensity_filter = entry)))))
+    outcomes <- workflowRecordStepOutcomes(list(), "lipid_intensity_filtered", "lipid_intensity_filter", record, list(rows = 5L, columns = 3L))
+    expect_identical(outcomes[c("protected_kept", "protected_kept_sha256", "kept_complete", "kept_incomplete")],
+        qcKeptByExemptionOutcomes(entry))
+    bare <- list(config = NULL, data = list(slots = list(args = list())))
+    expect_identical(names(workflowRecordStepOutcomes(list(), "lipid_intensity_filtered", "lipid_intensity_filter", bare,
+        list(rows = 5L, columns = 3L))), c("rows", "columns"))
+})
+
+test_that("(KIT-312 R4) the RUV summary names the controls the filters kept, in a row and in the methods sentence, only when there are some", {
+    outcomes <- list(ruv_design = "supplied_controls", ruv_replicate_structure = "group", ruv_grouping_variable = "group",
+        ruv_k_rule = "user", ruv_k = 2L, ruv_control_rule = "supplied_list", ruv_control_list_count = 5L, ruv_control_list_found = 5L,
+        ruv_control_list_sha256 = "abc", ruv_control_count = 4L, ruv_applied = TRUE, ruv_da_method = "limma_factors_in_model",
+        ruv_method = "RUVIII")
+    summary_of <- function(o) workflowRuvDesignSummary(list(omic_type = "proteomics",
+        steps = list(list(operation = "normalization-ruv", outcomes = o))))
+    with <- summary_of(c(outcomes, list(ruv_control_count_kept_by_exemption = 3L)))
+    expect_true("Supplied controls kept through the quality filters" %in% with$rows$field)
+    expect_match(with$methods, "3 supplied controls were kept through the quality filters", fixed = TRUE)
+    without <- summary_of(outcomes)
+    expect_false("Supplied controls kept through the quality filters" %in% without$rows$field)
+    expect_false(grepl("kept through the quality filters", without$methods, fixed = TRUE))
 })

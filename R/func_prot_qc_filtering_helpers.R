@@ -80,11 +80,23 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
     distinct()
 
   # KIT-312: a protected protein (a supplied RUV control) with a value in any sample is kept whatever its replicates say.
+  kept_by_exemption <- NULL
   if (length(protected_ids) > 0L) {
     protected_with_value <- prepared_table |>
       ungroup() |>
       distinct({{ protein_id_column }}) |>
       dplyr::filter(as.character({{ protein_id_column }}) %in% protected_ids)
+    # The controls the replicate rule would have removed, and which of them have a value in every sample.
+    rescued <- dplyr::anti_join(protected_with_value, proteins_in_two_or_more_groups_with_two_or_more_replicates,
+      by = join_by({{ protein_id_column }}))
+    values_per_protein <- prepared_table |>
+      ungroup() |>
+      dplyr::count({{ protein_id_column }}, name = ".n_values")
+    complete_proteins <- values_per_protein |>
+      dplyr::filter(.data$.n_values == dplyr::n_distinct(dplyr::pull(input_table, {{ input_table_sample_id_column }}))) |>
+      dplyr::pull({{ protein_id_column }})
+    rescued_ids <- as.character(dplyr::pull(rescued, {{ protein_id_column }}))
+    kept_by_exemption <- qcKeptByExemption(rescued_ids, intersect(rescued_ids, as.character(complete_proteins)))
     proteins_in_two_or_more_groups_with_two_or_more_replicates <- dplyr::bind_rows(
       proteins_in_two_or_more_groups_with_two_or_more_replicates, protected_with_value) |>
       distinct()
@@ -97,6 +109,7 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
     ) |>
     distinct()
 
+  if (!is.null(kept_by_exemption)) attr(removed_proteins_with_only_one_replicate, "kept_by_exemption") <- kept_by_exemption
   removed_proteins_with_only_one_replicate
 }
 
@@ -296,13 +309,23 @@ removeRowsWithMissingValuesPercentHelper <- function(
   }
 
   # KIT-312: a protected protein (a supplied RUV control) with a value in any sample is kept whatever the cutoffs say.
+  kept_by_exemption <- NULL
   if (length(protected_ids) > 0L && nrow(proteins_to_remove)) {
     protected_with_value <- abundance_long |>
       dplyr::group_by(!!rlang::sym(row_id_str)) |>
       dplyr::summarise(.has_value = any(!is.na(!!rlang::sym(temporary_abundance_column))), .groups = "drop") |>
       dplyr::filter(.data$.has_value & as.character(!!rlang::sym(row_id_str)) %in% protected_ids) |>
       dplyr::select(dplyr::all_of(row_id_str))
+    rescued_ids <- as.character(dplyr::inner_join(proteins_to_remove, protected_with_value, by = row_id_str)[[row_id_str]])
+    complete_ids <- abundance_long |>
+      dplyr::group_by(!!rlang::sym(row_id_str)) |>
+      dplyr::summarise(.all_values = all(!is.na(!!rlang::sym(temporary_abundance_column))), .groups = "drop") |>
+      dplyr::filter(.data$.all_values) |>
+      dplyr::pull(!!rlang::sym(row_id_str))
+    kept_by_exemption <- qcKeptByExemption(rescued_ids, intersect(rescued_ids, as.character(complete_ids)))
     proteins_to_remove <- dplyr::anti_join(proteins_to_remove, protected_with_value, by = row_id_str)
+  } else if (length(protected_ids) > 0L) {
+    kept_by_exemption <- qcKeptByExemption(character(), character())
   }
 
   num_removed <- nrow(proteins_to_remove)
@@ -321,6 +344,7 @@ removeRowsWithMissingValuesPercentHelper <- function(
   gc()
 
 
+  if (!is.null(kept_by_exemption)) attr(filtered_tbl, "kept_by_exemption") <- kept_by_exemption
   return(filtered_tbl)
 }
 

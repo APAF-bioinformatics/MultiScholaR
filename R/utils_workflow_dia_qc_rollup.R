@@ -466,6 +466,7 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
     result_args <- args
     counts <- NULL
     generated_rows <- 0L
+    exempt <- list() # KIT-312: the controls each batch kept although they failed the rule
     # The kernel runs once per batch of whole groups; the consumer streams its tables to the writers.
     kernel <- function(part, index) {
         positions <- attr(part, "workflow_source_order") %||% integer()
@@ -496,12 +497,14 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
             result_args$support_table <<- result$support_table
             result_args$removal_ledger <<- result$removal_ledger
             result_args$filter_summary <<- result$summary
+            exempt[[length(exempt) + 1L]] <<- attr(result, "kept_by_exemption")
         } else if (skip) {
             object <<- peptideMissingValueImputationSkipped(object, parameters$proportion_missing_values, parameters$exclusion_column)
             result_args <<- object@args[[section]]
         } else {
             object <<- do.call(get(section, mode = "function"), c(list(theObject = object), parameters))
             result_args <<- object@args[[section]]
+            if (length(protected)) exempt[[length(exempt) + 1L]] <<- object@args[[QC_PROTECTED_KEPT_KEY]][["peptide_replicate_filter"]]
         }
         if (section != "peptideIntensityFiltering") {
             result <- list(data = object@peptide_data, support_table = result_args$support_table,
@@ -693,7 +696,11 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
     if (!is.null(summary)) result_args[[if (section == "peptideMissingValueImputation")
         "imputation_summary" else "filter_summary"]] <- summary
     checkpoint$slots$args[[section]] <- result_args
-    if (length(protected)) checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]] <- protected
+    if (length(protected)) {
+        checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]] <- protected
+        checkpoint$slots$args <- qcSetKeptByExemptionArgs(checkpoint$slots$args, diaPeptideGroupOperations[[section]],
+            qcCombineKeptByExemption(exempt))
+    }
     checkpoint$support[[section]] <- references[setdiff(names(references), "data")]
     for (field in names(checkpoint$support[[section]])) checkpoint$slots$args[[section]][field] <- list(NULL)
     checkpoint$components$peptide_data <- references$data
@@ -1706,6 +1713,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     args <- NULL
     execution <- NULL
     retained <- 0L
+    exempt <- list()
     output <- saveWorkflowTable(context$store, NULL, basename(tempfile("dia-protein-rows-")), identity, ".rownames",
         metadata = metadata, write_fn = function(path, restoration) {
             writer <- openWorkflowTableWriter(path, restoration, context$store$progress)
@@ -1716,6 +1724,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
                     object@protein_quant_table <- page
                     filtered <- removeProteinsWithOnlyOneReplicateFn(object, NA, grouping_variable = grouping)
                     if (is.null(args)) args <<- filtered@args
+                    exempt[[length(exempt) + 1L]] <<- filtered@args[[QC_PROTECTED_KEPT_KEY]][["protein_replicate_filter"]]
                     filtered@protein_quant_table
                 },
                 consume = function(table, index) {
@@ -1739,6 +1748,8 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
         args <- removeProteinsWithOnlyOneReplicateFn(template, NA, grouping_variable = grouping)@args
     }
     rememberDIAWorkers(context, args)
+    # KIT-312: the controls the pages kept although they failed the rule, over every page.
+    args <- qcSetKeptByExemptionArgs(args, "protein_replicate_filter", qcCombineKeptByExemption(exempt))
     checkpoint$slots$args <- prepareDIAStateRecord(list(data = NULL, config = args))$config
     cleaned <- cleanDesignMatrix(template)
     checkpoint$components$design_matrix <- saveDIATableComponent(context, cleaned@design_matrix)

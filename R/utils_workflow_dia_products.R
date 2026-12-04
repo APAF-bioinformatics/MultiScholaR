@@ -474,6 +474,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         ruv_result[c("ruv_control_list_sha256", "ruv_control_list_count")] <- list(parameters$ruv_control_list_sha256,
                             length(listed))
                         ruv_result$ruv_control_list_unmatched <- unmatched
+                        # KIT-312: the listed controls the quality filters kept although they failed a rule.
+                        kept_exempt <- qcKeptByExemptionIds(normalized@args)
+                        if (!is.null(kept_exempt)) ruv_result$ruv_control_count_kept_by_exemption <- length(kept_exempt)
                     }
                     # KIT-129 integration item 3: the count beside a k the user chose (section 1e), once, here; and the
                     # seed the count was (or would be) made with.

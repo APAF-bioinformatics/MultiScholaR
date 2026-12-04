@@ -205,7 +205,13 @@ trxExpressionFilterOperation <- function(binding, protected = FALSE) {
             rownames(table) <- NULL
             object@count_data[[1L]] <- table
             # KIT-312: the controls the filter protected stay in the state for the RUV step's consistency check.
-            if (length(listed)) object@args[[QC_PROTECTED_ARGS_KEY]] <- listed
+            if (length(listed)) {
+                object@args[[QC_PROTECTED_ARGS_KEY]] <- listed
+                survivors <- which(f$keep_expr)[f$keep_var]
+                rescued <- survivors[f$rescued_expr[survivors]]
+                object <- qcSetKeptByExemption(object, "trx_expression_filter", qcKeptByExemption(rownames(x$counts)[rescued],
+                    rownames(x$counts)[rescued][rowSums(is.finite(x$counts[rescued, , drop = FALSE])) == ncol(x$counts)]))
+            }
             c(list(final = store$checkpoint(object, label)), trxFilterValue(nrow(x$counts), sum(f$keep_expr), length(kept), f))
         })
     declaration$partitioned <- function(parameters, store) trxPartitionedFilter(binding, store, label, qcProtectedFeatures(parameters))
@@ -227,15 +233,23 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
     id_column <- x$id_column
     x <- dge <- NULL
     kept_expr <- 0L
+    exempt <- list()
     page_filter <- function(page) {
         if (!nrow(page)) return(page)
         m <- as.matrix(page[, runs, drop = FALSE])
         keep <- edgeR::filterByExpr(m, group = group, lib.size = effective)
         # KIT-312: the supplied controls are exempt from this mask only (the zero-variance rule below still applies).
+        passed <- keep
         if (length(protected)) keep <- keep | as.character(page[[id_column]]) %in% protected
         kept_expr <<- kept_expr + sum(keep)
         variable <- if (any(keep)) apply(m[keep, , drop = FALSE], 1, stats::var) > 0 else logical()
         out <- page[which(keep)[variable], , drop = FALSE]
+        if (length(protected)) {
+            rescued <- which(keep & !passed)
+            rescued <- rescued[rescued %in% which(keep)[variable]]
+            exempt[[length(exempt) + 1L]] <<- qcKeptByExemption(as.character(page[[id_column]])[rescued],
+                as.character(page[[id_column]])[rescued][rowSums(is.finite(m[rescued, , drop = FALSE])) == ncol(m)])
+        }
         rownames(out) <- NULL
         out
     }
@@ -243,7 +257,8 @@ trxPartitionedFilter <- function(binding, store, label, protected = character())
         if (length(protected)) template@args[[QC_PROTECTED_ARGS_KEY]] <- protected
         template
     }, label,
-        write_assay = function(assay, component, prototype, template, partition) partition$write_rows(partition$prototype, page_filter))
+        write_assay = function(assay, component, prototype, template, partition) partition$write_rows(partition$prototype, page_filter),
+        finish = function(result) qcSetKeptByExemption(result, "trx_expression_filter", qcCombineKeptByExemption(exempt)))
     rows <- function(tables) as.integer(tables[[1L]]$metadata$shape[[1L]])
     c(list(final = run$final), trxFilterValue(rows(run$source_tables), kept_expr, rows(run$tables), statistics))
 }
