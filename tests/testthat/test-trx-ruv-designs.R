@@ -474,7 +474,9 @@ test_that("(KIT-129 W4) today's declarations are the default: the grid's and the
     for (declaration in list(trxRuvsOperation(binding), workflowOperationEntry("trx_ruvs")$declaration)) {
         expect_identical(declaration$parameters, c("logcpm", "grid"))
     }
-    expect_identical(TRX_RUV_DESIGNS, c("groups_all_features", "supplied_controls", "first_pass_nulls", "none"))
+    # KIT-314: the two candidate designs that carry the declared batch.
+    expect_identical(TRX_RUV_DESIGNS, c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", "batch_in_model",
+        "groups_all_features_batch"))
     expect_error(trxRuvGridOperation(binding, "groups_all_features"))
 })
 
