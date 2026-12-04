@@ -27,3 +27,43 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47317590706	run-tests kit314-a-check-91d97960	R CMD check base	success	16.9	1.12
 47317590706	run-tests kit314-a-check-91d97960	tests base 1	success	9.2	0.61
 47317590706	run-tests kit314-a-check-91d97960	results	success	0.6	0.04
+47334515698	run-tests kit314-b1-newfile-ed46ac0e	plan	success	0.7	0.05
+47334515698	run-tests kit314-b1-newfile-ed46ac0e	tests base 1	failure	8.9	0.59
+47334515698	run-tests kit314-b1-newfile-ed46ac0e	tests head 1	failure	8.5	0.57
+47334515698	run-tests kit314-b1-newfile-ed46ac0e	results	failure	0.5	0.03
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	plan	success	0.5	0.03
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests head 2	failure	7.6	0.51
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests head 1	failure	9.3	0.62
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests head 4	failure	7.6	0.51
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests base 4	failure	8.8	0.58
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests base 2	failure	5.5	0.37
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests base 1	failure	7.2	0.48
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests head 3	failure	8.6	0.58
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	tests base 3	failure	9.4	0.63
+47334511013	run-tests kit314-b1-dependents-ed46ac0e	results	failure	0.4	0.03
+47337302475	run-tests kit314-b1-newfile-resend1-732457fb	plan	success	0.6	0.04
+47337302475	run-tests kit314-b1-newfile-resend1-732457fb	tests base 1	success	10.8	0.72
+47337302475	run-tests kit314-b1-newfile-resend1-732457fb	tests head 1	success	10.4	0.69
+47337302475	run-tests kit314-b1-newfile-resend1-732457fb	results	success	0.7	0.05
+47337307461	run-tests kit314-b2-classic-newfile-732457fb	plan	success	0.8	0.05
+47337307461	run-tests kit314-b2-classic-newfile-732457fb	tests base 1	success	7.2	0.48
+47337307461	run-tests kit314-b2-classic-newfile-732457fb	tests head 1	success	8.0	0.54
+47337307461	run-tests kit314-b2-classic-newfile-732457fb	results	success	0.5	0.03
+47337313156	run-tests kit314-b3-limpa-newfile-732457fb	plan	success	0.5	0.03
+47337313156	run-tests kit314-b3-limpa-newfile-732457fb	tests base 1	success	10.9	0.73
+47337313156	run-tests kit314-b3-limpa-newfile-732457fb	tests head 1	success	10.9	0.73
+47337313156	run-tests kit314-b3-limpa-newfile-732457fb	results	success	0.5	0.03
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	plan	success	0.8	0.05
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests base 1	success	23.5	1.57
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests base 4	success	16.4	1.09
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests base 2	success	8.3	0.55
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests head 2	success	12.7	0.84
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests head 4	success	15.2	1.01
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests head 3	success	10.7	0.71
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests base 3	success	8.1	0.54
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	tests head 1	success	19.6	1.31
+47337296940	run-tests kit314-b1-dependents-resend1-732457fb	results	success	0.4	0.03
+47337318369	run-tests kit314-b4-trx-newfile-732457fb	plan	success	0.7	0.04
+47337318369	run-tests kit314-b4-trx-newfile-732457fb	tests base 1	success	10.5	0.70
+47337318369	run-tests kit314-b4-trx-newfile-732457fb	tests head 1	success	10.8	0.72
+47337318369	run-tests kit314-b4-trx-newfile-732457fb	results	success	0.4	0.03

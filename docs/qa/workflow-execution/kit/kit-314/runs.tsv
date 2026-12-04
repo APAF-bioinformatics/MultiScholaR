@@ -2,3 +2,11 @@ run_id	request	package_commit	base_commit	purpose	result
 47317600896	kit314-a-newfile-91d97960	91d97960	f1ca41c7	fail-first, new file (T1, T2), base+file against head	base 13 passed 15 failed 16 errors; head 122/0/0; fixed
 47317595517	kit314-a-dependents-91d97960	91d97960	b89778ca	dependents, 35 design-builder files	32 same; 3 new failures, all frozen UI digests (predicted); kit247-design-resave timed out on both sides (request defect: 45-minute limit below the recorded need)
 47317590706	kit314-a-check-91d97960	91d97960	b89778ca	R CMD check base against head	6 findings identical on base and head; nothing new
+47335205828	kit314-a-kit247-resend1-91d97960	91d97960	b89778ca	IA-01 VAL-54 instrument re-send 1 of 3, test-kit247-design-resave.R alone, 90-minute limit	still running when recorded; read by the coordinator
+47334515698	kit314-b1-newfile-ed46ac0e	ed46ac0e	baf18226	slice 1 new file	no tests ran: R/utils_omic_gui_config.R:2122 bracket parse error, library install failed on every shard (instrument defect, no result)
+47334511013	kit314-b1-dependents-ed46ac0e	ed46ac0e	b89778ca	slice 1 dependents (18 files)	no tests ran: same parse error (instrument defect, no result)
+47337302475	kit314-b1-newfile-resend1-732457fb	732457fb	f6ec42df	slice 1 new file, VAL-54 re-send 1 of 3	real fail-first: options head 109/0 base 16/2/9; declaration head 126/0 base 14/16/16 (as predicted)
+47337307461	kit314-b2-classic-newfile-732457fb	732457fb	d168c677	classic slice new file	base 9/8/5, head 52/0
+47337313156	kit314-b3-limpa-newfile-732457fb	732457fb	36e19aa6	limpa slice new file	base 8/17/1, head 28/0
+47337318369	kit314-b4-trx-newfile-732457fb	732457fb	0d349417	transcriptomics slice new file	base 8/5/4, head 37/0
+47337296940	kit314-b1-dependents-resend1-732457fb	732457fb	b89778ca	slice 1 dependents re-send 1 of 3 (18 files, head carries all three slices)	16 same; 2 new failures, both catalogue enumerations of the ticket's two new ids (class a, see predictions-b-merged.md); test-trx-ruv-designs.R also fails 7 on base (stored corpus manifest digest, pre-existing)
