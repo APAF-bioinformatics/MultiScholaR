@@ -92,3 +92,14 @@ Dependents expected to move, beyond E5's list: proteomics tab tests that open th
 **Expected the same (`ok`):** every file that calls the estimate of the number of factors (E2), the record and replay files (`test-workflow-analysis-record.R`, `test-kit129-run-path.R`: no diagnostics run there, so no section), the KIT-312 and KIT-314 files other than the UI digest above, and all others.
 
 A failure outside classes 1 to 4, or in a file predicted `ok`, is a finding and is analysed before any correction (one correction pass per failure group).
+
+## E7. The T9 decision guard (committed before the request that runs it)
+
+One test added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` after request `kit316-c-newfile-1` was sent ("T9 guard: the option table, the chosen design and the run's settings are the same with the diagnostics absent, present and extreme"); it is run on the head with the dependents request, which lists both KIT-316 test files.
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base (not run for this test alone) | errors | its first statement calls `buildRuvDiagnosticsProduct`, which the base does not define; the same mechanism request `kit316-b-newfile-1` observed for the seven tests of this file that call it |
+| head | passes: 4 identity expectations (two omics, diagnostics present and extreme against absent) and 4 on the arguments of the functions that decide | `omicNormRunSettings` reads `norm_data$assay_names` only; none of the four deciding functions takes the tab's state |
+
+Not predicted with confidence (never run): `omicNormRunSettings` is called with a plain list for `input` and for the plot settings; a field it reads that the list lacks would error as a defect of the test's fixture, not of the guard.
