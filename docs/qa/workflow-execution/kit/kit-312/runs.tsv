@@ -1,0 +1,5 @@
+run_id	request	package_commit	base_commit	purpose	result
+47244253266	k312-a-failfirst-base	764558ce	53d2b79a	fail-first, new file, lipid/metab/trx	head 53/0/0; base 1 passed 3 failed 7 errors; fixed
+47244248937	k312-a-dependents-1	764558ce	1043dd58	dependents, 54 files	50 same; kit129-run-path, trx-ruv-designs, metab-qc-shared new failures (live-run lists not protected; stub signature); binding-steps stale snapshot pre-existing
+47263415450	k312-b-failfirst-1	e267d824	06515170	fail-first, new file + limpa file	pending
+47263436942	k312-b-dependents-2	e267d824	1043dd58	dependents, 61 files	pending
