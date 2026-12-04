@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-314 R CMD check, base b89778ca against head with all three slices; predictions-b-merged.md",
+  "label": "KIT-314 R CMD check base vs head 24c6c8a6",
+  "package_commit": "24c6c8a6bbbcdf419ddf40123be7c15d84627175",
+  "base_commit": "b89778cac9432de47788a43419720b189b60ac67",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-design-core.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
