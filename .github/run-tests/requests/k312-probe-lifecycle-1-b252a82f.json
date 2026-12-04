@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-312 section 6 probe, lifecycle test first (synthetic fixture, completion and two forced failures, frozen-helper read); predictions.md a2fc6d9f6; ceiling cap 40 core-hours; no data",
+  "label": "KIT-312 probe lifecycle on kit-312-probe b252a82f",
+  "package_commit": "b252a82f1d3d24bf8b7f0a9ab77eddc7cb0478ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-312/probe/lifecycle.R",
+      "args": [
+        "k312-probe-lifecycle"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k312-probe-lifecycle",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [
+    "k295-run-fetchfix"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
