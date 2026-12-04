@@ -1,0 +1,87 @@
+{
+  "requested_by": "KIT-312 repair pass (audit I-01,03,04,05,06,07,09): new and changed tests and dependents on base-file branch kit-312-basefile2 (staging plus only those test files); harness tests; R CMD check; predictions committed 829fc15e5",
+  "label": "KIT-312 repair 829fc15e vs basefile2 0fe1c7a6",
+  "package_commit": "829fc15e5e398e1f4a6f93faee867169a2955f1f",
+  "base_commit": "0fe1c7a6e00b951906ff79a3e7d61b371f1a7a00",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-trx-controls-removed.R",
+    "test-kit312-audit-repairs.R",
+    "test-kit312-qc-modules-control-list.R",
+    "test-kit312-supplied-controls-qc-exempt.R",
+    "test-kit312-gui-control-list.R",
+    "test-kit312-correction-pass.R",
+    "test-kit129-run-path.R",
+    "test-integration-input-lipid-metab.R",
+    "test-integration-input-transcriptomics.R",
+    "test-kit196-da-no-value-features.R",
+    "test-kit212-da-current.R",
+    "test-kit224-ruv-feature-levels.R",
+    "test-kit228-integration-input-refused-save.R",
+    "test-kit242-normalisation-fallback.R",
+    "test-kit255-omics-correlation-assays.R",
+    "test-kit264-trx-export-current.R",
+    "test-kit274-trx-no-ruv-export.R",
+    "test-kit307-ruv-control-list-lines.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-lipid-12-norm-module-contracts.R",
+    "test-module-ci-lipid-da.R",
+    "test-module-ci-lipid-norm.R",
+    "test-module-ci-metab-da.R",
+    "test-module-ci-metab-norm.R",
+    "test-omic-gui-config.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omics-da-core.R",
+    "test-omics-norm-core.R",
+    "test-omics-norm-state-guards.R",
+    "test-ruv-control-anova-grouping.R",
+    "test-workflow-omics-application-reads.R",
+    "test-workflow-omics-sessions.R",
+    "test-workflow-trx-declarations.R",
+    "test-trx-ruv-designs.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit305-ruv-failed-run-stops.R",
+    "test-kit172-downstream.R",
+    "test-kit260-itsd-default-pattern.R",
+    "test-omics-norm-itsd-selection.R",
+    "test-omics-cyclic-loess-minimum.R",
+    "test-e2e-trx-journey.R"
+  ],
+  "shards": 12,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit129-run-path.R": 75,
+    "test-kit312-supplied-controls-qc-exempt.R": 60,
+    "test-kit312-gui-control-list.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-159/harness/val-tests.R",
+      "args": [
+        "docs/qa/workflow-execution/kit/kit-312/harness-out",
+        "--files",
+        "arm-builders,arms,driver,action-scripts,workflow,custom-arm"
+      ],
+      "env": {},
+      "out": "docs/qa/workflow-execution/kit/kit-312/harness-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
