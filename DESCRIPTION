@@ -384,6 +384,7 @@ Collate:
     'mod_omic_qc.R'
     'mod_omic_qc_tabs.R'
     'mod_omic_norm_panels.R'
+    'mod_omic_norm_ruv_diagnostics.R'
     'mod_omic_norm.R'
     'mod_omic_da_panels.R'
     'mod_omic_da.R'

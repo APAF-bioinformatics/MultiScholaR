@@ -1,1 +1,2 @@
 run_id	request	package_commit	base_commit	purpose	result
+47327201505	kit316-a-newfile-1	f582e258367fa0f1c0e025572f5adcd6febc1094	a3dbb5bff7695d78446aaaea267938561358112c	E1: new-file fail-first of the statistics test file (T1 to T6, rule L), base+file against head	as predicted: base 24 tests error and the T4 guard passes (5 expectations); head 25 tests pass (240 expectations, 0 failed, 0 skipped); verdict fixed

@@ -554,7 +554,8 @@ ruvDiagD3 <- function(values, group, units = NULL, additional_term = NULL, estim
 #' @param samples The sample names (kept with the scores of patterns 1 and 2 for the scatter plot).
 #' @param technical_replicates Whether the design declares technical replicates.
 #' @param seed The seed of rule L.
-#' @return `list(status, patterns, samples, scores, columns)`; `columns` is a named list, each with `status` `ok` or
+#' @return `list(status, patterns, samples, scores, group, labels, columns)`; `samples`, `scores` (patterns 1 and 2),
+#'   `group` and `labels` are what the scatter plot draws; `columns` is a named list, each with `status` `ok` or
 #'   `not_computable`.
 #' @noRd
 ruvDiagD4 <- function(d3, group, columns, samples, technical_replicates = FALSE, seed = RUV_DIAGNOSTICS_LABEL_SEED) {
@@ -576,7 +577,8 @@ ruvDiagD4 <- function(d3, group, columns, samples, technical_replicates = FALSE,
         list(status = "ok", shares = observed, largest = max(observed), level = level)
     })
     list(status = "ok", patterns = ncol(scores), samples = as.character(samples),
-        scores = unname(scores[, seq_len(min(2L, ncol(scores))), drop = FALSE]), columns = perColumn)
+        scores = unname(scores[, seq_len(min(2L, ncol(scores))), drop = FALSE]), group = group,
+        labels = lapply(columns, function(labels) trimws(as.character(labels))), columns = perColumn)
 }
 
 # ------------------------------------------------------------------------------------------------------------------
@@ -868,7 +870,8 @@ ruvDiagD8 <- function(values, group, control_ids, k, kernel, technical_replicate
     held_out <- lapply(1:2, function(half) {
         estimated <- kernel(halves[[half]], halves[[3L - half]])
         if (!identical(estimated$status, "ok")) return(list(status = "not_computable", reason = estimated$reason))
-        c(list(status = "ok"), ruvDiagGroupFGiven(values[halves[[3L - half]], , drop = FALSE], group, estimated$W))
+        factors <- if (is.null(rownames(estimated$W))) estimated$W else estimated$W[colnames(values), , drop = FALSE]
+        c(list(status = "ok"), ruvDiagGroupFGiven(values[halves[[3L - half]], , drop = FALSE], group, factors))
     })
     refused <- vapply(held_out, function(half) !identical(half$status, "ok"), logical(1))
     if (any(refused)) {
@@ -996,4 +999,161 @@ computeRuvDiagnostics <- function(values, design, group_column, part = c("cheap"
     computed$d3$internal <- NULL
     if (!is.null(computed$d3_batch)) computed$d3_batch$internal <- NULL
     computed
+}
+
+# ------------------------------------------------------------------------------------------------------------------
+# The product of one request (a stage and a part, every assay), numbers only, and what the analysis record keeps.
+# ------------------------------------------------------------------------------------------------------------------
+
+#' D3's shuffled-data value of the noise term for `k` factors from a saved estimate alone (no shuffle is repeated):
+#' sqrt((1 - mean shuffled share of the first k patterns) nu0 / (nu0 - k)).
+#' @noRd
+ruvDiagShuffledNoise <- function(estimate, k, nu0) {
+    shares <- if (is.list(estimate)) estimate$null_shares
+    if (!is.matrix(shares) || k < 1L || ncol(shares) < k || nu0 - k < 1L) return(NA_real_)
+    sqrt((1 - mean(rowSums(shares[, seq_len(k), drop = FALSE]))) * nu0 / (nu0 - k))
+}
+
+#' The diagnostics that exist only after a run, for one assay: D7 with the cheap part, D8 with the shuffle part.
+#' @param part `cheap` or `shuffle`.
+#' @param run What the run left for the assay: `legacy` (the option tests corrected values), `terms` (the factors in
+#'   the model, samples in rows, or NULL), `test_values` (the matrix the test uses), `all_features` (the factors are
+#'   the leading patterns of all features), `estimate` (the run's saved estimate), `supplied` (the option used the
+#'   control list), `k`, `ruv_values` (the matrix the RUV step read) and `kernel` (see `ruvDiagD8`).
+#' @param design,group_column,control_ids,units As `computeRuvDiagnostics`.
+#' @return `list(d7)` or `list(d8)`.
+#' @noRd
+computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_ids = NULL, units = NULL) {
+    read <- ruvDiagDesign(design, group_column, units)
+    technical <- !is.null(read$units)
+    if (isTRUE(run$legacy)) return(stats::setNames(list(list(status = "legacy_option")), if (identical(part, "cheap")) "d7" else "d8"))
+    if (identical(part, "cheap")) {
+        terms <- if (!is.null(run$terms)) as.matrix(run$terms)[read$keep, , drop = FALSE]
+        shuffled <- if (isTRUE(run$all_features) && !is.null(terms)) {
+            ruvDiagShuffledNoise(run$estimate, ncol(terms), sum(read$keep) - length(unique(read$group)))
+        } else {
+            NA_real_
+        }
+        return(list(d7 = ruvDiagD7(run$test_values[, read$keep, drop = FALSE], read$group, terms,
+            technical_replicates = technical, noise_shuffled = shuffled)))
+    }
+    if (!isTRUE(run$supplied)) return(list(d8 = list(status = "not_supplied_controls")))
+    list(d8 = ruvDiagD8(run$ruv_values[, read$keep, drop = FALSE], read$group, control_ids, run$k, run$kernel,
+        technical_replicates = technical))
+}
+
+#' What the diagnostics read from a route's state object, before any normalisation: per assay the matrix, the rows of
+#' the design for its columns and the biological units under declared technical replicates; the group slot; and the
+#' diagnostic scale of the omic (ticket 3.2). A sample without any value in an assay is left out of that assay, as the
+#' run leaves it out.
+#' @param object The state's S4 object (proteomics, transcriptomics, lipidomics or metabolomics).
+#' @param offset The panel's log2 offset (lipidomics and metabolomics).
+#' @return `list(scale, group_column, assays)`; each assay is `list(values, design, units, offset)`.
+#' @noRd
+ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
+    design <- as.data.frame(object@design_matrix)
+    samples <- as.character(design[[object@sample_id]])
+    entry <- function(values) {
+        values <- values[, colSums(is.finite(values)) > 0L, drop = FALSE]
+        assay_design <- design[match(colnames(values), samples), , drop = FALSE]
+        technical <- resolveProtTechnicalReplicateBlock(assay_design, object@group_id, object@technical_replicate_id, check = FALSE)
+        list(values = values, design = assay_design, units = if (isTRUE(technical$technical)) technical$block, offset = offset)
+    }
+    if (inherits(object, "TranscriptomicsAssayData")) {
+        counts <- trxAssayInputs(object)
+        values <- trxTmmLogCpm(counts$counts, counts$group)$log_cpm_tmm
+        return(list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = entry(values))))
+    }
+    if (inherits(object, c("LipidomicsAssayData", "MetaboliteAssayData"))) {
+        slots <- omicsRuvAssaySlots(object)
+        tables <- methods::slot(object, slots$data)
+        assays <- lapply(stats::setNames(nm = names(tables)), function(name) {
+            entry(omicsRuvAssayValues(tables[[name]], methods::slot(object, slots$id), samples, name))
+        })
+        return(list(scale = "raw_log2_median", group_column = object@group_id, assays = assays))
+    }
+    table <- as.data.frame(object@protein_quant_table)
+    present <- samples[samples %in% names(table)]
+    values <- as.matrix(table[, present, drop = FALSE])
+    storage.mode(values) <- "double"
+    dimnames(values) <- list(as.character(table[[object@protein_id_column]]), present)
+    list(scale = "log2_median", group_column = object@group_id, assays = list(proteins = entry(values)))
+}
+
+#' The product of one diagnostics request: for every assay the diagnostics of one stage and part, with what they were
+#' computed from. Before a run the values are put on the diagnostic scale; after a run they are the matrix that
+#' entered the RUV step, as it is (ticket 3.2).
+#' @param stage `before` or `after`.
+#' @param part `cheap` (before: D1, D2, D5; after: D2, D5, D7) or `shuffle` (D3, D4; after also D8).
+#' @param inputs `list(scale, group_column, assays)`: the diagnostic scale of the before stage, the design's group slot
+#'   and, per assay by name, `values` (feature-by-sample matrix, rows named by feature id), `design` (one row per
+#'   column of `values`, in its order), `units` (the biological unit of each sample under declared technical
+#'   replicates, or NULL), `offset` (the log2 offset of `raw_log2_median`), `estimate` (a saved estimate for `values`,
+#'   or NULL) and, after a run, `run` (see `computeRuvDiagnosticsOfRun`).
+#' @param control_ids The design's control list, or NULL.
+#' @param requested Whether the analyst asked for the shuffle part.
+#' @param state The identity of the state the values were read from.
+#' @param deadline Seconds after which an automatic shuffle request stops.
+#' @return A list: `schema`, `stage`, `part`, `requested`, `state`, the design-derived inputs, `scale`, `control_list`
+#'   (count and sha256 only), `seeds`, `rng_kind`, `package_version` and `assays`.
+#' @noRd
+buildRuvDiagnosticsProduct <- function(stage = c("before", "after"), part = c("cheap", "shuffle"), inputs,
+    control_ids = NULL, requested = FALSE, state = NA_character_, deadline = ruvDiagnosticsDeadline()) {
+    stage <- match.arg(stage)
+    part <- match.arg(part)
+    checkmate::assert_list(inputs$assays, min.len = 1L, names = "unique")
+    checkmate::assert_choice(inputs$scale, c("log2_median", "raw_log2_median", "tmm_log_cpm"))
+    before <- identical(stage, "before")
+    control_ids <- if (length(control_ids)) as.character(control_ids)
+    computed <- lapply(inputs$assays, function(assay) {
+        values <- if (before) ruvDiagnosticScale(assay$values, inputs$scale, assay$offset %||% 0)$values else assay$values
+        values[!is.finite(values)] <- NA_real_
+        diagnostics <- computeRuvDiagnostics(values, assay$design, inputs$group_column, part, control_ids = control_ids,
+            units = assay$units, estimate = assay$estimate, requested = requested, deadline = deadline)
+        if (before) return(diagnostics)
+        diagnostics$d1 <- NULL
+        c(diagnostics, computeRuvDiagnosticsOfRun(part, assay$run, assay$design, inputs$group_column, control_ids, assay$units))
+    })
+    first <- inputs$assays[[1L]]
+    list(schema = RUV_DIAGNOSTICS_SCHEMA, stage = stage, part = part, requested = isTRUE(requested), state = state,
+        group_column = inputs$group_column, batch_column = if ("batch" %in% names(first$design)) "batch" else NA_character_,
+        technical_replicates = !is.null(first$units),
+        scale = list(name = if (before) inputs$scale else "as_normalised", version = RUV_DIAGNOSTICS_SCALE_VERSION,
+            offset = if (before && identical(inputs$scale, "raw_log2_median")) as.numeric(first$offset %||% 0) else NA_real_),
+        control_list = if (length(control_ids)) {
+            list(listed = length(trxCanonicalControlIds(control_ids)), sha256 = trxControlListSha256(control_ids))
+        },
+        seeds = list(row_shuffles = RUV_FACTOR_COUNT_SEED, random_factor_sets = RUV_DIAGNOSTICS_REFERENCE_SEED,
+            label_arrangements = RUV_DIAGNOSTICS_LABEL_SEED),
+        rng_kind = unname(RUV_FACTOR_COUNT_RNG[["kind"]]),
+        package_version = as.character(utils::packageVersion("MultiScholaR")), assays = computed)
+}
+
+#' A value of the product as plain lists and vectors: a data frame as its columns, a matrix as its rows, a named
+#' vector as a named list (JSON keeps no names of a vector; the state head takes no objects).
+#' @noRd
+ruvDiagPlain <- function(x) {
+    if (is.data.frame(x)) return(lapply(as.list(x), ruvDiagPlain))
+    if (is.matrix(x)) {
+        return(list(rows = rownames(x), columns = colnames(x), values = lapply(seq_len(nrow(x)), function(i) unname(x[i, ]))))
+    }
+    if (is.list(x)) return(lapply(x, ruvDiagPlain))
+    if (is.factor(x)) return(as.character(x))
+    if (is.atomic(x) && !is.null(names(x))) return(as.list(x))
+    x
+}
+
+#' What the analysis record keeps of a product (ticket section 7): every value and status, as plain lists. The
+#' sample-level plot values (D4's samples, scores and labels) and the estimate's shuffle-by-pattern matrix stay in the
+#' product.
+#' @param product The value of `buildRuvDiagnosticsProduct`.
+#' @return A list of plain lists and vectors.
+#' @noRd
+ruvDiagnosticsRecordSection <- function(product) {
+    product$assays <- lapply(product$assays, function(assay) {
+        for (name in c("d3", "d3_batch")) if (is.list(assay[[name]])) assay[[name]]$estimate <- NULL
+        if (is.list(assay$d4)) assay$d4[c("samples", "scores", "group", "labels")] <- NULL
+        assay
+    })
+    ruvDiagPlain(product)
 }

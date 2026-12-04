@@ -1,1 +1,5 @@
 run_id	run_name	job	conclusion	job_minutes	core_h
+47327201505	kit316-a-newfile-1	plan	success	0.63	0.04
+47327201505	kit316-a-newfile-1	tests head 1	success	10.65	0.71
+47327201505	kit316-a-newfile-1	tests base 1	success	10.62	0.71
+47327201505	kit316-a-newfile-1	results	success	0.50	0.03

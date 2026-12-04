@@ -32,6 +32,20 @@ Branch `kit-316` on 91d97960 (KIT-314 Part A head). Ticket r1.2, sha256 `7a2372f
 13. **D8, what "from one half" means.** RUV-III reads every feature of the matrix it is given (the directions come from all features, the factors from the controls), so the held-out half is removed from the matrix of the estimate, not only from the control list. The kernel is passed to `ruvDiagD8` as a function of (controls, excluded features), one per route.
 14. **D8's statuses**: `no_list`, `no_factor` (k = 0), `outside_validated_size` (`too_few_controls` below 50 controls measured in every sample, `k_above_limit` above 5), `not_computable` (the kernel refused a half).
 
+15. **Product and record section.** `buildRuvDiagnosticsProduct` returns one product per request (stage and part) for every assay; `ruvDiagnosticsRecordSection` turns it into plain lists (data frames as columns, matrices as rows, named vectors as named lists) and leaves the sample-level plot values (D4's scores and labels) and the estimate's shuffle-by-pattern matrix in the product.
+16. **After a run** D2 to D5 are computed on the matrix that entered the RUV step as it is (scale name `as_normalised`), so that D3 reads the run's own saved estimate; only the before stage is put on the diagnostic scale.
+17. **D7's shuffled-data noise value** is read from the run's saved estimate (`ruvDiagShuffledNoise`), so the cheap request needs no shuffle.
+18. **Sentences.** One function, `ruvDiagnosticSentences`; every word from a `diag_` entry of `omicGuiRuvTexts`, every number through `formatRuvDiagnosticNumber`. D4 has no sentence of its own when D3 has no values. D5 names the group in which the controls are lower, so "lower" never changes with the sign.
+19. **Plots** are drawn from the saved values alone (`plotRuvDiagnostic`); D7's axis is log2 with the labels in ratio units and the line at 1; D2's chance law is drawn as the count expected per bin.
+20. **Section**: one output per assay row (`ruv_diag_assay<n>`), one plot per diagnostic and row (`ruv_diag_<id>_assay<n>`), D4's colour choice `ruv_diag_d4_colour`, the control `ruv_diag_compute`.
+
+## Deviations from the ticket's text (for the coordinator)
+
+1. T9 lists "choose" and "best" among the words no diagnostics text may hold, and the ticket's own head sentence (3.6) holds both. The test covers every `diag_` entry except `diag_head`, which is kept as the ticket gives it.
+2. T9 lists "larger", and the ticket's D3 rule sentence reads "every larger pattern was counted". The draft here reads "every pattern before it was counted", so the test stays strict. The owner's to change.
+3. D2's share sentence follows open question 1 (the like-for-like pair first, the share over all readable features as a number without a level).
+4. D1's cost sentence (the batch in the statistical model) is not written: the options it describes are KIT-314 Part B (parked). D1 shows the table, the comparisons that can be separated and the sentence for those that cannot.
+
 ## Open questions for the coordinator
 
 1. D2, the share's level (statistics; recommendation attached). The draft sentence prints the share over all readable features beside a level drawn on the features measured in every sample. Recommendation: the sentence prints the share on the features measured in every sample beside its level, and the share over all readable features as a separate number without a level. A1 judges the like-for-like pair. Drawing the level on features with missing values would cost one decomposition per missingness pattern per arrangement.
@@ -40,4 +54,4 @@ Branch `kit-316` on 91d97960 (KIT-314 Part A head). Ticket r1.2, sha256 `7a2372f
 
 ## Draft strings for the owner (VAL-560 F)
 
-None yet: sequence A's statistics carry no user-facing text. The table starts with the panel.
+Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (91 entries, `R/utils_omic_gui_config.R`) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).

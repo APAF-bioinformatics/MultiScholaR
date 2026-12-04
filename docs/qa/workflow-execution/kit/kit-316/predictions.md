@@ -31,3 +31,17 @@ Not predicted with confidence (never run; the laptop runs no R):
 - "T7 D7: the overlap ... is exact": the value `sqrt(1.5)` for `limma::contrasts.fit` is the ticket's and was checked by hand for the orthogonal branch of `contrasts.fit`; a limma that takes another branch on this fixture would fail that line only.
 
 A finding made while writing D7 (reported, no prediction rests on it): `limma::contrasts.fit` and `ruvExactContrastsFit` keep a comparison for a feature whose own samples alias a factor with it, because `lm.fit` drops the aliased column for that feature and the comparison's weight on it is 0. D7 therefore counts "can no longer be compared" from its own check of each pattern of measured samples (`ruvDiagEstimable`), and takes every number from the two limma fits as the ticket states.
+
+## E4. The product, the record section, the sentences, the plots and the section (committed before the request)
+
+New file `tests/testthat/test-kit316-ruv-diagnostics-panel.R`, 8 tests; base is `kit-316-base-file` (91d97960 plus only the two test files).
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | all 8 tests fail | 7 call a function base does not define (`buildRuvDiagnosticsProduct`, `ruvDiagnosticSentences`, `omicNormRuvDiagnosticsSection`) and error; "T9" first fails its count of `diag_` templates (base has none), then errors |
+| head | all 8 pass, none skipped | |
+
+Not predicted with confidence (never run):
+- "T14 the section ...": the alternative text is read from `shiny::testServer`'s plot output, which draws the plot on the runner's graphics device. A failure to open a device there is an instrument matter of that expectation, not of the alternative text.
+- "T9 ... a sentence changes only in its numbers": rests on both fixtures having the same statuses in every diagnostic (the count of patterns is set by hand for that reason) and on the controls' median shift having the same sign in both.
+- "T14 every sentence is a template": the third D5 sentence names A as the group in which the controls are lower (20 of the 60 controls are shifted up in B); a fixture whose median shift is not positive fails that line only.
