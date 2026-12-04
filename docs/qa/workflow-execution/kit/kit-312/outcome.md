@@ -22,21 +22,39 @@ Not done here: the SEQC probe (branch kit-312-probe, folder probe/, another impl
 - None of these has run on the final code yet (see runs).
 
 ## Runs (run id and what was read: runs.tsv has the earlier ones)
-- 47301450631 k312-merged-dependents-1: base staging 2d31cd496 against head 0507706c2, 136 files, predictions committed first (predictions.md, "k312-merged-dependents-1"). Result: pending, to be read per expectation by the coordinator or on resume.
-- 47301522744 k312-check-1 (R CMD check, base against head, one small test file): result pending.
+- 47301450631 k312-merged-dependents-1: base staging 2d31cd496 against head 0507706c2, 136 files, predictions committed first (predictions.md, "k312-merged-dependents-1"). Result: new-failure 0; the nine message-changed, the count-changed and the fixed file are classified below (all predicted or pre-existing).
+- 47301522744 k312-check-1 (R CMD check): base and head 0 errors, 3 warnings, 3 notes, the same 6 findings, none only on head; clean.
+- 47319582350 k312-correction-1 (de71c0cda against b89778cac, 19 files): sent after the correction pass; result pending, the coordinator reads it.
 Earlier runs are in runs.tsv (tidied: one row per run, the two GUI dispatcher ids corrected to 47287142433 and 47296016146).
 
+## Departure classification of 47301450631 (read from compare-failures.txt)
+- test-dia-limpa-ruv-rules (count-changed): 12 new passing KIT-312 tests; the M29 digest failure is on base and head.
+- Four test-gui-entry files (message-changed): the predicted stored-fixture drift (accepted until VAL-410).
+- test-kit129-run-path and test-trx-ruv-designs: the same stale trx corpus manifest sha failure on base and head; more instances from the added KIT-312 calls.
+- test-prot-norm-core and test-workflow-saved-da: the same limpa tests fail on base; head adds frozen provenance and record digest mismatches from the single replay-marker row (ticket section 7; missing from my amendment; accepted until VAL-410).
+- test-workflow-omics-binding-steps: the same stale snapshot failure on base and head.
+- test-kit247-design-resave: fixed. The three KIT-312 files: only-on-head, all pass.
+No finding.
+
+## Correction pass (VAL-560 A, trx line, legacy route), commit de71c0cda
+- (a) `omicNormRuvMarkTable(..., controls)`: with a supplied list held on the bus, `supplied_controls` is the selection wherever the table offers it and is open, in every omic; no list leaves the default. Lipid/metab: the shipped app does not show the declared panel for them (VAL-561), so there the pre-selection applies only where the panel is shown (test features on).
+- (b) The trx result panel now carries the list line: `trxRuvDesignResult` builds the `control_list` (listed, unmatched, kept) for the supplied-list design; the trx RUVs step's outcomes carry `ruv_control_count_kept_by_exemption` (from `qc_protected_kept` in the state's args). The kernel's new outcome field is not run by a test here (no trx RUVs run fixture in the KIT-312 files); the panel function is tested by value.
+- (c) Legacy lipid/metab RUV route (Skip/Automatic/Manual): chosen `assertRuvProtectedListMatches(protected, NULL)` at the start of the kernel, not removal of the held list's controls. Reason: ticket section 3.4 refuses a protected list under any other design, and removal would silently change legacy results. A state without a list is untouched (guard test; an earlier-rule record, `ruv_supplied_controls = "tested"`, is not checked).
+- Tests: test-kit312-correction-pass.R (K1, K2, K3). Fail-first: K1 errors on base (no `controls` argument), K2 has no `control_list` on base, K3 has no refusal on base. K3 runs the kernel directly on a stub state (refusal is first in the kernel); the end-to-end legacy lipid/metab run is not exercised by a new test.
+
 ## Open
-- Read 47301450631 and the check run; one bounded correction pass if a KIT-312 departure appears.
+- Read 47319582350 (the correction run). 47263415450 and 47295048836 in runs.tsv still read pending: not mine, unresolved.
 - The implementation audit (N-01..N-04, plus the points above); the session-restore gap for lipid/metab/trx (bus list not persisted) recorded earlier.
 - NEWS lines (draft exists from earlier commits); owner's wording of the new record texts.
 - T6b (stored 0.9.1 record replay by the runner) and the SEQC probe are not in this implementer's scope.
 
 ## Spend
-spend.tsv: job minutes x 4 / 60 per job, from `gh run view --json jobs`, for the 13 runs listed in runs.tsv (243.8 core-h at the time of writing); the two runs above are added when they complete.
+spend.tsv: job minutes x 4 / 60 per job, from `gh run view --json jobs`, for the runs listed in runs.tsv up to 47301522744 (331.8 core-h, dependents 85.3); 47319582350 is added when it completes.
 
 ## Draft ledger rows (the coordinator writes the real ones)
 - VAL-___ (engineering) The QC modules of every omic read the design tab's list from the bus; the shared lipid/metab tab and the transcriptomics tab did not pass it before and now do. | coordinator | implemented; KIT-312.
 - VAL-___ (engineering) "Kept by exemption" = failed the filter's own rule and was kept; counted per filter step, with complete / incomplete controls apart; peptide-level filters report NA for completeness. | coordinator | implemented; KIT-312.
 - REC-___ new outcome fields `protected_kept`, `protected_kept_sha256`, `kept_complete`, `kept_incomplete` (filter steps) and `ruv_control_count_kept_by_exemption` (RUV step); one row and one methods sentence in the RUV summary; extends REC-046. | coordinator.
 - VAL-___ (engineering) Stored gui-entry fixture drift accepted until the VAL-410 re-record. | already decided.
+- VAL-___ (engineering, VAL-560 A) While a supplied list is held on the bus, the normalisation tab pre-selects supplied_controls in every omic that offers it; lipid/metab only where the declared panel is shown (VAL-561). | coordinator | implemented; KIT-312.
+- VAL-___ (engineering) The legacy lipid/metab RUV route refuses a held protected list (assertRuvProtectedListMatches), per ticket section 3.4; removal of the controls was not chosen as it would change legacy results. | coordinator | implemented; KIT-312.

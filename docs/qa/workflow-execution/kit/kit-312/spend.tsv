@@ -154,3 +154,46 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47300923886	run-tests k312-probe-lifecycle-1-b252a82f	scripts	failure	10.6	0.71
 47304323160	run-tests k312-probe-lifecycle-2-24d7d996	scripts	success	8.2	0.55
 47306268254	run-tests k312-probe-seqc-1-24d7d996	scripts	success	20.7	1.38
+47301450631	run-tests k312-merged-dependents-1	plan	success	0.7	0.05
+47301450631	run-tests k312-merged-dependents-1	tests head 1	success	62	4.13
+47301450631	run-tests k312-merged-dependents-1	tests head 3	success	48.5	3.23
+47301450631	run-tests k312-merged-dependents-1	tests head 4	success	43.8	2.92
+47301450631	run-tests k312-merged-dependents-1	tests head 5	success	36.2	2.41
+47301450631	run-tests k312-merged-dependents-1	tests head 7	success	23	1.53
+47301450631	run-tests k312-merged-dependents-1	tests head 8	success	32.2	2.15
+47301450631	run-tests k312-merged-dependents-1	tests head 2	success	93	6.20
+47301450631	run-tests k312-merged-dependents-1	tests head 14	success	31.2	2.08
+47301450631	run-tests k312-merged-dependents-1	tests head 11	success	50.8	3.39
+47301450631	run-tests k312-merged-dependents-1	tests head 10	success	21.1	1.41
+47301450631	run-tests k312-merged-dependents-1	tests head 6	success	20.9	1.39
+47301450631	run-tests k312-merged-dependents-1	tests head 9	success	43.9	2.93
+47301450631	run-tests k312-merged-dependents-1	tests head 15	success	20.8	1.39
+47301450631	run-tests k312-merged-dependents-1	tests head 13	success	34.3	2.29
+47301450631	run-tests k312-merged-dependents-1	tests base 7	success	22.2	1.48
+47301450631	run-tests k312-merged-dependents-1	tests head 12	success	30.7	2.05
+47301450631	run-tests k312-merged-dependents-1	tests head 16	success	30.8	2.05
+47301450631	run-tests k312-merged-dependents-1	tests base 4	success	44.8	2.99
+47301450631	run-tests k312-merged-dependents-1	tests base 1	success	61.5	4.10
+47301450631	run-tests k312-merged-dependents-1	tests base 6	success	13.6	0.91
+47301450631	run-tests k312-merged-dependents-1	tests base 8	success	19.9	1.33
+47301450631	run-tests k312-merged-dependents-1	tests base 11	success	41.2	2.75
+47301450631	run-tests k312-merged-dependents-1	tests base 16	success	32.4	2.16
+47301450631	run-tests k312-merged-dependents-1	tests base 14	success	28.3	1.89
+47301450631	run-tests k312-merged-dependents-1	tests base 10	success	21.2	1.41
+47301450631	run-tests k312-merged-dependents-1	tests base 13	success	35.6	2.37
+47301450631	run-tests k312-merged-dependents-1	tests base 2	success	103.2	6.88
+47301450631	run-tests k312-merged-dependents-1	tests base 3	success	55.6	3.71
+47301450631	run-tests k312-merged-dependents-1	tests base 5	success	31	2.07
+47301450631	run-tests k312-merged-dependents-1	tests base 12	success	31.9	2.13
+47301450631	run-tests k312-merged-dependents-1	tests base 15	success	25.6	1.71
+47301450631	run-tests k312-merged-dependents-1	tests base 9	success	30.4	2.03
+47301450631	run-tests k312-merged-dependents-1	R CMD check ${{ matrix.side }}	skipped	0	0.00
+47301450631	run-tests k312-merged-dependents-1	scripts	skipped	0	0.00
+47301450631	run-tests k312-merged-dependents-1	results	success	0.5	0.03
+47301522744	run-tests k312-check-1	plan	success	0.6	0.04
+47301522744	run-tests k312-check-1	R CMD check base	success	17.1	1.14
+47301522744	run-tests k312-check-1	R CMD check head	success	17.3	1.15
+47301522744	run-tests k312-check-1	tests base 1	success	9.5	0.63
+47301522744	run-tests k312-check-1	tests head 1	success	11	0.73
+47301522744	run-tests k312-check-1	scripts	skipped	0	0.00
+47301522744	run-tests k312-check-1	results	success	0.8	0.05
