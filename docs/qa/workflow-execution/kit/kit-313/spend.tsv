@@ -1,4 +1,4 @@
 run_name	run_id	job_minutes	core_hours	cumulative_core_hours
 k313-new-file-b596fe6f	47246084101			
 k313-probe-326351e6	47291586166	16.3	1.09	1.09
-k313-probe-s4-resend1-fc43af95	47294912374			
+k313-probe-s4-resend1-fc43af95	47294912374	4.2	0.28	1.37
