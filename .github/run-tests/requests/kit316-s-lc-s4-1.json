@@ -1,0 +1,37 @@
+{
+  "requested_by": "KIT-316 implementer: simulator lifecycle s4 (prediction L1 item 2), blind (K316_REDACT), head without KIT-313 and KIT-314 Part B; not counted evidence",
+  "label": "KIT-316 simulator lifecycle s4 at cddc25c1",
+  "package_commit": "cddc25c17555b8a602a795a2c0d453d7e501a266",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s4",
+        "k316-lc-s4",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s4",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 150
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

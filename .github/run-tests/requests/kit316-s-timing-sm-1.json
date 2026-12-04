@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-316 implementer: timing of the diagnostics at three sizes (prediction L1 item 2; ticket 5.2); seconds and megabytes only; not counted evidence",
+  "label": "KIT-316 diagnostics timing (small,medium) at cddc25c1",
+  "package_commit": "cddc25c17555b8a602a795a2c0d453d7e501a266",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_timing.R",
+      "args": [
+        "k316-timing",
+        "small,medium"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-timing",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
