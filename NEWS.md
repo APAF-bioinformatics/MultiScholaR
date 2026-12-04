@@ -8,7 +8,8 @@
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
    expression filter in transcriptomics, the peptide and protein filters in proteomics), as long as they have a value in at
    least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. The
-   normalisation tab shows how many were kept although they would otherwise have been removed. After the RUV step the
+   normalisation tab shows how many were kept although they would otherwise have been removed (not in DIA with limpa,
+   which has no quality filter that keeps them). After the RUV step the
    controls are removed from the tables that go to the differential analysis, the exports and the integration input in every
    omic: a control you supply is never tested. A control with missing values cannot serve as a control, and a listed internal
    standard that the ITSD normalisation removes is reported as removed as internal standard. No improvement of the results
@@ -16,12 +17,12 @@
 
 ### Changes
 
- * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics and classic proteomics, the controls you supply are no
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
    "supplied controls" change. In every omic, a run with a supplied list is refused unless RUV uses that same list (the supplied
    controls approach), so any other approach is refused until you clear the list and run the quality control again (lipidomics
    and metabolomics also refuse skipping RUV). To use a list in a project made with 0.9.1, enter the list in the design tab and run the quality control again; other
-   projects replay as recorded. DIA with limpa also removes the controls after RUV.
+   projects replay as recorded.
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 

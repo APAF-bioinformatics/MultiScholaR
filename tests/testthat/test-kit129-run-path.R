@@ -1733,6 +1733,35 @@ test_that("(sixth pass items 4 and 5) transcriptomics: the record carries the de
     expect_identical(as.character(saved$replay$mismatches), character())
 })
 
+test_that("(KIT-312 T6b) transcriptomics: a record without the marker replays under the earlier rule to the same states, with and without a supplied list", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    genes <- kit129TrxFilteredGenes()
+    listed <- genes[seq(1L, length(genes), by = 7L)]
+    preconditions <- c("initial", "trx_raw_data_s4")
+    for (with_list in c(FALSE, TRUE)) {
+        # what 0.9.1 did: the filters ran without the list, the controls stay in the counts the DA tests
+        fixture <- kit129TrxOwner()
+        owner <- fixture$owner
+        design <- if (with_list) trxRuvDesignParameters("supplied_controls", 2L, "user", ruv_control_ids = listed) else
+            trxRuvDesignParameters("groups_all_features", 2L, "user")
+        run <- withr::with_options(list(MultiScholaR.ruv_supplied_controls = "tested"),
+            kit129Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = design)))
+        expect_null(run$value$outcomes$ruv_controls_removed, info = with_list)
+        if (with_list) {
+            state <- withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, getWorkflowStateReference(owner)))
+            expect_true(all(listed %in% rownames(trxAssayInputs(state)$counts)))
+        }
+        json <- file.path(withr::local_tempdir(), "analysis_record.json")
+        writeWorkflowAnalysisRecord(owner, json)
+        record <- kit312StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+        project <- kit129ReplayProject(fixture$source_dir, preconditions)
+        replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin,
+            kit129ReplayInputs(record, fixture$source_dir), fixture$paths, withr::local_tempdir(), project$api))
+        expect_identical(replay$states, unlist(owner$.context$snapshot$state_history), info = with_list)
+        expect_identical(as.character(replay$mismatches), character(), info = with_list)
+    }
+})
+
 test_that("(sixth pass items 4 and 5) DIA with limpa: the record carries the declared rules; save, reopen and replay give the same states", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     skip_if_not_installed("sva")

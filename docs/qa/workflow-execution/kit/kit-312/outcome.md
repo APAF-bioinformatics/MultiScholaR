@@ -80,3 +80,10 @@ Run 47355699879 (k312-repair-1, 829fc15e5): clean for the qc-modules, supplied-c
 Noted for the auditor: `trxCanonicalControlIds` (R/func_trx_ruv.R:227) keeps NA while `qcProtectedFeatures` (R/func_general_ruv_factor_count.R:772) drops it, so a list containing NA would be refused spuriously by the consistency rule. Not fixed.
 
 Re-send 47363969402 (k312-repair-2, 90661b84 against kit-312-basefile3): clean. test-kit312-trx-controls-removed.R 5/0/2 on base to 31/0/0 on head (fixed; the T5 trx claims now have a result: the controls are in no reader after the RUVs step, and the kept count is carried); test-kit312-audit-repairs.R 2/4/5 to 26/0/0 (fixed; T9 lipid and metab, the panel line, I-03). Spend of the whole KIT-312 record: see spend.tsv.
+
+## Known limitation A-01 (audit addendum; engineering row; not a landing blocker)
+`trxCanonicalControlIds` (R/func_trx_ruv.R:227) keeps NA and empty ids, while `qcProtectedFeatures` (R/func_general_ruv_factor_count.R:772-777) drops them, so `assertRuvProtectedListMatches` (:756-766) refuses a RUV list that contains NA or "" even when the filters ran with the same list, and names the wrong cause. Not reachable from the application or a replay (the design-tab parser ignores empty lines and cannot produce NA; the bus list feeds the filters and RUV alike; recorded lists come from that parser). A script caller could hit it; the effect is a refusal, never a wrong result. The later fix the auditor named: compare after dropping NA and "" on both sides, inside `assertRuvProtectedListMatches` only, which leaves `ruv_control_list_sha256` and the identities unchanged.
+## NEWS draft (I-08 residual)
+Corrected: DIA with limpa also has its results change (the Changes sentence names it), and the kept-count sentence says it does not hold for DIA with limpa.
+## T6b, transcriptomics (audit I-06 minimum)
+Added to test-kit129-run-path.R (the classic T6b's helpers are file-local), run as k312-t6b-trx-1; see runs.tsv.
