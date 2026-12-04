@@ -239,10 +239,14 @@ computeDIAReferenceAccessionCleanup <- function(manager, reference, parameters, 
 computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parameters, worker_cap = 12 * 1024^3,
     variant = "whole", now_fn = Sys.time) {
     if (!identical(variant, "whole")) cli::cli_abort("unsupported protein intensity filter variant", class = "workflow_execution_unsupported")
+    # KIT-312: the supplied controls this filter keeps travel in the object's arguments, never as a method argument.
+    request <- qcSplitProtectedRequest(parameters)
+    parameters <- request$parameters
+    protected <- request$protected
     before <- readWorkflowStateMetadata(manager, reference)
     strict <- isTRUE(parameters$strict_mode)
     percentile <- parameters$proteins_intensity_cutoff_percentile
-    object <- readDIAReferenceProteinObject(manager, reference)
+    object <- qcSetProtected(readDIAReferenceProteinObject(manager, reference), protected)
     env <- diaReferenceConfigEnvironment(before)
     section <- "removeRowsWithMissingValuesPercent"
     if (strict) {
@@ -279,6 +283,7 @@ computeDIAReferenceProteinIntensityFilter <- function(manager, reference, parame
         min_groups = if (!strict) parameters$min_groups else NA, groupwise_percentage_cutoff = groupwise,
         max_groups_percentage_cutoff = max_groups, proteins_intensity_cutoff_percentile = percentile)
     qc <- c(config, list(timestamp = now_fn()))
+    qcRecordProtectedProvenance(manager, "protein_intensity_filter", variant, protected)
     text <- if (strict) paste(
         "Protein Intensity Filter Applied Successfully\n",
         "============================================\n",
@@ -463,15 +468,18 @@ diaProteinAccessionCleanupOperation <- function() {
 
 #' The protein intensity filter as a declaration (KIT-015): whole matrix (dataset-wide quantile and
 #' design-derived cutoffs, audit A2), the unchanged kernel once.
+#' @param protected The KIT-312 variant that keeps the supplied controls (see `diaPeptideIntensityFilterOperation`).
 #' @noRd
-diaProteinIntensityFilterOperation <- function() {
+diaProteinIntensityFilterOperation <- function(protected = FALSE) {
     newWorkflowOperation(name = "protein_intensity_filter", input_class = "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         kernel = function(object, parameters, store) computeDIAReferenceProteinIntensityFilter(store$manager, store$source,
-            parameters[c("strict_mode", "min_reps_per_group", "min_groups", "proteins_intensity_cutoff_percentile")],
+            qcProtectedKernelParameters(parameters, c("strict_mode", "min_reps_per_group", "min_groups",
+                "proteins_intensity_cutoff_percentile"), protected),
             worker_cap = parameters$worker_cap %||% 12 * 1024^3, variant = parameters$variant %||% "whole"),
         output_class = "ProteinQuantitativeData",
-        parameters = c("strict_mode", "min_reps_per_group", "min_groups", "proteins_intensity_cutoff_percentile"),
+        parameters = c("strict_mode", "min_reps_per_group", "min_groups", "proteins_intensity_cutoff_percentile",
+            if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = "dia.protein_intensity_filter_result",
         global_statistics = c(min_protein_intensity_threshold = "the percentile of every finite value in the whole table",
             group_sizes = "samples per group and the number of groups from the design"),

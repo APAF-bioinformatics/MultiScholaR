@@ -492,7 +492,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     if (applied) {
                         corrected <- ruvIII_C_VaryingFn(protRuvGroupReplicateObject(normalized),
                             ruv_grouping_variable = replicate_sets, ruv_number_k = resolved$k, ctrl = resolved$controls)
-                        corrected <- removeRowsWithMissingValuesPercentFn(theObject = corrected)
+                        # KIT-312: the clean-up after RUV is not exempt: the protected list does not travel into it.
+                corrected@args[[QC_PROTECTED_ARGS_KEY]] <- NULL
+                corrected <- removeRowsWithMissingValuesPercentFn(theObject = corrected)
                         corrected <- attachProtRuvModelFactors(corrected, normalized, ruv_model)
                     }
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (decision M27).
@@ -503,6 +505,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 } else {
                 corrected <- ruvIII_C_VaryingFn(normalized,
                     ruv_grouping_variable = parameters$grouping, ruv_number_k = resolved$k, ctrl = resolved$controls)
+                # KIT-312: the clean-up after RUV is not exempt: the protected list does not travel into it.
+                corrected@args[[QC_PROTECTED_ARGS_KEY]] <- NULL
                 corrected <- removeRowsWithMissingValuesPercentFn(theObject = corrected)
                 }
                 # A count of 0 under the new design applies no RUV: the final state is the normalised one, declaring
@@ -1772,10 +1776,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         block_reason = result$block_reason, blocks = result$blocks,
         parameters = parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            diaRuvCovariatesRuleParameters)],
+            diaRuvCovariatesRuleParameters)]),
         # KIT-312: the controls removed at the end of the step and their digest
         if (!is.null(removed_controls)) list(ruv_controls_removed = removed_controls,
-            ruv_controls_removed_sha256 = trxControlListSha256(removed_controls))), rules)
+            ruv_controls_removed_sha256 = trxControlListSha256(removed_controls)), rules)
 }
 
 #' Run or reuse the RUV-covariates declaration on the DIA_LIMPA route and publish its outputs (KIT-041): after

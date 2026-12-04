@@ -130,7 +130,8 @@ setMethod( f="peptideIntensityFiltering"
                min_reps_per_group = min_reps_per_group,
                min_groups = min_groups,
                strict_mode = strict_mode,
-               return_filter_result = TRUE
+               return_filter_result = TRUE,
+               protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
              )
              if (is.data.frame(filter_result)) {
                filter_result <- list(
@@ -272,7 +273,8 @@ setMethod( f="removePeptidesWithOnlyOneReplicate"
                core_utilisation = core_utilisation,
                minimum_distinct_runs = 2L,
                retention_policy = "supported_in_any_group",
-               return_filter_result = TRUE
+               return_filter_result = TRUE,
+               protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
              )
              if (is.data.frame(filter_result)) {
                filter_result <- list(

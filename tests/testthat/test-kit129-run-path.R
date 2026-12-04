@@ -710,9 +710,19 @@ test_that("(item 5) lipidomics and metabolomics: in process, on the worker and b
 # ---- Third pass item 3: the technical-replicate design and first-pass nulls on the run path --------------------------
 
 # The classic kernel called directly on the normalised object with the design's replicate sets, then the DA entry point.
-kit129ProtKernelDa <- function(normalised, factors, replicate_sets, contrast) {
+# KIT-312: `without` are the supplied controls, which the step removes from the corrected and the uncorrected table before the DA.
+kit129ProtKernelDa <- function(normalised, factors, replicate_sets, contrast, without = NULL) {
     corrected <- kit129Quiet(removeRowsWithMissingValuesPercent(theObject = ruvIII_C_Varying(protRuvGroupReplicateObject(normalised),
         ruv_grouping_variable = replicate_sets, ruv_number_k = factors$k, ctrl = factors$controls)))
+    if (length(without)) {
+        drop <- function(table, id) {
+            kept <- table[!as.character(table[[id]]) %in% without, , drop = FALSE]
+            rownames(kept) <- NULL
+            kept
+        }
+        corrected@protein_quant_table <- drop(corrected@protein_quant_table, corrected@protein_id_column)
+        normalised@protein_quant_table <- drop(normalised@protein_quant_table, normalised@protein_id_column)
+    }
     state <- attachProtRuvModelFactors(corrected, normalised, factors)
     kernel <- kit129Quiet(differentialAbundanceAnalysis(state, contrasts_tbl = data.frame(contrasts = contrast), formula_string = "~ 0 + group",
         da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE, args_row_id = "Protein.Group",
@@ -1268,7 +1278,7 @@ test_that("(fifth pass item 3) classic proteomics: a supplied list on the run pa
     factors <- kit129Quiet(computeProtRuvModelFactors(out$normalised, ruv_k = 1L, ruv_k_rule = "user", ruv_grouping_variable = "group",
         controls = ids %in% listed, ruv_design = "supplied_controls"))
     expect_identical(out$value$ruv_model$control_count, factors$control_count)
-    expected <- kit129ProtKernelDa(out$normalised, factors, "group", contrast)
+    expected <- kit129ProtKernelDa(out$normalised, factors, "group", contrast, without = listed)
     expect_identical(out$table$Protein.Group, expected$Protein.Group)
     expect_equal(out$table[-1L], expected[-1L], tolerance = 1e-12)
     # what the identity reads: one list in another order (an id repeated) is one identity, another list another one
@@ -1281,7 +1291,9 @@ test_that("(fifth pass item 3) classic proteomics: a supplied list on the run pa
     expect_false(identical(identity(listed[-1L]), identity(listed)))
     expect_false("ruv_control_ids" %in% names(identity(listed)))
     # the unknown identifiers are said with their counts
-    manager <- kit129ProtStore(object = object)
+    protected <- object
+    protected@args[[QC_PROTECTED_ARGS_KEY]] <- listed # KIT-312: the state the filters left
+    manager <- kit129ProtStore(object = protected)
     warned <- kit129UnmatchedWarning(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager,
         getDIAStateReference(manager), declared)))
     expect_identical(warned[c("matched", "listed", "unmatched")], list(matched = length(listed) - 1L, listed = length(listed),
@@ -1396,7 +1408,7 @@ test_that("(fifth pass item 4) classic proteomics: with a supplied list the sepa
         expect_s3_class(protNormRuvDesignResult(out$value)$separation_plot, "grob")
         factors <- kit129Quiet(computeProtRuvModelFactors(out$normalised, ruv_k = separated$k, ruv_k_rule = "sweep_bounded",
             ruv_grouping_variable = "group", controls = ids %in% listed, ruv_design = "supplied_controls"))
-        expected <- kit129ProtKernelDa(out$normalised, factors, "group", contrast)
+        expected <- kit129ProtKernelDa(out$normalised, factors, "group", contrast, without = listed)
         expect_identical(out$table$Protein.Group, expected$Protein.Group)
         expect_equal(out$table[-1L], expected[-1L], tolerance = 1e-12)
     }

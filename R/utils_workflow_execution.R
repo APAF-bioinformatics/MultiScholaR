@@ -2561,12 +2561,24 @@ validateWorkflowPeptideProteinEvidenceParameters <- function(parameters, policy,
     invisible(NULL)
 }
 
+#' The supplied controls a protected proteomics quality filter keeps (KIT-312): absent, or character identifiers without a
+#' missing or empty one.
+#' @noRd
+assertWorkflowProtectedFeaturesParameter <- function(parameters) {
+    ids <- parameters[["protected_features", exact = TRUE]]
+    if (!is.null(ids) && (!is.character(ids) || anyNA(ids) || !all(nzchar(ids))))
+        cli::cli_abort("protected features must be identifiers, none missing or empty", class = "workflow_execution_invalid")
+    invisible(NULL)
+}
+
 #' The peptide intensity filter's strict flag, replicate and group minimums, percentile and optional
 #' grouping variable (KIT-014).
 #' @noRd
 validateWorkflowPeptideIntensityParameters <- function(parameters, policy, resolved = TRUE) {
     allowed <- c("strict_mode", "min_reps_per_group", "min_groups", "peptides_intensity_cutoff_percentile", "grouping_variable")
     required <- allowed[1:4]
+    assertWorkflowProtectedFeaturesParameter(parameters)
+    allowed <- c(allowed, "protected_features")
     if (length(parameters) && (is.null(names(parameters)) || anyNA(names(parameters)) ||
         any(!names(parameters) %in% allowed)) || resolved && !all(required %in% names(parameters)))
         cli::cli_abort("intensity filter parameters required or unknown parameter supplied")
@@ -2593,8 +2605,10 @@ validateWorkflowPeptideIntensityParameters <- function(parameters, policy, resol
 #' @noRd
 validateWorkflowPeptideReplicateParameters <- function(parameters, policy, resolved = TRUE) {
     allowed <- "replicate_group_column"
+    assertWorkflowProtectedFeaturesParameter(parameters)
     if (length(parameters) && (is.null(names(parameters)) || anyNA(names(parameters)) ||
-        any(!names(parameters) %in% allowed)) || resolved && !setequal(names(parameters), allowed))
+        any(!names(parameters) %in% c(allowed, "protected_features"))) ||
+        resolved && !setequal(setdiff(names(parameters), "protected_features"), allowed))
         cli::cli_abort("replicate filter parameters required or unknown parameter supplied")
     column <- parameters$replicate_group_column
     if ((resolved || !is.null(column)) && (!is.character(column) || length(column) != 1L || is.na(column) || !nzchar(column)))
@@ -2682,8 +2696,10 @@ validateWorkflowProteinDpcQuantParameters <- function(parameters, policy, resolv
 #' @noRd
 validateWorkflowProteinIntensityParameters <- function(parameters, policy, resolved = TRUE) {
     allowed <- c("strict_mode", "min_reps_per_group", "min_groups", "proteins_intensity_cutoff_percentile")
+    assertWorkflowProtectedFeaturesParameter(parameters)
     if (length(parameters) && (is.null(names(parameters)) || anyNA(names(parameters)) ||
-        any(!names(parameters) %in% allowed)) || resolved && !setequal(names(parameters), allowed))
+        any(!names(parameters) %in% c(allowed, "protected_features"))) ||
+        resolved && !setequal(setdiff(names(parameters), "protected_features"), allowed))
         cli::cli_abort("protein intensity filter parameters required or unknown parameter supplied")
     strict <- parameters$strict_mode
     if ((resolved || !is.null(strict)) && (!is.logical(strict) || length(strict) != 1L || is.na(strict)))
@@ -2718,7 +2734,8 @@ validateWorkflowProteinDuplicateParameters <- function(parameters, policy, resol
 #' The protein replicate filter's grouping variable and the recorded core count (KIT-010).
 #' @noRd
 validateWorkflowProteinReplicateParameters <- function(parameters, policy, resolved = TRUE) {
-    allowed <- c("grouping_variable", "parallel_cores")
+    allowed <- c("grouping_variable", "parallel_cores", "protected_features")
+    assertWorkflowProtectedFeaturesParameter(parameters)
     if (length(parameters) && (is.null(names(parameters)) || anyNA(names(parameters)) ||
         any(!names(parameters) %in% allowed)) || resolved && !"grouping_variable" %in% names(parameters))
         cli::cli_abort("replicate filter parameters required or unknown parameter supplied")

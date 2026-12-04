@@ -39,6 +39,7 @@ removeEmptyRows <- function(input_table, col_pattern, row_id) {
 #' (e.g. identified no more than one relpicate in any patient)
 #' @export
 #' @param input_table,samples_id_tbl,input_table_sample_id_column,sample_id_tbl_sample_id_column,replicate_group_column,protein_id_column,quantity_column,core_utilisation Runtime inputs used by this function; see the usage section for accepted values.
+#' @param protected_ids Optional. Protein identifiers kept whatever the rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no protein is exempt.
 removeProteinsWithOnlyOneReplicateHelper <- function(
   input_table,
   samples_id_tbl,
@@ -47,7 +48,8 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
   replicate_group_column = general_sample_info,
   protein_id_column = Protein.Ids,
   quantity_column = Protein.Normalised,
-  core_utilisation
+  core_utilisation,
+  protected_ids = NULL
 ) {
   # Count technical replicates locally unless a real multidplyr cluster is supplied.
   prepared_table <- input_table |>
@@ -76,6 +78,17 @@ removeProteinsWithOnlyOneReplicateHelper <- function(
     dplyr::filter(num_groups > 1) |>
     dplyr::select(-num_groups) |>
     distinct()
+
+  # KIT-312: a protected protein (a supplied RUV control) with a value in any sample is kept whatever its replicates say.
+  if (length(protected_ids) > 0L) {
+    protected_with_value <- prepared_table |>
+      ungroup() |>
+      distinct({{ protein_id_column }}) |>
+      dplyr::filter(as.character({{ protein_id_column }}) %in% protected_ids)
+    proteins_in_two_or_more_groups_with_two_or_more_replicates <- dplyr::bind_rows(
+      proteins_in_two_or_more_groups_with_two_or_more_replicates, protected_with_value) |>
+      distinct()
+  }
 
 
   removed_proteins_with_only_one_replicate <- input_table |>
@@ -164,6 +177,7 @@ removeRowsWithMissingValues <- function(
 #' @param max_groups_percentage_cutoff The share of the groups, in percent, that a protein may fail; a protein failing
 #'   more groups is removed. One finite number from 0 to 100, read as rounded to three decimals.
 #' @param temporary_abundance_column The name of a temporary column to keep the abundance value you want to filter upon
+#' @param protected_ids Optional. Protein identifiers kept whatever the rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no protein is exempt.
 #' @param proteins_intensity_cutoff_percentile The percentile of the protein intensity values that sets the intensity threshold. Since KIT-280 it does not decide which proteins are kept (only the replay of an earlier step uses it for that); `computeDIAReferenceProteinIntensityFilter()` marks the values at or below it.
 #' @return A list, the name of each element is the sample ID and each element is a vector containing the protein accessions (e.g. row_id) with enough number of values.
 #' @export
@@ -177,7 +191,8 @@ removeRowsWithMissingValuesPercentHelper <- function(
   , groupwise_percentage_cutoff = 1,
   max_groups_percentage_cutoff = 50,
   proteins_intensity_cutoff_percentile = 1,
-  temporary_abundance_column = "Abundance"
+  temporary_abundance_column = "Abundance",
+  protected_ids = NULL
 ) {
   # KIT-187: a non-finite or out-of-range cutoff kept or removed everything without a word.
   for (cutoff in list(groupwise_percentage_cutoff, max_groups_percentage_cutoff)) {
@@ -278,6 +293,16 @@ removeRowsWithMissingValuesPercentHelper <- function(
       dplyr::group_by(!!rlang::sym(row_id_str)) |>
       dplyr::summarise(num_groups_failed = dplyr::n(), .groups = "drop") |>
       dplyr::filter(exceedsRoundedPercent(num_groups_failed, total_num_of_groups, max_groups_percentage_cutoff))
+  }
+
+  # KIT-312: a protected protein (a supplied RUV control) with a value in any sample is kept whatever the cutoffs say.
+  if (length(protected_ids) > 0L && nrow(proteins_to_remove)) {
+    protected_with_value <- abundance_long |>
+      dplyr::group_by(!!rlang::sym(row_id_str)) |>
+      dplyr::summarise(.has_value = any(!is.na(!!rlang::sym(temporary_abundance_column))), .groups = "drop") |>
+      dplyr::filter(.data$.has_value & as.character(!!rlang::sym(row_id_str)) %in% protected_ids) |>
+      dplyr::select(dplyr::all_of(row_id_str))
+    proteins_to_remove <- dplyr::anti_join(proteins_to_remove, protected_with_value, by = row_id_str)
   }
 
   num_removed <- nrow(proteins_to_remove)

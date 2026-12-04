@@ -370,6 +370,10 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
         cli::cli_abort("invalid admitted worker capacity", class = "workflow_execution_unsupported")
     if (is.null(state_name)) state_name <- diaPeptideGroupStates[[section]]
     if (is.null(description)) description <- diaPeptideGroupDescriptions[[section]]
+    # KIT-312: the supplied controls a protected filter keeps travel in the object's arguments, never as a method argument.
+    request <- qcSplitProtectedRequest(parameters)
+    parameters <- request$parameters
+    protected <- if (section %in% c("peptideIntensityFiltering", "removePeptidesWithOnlyOneReplicate")) request$protected else character()
     context <- manager$.context
     before <- readDIAStateMetadata(manager, reference)
     checkpoint <- before$data
@@ -399,6 +403,7 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
     }
     args[names(updates)] <- updates
     object@args[[section]] <- args
+    object <- qcSetProtected(object, protected)
     ui_updates <- switch(section,
         filterMinNumPeptidesPerProtein = list(peptides_per_protein_cutoff = parameters$num_peptides_per_protein_thresh,
             peptidoforms_per_protein_cutoff = parameters$num_peptidoforms_per_protein_thresh),
@@ -480,7 +485,7 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
                 min_groups = parameters$min_groups, strict_mode = parameters$strict_mode,
                 groupwise_percentage_cutoff = args$groupwise_percentage_cutoff %||% 1,
                 max_groups_percentage_cutoff = args$max_groups_percentage_cutoff %||% 50,
-                return_filter_result = TRUE, require_complete_design_runs = FALSE)
+                return_filter_result = TRUE, require_complete_design_runs = FALSE, protected_ids = protected)
             result_args <<- utils::modifyList(args, list(
                 grouping_variable = parameters$grouping_variable %||% "group",
                 groupwise_percentage_cutoff = args$groupwise_percentage_cutoff %||% 1,
@@ -600,7 +605,8 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
         execution <- c(execution, partition[c("batches", "batch_sizes", "groups", "admission")])
     }
     identity <- newSavedWorkflowScientificIdentity(source$entity_id,
-        checkpoint$components$design_matrix$entity_id, digest::digest(c(list(section, parameters), if (skip) list(skip = TRUE)), algo = "sha256"),
+        checkpoint$components$design_matrix$entity_id, digest::digest(c(list(section, parameters), if (skip) list(skip = TRUE),
+            if (length(protected)) list(protected_sha256 = trxControlListSha256(protected))), algo = "sha256"),
         "complete-declared-groups", context$software)
     references <- list()
     for (field in names(restoration)) {
@@ -687,12 +693,14 @@ computeDIAReferencePeptideGroups <- function(manager, reference, section, parame
     if (!is.null(summary)) result_args[[if (section == "peptideMissingValueImputation")
         "imputation_summary" else "filter_summary"]] <- summary
     checkpoint$slots$args[[section]] <- result_args
+    if (length(protected)) checkpoint$slots$args[[QC_PROTECTED_ARGS_KEY]] <- protected
     checkpoint$support[[section]] <- references[setdiff(names(references), "data")]
     for (field in names(checkpoint$support[[section]])) checkpoint$slots$args[[section]][field] <- list(NULL)
     checkpoint$components$peptide_data <- references$data
     checkpoint$dimensions <- list(rows = restoration$data$rows,
         columns = restoration$data$columns)
     releaseWorkflowTableReadScope(scope)
+    qcRecordProtectedProvenance(manager, diaPeptideGroupOperations[[section]], variant, protected)
     list(checkpoint = checkpoint, reference = references$data, summary = summary,
         dependencies = checkpoint$dependencies, counts = counts, execution = execution,
         state_name = state_name, description = description,
@@ -1566,18 +1574,20 @@ diaPeptideProteinEvidenceOperation <- function() {
 #' intensity quantile is the declared global statistic, computed once over the whole input before any batch
 #' (audit A1); then the unchanged `peptideIntensityFilteringHelper` once per batch of whole protein groups,
 #' support table and removal ledger concatenated, counts summed, the design recomputed once.
+#' @param protected The KIT-312 variant that keeps the supplied controls: the list's identity joins the declared names and
+#'   the list travels with the parameters.
 #' @return Declaration from `newWorkflowOperation`.
 #' @noRd
-diaPeptideIntensityFilterOperation <- function() {
+diaPeptideIntensityFilterOperation <- function(protected = FALSE) {
     newWorkflowOperation(name = "peptide_intensity_filter", input_class = "PeptideQuantitativeData",
         fields = "design_matrix", unit = "feature_group",
         kernel = function(object, parameters, store) computeDIAReferencePeptideGroups(store$manager, store$source,
-            "peptideIntensityFiltering", parameters[c("strict_mode", "min_reps_per_group", "min_groups",
-                "peptides_intensity_cutoff_percentile", "grouping_variable")],
+            "peptideIntensityFiltering", qcProtectedKernelParameters(parameters, c("strict_mode", "min_reps_per_group", "min_groups",
+                "peptides_intensity_cutoff_percentile", "grouping_variable"), protected),
             worker_cap = parameters$worker_cap %||% 12 * 1024^3, variant = parameters$variant %||% "partitioned"),
         output_class = "PeptideQuantitativeData",
         parameters = c("strict_mode", "min_reps_per_group", "min_groups", "peptides_intensity_cutoff_percentile",
-            "grouping_variable"),
+            "grouping_variable", if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = "dia.peptide_intensity_filter_result",
         global_statistics = c(min_peptide_intensity_threshold =
             "the percentile of every finite quantity in the whole table, computed once before any batch"),
@@ -1589,15 +1599,16 @@ diaPeptideIntensityFilterOperation <- function() {
 #' of whole protein groups, the unchanged `removePeptidesWithOnlyOneReplicate` kernel once per batch against
 #' the design's replicate groups, support table and removal ledger concatenated, counts summed, the design
 #' recomputed once.
+#' @param protected The KIT-312 variant that keeps the supplied controls (see `diaPeptideIntensityFilterOperation`).
 #' @return Declaration from `newWorkflowOperation`.
 #' @noRd
-diaPeptideReplicateFilterOperation <- function() {
+diaPeptideReplicateFilterOperation <- function(protected = FALSE) {
     newWorkflowOperation(name = "peptide_replicate_filter", input_class = "PeptideQuantitativeData",
         fields = "design_matrix", unit = "feature_group",
         kernel = function(object, parameters, store) computeDIAReferencePeptideGroups(store$manager, store$source,
-            "removePeptidesWithOnlyOneReplicate", parameters["replicate_group_column"],
+            "removePeptidesWithOnlyOneReplicate", qcProtectedKernelParameters(parameters, "replicate_group_column", protected),
             worker_cap = parameters$worker_cap %||% 12 * 1024^3, variant = parameters$variant %||% "partitioned"),
-        output_class = "PeptideQuantitativeData", parameters = "replicate_group_column",
+        output_class = "PeptideQuantitativeData", parameters = c("replicate_group_column", if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = "dia.peptide_replicate_filter_result",
         merge = c(design_matrix = "design", peptide_data = "concatenate", support_table = "concatenate",
             removal_ledger = "concatenate", counts = "sum"))
@@ -1627,6 +1638,10 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     variant = "rows") {
     if (!is.character(variant) || length(variant) != 1L || !variant %in% c("whole", "rows"))
         cli::cli_abort("unsupported protein replicate filter variant", class = "workflow_execution_unsupported")
+    # KIT-312: the supplied controls this filter keeps travel in the object's arguments, never as a method argument.
+    request <- qcSplitProtectedRequest(parameters)
+    parameters <- request$parameters
+    protected <- request$protected
     grouping <- parameters$grouping_variable
     if (!is.character(grouping) || length(grouping) != 1L || is.na(grouping) || !nzchar(grouping))
         cli::cli_abort("grouping variable required", class = "workflow_execution_invalid")
@@ -1650,7 +1665,9 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     config <- list(grouping_variable = grouping, parallel_cores = as.integer(parameters$parallel_cores %||% 1L),
         output_file = output_file)
     # The value carries its display text and product field (KIT-015 audit PE-04: one completion shape).
-    result <- function(checkpoint, protein_count, execution) list(checkpoint = checkpoint,
+    result <- function(checkpoint, protein_count, execution) {
+        qcRecordProtectedProvenance(manager, "protein_replicate_filter", variant, protected)
+        list(checkpoint = checkpoint,
         reference = checkpoint$components$protein_quant_table, state_name = state_name, description = description,
         config = config, section = section, protein_count = protein_count, execution = execution,
         text = paste(
@@ -1663,8 +1680,9 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
             "State saved as: 'protein_replicate_filtered'\n",
             "\nProtein filtering pipeline complete!"),
         field = "filteredS4", qc_name = NULL, qc = NULL, outputFile = output_file, proteinCount = protein_count)
+    }
     if (variant == "whole") {
-        object <- readDIAExecutionComponents(manager, reference)
+        object <- qcSetProtected(readDIAExecutionComponents(manager, reference), protected)
         filtered <- removeProteinsWithOnlyOneReplicateFn(object, NA, grouping_variable = grouping)
         filtered <- inheritDIAExecutionSource(filtered, manager, reference)
         protein_count <- length(unique(filtered@protein_quant_table[[filtered@protein_id_column]]))
@@ -1672,7 +1690,7 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
         object <- filtered <- NULL
         return(result(out, protein_count, list(variant = "whole", rows = out$dimensions$rows)))
     }
-    template <- readDIAExecutionComponents(manager, reference, fields = "design_matrix")
+    template <- qcSetProtected(readDIAExecutionComponents(manager, reference, fields = "design_matrix"), protected)
     source <- checkpoint$components$protein_quant_table
     scope <- newWorkflowTableReadScope(context$store, source,
         reader = if (source$metadata$shape[[2L]] > 64L) "duckdb" else "arrow")
@@ -1683,7 +1701,8 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
     metadata <- workflowSavedTableMetadata(template@protein_quant_table, ".rownames", 3L)
     metadata$rows <- NULL
     identity <- newSavedWorkflowScientificIdentity(source$entity_id, checkpoint$components$design_matrix$entity_id,
-        digest::digest(list(section, grouping), algo = "sha256"), "row-pages-protein-replicate-v1", context$software)
+        digest::digest(c(list(section, grouping), if (length(protected)) list(protected_sha256 = trxControlListSha256(protected))),
+            algo = "sha256"), "row-pages-protein-replicate-v1", context$software)
     args <- NULL
     execution <- NULL
     retained <- 0L
@@ -1734,15 +1753,17 @@ computeDIAReferenceProteinReplicateFilter <- function(manager, reference, parame
 #' The protein replicate filter as a declaration on the row unit (KIT-010): pages of rows of the wide
 #' protein table, the unchanged kernel once per page, retained rows concatenated, the design recomputed
 #' once, protein counts summed. The kernel runs the compute-only entry point.
+#' @param protected The KIT-312 variant that keeps the supplied controls (see `diaPeptideIntensityFilterOperation`).
 #' @return Declaration from `newWorkflowOperation`.
 #' @noRd
-diaProteinReplicateFilterOperation <- function() {
+diaProteinReplicateFilterOperation <- function(protected = FALSE) {
     newWorkflowOperation(name = "protein_replicate_filter", input_class = "ProteinQuantitativeData",
         fields = "design_matrix", unit = "row",
         kernel = function(object, parameters, store) computeDIAReferenceProteinReplicateFilter(store$manager, store$source,
-            parameters[c("grouping_variable", "parallel_cores")], worker_cap = parameters$worker_cap %||% 12 * 1024^3,
-            variant = parameters$variant %||% "rows"),
-        output_class = "ProteinQuantitativeData", parameters = c("grouping_variable", "parallel_cores"),
+            qcProtectedKernelParameters(parameters, c("grouping_variable", "parallel_cores"), protected),
+            worker_cap = parameters$worker_cap %||% 12 * 1024^3, variant = parameters$variant %||% "rows"),
+        output_class = "ProteinQuantitativeData",
+        parameters = c("grouping_variable", "parallel_cores", if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = "dia.protein_replicate_filter_result",
         merge = c(design_matrix = "design", protein_quant_table = "concatenate", protein_counts = "sum"))
 }

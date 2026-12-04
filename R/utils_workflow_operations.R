@@ -258,6 +258,10 @@ protectedFilterOperation <- function(name, binding) {
     switch(name,
         lipid_intensity_filter = , metab_intensity_filter = omicsIntensityFilterOperation(binding, protected = TRUE),
         trx_expression_filter = trxExpressionFilterOperation(binding, protected = TRUE),
+        peptide_intensity_filter = diaPeptideIntensityFilterOperation(protected = TRUE),
+        peptide_replicate_filter = diaPeptideReplicateFilterOperation(protected = TRUE),
+        protein_intensity_filter = diaProteinIntensityFilterOperation(protected = TRUE),
+        protein_replicate_filter = diaProteinReplicateFilterOperation(protected = TRUE),
         NULL)
 }
 

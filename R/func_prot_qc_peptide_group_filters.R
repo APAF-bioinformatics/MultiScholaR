@@ -43,6 +43,8 @@ check_case_collision_columns <- function(df, df_label = "data frame") {
 #'   (TRUE on the whole-table path). A feature-group batch of the reference path passes FALSE: it
 #'   legitimately lacks runs where the group was not observed, and group sizes still come from the
 #'   complete design, so the batch result equals the whole-table result.
+#' @param protected_ids Optional. Protein identifiers whose peptides are kept whatever the rule decides (the user's supplied
+#'   RUV controls), unless a peptide has no finite value in any run. Without it, no peptide is exempt.
 peptideIntensityFilteringHelper <- function(input_table = NULL,
                                              design_matrix = NULL,
                                              min_peptide_intensity_threshold = 15,
@@ -59,6 +61,7 @@ peptideIntensityFilteringHelper <- function(input_table = NULL,
                                              strict_mode = FALSE,
                                              return_filter_result = FALSE,
                                              require_complete_design_runs = TRUE,
+                                             protected_ids = NULL,
                                              ...) {
   extra_args <- list(...)
   if (is.null(input_table)) {
@@ -456,6 +459,22 @@ peptideIntensityFilteringHelper <- function(input_table = NULL,
       .groups = "drop"
     ) |>
     dplyr::arrange(.data$.filter_protein, .data$.filter_peptide)
+
+  # KIT-312: a peptide of a protected protein (a supplied RUV control) passes whatever the rule decides, unless it has no
+  # finite value in any run.
+  if (length(protected_ids) > 0L) {
+    has_value <- abundance_long |>
+      dplyr::group_by(.data$.filter_protein, .data$.filter_peptide) |>
+      dplyr::summarise(.has_value = any(is.finite(.data$.filter_quantity)), .groups = "drop")
+    feature_decisions <- feature_decisions |>
+      dplyr::left_join(has_value, by = c(".filter_protein", ".filter_peptide")) |>
+      dplyr::mutate(
+        feature_passes = .data$feature_passes |
+          (.data$.filter_protein %in% protected_ids & .data$.has_value),
+        failure_reason = dplyr::if_else(.data$feature_passes, NA_character_, .data$failure_reason)
+      ) |>
+      dplyr::select(-dplyr::all_of(".has_value"))
+  }
 
   removal_ledger <- feature_decisions |>
     dplyr::filter(!.data$feature_passes) |>
