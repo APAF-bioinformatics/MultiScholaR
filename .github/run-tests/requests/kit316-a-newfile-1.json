@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-316 sequence A: fail-first of the new statistics test file, base+file (kit-316-base-file) against head; T1 to T6, rule L",
+  "label": "KIT-316 A new file, base+file a3dbb5bf vs head f582e258",
+  "package_commit": "f582e258367fa0f1c0e025572f5adcd6febc1094",
+  "base_commit": "a3dbb5bff7695d78446aaaea267938561358112c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
