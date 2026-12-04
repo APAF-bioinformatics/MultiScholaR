@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-312 section C GUI correction run: new GUI file, updated design digests, gui-entry and re-save files predicted to differ (predictions-gui.md), base against head",
+  "label": "KIT-312 C GUI correction, base f40b2c08 vs head 428d5f84",
+  "package_commit": "428d5f846909f29b0e4ba8feb3e49edd28654033",
+  "base_commit": "f40b2c0878f9ad4a77e1b19f2dcd5adcf7c51b24",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-gui-control-list.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-omic-norm-ruv-design.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-kit247-design-resave.R",
+    "test-kit277-resave-carried-through.R",
+    "test-kit256-tech-rep-selection-cleared.R",
+    "test-prot-design-log2.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
