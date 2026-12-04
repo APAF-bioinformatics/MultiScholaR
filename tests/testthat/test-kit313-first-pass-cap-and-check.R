@@ -259,8 +259,10 @@ kit313Lipid <- function(seed = 313L) {
 }
 
 kit313LipidParameters <- function(...) {
-    c(list(ruv_design = "first_pass_nulls", ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user", ruv_k_seed = NULL,
-        ruv_control_ids = NULL), list(...))
+    base <- list(ruv_design = "first_pass_nulls", ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user")
+    given <- list(...)
+    base[names(given)] <- given
+    base
 }
 
 test_that("(T1, T2, T4) lipidomics: the capped controls, the joint check in the record, the refusal naming the assay", {
