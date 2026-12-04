@@ -203,3 +203,10 @@ before that), because the base cannot otherwise reach its cells at this head. Ne
 `5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69` (the other four files are unchanged). VAL-54 instrument-defect
 re-send 1 of at most 3, S4 only, inside the 10 core-hour probe ceiling. Stop rule: if C0 run 1's `k_apply` is 0, or the check still
 fails, stop and report; no second fix.
+
+**A2 (2026-12-04, after the S4 re-send 47294912374; coordinator's request; the L-rows are unchanged).** The S4 run copy's sharing check
+also requires the orchestrator's rows that have no kernel counterpart to be exactly the features the applied correction recorded as
+uncorrected (`ruvRecordedUncorrected(ruv_l@args, assay)`, KIT-308), and prints `n_extra`, `n_recorded_uncorrected` and
+`extra_equals_recorded` per assay in `s4-kernel-check.tsv`. The re-send showed 150 orchestrator rows against 141 (pos) and 130 (neg)
+kernel rows with identical p, q and significant sets, which implies those extras carry NA statistics; A2 makes the identity of the extras
+explicit. Not re-sent for this: it is exercised at the pilot. New sha256: `s4_lipid_metab.R` `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`.

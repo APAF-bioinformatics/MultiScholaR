@@ -8,6 +8,8 @@
 #       daKernel takes removed_k (default 0, every arm unchanged), and the orchestrator comparison passes the factors RUV-III-C removed,
 #       per assay, from the package's own ruvDaAdjustmentStatus(...)$k_apply; the check prints k_apply per assay and which of p, q and
 #       the significant set differed. The base script is untouched.
+#       AMENDMENT A2: the check also requires the orchestrator's rows without a kernel counterpart to be exactly the features the
+#       applied correction recorded as uncorrected (ruvRecordedUncorrected, KIT-308), and prints the counts.
 #   The data generation of every existing cell is unchanged; the fingerprint column lets the run check that against the base.
 #
 # KIT-124 simulator S4: lipidomics and metabolomics (ticket revision 1.2, "Simulation Setup" and W3).
@@ -459,9 +461,13 @@ checkSharedKernels <- function() {
         at <- match(o$lipid_id, k_o$feature)
         same_p <- identical(k_o$p[at], o$P.Value); same_q <- identical(k_o$q[at], o$fdr_qvalue)
         same_sig <- identical(which(k_o$q[at] < 0.05), which(o$significant != "NS"))
-        kernel_equal <- kernel_equal && same_p && same_q && same_sig
+        extra_ids <- setdiff(o$lipid_id, k_o$feature)
+        recorded_ids <- ruvRecordedUncorrected(ruv_l@args, assay)
+        same_extra <- setequal(extra_ids, recorded_ids)
+        kernel_equal <- kernel_equal && same_p && same_q && same_sig && same_extra
         diagnostics[[assay]] <- data.frame(assay = assay, recorded_k = ruvRecordedK(ruv_l@args, assay), k_apply = k_apply, same_p = same_p,
-            same_q = same_q, same_significant = same_sig, rows_orchestrator = nrow(o), rows_kernel = nrow(k_o), stringsAsFactors = FALSE)
+            same_q = same_q, same_significant = same_sig, rows_orchestrator = nrow(o), rows_kernel = nrow(k_o),
+            n_extra = length(extra_ids), n_recorded_uncorrected = length(recorded_ids), extra_equals_recorded = same_extra, stringsAsFactors = FALSE)
         dm <- stats::model.matrix(~ 0 + group, data$design)
         fit <- limma::eBayes(limma::contrasts.fit(limma::lmFit(m, dm), limma::makeContrasts(contrasts = data$contrasts, levels = colnames(dm))),
             trend = TRUE, robust = TRUE)
