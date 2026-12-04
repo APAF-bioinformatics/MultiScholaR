@@ -173,3 +173,70 @@ test_that("(KIT-312 T7) the RUV step refuses a protected list that is not its su
     expect_true(all(listed %in% unlist(lapply(out$object@lipid_data, function(table) as.character(table$LipidName)))))
     expect_null(out$run$value$ruv_controls_removed)
 })
+
+kit312ProtRun <- function(listed, env = parent.frame(), protected = listed) {
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    object@args[[QC_PROTECTED_ARGS_KEY]] <- protected
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = env), "kit-312", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
+    manager$.context$reference_states <- TRUE
+    manager$saveState("protein_replicate_filtered", object, list(), "source")
+    source <- getDIAStateReference(manager)
+    parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
+        separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
+        ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = listed)
+    kit312Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, source, parameters)
+        list(value = run$value, final = readDIAExecutionComponents(manager, run$value$final),
+            ids = as.character(object@protein_quant_table[[object@protein_id_column]]))
+    }))
+}
+
+test_that("(KIT-312 T4, T5) classic proteomics RUV with a supplied list: the controls leave the final table and the matrix the DA tests", {
+    skip_if_not_installed("sva")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    listed <- ids[seq(1L, length(ids), by = 3L)]
+    out <- kit312ProtRun(listed)
+    final_ids <- as.character(out$final@protein_quant_table[[out$final@protein_id_column]])
+    expect_false(any(listed %in% final_ids))
+    expect_gt(length(final_ids), 0L)
+    expect_false(any(listed %in% rownames(out$final@args$ruv_uncorrected_quant)))
+    expect_identical(out$value$ruv_controls_removed, sort(listed, method = "radix"))
+    expect_identical(out$value$ruv_controls_removed_sha256, trxControlListSha256(listed))
+    expect_gt(out$value$ruv_model$control_count, 0L)
+    # the earlier rule (a 0.9.1 record's replay): the controls stay
+    withr::local_options(MultiScholaR.ruv_supplied_controls = "tested")
+    earlier <- kit312ProtRun(listed)
+    expect_true(all(listed %in% as.character(earlier$final@protein_quant_table[[earlier$final@protein_id_column]])))
+    expect_null(earlier$value$ruv_controls_removed)
+})
+
+test_that("(KIT-312 T7) classic proteomics: the supplied list is the list the filters kept, or the step is refused", {
+    skip_if_not_installed("sva")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    listed <- ids[seq(1L, length(ids), by = 3L)]
+    # a list on the step only
+    expect_error(kit312ProtRun(listed, protected = NULL), class = "workflow_execution_invalid")
+    # a different list
+    expect_error(kit312ProtRun(listed, protected = ids[2:6]), class = "workflow_execution_invalid")
+    # a protected list under another design
+    manual <- function(protected) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = parent.frame()), "kit-312-t7", "DIA"),
+            WorkflowState$new(audit_enabled = FALSE))
+        withr::defer(closeDIAStateAdapter(manager))
+        manager$.context$reference_states <- TRUE
+        object@args[[QC_PROTECTED_ARGS_KEY]] <- protected
+        manager$saveState("protein_replicate_filtered", object, list(), "source")
+        parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
+            separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1,
+            grouping = "group", ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = NULL)
+        kit312Quiet(withDIAStateScope(manager, function() computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)))
+    }
+    expect_error(manual(listed), class = "workflow_execution_invalid")
+    # the earlier rule (a 0.9.1 record): no check
+    withr::local_options(MultiScholaR.ruv_supplied_controls = "tested")
+    expect_no_error(manual(listed))
+})
