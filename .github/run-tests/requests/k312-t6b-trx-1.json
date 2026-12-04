@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-312 audit I-06 minimum: emulated T6b for transcriptomics in test-kit129-run-path.R; one file; base = branch kit-312-basefile4 (staging plus that file); predictions committed d8815bd72",
+  "label": "KIT-312 T6b trx (1 file)",
+  "package_commit": "d8815bd72dc90bd283ebd2088a6993b38da89ed8",
+  "base_commit": "da8eded1239227c6e749c44d28b3e048f7f83631",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit129-run-path.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
