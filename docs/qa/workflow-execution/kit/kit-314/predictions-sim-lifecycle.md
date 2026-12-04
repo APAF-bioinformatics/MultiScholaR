@@ -73,3 +73,16 @@ KIT-313 head could touch, through the limits table (empty at head A) and the che
 `sim/k314_ci.R` (new, runner entry) writes the KIT-313 harness files from `origin/kit-313` (fetch_refs) to a scratch directory and sets K314_BASE_DIR; it
 changes nothing else. Three requests, one per simulator (S1, S2, S3 run in parallel), script `k314_lifecycle.R <s> out 4`; predictions as in the
 Lifecycle section above (all six check rows pass). Then the pilot (seeds 9001-9020, one request per simulator) only after the lifecycle checks are read.
+
+## Lifecycle result (runs 47433515751 S1, 47433519812 S2, 47433524520 S3, head 9ef6e377) and the pilot request
+All check rows passed in all three: completion, the forced failure observed through to the end (arm 52 of run 9003 crashed, no other row), the unknown cell (exit 1),
+BN `aliased` for every seed, B1 arm 51 equals arm 17 (largest difference 0 in S1, S2 and S3), arm 51 equals the direct package call (difference 0). The lifecycle
+is passed; no instrument defect.
+
+Pilot (not counted evidence; head carries no KIT-313, see above): one request per simulator, `k314_<s>.R` through `k314_ci.R`, 20 runs per cell (seeds 9001-9020),
+cells S8 (= B1), B0, BP25, BP50, BU, BC, BM, BN, BA, C0-k314, C3-k314, C4-k314 and S8-k314, arms 1, 2, 7, 17, 51, 52 (17 only where the generator has a true batch),
+4 cores. Predictions: exit 0 and the run finished; no crashed row; arm 51 and 52 present with a status on every declaration and control cell; BN and BA
+`aliased` for all 20 seeds with no arm row; B1 arm 51 equals arm 17 on the S8 seeds (tolerance 0 in S1 and S3, 1e-12 in S2); BP25 mislabelled 3, BP50 6 on every row;
+`refused` rows only where the rule or the k limit refuses (counted, not redrawn). Cost: per cell-seed 0.0062-0.0090 core-h (ticket 6), so about 260 cell-seeds
+per simulator, about 2 core-h each, 6 core-h for the three; the projection against the 350 core-h ceiling is computed from the measured seconds per cell in the
+meta files and committed before any counted request.
