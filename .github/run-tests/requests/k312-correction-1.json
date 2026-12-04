@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-312 correction pass: new and changed tests with base b89778cac (lacks the correction), plus the departure files; predictions in predictions.md",
+  "label": "KIT-312 correction pass de71c0cd vs b89778cac",
+  "package_commit": "de71c0cda85d39e0d8d40a732c1dbfd672857313",
+  "base_commit": "b89778cac9432de47788a43419720b189b60ac67",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-correction-pass.R",
+    "test-kit312-gui-control-list.R",
+    "test-kit312-qc-modules-control-list.R",
+    "test-kit312-supplied-controls-qc-exempt.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit224-ruv-feature-levels.R",
+    "test-kit242-normalisation-fallback.R",
+    "test-kit129-run-path.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-proteomics.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-prot-norm-core.R",
+    "test-trx-ruv-designs.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-workflow-saved-da.R",
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit312-gui-control-list.R": 60,
+    "test-kit247-design-resave.R": 60,
+    "test-kit312-supplied-controls-qc-exempt.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
