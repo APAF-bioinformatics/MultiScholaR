@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-313 implementer: VAL-54 instrument-defect re-send 1 of at most 3, S4 lifecycle probe alone (amendment A1 in predictions.md); inside the 10 core-hour probe ceiling",
+  "label": "KIT-313 lifecycle probe S4 re-send 1 fc43af95",
+  "package_commit": "fc43af95f4912d963e8c59f0cc5a59fecd44487c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s4",
+        "k313-probe-s4",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s4",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
