@@ -1,0 +1,7 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+H09b_first_pass_nulls	84	84	84	84	0	0	0	84	0	0	0	0	0	FALSE
+H09b_groups_all_features	84	84	84	84	0	0	0	84	0	0	0	0	0	FALSE
+H09b_legacy_automatic	84	84	84	84	0	0	0	84	0	0	0	0	0	FALSE
+H09b_legacy_manual	84	84	84	84	0	0	0	84	0	0	0	0	0	FALSE
+H09b_none	84	84	84	84	0	0	0	84	0	0	0	0	0	FALSE
+H09b_supplied_controls	84	84	84	84	0	0	0	84	0	0	0	0	0	FALSE
