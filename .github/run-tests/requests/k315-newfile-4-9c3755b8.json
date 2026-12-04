@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-315 repair pass: new file, base 34246b74 (kit-312 7eac7f07 plus the repaired test file) against head 9c3755b8",
+  "label": "KIT-315 new file base 34246b74 vs head 9c3755b8",
+  "package_commit": "9c3755b8a457c7fa6e7a075da5a3ab0c85b15ac3",
+  "base_commit": "34246b744c69765f32f3878b37a84a9ea4c4de4c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit315-lipid-metab-ruv-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

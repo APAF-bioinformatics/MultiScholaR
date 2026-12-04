@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-315 repair pass: R CMD check, base 7eac7f07 against head 9c3755b8 (NEWS and R changed)",
+  "label": "KIT-315 check base 7eac7f07 vs head 9c3755b8",
+  "package_commit": "9c3755b8a457c7fa6e7a075da5a3ab0c85b15ac3",
+  "base_commit": "7eac7f073f4fbff4fdcba6a7fd81d42bc7852be0",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
