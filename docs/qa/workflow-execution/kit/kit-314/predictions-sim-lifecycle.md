@@ -1,0 +1,57 @@
+# KIT-314 Part C: simulator scripts and lifecycle predictions (committed before any request)
+
+Scripts: `sim/k314_common.R`, `sim/k314_s1.R`, `sim/k314_s2.R`, `sim/k314_s3.R`, `sim/k314_lifecycle.R`. S4 follows the lipid/metab
+wiring. The KIT-313 harness (`k313_common.R`, `s1_classic.R`, `s2_limpa.R`, `s3_trx.R`) is read from
+`docs/qa/workflow-execution/kit/kit-313/sim/` (K314_BASE_DIR) and never edited: each run copy applies anchored text edits (an anchor
+not found exactly once stops the run; `K314_DRYRUN=1` applies them and parses the result). Nothing here was run: the edits were
+applied and parsed against the KIT-313 files read with `git show origin/kit-313:<path>` (S1 15 edits, S2 14, S3 13) and the five
+scripts and `R/` parse. Run on the merged head only (KIT-313 head A, KIT-312, KIT-315 are not on this branch yet).
+
+## What the scripts do (ticket 5.2)
+- Cells and seed indexes as the ticket: B0 30, BP25 32, BP50 33, BU 34, BC 35, BM 36, BN 37, BA 38, C0-k314 39, C3-k314 40,
+  C4-k314 41, S8-k314 42; B1 = the base cell S8 on its own seeds (index 15 in S1 and S3, **18 in S2**, where the base table numbers
+  S1..S14 as 11..24); 31 unused. Seed = 100000 + 10000 x index + run; arm stream = seed x 100 + arm; the flips of BP use stream
+  seed x 100 + 90 with the random state restored.
+- Arms per declaration cell: 1, 2 (informational), 7, 51, 52, and 17 on the cells whose generator has a true batch (S8, BP25, BP50,
+  BU, BC, BM, S8-k314). BN and BA run no arm: every seed's declaration is asserted `aliased` (k314-declarations-<s>.tsv).
+- Declared labels: `true` (S8, BU, BC, BM, S8-k314), `decoy` (B0 and the controls: each group split into two halves, a balanced
+  crossing layout), `flip` (BP25, BP50: exactly ceiling(p n) labels replaced by a different level), `nested` (BN), `aliased` (BA).
+- Generators: BC is S8's layout with 5 : 1 (control 5 in batch 1, treated 1); BM is six batches of two, one sample of each group,
+  one standardised indicator per batch contrast (5 columns), each with S8's step distribution (a declared generator change); BU is
+  the S8 cell with rho 0.3 (S1, S2) or with a second factor of rho 0.3 orthogonal to group and batch (S3, whose S8 has no separate
+  factor); B0 is C0's generator with the decoy declaration and no batch effect.
+- Arm 51 and arm 52 go through the package (never the harness test with a renamed column): S1 `declareProtRuvNoFactors` +
+  `resolveProtRuvModelInput` + `runProtRuvModelContrasts(batch_column = "batch", exact = FALSE)` and `computeProtRuvModelFactors(
+  ruv_batch_column = "batch")` + `protRuvBatchModel` + the kernel (`exact = TRUE`); S2 `differentialAbundanceAnalysis` on a state that
+  declares the batch and `diaRuvCovariatesByRuleKernel` (design `groups_all_features_batch`); S3 `assertProtRuvBatchEstimable`,
+  `trxDaFormula(.., "batch")`, `trxDaFit`/`trxDaApply`, `trxRuvFactors(batch_column = "batch")`. With E = 0 arm 52 returns arm 51's
+  result. Column `k` = number of W factors (0 for arm 51; S3's arm 17 reports 1, the batch term, as in the base).
+- Refusals: the package's classes (`prot_ruv_batch_not_estimable`, `ruv_k_above_limit`, `prot_ruv_factors_unavailable`,
+  `omics_ruv_no_residual_df`, `trx_ruv_k_unavailable`) and the harness's own (k = E above n - rank([groups, batch]) - 1 for arms 7
+  and 52, class `k314_refusal`) give status `refused`, scored as arm 1's result for that seed, counted, not redrawn.
+- Extra columns: `decl_class`, `decl_levels`, `decl_residual_df`, `mislabelled`, `k_limit` (every row), `w_batch_cancor` (arm 52: the
+  largest canonical correlation of W with the declared-batch indicators), `direct_diff` (lifecycle only).
+
+## Lifecycle (one invocation per simulator, 5 runs, seeds 9001-9005; no pilot or counted run is sent before it passes)
+Cells S8 (B1), BP25 and BN; arms 1, 2, 7, 17, 51, 52; then S8 with `K314_FORCE_FAIL=52:9003`; then an unknown cell.
+Predictions (each a check row; a failing row is an instrument finding, recorded, not hidden):
+1. Completion: exit 0, the meta file says finished, no row crashed, arms 51 and 52 present with a status for every run of S8 and BP25.
+2. BP25 mislabelled = 3 on every row (ceiling(0.25 x 12)); S8 mislabelled = 0; BN returns `aliased` for all 5 seeds with no arm row.
+3. Arm 51 equals a direct package call within 1e-12 (S1: the whole DA route `differentialAbundanceAnalysis`; S2: the carrier
+   kernel's declared state; S3: arm 51 is the direct call).
+4. B1: arm 51 equals arm 17 row by row on the S8 seeds: **tolerance 0 in S1 and S3, 1e-12 in S2** (the ticket's R3-04). Stated
+   risk, not an expectation of failure to be tuned away: in S1 arm 17 is the harness's `runTestsContrasts` while the package's
+   no-factor route (`runProtRuvModelContrasts`, `exact = FALSE`) applies the TREAT moderation of the kernel (trend and robust, M30)
+   that `runTestsContrasts` omits; if the p-values differ for that reason the measure differences will be small but non-zero, the
+   check fails at tolerance 0, and the finding goes to the coordinator (arm 17 through the same kernel, or a stated tolerance, is a
+   decision; no threshold is changed here). S3 and S2 take the same call in both arms, so they are expected to pass.
+5. Forced failure: exit 0, the run finished, arm 52 of run 9003 is `crashed`, no other row is, the message `forced failure` is in the
+   log (s1-runs.log, s2-errors.tsv, s3-events.tsv).
+6. Unknown cell: non-zero exit status and `unknown cell` in the output.
+Cost (derived from the per-cell-seed figures of ticket 6, 0.0062 to 0.0090 core-h, plus the load per invocation): under 0.3 core-h
+of simulation per script and about the job's fixed set-up; the three scripts together are inside the 350 core-h ceiling's
+lifecycle allowance and far below the 17.3 core-h engineering headroom.
+
+## For the owner
+No new user-facing string in these scripts. Not covered here: S4 (package-route arms need the lipid/metab wiring), the pilot
+(seeds 9001-9020) and its projection against the 350 core-h ceiling, which follow the lifecycle.
