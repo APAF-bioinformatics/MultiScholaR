@@ -551,6 +551,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     rownames(model_design) <- samples
     model_formula <- stats::as.formula(formula_string)
     x <- stats::model.matrix(model_formula, stats::model.frame(model_formula, model_design))
+    x_assign <- attr(x, "assign")
     common <- intersect(colnames(expr_matrix), rownames(x))
     x <- x[common, , drop = FALSE]
     # Audit F2: the kernel's bound on k counts the replicate sets; the fitted model can hold more (covariates).
@@ -600,7 +601,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
             term <- match(batch_column, attr(stats::terms(model_formula), "term.labels"))
             contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(x))
             batch_not_estimable <- ruvBatchInestimableFeatures(expr_matrix[, common, drop = FALSE], x, contrast_matrix,
-                colnames(x)[attr(x, "assign") %in% term])
+                colnames(x)[x_assign %in% term])
             expr_matrix <- expr_matrix[!rownames(expr_matrix) %in% batch_not_estimable, , drop = FALSE]
         }
     }

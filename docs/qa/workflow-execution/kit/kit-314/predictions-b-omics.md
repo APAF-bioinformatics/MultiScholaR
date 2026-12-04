@@ -26,3 +26,8 @@ Base 7 passed, 15 failed, 6 errors (fails by name as predicted). Head 117 passed
 flagged. Cause (product defect, found by the test as designed): `applyOmicsRuvFactorsToDaInput` read `attr(x, "assign")` after `x <- x[common, , drop = FALSE]`, which
 drops the attribute, so the batch columns were empty and the rule returned no feature. Correction: the assignment vector is read before the subset
 (`x_assign`). Prediction for the re-send: base unchanged (c2e712a7), head 121 passed, 0 failed. This is the one correction of the result.
+
+## Re-send of the pair and the merged-head pass (instrument defect, no result for the fix)
+Runs 47433872342 and 47433868709 (head 86aa0f89) did not carry the fix: the `git add` of R/func_omics_ruv_factors.R ran from the wrong directory and failed, so the commit held only
+records. The identical 4 failures are therefore not a result of the correction. Mechanics failure, no result: re-send of both requests at the commit that holds the fix
+(the in-flight merged-head run 47433868709 is cancelled, it tests a head without the fix). Predictions unchanged: head 121 passed, 0 failed; merged-head as the table above.
