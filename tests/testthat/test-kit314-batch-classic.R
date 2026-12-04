@@ -137,3 +137,33 @@ test_that("T6 the record fields: NA for an existing option, a 0.9.1 record reads
     expect_identical(ruvDesignDaMethods("ruv_factors_batch_exact_se_trend_robust")[["se"]], "exact_per_comparison")
     expect_true("ruv_batch_column" %in% RUV_DESIGN_REQUEST_PARAMETERS)
 })
+
+test_that("T6 a feature whose observed samples lose estimability under the batch is not tested and is counted with its reason", {
+    fixture <- kit314ClassicFixture()
+    # PG_00001 is observed only in the samples of one batch within each group's pair of runs: control b1 and treated b2 only,
+    # so the batch and the group contrast cannot be separated for it, where ~ group alone still estimates it
+    lost_samples <- fixture$design$Run[!(fixture$design$group == "control" & fixture$design$batch == "b1") &
+        !(fixture$design$group == "treated" & fixture$design$batch == "b2")]
+    fixture$x["PG_00001", lost_samples] <- NA_real_
+    declared <- declareProtRuvNoFactors(kit314ClassicObject(fixture), list(ruv_design = "batch_in_model", ruv_batch_column = "batch"))
+    contrast <- "treated_vs_control=grouptreated-groupcontrol"
+    formula <- "~ 0 + group + batch"
+    design_m <- stats::model.matrix(stats::as.formula(formula), declared@design_matrix)
+    lost <- ruvBatchInestimableFeatures(fixture$x, design_m, limma::makeContrasts(contrasts = contrast, levels = colnames(design_m)),
+        colnames(design_m)[attr(design_m, "assign") == 2L])
+    expect_identical(lost, "PG_00001")
+    result <- NULL
+    utils::capture.output(result <- suppressWarnings(suppressMessages(differentialAbundanceAnalysis(declared,
+        contrasts_tbl = data.frame(contrasts = contrast, stringsAsFactors = FALSE), formula_string = "~ 0 + group",
+        da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE,
+        args_row_id = "Protein.Group", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue"))))
+    expect_identical(result$da_model$batch_not_estimable$not_tested, "PG_00001")
+    expect_identical(result$da_model$batch_not_estimable$reason, "batch not estimable for this feature")
+    row <- result$contrasts_results_table[result$contrasts_results_table$Protein.Group == "PG_00001", ]
+    expect_true(is.na(row$raw_pvalue))
+    # a fully observed feature is tested
+    expect_false(is.na(result$contrasts_results_table$raw_pvalue[result$contrasts_results_table$Protein.Group == "PG_00002"]))
+    expect_identical(ruvBatchInestimableFeatures(kit314ClassicFixture()$x, design_m,
+        limma::makeContrasts(contrasts = contrast, levels = colnames(design_m)), colnames(design_m)[attr(design_m, "assign") == 2L]),
+        character())
+})

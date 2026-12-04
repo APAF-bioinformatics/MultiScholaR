@@ -447,7 +447,8 @@ setMethod(
       runProtRuvModelContrasts(protein_quant_matrix, contrast_strings_to_use, theObject@design_matrix, formula_string,
         treat_lfc_cutoff = as.double(treat_lfc_cutoff), eBayes_trend = as.logical(eBayes_trend),
         eBayes_robust = as.logical(eBayes_robust), group_id = theObject@group_id,
-        technical_replicate_id = theObject@technical_replicate_id, exact = !isFALSE(ruv_model$exact))
+        technical_replicate_id = theObject@technical_replicate_id, exact = !isFALSE(ruv_model$exact),
+        batch_column = ruv_model$declaration$ruv_batch_column)
     } else {
       # KIT-308 (VAL-525): the features RUV-III-C could not correct are rows without values: not tested, listed
       runTestsContrasts(ruvAddUncorrectedRows(protein_quant_matrix, ruvRecordedUncorrected(theObject@args)),
@@ -461,6 +462,11 @@ setMethod(
         eBayes_robust = as.logical(eBayes_robust),
         ruv_removed_k = ruv_adjustment$k_apply # KIT-303 (VAL-499): 0 unless the legacy RUV-III-C route removed factors
       )
+    }
+    # KIT-314: the features the batch term made untestable, counted as not tested, with the reason.
+    if (length(contrasts_results$features_batch_not_estimable)) {
+      da_model$batch_not_estimable <- list(count = length(contrasts_results$features_batch_not_estimable),
+        reason = "batch not estimable for this feature", not_tested = contrasts_results$features_batch_not_estimable)
     }
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).

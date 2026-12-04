@@ -12,7 +12,7 @@ the batch term once (`protRuvBatchFormula`; a respelled batch is refused), after
 (`ruvDesignRecordOutcomes`) and fill the new field NA; the request and settings carry the column.
 Exit: the new file below passes on head and fails on base; the merged dependents run (after all three slices) is clean apart from named predictions.
 
-## New file test-kit314-batch-classic.R (7 tests), one file, base against head
+## New file test-kit314-batch-classic.R (8 tests), one file, base against head
 
 | Test | Base | Head |
 |---|---|---|
@@ -23,8 +23,13 @@ Exit: the new file below passes on head and fails on base; the merged dependents
 | batch in model DA runs | FAIL | PASS |
 | request selects the variant for the two ids only | FAIL | PASS |
 | record fields NA, 0.9.1 record reads with NA, DA codes, request parameter | FAIL | PASS |
+| per-feature missing-value rule: a feature observed only in control-b1 and treated-b2 samples is listed as not tested (reason "batch not estimable for this feature"), a fully observed one is tested, none lost without missing values | FAIL | PASS |
 
-Predicted: base 0 passed and 7 failed (every test uses a new function or argument; a test with some passing expectations still fails as a test), head 7 passed, 0 failed. Counted as expectations the head figure is what the run reports; I predict no warnings other than the suppressed ones.
+Predicted: base 0 passed and 8 failed (every test uses a new function or argument; a test with some passing expectations still fails as a test), head 8 passed, 0 failed. Counted as expectations the head figure is what the run reports; I predict no warnings other than the suppressed ones.
+
+## Per-feature missing-value rule (KIT-314.md section 3.3; added in a second commit on the coordinator's instruction)
+
+`ruvBatchInestimableFeatures` (R/func_prot_da_model_stats.R): per observed-sample pattern, a contrast of the DA lies in the row space of the observed rows without the batch columns and does not with them; those features have their values left out of the fit in `runProtRuvModelContrasts(batch_column=)`, so they are rows without statistics, and the DA record gets `da_model$batch_not_estimable` (count, reason "batch not estimable for this feature", ids). Only batch designs pass a batch column; every other DA is unchanged. In the test, PG_00001 is observed in 6 of 12 samples (control b1 and treated b2, where batch and group coincide). Predicted figures: PG_00001 is the one feature lost, 199 are tested. Draft string: "batch not estimable for this feature" (ticket text).
 
 ## Dependents (the one run after the three slices)
 
