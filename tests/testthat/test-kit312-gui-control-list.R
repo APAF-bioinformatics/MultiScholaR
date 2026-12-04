@@ -159,3 +159,46 @@ test_that("(KIT-312 C9) a result saved again with the same builder value and onl
         expect_identical(fired, 2L)
     })
 })
+
+# C10: the real design tab and builder, driven through their inputs by KIT-247's lane driver (helper-kit247-lane.R): the
+# list typed in the box and nothing else changed, then Save with the same design.
+kit312ListLane <- function(lane_id, until) {
+    kit247Lane(lane_id, until, function(api, probe) {
+        lane <- probe$lane
+        box <- paste0(if (identical(lane$omic_type, "proteomics")) "design_matrix-" else "design-", "ruv_control_list")
+        design <- kit247DesignState(lane)
+        out <- list(design = design, initial = probe$bus("ruv_control_list"), modals0 = probe$modals(),
+            history0 = probe$history())
+        api$set(stats::setNames(list("g1\ng2"), box))
+        kit247Resave(api, lane, "same")
+        out$modals1 <- probe$modals()
+        out$bus_asked <- probe$bus("ruv_control_list")
+        kit247Confirm(api, lane)
+        probe$flush()
+        out$bus_first <- probe$bus("ruv_control_list")
+        out$history1 <- probe$history()
+        out$status1 <- probe$status()
+        # only the list changes; the design is saved again as it is
+        api$set(stats::setNames(list("g1\ng2\ng3"), box))
+        kit247Resave(api, lane, "same")
+        probe$flush()
+        out$bus_second <- probe$bus("ruv_control_list")
+        out
+    })
+}
+
+test_that("(KIT-312 C10) the real design tab: a list typed alone and saved with the same design reaches the bus, asks over later steps, and a later list-only save fires again (lipidomics, proteomics)", {
+    for (lane_id in c("lipid_canonical", "prot_lfq")) {
+        out <- kit312ListLane(lane_id, "correlation")
+        expect_null(out$initial, info = lane_id)
+        # a list added to an old design with later steps asks first and commits nothing until confirmed
+        expect_gt(out$modals1, out$modals0)
+        expect_null(out$bus_asked, info = lane_id)
+        # confirmed: the later steps are set aside and the bus holds the typed list
+        expect_identical(out$bus_first, c("g1", "g2"), info = lane_id)
+        expect_identical(utils::tail(out$history1, 1L), out$design, info = lane_id)
+        expect_identical(out$status1$quality_control, "pending", info = lane_id)
+        # only the list changed: the save fires and the bus holds the new list
+        expect_identical(out$bus_second, c("g1", "g2", "g3"), info = lane_id)
+    }
+})
