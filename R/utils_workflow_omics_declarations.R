@@ -1335,6 +1335,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             protected <- object@args[[QC_PROTECTED_ARGS_KEY]]
             assertRuvProtectedListMatches(protected, listed)
             unmatched <- character()
+            itsd_removed <- character()
             separation_plots <- NULL
             if (supplied) {
                 id_column <- methods::slot(object, slots$id)
@@ -1344,7 +1345,15 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                         invalid(sprintf("assay '%s': none of the %d listed control identifiers is a feature of this assay", assay, length(listed)))
                     }
                 }
-                unmatched <- warnRuvSuppliedListUnmatched(listed, unlist(held, use.names = FALSE),
+                # KIT-312 (ticket 3.7, VAL-553): a listed internal standard that ITSD normalisation removed is no longer a feature
+                # of the data (nor independent of the normalisation): it is reported as removed as internal standard, not as unmatched.
+                itsd_removed <- intersect(listed, omicsItsdRemovedIds(object@args))
+                if (length(itsd_removed)) {
+                    cli::cli_inform(c("{length(itsd_removed)} of the {length(listed)} listed control identifiers were removed as internal standard by the ITSD normalisation, so they are not controls",
+                        i = "removed as internal standard: {.val {utils::head(itsd_removed, 5L)}}{if (length(itsd_removed) > 5L) ' and others'}"),
+                        class = "ruv_controls_removed_as_itsd")
+                }
+                unmatched <- warnRuvSuppliedListUnmatched(listed, c(unlist(held, use.names = FALSE), itsd_removed),
                     if (identical(binding$omic_type, "lipidomics")) "lipids" else "metabolites")
                 parameters$ruv_control_ids <- lapply(held, \(ids) listed[listed %in% ids])
             }
@@ -1447,6 +1456,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 # `control_count` (those observed in every sample) and the records' `control_ids`.
                 ruv_control_rule = if (supplied) "supplied_list", ruv_control_list_sha256 = if (supplied) parameters$ruv_control_list_sha256,
                 ruv_control_list_count = if (supplied) length(listed), ruv_control_list_unmatched = if (supplied) unmatched,
+                # KIT-312 (ticket 3.7): the listed standards ITSD normalisation removed (only when there are any)
+                ruv_control_list_removed_as_itsd = if (length(itsd_removed)) itsd_removed,
                 # KIT-312: the controls removed at the end of the step, per assay, and their digest
                 ruv_controls_removed = removed,
                 ruv_controls_removed_sha256 = if (!is.null(removed)) trxControlListSha256(unlist(removed, use.names = FALSE)),
@@ -1454,6 +1465,16 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
         })
+}
+
+#' The identifiers ITSD normalisation removed from a state's assays (KIT-312, ticket 3.7): the standards it used, when it removed
+#' them afterwards (`remove_itsd_after_norm`); empty for a state without an ITSD step or that kept them.
+#' @param args A state's `args`.
+#' @noRd
+omicsItsdRemovedIds <- function(args) {
+    itsd <- args$ITSDNormalization
+    if (!isTRUE(itsd$removed_itsd) || !length(itsd$itsd_features_per_assay)) return(character())
+    unique(as.character(unlist(itsd$itsd_features_per_assay, use.names = FALSE)))
 }
 
 #' Pearson correlations per sample pair within the grouping variable (whole matrix; a product, no state).

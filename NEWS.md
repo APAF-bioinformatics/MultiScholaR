@@ -4,19 +4,24 @@
 
 ### New features
 
- * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are now kept through the
-   intensity filter (lipidomics, metabolomics) and the expression filter (transcriptomics), as long as they have a value in
-   at least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. After the RUV
-   step they are removed from the tables that go to the differential analysis, the exports and the integration input: a
-   control you supply is never tested. A control with missing values cannot serve as a control. No improvement of the results
-   is claimed. The proteomics filters and the design-tab entry of the list follow in a later change of this release.
+ * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
+   tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
+   expression filter in transcriptomics, the peptide and protein filters in proteomics), as long as they have a value in at
+   least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. The
+   normalisation tab shows how many were kept although they would otherwise have been removed. After the RUV step the
+   controls are removed from the tables that go to the differential analysis, the exports and the integration input in every
+   omic: a control you supply is never tested. A control with missing values cannot serve as a control, and a listed internal
+   standard that the ITSD normalisation removes is reported as removed as internal standard. No improvement of the results
+   is claimed.
 
 ### Changes
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics and classic proteomics, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
-   "supplied controls" change. In lipidomics, metabolomics and transcriptomics a run with a supplied list is refused unless the quality filters were run with the same list.
-   Projects made with 0.9.1 replay as recorded. (Classic proteomics removes the controls after RUV; DIA with limpa is unchanged in this change.)
+   "supplied controls" change. In every omic, a run with a supplied list is refused unless RUV uses that same list (the supplied
+   controls approach), so any other approach is refused until you clear the list and run the quality control again (lipidomics
+   and metabolomics also refuse skipping RUV). To use a list in a project made with 0.9.1, enter the list in the design tab and run the quality control again; other
+   projects replay as recorded. DIA with limpa also removes the controls after RUV.
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 

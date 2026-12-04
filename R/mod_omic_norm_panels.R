@@ -627,7 +627,9 @@ omicNormRuvResultTags <- function(result, presets, texts) {
     })
     # KIT-129 fifth pass item 3: a supplied list, how much of it the data holds and the controls used per assay.
     list_lines <- if (!is.null(result$control_list)) c(list(line(paste(sprintf(texts[["result_list"]], result$control_list$listed,
-        result$control_list$listed - result$control_list$unmatched), if (length(result$control_list$kept) && result$control_list$kept > 0L)
+        result$control_list$listed - result$control_list$unmatched - (result$control_list$itsd %||% 0L)),
+        if (length(result$control_list$itsd)) sprintf(texts[["result_list_itsd"]], as.integer(result$control_list$itsd)),
+        if (length(result$control_list$kept) && result$control_list$kept > 0L)
             sprintf(texts[["result_list_kept"]], as.integer(result$control_list$kept))))), lapply(names(assays), function(name) {
             if (is.null(assays[[name]]$control_count)) return(NULL)
             line(paste(c(if (several) paste(texts[["result_assay"]], name, "-"), texts[["result_controls"]], assays[[name]]$control_count),
@@ -726,6 +728,8 @@ omicNormRuvControlList <- function(record) {
     out <- list(listed = as.integer(record$ruv_control_list_count), unmatched = length(record$ruv_control_list_unmatched))
     # KIT-312: the controls kept through a quality filter they failed, when the record states it
     if (!is.null(record$ruv_control_count_kept_by_exemption)) out$kept <- as.integer(record$ruv_control_count_kept_by_exemption)
+    # KIT-312 (ticket 3.7): the listed identifiers ITSD normalisation removed as internal standards
+    if (length(record$ruv_control_list_removed_as_itsd)) out$itsd <- length(record$ruv_control_list_removed_as_itsd)
     out
 }
 

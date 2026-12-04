@@ -162,7 +162,19 @@ collectWorkflowOmicsNormSession <- function(binding, workflowData, normData, inp
     excluded <- tryCatch(readWorkflowOmicsMetadata(binding, manager, current_state_name)$slots$args$correlation_exclusions,
         error = function(error) NULL)
     if (!is.null(excluded)) session$correlation_exclusions <- excluded
+    # KIT-312 (ticket 3.3, audit I-03): the design tab's supplied RUV control list is saved with the session (only when
+    # there is one, so a session without a list is the list it was).
+    if (length(workflowData$ruv_control_list)) session$ruv_control_list <- workflowData$ruv_control_list
     session
+}
+
+#' Put a session's supplied RUV control list back on the bus (KIT-312, ticket 3.3, audit I-03); a session without one
+#' leaves the bus as it is.
+#' @param workflow_data The bus. @param session_data The session list.
+#' @noRd
+restoreWorkflowOmicsControlList <- function(workflow_data, session_data) {
+    if (length(session_data$ruv_control_list)) workflow_data$ruv_control_list <- as.character(session_data$ruv_control_list)
+    invisible(workflow_data)
 }
 
 #' The ITSD step's per-assay outcome a state carries (KIT-242): applied, the reason where not, and the count of standards

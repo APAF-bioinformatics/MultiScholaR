@@ -761,7 +761,7 @@ assertRuvProtectedListMatches <- function(protected, listed) {
     what <- if (!length(listed)) sprintf("the quality filters kept %d supplied control(s), and this step does not use a supplied list",
         length(protected)) else if (!length(protected)) sprintf("this step's supplied list has %d control(s), and the quality filters were run without it",
         length(listed)) else "this step's supplied list is not the list the quality filters kept"
-    cli::cli_abort(c(what, i = "run the quality filters again without the list, or choose supplied controls"),
+    cli::cli_abort(c(what, i = "run the quality filters again without the list, or choose the supplied controls approach for RUV"),
         class = "workflow_execution_invalid", call = NULL)
 }
 

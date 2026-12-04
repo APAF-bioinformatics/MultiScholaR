@@ -135,6 +135,19 @@ trxStateRuvs <- function(manager, reference) {
     hydrateSavedWorkflowEntity(manager$.context$store, product)$value
 }
 
+#' The supplied controls a RUVs state removed at the end of its step (KIT-312, VAL-553), from the step's recorded outcome:
+#' empty for a state made without the marker (a 0.9.1 product) or without a list, so those readers see what they saw.
+#' @param ruvs The RUVs step's product value (`trxStateRuvs`).
+#' @noRd
+trxRemovedControls <- function(ruvs) as.character(ruvs$outcomes$ruv_controls_removed %||% character())
+
+#' A genes-by-runs matrix without the removed controls (KIT-312).
+#' @noRd
+trxWithoutRemovedControls <- function(matrix, removed) {
+    if (!length(removed)) return(matrix)
+    matrix[!rownames(matrix) %in% removed, , drop = FALSE]
+}
+
 #' The template of a partitioned variant (KIT095-F05): the stored design and slots with each count table as its zero-row
 #' prototype. The class's validity refuses an object with empty counts (a zero library), so the object is built without
 #' it, and nothing here calls edgeR (DGEList refuses zero rows).
@@ -698,6 +711,9 @@ trxRuviiiExportOperation <- function(binding) {
             log_cpm <- trxSavedMatrix(store$manager, trxProductValue(store$manager, parameters$logcpm)$log_cpm)
             r <- trxRuviii(log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k, m_source = parameters$ruviii_m_source,
                 technical_replicate_id = object@technical_replicate_id)
+            # KIT-312 (VAL-553): RUV-III used the supplied controls as `ctl`; the RUVs state no longer holds them (its counts
+            # lost them under the marker), so the matrix the export keeps does not either. Without the marker none differs.
+            r$newY <- r$newY[, !colnames(r$newY) %in% setdiff(rownames(log_cpm), rownames(x$counts)), drop = FALSE]
             c(r, list(control_count = sum(r$ctl_mask)))
         })
 }
@@ -861,12 +877,17 @@ trxStateCorrectedLogCpm <- function(x) {
 trxStageMatrix <- function(manager, source, stage, x) {
     switch(stage,
         raw = trxTmmLogCpm(x$counts, x$design$group)$log_cpm_raw,
-        tmm = trxSavedMatrix(manager, trxProductValue(manager, trxStateRuvs(manager, source)$logcpm)$log_cpm),
+        # KIT-312: the stages after RUV hold the feature set the RUVs step left, so the comparison has one
+        tmm = {
+            ruvs_state <- trxStateRuvs(manager, source)
+            trxWithoutRemovedControls(trxSavedMatrix(manager, trxProductValue(manager, ruvs_state$logcpm)$log_cpm), trxRemovedControls(ruvs_state))
+        },
         ruvs = trxSavedMatrix(manager, trxStateRuvs(manager, source)$corrected),
         ruviii = {
             export <- manager$.context$snapshot$exports$trx_ruviii_export
             if (is.null(export)) cli::cli_abort("no accepted RUVIII export", class = "workflow_execution_invalid")
-            t(hydrateSavedWorkflowEntity(manager$.context$store, export$reference)$value$newY)
+            trxWithoutRemovedControls(t(hydrateSavedWorkflowEntity(manager$.context$store, export$reference)$value$newY),
+                trxRemovedControls(trxStateRuvs(manager, source)))
         },
         cli::cli_abort("unknown normalisation stage {.val {stage}}", class = "workflow_execution_invalid"))
 }
@@ -1027,7 +1048,9 @@ trxWriteSummaryText <- function(summary, dataset, path) {
 trxWriteIntegrationExport <- function(manager, parameters, path) {
     state <- trxIntegrationRuvState(manager)
     if (!is.null(state) && !state$applied) {
-        log_cpm <- trxSavedMatrix(manager, trxProductValue(manager, state$ruvs$logcpm)$log_cpm)
+        # KIT-312: the supplied controls the RUVs step removed are not in the file
+        log_cpm <- trxWithoutRemovedControls(trxSavedMatrix(manager, trxProductValue(manager, state$ruvs$logcpm)$log_cpm),
+            trxRemovedControls(state$ruvs))
         vroom::vroom_write(as.data.frame(t(log_cpm)) |> tibble::rownames_to_column("Run"), path)
         return(invisible(path))
     }
@@ -1123,7 +1146,9 @@ trxIntegrationInputSource <- function(manager) {
         values <- t(trxRuviiiExportRestoredValues(manager, export, export$value$newY))
         product <- list(type = "trx.ruviii", entity_id = export$reference$entity_id, sha256 = export$reference$payload$sha256)
     } else {
-        values <- trxSavedMatrix(manager, trxProductValue(manager, state$ruvs$logcpm)$log_cpm)
+        # KIT-312: the supplied controls the RUVs step removed are not in the input (k of 0 included)
+        values <- trxWithoutRemovedControls(trxSavedMatrix(manager, trxProductValue(manager, state$ruvs$logcpm)$log_cpm),
+            trxRemovedControls(state$ruvs))
         product <- list(type = "trx.tmm_logcpm", entity_id = state$ruvs$logcpm$entity_id, sha256 = state$ruvs$logcpm$payload$sha256)
     }
     sample_ids <- as.character(design[[slots$sample_id]])
