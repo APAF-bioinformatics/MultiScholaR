@@ -595,3 +595,25 @@ test_that("T13 the proteomics action reads the head before a run and, after it, 
     expect_identical(shuffled$assays$proteins$d8$status, "not_supplied_controls")
     expect_identical(names(buildWorkflowAnalysisRecord(manager)$ruv_diagnostics), c("before", "after"))
 })
+
+# ---- T9 guard: no decision reads the diagnostics --------------------------------------------------------------------
+
+test_that("T9 guard: the option table, the chosen design and the run's settings are the same with the diagnostics absent, present and extreme", {
+    planted <- function(strength) list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap",
+        kit316PanelInputs(strength = strength), control_ids = kit316PanelControls())))
+    input <- list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 1, ruv_k_seed = RUV_FACTOR_COUNT_SEED,
+        ruv_control_list = "", ruv_mode = "automatic", ruv_grouping_variable = "group")
+    bindings <- list(lipidomics = lipidomicsDeclarationBinding, metabolomics = metabolomicsDeclarationBinding)
+    for (omic in names(bindings)) {
+        settings <- function(norm_data) omicNormRunSettings(input, list(color_var = "group", shape_var = "group"), norm_data, list(),
+            bindings[[omic]], ruvDesign = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic)))
+        absent <- settings(list(assay_names = NULL))
+        expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = planted(1))), absent, info = omic)
+        expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = planted(50))), absent, info = omic)
+    }
+    # the option table's marks, its availability key, the chosen design and the transcriptomics request take no argument
+    # that could carry the tab's state, so nothing the diagnostics hold can reach them
+    for (decides in list(omicNormRuvMarkTable, omicNormRuvAvailabilityKey, omicNormRuvDesignChoice, trxNormRuvRequest)) {
+        expect_false(any(c("normData", "norm_data", "diagnostics") %in% names(formals(decides))))
+    }
+})

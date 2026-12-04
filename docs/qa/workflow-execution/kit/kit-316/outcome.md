@@ -39,12 +39,31 @@ Branch `kit-316` on 91d97960 (KIT-314 Part A head). Ticket r1.2, sha256 `7a2372f
 19. **Plots** are drawn from the saved values alone (`plotRuvDiagnostic`); D7's axis is log2 with the labels in ratio units and the line at 1; D2's chance law is drawn as the count expected per bin.
 20. **Section**: one output per assay row (`ruv_diag_assay<n>`), one plot per diagnostic and row (`ruv_diag_<id>_assay<n>`), D4's colour choice `ruv_diag_d4_colour`, the control `ruv_diag_compute`.
 
+21. **One action per route, registered beside the QC figures.** `lipid_ruv_diagnostics`, `metab_ruv_diagnostics` and `trx_ruv_diagnostics` are publications of their bindings with one handler (`computeWorkflowOmicsRuvDiagnosticsAction`); proteomics has `normalization-ruv-diagnostics` (`computeWorkflowDiaRuvDiagnosticsAction`), registered as `normalization-qc-figures` is. Free-form parameters: `stage`, `part`, `requested`, `control_ids`, `offset`, and from the record's replay only `state`, `no_deadline`, `recorded_timeout`. The action commits nothing, saves one value of numbers and returns its reference; a failure is returned as `display$message` (the final PCA's idiom) and logged by the tab, so that the diagnostics never stop a step or leave the managed runner waiting for a retry.
+22. **Where the after stage reads from.** The state the RUV step committed is found in the head's history by its step provenance (`<prefix>_ruv`, `trx_ruvs`; `normalization-ruv`; on DIA with limpa `protein_ruv_covariates` only, since the normalisation before it holds no RUV). The matrix that entered RUV: lipid/metab the state before it in the history; transcriptomics the saved TMM log-CPM product of the step; proteomics the product's `normalized` checkpoint; limpa the state `correlation_filtered`. Factors, k, tested values and saved estimate come from the state's `args` and the step's product, as inventory (b) lists. A run without a RUV step (lipid/metab Skip, proteomics skip, a rule that found no factor on proteomics) gives D2 to D5 on the state's own values and no D7 or D8.
+23. **Transcriptomics has no legacy status in D7.** Its test puts the factors in the count model under every option, the grid included, so the legacy sentence ("it tests the corrected values") would be false there; D7 is computed with the run's factors. For the owner to confirm with the wording.
+24. **D8's kernel per route** is the run's own function on the entered matrix without the held-out rows: `computeOmicsRuvAssayFactors` (lipid/metab), `trxRuvFactors` on the counts of the state before the step (transcriptomics), `computeProtRuvModelFactors` (proteomics), `computeDiaRuvCovariatesByRule` (limpa). A kernel that refuses or errors gives the status `not_computable` with its reason, never a number.
+25. **The head field.** An accepted product is kept on the head as `ruv_diagnostics[[stage]][[part]] = list(source, reference)`, the shape of an entry of `exports` (references only; the head holds no values). The record lists an entry only while its state is in the history (`workflowRecordExportIsCurrent`), so a later normalisation or a changed design drops it. The session's saves reach the product through the head's references.
+26. **Triggers.** Frame omics: before on entry to the tab, once per head state and only while the history holds no step of a run after the last Reset; after when a run has finished (`normData$ruv_run_finished`, advanced where the run's completion is told); proteomics: from the head's state at each commit while the tab is shown (before while no RUV step has run, after for the RUV step's state, once per state). On every route a restored project first shows what its head holds. Two requests per stage, cheap then shuffle; under a managed session they are queued on the omic's runner, in process they are computed in place. "Compute" sends the shuffle part with `requested`.
+27. **Replay.** After the last analysis, each recorded stage and part is computed again on the state of the recorded name with `no_deadline`; a recorded timeout is passed as `recorded_timeout` and stays a status without computing. The control list is taken from the step of the record that holds it under the section's hash (a RUV step with supplied controls or a protected quality filter); a record whose diagnostics read a list no step holds is replayed without the list, with a warning of class `workflow_replay_ruv_diagnostics_list`. The section also records `state_name`, which the replay needs because a state's entity id is specific to a store.
+28. **Record workbook.** A record with the section gains one sheet `ruv_diagnostics` (one row per recorded value); a record without it has no such sheet.
+29. **D1 and a design of one group** (coordinator, 2026-12-04, KIT-314 Part A implementation audit IA-07): `omicBatchDeclaration` returns the class `estimable` for one group, where there is no comparison. D1 returns the status `no_group_contrast` without the class and shows no sentence.
+
 ## Deviations from the ticket's text (for the coordinator)
 
 1. T9 lists "choose" and "best" among the words no diagnostics text may hold, and the ticket's own head sentence (3.6) holds both. The test covers every `diag_` entry except `diag_head`, which is kept as the ticket gives it.
 2. T9 lists "larger", and the ticket's D3 rule sentence reads "every larger pattern was counted". The draft here reads "every pattern before it was counted", so the test stays strict. The owner's to change.
 3. D2's share sentence follows open question 1 (the like-for-like pair first, the share over all readable features as a number without a level).
 4. D1's cost sentence (the batch in the statistical model) is not written: the options it describes are KIT-314 Part B (parked). D1 shows the table, the comparisons that can be separated and the sentence for those that cannot.
+5. Ticket 3.7 places the before stage "after them in `runOmicNormTabEntry`" and the after stage after the RUV step of the managed sequences. Here the frame omics' requests are observers of their own (tab entry; end of a run) and proteomics' follow the head's state, so that the run sequences and their action lists are not edited and a failed diagnostics request cannot stop a run. Under a managed session the after requests therefore start after the run's last action, not directly after its RUV step. Transcriptomics, which has no entry action, gains the before stage on entry.
+6. Ticket 3.7 gives the automatic request "its own `worker_deadline` entry (300 s)"; see engineering decision 1 (the limit is inside the compute, the same on both routes).
+7. T11's whole-journey replay (a record replayed on a prepared copy by `replayWorkflowAnalysisRecord`) is not in the test file; the test runs `replayWorkflowRuvDiagnostics`, which that function calls once after the last analysis, on the store the record was made on. T13's managed half is a stand-in runner (the same operation and parameters are queued as are computed in process); no worker process is started in the test file.
+
+## Not verified on this base (stated so that no reader takes them as tested)
+
+- The transcriptomics after stage (`trxRuvDiagnosticsRunInputs`) and the limpa half of the proteomics action have no test here: the transcriptomics store fixtures need the reference corpus, and no limpa store fixture is built in the file. They are written from the code they read; nothing has executed them.
+- The requests' observers in the running application (tab entry, end of a run, proteomics' state observer, "Compute") are covered by `requestOmicNormRuvDiagnostics`' unit test only; the dependents run shows whether the existing module tests still pass with them.
+- T9's guard on `omicNormRuvMarkTable`, the availability key, the radio's selection and the run-settings builders with the diagnostics present is not written yet; nothing in this ticket's code writes to those functions' inputs (the diagnostics live in `normData$ruv_diagnostics` and the head field `ruv_diagnostics` only).
 
 ## Open questions for the coordinator
 
@@ -55,3 +74,128 @@ Branch `kit-316` on 91d97960 (KIT-314 Part A head). Ticket r1.2, sha256 `7a2372f
 ## Draft strings for the owner (VAL-560 F)
 
 Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (91 entries, `R/utils_omic_gui_config.R`) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).
+
+### The list, as written in `omicGuiRuvTexts` (`R/utils_omic_gui_config.R`, at commit time lines 1687 to 1804)
+
+Each entry is one template; `%s` is a number or a name filled in by `ruvDiagnosticSentences`, `%%` a per cent sign; `feature` and `features` are the omic's words (protein, gene, lipid, metabolite). Two further drafts are outside this table: the NEWS sentence of this ticket (`NEWS.md`, first entry under the unreleased heading) and the tab's log line "RUV diagnostics not computed: <reason>".
+
+```r
+diag_heading = "What your data show",
+diag_head = "These plots describe your data. They do not choose for you. No approach is best on every data set.",
+diag_caption_before = paste("Before normalisation, on log2 values with each sample's median removed; some of what",
+    "stands out here may be removed by your normalisation."),
+diag_caption_before_counts = paste("Before normalisation, on TMM log-CPM; some of what stands out here may be removed",
+    "by your normalisation."),
+diag_caption_after = "After your normalisation.",
+diag_assay = "Assay %s",
+diag_d1_heading = "Groups and batches",
+diag_d2_heading = "Variation the declared batch explains",
+diag_d3_heading = "Patterns left after the groups",
+diag_d3_batch_heading = "Patterns left after the groups and the batch",
+diag_d4_heading = "What the patterns go with",
+diag_d5_heading = "Your control features between the groups",
+diag_d7_heading = "Effect on your comparisons",
+diag_d8_heading = "Controls not used for the estimate, before and after",
+# Rule L. %s: the labels rearranged, where, the level, the arrangements.
+diag_level = "With the %s labels rearranged %s this was at most %s in 95 of 100 arrangements (%s).",
+diag_level_within = "within your groups",
+diag_level_among = "among your samples",
+diag_level_enumerated = "all %s arrangements",
+diag_level_drawn = "%s arrangements drawn at random, seed %s",
+diag_level_too_few = "Too few samples for a chance level (%s distinct arrangements).",
+diag_level_technical = "Chance level not available yet with technical replicates.",
+diag_d1 = "Your %s groups and %s batches: the table gives the number of samples of each group in each batch.",
+diag_d1_separable = "These comparisons can be separated from the batch: %s.",
+diag_d1_inseparable = paste("%s cannot be separated from the batch: a difference between these groups could be a batch",
+    "difference. The options that use the batch cannot separate them. Removal without the batch sometimes did so on",
+    "one public data set and cannot be relied on."),
+diag_d2 = sprintf(paste("The batch explains %%s %%%% of the variation left after the groups in a typical %s (median of %%s",
+    "measured in every sample)."), feature),
+diag_d2_share = sprintf(paste("%%s %%%% of these %s are above the level one %s reaches 5 times in 100 when the batch has",
+    "no effect."), features, feature),
+diag_d2_share_all = sprintf("Of all %%s %s with enough samples, %%s %%%% are above that level.", features),
+diag_d2_nested = "Only differences between batches of the same group can be measured here.",
+diag_d2_one_level = "Not computable: the batch has one level.",
+diag_d2_same_as_groups = "Not computable: the batch is the same as the groups.",
+diag_d2_too_few_df = "Not computable: too few samples to measure the batch beside the groups.",
+diag_d2_no_feature = sprintf("Not computable: no %s has enough samples.", feature),
+diag_d3_count = "After your groups are removed, the run's rule counts %s patterns.",
+diag_d3_count_one = "After your groups are removed, the run's rule counts 1 pattern.",
+diag_d3_count_units = "After your biological samples are removed, the run's rule counts %s patterns.",
+diag_d3_count_units_one = "After your biological samples are removed, the run's rule counts 1 pattern.",
+diag_d3_count_batch = "After your groups and the batch are removed, the run's rule counts %s patterns.",
+diag_d3_count_batch_one = "After your groups and the batch are removed, the run's rule counts 1 pattern.",
+diag_d3_pattern = paste("Pattern %s holds %s %% of the remaining variation (shuffled data: %s %% on average); in %s of",
+    "%s shuffles the pattern in this place was at least this large."),
+diag_d3_rule = "A pattern is counted when at most %s of %s shuffles reach it and every pattern before it was counted.",
+diag_d3_noise = sprintf(paste("If the counted patterns joined the statistical model, as the approach that uses all %s as",
+    "controls adds them, the noise of a typical %s would change by a factor of %%s (the same number of patterns in",
+    "shuffled data: %%s)."), features, feature),
+diag_d3_overlap = "For %s the overlap with the comparison would be %s.",
+diag_d3_approximate = paste("These two numbers are approximate here: the run estimates its factors after your",
+    "normalisation."),
+diag_d3_approximate_counts = paste("These two numbers are approximate here: the run estimates its factors on another",
+    "scale of the counts."),
+diag_d3_basis = sprintf("%%s %s measured in every sample; seed %%s.", features),
+diag_d3_limit = paste("This shows how much variation there is beyond your groups. It does not show its cause, or",
+    "whether removing it lowers false discoveries. Patterns taken from the data lower the noise number even in",
+    "shuffled data."),
+diag_not_computable = "Not computable: %s",
+diag_d3_batch_nothing = "Not computable: the batch is the same as the groups, so nothing further is removed.",
+diag_not_computed_size = sprintf(paste("Not computed automatically for a data set of this size (%%s %s measured in every",
+    "sample, %%s samples)."), features),
+diag_compute = "Compute",
+diag_timed_out = "Not computed: it took longer than %s s.",
+diag_d4 = "The %s accounts for %s, after the groups.",
+diag_d4_item = "%s %% of pattern %s",
+diag_d4_missing = "The %s has missing entries: not computable.",
+diag_d4_constant = "The %s is the same for every sample of a group: not computable.",
+diag_d4_colour = "Colour the samples by",
+diag_d5 = sprintf(paste("%%s of your %%s control %s (%%s %%%%) differ between the groups at p < 0.05; one control does so 5",
+    "times in 100 by chance."), features),
+diag_d5_shift = "The largest shift is between %s and %s: the controls are %s log2 lower in %s (median).",
+diag_d5_either = sprintf(paste("Either something unwanted differs between your groups, or some of these %s do change",
+    "with your groups; the data cannot tell these apart."), features),
+diag_d5_normalisation = sprintf(paste("A shift of all controls in one direction can also come from the normalisation",
+    "when many %s change in the same direction."), features),
+diag_d5_unreached = paste("Controls that the unwanted variation does not reach (for example standards added late)",
+    "show nothing here."),
+diag_d5_none_in_data = sprintf("None of the %%s control %s of your list is in the data.", features),
+diag_d5_none_usable = sprintf("None of your %%s control %s was measured in enough samples of every group.", features),
+diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
+    "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
+    "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+diag_d7_counts = sprintf(paste("For %%s %s the overlap on the samples where the %s was measured is above 2, for %%s above",
+    "5, for %%s above 10; %%s can no longer be compared."), features, feature),
+diag_d7_moved = "%s fold changes differ by more than %s log2 between the two models.",
+diag_d7_reference = "Random factors of the same number give an overlap of at most %s in 95 of 100.",
+diag_d7_noise = "Unrelated factors leave the noise number at about 1.00.",
+diag_d7_noise_shuffled = "Patterns taken from the data lower it even in shuffled data (%s here).",
+diag_d7_limit = "A factor below 1 does not show that false discoveries fall.",
+diag_d7_unweighted = "Computed without the measurement precision weights.",
+diag_d7_counts_model = paste("Computed on log-CPM by least squares; the test itself uses a count model, for which this",
+    "number was not checked."),
+diag_d7_technical = "Not available yet with technical replicates.",
+diag_d7_not_computable = "Not computable: the terms of this approach add nothing to your groups.",
+diag_legacy = paste("Not shown for this approach: it tests the corrected values, whose uncertainty does not include the",
+    "removal (see the simulation figures above)."),
+diag_d8 = paste("Controls not used to estimate the factors: %s of %s (%s %%) differed between the groups before the",
+    "removal, %s of %s (%s %%) after; about 5 %% are expected after a removal that leaves no group difference in them."),
+diag_d8_removal = sprintf("If some of these %s change with your groups, the removal can take that difference out as well.",
+    features),
+diag_d8_size = paste("Not shown: this check is validated only with at least %s controls measured in every sample and",
+    "at most %s factors (here: %s controls, %s factors)."),
+diag_d8_refused = "Not computable: %s",
+diag_axis_share = "Share of the variation left after the groups that the batch explains",
+diag_axis_features = sprintf("Number of %s", features),
+diag_axis_expected = "Expected when the batch has no effect (one feature's chance law)",
+diag_axis_p = "p-value of the difference between the groups",
+diag_axis_controls = "Number of controls",
+diag_axis_flat = "Expected when no control differs",
+diag_axis_pattern = "Pattern %s (groups removed)",
+diag_axis_group = "Group",
+diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
+diag_axis_before = "Before the removal",
+diag_axis_after = "After the removal",
+diag_table_group = "Group")
+```
