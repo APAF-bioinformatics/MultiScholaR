@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-316: fail-first of the two test files with the route actions (lipid in process, proteomics classic), head field, record section and replay, D1 one group; base+files against head",
+  "label": "KIT-316 C new files, base+files 4b7e5974 vs head 12b639a6",
+  "package_commit": "12b639a6549ac5d98c152dcce070301fc7f9e060",
+  "base_commit": "4b7e5974667745c4143ab2f8f3fd83dc01b216d8",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
