@@ -893,7 +893,7 @@ omicNormRuvUnavailableReason <- function(option, table, technical) {
 #'   `supplied_controls` is the selection where the table offers it, so the default run is the one the list is for.
 #' @return The table.
 #' @noRd
-omicNormRuvMarkTable <- function(table, technical, batch = NULL, controls = FALSE) {
+omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NULL) {
     table$options <- lapply(table$options, function(option) {
         option$unavailable_now <- omicNormRuvUnavailableReason(option, table, technical)
         option

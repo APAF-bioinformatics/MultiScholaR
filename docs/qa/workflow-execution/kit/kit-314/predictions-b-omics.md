@@ -31,3 +31,12 @@ drops the attribute, so the batch columns were empty and the rule returned no fe
 Runs 47433872342 and 47433868709 (head 86aa0f89) did not carry the fix: the `git add` of R/func_omics_ruv_factors.R ran from the wrong directory and failed, so the commit held only
 records. The identical 4 failures are therefore not a result of the correction. Mechanics failure, no result: re-send of both requests at the commit that holds the fix
 (the in-flight merged-head run 47433868709 is cancelled, it tests a head without the fix). Predictions unchanged: head 121 passed, 0 failed; merged-head as the table above.
+
+## Result of the merged-head pass (run 47436156151, head 6f4ee28f, base 53ab6227 = staging without KIT-313) and its one correction
+66 files: 59 same, 5 only on head (the kit314 files), 1 count change (test-omic-norm-ruv-design.R 1153 to 1244, the added expectations), 1 new failure, and 1 error in a kit314 file.
+R CMD check: the same 6 findings on both sides (0 errors, 3 warnings, 3 notes), none only on head. Install and both builds clean.
+- test-kit315-lipid-metab-ruv-panel.R T10 (4 expectations): `omicNormRuvMarkTable(table, FALSE, TRUE)` is positional in KIT-315's test: staging's order is (table, technical, controls). My merge put `batch` third, so
+  the TRUE reached `batch`. Defect of mine, the public (internal) argument order of staging was not preserved. Correction: the order is (table, technical, controls = FALSE, batch = NULL); the callers use names.
+- test-kit314-batch-options.R T8 (1 error): the test still named the argument `supplied`, which the merge renamed `controls`. Correction in the test.
+Re-send (affected files only, base 53ab6227, the same staging base): test-kit315-lipid-metab-ruv-panel.R, test-kit312-correction-pass.R, test-kit312-gui-control-list.R, test-kit314-batch-options.R,
+test-kit314-batch-omics.R, test-kit314-batch-declaration.R, test-omic-norm-ruv-design.R, test-omic-gui-config.R, test-kit304-prot-ruv-default.R. Predicted: 0 failed on head in every file, nothing new against base.

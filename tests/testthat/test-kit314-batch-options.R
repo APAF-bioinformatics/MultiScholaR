@@ -142,7 +142,7 @@ test_that("T5 a change only in the batch options keeps a still-available choice;
 test_that("T8 with a supplied control list both options are unavailable with the reason", {
   withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
   for (table in kit314Tables()) {
-    marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = kit314Declaration("estimable"), supplied = TRUE)
+    marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = kit314Declaration("estimable"), controls = TRUE)
     for (id in kit314Batch) expect_match(kit314Option(marked, id)$unavailable_now, "supplied-controls option", fixed = TRUE)
   }
 })
