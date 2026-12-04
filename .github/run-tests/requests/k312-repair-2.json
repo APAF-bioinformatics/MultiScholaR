@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-312 re-send VAL-54 1 of 3 of repair-1: T5 trx and T9 fixture fixes (test-only); two files; base = branch kit-312-basefile3 (staging plus the two files); predictions committed 90661b844",
+  "label": "KIT-312 repair-2 (2 test files)",
+  "package_commit": "90661b84441cfdff89991cb52ec83957bec66256",
+  "base_commit": "1f2909a789a7b0c73557cde0c63d40ee6e818193",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-trx-controls-removed.R",
+    "test-kit312-audit-repairs.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
