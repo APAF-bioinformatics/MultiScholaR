@@ -12,7 +12,8 @@ SC_PLAN_OPTIONAL <- c(variant = "", design = "", level = "", band = "", n_sample
                       controls_untested = "FALSE", controls_tested_label = "FALSE", assays = "", display_assay = "",
                       sens_exact = "FALSE", linear_label = "FALSE", bootstrap = "FALSE", seed = "1",
                       pair_group = "", pair_shared_file = "", full_run = "", nuisance_readings = "", rep_from = "",
-                      primary_file = "")
+                      primary_file = "", supplied_controls_file = "", null_error_summary = "FALSE", batch_in_model = "FALSE",
+                      split_pair = "")
 SC_KEY_ADAPTERS <- c("identity", "assay_feature", "featureKey")
 SC_TRUTH_MODES <- c("standard", "quartet_rna", "tl4", "all_null", "qpcr", "none")
 
@@ -88,6 +89,11 @@ scPlanRun <- function(row, cmap = character()) {
          controls = if (nzchar(row$controls_file) && file.exists(row$controls_file)) readLines(row$controls_file),
          controls_untested = identical(row$controls_untested, "TRUE"),
          controls_tested_label = identical(row$controls_tested_label, "TRUE"),
+         # KIT-317 (all default to the 0.9.1 behaviour): the controls the cell took out of the test (SC-1, F3), the null
+         # fold-change error summary (SC-4), the declared batch is a term of the model (SC-5)
+         supplied_controls = if (nzchar(row$supplied_controls_file)) readLines(row$supplied_controls_file),
+         null_error_summary = identical(row$null_error_summary, "TRUE"),
+         batch_in_model = identical(row$batch_in_model, "TRUE"),
          assays = if (nzchar(row$assays)) scSplit(row$assays), sens_exact = identical(row$sens_exact, "TRUE"),
          linear_label = identical(row$linear_label, "TRUE"), bootstrap = identical(row$bootstrap, "TRUE"),
          seed = as.integer(row$seed))
@@ -256,8 +262,19 @@ scPairTable <- function(plan, das) {
     summ <- list()
     unpaired <- list()
     pl <- plan[nzchar(plan$pair_group), , drop = FALSE]
-    for (pg in unique(pl$pair_group)) for (op in unique(pl$option[pl$pair_group == pg])) {
-        sel <- pl[pl$pair_group == pg & pl$option == op, , drop = FALSE]
+    for (cn in c("variant", "design", "split_pair")) if (!cn %in% names(pl)) pl[[cn]] <- ""
+    # SC-2 (KIT-317): pairing is within (pair group, option, design, variant); the design and variant columns are written only
+    # when the plan names one, so a single-design plan writes the 0.9.1 files
+    keyed <- any(nzchar(pl$design) | nzchar(pl$variant))
+    split_summ <- list()
+    cells <- unique(pl[, c("pair_group", "option", "design", "variant")])
+    # the 0.9.1 order: pair group, then option, each in order of first appearance; design and variant within
+    cells <- cells[order(match(cells$pair_group, unique(pl$pair_group)), match(paste(cells$pair_group, cells$option),
+                         unique(paste(pl$pair_group, pl$option))), match(paste(cells$design, cells$variant), unique(paste(pl$design, pl$variant)))), , drop = FALSE]
+    for (ci in seq_len(nrow(cells))) {
+        pg <- cells$pair_group[[ci]]
+        op <- cells$option[[ci]]
+        sel <- pl[pl$pair_group == pg & pl$option == op & pl$design == cells$design[[ci]] & pl$variant == cells$variant[[ci]], , drop = FALSE]
         have <- sel$run %in% names(das)
         if (any(!have)) unpaired[[length(unpaired) + 1L]] <- data.frame(run = sel$run[!have], needs = "a completed cell in the pair group",
                                                                           partner = pg, stringsAsFactors = FALSE)
@@ -282,21 +299,43 @@ scPairTable <- function(plan, das) {
             pr <- scPairConcordance(lfc, shared)
             pr <- cbind(data.frame(pair_group = pg, option = op, assay = a_c$assay[[i]], contrast = a_c$contrast[[i]],
                                    stringsAsFactors = FALSE), pr)
+            if (keyed) pr <- cbind(pr[, 1:2, drop = FALSE], data.frame(design = cells$design[[ci]], variant = cells$variant[[ci]],
+                                                                       stringsAsFactors = FALSE), pr[, -(1:2), drop = FALSE])
             pairs[[length(pairs) + 1L]] <- pr
+            # SC-3: the declared split pairs (the two halves of one split, e.g. H01a and H01b) aggregated per option, contrast and design
+            sp <- sel$split_pair[have]
+            if (any(nzchar(sp))) {
+                su <- stats::setNames(sp, units)
+                ok <- nzchar(su[pr$unit_a]) & su[pr$unit_a] == su[pr$unit_b]
+                x <- pr[ok, , drop = FALSE]
+                for (mm in c("pearson", "spearman", "ccc")) {
+                    u <- scAcrossUnits(x[[mm]])
+                    split_summ[[length(split_summ) + 1L]] <- data.frame(
+                        pair_group = pg, option = op, design = cells$design[[ci]], variant = cells$variant[[ci]],
+                        assay = a_c$assay[[i]], contrast = a_c$contrast[[i]], measure = mm, n_pairs = u$n,
+                        median = u$median %||% u$value %||% NA_real_, min = u$min %||% u$value %||% NA_real_,
+                        max = u$max %||% u$value %||% NA_real_, lower = u$lower %||% NA_real_, upper = u$upper %||% NA_real_,
+                        basis = u$basis %||% u$status, stringsAsFactors = FALSE)
+                }
+            }
             for (reading in c("all pairs", "pairs sharing nothing")) {
                 x <- if (reading == "all pairs") pr else pr[pr$shares_nothing %in% TRUE, , drop = FALSE]
                 for (mm in c("pearson", "spearman", "ccc")) {
                     u <- scAcrossUnits(x[[mm]])
-                    summ[[length(summ) + 1L]] <- data.frame(
+                    sm <- data.frame(
                         pair_group = pg, option = op, assay = a_c$assay[[i]], contrast = a_c$contrast[[i]], reading = reading,
                         measure = mm, n_pairs = u$n, median = u$median %||% u$value %||% NA_real_,
                         lower = u$lower %||% NA_real_, upper = u$upper %||% NA_real_, basis = u$basis %||% u$status,
                         stringsAsFactors = FALSE)
+                    if (keyed) sm <- cbind(sm[, 1:2, drop = FALSE], data.frame(design = cells$design[[ci]], variant = cells$variant[[ci]],
+                                                                               stringsAsFactors = FALSE), sm[, -(1:2), drop = FALSE])
+                    summ[[length(summ) + 1L]] <- sm
                 }
             }
         }
     }
     list(pairs = if (length(pairs)) do.call(rbind, pairs), summary = if (length(summ)) do.call(rbind, summ),
+         split_summary = if (length(split_summ)) do.call(rbind, split_summ),
          unpaired = if (length(unpaired)) do.call(rbind, unpaired))
 }
 
@@ -408,6 +447,7 @@ scSetLayer <- function(plan, metrics, das, out_dir) {
     pt <- scPairTable(plan, das)
     w(pt$pairs, "pair-concordance.tsv")
     w(pt$summary, "pair-summary.tsv")
+    w(pt$split_summary, "pair-split-summary.tsv")
     ss <- scSubsampleTable(plan, das)
     w(ss$draws, "subsample.tsv")
     w(ss$summary, "subsample-summary.tsv")
@@ -444,7 +484,7 @@ scPlanChecks <- function(plan, records_dir, cells_dir, key_fn = NULL) {
         dsp <- h("matrix_display")
         cls <- row$option_class
         if (!is.na(pre) && !is.na(mat)) {
-            if (identical(cls, "none")) {
+            if (cls %in% c("none", "batch_in_model")) {
                 add("plan", run, "matrix.tsv", "hash vs matrix_pre_ruv", "identical", if (identical(unname(pre), unname(mat))) "ok" else "fail: table hash differs")
             } else if (identical(cls, "w_in_model") && !is.na(dsp)) {
                 add("plan", run, "matrix_display.tsv", "hash vs matrix", "different", if (!identical(unname(dsp), unname(mat))) "ok" else "fail: table hash identical")
