@@ -237,7 +237,7 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
         `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, batch = batch)),
         protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", batch = batch)),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared")),
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", batch = batch)),
         lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied)),
         NULL)
     if (!is.null(declared)) {

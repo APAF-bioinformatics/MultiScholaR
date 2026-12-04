@@ -37,7 +37,8 @@ trxNormGridParameters <- function(input) {
     choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("transcriptomics"), "transcriptomics")
     if (is.null(choice) || isTRUE(choice$legacy)) return(grid)
     c(grid, list(ruv_design = choice$ruv_design, ruv_k = choice$ruv_k, ruv_k_rule = choice$ruv_k_rule,
-        ruv_control_ids = choice$ruv_control_ids, ruv_k_seed = if (identical(choice$ruv_k_rule, "num_sv_be")) choice$ruv_k_seed))
+        ruv_control_ids = choice$ruv_control_ids, ruv_k_seed = if (identical(choice$ruv_k_rule, "num_sv_be")) choice$ruv_k_seed,
+        ruv_batch_column = choice$ruv_batch_column))
 }
 
 #' What the lipid RUV QC renderers show for the one count table, from the grid product: the CCA panels, k, percentage,
