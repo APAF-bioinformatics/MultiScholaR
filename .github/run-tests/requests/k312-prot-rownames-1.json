@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-312 row-name pass: fail-first and correction check, base 8bf88b08 (f40b2c087 plus the test file) against head",
+  "label": "KIT-312 base 8bf88b08 vs head 61d1af99",
+  "package_commit": "61d1af9941fe2424f028ee46369561b3d2f8042a",
+  "base_commit": "8bf88b0843d656f9679980f6af1bd3bf147ffc13",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-supplied-controls-qc-exempt.R",
+    "test-kit129-run-path.R",
+    "test-dia-limpa-ruv-rules.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
