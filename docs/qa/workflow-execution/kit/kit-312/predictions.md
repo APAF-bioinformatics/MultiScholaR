@@ -25,3 +25,20 @@ One dependents request over 136 test files: every file any KIT-312 branch touche
 - test-kit247-design-resave.R: pass on both within 60 minutes (head 190/0 in 2644 s in run 47287142433; base timed out at its earlier ceiling of 2700 s while running).
 - test-kit129-run-path.R, test-trx-ruv-designs.R, test-metab-qc-shared.R, test-dia-limpa-ruv-rules.R, test-workflow-prot-declarations.R: head passes where base passes; the failures present on both sides (manifest digests, the M29 digest) stay.
 - A departure not listed here is a finding, read per expectation and not re-predicted.
+
+## KIT-312 section 6 probe (committed before any probe request; 2026-12-04)
+Mechanism checked: the 23 ratio-1 ERCC identifiers of the pinned ExFold table (class `null` for the A-B contrast, the KIT-295 rule) are given as the supplied list to the six SEQC site imports (sites AGR, BGI, CNL, COH, MAY, NVS; the import state is the design step's object, technical replicates summed per library as the app does), passed to the protected expression filter and then to the RUV design step `supplied_controls`. Not a counted run and not a KIT-295 result.
+
+Per site, four counts are recorded: present at import (list identifier, resolved one-to-one and case-insensitively to the data's exact identifier as KIT-295 did, found among the import's features), constant or all-zero at import (across the summed import columns), kept by exemption (listed controls kept by the protected filter that the unprotected filter removes), reaching RUV (`ruv_control_count` of the RUV step's outcomes).
+
+**Exact prediction, per site:** reaching RUV = present at import minus constant at import. Both terms are computed independently of the package, from the import counts (a base-R row sum per technical-replicate set and a max-equals-min test), before the package is called. Kept by exemption is predicted as (present minus constant) minus the number of those controls the unprotected filter already keeps.
+**Base (no exemption):** the controls reaching RUV equal the post-filter count, 18/16/17/16/18/18 per VAL-546 (the sites in the order AGR, BGI, CNL, COH, MAY, NVS as listed in the KIT-163 preparation); the probe also computes the unprotected filter's count per site as a cross-check and records it.
+
+**Terminal outcomes (declared before the run):**
+- prediction met at every site (observed ruv_control_count = predicted at all six) = pass.
+- a valid count that differs from the prediction at any site = an unfavourable valid result: preserved as it is, not retried, and read by the coordinator.
+- an instrument failure (a script or fetch mechanics failure with no result for a site, `status` other than `completed`, or the run red without the six rows) = the VAL-54 re-send rule (four conditions, at most three), not a result.
+
+**Lifecycle test (own request first, synthetic fixture, no network):** the fixture plants 23 identifiers: 5 absent from the table, 3 all-zero, 2 constant, 13 present with low non-constant counts (2 spelled in lower case); expected per fixture site: present 18, constant 5, predicted reach 13, kept by the unprotected filter 0, kept by exemption 13, observed ruv_control_count 13, verdict met. Forced failures: (a) a fractional count in one site (stage `import` refused), (b) a site holding none of the listed features (stage `ruv` refused, fewer than 2 controls). Each failed site must still write its row (status failed, failed stage, error class, the independently computed counts), the other site must complete, the progress table must show the stages of every site through to its record, and the exit status of the driver must be 1 when any site failed and 0 otherwise.
+
+**Core-hour ceiling:** the cap of 40 core-hours for the probe and its lifecycle together. Per-step minutes of the SEQC cells are not recorded (AUDIT-KIT-296-299 section 2.4 gives per-run minutes only), so the ceiling is not derived lower. Actual spend is expected to be well under 10 (one fetch of the seqc tarball, six single-site journeys of a few steps); per-script timeouts of 30 minutes (lifecycle) and 90 minutes (probe), core-hours counted as job minutes x 4 / 60.

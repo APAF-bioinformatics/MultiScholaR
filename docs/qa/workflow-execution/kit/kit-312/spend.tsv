@@ -151,3 +151,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47296016146	run-tests k312-c-gui-3	R CMD check ${{ matrix.side }}	skipped	-0.0	-0.00
 47296016146	run-tests k312-c-gui-3	scripts	skipped	-0.0	-0.00
 47296016146	run-tests k312-c-gui-3	results	success	0.5	0.03
+47300923886	run-tests k312-probe-lifecycle-1-b252a82f	scripts	failure	10.6	0.71
+47304323160	run-tests k312-probe-lifecycle-2-24d7d996	scripts	success	8.2	0.55
+47306268254	run-tests k312-probe-seqc-1-24d7d996	scripts	success	20.7	1.38
