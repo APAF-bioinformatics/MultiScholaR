@@ -1,0 +1,20 @@
+{
+  "requested_by": "Coordinator: KIT-312 section C fail-first, base f40b2c087 plus the C test file (5332db507) against head 428d5f84",
+  "label": "KIT-312 C fail-first, base+file 5332db50 versus head 428d5f84",
+  "package_commit": "428d5f846909f29b0e4ba8feb3e49edd28654033",
+  "base_commit": "5332db5076d3b339d493a677d27201a55ddaee6b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-gui-control-list.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
