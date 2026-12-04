@@ -345,6 +345,17 @@ for (class in c("lipid", "metab")) {
         legacy[["ruv_design"]] <- "legacy"
         legacy[["ruv_mode"]] <- "manual"
         expect_identical(collect(legacy)$ruv_mode, "manual")
+        # a control list held on the bus (audit R-1): the rendered default is supplied_controls and the export records it
+        fixture$workflow$ruv_control_list <- c("F001", "F002")
+        held <- defaults
+        held[["ruv_design"]] <- "supplied_controls"
+        held[["ruv_k_rule"]] <- "num_sv_be"
+        held_session <- collect(held)
+        expect_identical(held_session$ruv_mode, "supplied_controls")
+        kit172Quiet(saveWorkflowOmicsNormSessionArtifacts(binding, held_session, withr::local_tempdir(),
+            list(request_id = "k315-export-held", timestamp = "20261205_130000"), export,
+            writeLinesFn = function(text, path) written$text <- paste(text, collapse = "\n")))
+        expect_match(written$text, "- RUV mode: supplied_controls", fixed = TRUE)
     })
 }
 

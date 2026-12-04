@@ -625,12 +625,16 @@ runKitOmicsStep <- function(h, driver, project_parent, corpus, journey, step) {
             h$checkpointSetInput(driver, paste0(norm, "norm_method"), settings$norm_method %||% "cyclicloess")
             # KIT-315 (VAL-561): the tab's RUV design choice comes first; Skip is the design `none` and the legacy radio
             # (Automatic or Manual only) is under the design `legacy`.
-            if (identical(settings$ruv_mode, "skip")) {
-                h$checkpointSetInput(driver, paste0(norm, "ruv_design"), "none")
-            } else {
-                h$checkpointSetInput(driver, paste0(norm, "ruv_design"), "legacy")
-                h$checkpointSetInput(driver, paste0(norm, "ruv_mode"), settings$ruv_mode %||% "automatic")
-            }
+            # A build without the panel (before KIT-315) has no `ruv_design` and keeps the single `ruv_mode` set, Skip included.
+            h$checkpointWaitForJs(driver, sprintf("document.getElementById('%sruv_mode')!==null", norm), timeout = h$checkpointWaitBudget())
+            if (isTRUE(driver$get_js(sprintf("document.getElementById('%sruv_design')!==null", norm)))) {
+                if (identical(settings$ruv_mode, "skip")) {
+                    h$checkpointSetInput(driver, paste0(norm, "ruv_design"), "none")
+                } else {
+                    h$checkpointSetInput(driver, paste0(norm, "ruv_design"), "legacy")
+                    h$checkpointSetInput(driver, paste0(norm, "ruv_mode"), settings$ruv_mode %||% "automatic")
+                }
+            } else h$checkpointSetInput(driver, paste0(norm, "ruv_mode"), settings$ruv_mode %||% "automatic")
             for (name in names(settings$ruv)) h$checkpointSetInput(driver, paste0(norm, name), settings$ruv[[name]])
             # KIT-082: the ITSD candidate tables, built a page at a time: a data row in every assay's table before the run.
             if (isTRUE(settings$apply_itsd)) {

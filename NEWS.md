@@ -4,11 +4,11 @@
 
 ### New features
 
- * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer every RUV method that the other
-   omics offer, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
+ * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
+   omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
-   "Skip RUV" stays the pre-selected choice, unless you have supplied a control list (then the method that uses your list is
-   pre-selected), and a default run is unchanged.
+   "Skip RUV" stays the pre-selected choice, and a default run is unchanged, unless you have supplied a control list: then the pre-selected
+   choice is the RUV that uses your list, and a default run is corrected.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
@@ -46,7 +46,8 @@
    observed with reticulate 1.46.0), and a mofapy2 installed into the system Python is then not used. The Results tab
    now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
    (the ELBO), how far it is below the highest and the range over the seeds. The RUV design choices
-   that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
+   that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default, so the setting no longer changes the screen (its remaining effect is to keep the application in the R
+   process); under that setting the lipidomics and metabolomics pre-selection moved from the estimate from all features to Skip RUV (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
    hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
    to human and can be changed for other species (KIT-240, KIT-267).
 
