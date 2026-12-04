@@ -187,3 +187,19 @@ figure). The setting and acceptance runs use head A (KIT-312 merged, limits tabl
 - **L7 (not checked).** The control count and statistic of one run equal a direct package call on the same data (5.1): the probe
   cannot make that call from outside the script; the equality of the count to the keep count (L4) and the unit tests T1, T2 and T9 of
   the code half stand in for it, and this is stated as a weaker check.
+
+## Amendment rows (the frozen L-rows above are unchanged)
+
+**A1 (2026-12-04, after probe 47291586166): run-copy kernel follows KIT-303 / VAL-499.** The probe's S4 job failed because the base
+script's own sharing check (`orchestrator_equals_kernel`) compares `runLipidsDA` on an RUV-III-C corrected object with a kernel call
+that no longer matches: since KIT-303 stage 4 (`cdf287c4b`, VAL-499) the orchestrator removes the factors RUV-III-C took out from the
+residual degrees of freedom (`ruv_removed_k`), an intended, audited contract change. Repair, in the S4 run copy only (the base script
+is untouched): `daKernel(removed_k = 0L)` (default 0, so every arm is unchanged) passes `ruv_removed_k`; the orchestrator comparison
+takes the value per assay from the package (`ruvDaAdjustmentStatus(...)$k_apply`); the check prints, per assay, the recorded k, `k_apply`
+and which of p, q and the significant set differed (`s4-kernel-check.tsv`), so the re-send confirms the diagnosis. The lifecycle
+script's identity step runs a temporary copy of the base with its one `checkSharedKernels()` call skipped (the base's sha256 is checked
+before that), because the base cannot otherwise reach its cells at this head. New sha256: `s4_lipid_metab.R`
+`ef1fe80ac223ec2f750a1af4670f765a0e1cc0837d01472a87e5d3342ae8a82c`; `k313_lifecycle.R`
+`5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69` (the other four files are unchanged). VAL-54 instrument-defect
+re-send 1 of at most 3, S4 only, inside the 10 core-hour probe ceiling. Stop rule: if C0 run 1's `k_apply` is 0, or the check still
+fails, stop and report; no second fix.

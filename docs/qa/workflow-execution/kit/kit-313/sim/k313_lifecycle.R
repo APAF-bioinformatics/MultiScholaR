@@ -104,6 +104,16 @@ if (file.exists(runs_file)) guard("new cells", {
 base_file <- file.path(out, paste0("base-", spec$file))
 system2("git", c("show", sprintf("35e5a25a:docs/qa/workflow-execution/kit/kit-124/sim/%s", spec$file)), stdout = base_file)
 add("the base script of commit 35e5a25a has its declared sha256", identical(digest::digest(file = base_file, algo = "sha256"), spec$base_sha), digest::digest(file = base_file, algo = "sha256"))
+# A1: at the package head the base script's own sharing check fails (it predates KIT-303, VAL-499), so the base could never reach
+# its cells. For the identity comparison only, the temporary copy of the base skips that one call (its sha256 was checked above);
+# the check is kept in the run copy, where it follows the contract.
+if (sim == "s4") {
+    text <- readLines(base_file, warn = FALSE)
+    at <- grep("^\\s*checks <- checkSharedKernels\\(\\)\\s*$", text)
+    add("the base's sharing-check call is found once in the temporary copy", length(at) == 1L, sprintf("%d lines", length(at)))
+    if (length(at) == 1L) text[[at]] <- "    checks <- list(skipped_in_the_identity_copy = TRUE)"
+    writeLines(text, base_file)
+}
 guard("identity", {
     old <- runWith(base_file, file.path(out, "identity-base"), 2L, "C0,C7,S1", 9001L, "1")
     new <- runWith(script, file.path(out, "identity-copy"), 2L, "C0,C7,S1", 9001L, "1")

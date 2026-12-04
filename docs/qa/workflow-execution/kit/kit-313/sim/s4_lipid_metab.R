@@ -4,6 +4,10 @@
 #       request through K124_ARMS, and the joint-check statistics of arm 23 and the new arms; (4) the columns of
 #       k313_common.R (share, floor, n_controls, joint_corr, factor_corr_max, check_bound, check_outcome, se_inflation,
 #       generated_share, tested_share, generated_true_ba, fingerprint); (5) cell entries only (the target group is drawn per feature, so the overall share is the cell's); the new arms record the statistics per assay, the largest value and the fewest controls.
+#   (6) AMENDMENT A1 (run-copy change, KIT-313 predictions.md): the lipid/metab sharing check's kernel side follows KIT-303 / VAL-499:
+#       daKernel takes removed_k (default 0, every arm unchanged), and the orchestrator comparison passes the factors RUV-III-C removed,
+#       per assay, from the package's own ruvDaAdjustmentStatus(...)$k_apply; the check prints k_apply per assay and which of p, q and
+#       the significant set differed. The base script is untouched.
 #   The data generation of every existing cell is unchanged; the fingerprint column lets the run check that against the base.
 #
 # KIT-124 simulator S4: lipidomics and metabolomics (ticket revision 1.2, "Simulation Setup" and W3).
@@ -401,7 +405,7 @@ longTable <- function(results) {
     }))
 }
 # The kernel of the default path: limma, trend and robust, no TREAT.
-daKernel <- function(m, design, formula, contrasts) {
+daKernel <- function(m, design, formula, contrasts, removed_k = 0L) {
     if (anyNA(m)) {
         # A feature whose observed injections cannot estimate every coefficient makes the kernel fail for the whole
         # assay ("prior.weights contain NA values"): it is left out and counts as not tested.
@@ -413,7 +417,7 @@ daKernel <- function(m, design, formula, contrasts) {
     }
     longTable(quiet(runTestsContrastsLipidDA(data = m, contrast_strings = contrasts, design_matrix = design,
         formula_string = formula, sample_id_col = "Sample_ID", treat_lfc_cutoff = NA, eBayes_trend = TRUE,
-        eBayes_robust = TRUE))$results)
+        eBayes_robust = TRUE, ruv_removed_k = removed_k))$results)
 }
 contrastsTable <- function(contrasts) data.frame(contrasts = contrasts, friendly_names = contrasts, stringsAsFactors = FALSE)
 
@@ -441,20 +445,31 @@ checkSharedKernels <- function() {
     checks$orchestrator <- identical(da_l$lipid_id, da_m$metabolite_id) && identical(da_l[cols], da_m[cols])
     samples <- data$design$Sample_ID
     kernel_equal <- direct_equal <- kernels_equal <- TRUE
+    diagnostics <- list()
     for (assay in ASSAYS) {
         m <- assayMatrix(ruv_l@lipid_data[[assay]], samples)
         k_l <- daKernel(m, data$design, "~ 0 + group", data$contrasts)
         k_m <- longTable(quiet(runTestsContrastsMetabDA(m, data$contrasts, data$design, "~ 0 + group", "Sample_ID", NA, TRUE, TRUE))$results)
         kernels_equal <- kernels_equal && identical(k_l, k_m)
         o <- da_l[da_l$assay == assay, ]
-        at <- match(o$lipid_id, k_l$feature)
-        kernel_equal <- kernel_equal && identical(k_l$p[at], o$P.Value) && identical(k_l$q[at], o$fdr_qvalue) &&
-            identical(which(k_l$q[at] < 0.05), which(o$significant != "NS"))
+        # A1: the orchestrator removes the factors RUV-III-C took out (KIT-303, VAL-499): the kernel side does the same
+        k_apply <- ruvDaAdjustmentStatus(data$design, "~ 0 + group", ruvRecordedK(ruv_l@args, assay), ruvRecordedGrouping(ruv_l@args, "group"),
+            "group", ruv_l@technical_replicate_id, omic = "lipidomics", replicate_structure = ruvRecordedStructure(ruv_l@args))$k_apply
+        k_o <- daKernel(m, data$design, "~ 0 + group", data$contrasts, removed_k = k_apply)
+        at <- match(o$lipid_id, k_o$feature)
+        same_p <- identical(k_o$p[at], o$P.Value); same_q <- identical(k_o$q[at], o$fdr_qvalue)
+        same_sig <- identical(which(k_o$q[at] < 0.05), which(o$significant != "NS"))
+        kernel_equal <- kernel_equal && same_p && same_q && same_sig
+        diagnostics[[assay]] <- data.frame(assay = assay, recorded_k = ruvRecordedK(ruv_l@args, assay), k_apply = k_apply, same_p = same_p,
+            same_q = same_q, same_significant = same_sig, rows_orchestrator = nrow(o), rows_kernel = nrow(k_o), stringsAsFactors = FALSE)
         dm <- stats::model.matrix(~ 0 + group, data$design)
         fit <- limma::eBayes(limma::contrasts.fit(limma::lmFit(m, dm), limma::makeContrasts(contrasts = data$contrasts, levels = colnames(dm))),
             trend = TRUE, robust = TRUE)
         direct_equal <- direct_equal && isTRUE(all.equal(unname(fit$p.value[k_l$feature, 1L]), k_l$p, tolerance = 1e-12))
     }
+    diagnostics <- do.call(rbind, diagnostics)
+    cat("A1 sharing check (C0, run 1), per assay:\n"); print(diagnostics)
+    utils::write.table(diagnostics, file.path(out_dir, "s4-kernel-check.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     checks$kernel_lipid_equals_metab <- kernels_equal
     checks$orchestrator_equals_kernel <- kernel_equal
     checks$kernel_equals_limma_trend_robust <- direct_equal
