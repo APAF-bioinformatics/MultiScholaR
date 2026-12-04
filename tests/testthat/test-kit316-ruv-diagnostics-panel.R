@@ -595,3 +595,88 @@ test_that("T13 the proteomics action reads the head before a run and, after it, 
     expect_identical(shuffled$assays$proteins$d8$status, "not_supplied_controls")
     expect_identical(names(buildWorkflowAnalysisRecord(manager)$ruv_diagnostics), c("before", "after"))
 })
+
+# ---- The transcriptomics route in process: the before stage on the TMM log-CPM, the after stage on what the run saved
+
+# The KIT-040 corpus generator's small corpus (three biological samples per group, two runs each), filtered and with QC
+# finalised, as the transcriptomics design tests build it; the stored KIT-040 products are not read.
+kit316TrxOwner <- function(env = parent.frame()) {
+    skipWithoutTrxDeclReference()
+    corpus <- new.env(parent = globalenv())
+    sys.source(file.path(trxDeclRoot(), "tools/profiling/kit_omics_corpus.R"), corpus)
+    dir <- withr::local_tempdir(.local_envir = env)
+    corpus$writeKitTrxCorpus(dir, corpus$kitOmicsRecipe("trx_screen", 3L))
+    fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), dir)
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    kit316Quiet(runTrxReferenceExpressionFilter(fixture$owner, list()))
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    fixture
+}
+
+test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and, after it, the run's log-CPM, its factors by sample name and its saved estimate", {
+    fixture <- kit316TrxOwner()
+    owner <- fixture$owner
+    request <- function(stage, part) {
+        display <- kit316Quiet(runWorkflowOmicsPublicationInProcess(omicsDeclarationBindings()$transcriptomics, owner,
+            "trx_ruv_diagnostics", list(stage = stage, part = part, offset = 0), list()))
+        if (!is.null(display$message)) stop(display$message)
+        acceptRuvDiagnosticsProduct(owner, display)
+    }
+    read <- function() withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_qc_complete"))
+    start <- getWorkflowStateReference(owner)
+    before <- request("before", "cheap")
+    direct <- buildRuvDiagnosticsProduct("before", "cheap", ruvDiagnosticsObjectInputs(read()), state = start$entity_id)
+    expect_identical(before$assays, direct$assays)
+    expect_identical(before$scale$name, "tmm_log_cpm")
+    expect_identical(before$state, start$entity_id)
+    filtered <- trxAssayInputs(read())
+    run <- kit316Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("groups_all_features", 2L, "user")))
+    corrected <- getWorkflowStateReference(owner)
+    expect_false(identical(corrected$entity_id, start$entity_id))
+    after <- request("after", "cheap")
+    expect_identical(after[c("stage", "state")], list(stage = "after", state = corrected$entity_id))
+    expect_identical(after$scale$name, "tmm_log_cpm")
+    expect_null(after$assays$genes$d1)
+    # D7 by hand: the saved TMM log-CPM of the genes the state keeps, and the factors by direct calls of RUVSeq on the
+    # upper-quartile counts (its rows are the counts' samples in order), matched to the log-CPM's samples by name
+    log_cpm <- withWorkflowStateScope(owner, function() trxSavedMatrix(owner, run$logcpm$value$log_cpm))
+    arm <- RUVSeq::RUVs(EDASeq::betweenLaneNormalization(filtered$counts, which = "upper", round = TRUE), rownames(filtered$counts), 2L,
+        RUVSeq::makeGroups(filtered$design$group))
+    W <- unname(arm$W)
+    dimnames(W) <- list(colnames(filtered$counts), c("W_1", "W_2"))
+    groups <- as.character(filtered$design$group)[match(colnames(log_cpm), as.character(filtered$design$Run))]
+    d7 <- after$assays$genes$d7
+    by_hand <- ruvDiagD7(log_cpm[rownames(log_cpm) %in% rownames(filtered$counts), , drop = FALSE], groups,
+        W[colnames(log_cpm), , drop = FALSE], noise_shuffled = d7$noise_shuffled %||% NA_real_)
+    expect_identical(d7$status, "ok")
+    expect_identical(d7$q, 2L)
+    expect_equal(d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    # the run saved the estimate beside the user's k, so the after stage repeats no shuffle; no list, so no D8
+    testthat::local_mocked_bindings(estimateRuvFactorCount = function(...) stop("the estimate was computed again"))
+    shuffled <- request("after", "shuffle")
+    expect_identical(shuffled$assays$genes$d3$status, "ok")
+    expect_identical(shuffled$assays$genes$d8$status, "not_supplied_controls")
+    expect_identical(names(readRuvDiagnosticsOfHead(owner)$after), c("cheap", "shuffle"))
+})
+
+# ---- T9 guard: no decision reads the diagnostics --------------------------------------------------------------------
+
+test_that("T9 guard: the option table, the chosen design and the run's settings are the same with the diagnostics absent, present and extreme", {
+    planted <- function(strength) list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap",
+        kit316PanelInputs(strength = strength), control_ids = kit316PanelControls())))
+    input <- list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 1, ruv_k_seed = RUV_FACTOR_COUNT_SEED,
+        ruv_control_list = "", ruv_mode = "automatic", ruv_grouping_variable = "group")
+    bindings <- list(lipidomics = lipidomicsDeclarationBinding, metabolomics = metabolomicsDeclarationBinding)
+    for (omic in names(bindings)) {
+        settings <- function(norm_data) omicNormRunSettings(input, list(color_var = "group", shape_var = "group"), norm_data, list(),
+            bindings[[omic]], ruvDesign = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic)))
+        absent <- settings(list(assay_names = NULL))
+        expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = planted(1))), absent, info = omic)
+        expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = planted(50))), absent, info = omic)
+    }
+    # the option table's marks, its availability key, the chosen design and the transcriptomics request take no argument
+    # that could carry the tab's state, so nothing the diagnostics hold can reach them
+    for (decides in list(omicNormRuvMarkTable, omicNormRuvAvailabilityKey, omicNormRuvDesignChoice, trxNormRuvRequest)) {
+        expect_false(any(c("normData", "norm_data", "diagnostics") %in% names(formals(decides))))
+    }
+})
