@@ -1,0 +1,920 @@
+run	set	unit	level	option	variant	design	measure	assay	contrast	detail	value	status
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			cell_status			completed	NA	completed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			seconds				923.720508575439	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			samples_retained				150	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			k_recorded			14	NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			n_unmapped_keys				0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			samples_matched			exact	150	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			k_assay	all			14	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			n_common_features	all			1919	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pca_status	all			NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_w	all		option	0.879663574823506	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_primary	all		option	1.74706010556501	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_mean	all		option	1.84570788761781	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S	all		option	1.9860548459285	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S_mean	all		option	2.09819747053654	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_w_df	all		option	4.68190750150168	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_full	all		option	2.07078327883593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S_df	all		option	0.44229478650993	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_w	all		baseline	17.3156883356325	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_primary	all		baseline	0.150320816637118	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_mean	all		baseline	0.154706219753702	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S	all		baseline	0.00868119209143915	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S_mean	all		baseline	0.00893445393304665	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_w_df	all		baseline	34.4599768542874	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_full	all		baseline	2.09222657069561	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S_df	all		baseline	0.0607146829942024	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ratio_D_w	all			0.0508015366050057	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ratio_D_b_primary	all			11.6222100481432	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ratio_S	all			228.776742296375	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ratio_S_df	all			7.28480763956496	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			words_D_w	all		tighter	NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			words_D_b	all		further apart	NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			words_S	all		more separated	NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_w	all		sensitivity	0.879640122335927	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			D_b_primary	all		sensitivity	1.74705796641007	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S	all		sensitivity	1.98610536519262	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			S_df	all		sensitivity	0.442298590692212	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			rle_abs_median	all		option	0.00150191567749935	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			rle_iqr	all		option	0.102661806907752	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			rle_abs_median	all		baseline	0.00482411758880019	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			rle_iqr	all		baseline	0.744136709634026	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			rle_abs_median	all		sensitivity	0.00146645298940484	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			rle_iqr	all		sensitivity	0.102561589502727	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			silhouette_group	all		option	0.236012657232516	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_group	all		option	1.99737092334135	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_group_full_space	all		option	2.81166145387506	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			silhouette_batch	all		option	-0.0449614701770072	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_batch	all		option	4.52116653805565	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_batch_perfect_mixing	all		option	5	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_batch_full_space	all		option	4.18371064172115	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			silhouette_group	all		baseline	-0.0349822076574334	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_group	all		baseline	4.90950675235835	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_group_full_space	all		baseline	4.87862312145471	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			silhouette_batch	all		baseline	0.126921878347	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_batch	all		baseline	2.043972214201	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_batch_perfect_mixing	all		baseline	5	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			lisi_batch_full_space	all		baseline	1.68872808567504	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_group	all		option	0.156539416879367	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_batch	all		option	1.41955324459898e-08	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_residual	all		option	0.843460568925101	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_group	all		baseline	3.14294512639739e-10	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_batch	all		baseline	0.297139135150958	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_residual	all		baseline	0.702860864534747	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_group	all		sensitivity	0.156543129012799	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_batch	all		sensitivity	1.43921330392386e-08	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pvca_residual	all		sensitivity	0.843456856595068	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_nuisance	all		option	0.0278762927140284	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_group	all		option	0.0292981025975587	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_df_resid	all		option	127	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_q	all		option	4	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			chance_level	all		option	0.0258845200778007	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_nuisance	all		baseline	0.263713193536917	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_group	all		baseline	0.00052041431335066	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_df_resid	all		baseline	141	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			partial_r2_q	all		baseline	4	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			chance_level	all		baseline	0.0233623774972943	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			techrep_median_sd	all		option	0.0620824208563119	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			techrep_median_pearson	all		option	0.0428703480586753	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			techrep_median_sd	all		baseline	0.485130916903041	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			techrep_median_pearson	all		baseline	-0.0624126330009877	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			techrep_median_sd	all		sensitivity	0.0620650433295669	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			techrep_median_pearson	all		sensitivity	0.0427860931207533	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_tested	all	L05-L0125		4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_calls	all	L05-L0125		41	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_up	all	L05-L0125		38	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_down	all	L05-L0125		3	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_call_rate	all	L05-L0125		0.00884955752212389	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin01	310	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin02	278	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin03	252	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin04	228	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin05	196	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin06	236	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin07	205	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin08	233	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin09	232	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin10	234	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin11	220	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin12	224	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin13	226	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin14	244	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin15	232	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin16	222	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin17	200	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin18	236	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin19	211	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L05-L0125	bin20	214	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist_label	all	L05-L0125		NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pi0	all	L05-L0125		0.925036861403909	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ks_distance	all	L05-L0125	this cell	0.0343477642182924	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p05	all	L05-L0125		0.0669112885819124	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p01	all	L05-L0125		0.0209367580401468	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_tested	all	L05-L0125	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_scored	all	L05-L0125	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positives_tested	all	L05-L0125	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_nulls_tested	all	L05-L0125	k162	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_calls	all	L05-L0125	k162	41	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls	all	L05-L0125	k162	38	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_in_denominator	all	L05-L0125	k162	38	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_outside_denominator	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_false_calls	all	L05-L0125	k162	3	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_wrong_sign_calls	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_null_calls	all	L05-L0125	k162	3	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_denominator	all	L05-L0125	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_outside_reference	all	L05-L0125	k162	3	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_on_excluded_reference	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_no_sign	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_direction_only	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_unmapped	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_truth_not_scored	all	L05-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp	all	L05-L0125	k162	0.0731707317073171	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr	all	L05-L0125	k162	0.95	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_null_call_rate	all	L05-L0125	k162	0.000653167864141084	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L05-L0125	k162 uncentred positive	-0.976840756351469	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L05-L0125	k162 uncentred positive	1.04386661095319	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L05-L0125	k162 uncentred positive	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L05-L0125	k162 uncentred null	0.000522808888887373	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L05-L0125	k162 uncentred null	1.00603425968606	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L05-L0125	k162 uncentred null	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			true_null_share	all	L05-L0125	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_lower_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_upper_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0.159113636363636	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_lower_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0.875	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_upper_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_calls	all	L05-L0125		3	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_call_share	all	L05-L0125		0.000653167864141084	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_tested	all	L0667-L0125		4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_calls	all	L0667-L0125		43	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_up	all	L0667-L0125		39	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_down	all	L0667-L0125		4	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_call_rate	all	L0667-L0125		0.00928124325491043	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin01	371	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin02	287	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin03	211	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin04	229	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin05	231	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin06	229	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin07	249	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin08	221	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin09	258	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin10	242	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin11	210	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin12	236	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin13	217	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin14	195	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin15	179	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin16	194	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin17	216	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin18	243	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin19	189	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L0125	bin20	226	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist_label	all	L0667-L0125		NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pi0	all	L0667-L0125		0.936363575657389	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ks_distance	all	L0667-L0125	this cell	0.0460744409985324	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p05	all	L0667-L0125		0.0800777034319016	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p01	all	L0667-L0125		0.0259011439671919	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_tested	all	L0667-L0125	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_scored	all	L0667-L0125	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positives_tested	all	L0667-L0125	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_nulls_tested	all	L0667-L0125	k162	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_calls	all	L0667-L0125	k162	43	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls	all	L0667-L0125	k162	37	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_in_denominator	all	L0667-L0125	k162	37	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_outside_denominator	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_false_calls	all	L0667-L0125	k162	6	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_wrong_sign_calls	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_null_calls	all	L0667-L0125	k162	6	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_denominator	all	L0667-L0125	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_outside_reference	all	L0667-L0125	k162	6	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_on_excluded_reference	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_no_sign	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_direction_only	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_unmapped	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_truth_not_scored	all	L0667-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp	all	L0667-L0125	k162	0.13953488372093	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr	all	L0667-L0125	k162	0.925	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_null_call_rate	all	L0667-L0125	k162	0.00130633572828217	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L0667-L0125	k162 uncentred positive	-1.11275036167862	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L0667-L0125	k162 uncentred positive	1.19024706061693	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L0667-L0125	k162 uncentred positive	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L0667-L0125	k162 uncentred null	-0.0131233187133338	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L0667-L0125	k162 uncentred null	1.07769184474347	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L0667-L0125	k162 uncentred null	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			true_null_share	all	L0667-L0125	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_lower_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0.0476190476190476	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_upper_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0.25	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_lower_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0.833333333333333	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_upper_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_calls	all	L0667-L0125		6	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_call_share	all	L0667-L0125		0.00130633572828217	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_tested	all	L0667-L05		4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_calls	all	L0667-L05		25	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_up	all	L0667-L05		25	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_down	all	L0667-L05		0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_call_rate	all	L0667-L05		0.00539607165983164	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin01	297	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin02	244	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin03	233	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin04	223	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin05	213	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin06	249	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin07	226	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin08	223	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin09	258	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin10	230	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin11	247	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin12	207	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin13	212	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin14	229	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin15	211	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin16	210	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin17	236	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin18	230	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin19	210	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L0667-L05	bin20	245	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist_label	all	L0667-L05		NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pi0	all	L0667-L05		1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ks_distance	all	L0667-L05	this cell	0.021252506776068	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p05	all	L0667-L05		0.0641053313187999	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p01	all	L0667-L05		0.0207209151737535	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_tested	all	L0667-L05	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_scored	all	L0667-L05	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positives_tested	all	L0667-L05	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_nulls_tested	all	L0667-L05	k162	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_calls	all	L0667-L05	k162	25	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls	all	L0667-L05	k162	23	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_in_denominator	all	L0667-L05	k162	23	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_outside_denominator	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_false_calls	all	L0667-L05	k162	2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_wrong_sign_calls	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_null_calls	all	L0667-L05	k162	2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_denominator	all	L0667-L05	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_outside_reference	all	L0667-L05	k162	2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_on_excluded_reference	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_no_sign	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_direction_only	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_unmapped	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_truth_not_scored	all	L0667-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp	all	L0667-L05	k162	0.08	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr	all	L0667-L05	k162	0.575	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_null_call_rate	all	L0667-L05	k162	0.000435445242760723	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L0667-L05	k162 uncentred positive	-0.135909605327139	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L0667-L05	k162 uncentred positive	0.175184494504094	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L0667-L05	k162 uncentred positive	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L0667-L05	k162 uncentred null	-0.0136461276022399	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L0667-L05	k162 uncentred null	0.701173997772863	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L0667-L05	k162 uncentred null	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			true_null_share	all	L0667-L05	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_lower_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_upper_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	0.2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_lower_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	0.423055555555556	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_upper_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	0.731747967479675	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_calls	all	L0667-L05		2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_call_share	all	L0667-L05		0.000435445242760723	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_tested	all	L1-L0125		4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_calls	all	L1-L0125		58	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_up	all	L1-L0125		48	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_down	all	L1-L0125		10	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_call_rate	all	L1-L0125		0.0125188862508094	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin01	451	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin02	277	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin03	261	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin04	232	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin05	242	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin06	254	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin07	244	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin08	210	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin09	208	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin10	227	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin11	218	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin12	211	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin13	215	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin14	213	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin15	178	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin16	182	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin17	177	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin18	212	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin19	228	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0125	bin20	193	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist_label	all	L1-L0125		NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pi0	all	L1-L0125		0.868867968187448	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ks_distance	all	L1-L0125	this cell	0.0743854528960703	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p05	all	L1-L0125		0.0973451327433628	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p01	all	L1-L0125		0.034966544355709	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_tested	all	L1-L0125	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_scored	all	L1-L0125	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positives_tested	all	L1-L0125	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_nulls_tested	all	L1-L0125	k162	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_calls	all	L1-L0125	k162	58	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls	all	L1-L0125	k162	39	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_in_denominator	all	L1-L0125	k162	39	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_outside_denominator	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_false_calls	all	L1-L0125	k162	19	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_wrong_sign_calls	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_null_calls	all	L1-L0125	k162	19	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_denominator	all	L1-L0125	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_outside_reference	all	L1-L0125	k162	19	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_on_excluded_reference	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_no_sign	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_direction_only	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_unmapped	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_truth_not_scored	all	L1-L0125	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp	all	L1-L0125	k162	0.327586206896552	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr	all	L1-L0125	k162	0.975	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_null_call_rate	all	L1-L0125	k162	0.00413672980622687	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L1-L0125	k162 uncentred positive	-1.30038688687615	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L1-L0125	k162 uncentred positive	1.40356466459235	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L1-L0125	k162 uncentred positive	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L1-L0125	k162 uncentred null	-0.00893090900792446	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L1-L0125	k162 uncentred null	1.29465053553777	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L1-L0125	k162 uncentred null	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			true_null_share	all	L1-L0125	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_lower_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0.213114754098361	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_upper_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0.454585326953748	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_lower_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0.916666666666667	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_upper_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_calls	all	L1-L0125		19	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_call_share	all	L1-L0125		0.00413672980622687	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_tested	all	L1-L05		4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_calls	all	L1-L05		36	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_up	all	L1-L05		35	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_down	all	L1-L05		1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_call_rate	all	L1-L05		0.00777034319015756	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin01	281	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin02	218	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin03	230	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin04	247	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin05	198	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin06	242	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin07	250	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin08	215	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin09	245	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin10	200	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin11	254	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin12	232	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin13	219	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin14	215	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin15	237	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin16	233	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin17	228	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin18	224	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin19	213	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L05	bin20	252	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist_label	all	L1-L05		NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pi0	all	L1-L05		1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ks_distance	all	L1-L05	this cell	0.0122211488226293	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p05	all	L1-L05		0.0606518454565077	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p01	all	L1-L05		0.0179149579106411	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_tested	all	L1-L05	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_scored	all	L1-L05	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positives_tested	all	L1-L05	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_nulls_tested	all	L1-L05	k162	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_calls	all	L1-L05	k162	36	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls	all	L1-L05	k162	35	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_in_denominator	all	L1-L05	k162	35	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_outside_denominator	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_false_calls	all	L1-L05	k162	1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_wrong_sign_calls	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_null_calls	all	L1-L05	k162	1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_denominator	all	L1-L05	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_outside_reference	all	L1-L05	k162	1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_on_excluded_reference	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_no_sign	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_direction_only	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_unmapped	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_truth_not_scored	all	L1-L05	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp	all	L1-L05	k162	0.0277777777777778	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr	all	L1-L05	k162	0.875	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_null_call_rate	all	L1-L05	k162	0.000217722621380361	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L1-L05	k162 uncentred positive	-0.323546130524676	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L1-L05	k162 uncentred positive	0.373365460342042	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L1-L05	k162 uncentred positive	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L1-L05	k162 uncentred null	-0.00945371789679588	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L1-L05	k162 uncentred null	0.704658335161401	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L1-L05	k162 uncentred null	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			true_null_share	all	L1-L05	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_lower_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_upper_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	0.0952764976958523	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_lower_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	0.75609756097561	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_upper_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	0.971448412698413	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_calls	all	L1-L05		1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_call_share	all	L1-L05		0.000217722621380361	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_tested	all	L1-L0667		4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_calls	all	L1-L0667		32	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_up	all	L1-L0667		31	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_down	all	L1-L0667		1	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			calls_call_rate	all	L1-L0667		0.0069069717245845	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin01	281	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin02	207	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin03	219	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin04	245	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin05	220	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin06	228	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin07	225	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin08	218	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin09	220	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin10	211	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin11	224	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin12	221	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin13	228	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin14	262	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin15	250	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin16	255	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin17	244	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin18	242	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin19	211	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist	all	L1-L0667	bin20	222	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			p_hist_label	all	L1-L0667		NA	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			pi0	all	L1-L0667		0.964403490772664	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			ks_distance	all	L1-L0667	this cell	0.016037005515019	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p05	all	L1-L0667		0.0606518454565077	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			null_rate_p01	all	L1-L0667		0.0172674293114613	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_tested	all	L1-L0667	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_scored	all	L1-L0667	k162	4633	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positives_tested	all	L1-L0667	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_nulls_tested	all	L1-L0667	k162	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_calls	all	L1-L0667	k162	32	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls	all	L1-L0667	k162	30	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_in_denominator	all	L1-L0667	k162	30	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_true_calls_outside_denominator	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_false_calls	all	L1-L0667	k162	2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_wrong_sign_calls	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_null_calls	all	L1-L0667	k162	2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_denominator	all	L1-L0667	k162	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_outside_reference	all	L1-L0667	k162	2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_calls_on_excluded_reference	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_no_sign	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_positive_direction_only	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_unmapped	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_n_truth_not_scored	all	L1-L0667	k162	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp	all	L1-L0667	k162	0.0625	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr	all	L1-L0667	k162	0.75	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_null_call_rate	all	L1-L0667	k162	0.000435445242760723	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L1-L0667	k162 uncentred positive	-0.187636525197534	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L1-L0667	k162 uncentred positive	0.224714625093138	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L1-L0667	k162 uncentred positive	40	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_bias	all	L1-L0667	k162 uncentred null	0.0041924097054411	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_rmse	all	L1-L0667	k162 uncentred null	0.636301237599964	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_error_n	all	L1-L0667	k162 uncentred null	4593	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			true_null_share	all	L1-L0667	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_lower_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_fdp_upper_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	0.153846153846154	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_lower_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	0.604651162790698	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			truth_tpr_upper_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	0.884642857142857	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_calls	all	L1-L0667		2	computed
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates			control_call_share	all	L1-L0667		0.000435445242760723	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			cell_status			completed	NA	completed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			seconds				626.970280647278	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			samples_retained				150	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			k_recorded			NA	NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			n_unmapped_keys				0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			samples_matched			exact	150	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			k_assay	all			0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			n_common_features	all			1919	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pca_status	all			NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_w	all		option	17.3156883356325	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_b_primary	all		option	0.150320816637118	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_b_mean	all		option	0.154706219753702	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			S	all		option	0.00868119209143915	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			S_mean	all		option	0.00893445393304665	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_w_df	all		option	34.4599768542874	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_b_full	all		option	2.09222657069561	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			S_df	all		option	0.0607146829942024	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_w	all		baseline	17.3156883356325	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_b_primary	all		baseline	0.150320816637118	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_b_mean	all		baseline	0.154706219753702	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			S	all		baseline	0.00868119209143915	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			S_mean	all		baseline	0.00893445393304665	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_w_df	all		baseline	34.4599768542874	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			D_b_full	all		baseline	2.09222657069561	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			S_df	all		baseline	0.0607146829942024	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ratio_D_w	all			1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ratio_D_b_primary	all			1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ratio_S	all			1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ratio_S_df	all			1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			words_D_w	all		not tighter	NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			words_D_b	all		not further apart	NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			words_S	all		not more separated	NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			rle_abs_median	all		option	0.00482411758880019	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			rle_iqr	all		option	0.744136709634026	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			rle_abs_median	all		baseline	0.00482411758880019	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			rle_iqr	all		baseline	0.744136709634026	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			silhouette_group	all		option	-0.0349822076574334	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_group	all		option	4.90950675235835	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_group_full_space	all		option	4.87862312145471	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			silhouette_batch	all		option	0.126921878347	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_batch	all		option	2.043972214201	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_batch_perfect_mixing	all		option	5	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_batch_full_space	all		option	1.68872808567504	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			silhouette_group	all		baseline	-0.0349822076574334	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_group	all		baseline	4.90950675235835	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_group_full_space	all		baseline	4.87862312145471	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			silhouette_batch	all		baseline	0.126921878347	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_batch	all		baseline	2.043972214201	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_batch_perfect_mixing	all		baseline	5	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			lisi_batch_full_space	all		baseline	1.68872808567504	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pvca_group	all		option	3.14294512639739e-10	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pvca_batch	all		option	0.297139135150958	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pvca_residual	all		option	0.702860864534747	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pvca_group	all		baseline	3.14294512639739e-10	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pvca_batch	all		baseline	0.297139135150958	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pvca_residual	all		baseline	0.702860864534747	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_nuisance	all		option	0.263713193536917	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_group	all		option	0.00052041431335066	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_df_resid	all		option	141	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_q	all		option	4	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			chance_level	all		option	0.0233623774972943	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_nuisance	all		baseline	0.263713193536917	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_group	all		baseline	0.00052041431335066	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_df_resid	all		baseline	141	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			partial_r2_q	all		baseline	4	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			chance_level	all		baseline	0.0233623774972943	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			techrep_median_sd	all		option	0.485130916903041	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			techrep_median_pearson	all		option	-0.0624126330009877	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			techrep_median_sd	all		baseline	0.485130916903041	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			techrep_median_pearson	all		baseline	-0.0624126330009877	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_tested	all	L05-L0125		4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_calls	all	L05-L0125		21	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_up	all	L05-L0125		21	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_down	all	L05-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_call_rate	all	L05-L0125		0.00453270019425858	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin01	39	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin02	6	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin03	11	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin04	12	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin05	19	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin06	25	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin07	31	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin08	30	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin09	37	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin10	56	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin11	74	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin12	80	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin13	114	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin14	152	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin15	234	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin16	358	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin17	521	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin18	697	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin19	1008	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L05-L0125	bin20	1129	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist_label	all	L05-L0125		NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pi0	all	L05-L0125		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ks_distance	all	L05-L0125	this cell	0.55482271081191	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p05	all	L05-L0125		0.00841787178933736	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p01	all	L05-L0125		0.00647528599179797	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_tested	all	L05-L0125	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_scored	all	L05-L0125	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positives_tested	all	L05-L0125	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_nulls_tested	all	L05-L0125	k162	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_calls	all	L05-L0125	k162	21	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls	all	L05-L0125	k162	21	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_in_denominator	all	L05-L0125	k162	21	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_outside_denominator	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_false_calls	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_wrong_sign_calls	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_null_calls	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_denominator	all	L05-L0125	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_outside_reference	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_on_excluded_reference	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_no_sign	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_direction_only	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_unmapped	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_truth_not_scored	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr	all	L05-L0125	k162	0.525	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_null_call_rate	all	L05-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L05-L0125	k162 uncentred positive	-0.956226218315141	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L05-L0125	k162 uncentred positive	1.02282989923968	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L05-L0125	k162 uncentred positive	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L05-L0125	k162 uncentred null	-0.00140869904019601	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L05-L0125	k162 uncentred null	0.133474780529692	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L05-L0125	k162 uncentred null	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			true_null_share	all	L05-L0125	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_lower_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_upper_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_lower_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0.367329931972789	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_upper_feature_resampling	all	L05-L0125	k162 feature-resampling interval: supplementary table only	0.684210526315789	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_calls	all	L05-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_call_share	all	L05-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_tested	all	L0667-L0125		4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_calls	all	L0667-L0125		28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_up	all	L0667-L0125		28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_down	all	L0667-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_call_rate	all	L0667-L0125		0.00604360025901144	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin01	38	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin02	10	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin03	11	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin04	19	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin05	15	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin06	28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin07	22	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin08	33	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin09	36	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin10	55	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin11	63	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin12	88	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin13	124	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin14	176	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin15	231	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin16	345	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin17	520	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin18	746	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin19	973	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L0125	bin20	1100	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist_label	all	L0667-L0125		NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pi0	all	L0667-L0125		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ks_distance	all	L0667-L0125	this cell	0.550112137588087	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p05	all	L0667-L0125		0.0082020289229441	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p01	all	L0667-L0125		0.0075545003237643	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_tested	all	L0667-L0125	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_scored	all	L0667-L0125	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positives_tested	all	L0667-L0125	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_nulls_tested	all	L0667-L0125	k162	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_calls	all	L0667-L0125	k162	28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls	all	L0667-L0125	k162	28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_in_denominator	all	L0667-L0125	k162	28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_outside_denominator	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_false_calls	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_wrong_sign_calls	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_null_calls	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_denominator	all	L0667-L0125	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_outside_reference	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_on_excluded_reference	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_no_sign	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_direction_only	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_unmapped	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_truth_not_scored	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr	all	L0667-L0125	k162	0.7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_null_call_rate	all	L0667-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L0667-L0125	k162 uncentred positive	-1.0760688500954	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L0667-L0125	k162 uncentred positive	1.15353735584284	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L0667-L0125	k162 uncentred positive	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L0667-L0125	k162 uncentred null	-0.0056637404299018	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L0667-L0125	k162 uncentred null	0.137263559004404	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L0667-L0125	k162 uncentred null	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			true_null_share	all	L0667-L0125	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_lower_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_upper_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_lower_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0.545454545454545	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_upper_feature_resampling	all	L0667-L0125	k162 feature-resampling interval: supplementary table only	0.837837837837838	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_calls	all	L0667-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_call_share	all	L0667-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_tested	all	L0667-L05		4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_calls	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_up	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_down	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_call_rate	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin01	3	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin02	8	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin03	11	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin04	14	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin05	29	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin06	27	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin07	28	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin08	31	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin09	53	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin10	58	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin11	74	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin12	85	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin13	119	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin14	156	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin15	219	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin16	373	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin17	524	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin18	732	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin19	927	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L0667-L05	bin20	1162	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist_label	all	L0667-L05		NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pi0	all	L0667-L05		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ks_distance	all	L0667-L05	this cell	0.557010777869685	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p05	all	L0667-L05		0.000647528599179797	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p01	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_tested	all	L0667-L05	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_scored	all	L0667-L05	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positives_tested	all	L0667-L05	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_nulls_tested	all	L0667-L05	k162	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_calls	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_in_denominator	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_outside_denominator	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_false_calls	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_wrong_sign_calls	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_null_calls	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_denominator	all	L0667-L05	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_outside_reference	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_on_excluded_reference	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_no_sign	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_direction_only	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_unmapped	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_truth_not_scored	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_null_call_rate	all	L0667-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L0667-L05	k162 uncentred positive	-0.119842631780252	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L0667-L05	k162 uncentred positive	0.154733771969797	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L0667-L05	k162 uncentred positive	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L0667-L05	k162 uncentred null	-0.00425504138970579	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L0667-L05	k162 uncentred null	0.126594694709857	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L0667-L05	k162 uncentred null	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			true_null_share	all	L0667-L05	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_lower_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	NA	not computed: fewer than 10 calls
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_upper_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	NA	not computed: fewer than 10 calls
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_lower_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_upper_feature_resampling	all	L0667-L05	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_calls	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_call_share	all	L0667-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_tested	all	L1-L0125		4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_calls	all	L1-L0125		34	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_up	all	L1-L0125		34	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_down	all	L1-L0125		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_call_rate	all	L1-L0125		0.00733865745737103	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin01	42	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin02	7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin03	12	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin04	11	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin05	21	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin06	23	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin07	33	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin08	45	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin09	45	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin10	47	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin11	69	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin12	90	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin13	138	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin14	181	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin15	237	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin16	363	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin17	525	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin18	733	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin19	944	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0125	bin20	1067	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist_label	all	L1-L0125		NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pi0	all	L1-L0125		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ks_distance	all	L1-L0125	this cell	0.539454010004235	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p05	all	L1-L0125		0.00906540038851716	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p01	all	L1-L0125		0.0082020289229441	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_tested	all	L1-L0125	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_scored	all	L1-L0125	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positives_tested	all	L1-L0125	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_nulls_tested	all	L1-L0125	k162	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_calls	all	L1-L0125	k162	34	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls	all	L1-L0125	k162	33	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_in_denominator	all	L1-L0125	k162	33	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_outside_denominator	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_false_calls	all	L1-L0125	k162	1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_wrong_sign_calls	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_null_calls	all	L1-L0125	k162	1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_denominator	all	L1-L0125	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_outside_reference	all	L1-L0125	k162	1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_on_excluded_reference	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_no_sign	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_direction_only	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_unmapped	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_truth_not_scored	all	L1-L0125	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp	all	L1-L0125	k162	0.0294117647058824	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr	all	L1-L0125	k162	0.825	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_null_call_rate	all	L1-L0125	k162	0.000217722621380361	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L1-L0125	k162 uncentred positive	-1.25044943533482	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L1-L0125	k162 uncentred positive	1.35466560566022	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L1-L0125	k162 uncentred positive	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L1-L0125	k162 uncentred null	-0.00579274462053613	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L1-L0125	k162 uncentred null	0.141655076285664	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L1-L0125	k162 uncentred null	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			true_null_share	all	L1-L0125	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_lower_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_upper_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0.103448275862069	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_lower_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0.685676691729323	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_upper_feature_resampling	all	L1-L0125	k162 feature-resampling interval: supplementary table only	0.935483870967742	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_calls	all	L1-L0125		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_call_share	all	L1-L0125		0.000217722621380361	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_tested	all	L1-L05		4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_calls	all	L1-L05		7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_up	all	L1-L05		7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_down	all	L1-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_call_rate	all	L1-L05		0.00151090006475286	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin01	27	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin02	9	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin03	16	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin04	22	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin05	16	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin06	20	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin07	25	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin08	37	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin09	43	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin10	62	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin11	66	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin12	84	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin13	131	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin14	143	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin15	207	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin16	275	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin17	477	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin18	774	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin19	982	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L05	bin20	1217	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist_label	all	L1-L05		NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pi0	all	L1-L05		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ks_distance	all	L1-L05	this cell	0.556221027722838	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p05	all	L1-L05		0.00582775739261817	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p01	all	L1-L05		0.00474854306065185	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_tested	all	L1-L05	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_scored	all	L1-L05	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positives_tested	all	L1-L05	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_nulls_tested	all	L1-L05	k162	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_calls	all	L1-L05	k162	7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls	all	L1-L05	k162	7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_in_denominator	all	L1-L05	k162	7	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_outside_denominator	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_false_calls	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_wrong_sign_calls	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_null_calls	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_denominator	all	L1-L05	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_outside_reference	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_on_excluded_reference	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_no_sign	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_direction_only	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_unmapped	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_truth_not_scored	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr	all	L1-L05	k162	0.175	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_null_call_rate	all	L1-L05	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L1-L05	k162 uncentred positive	-0.294223217019675	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L1-L05	k162 uncentred positive	0.346591717323651	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L1-L05	k162 uncentred positive	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L1-L05	k162 uncentred null	-0.00438404558034012	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L1-L05	k162 uncentred null	0.126857624483889	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L1-L05	k162 uncentred null	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			true_null_share	all	L1-L05	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_lower_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	NA	not computed: fewer than 10 calls
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_upper_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	NA	not computed: fewer than 10 calls
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_lower_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	0.0651998597475456	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_upper_feature_resampling	all	L1-L05	k162 feature-resampling interval: supplementary table only	0.3	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_calls	all	L1-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_call_share	all	L1-L05		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_tested	all	L1-L0667		4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_calls	all	L1-L0667		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_up	all	L1-L0667		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_down	all	L1-L0667		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			calls_call_rate	all	L1-L0667		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin01	10	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin02	15	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin03	15	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin04	12	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin05	23	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin06	25	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin07	31	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin08	26	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin09	51	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin10	47	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin11	76	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin12	105	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin13	117	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin14	155	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin15	201	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin16	328	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin17	482	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin18	688	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin19	1010	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist	all	L1-L0667	bin20	1216	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			p_hist_label	all	L1-L0667		NA	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			pi0	all	L1-L0667		1	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			ks_distance	all	L1-L0667	this cell	0.554346547615829	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p05	all	L1-L0667		0.00215842866393266	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			null_rate_p01	all	L1-L0667		0.000863371465573063	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_tested	all	L1-L0667	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_scored	all	L1-L0667	k162	4633	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positives_tested	all	L1-L0667	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_nulls_tested	all	L1-L0667	k162	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_calls	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_in_denominator	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_true_calls_outside_denominator	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_false_calls	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_wrong_sign_calls	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_null_calls	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_denominator	all	L1-L0667	k162	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_outside_reference	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_calls_on_excluded_reference	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_no_sign	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_positive_direction_only	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_unmapped	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_n_truth_not_scored	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_null_call_rate	all	L1-L0667	k162	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L1-L0667	k162 uncentred positive	-0.174380585239423	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L1-L0667	k162 uncentred positive	0.212852424804456	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L1-L0667	k162 uncentred positive	40	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_bias	all	L1-L0667	k162 uncentred null	-0.000129004190634332	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_rmse	all	L1-L0667	k162 uncentred null	0.12865717396966	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_error_n	all	L1-L0667	k162 uncentred null	4593	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			true_null_share	all	L1-L0667	share of the tested features that are truth nulls	0.991366285344269	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_lower_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	NA	not computed: fewer than 10 calls
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_fdp_upper_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	NA	not computed: fewer than 10 calls
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_lower_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			truth_tpr_upper_feature_resampling	all	L1-L0667	k162 feature-resampling interval: supplementary table only	0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_calls	all	L1-L0667		0	computed
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none			control_call_share	all	L1-L0667		0	computed

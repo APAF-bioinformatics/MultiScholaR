@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+airway-full_first_pass_nulls	all	dex_vs_untrt	15956	5025	2502	2523	3
+airway-full_groups_all_features	all	dex_vs_untrt	15956	5038	2490	2548	3
+airway-full_legacy_automatic	all	dex_vs_untrt	15956	3048	1574	1474	2
+airway-full_legacy_manual	all	dex_vs_untrt	15956	3041	1572	1469	2
+airway-full_none	all	dex_vs_untrt	15956	1995	1107	888	0

@@ -1,0 +1,6 @@
+run	option	read_as	differs
+qbatch-R_ILM_L4_B2_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+qbatch-R_ILM_L4_B2_groups_all_features	groups_all_features	factors_in_model	FALSE
+qbatch-R_ILM_L4_B2_legacy_automatic	legacy_automatic	factors_in_model	FALSE
+qbatch-R_ILM_L4_B2_legacy_manual	legacy_manual	factors_in_model	FALSE
+qbatch-R_ILM_L4_B2_none	none	off	FALSE

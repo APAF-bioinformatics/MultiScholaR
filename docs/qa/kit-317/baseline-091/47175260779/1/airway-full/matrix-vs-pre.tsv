@@ -1,0 +1,6 @@
+run	option	read_as	differs
+airway-full_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+airway-full_groups_all_features	groups_all_features	factors_in_model	FALSE
+airway-full_legacy_automatic	legacy_automatic	factors_in_model	FALSE
+airway-full_legacy_manual	legacy_manual	factors_in_model	FALSE
+airway-full_none	none	off	FALSE
