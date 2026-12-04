@@ -1,0 +1,45 @@
+# KIT-317: fetch-once cache of the public gold-standard inputs
+
+Purpose: the 14-request counted re-run on 0.9.2 downloads each public input once, not once per request. The 0.9.1 counted run
+stopped cells at `range request failed` from PRIDE (results audit R-11, ledger VAL-557). Inputs, URLs, sizes and SHA-256 are
+those of the 0.9.1 ticket manifests (freeze `759d4abd5`, run commit `1e223c96b`); nothing is changed in them.
+
+## What is here
+
+| file | role |
+|---|---|
+| `input-manifest.tsv` | the 0.9.1 manifests of tickets 160, 161, 162, 163, 165, 166, 168 in one table: 45 rows, 43 distinct SHA-256, 1,877,285,165 bytes. The cache key is the SHA-256 of this file. |
+| `k317-cache-lib.R` | helpers: `k317CacheStatus`, `k317VerifyAll`, `k317Download()` (the `download =` function for `msrval::valFetchInputs`), `k317RestoreMembers()` |
+| `k317-fill.R` | the cache-fill script (one request, once) |
+| `k317-restore-check.R` | restore-and-verify check (a tiny request; also the model for the hook in a counted script) |
+| `run-tests-input-cache.diff` | the change to `run-tests.yml` and the run-tests README on branch `run-tests` (already applied there) |
+| `lifecycle-plan.md` | the two lifecycle requests and their pass rule |
+
+## Mechanism
+
+1. Fill request: `k317-fill.R` reads `k295-lib.R` and the manifests from `1e223c96b` with `git show` (request `fetch_refs`
+   `["k295-run-fetchfix"]`), refuses unless `input-manifest.tsv` equals those manifests, downloads each distinct file once by the
+   0.9.1 transport (https, then http, then ftp for `ftp.pride.ebi.ac.uk`; resume; 8 attempts), reads the four IonStar members
+   from the 4 GB zip by range (the zip itself is never stored), checks size and SHA-256, re-hashes the finished folder, and only
+   then writes `COMPLETE`.
+2. `run-tests.yml` (scripts job): when `package_commit` carries `input-manifest.tsv`, `actions/cache/restore` restores
+   `$RUNNER_TEMP/k317-input-cache` under key `k317-inputs-v1-<first 32 hex of the manifest sha256>`. After the scripts, a step
+   saves it with `actions/cache/save` only when `COMPLETE` exists and the restore was not a hit. The step also writes
+   `input-cache.txt` (key, hit, bytes) into the `scripts` artifact. Requests without the manifest in their tree are unaffected.
+3. Counted request: the script calls `k317CacheStatus()` and passes `download = k317Download()` where it passed `k295Download`
+   (and `k317RestoreMembers(161, "ionstar_zip", exdir)` in place of `k295FetchZipMembers`). Every copy out of the cache is checked
+   by size and SHA-256; a damaged blob is deleted and the call stops with class `k317_cache_mismatch`; a missing blob or unknown URL
+   stops with `k317_cache_miss`. There is no silent re-download: only a request that declares `"env": {"K317_ALLOW_DOWNLOAD": "1"}`
+   lets a MISS (never a mismatch) fall through to the 0.9.1 transport, and `valFetchInputs` still enforces the manifest hash.
+
+## Limits
+
+- Cache size about 1.88 GB. A GitHub cache entry is restricted by the repository limit of 10 GB in total (this repository: 0 bytes
+  used before the fill) and is evicted after 7 days without access or when the repository exceeds the limit. Every restore counts
+  as access. If it is evicted, a counted request refuses (`k317_cache_absent`); re-run the fill request under a new name.
+- Caches are scoped to the branch ref: the fill and the counted requests must all run on `run-tests` (they do: `workflow_dispatch --ref run-tests`).
+- A cache key cannot be overwritten. A change of `input-manifest.tsv` changes the key; to refill the same manifest after a bad
+  fill, change nothing and delete the entry (`gh cache delete <key>`) first.
+- Why not a results artifact: `scan.R` withholds `.zip`/`.tar.gz` files from every upload, and a script cannot authenticate a
+  cross-run artifact download without handing it a token. Why not the download in every request: that is what failed in 0.9.1.
+- Divergence recorded: the run-tests README rule "no cache of any kind" now has this one exception (public files only, no token).
