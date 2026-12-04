@@ -217,6 +217,17 @@ test_that("T2 D1: the layout's cost is 1.00 balanced, sqrt(9/8) for 4 + 2 agains
     expect_equal(three$pairs$overlap, rep(1, 3L), tolerance = 1e-12)
 })
 
+test_that("T2 D1 makes no statement for a design of one group, whatever class the helper returns for it", {
+    # KIT-314 implementation audit IA-07: the helper returns a class for one group although there is no comparison.
+    one <- kit316D1(rep("A", 6L), rep(c("b1", "b2"), 3L))
+    expect_true(isTRUE(one$declaration$declared))
+    expect_identical(one$d1$status, "no_group_contrast")
+    expect_identical(one$d1$groups, 1L)
+    expect_null(one$d1$class)
+    expect_null(one$d1$pairs)
+    expect_identical(ruvDiagnosticSentences("d1", one$d1, omicGuiRuvTexts("proteins")), character(0))
+})
+
 test_that("T2 D1 reads the helper's six fields and recomputes none of them", {
     group <- rep(c("A", "B"), each = 6L)
     cases <- list(

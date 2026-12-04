@@ -311,3 +311,287 @@ test_that("T16 above the size constant the product holds the status and the Comp
     expect_true(requested$requested)
     expect_identical(requested$assays$proteins$d3$status, "ok")
 })
+
+# ---- The lipidomics route in process: action, head, record, replay, and the guards of the run ----------------------
+
+# Two assays of 120 features, two groups of six, one sample-wise factor; features 11 to 80 of each assay are measured in
+# every sample and are the control list (70 usable controls per assay); other values under a detection limit are missing.
+kit316RouteObject <- function(seed = 316L, p = 120L) {
+    set.seed(seed)
+    design <- data.frame(Sample_ID = sprintf("S%02d", 1:12), group = rep(c("A", "B"), each = 6L), stringsAsFactors = FALSE)
+    f <- stats::residuals(stats::lm(stats::rnorm(12L) ~ factor(design$group)))
+    f <- f / sqrt(mean(f^2))
+    tables <- lapply(c(pos = "pos", neg = "neg"), function(assay) {
+        effect <- c(rep(1, 5L), rep(-1, 5L), rep(0, p - 10L))
+        y <- stats::rnorm(p, 20, 2) + outer(effect, as.numeric(design$group == "B")) + outer(stats::rnorm(p, sd = 0.6), f) +
+            matrix(stats::rnorm(p * 12L, sd = 0.5), p)
+        seen <- y >= stats::quantile(y, 0.08)
+        kept <- rowSums(seen[, design$group == "A"]) >= 2L & rowSums(seen[, design$group == "B"]) >= 2L
+        seen[!kept, ] <- TRUE
+        seen[11:80, ] <- TRUE
+        y[!seen] <- NA_real_
+        dimnames(y) <- list(sprintf("%s_f%03d", assay, seq_len(p)), design$Sample_ID)
+        table <- tibble::as_tibble(as.data.frame(y, check.names = FALSE))
+        table <- tibble::add_column(table, database_identifier = rownames(y), .before = 1L)
+        tibble::add_column(table, name = rownames(y), .after = 1L)
+    })
+    methods::new("LipidomicsAssayData", lipid_data = tables, lipid_id_column = "database_identifier",
+        annotation_id_column = "name", design_matrix = design, sample_id = "Sample_ID", group_id = "group", args = list())
+}
+
+kit316RouteListed <- function() c(sprintf("pos_f%03d", 11:80), sprintf("neg_f%03d", 11:80))
+
+kit316RouteOwner <- function(env = parent.frame()) {
+    object <- kit316RouteObject()
+    object@args[[QC_PROTECTED_ARGS_KEY]] <- kit316RouteListed()
+    fixture <- lipidDeclarationsOwner(withr::local_tempdir(.local_envir = env), object = object)
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    fixture$object <- object
+    fixture
+}
+
+kit316Quiet <- function(expr) {
+    value <- NULL
+    utils::capture.output(value <- suppressWarnings(suppressMessages(expr)))
+    value
+}
+
+# One request in process, accepted on the head as the tab's delivery accepts it.
+kit316RouteRequest <- function(owner, stage, part, ...) {
+    display <- kit316Quiet(runWorkflowOmicsPublicationInProcess(omicsDeclarationBindings()$lipidomics, owner, "lipid_ruv_diagnostics",
+        list(stage = stage, part = part, control_ids = kit316RouteListed(), offset = 0, ...), list()))
+    if (!is.null(display$message)) stop(display$message)
+    acceptRuvDiagnosticsProduct(owner, display)
+}
+
+kit316RouteRuv <- function(fixture) {
+    parameters <- list(ruv_design = "supplied_controls", ruv_grouping_variable = "group", ruv_k = 1L, ruv_k_rule = "user",
+        ruv_k_seed = NULL, ruv_control_ids = kit316RouteListed())
+    kit316Quiet(runWorkflowOmicsReferenceRuv(omicsDeclarationBindings()$lipidomics, fixture$owner, parameters, fixture$workflow$config_list))
+}
+
+test_that("T13 the registered action gives the numbers of the statistics called directly, before and after a run of supplied controls", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    fixture <- kit316RouteOwner()
+    owner <- fixture$owner
+    listed <- kit316RouteListed()
+    expect_identical(workflowOperationEntry("lipid_ruv_diagnostics")$handler, "computeWorkflowOmicsRuvDiagnosticsAction")
+    expect_identical(workflowOperationEntry("metab_ruv_diagnostics")$handler, "computeWorkflowOmicsRuvDiagnosticsAction")
+    expect_identical(workflowOperationEntry("trx_ruv_diagnostics")$handler, "computeWorkflowOmicsRuvDiagnosticsAction")
+    start <- getWorkflowStateReference(owner)
+    history <- unlist(owner$.context$snapshot$state_history)
+    before <- kit316RouteRequest(owner, "before", "cheap")
+    direct <- buildRuvDiagnosticsProduct("before", "cheap", ruvDiagnosticsObjectInputs(fixture$object), control_ids = listed,
+        state = start$entity_id)
+    expect_identical(before$assays, direct$assays)
+    expect_identical(before[c("stage", "part", "state", "scale", "control_list")], direct[c("stage", "part", "state", "scale", "control_list")])
+    expect_identical(before$scale$name, "raw_log2_median")
+    expect_identical(before$assays$pos$d5$usable, 70L)
+    shuffled <- kit316RouteRequest(owner, "before", "shuffle")
+    expect_identical(shuffled$assays$pos$d3$status, "ok")
+    # the actions commit no state: the history and the head state are as they were
+    expect_identical(unlist(owner$.context$snapshot$state_history), history)
+    expect_identical(getWorkflowStateReference(owner)$entity_id, start$entity_id)
+    kit316RouteRuv(fixture)
+    corrected <- getWorkflowStateReference(owner)
+    expect_false(identical(corrected$entity_id, start$entity_id))
+    after <- kit316RouteRequest(owner, "after", "cheap")
+    expect_identical(after$stage, "after")
+    expect_identical(after$state, corrected$entity_id)
+    expect_identical(after$scale$name, "as_normalised")
+    expect_null(after$assays$pos$d1)
+    expect_identical(after$assays$pos$d7$status, "ok")
+    expect_identical(after$assays$pos$d7$q, 1L)
+    # the values of the after stage are the matrix that entered the RUV step, controls included: D5 reads the same controls
+    expect_identical(after$assays$pos$d5$usable, 70L)
+    # D7 is the two fits on the values the test uses (the controls removed) with the run's factor
+    state <- readWorkflowOmicsState(omicsDeclarationBindings()$lipidomics, owner, corrected)
+    tested <- omicsRuvAssayValues(state@args$ruv_uncorrected_assays$pos, "database_identifier", fixture$object@design_matrix$Sample_ID, "pos")
+    by_hand <- ruvDiagD7(tested, fixture$object@design_matrix$group, state@args$ruv_factors$pos$W[colnames(tested), , drop = FALSE])
+    expect_equal(after$assays$pos$d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    expect_false(any(listed %in% rownames(tested)))
+    # T16: the run saved its estimate, so the after stage repeats no shuffle (a stand-in for the estimate is never called)
+    testthat::local_mocked_bindings(estimateRuvFactorCount = function(...) stop("the estimate was computed again"))
+    after_shuffle <- kit316RouteRequest(owner, "after", "shuffle")
+    expect_identical(after_shuffle$assays$pos$d3$status, "ok")
+    expect_identical(after_shuffle$assays$pos$d8$status, "ok")
+    expect_identical(after_shuffle$assays$pos$d8$usable, 70L)
+    expect_identical(after_shuffle$assays$pos$d8$k, 1L)
+    # the head keeps one entry per stage and part, each naming the state its values belong to
+    held <- owner$.context$snapshot$ruv_diagnostics
+    expect_identical(names(held), c("before", "after"))
+    expect_identical(held$before$cheap$source$entity_id, start$entity_id)
+    expect_identical(held$after$shuffle$source$entity_id, corrected$entity_id)
+    expect_identical(names(readRuvDiagnosticsOfHead(owner)$after), c("cheap", "shuffle"))
+})
+
+test_that("T8 T10 guard: the RUV step and the DA are the same with both stages of the diagnostics run as without them", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    binding <- omicsDeclarationBindings()$lipidomics
+    contrasts <- data.frame(contrasts = "groupB-groupA", friendly_names = "B vs A", full_format = "B_vs_A=groupB-groupA",
+        stringsAsFactors = FALSE)
+    journey <- function(diagnostics) {
+        fixture <- kit316RouteOwner(env = parent.frame())
+        if (diagnostics) for (part in c("cheap", "shuffle")) kit316RouteRequest(fixture$owner, "before", part)
+        ruv <- kit316RouteRuv(fixture)
+        corrected <- getWorkflowStateReference(fixture$owner)
+        if (diagnostics) for (part in c("cheap", "shuffle")) kit316RouteRequest(fixture$owner, "after", part)
+        da <- kit316Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, corrected,
+            list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0), contrasts))
+        record <- buildWorkflowAnalysisRecord(fixture$owner)
+        state <- readWorkflowOmicsState(binding, fixture$owner, corrected)
+        step <- Filter(function(step) identical(step$operation, "lipid_ruv"), record$steps)[[1L]]
+        list(record = record, step = step[c("state", "operation", "variant", "parameters", "outcomes")], data = state@lipid_data,
+            args = state@args[c("ruv_factors", "ruvFactorsDeclaration", "ruv_uncorrected_assays")],
+            tables = readWorkflowOmicsDaResults(binding, fixture$owner, da$manifest),
+            da_record = record$analyses$differential_abundance[c("operation", "parameters", "contrasts", "model")])
+    }
+    without <- journey(FALSE)
+    with <- journey(TRUE)
+    expect_identical(with$step, without$step)
+    expect_identical(with$data, without$data)
+    expect_identical(with$args, without$args)
+    expect_identical(with$da_record, without$da_record)
+    expect_identical(with$tables, without$tables)
+    expect_identical(vapply(with$record$steps, function(step) step$operation, ""), vapply(without$record$steps, function(step) step$operation, ""))
+    # the section is additive: the record without the diagnostics has none, the other gains exactly one element
+    expect_false("ruv_diagnostics" %in% names(without$record))
+    expect_identical(setdiff(names(with$record), names(without$record)), "ruv_diagnostics")
+    expect_null(workflowAnalysisRecordTables(without$record)$ruv_diagnostics)
+    expect_s3_class(workflowAnalysisRecordTables(with$record)$ruv_diagnostics, "data.frame")
+})
+
+test_that("T11 the record lists both stages for states of the history, and computing them again from the record gives the same section", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    fixture <- kit316RouteOwner()
+    owner <- fixture$owner
+    kit316RouteRequest(owner, "before", "cheap")
+    # the automatic shuffle request of the before stage runs into a forced deadline: a status, in a completed product
+    withr::with_options(list(MultiScholaR.ruv_diagnostics_deadline = 1e-4), kit316RouteRequest(owner, "before", "shuffle"))
+    kit316RouteRuv(fixture)
+    for (part in c("cheap", "shuffle")) kit316RouteRequest(owner, "after", part)
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(owner, json)
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    section <- record$ruv_diagnostics
+    expect_identical(names(section), c("before", "after"))
+    expect_identical(names(section$after), c("cheap", "shuffle"))
+    expect_identical(section$before$shuffle$assays$pos$d3$status, "timed_out")
+    expect_identical(section$before$cheap$state_name, "lipid_raw_data_s4")
+    expect_identical(section$after$cheap$state_name, unlist(owner$.context$snapshot$state_history)[[length(unlist(owner$.context$snapshot$state_history))]])
+    built <- buildWorkflowAnalysisRecord(owner)$ruv_diagnostics
+    # JSON keeps the doubles
+    expect_identical(section$after$cheap$assays$pos$d7$noise, built$after$cheap$assays$pos$d7$noise)
+    expect_identical(section$before$cheap$control_list$sha256, trxControlListSha256(kit316RouteListed()))
+    expect_false(any(grepl("pos_f|neg_f", unlist(section))))
+    # the list of the replay is the one a step of the record holds under the section's hash
+    listed <- workflowReplayRuvControlList(record)
+    expect_setequal(listed, kit316RouteListed())
+    # computed again from the record, with the automatic deadline forced: the values are computed without it, the
+    # recorded timeout stays a status and is not computed
+    snapshot <- owner$.context$snapshot
+    snapshot$ruv_diagnostics <- NULL
+    withWorkflowStateScope(owner, function() publishWorkflowStateHead(owner$.context, snapshot))
+    expect_false("ruv_diagnostics" %in% names(buildWorkflowAnalysisRecord(owner)))
+    withr::with_options(list(MultiScholaR.ruv_diagnostics_deadline = 1e-4), kit316Quiet(replayWorkflowRuvDiagnostics(owner, record, listed)))
+    again <- buildWorkflowAnalysisRecord(owner)$ruv_diagnostics
+    expect_identical(again, built)
+    expect_identical(again$after$shuffle$assays$pos$d3$status, "ok")
+    expect_identical(again$before$shuffle$assays$pos$d3$status, "timed_out")
+    # an entry whose state has left the history is not listed
+    stale <- owner$.context$snapshot
+    stale$ruv_diagnostics$after$cheap$source$entity_id <- "not-a-state-of-the-history"
+    expect_false("cheap" %in% names(workflowRecordRuvDiagnostics(owner, stale)$after))
+})
+
+test_that("T13 a managed session queues the same two requests per stage as the in-process route computes, cheap first", {
+    queued <- list()
+    runner <- list(run = function(actions, done = NULL, failed = NULL, dropped = NULL) queued[[length(queued) + 1L]] <<- actions)
+    in_process <- list()
+    manager <- structure(new.env(), class = "DIAStateAdapter")
+    workflow <- list(state_manager = manager, ruv_control_list = c("b", "a"))
+    route <- function(runner) list(operation = "lipid_ruv_diagnostics", runner = function() runner, offset = 0.5,
+        in_process = function(parameters) {
+            in_process[[length(in_process) + 1L]] <<- parameters
+            list(message = "stand-in")
+        })
+    log <- character()
+    expect_true(requestOmicNormRuvDiagnostics("before", route(runner), workflow, list(), function(text) log <<- c(log, text)))
+    expect_true(requestOmicNormRuvDiagnostics("before", route(NULL), workflow, list(), function(text) log <<- c(log, text)))
+    expect_length(queued, 1L)
+    expect_identical(vapply(queued[[1L]], function(action) action$operation, ""), rep("lipid_ruv_diagnostics", 2L))
+    expect_identical(lapply(queued[[1L]], function(action) action$parameters), in_process)
+    expect_identical(vapply(in_process, function(parameters) parameters$part, ""), c("cheap", "shuffle"))
+    expect_identical(in_process[[1L]][c("stage", "requested", "control_ids", "offset")],
+        list(stage = "before", requested = FALSE, control_ids = c("b", "a"), offset = 0.5))
+    # a failure is the log's, and stops nothing
+    expect_identical(log, rep("RUV diagnostics not computed: stand-in", 2L))
+    # the analyst's request is the shuffle part alone
+    requestOmicNormRuvDiagnostics("after", route(NULL), workflow, list(), function(text) NULL, parts = "shuffle", requested = TRUE)
+    expect_identical(in_process[[3L]][c("stage", "part", "requested")], list(stage = "after", part = "shuffle", requested = TRUE))
+})
+
+# ---- The proteomics route (DIA, label-free, TMT): the action before and after a run with the factors in the model --
+
+kit316ProtStore <- function(env = parent.frame()) {
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = env), "kit-316-route", "DIA"),
+        WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager), envir = env)
+    manager$.context$reference_states <- TRUE
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("protein_replicate_filtered", makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small")), list(), "source")
+    manager
+}
+
+test_that("T13 the proteomics action reads the head before a run and, after it, the run's factors, tested matrix and saved estimate", {
+    skip_if_not_installed("sva")
+    manager <- kit316ProtStore()
+    expect_identical(workflowOperationEntry("normalization-ruv-diagnostics")$handler, "computeWorkflowDiaRuvDiagnosticsAction")
+    request <- function(stage, part) {
+        display <- kit316Quiet(withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager,
+            list(operation = "normalization-ruv-diagnostics", parameters = list(stage = stage, part = part),
+                input_references = list(state = getWorkflowStateReference(manager))), NULL)$display))
+        if (!is.null(display$message)) stop(display$message)
+        acceptRuvDiagnosticsProduct(manager, display)
+    }
+    start <- getWorkflowStateReference(manager)
+    before <- request("before", "cheap")
+    expect_identical(before$state, start$entity_id)
+    expect_identical(before$scale$name, "log2_median")
+    expect_identical(names(before$assays), "proteins")
+    expect_identical(before$assays$proteins$d5$status, "no_list")
+    # a run with the factors in the model, as the tab runs and commits it
+    parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
+        separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
+        ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL)
+    kit316Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+    }))
+    corrected <- getWorkflowStateReference(manager)
+    expect_false(identical(corrected$entity_id, start$entity_id))
+    after <- request("after", "cheap")
+    expect_identical(after$stage, "after")
+    expect_identical(after$state, corrected$entity_id)
+    expect_null(after$assays$proteins$d1)
+    object <- withDIAStateScope(manager, function() readWorkflowExecutionComponents(manager, corrected))
+    design <- as.data.frame(object@design_matrix)
+    tested <- object@args$ruv_uncorrected_quant
+    runs <- as.character(design[[object@sample_id]])
+    runs <- runs[runs %in% colnames(tested)]
+    rows <- match(runs, as.character(design[[object@sample_id]]))
+    d7 <- after$assays$proteins$d7
+    by_hand <- ruvDiagD7(tested[, runs, drop = FALSE], as.character(design[[object@group_id]])[rows],
+        matrix(design$W1[rows], ncol = 1L, dimnames = list(runs, "W1")), technical_replicates = isTRUE(after$technical_replicates),
+        noise_shuffled = d7$noise_shuffled %||% NA_real_)
+    expect_identical(d7$status, by_hand$status)
+    expect_equal(d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    shuffled <- request("after", "shuffle")
+    expect_identical(shuffled$assays$proteins$d3$status, "ok")
+    expect_identical(shuffled$assays$proteins$d8$status, "not_supplied_controls")
+    expect_identical(names(buildWorkflowAnalysisRecord(manager)$ruv_diagnostics), c("before", "after"))
+})
