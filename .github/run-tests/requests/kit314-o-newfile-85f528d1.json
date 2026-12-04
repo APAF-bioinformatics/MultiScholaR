@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 lipid/metab batch options (VAL-561): new file, base c2e712a7 (53ab6227 plus test-kit314-batch-omics.R) against head 85f528d1; predictions-b-omics.md",
+  "label": "KIT-314 omics new file base c2e712a7 vs head 85f528d1",
+  "package_commit": "85f528d1c63ce6997b7ff32f091786359242cfc4",
+  "base_commit": "c2e712a79abe8b8509d262cca9c8bb350da939ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-omics.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
