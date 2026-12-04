@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-315 new test file: fail-first (base 31da716c = b89778cac plus the test file) against head 70d47706; T1-T7 as written, T5 awaits KIT-312 last pass",
+  "label": "KIT-315 new file base+file 31da716c vs head 70d47706",
+  "package_commit": "70d47706d931594b1f4ffc6b3b083e757531fa9b",
+  "base_commit": "31da716c8824d1de8f1a3e2769fd030128d2ace2",
+  "tools_ref": "",
+  "tests": [
+    "test-kit315-lipid-metab-ruv-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
