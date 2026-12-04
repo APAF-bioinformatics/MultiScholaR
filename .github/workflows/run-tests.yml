@@ -455,12 +455,21 @@ jobs:
           KEY: ${{ steps.k317.outputs.key }}
           HIT: ${{ steps.k317restore.outputs.cache-hit }}
         run: |
-          c="$RUNNER_TEMP/k317-input-cache"; mkdir -p "$RUNNER_TEMP/scripts-out"
-          save=false; [ -f "$c/COMPLETE" ] && [ "$HIT" != "true" ] && save=true
+          c="$RUNNER_TEMP/k317-input-cache"; m=pkg/docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv
+          mkdir -p "$RUNNER_TEMP/scripts-out"
+          save=false; refused=""
+          if [ -f "$c/COMPLETE" ] && [ "$HIT" != "true" ]; then
+            # fail closed: save only a folder that is exactly this manifest's cache (KIT-317 F-04)
+            grep -qx "manifest_sha256=$(sha256sum "$m" | cut -d' ' -f1)" "$c/COMPLETE" || refused="marker manifest hash differs from the key's manifest"
+            [ -z "$refused" ] && [ "$(ls -A "$c" | LC_ALL=C sort | paste -sd,)" = "COMPLETE,blobs,input-manifest.tsv" ] || refused="${refused:-folder listing is not exactly blobs, input-manifest.tsv, COMPLETE}"
+            [ -z "$refused" ] && { [ -z "$(find "$c/blobs" -mindepth 1 ! -type f)" ] && cmp -s "$c/input-manifest.tsv" "$m"; } || refused="${refused:-blobs holds a non-file or the manifest copy differs}"
+            [ -z "$refused" ] && { (cd "$c/blobs" && for f in *; do echo "$f  $f"; done | sha256sum -c --quiet) > /dev/null 2>&1; } || refused="${refused:-sha256sum -c over the blobs failed}"
+            [ -z "$refused" ] && save=true
+          fi
           echo "save=$save" >> "$GITHUB_OUTPUT"
-          { echo "key=$KEY"; echo "restore_hit=${HIT:-false}"; echo "will_save=$save"
-            if [ -d "$c/blobs" ]; then echo "blobs=$(ls "$c/blobs" | wc -l)"; echo "bytes=$(du -sb "$c/blobs" | cut -f1)"; fi
-            [ -f "$c/COMPLETE" ] && cat "$c/COMPLETE" || echo "COMPLETE=absent"; } | tee "$RUNNER_TEMP/scripts-out/input-cache.txt"
+          { echo "key=$KEY"; echo "restore_hit=${HIT:-false}"; echo "will_save=$save"; echo "save_refused=${refused:-none}"
+            if [ -d "$c/blobs" ]; then echo "blobs=$(find "$c/blobs" -type f | wc -l)"; echo "bytes=$(find "$c/blobs" -type f -printf '%s\n' | awk '{s+=$1} END {print s+0}')"; fi
+            if [ -f "$c/COMPLETE" ]; then sed 's/^/marker_/' "$c/COMPLETE"; else echo "marker_COMPLETE=absent"; fi; } | tee "$RUNNER_TEMP/scripts-out/input-cache.txt"
       - name: Save the public-input cache (only a complete cache this run filled)
         if: always() && steps.k317chk.outputs.save == 'true'
         uses: actions/cache/save@v4
