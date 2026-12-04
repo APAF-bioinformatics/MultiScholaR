@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-313 implementer: (b) the new test file, base+file against head b596fe6f",
+  "label": "KIT-313 new test file, base+file 46a7ac7c versus head b596fe6f",
+  "package_commit": "b596fe6fd4304dd2e9c92f19d4932efa3407c23b",
+  "base_commit": "46a7ac7c4b5c0a8a93b7f4d7dd376af541e60319",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-first-pass-cap-and-check.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
