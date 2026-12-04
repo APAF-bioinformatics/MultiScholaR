@@ -347,6 +347,13 @@ omicNormRecordedOffsetUi <- function(workflowData, normData, prefix) {
 #' @return `settings`.
 #' @noRd
 omicNormApplyRuvDesign <- function(settings, choice, grouping) {
+    # KIT-315 (VAL-561): the Skip entry of lipidomics and metabolomics is today's legacy Skip request, whatever the legacy
+    # radio (hidden while another design is chosen) holds.
+    if (isTRUE(choice$skip)) {
+        settings$ruv_mode <- "skip"
+        settings$ruv_parameters$ruv_mode <- "skip"
+        return(settings)
+    }
     if (is.null(choice) || isTRUE(choice$legacy)) return(settings)
     settings$ruv_mode <- choice$ruv_design
     settings$ruv_parameters <- list(ruv_design = choice$ruv_design,

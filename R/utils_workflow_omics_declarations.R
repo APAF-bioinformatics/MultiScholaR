@@ -2670,8 +2670,9 @@ omicsBetweenSampleNormalisationStep <- function(binding, method, description = N
 #' @param parameters The nine RUV parameters by their declared names (the tab's `ruv_params` plus the mode and grouping).
 #' @noRd
 omicsRuvStep <- function(binding, parameters, description = NULL, state_name = NULL) {
-    # KIT-129 integration item 1: with the gate on, a request that names a new design keeps the new design's parameters.
-    declared <- omicGuiRuvDesignEnabled() && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
+    # KIT-129 integration item 1: with the gate on, a request that names a new design keeps the new design's parameters
+    # (KIT-315: the gate of the step's own omic, so the shipped lipidomics and metabolomics request follows the panel).
+    declared <- omicGuiRuvDesignEnabled(binding$omic_type) && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
         !identical(parameters$ruv_design, "legacy")
     list(operation = paste0(binding$prefix, "_ruv"), parameters = if (declared) stats::setNames(lapply(omicsRuvDesignParameterNames,
         \(name) parameters[[name, exact = TRUE]]), omicsRuvDesignParameterNames) else parameters[omicsRuvParameterNames],

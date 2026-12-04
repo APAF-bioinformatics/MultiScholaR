@@ -4,6 +4,11 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer every RUV method that the other
+   omics offer, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
+   list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
+   "Skip RUV" stays the pre-selected choice, and a default run is unchanged.
+
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are now kept through the
    intensity filter (lipidomics, metabolomics) and the expression filter (transcriptomics), as long as they have a value in
    at least one sample (a gene whose counts do not vary is still removed), so that RUV can use them as controls. After the RUV

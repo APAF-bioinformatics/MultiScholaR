@@ -1,0 +1,303 @@
+# KIT-315 (VAL-561): lipidomics and metabolomics offer every RUV method in the shipped app (the declared-design panel is
+# on for every omic when MultiScholaR.ruv_design_panel is unset), and Skip stays pre-selected on today's route
+# (VAL-458, VAL-469): the declared `none` row is the single Skip entry, mapped to today's legacy Skip request.
+# How each test fails on the base (staging plus KIT-312): T1 the gate list returns FALSE for lipid/metab; T2 `omicsRuvStep`
+# ignores the omic; T3 the table inherits `groups_all_features` once opened; T5 there is no panel to pre-select in;
+# T6 the DA node is switched on by the gate. T4 and T7 are guards (they pass on both).
+library(testthat)
+
+kit315Omics <- c("lipidomics", "metabolomics")
+
+kit315Unset <- function(env = parent.frame()) withr::local_options(list(MultiScholaR.ruv_design_panel = NULL), .local_envir = env)
+
+kit315Ui <- function(omic) if (identical(omic, "lipidomics")) mod_lipid_norm_ui("norm") else mod_metab_norm_ui("norm")
+
+kit315Html <- function(ui) {
+    html <- as.character(htmltools::renderTags(ui)$html)
+    for (escaped in c("&#39;", "&#039;", "&#x27;")) html <- gsub(escaped, "'", html, fixed = TRUE)
+    html
+}
+
+kit315Binding <- function(omic) if (identical(omic, "lipidomics")) lipidomicsDeclarationBinding else metabolomicsDeclarationBinding
+
+# The module's input as the browser would send it from the rendered tab: every default, with the "norm-" prefix removed.
+kit315Defaults <- function(omic) {
+    defaults <- omicsUiInputDefaults(kit315Ui(omic))
+    stats::setNames(defaults, sub("^norm-", "", names(defaults)))
+}
+
+kit315Settings <- function(omic, input) {
+    choice <- omicNormReadRuvDesign(input, omic, function(line) NULL)
+    expect_true(choice$ok)
+    omicNormRunSettings(input, list(color_var = "group", shape_var = "group"), list(assay_names = "A"), list(),
+        kit315Binding(omic), ruvDesign = choice$choice)
+}
+
+kit315Quiet <- function(expr) {
+    value <- NULL
+    utils::capture.output(value <- suppressWarnings(suppressMessages(expr)))
+    value
+}
+
+# ---- T1: the gate ---------------------------------------------------------------------------------------------------
+
+test_that("KIT-315 T1: with the option unset every omic shows the RUV design section, lipid/metab with every method and the legacy ones", {
+    kit315Unset()
+    expect_true(omicGuiRuvDesignEnabled())
+    for (omic in c("proteomics", "transcriptomics", kit315Omics)) {
+        expect_true(omicGuiRuvDesignEnabled(omic), info = omic)
+        expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    }
+    for (omic in kit315Omics) {
+        html <- kit315Html(kit315Ui(omic))
+        expect_match(html, 'name="norm-ruv_design"', fixed = TRUE, info = omic)
+        for (design in c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "legacy", "none")) {
+            expect_match(html, sprintf('name="norm-ruv_design" value="%s"', design), fixed = TRUE, info = paste(omic, design))
+        }
+        # the legacy Automatic and Manual settings are under the legacy design
+        for (mode in c("automatic", "manual")) {
+            expect_match(html, sprintf('name="norm-ruv_mode" value="%s"', mode), fixed = TRUE, info = paste(omic, mode))
+        }
+        expect_match(html, "ruv-design-today", fixed = TRUE, info = omic)
+    }
+    withr::local_options(list(MultiScholaR.ruv_design_panel = TRUE))
+    for (omic in c("proteomics", "transcriptomics", kit315Omics)) expect_true(omicGuiRuvDesignEnabled(omic), info = omic)
+    withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
+    expect_false(omicGuiRuvDesignEnabled())
+    for (omic in c("proteomics", "transcriptomics", kit315Omics)) {
+        expect_false(omicGuiRuvDesignEnabled(omic), info = omic)
+        expect_false(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    }
+    # the override hides the section: today's tab, Skip among the three modes
+    expect_false(grepl('name="norm-ruv_design"', kit315Html(mod_lipid_norm_ui("norm")), fixed = TRUE))
+    expect_match(kit315Html(mod_lipid_norm_ui("norm")), 'name="norm-ruv_mode" value="skip"', fixed = TRUE)
+})
+
+# ---- T2: the request reaches the panel's choice -----------------------------------------------------------------------
+
+test_that("KIT-315 T2: with the option unset a declared design chosen in the lipid/metab panel reaches the RUV step; legacy choices send today's request", {
+    kit315Unset()
+    for (omic in kit315Omics) {
+        binding <- kit315Binding(omic)
+        input <- utils::modifyList(kit315Defaults(omic), list(ruv_design = "groups_all_features", ruv_k_rule = "num_sv_be"))
+        settings <- kit315Settings(omic, input)
+        expect_identical(settings$ruv_mode, "groups_all_features", info = omic)
+        step <- omicsRuvStep(binding, settings$ruv_parameters)
+        expect_identical(names(step$parameters), omicsRuvDesignParameterNames, info = omic)
+        expect_identical(step$parameters$ruv_design, "groups_all_features", info = omic)
+        for (mode in c("automatic", "manual")) {
+            legacy <- kit315Settings(omic, utils::modifyList(kit315Defaults(omic), list(ruv_design = "legacy", ruv_mode = mode)))
+            expect_identical(legacy$ruv_mode, mode, info = paste(omic, mode))
+            expect_identical(names(omicsRuvStep(binding, legacy$ruv_parameters)$parameters), omicsRuvParameterNames,
+                info = paste(omic, mode))
+        }
+    }
+})
+
+# ---- T3: pre-selection, the single Skip entry, no badge ---------------------------------------------------------------
+
+test_that("KIT-315 T3: Skip is pre-selected with and without technical replicates; the `none` row is the single Skip entry; no Recommended badge", {
+    for (setting in list(NULL, TRUE)) {
+        withr::local_options(list(MultiScholaR.ruv_design_panel = setting))
+        for (omic in kit315Omics) {
+            info <- paste(omic, if (is.null(setting)) "unset" else "TRUE")
+            table <- omicNormRuvRunTable(omic)
+            expect_identical(table$selected, "none", info = info)
+            expect_identical(table$selected_with_technical_replicates, "none", info = info)
+            for (technical in c(FALSE, TRUE)) {
+                expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = paste(info, technical))
+            }
+            # the tier and the recommended field are unchanged; the figures of the Skip entry are its own
+            expect_identical(table$recommended, "groups_all_features", info = info)
+            tiers <- vapply(table$options, `[[`, "", "tier")
+            expect_identical(tiers[vapply(table$options, `[[`, "", "id") == "groups_all_features"], "recommended", info = info)
+            none <- Find(\(option) identical(option$id, "none"), table$options)
+            expect_identical(c(none$fdp, none$power), c(0.059, 0.003), info = info)
+            expect_identical(sum(vapply(table$options, `[[`, "", "label") == "Skip RUV (default)"), 1L, info = info)
+            expect_identical(omicsUiInputDefaults(kit315Ui(omic))[["norm-ruv_design"]], "none", info = info)
+        }
+    }
+    kit315Unset()
+    for (omic in kit315Omics) {
+        html <- kit315Html(kit315Ui(omic))
+        # no badge on screen; the legacy radio does not offer a second Skip
+        expect_false(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
+        expect_false(grepl('name="norm-ruv_mode" value="skip"', html, fixed = TRUE), info = omic)
+        expect_identical(kit315Defaults(omic)[["ruv_mode"]], "automatic", info = omic)
+        # Automatic and Manual stay under `legacy`
+        legacy <- Find(\(option) identical(option$id, "legacy"), omicNormRuvRunTable(omic)$options)
+        expect_identical(legacy$tier, "legacy", info = omic)
+    }
+})
+
+# ---- T4: byte-identity guard (passes on base and head) ----------------------------------------------------------------
+
+test_that("KIT-315 T4a: the default lipid/metab request, step and identity equal today's legacy Skip request", {
+    for (omic in kit315Omics) {
+        binding <- kit315Binding(omic)
+        entry <- workflowOperationEntry(paste0(binding$prefix, "_ruv"))
+        # the default journey, option unset: the rendered tab's defaults
+        kit315Unset()
+        default <- kit315Settings(omic, kit315Defaults(omic))
+        default_step <- omicsRuvStep(binding, default$ruv_parameters)
+        default_request <- workflowRequestOperation(NULL, entry, NULL, default_step$parameters)
+        # today's route: the panel off, the radio at Skip, no design input
+        withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
+        today_input <- utils::modifyList(kit315Defaults(omic), list(ruv_mode = "skip"))
+        today_input$ruv_design <- NULL
+        today <- kit315Settings(omic, today_input)
+        today_step <- omicsRuvStep(binding, today$ruv_parameters)
+        today_request <- workflowRequestOperation(NULL, entry, NULL, today_step$parameters)
+        expect_identical(default$ruv_mode, "skip", info = omic)
+        expect_identical(default, today, info = omic)
+        expect_identical(default_step, today_step, info = omic)
+        expect_identical(names(default_step$parameters), omicsRuvParameterNames, info = omic)
+        expect_identical(default_request, today_request, info = omic)
+        # a non-GUI request that names the declared none still runs the declared none
+        withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
+        declared <- omicsRuvStep(binding, c(default$ruv_parameters, list(ruv_design = "none", ruv_k = NULL, ruv_k_rule = NULL,
+            ruv_k_seed = NULL, ruv_control_ids = NULL)))
+        expect_identical(names(declared$parameters), omicsRuvDesignParameterNames, info = omic)
+        expect_identical(declared$parameters$ruv_design, "none", info = omic)
+        # a Skip chosen after Automatic was picked is still Skip
+        after <- kit315Settings(omic, utils::modifyList(kit315Defaults(omic), list(ruv_design = "none", ruv_mode = "automatic")))
+        expect_identical(after$ruv_mode, "skip", info = omic)
+        expect_identical(after$ruv_parameters$ruv_mode, "skip", info = omic)
+    }
+})
+
+# The journeys: the same steps through the wrappers the modules call, with the RUV parameters the tab's request carries.
+kit315Journey <- function(omic, ruv, env = parent.frame()) {
+    owner_fn <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner else metabDeclarationsOwner
+    journey_fn <- if (identical(omic, "lipidomics")) lipidDeclarationsJourney else metabDeclarationsJourney
+    fixture <- owner_fn(withr::local_tempdir(.local_envir = env))
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    out <- kit315Quiet(journey_fn(fixture, ruv))
+    record <- buildWorkflowAnalysisRecord(fixture$owner)
+    ruv_step <- Filter(function(step) isTRUE(step$operation %in% c("lipid_ruv", "metab_ruv")), record$steps)
+    long <- if (identical(omic, "lipidomics")) "da_lipids_long" else "da_metabolites_long"
+    list(out = out, ruv_step = ruv_step, summary = workflowRuvDesignSummary(record), da = as.data.frame(out$da$results[[long]]))
+}
+
+test_that("KIT-315 T4b: the default journey (RUV step record, methods summary, DA table) equals today's Skip journey, both omics", {
+    skip_if_not(workflowOwnerCapable())
+    for (omic in kit315Omics) {
+        kit315Unset()
+        default <- kit315Journey(omic, kit315Settings(omic, kit315Defaults(omic))$ruv_parameters)
+        withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
+        today_input <- utils::modifyList(kit315Defaults(omic), list(ruv_mode = "skip"))
+        today_input$ruv_design <- NULL
+        today <- kit315Journey(omic, kit315Settings(omic, today_input)$ruv_parameters)
+        expect_length(default$ruv_step, 1L)
+        step_of <- function(x) x$ruv_step[[1L]][c("operation", "parameters", "outcomes")]
+        expect_identical(step_of(default), step_of(today), info = omic)
+        expect_identical(default$summary, today$summary, info = omic)
+        expect_identical(default$da, today$da, info = omic)
+    }
+})
+
+test_that("KIT-315 T4c: one legacy Automatic lipidomics run chosen in the panel equals today's Automatic run", {
+    skip_if_not(workflowOwnerCapable())
+    kit315Unset()
+    chosen <- utils::modifyList(kit315Defaults("lipidomics"), list(ruv_design = "legacy", ruv_mode = "automatic",
+        auto_percentage_min = 5, auto_percentage_max = 10))
+    default <- kit315Journey("lipidomics", kit315Settings("lipidomics", chosen)$ruv_parameters)
+    withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
+    today_input <- chosen
+    today_input$ruv_design <- NULL
+    today <- kit315Journey("lipidomics", kit315Settings("lipidomics", today_input)$ruv_parameters)
+    step_of <- function(x) x$ruv_step[[1L]][c("operation", "parameters", "outcomes")]
+    expect_identical(step_of(default)$parameters, step_of(today)$parameters)
+    expect_identical(default$da, today$da)
+})
+
+# ---- T5: a held supplied list -----------------------------------------------------------------------------------------
+
+# The design the panel pre-selects (its last radio update) once the bus holds a list. Written against KIT-312's rule (a held
+# list pre-selects `supplied_controls` in every omic): what is observed is the update the panel sends to the radio.
+kit315Preselected <- function(omic, held) {
+    updates <- list()
+    local_mocked_bindings(updateRadioButtons = function(session, inputId, ..., selected = NULL) {
+        updates[[length(updates) + 1L]] <<- list(id = inputId, selected = selected)
+        invisible(NULL)
+    }, .package = "shiny")
+    design <- omicGuiConfig(omic)$norm$ruv_design
+    bus <- shiny::reactiveValues(state_update_trigger = 0, state_manager = NULL, ruv_control_list = held)
+    shiny::testServer(function(input, output, session) registerOmicNormRuvDesign(input, session, bus, design), {
+        session$flushReact()
+    })
+    chosen <- Filter(function(update) identical(update$id, "ruv_design"), updates)
+    if (length(chosen)) chosen[[length(chosen)]]$selected else NA_character_
+}
+
+test_that("KIT-315 T5: a held supplied list pre-selects supplied_controls in lipid and metab; no list leaves Skip", {
+    kit315Unset()
+    for (omic in kit315Omics) {
+        expect_identical(kit315Preselected(omic, c("g1", "g2")), "supplied_controls", info = omic)
+        expect_true(kit315Preselected(omic, NULL) %in% c("none", NA_character_), info = omic)
+    }
+})
+
+kit315HeldJourney <- function(listed, ruv, env = parent.frame()) {
+    fixture <- lipidDeclarationsOwner(withr::local_tempdir(.local_envir = env))
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    owner <- fixture$owner
+    config <- fixture$workflow$config_list
+    kit315Quiet({
+        runLipidReferenceIntensityFilter(owner, 1, 0.5, config, hydrate = FALSE, protected_features = listed)
+        runLipidReferenceDuplicateResolution(owner, config, hydrate = FALSE)
+        commitLipidReferenceStoreStep(owner, "lipid_qc_finalize", "lipid_qc_complete", config, "QC processing complete - ready for normalization")
+        runLipidReferenceItsdNormalisation(owner, "median", NULL, config, hydrate = FALSE)
+        runLipidReferenceLog2(owner, 1, config, hydrate = FALSE)
+        runLipidReferenceBetweenSampleNormalisation(owner, "cyclicloess", config, hydrate = FALSE)
+    })
+    kit315Quiet(runLipidReferenceRuv(owner, ruv, config, hydrate = FALSE))
+}
+
+test_that("KIT-315 T5: with a held list the default (supplied_controls) run passes the consistency rule; Skip, Automatic and Manual by hand are refused", {
+    skip_if_not(workflowOwnerCapable())
+    kit315Unset()
+    listed <- c(sprintf("pos_L%02d", 5:16), sprintf("neg_L%02d", 5:16))
+    panel_input <- utils::modifyList(kit315Defaults("lipidomics"), list(ruv_design = "supplied_controls", ruv_k_rule = "user",
+        ruv_k_user = 1, ruv_control_list = paste(listed, collapse = "\n")))
+    supplied <- omicsRuvStep(lipidomicsDeclarationBinding, kit315Settings("lipidomics", panel_input)$ruv_parameters)$parameters
+    expect_false(inherits(tryCatch(kit315HeldJourney(listed, supplied), error = function(e) e), "error"))
+    for (mode in c("skip", "automatic", "manual")) {
+        legacy <- utils::modifyList(lipidDeclarationsRuvParameters(), list(ruv_mode = mode))
+        expect_s3_class(tryCatch(kit315HeldJourney(listed, legacy), error = function(e) e), "workflow_execution_invalid")
+    }
+})
+
+# ---- T6: the DA tab ---------------------------------------------------------------------------------------------------
+
+test_that("KIT-315 T6: the DA tab of lipid/metab carries the association-warning node with the option unset, and it renders nothing for the Skip default", {
+    kit315Unset()
+    expect_match(kit315Html(mod_lipid_da_ui("da")), 'id="da-ruv_association_warning"', fixed = TRUE)
+    expect_match(kit315Html(mod_metab_da_ui("da")), 'id="da-ruv_association_warning"', fixed = TRUE)
+    for (omic in kit315Omics) {
+        expect_null(omicDaRuvAssociationTags(omicDaRuvAssociationLines(NULL, omic)), info = omic)
+    }
+    withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
+    expect_false(grepl('id="da-ruv_association_warning"', kit315Html(mod_lipid_da_ui("da")), fixed = TRUE))
+})
+
+# ---- T7: proteomics and transcriptomics are unchanged (guard) ----------------------------------------------------------
+
+test_that("KIT-315 T7: proteomics and transcriptomics keep their defaults, tiers, selection and recommendation", {
+    kit315Unset()
+    expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$selected, "groups_all_features")
+    expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$recommended, "groups_all_features")
+    expect_identical(omicNormRuvRunTable("proteomics", "DIA_LIMPA")$selected, "groups_all_features")
+    expect_identical(omicNormRuvRunTable("transcriptomics")$selected, "groups_all_features")
+    expect_identical(omicNormRuvRunTable("transcriptomics")$recommended, "groups_all_features")
+    for (omic in c("proteomics", "transcriptomics")) {
+        design <- omicGuiConfig(omic)$norm$ruv_design
+        expect_null(design$skip_design, info = omic)
+        expect_null(design$hidden_tier_labels, info = omic)
+        expect_identical(design$tiers[["recommended"]], "Recommended", info = omic)
+    }
+    expect_identical(omicsUiInputDefaults(mod_prot_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
+    expect_match(kit315Html(mod_prot_norm_ui("norm")), "ruv-design-tier-recommended", fixed = TRUE)
+    expect_identical(omicsUiInputDefaults(mod_omic_norm_ui("norm", omicGuiConfig("transcriptomics")$norm))[["norm-ruv_design"]],
+        "groups_all_features")
+})

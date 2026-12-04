@@ -260,13 +260,25 @@ omicNormRuvOptionTag <- function(option, tiers) {
     shiny::tags$span(title = option$tooltip,
         class = paste(c("ruv-design-option", if (!identical(option$status, "measured")) paste0("is-", option$status),
             if (!is.null(reason)) "is-unavailable"), collapse = " "),
-        cell("tier", shiny::tags$strong(class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
+        cell("tier", if (nzchar(tiers[[option$tier]])) shiny::tags$strong(
+            class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
             tiers[[option$tier]], shiny::tags$span(class = "sr-only", ":"))),
         cell("label", option$label, cell("description", option$description)),
         cell("figures", figure,
             if (length(option$k_rule_figures) > 0L) cell("alt", lapply(omicNormRuvAltText(option), shiny::tags$span)),
             if (!is.null(reason)) cell("status", paste("Not available:", reason))),
         cell("note", option$note))
+}
+
+#' The tier labels as shown (KIT-315, OQ-2): the omic's `hidden_tier_labels` are blank, so no badge is drawn for them on
+#' screen. The tier of each option and the table's `recommended` are unchanged.
+#' @param design The norm group's `ruv_design`.
+#' @return The tier labels, named by tier.
+#' @noRd
+omicNormRuvShownTiers <- function(design) {
+    tiers <- design$tiers
+    tiers[intersect(design$hidden_tier_labels, names(tiers))] <- ""
+    tiers
 }
 
 #' The comparison list's column headings, above the options: the two figure columns say what is measured and in
@@ -312,7 +324,7 @@ omicNormRuvDesignRadio <- function(ns, design, table) {
     # KIT-129 fourth pass item 2: as the tab opens, before the session's design is read, no technical replicates.
     table <- omicNormRuvMarkTable(table, technical = FALSE)
     radio <- shiny::radioButtons(ns("ruv_design"), "How unwanted variation is removed:",
-        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = design$tiers),
+        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = omicNormRuvShownTiers(design)),
         choiceValues = vapply(table$options, `[[`, character(1), "id"), selected = table$selected, width = "100%")
     for (option in table$options) {
         if (!identical(option$status, "unavailable") && is.null(option$unavailable_now)) next
@@ -425,7 +437,22 @@ omicNormRuvDesignSection <- function(ns, norm) {
         shiny::uiOutput(ns("ruv_design_summary")),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
-            omicNormRuvToday(ns, norm)))
+            omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design))))
+}
+
+#' KIT-315 (VAL-561): where the declared `none` is the omic's single Skip entry (`design$skip_design`), the legacy radio
+#' offers Automatic and Manual only, with Automatic as its default, so there is no second Skip entry. Anything else is
+#' returned as it is.
+#' @param norm The omic's `norm` group.
+#' @param design Its `ruv_design`.
+#' @return `norm`.
+#' @noRd
+omicNormRuvWithoutSkipMode <- function(norm, design) {
+    if (is.null(design$skip_design) || is.null(norm$panels$ruv_iii)) return(norm)
+    modes <- norm$panels$ruv_iii$modes
+    norm$panels$ruv_iii$modes <- modes[modes != "skip"]
+    norm$panels$ruv_iii$default <- unname(norm$panels$ruv_iii$modes[[1L]])
+    norm
 }
 
 #' The RUV QC tab's static plot slots for the estimated count's diagnostic, one per assay row, shown under the
@@ -479,7 +506,7 @@ omicNormRuvTableName <- function(design, manager) {
 omicNormRuvShowTable <- function(session, design, table) {
     # (KIT-129 fourth pass item 2: `table` is marked, `omicNormRuvMarkTable`; its selection is the default there.)
     shiny::updateRadioButtons(session, "ruv_design",
-        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = design$tiers),
+        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = omicNormRuvShownTiers(design)),
         choiceValues = vapply(table$options, `[[`, character(1), "id"), selected = table$selected)
     invisible(NULL)
 }
@@ -946,7 +973,7 @@ omicNormRuvControlListHint <- function(message) {
 #' (technical replicates, k against the limit and the controls) are the kernels' refusals, with their messages.
 #' @param input The module's input (or a list with its values).
 #' @param table The route's preset table.
-#' @param omic The omic, for the gate's default.
+#' @param omic The omic: the gate, and the omics whose `none` is the Skip entry (`OMIC_RUV_SKIP_ENTRY_OMICS`).
 #' @return NULL, or `list(ruv_design, legacy, ruv_k_rule, ruv_k, ruv_k_seed, ruv_control_ids)`.
 #' @noRd
 omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
@@ -959,6 +986,11 @@ omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     reason <- if (identical(option$status, "unavailable")) option$unavailable else option$not_offered
     if (!is.null(reason)) refuse(paste(texts[["not_available"]], reason))
     if (identical(option$tier, "legacy")) return(list(ruv_design = design, legacy = TRUE))
+    # KIT-315 (VAL-561): in lipidomics and metabolomics the declared `none` is the single Skip entry; it runs as today's
+    # legacy Skip request (`omicNormApplyRuvDesign` sets the mode), never as the declared none.
+    if (identical(design, "none") && isTRUE(omic %in% OMIC_RUV_SKIP_ENTRY_OMICS)) {
+        return(list(ruv_design = "none", legacy = TRUE, skip = TRUE))
+    }
     if (identical(design, "none")) {
         return(list(ruv_design = "none", legacy = FALSE, ruv_k_rule = NULL, ruv_k = NULL, ruv_k_seed = NULL, ruv_control_ids = NULL))
     }
