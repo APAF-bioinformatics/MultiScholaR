@@ -1512,6 +1512,90 @@ test_that("(sixth pass item 4) the record fields are one set; the methods follow
     expect_false(any(grepl("=", texts, fixed = TRUE)))
 })
 
+test_that("(KIT-312 T6) classic proteomics journey with protected filter steps: save, reopen and replay give the same states, and the record holds the list", {
+    skip_if_not_installed("sva")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    listed <- ids[seq(1L, length(ids), by = 3L)]
+    root <- withr::local_tempdir()
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit312-t6", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    paths <- list(source_dir = file.path(root, "src"), protein_qc_dir = file.path(root, "pqc"), da_output_dir = file.path(root, "da"),
+        publication_graphs_dir = file.path(root, "pub"), time_dir = file.path(root, "time"), results_dir = file.path(root, "res"))
+    for (path in paths) dir.create(path, recursive = TRUE, showWarnings = FALSE)
+    manager$.context$experiment_paths <- paths
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("protein_accession_cleaned", object, list(), "fixture")
+    workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list())))
+    intensity <- list(strict_mode = TRUE, min_reps_per_group = 1L, min_groups = 1L, proteins_intensity_cutoff_percentile = 1,
+        protected_features = listed)
+    kit129Quiet(withDIAStateScope(manager, function() {
+        kept <- computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager), intensity)
+        finishDIAReferenceProteinStep(workflow, kept, publish = FALSE)
+        replicate <- computeDIAReferenceProteinReplicateFilter(manager, getDIAStateReference(manager),
+            list(grouping_variable = "group", protected_features = listed), variant = "whole")
+        finishDIAReferenceProteinStep(workflow, replicate, publish = FALSE)
+        parameters <- c(kit129ProtParameters(), list(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = 11L,
+            ruv_control_ids = listed))
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+    }))
+    record <- buildWorkflowAnalysisRecord(manager)
+    for (operation in c("protein_intensity_filter", "protein_replicate_filter")) {
+        step <- Filter(function(step) identical(step$operation, operation), record$steps)[[1L]]
+        expect_identical(sort(kit129StepParameter(step, "protected_features"), method = "radix"), sort(listed, method = "radix"), info = operation)
+        expect_identical(kit129StepParameter(step, "ruv_control_list_sha256"), trxControlListSha256(listed), info = operation)
+    }
+    saved <- kit129SaveReopenReplay(manager, root, c("initial", "protein_accession_cleaned"), paths)
+    expect_identical(saved$replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(saved$replay$mismatches), character())
+})
+
+# KIT-312 T6b: a record as 0.9.1 wrote it: the one row the new rule adds (the replay marker `ruv_supplied_controls`) is not there.
+kit312StripMarker <- function(record) {
+    for (i in seq_along(record$steps)) {
+        record$steps[[i]]$parameters <- Filter(function(parameter) !identical(parameter$name, "ruv_supplied_controls"), record$steps[[i]]$parameters)
+    }
+    record
+}
+
+test_that("(KIT-312 T6b) classic proteomics: a record without the marker replays under the earlier rule to the same states, with and without a supplied list", {
+    skip_if_not_installed("sva")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    listed <- ids[seq(1L, length(ids), by = 3L)]
+    for (with_list in c(FALSE, TRUE)) {
+        root <- withr::local_tempdir()
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit312-t6b", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        withr::defer(closeDIAStateAdapter(manager))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+        parameters <- if (with_list) c(kit129ProtParameters(), list(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = 11L,
+            ruv_control_ids = listed)) else kit129ProtParameters()
+        # what 0.9.1 did: the controls stay in the tables the DA tests
+        final <- withr::with_options(list(MultiScholaR.ruv_supplied_controls = "tested"), kit129Quiet(withDIAStateScope(manager, function() {
+            run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+            commit <- diaNormalizationCommit(manager, parameters, run)
+            commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+            run$value
+        })))
+        expect_null(final$ruv_controls_removed, info = with_list)
+        json <- file.path(withr::local_tempdir(), "analysis_record.json")
+        writeWorkflowAnalysisRecord(manager, json)
+        record <- kit312StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+        project <- kit129ReplayProject(root, c("initial", "protein_replicate_filtered"))
+        replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin, kit129ReplayInputs(record, root),
+            list(), withr::local_tempdir(), project$api))
+        expect_identical(replay$states, unlist(manager$.context$snapshot$state_history), info = with_list)
+        expect_identical(as.character(replay$mismatches), character(), info = with_list)
+    }
+})
+
 test_that("(sixth pass items 4 to 6) classic proteomics: the record and the study parameters carry the design; save, reopen and replay give the same states", {
     skip_if_not_installed("sva")
     object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
@@ -1647,6 +1731,35 @@ test_that("(sixth pass items 4 and 5) transcriptomics: the record carries the de
     saved <- kit129SaveReopenReplay(owner, fixture$source_dir, c("initial", "trx_raw_data_s4"), fixture$paths)
     expect_identical(saved$replay$states, unlist(owner$.context$snapshot$state_history))
     expect_identical(as.character(saved$replay$mismatches), character())
+})
+
+test_that("(KIT-312 T6b) transcriptomics: a record without the marker replays under the earlier rule to the same states, with and without a supplied list", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    genes <- kit129TrxFilteredGenes()
+    listed <- genes[seq(1L, length(genes), by = 7L)]
+    preconditions <- c("initial", "trx_raw_data_s4")
+    for (with_list in c(FALSE, TRUE)) {
+        # what 0.9.1 did: the filters ran without the list, the controls stay in the counts the DA tests
+        fixture <- kit129TrxOwner()
+        owner <- fixture$owner
+        design <- if (with_list) trxRuvDesignParameters("supplied_controls", 2L, "user", ruv_control_ids = listed) else
+            trxRuvDesignParameters("groups_all_features", 2L, "user")
+        run <- withr::with_options(list(MultiScholaR.ruv_supplied_controls = "tested"),
+            kit129Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = design)))
+        expect_null(run$value$outcomes$ruv_controls_removed, info = with_list)
+        if (with_list) {
+            state <- withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, getWorkflowStateReference(owner)))
+            expect_true(all(listed %in% rownames(trxAssayInputs(state)$counts)))
+        }
+        json <- file.path(withr::local_tempdir(), "analysis_record.json")
+        writeWorkflowAnalysisRecord(owner, json)
+        record <- kit312StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+        project <- kit129ReplayProject(fixture$source_dir, preconditions)
+        replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin,
+            kit129ReplayInputs(record, fixture$source_dir), fixture$paths, withr::local_tempdir(), project$api))
+        expect_identical(replay$states, unlist(owner$.context$snapshot$state_history), info = with_list)
+        expect_identical(as.character(replay$mismatches), character(), info = with_list)
+    }
 })
 
 test_that("(sixth pass items 4 and 5) DIA with limpa: the record carries the declared rules; save, reopen and replay give the same states", {

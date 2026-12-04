@@ -142,6 +142,13 @@ test_that("T9 no diagnostics text gives a verdict, and a sentence changes only i
     expect_gt(length(diagnostics), 60L)
     verdicts <- c("recommend", "should", "must", "best", "choose", "better", "worse", "smaller", "larger", "follows", "with care")
     for (word in verdicts) expect_false(any(grepl(word, diagnostics, ignore.case = TRUE)), info = word)
+    # every omic's own table carries the same templates with its feature's word
+    for (table in list(omicNormRuvRunTable("proteomics"), omicNormRuvRunTable("proteomics", "DIA_LIMPA"),
+        omicNormRuvRunTable("transcriptomics"), omicNormRuvRunTable("lipidomics"), omicNormRuvRunTable("metabolomics"))) {
+        expect_true(all(names(diagnostics) %in% names(table$texts)))
+        own <- table$texts[names(diagnostics)]
+        for (word in verdicts) expect_false(any(grepl(word, own, ignore.case = TRUE)), info = word)
+    }
     rendered <- function(seed, strength) {
         inputs <- kit316AfterInputs(seed, strength)
         products <- list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", inputs, control_ids = kit316PanelControls()),
@@ -635,7 +642,8 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
     expect_false(identical(corrected$entity_id, start$entity_id))
     after <- request("after", "cheap")
     expect_identical(after[c("stage", "state")], list(stage = "after", state = corrected$entity_id))
-    expect_identical(after$scale$name, "tmm_log_cpm")
+    # after a run the product names the scale as on every route: the matrix that entered the RUV step, as it is
+    expect_identical(after$scale$name, "as_normalised")
     expect_null(after$assays$genes$d1)
     # D7 by hand: the saved TMM log-CPM of the genes the state keeps, and the factors by direct calls of RUVSeq on the
     # upper-quartile counts (its rows are the counts' samples in order), matched to the log-CPM's samples by name
@@ -662,17 +670,42 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
 # ---- T9 guard: no decision reads the diagnostics --------------------------------------------------------------------
 
 test_that("T9 guard: the option table, the chosen design and the run's settings are the same with the diagnostics absent, present and extreme", {
-    planted <- function(strength) list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap",
-        kit316PanelInputs(strength = strength), control_ids = kit316PanelControls())))
-    input <- list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_user = 1, ruv_k_seed = RUV_FACTOR_COUNT_SEED,
-        ruv_control_list = "", ruv_mode = "automatic", ruv_grouping_variable = "group")
+    # the shipped gate: every omic shows the panel (KIT-315), lipidomics and metabolomics with their Skip entry
+    withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
+    planted <- lapply(c(present = 1, extreme = 50), function(strength) list(before = list(cheap =
+        buildRuvDiagnosticsProduct("before", "cheap", kit316PanelInputs(strength = strength), control_ids = kit316PanelControls()))))
+    typed <- list(ruv_k_rule = "user", ruv_k_user = 1, ruv_k_seed = RUV_FACTOR_COUNT_SEED, ruv_control_list = "",
+        ruv_mode = "automatic", ruv_grouping_variable = "group")
+    # The entries of the lipidomics and metabolomics panel, each with the mode its run records: the Skip entry the tab
+    # opens on, a declared design, the legacy radio, and the supplied controls a held control list pre-selects (KIT-312).
+    entries <- list(skip = list(ruv_design = "none"), declared = list(ruv_design = "groups_all_features"),
+        legacy = list(ruv_design = "legacy"), held = list(ruv_design = "supplied_controls"))
+    modes <- c(skip = "skip", declared = "groups_all_features", legacy = "automatic", held = "supplied_controls")
+    listed <- c("pos_f011", "pos_f012", "neg_f011")
     bindings <- list(lipidomics = lipidomicsDeclarationBinding, metabolomics = metabolomicsDeclarationBinding)
     for (omic in names(bindings)) {
-        settings <- function(norm_data) omicNormRunSettings(input, list(color_var = "group", shape_var = "group"), norm_data, list(),
-            bindings[[omic]], ruvDesign = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic)))
-        absent <- settings(list(assay_names = NULL))
-        expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = planted(1))), absent, info = omic)
-        expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = planted(50))), absent, info = omic)
+        table <- omicNormRuvRunTable(omic)
+        for (entry in names(entries)) {
+            info <- paste(omic, entry)
+            # the run's own reading of its inputs: the design tab's list comes from the bus (`omicNormRuvInput`)
+            input <- omicNormRuvInput(utils::modifyList(typed, entries[[entry]]),
+                list(ruv_control_list = if (identical(entry, "held")) listed))
+            settings <- function(norm_data) omicNormRunSettings(input, list(color_var = "group", shape_var = "group"), norm_data, list(),
+                bindings[[omic]], ruvDesign = omicNormRuvDesignChoice(input, table, omic))
+            absent <- settings(list(assay_names = NULL))
+            expect_identical(absent$ruv_mode, modes[[entry]], info = info)
+            if (identical(entry, "held")) expect_identical(absent$ruv_parameters$ruv_control_ids, listed, info = info)
+            for (values in planted) {
+                expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = values)), absent, info = info)
+            }
+        }
+        # the pre-selection is the table's and the two flags' alone: Skip, and supplied controls while a list is held
+        for (technical in c(FALSE, TRUE)) {
+            expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = paste(omic, technical))
+            held <- omicNormRuvMarkTable(table, technical = technical, controls = TRUE)
+            expect_identical(held$selected, "supplied_controls", info = paste(omic, technical))
+            expect_identical(omicNormRuvAvailabilityKey("features", held)$selected, "supplied_controls", info = paste(omic, technical))
+        }
     }
     # the option table's marks, its availability key, the chosen design and the transcriptomics request take no argument
     # that could carry the tab's state, so nothing the diagnostics hold can reach them
