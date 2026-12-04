@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-312 correction pass: kit129 classic prot tests, prot-declarations marker row, limpa removed-controls value; base f40b2c08 against head",
+  "label": "KIT-312 correction base f40b2c08 vs head 71fc417a",
+  "package_commit": "71fc417a1952a0a1295794129681b44fdc39a2f8",
+  "base_commit": "f40b2c0878f9ad4a77e1b19f2dcd5adcf7c51b24",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-workflow-prot-declarations.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-kit312-supplied-controls-qc-exempt.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-312 proteomics filters: fail-first of the new test file on a base that lacks it (staging 1043dd58, file copied), against head",
+  "label": "KIT-312 new tests, base 1043dd58+file vs head 71fc417a",
+  "package_commit": "71fc417a1952a0a1295794129681b44fdc39a2f8",
+  "base_commit": "1043dd581d1563d7d7b9cd454a816468ca7fcaad",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-supplied-controls-qc-exempt.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
