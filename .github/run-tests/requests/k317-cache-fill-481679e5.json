@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-317 lifecycle 1: fill the public-input cache once (43 files, 1.88 GB; 0.9.1 manifest, VAL-557 transport) for the 0.9.2 counted re-run",
+  "label": "KIT-317 cache fill on kit-317-cache 481679e5",
+  "package_commit": "481679e5ec4aa50331aec310a5dc96a092b334a0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/k317-fill.R",
+      "args": [
+        "k317-fill-out"
+      ],
+      "env": {},
+      "out": "k317-fill-out",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [
+    "k295-run-fetchfix"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
