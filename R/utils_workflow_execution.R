@@ -3398,6 +3398,11 @@ completeWorkflowAction <- function(owner, operation, value, context = NULL, vari
     if (!is.null(values[["ruv_design", exact = TRUE]]) || !is.null(values[["ruv_control_rule", exact = TRUE]])) {
         recorded <- union(recorded, intersect(RUV_DESIGN_REQUEST_PARAMETERS, names(values)))
     }
+    # KIT-312: a quality filter that ran with supplied controls records the list beside its hash and count.
+    if (length(qcProtectedFeatures(values)) && operation %in% QC_PROTECTED_OPERATIONS) {
+        values <- qcProtectedIdentity(values)
+        recorded <- union(recorded, c(RUV_SUPPLIED_LIST_PARAMETERS, "protected_features"))
+    }
     fixed <- entry$declaration$fixed
     # KIT-190: a managed new-design RUV step ran the declared design, which never selects controls by the ANOVA nor
     # bounds the sweep's k, so the legacy declaration's markers are not recorded for it (as in process).

@@ -1078,7 +1078,8 @@ setMethod(
                 sample_columns = sample_cols,
                 group_labels = group_labels_of(sample_cols),
                 min_values_per_group = count_settings$min_values_per_group,
-                min_groups = count_settings$min_groups
+                min_groups = count_settings$min_groups,
+                protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
             )
 
             message("Filtered assay '", assay_name_for_msg, "'. Original rows: ", nrow(assay_table), ", Filtered rows: ", nrow(filtered_assay))

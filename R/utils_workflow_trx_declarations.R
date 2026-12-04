@@ -187,9 +187,10 @@ trxFilterValue <- function(before, after_expr, after_var, statistics) {
 
 #' The expression filter (rmd:166-175): `filterByExpr` on TMM-scaled library sizes, then the zero-variance rows.
 #' @noRd
-trxExpressionFilterOperation <- function(binding) {
+trxExpressionFilterOperation <- function(binding, protected = FALSE) {
     label <- "trx-expression-filtered"
-    declaration <- newOmicsOperation(binding, "trx_expression_filter", "row", parameters = character(),
+    declaration <- newOmicsOperation(binding, "trx_expression_filter", "row",
+        parameters = if (protected) QC_PROTECTED_IDENTITY_PARAMETERS else character(),
         product_type = "trx.expression_filter_result",
         global_statistics = c(effective_lib_size = "lib.size x the TMM factors of the unfiltered counts (a whole read)",
             median_lib_size = "the median effective library size; the CPM cutoff is min.count / median x 1e6",
@@ -197,21 +198,24 @@ trxExpressionFilterOperation <- function(binding) {
             filter_defaults = "filterByExpr's min.count 10, min.total.count 15, large.n 10, min.prop 0.7"),
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
-            f <- trxExpressionFilter(x$counts, x$design$group)
+            listed <- qcProtectedFeatures(parameters)
+            f <- trxExpressionFilter(x$counts, x$design$group, protected = listed)
             kept <- which(f$keep_expr)[f$keep_var]
             table <- object@count_data[[1L]][kept, , drop = FALSE]
             rownames(table) <- NULL
             object@count_data[[1L]] <- table
+            # KIT-312: the controls the filter protected stay in the state for the RUV step's consistency check.
+            if (length(listed)) object@args[[QC_PROTECTED_ARGS_KEY]] <- listed
             c(list(final = store$checkpoint(object, label)), trxFilterValue(nrow(x$counts), sum(f$keep_expr), length(kept), f))
         })
-    declaration$partitioned <- function(parameters, store) trxPartitionedFilter(binding, store, label)
+    declaration$partitioned <- function(parameters, store) trxPartitionedFilter(binding, store, label, qcProtectedFeatures(parameters))
     declaration
 }
 
 #' The filter's partitioned variant: the pre-pass reads the counts once for the effective library sizes (TMM is a whole
 #' read); each page is then `filterByExpr` with those sizes fixed, and its zero-variance rows (step map: exact).
 #' @noRd
-trxPartitionedFilter <- function(binding, store, label) {
+trxPartitionedFilter <- function(binding, store, label, protected = character()) {
     requireOptionalPackage("edgeR", "the transcriptomics expression filter")
     x <- trxSourceInputs(binding, store)
     dge <- edgeR::calcNormFactors(edgeR::DGEList(counts = x$counts, group = x$design$group), method = "TMM")
@@ -220,19 +224,25 @@ trxPartitionedFilter <- function(binding, store, label) {
         median_lib_size = stats::median(effective))
     runs <- colnames(x$counts)
     group <- x$design$group
+    id_column <- x$id_column
     x <- dge <- NULL
     kept_expr <- 0L
     page_filter <- function(page) {
         if (!nrow(page)) return(page)
         m <- as.matrix(page[, runs, drop = FALSE])
         keep <- edgeR::filterByExpr(m, group = group, lib.size = effective)
+        # KIT-312: the supplied controls are exempt from this mask only (the zero-variance rule below still applies).
+        if (length(protected)) keep <- keep | as.character(page[[id_column]]) %in% protected
         kept_expr <<- kept_expr + sum(keep)
         variable <- if (any(keep)) apply(m[keep, , drop = FALSE], 1, stats::var) > 0 else logical()
         out <- page[which(keep)[variable], , drop = FALSE]
         rownames(out) <- NULL
         out
     }
-    run <- omicsRunPartitioned(binding, store, function(template) template, label,
+    run <- omicsRunPartitioned(binding, store, function(template) {
+        if (length(protected)) template@args[[QC_PROTECTED_ARGS_KEY]] <- protected
+        template
+    }, label,
         write_assay = function(assay, component, prototype, template, partition) partition$write_rows(partition$prototype, page_filter))
     rows <- function(tables) as.integer(tables[[1L]]$metadata$shape[[1L]])
     c(list(final = run$final), trxFilterValue(rows(run$source_tables), kept_expr, rows(run$tables), statistics))
@@ -294,6 +304,8 @@ trxRuvGridOperation <- function(binding, ruv_design = c("legacy", "declared")) {
             controls = "inferred: the least significant genes of the preliminary ~ group QL GLM, coefficient 2"),
         kernel = function(object, parameters, store) {
             trxRefuseDeclaredRuvParameters(parameters)
+            # KIT-312: no supplied list here, so the filters kept none.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]], NULL)
             x <- trxAssayInputs(object)
             trxChooseRuv(x, trxSavedMatrix(store$manager, trxProductValue(store$manager, parameters$logcpm)$log_cpm), parameters)
         })
@@ -316,6 +328,9 @@ trxRuvDesignOperation <- function(binding) {
             # path's one resolution of k, so a request that gives a k under the count is refused (the kernel would take
             # it as resolved); under the user's k the count is recorded beside it.
             canonical <- trxCanonicalRuvDesignParameters(parameters)
+            # KIT-312: the controls the quality filters kept are this step's supplied list, or none.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]],
+                if (identical(canonical$ruv_design, "supplied_controls")) canonical$ruv_control_ids)
             none <- identical(canonical$ruv_design, "none")
             if (!none && !is.na(canonical$ruv_k) && identical(canonical$ruv_k_rule, "num_sv_be")) {
                 trxAbort("a k is not given with ruv_k_rule num_sv_be: the estimated count gives k on the run path",
@@ -502,6 +517,8 @@ trxRuvDesignOutcomes <- function(choice) {
 #' @noRd
 trxRuvsOperation <- function(binding) {
     newOmicsOperation(binding, "trx_ruvs", "whole_matrix", parameters = c("logcpm", "grid"), product_type = "trx.ruvs_result",
+        # KIT-312: the rule marker of the supplied controls' removal at the end of the step (`workflowReplayRuleMarkers`).
+        fixed = list(ruv_supplied_controls = "removed"),
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
             grid <- trxProductValue(store$manager, parameters$grid)
@@ -517,12 +534,25 @@ trxRuvsOperation <- function(binding) {
                     list(control_source = grid$control_source))
             }
             for (w in names(s$W)) object@design_matrix[[w]] <- unname(s$W[[w]])
+            # KIT-312 (VAL-553): the supplied controls are never tested and no later consumer holds them: they leave the
+            # counts the DA tests and the corrected table here, after the factors are estimated.
+            removed <- NULL
+            if (!is.null(declared) && identical(declared$control_rule, "supplied_list") && ruvSuppliedControlsRemovedInForce()) {
+                removed <- intersect(trxCanonicalControlIds(grid$settings$ruv_control_ids), rownames(x$counts))
+                counts_table <- object@count_data[[1L]]
+                counts_table <- counts_table[!as.character(counts_table[[object@gene_id_column]]) %in% removed, , drop = FALSE]
+                rownames(counts_table) <- NULL
+                object@count_data[[1L]] <- counts_table
+                s$log_cpm_ruvs <- s$log_cpm_ruvs[!rownames(s$log_cpm_ruvs) %in% removed, , drop = FALSE]
+            }
             final <- store$checkpoint(object, "trx-ruvs")
             # The products it used are kept as references: an entity id is run-specific, a reference is compared by content.
             list(final = final, corrected = store$table(trxMatrixTable(s$log_cpm_ruvs)), W = s$W, k = grid$chosen$k,
                 control_source = s$control_source, logcpm = trxProductReference(store$manager, parameters$logcpm),
                 grid = trxProductReference(store$manager, parameters$grid),
                 outcomes = if (is.null(declared)) trxRuvOutcomes(grid) else c(trxRuvDesignOutcomes(grid),
+                    # KIT-312: the controls removed at the end of the step and their digest
+                    if (!is.null(removed)) list(ruv_controls_removed = removed, ruv_controls_removed_sha256 = trxControlListSha256(removed)),
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (statistic, threshold, outcome).
                     ruvGroupAssociationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics",
                         declared$id, declared$k_rule, grid$chosen$k, grid$k_record$k_estimate %||% NA_integer_)[ruvGroupAssociationRecordFields]))
@@ -754,7 +784,8 @@ trxRouteReplay <- local({
     }
     list(
         expression_filter = function(binding, manager, step, parameters, config, description) {
-            runTrxReferenceExpressionFilter(manager, config, description, state_name = step$state)
+            runTrxReferenceExpressionFilter(manager, config, description, state_name = step$state,
+                protected_features = parameters[["protected_features", exact = TRUE]])
         },
         qc_finalize = store_step,
         reset = store_step,
@@ -1261,16 +1292,18 @@ recordTrxDesignProvenance <- function(manager, object, source_dir = NULL, design
 
 #' The expression filter's tab step.
 #' @noRd
-trxExpressionFilterStep <- function(description = NULL, state_name = NULL) {
-    list(operation = "trx_expression_filter", parameters = list(), state_name = state_name %||% "trx_expression_filtered",
+trxExpressionFilterStep <- function(description = NULL, state_name = NULL, protected_features = NULL) {
+    list(operation = "trx_expression_filter", parameters = if (length(protected_features)) list(protected_features = protected_features) else list(),
+        state_name = state_name %||% "trx_expression_filtered",
         description = description %||% "Applied the expression filter (filterByExpr) and removed zero-variance genes")
 }
 
 #' Run the expression filter on the head and commit it.
 #' @param variant `whole` or `partitioned`; NULL runs the registry default (`partitioned`, KIT-100).
 #' @noRd
-runTrxReferenceExpressionFilter <- function(manager, config, description = NULL, state_name = NULL, variant = NULL) {
-    step <- trxExpressionFilterStep(description, state_name)
+runTrxReferenceExpressionFilter <- function(manager, config, description = NULL, state_name = NULL, variant = NULL,
+    protected_features = NULL) {
+    step <- trxExpressionFilterStep(description, state_name, protected_features)
     if (!is.null(variant)) step$parameters$variant <- variant
     runWorkflowOmicsReferenceStep(manager, step, config)
 }

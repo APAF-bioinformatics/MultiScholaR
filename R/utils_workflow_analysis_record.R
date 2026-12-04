@@ -789,7 +789,11 @@ workflowReplayRuleMarkers <- list(
     # ("present"), and the filter step marks the proteins kept with one (`low_intensity_groups`); records made before
     # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
     threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
-        earlier = "missing"))
+        earlier = "missing"),
+    # KIT-312 (VAL-547, VAL-553): a RUV step under the design supplied_controls removes the listed controls from the
+    # tables that go to the DA and to every other consumer, and refuses a protected list other than its own ("removed");
+    # records made before tested them in transcriptomics and proteomics and checked nothing ("tested").
+    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).

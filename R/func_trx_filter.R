@@ -4,18 +4,21 @@
 #' The notebook's expression filter.
 #' @param counts Numeric genes-by-runs count matrix in design order (whole numbers; checked).
 #' @param group The design's group factor, in the same order.
+#' @param protected Gene IDs exempt from the `filterByExpr` mask (KIT-312: the user's supplied RUV controls); the
+#'   zero-variance rule still applies to them. Empty (the default): the filter as before.
 #' @return A list: `effective_lib_size` (lib.size x TMM norm.factors of the unfiltered counts, the sizes
 #'   `filterByExpr.DGEList` uses), `min_sample_size` and `median_lib_size` (as `filterByExpr.default` computes them,
 #'   recorded for a partitioned variant; the mask always comes from the edgeR call), `keep_expr` (the
 #'   `edgeR::filterByExpr` mask), `keep_var` (the zero-variance mask on the expression-filtered counts) and
 #'   `filtered_counts`. Refuses `trx_filter_empty` when no gene survives.
 #' @noRd
-trxExpressionFilter <- function(counts, group) {
+trxExpressionFilter <- function(counts, group, protected = character()) {
     validateTrxCounts(counts)
     requireOptionalPackage("edgeR", "the transcriptomics expression filter")
     dge_raw <- edgeR::DGEList(counts = counts, group = group)
     dge_raw <- edgeR::calcNormFactors(dge_raw, method = "TMM")
     keep_expr <- edgeR::filterByExpr(dge_raw, group = group)
+    if (length(protected)) keep_expr <- keep_expr | rownames(counts) %in% protected
     # drop = FALSE: a single surviving gene stays a matrix (the notebook would fail there); identical otherwise.
     filtered <- counts[keep_expr, , drop = FALSE]
     gene_vars <- apply(filtered, 1, stats::var)
