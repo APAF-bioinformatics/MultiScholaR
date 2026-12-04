@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-315 final head: new file, base 86e72dd9 (kit-312 7eac7f07 plus the test file) against head f91def56",
+  "label": "KIT-315 new file base 86e72dd9 vs head f91def56",
+  "package_commit": "f91def5612f82d90e8d7b2d0231f4ecbf5c01a8b",
+  "base_commit": "86e72dd99689b5676f8d0f01a6a3baa53d637ef0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit315-lipid-metab-ruv-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-315 final head: R CMD check, base 7eac7f07 (staging plus KIT-312) against head f91def56",
+  "label": "KIT-315 check base 7eac7f07 vs head f91def56",
+  "package_commit": "f91def5612f82d90e8d7b2d0231f4ecbf5c01a8b",
+  "base_commit": "7eac7f073f4fbff4fdcba6a7fd81d42bc7852be0",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
