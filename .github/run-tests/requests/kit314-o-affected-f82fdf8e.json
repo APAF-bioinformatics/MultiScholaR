@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-314 correction of the merged-head pass (argument order of omicNormRuvMarkTable): the 9 affected files, base 53ab6227 vs head f82fdf8e; predictions-b-omics.md",
+  "label": "KIT-314 affected files base 53ab6227 vs head f82fdf8e",
+  "package_commit": "f82fdf8ef1b9addfeae5a01cddc47c52b7a85436",
+  "base_commit": "53ab62273a7836f0eb8baf2c1999178725d9a109",
+  "tools_ref": "",
+  "tests": [
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit312-correction-pass.R",
+    "test-kit312-gui-control-list.R",
+    "test-kit314-batch-options.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-declaration.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omic-gui-config.R",
+    "test-kit304-prot-ruv-default.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
