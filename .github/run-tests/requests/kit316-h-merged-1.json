@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-316: after the merge of v0.9-staging (KIT-312 + KIT-315): the two KIT-316 test files, the two test files made green (test-only), and the files the merge brought or changed around the lipid/metab panel; base+files against head (prediction E11)",
+  "label": "KIT-316 H merged head adc3d41a vs base+files 063b89a2",
+  "package_commit": "adc3d41a385f47cfa643189d2ce5c412fc79049b",
+  "base_commit": "063b89a2c6f23dcc4d63f03a58ea18f9f3a3d8e4",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-worker-figures.R",
+    "test-omic-norm-module.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit312-audit-repairs.R",
+    "test-kit312-trx-controls-removed.R",
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit294-lipid-metab-ruv-default.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit312-correction-pass.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
