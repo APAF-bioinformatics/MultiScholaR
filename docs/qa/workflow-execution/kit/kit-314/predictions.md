@@ -16,8 +16,8 @@ The combined option's availability (k = 1) is residual_df - 1 >= 1, worked out b
 | T2 (every `omicBatchDeclaration` case: declared/not, class table, residual_df, group slot, pairs, k=0 definition) | FAIL (all) | PASS | `could not find function "omicBatchDeclaration"` |
 | T1 save and assign: shared (trx) builder and proteomics builder save an entered batch into `batch`; clearing; two levels per assay | FAIL | PASS | no `assign_batch` input: the design keeps NA |
 | T1 partial entry refused at save, naming the samples, no result set | FAIL | PASS | base saves the partial column |
-| T1 guard: no entry gives a design table identical to the same clicks without the new controls; saved `batch` all NA | PASS | PASS | unchanged path |
-| T1 guard: an imported/prefilled `batch` loads and is kept by the initial state (shared) and by the proteomics sync | PASS | PASS | existing behaviour; edit-after-prefill row FAILS on base (no action) |
+| T1 guard (head against head): a design saved with no entry equals the one saved with the box cleared (no `batch` column in either); base identity is carried by the dependents' saved-design expectations (named in the dependents list), not by this row | PASS | PASS | unchanged path |
+| T1 guard: an imported/prefilled `batch` loads and is kept by the initial state (shared) and by the proteomics sync (kept: test-prot-04-design.R:1596) | PASS | PASS | existing behaviour; edit-after-prefill row FAILS on base (no action) |
 
 ## Dependents (expected differences, named)
 - `test-omic-design-module.R`: the digests `lipid_frame`, `trx_frame`, `trx_builder`, `builder`, `metab_frame`, `metab_builder` differ by the new controls (their `expect_identical` lines fail on head); the output-name list and every behaviour assertion unchanged.
@@ -30,3 +30,7 @@ No new NOTE/WARNING; undocumented-argument checks do not apply (`@noRd`). Instal
 
 ## Cost (Part A share of the 77 core-h engineering ceiling)
 Install 0.8; new file base+file about 1.0 (small file, the lane's fixed cost dominates); R CMD check two sides 2 x 2.2 = 4.4; design dependents (about 18 files, none of the heavy lane `test-kit129-run-path.R`) 4 to 8. One pass 10.2 to 14.2 core-h; with re-sends of failed lanes only up to 25 core-h. The remaining 52 core-h of the 77 are for Parts B and the merged head.
+
+## IA-01 re-send (VAL-54 instrument re-send 1 of 3)
+
+test-kit247-design-resave.R alone, base b89778ca against head 91d97960, `file_timeouts` 90 minutes. Predicted: 190 passed, 0 failed, 0 skipped, 0 errors on both sides, outcome `same`. The 45-minute limit in 47317595517 was a request defect.
