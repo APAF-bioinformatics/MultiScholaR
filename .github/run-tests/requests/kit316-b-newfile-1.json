@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-316: fail-first of the two new test files (statistics with T7, T8; panel: product, record section, sentences, plots, section), base+file against head",
+  "label": "KIT-316 B new files, base+file 89166fb4 vs head 8c6ec9c0",
+  "package_commit": "8c6ec9c02eca5fae9d5a79596ae71cafbd33e855",
+  "base_commit": "89166fb42460fd81136234ec344f06cf70a5331e",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
