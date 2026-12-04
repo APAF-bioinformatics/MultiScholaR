@@ -45,3 +45,21 @@ Not predicted with confidence (never run):
 - "T14 the section ...": the alternative text is read from `shiny::testServer`'s plot output, which draws the plot on the runner's graphics device. A failure to open a device there is an instrument matter of that expectation, not of the alternative text.
 - "T9 ... a sentence changes only in its numbers": rests on both fixtures having the same statuses in every diagnostic (the count of patterns is set by hand for that reason) and on the controls' median shift having the same sign in both.
 - "T14 every sentence is a template": the third D5 sentence names A as the group in which the controls are lower (20 of the 60 controls are shifted up in B); a fixture whose median shift is not positive fails that line only.
+
+## E5. The action of the lipidomics, metabolomics and transcriptomics routes, the head field, the record section and its replay (committed before the request)
+
+Four tests added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` (12 in the file); base is `kit-316-base-file` (91d97960 plus only the two test files). Fixture: a synthetic lipidomics store (two assays of 120 features, two groups of six, 70 listed controls per assay measured in every sample), the action run in process through `runWorkflowOmicsPublicationInProcess` and accepted by `acceptRuvDiagnosticsProduct`.
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | the four new tests fail | "T13 the registered action" fails at its first expectation (`workflowOperationEntry("lipid_ruv_diagnostics")` is not registered on base); "T8 T10 guard" and "T11 the record lists" error at the first request (the operation is unknown to the binding); "T13 a managed session" errors (`requestOmicNormRuvDiagnostics` absent) |
+| head | the four pass, none skipped (`sva` is an extra package of the request) | |
+
+Stated before the run, as numbers the tests assert: 70 usable controls in D5 before and after the run (the after stage reads the matrix that entered the RUV step, controls included); D7's pairs equal `ruvDiagD7` called on the uncorrected values with the run's W (1e-12), none of the 140 listed ids among the tested rows; D8 `ok` with 70 usable controls and k = 1; after the run the saved estimate is read and `estimateRuvFactorCount` is never called; with and without the four requests the RUV step's record (state, operation, variant, parameters, outcomes), the corrected tables, the `args` of the RUV state, the DA's record and its tables are identical; a forced deadline of 0.0001 s gives `timed_out` in a completed product, and computing the section again from the record under that deadline reproduces every recorded value and keeps the timeout as a status.
+
+Not predicted with confidence (never run):
+- "T8 T10 guard": identity of the record's RUV step between two stores rests on that step's recorded fields holding nothing specific to a store or a time. A field that is (an entity id, a timestamp) fails the comparison as a defect of the test, not of the guard; the correction is to name it and leave it out.
+- "T11": the equality of the section computed again with the first one rests on the same store (the state identities are compared too). A whole-journey replay through `replayWorkflowAnalysisRecord` on a prepared copy is not in this file: its call of `replayWorkflowRuvDiagnostics` is one line after the last analysis, and the function it calls is what this test runs.
+- "T13 the registered action": `expect_identical(before$assays, direct$assays)` rests on the tables read back from the store holding the doubles the fixture wrote.
+
+Dependents expected to move (to be confirmed by the dependents request, not by this one): the registered-operation lists gain `lipid_ruv_diagnostics`, `metab_ruv_diagnostics` and `trx_ruv_diagnostics` (`test-workflow-operation-registry.R`, `test-workflow-omics-declarations.R`, `test-workflow-trx-declarations.R` where they list a binding's publications); a transcriptomics run under a managed session queues two more requests after its last action and an in-process run makes two more calls (`test-trx-norm-module.R`, where it counts requests with the RUV design gate on).

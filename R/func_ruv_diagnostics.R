@@ -954,10 +954,12 @@ ruvDiagDesign <- function(design, group_column, units = NULL) {
 #' @param estimate A saved value of `estimateRuvFactorCount` for `values`, or NULL.
 #' @param requested Whether the analyst asked for the shuffle part (no size limit).
 #' @param deadline Seconds after which the shuffle part stops; NULL is no limit.
+#' @param recorded_timeout The seconds of a timeout an analysis record holds for this part, or NULL: the replay of the
+#'   record keeps that status and computes nothing in its place (ticket section 7).
 #' @return A named list of diagnostics, each a list with a `status`.
 #' @noRd
 computeRuvDiagnostics <- function(values, design, group_column, part = c("cheap", "shuffle"), control_ids = NULL,
-    units = NULL, estimate = NULL, requested = FALSE, deadline = ruvDiagnosticsDeadline()) {
+    units = NULL, estimate = NULL, requested = FALSE, deadline = ruvDiagnosticsDeadline(), recorded_timeout = NULL) {
     part <- match.arg(part)
     checkmate::assert_matrix(values, mode = "numeric", ncols = nrow(design))
     read <- ruvDiagDesign(design, group_column, units)
@@ -976,6 +978,10 @@ computeRuvDiagnostics <- function(values, design, group_column, part = c("cheap"
     oversize <- !requested && complete * ncol(values)^2 > RUV_DIAGNOSTICS_AUTO_SIZE
     size_status <- list(status = "not_computed_size", features_complete = complete, samples = ncol(values))
     if (oversize && !saved) return(list(d3 = size_status, d3_batch = if (batch_variant) size_status, d4 = size_status))
+    if (!is.null(recorded_timeout)) {
+        status <- list(status = "timed_out", seconds = as.numeric(recorded_timeout))
+        return(list(d3 = status, d3_batch = if (batch_variant) status, d4 = status))
+    }
     computed <- ruvDiagWithDeadline(function() {
         d3 <- ruvDiagD3(values, read$group, units = read$units, estimate = if (saved) estimate)
         d3_batch <- if (!batch_variant) {
@@ -1089,16 +1095,18 @@ ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
 #'   and, per assay by name, `values` (feature-by-sample matrix, rows named by feature id), `design` (one row per
 #'   column of `values`, in its order), `units` (the biological unit of each sample under declared technical
 #'   replicates, or NULL), `offset` (the log2 offset of `raw_log2_median`), `estimate` (a saved estimate for `values`,
-#'   or NULL) and, after a run, `run` (see `computeRuvDiagnosticsOfRun`).
+#'   or NULL) and, after a run, `run` (see `computeRuvDiagnosticsOfRun`; NULL when the run made no RUV step).
 #' @param control_ids The design's control list, or NULL.
 #' @param requested Whether the analyst asked for the shuffle part.
 #' @param state The identity of the state the values were read from.
 #' @param deadline Seconds after which an automatic shuffle request stops.
+#' @param recorded_timeout See `computeRuvDiagnostics`.
 #' @return A list: `schema`, `stage`, `part`, `requested`, `state`, the design-derived inputs, `scale`, `control_list`
 #'   (count and sha256 only), `seeds`, `rng_kind`, `package_version` and `assays`.
 #' @noRd
 buildRuvDiagnosticsProduct <- function(stage = c("before", "after"), part = c("cheap", "shuffle"), inputs,
-    control_ids = NULL, requested = FALSE, state = NA_character_, deadline = ruvDiagnosticsDeadline()) {
+    control_ids = NULL, requested = FALSE, state = NA_character_, deadline = ruvDiagnosticsDeadline(),
+    recorded_timeout = NULL) {
     stage <- match.arg(stage)
     part <- match.arg(part)
     checkmate::assert_list(inputs$assays, min.len = 1L, names = "unique")
@@ -1109,9 +1117,12 @@ buildRuvDiagnosticsProduct <- function(stage = c("before", "after"), part = c("c
         values <- if (before) ruvDiagnosticScale(assay$values, inputs$scale, assay$offset %||% 0)$values else assay$values
         values[!is.finite(values)] <- NA_real_
         diagnostics <- computeRuvDiagnostics(values, assay$design, inputs$group_column, part, control_ids = control_ids,
-            units = assay$units, estimate = assay$estimate, requested = requested, deadline = deadline)
+            units = assay$units, estimate = assay$estimate, requested = requested, deadline = deadline,
+            recorded_timeout = recorded_timeout)
         if (before) return(diagnostics)
         diagnostics$d1 <- NULL
+        # a state no RUV step made (the run skipped it): the values after the run, and nothing of a run
+        if (is.null(assay$run)) return(diagnostics)
         c(diagnostics, computeRuvDiagnosticsOfRun(part, assay$run, assay$design, inputs$group_column, control_ids, assay$units))
     })
     first <- inputs$assays[[1L]]

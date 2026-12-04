@@ -404,3 +404,123 @@ ruvDiagnosticsRouteLabel <- function(manager) {
     if (identical(manager$workflow_type, "DIA_LIMPA")) return("unweighted")
     if (identical(manager$.context$omic_type, "transcriptomics")) "counts_model"
 }
+
+# ------------------------------------------------------------------------------------------------------------------
+# The requests (ticket 3.7): the same triggers under a managed session and in process, no button for the automatic set.
+# ------------------------------------------------------------------------------------------------------------------
+
+#' Whether the head is a state before any normalisation of the tab: going back through the history, a Reset is met
+#' before any step of a run (or neither is met). The before stage is computed for such a head only.
+#' @param manager The session's state owner.
+#' @param prefix The binding's prefix.
+#' @noRd
+ruvDiagnosticsBeforeApplies <- function(manager, prefix) {
+    snapshot <- manager$.context$snapshot
+    run <- paste0(prefix, c("_itsd_normalisation", "_log2", "_between_sample_normalisation", "_ruv", "_ruvs"))
+    for (state in rev(as.character(unlist(snapshot$state_history)))) {
+        operation <- snapshot$step_provenance[[state]]$operation %||% ""
+        if (identical(operation, paste0(prefix, "_reset"))) return(TRUE)
+        if (operation %in% run) return(FALSE)
+    }
+    TRUE
+}
+
+#' The products the head holds for states of its history (`acceptRuvDiagnosticsProduct`), as the section reads them:
+#' what a restored project shows without computing anything again.
+#' @param manager The session's state owner.
+#' @return `list(before = list(cheap, shuffle), after = list(cheap, shuffle))` of products; absent ones are left out.
+#' @noRd
+readRuvDiagnosticsOfHead <- function(manager) {
+    snapshot <- manager$.context$snapshot
+    state <- list()
+    for (stage in names(snapshot$ruv_diagnostics)) for (part in names(snapshot$ruv_diagnostics[[stage]])) {
+        entry <- snapshot$ruv_diagnostics[[stage]][[part]]
+        if (!workflowRecordExportIsCurrent(snapshot, entry)) next
+        state[[stage]][[part]] <- withWorkflowStateScope(manager, function() resolveWorkflowStateValue(manager$.context, entry$reference))
+    }
+    state
+}
+
+#' Request the diagnostics of one stage: the cheap part, then the shuffles, so that the cheap ones are shown first.
+#' Under a managed session they are the worker's actions, queued behind what runs; in process they are computed here.
+#' Each delivery accepts the product on the head and gives it to the section. A failure is logged and stops nothing.
+#' @param stage `before` or `after`.
+#' @param route `list(operation, runner, in_process, offset)`: the action's registered name, a function giving the
+#'   omic's managed runner or NULL, a function `(parameters)` running the action in process and giving its display,
+#'   and the panel's log2 offset.
+#' @param workflowData The bus (`state_manager`, `ruv_control_list`).
+#' @param normData The tab's state.
+#' @param addLog The tab's log.
+#' @param parts The parts to request.
+#' @param requested Whether the analyst asked (no size limit, no automatic deadline).
+#' @return Whether anything was requested, invisibly.
+#' @noRd
+requestOmicNormRuvDiagnostics <- function(stage, route, workflowData, normData, addLog, parts = c("cheap", "shuffle"),
+    requested = FALSE) {
+    manager <- shiny::isolate(workflowData$state_manager)
+    if (!inherits(manager, "DIAStateAdapter")) return(invisible(FALSE))
+    listed <- shiny::isolate(workflowData$ruv_control_list)
+    request <- function(part) list(stage = stage, part = part, requested = requested,
+        control_ids = if (length(listed)) as.character(listed), offset = route$offset %||% 0)
+    not_computed <- function(text) addLog(paste("RUV diagnostics not computed:", text))
+    deliver <- function(display) {
+        if (!is.null(display$message)) return(not_computed(display$message))
+        product <- acceptRuvDiagnosticsProduct(manager, display)
+        state <- shiny::isolate(normData$ruv_diagnostics) %||% list()
+        state[[product$stage]][[product$part]] <- product
+        normData$ruv_diagnostics <- state
+    }
+    failed <- function(error) not_computed(conditionMessage(error))
+    runner <- route$runner()
+    if (!is.null(runner)) {
+        runner$run(lapply(parts, function(part) omicsManagedProduct(route$operation, request(part),
+            function(result) deliver(result$display))), failed = failed, dropped = function() invisible(NULL))
+        return(invisible(TRUE))
+    }
+    for (part in parts) tryCatch(deliver(route$in_process(request(part))), error = failed)
+    invisible(TRUE)
+}
+
+#' The section's requests for the omics of the shared frame: the before stage on entry to the tab, once per head state
+#' (a restored project first shows what its head holds); the after stage when a run has finished (`normData$ruv_run_finished`,
+#' which the run's completion advances); and the analyst's "Compute" for an estimate too large to compute automatically.
+#' @param input The module's input.
+#' @param selectedTab The reactive of the selected tab, or NULL.
+#' @param workflowData,experimentPaths,normData,addLog The tab's.
+#' @param config The omic's GUI configuration.
+#' @return NULL, invisibly.
+#' @noRd
+registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowData, experimentPaths, normData, addLog, config) {
+    binding <- config$binding$binding
+    if (!omicGuiRuvDesignEnabled(binding$omic_type)) return(invisible(NULL))
+    route <- list(operation = paste0(binding$prefix, "_ruv_diagnostics"),
+        runner = function() workflowOmicsManagedActions(binding$omic_type),
+        in_process = function(parameters) runWorkflowOmicsPublicationInProcess(binding, shiny::isolate(workflowData$state_manager),
+            paste0(binding$prefix, "_ruv_diagnostics"), parameters, experimentPaths),
+        offset = config$norm$panels$log2$offset %||% 0)
+    if (!is.null(selectedTab)) shiny::observeEvent(selectedTab(), {
+        manager <- workflowData$state_manager
+        if (!identical(selectedTab(), "norm") || !inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
+        current <- tryCatch(config$binding$read_metadata(manager), error = function(e) NULL)
+        head <- getWorkflowStateReference(manager)
+        if (is.null(current) || !identical(current$class, binding$class) || is.null(head)) return(invisible(NULL))
+        if (identical(shiny::isolate(normData$ruv_diagnostics_head), head$entity_id)) return(invisible(NULL))
+        normData$ruv_diagnostics_head <- head$entity_id
+        held <- readRuvDiagnosticsOfHead(manager)
+        normData$ruv_diagnostics <- held
+        if (ruvDiagnosticsBeforeApplies(manager, binding$prefix) && !identical(held$before$cheap$state, head$entity_id)) {
+            requestOmicNormRuvDiagnostics("before", route, workflowData, normData, addLog)
+        }
+    }, ignoreInit = FALSE)
+    shiny::observeEvent(normData$ruv_run_finished, {
+        state <- shiny::isolate(normData$ruv_diagnostics) %||% list()
+        state$after <- NULL
+        normData$ruv_diagnostics <- state
+        requestOmicNormRuvDiagnostics("after", route, workflowData, normData, addLog)
+    }, ignoreInit = TRUE)
+    shiny::observeEvent(input$ruv_diag_compute, {
+        stage <- if (length(shiny::isolate(normData$ruv_diagnostics)$after)) "after" else "before"
+        requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog, parts = "shuffle", requested = TRUE)
+    }, ignoreInit = TRUE)
+    invisible(NULL)
+}
