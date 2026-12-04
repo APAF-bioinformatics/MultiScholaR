@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 Part B slice 1: fail-first of the options test file, base+file against head (panel, gate, availability, kept choice)",
+  "label": "KIT-314 B1 new file, base+file vs head ed46ac0e",
+  "package_commit": "ed46ac0e79b6c906e935b933fc16eafef178b431",
+  "base_commit": "baf18226a40318939563d8a8dbbdfab08ff99970",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-options.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

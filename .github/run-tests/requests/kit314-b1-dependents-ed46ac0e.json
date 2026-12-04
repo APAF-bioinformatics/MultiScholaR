@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-314 Part B slice 1 dependents: 18 RUV panel, config and record files, base b89778ca against head; predictions-part-b.md",
+  "label": "KIT-314 B1 dependents, base b89778ca vs head ed46ac0e",
+  "package_commit": "ed46ac0e79b6c906e935b933fc16eafef178b431",
+  "base_commit": "b89778cac9432de47788a43419720b189b60ac67",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-gui-config.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit294-lipid-metab-ruv-default.R",
+    "test-kit201-treat-moderation.R",
+    "test-kit307-ruv-control-list-lines.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit312-gui-control-list.R",
+    "test-kit306-limpa-ruv-failed-stops.R",
+    "test-kit303-applied-k-record.R",
+    "test-workflow-analysis-record.R",
+    "test-integration-gui.R",
+    "test-kit174-ruv-grouping.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-trx-ruv-designs.R",
+    "test-ruv-factor-count.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
