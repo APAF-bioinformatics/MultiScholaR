@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-315 correction pass: new file, base 90dc6d65 (staging f52f47ba2 plus the test file, no KIT-312 code) against head 2a0097be (kit-315 merged with kit-312 7eac7f07)",
+  "label": "KIT-315 new file base 90dc6d65 vs head 2a0097be",
+  "package_commit": "2a0097bea53887c133fc0a2567aa920443c72cc6",
+  "base_commit": "90dc6d65af199788ca070adeea6fc77cb334d618",
+  "tools_ref": "",
+  "tests": [
+    "test-kit315-lipid-metab-ruv-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
