@@ -1776,10 +1776,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         block_reason = result$block_reason, blocks = result$blocks,
         parameters = parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            diaRuvCovariatesRuleParameters)],
+            diaRuvCovariatesRuleParameters)]),
         # KIT-312: the controls removed at the end of the step and their digest
         if (!is.null(removed_controls)) list(ruv_controls_removed = removed_controls,
-            ruv_controls_removed_sha256 = trxControlListSha256(removed_controls))), rules)
+            ruv_controls_removed_sha256 = trxControlListSha256(removed_controls)), rules)
 }
 
 #' Run or reuse the RUV-covariates declaration on the DIA_LIMPA route and publish its outputs (KIT-041): after
