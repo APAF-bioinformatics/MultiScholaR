@@ -132,7 +132,8 @@ mod_prot_design_builder_ui <- function(id) {
                             testid(
                                 shiny::actionButton(ns("assign_metadata"), "Assign"),
                                 "prot-design-assign-metadata"
-                            )
+                            ),
+                            omicsDesignBatchControls(ns)
                         ),
 
                         # Technical replicates tab

@@ -1,5 +1,6 @@
-# KIT-314 Part A (VAL-559, VAL-560, VAL-561): `omicBatchDeclaration` (T2; T1, the builders, follows in the next commit).
-# Predictions: docs/qa/workflow-execution/kit/kit-314/predictions.md. Every T2 test fails on base (the function does not exist).
+# KIT-314 Part A (VAL-559, VAL-560, VAL-561): the optional batch, plate or plex entry of the design builders (T1) and
+# `omicBatchDeclaration` (T2). Predictions: docs/qa/workflow-execution/kit/kit-314/predictions.md. Every T2 test and the T1
+# rows that need the new input fail on base; the "guard" rows hold on both.
 
 # ------------------------------------------------------------------------------------------------------------------
 # T2: omicBatchDeclaration.
@@ -165,4 +166,226 @@ test_that("T2 samples without a group are not part of the declaration", {
   expect_true(declaration$declared)
   expect_identical(declaration$class, "estimable")
   expect_identical(declaration$residual_df, 8L)
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T1: the builders.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T1 the batch assignment sets, clears and creates the column, and nothing else changes", {
+  design <- tibble::tibble(Run = paste0("S", 1:4), group = c("A", "A", "B", "B"))
+  assigned <- applyOmicsDesignBatchAssignment(design, c("S1", "S3"), " plate 1 ")
+  expect_identical(assigned$batch, c("plate 1", NA, "plate 1", NA))
+  expect_identical(assigned[c("Run", "group")], design)
+  cleared <- applyOmicsDesignBatchAssignment(assigned, c("S1"), "")
+  expect_identical(cleared$batch, c(NA, NA, "plate 1", NA))
+  numeric <- tibble::tibble(Run = "S1", batch = NA)
+  expect_identical(applyOmicsDesignBatchAssignment(numeric, "S1", "b")$batch, "b")
+})
+
+test_that("T1 the partial-entry rule counts only the runs a save would keep", {
+  design <- tibble::tibble(Run = paste0("S", 1:5), group = c("A", "A", "B", "B", NA),
+    batch = c("b1", "b2", "b1", NA, NA))
+  expect_identical(omicsDesignBatchMissingRuns(design), "S4")
+  expect_identical(omicsDesignBatchMissingRuns(design, removedSamples = "S4"), character(0))
+  expect_identical(omicsDesignBatchMissingRuns(design[1:4, ] |> dplyr::mutate(batch = NA_character_)), character(0))
+  expect_identical(omicsDesignBatchMissingRuns(design[c("Run", "group")]), character(0))
+})
+
+kit314Runs <- paste0("S", 1:8)
+
+kit314SharedInputs <- function(runs = kit314Runs) {
+  list(assays = list(counts = cbind(data.frame(GeneID = c("G1", "G2"), GeneName = c("N1", "N2")),
+    as.data.frame(matrix(1:16, nrow = 2L, dimnames = list(NULL, runs))))),
+    mapping = list(lipid_id_col = "GeneID", annotation_col = "GeneName", sample_columns = runs))
+}
+
+# The shared builder (transcriptomics configuration): `clicks(set, design)` drives it, `set` writes inputs by name and
+# `design()` reads the working design; returns the saved result, the final working design and the notifications.
+kit314SharedBuilder <- function(clicks, existing = NULL, envir = parent.frame()) {
+  inputs <- kit314SharedInputs()
+  seen <- new.env(parent = emptyenv())
+  seen$notes <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+    seen$notes <- c(seen$notes, sprintf("%s: %s", type, paste(as.character(ui), collapse = " ")))
+    invisible(NULL)
+  }, .package = "shiny", .env = envir)
+  suppressMessages(shiny::testServer(mod_omic_design_builder_server, args = list(data_tbl = function() inputs$assays,
+    config_list = shiny::reactive(list(deAnalysisParameters = list(formula_string = "~ 0 + group"))),
+    column_mapping = shiny::reactive(inputs$mapping), existing_design_matrix = existing,
+    config = omicGuiConfig("transcriptomics")), {
+    session$flushReact()
+    clicks(function(...) session$setInputs(...), function() shiny::isolate(design_matrix()))
+    seen$design <- shiny::isolate(design_matrix())
+    seen$saved <- shiny::isolate(session$returned())
+  }))
+  list(saved = seen$saved, design = seen$design, notes = seen$notes)
+}
+
+kit314GroupClicks <- function(set) {
+  set(new_factor = "Ctrl"); set(add_factor = 1L)
+  set(new_factor = "Trt"); set(add_factor = 2L)
+  set(selected_runs = paste0("S", 1:4), factor1_select = "Ctrl", factor2_select = "", factor3_select = "",
+    replicate_start = 1L)
+  set(assign_metadata = 1L)
+  set(selected_runs = paste0("S", 5:8), factor1_select = "Trt", replicate_start = 1L)
+  set(assign_metadata = 2L)
+}
+
+kit314SaveClicks <- function(set) {
+  set(contrast_group1 = "Trt", contrast_group2 = "Ctrl")
+  set(add_contrast = 1L)
+  set(formula_string = "~ 0 + group")
+  set(save_results = 1L)
+}
+
+# Two plates crossing the groups: S1, S2, S5, S6 on plate 1 and the others on plate 2.
+kit314BatchClicks <- function(set) {
+  set(selected_runs = c("S1", "S2", "S5", "S6"), batch_value = "plate1")
+  set(assign_batch = 1L)
+  set(selected_runs = c("S3", "S4", "S7", "S8"), batch_value = "plate2")
+  set(assign_batch = 2L)
+}
+
+test_that("T1 the shared builder saves an entered batch into the design's batch column", {
+  result <- kit314SharedBuilder(function(set, design) {
+    kit314GroupClicks(set)
+    kit314BatchClicks(set)
+    kit314SaveClicks(set)
+  })
+  expect_type(result$saved, "list")
+  saved <- result$saved$design_matrix
+  expect_identical(stats::setNames(saved$batch, saved$Run),
+    c(S1 = "plate1", S2 = "plate1", S3 = "plate2", S4 = "plate2", S5 = "plate1", S6 = "plate1", S7 = "plate2", S8 = "plate2"))
+  declaration <- omicBatchDeclaration(saved, "group")
+  expect_identical(declaration$class, "estimable")
+  expect_match(result$notes[grepl("^message: Batch", result$notes)][[1L]], "Batch assigned to 4 sample(s).", fixed = TRUE)
+})
+
+test_that("T1 a batch entered for some samples only is refused at save, naming the samples", {
+  result <- kit314SharedBuilder(function(set, design) {
+    kit314GroupClicks(set)
+    set(selected_runs = paste0("S", 1:4), batch_value = "plate1")
+    set(assign_batch = 1L)
+    kit314SaveClicks(set)
+  })
+  expect_null(result$saved)
+  refusal <- result$notes[grepl("^error: ", result$notes)]
+  expect_length(refusal, 1L)
+  for (run in paste0("S", 5:8)) expect_match(refusal, run, fixed = TRUE)
+  for (run in paste0("S", 1:4)) expect_no_match(refusal, paste0(run, ","), fixed = TRUE)
+})
+
+test_that("T1 guard: with no entry, or an entry cleared again, the saved design is the design without the new controls", {
+  without <- kit314SharedBuilder(function(set, design) {
+    kit314GroupClicks(set)
+    kit314SaveClicks(set)
+  })
+  cleared <- kit314SharedBuilder(function(set, design) {
+    kit314GroupClicks(set)
+    set(selected_runs = kit314Runs, batch_value = "plate1")
+    set(assign_batch = 1L)
+    set(batch_value = "")
+    set(assign_batch = 2L)
+    kit314SaveClicks(set)
+  })
+  expect_type(without$saved, "list")
+  expect_true(all(is.na(without$saved$design_matrix$batch)))
+  expect_type(without$saved$design_matrix$batch, "character")
+  expect_identical(cleared$saved$design_matrix, without$saved$design_matrix)
+})
+
+test_that("T1 guard: a design loaded with a batch column keeps it", {
+  existing <- tibble::tibble(Run = kit314Runs, group = rep(c("Ctrl", "Trt"), each = 4), factor1 = rep(c("Ctrl", "Trt"), each = 4),
+    factor2 = NA_character_, factor3 = NA_character_, batch = rep(c("b1", "b2"), 4), replicates = rep(1:4, 2),
+    tech_reps = NA_integer_)
+  seen <- NULL
+  result <- kit314SharedBuilder(function(set, design) seen <<- design(), existing = existing)
+  expect_identical(seen$batch, rep(c("b1", "b2"), 4))
+})
+
+test_that("T1 a loaded or prefilled batch is editable through the new input", {
+  existing <- tibble::tibble(Run = kit314Runs, group = rep(c("Ctrl", "Trt"), each = 4), factor1 = rep(c("Ctrl", "Trt"), each = 4),
+    factor2 = NA_character_, factor3 = NA_character_, batch = rep(c("b1", "b2"), 4), replicates = rep(1:4, 2),
+    tech_reps = NA_integer_)
+  result <- kit314SharedBuilder(function(set, design) {
+    set(selected_runs = c("S1", "S2"), batch_value = "plex9")
+    set(assign_batch = 1L)
+    set(contrast_group1 = "Trt", contrast_group2 = "Ctrl")
+    set(add_contrast = 1L)
+    set(formula_string = "~ 0 + group")
+    set(save_results = 1L)
+  }, existing = existing)
+  expect_identical(result$saved$design_matrix$batch, c("plex9", "plex9", rep(c("b1", "b2"), 3)))
+})
+
+kit314ProtOwner <- function(runs, envir = parent.frame()) {
+  owner <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = envir), "kit314-prot", "DIA"),
+    WorkflowState$new(audit_enabled = FALSE))
+  owner$.context$reference_states <- TRUE
+  withr::defer(closeDIAStateAdapter(owner), envir = envir)
+  rows <- sprintf("%s\tP1\t%d", runs, seq_along(runs))
+  table <- prepareDIAParserTable(readr::read_tsv(I(paste0("Run\tProtein.Group\tPrecursor.Normalised\n",
+    paste(rows, collapse = "\n"), "\n")), show_col_types = FALSE))
+  mapping <- list(run_col = "Run", protein_col = "Protein.Group", quantity_col = "Precursor.Normalised")
+  settings <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
+  references <- prepareDIAGUIReferences(owner, list(data_tbl = table, data_cln = table, data_type = "peptide",
+    column_mapping = mapping, config_list = settings))
+  owner$.context$design_adoption_pending <- NULL
+  list(manager = owner, reference = references$data_tbl, mapping = mapping, settings = settings)
+}
+
+kit314ProtBuilder <- function(runs, clicks, envir = parent.frame()) {
+  owner <- kit314ProtOwner(runs, envir)
+  reference <- shiny::reactiveVal(owner$reference)
+  provider <- function() resolveDIAOwnedValue(reference())
+  attr(provider, "dia_reference") <- reference
+  seen <- new.env(parent = emptyenv())
+  seen$notes <- character()
+  testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+    seen$notes <- c(seen$notes, sprintf("%s: %s", type, paste(as.character(ui), collapse = " ")))
+    invisible(NULL)
+  }, .package = "shiny", .env = envir)
+  suppressMessages(shiny::testServer(mod_prot_design_builder_server, args = list(data_tbl = provider,
+    config_list = shiny::reactiveVal(owner$settings), column_mapping = shiny::reactiveVal(owner$mapping)), {
+    session$userData$dia_capacity_manager <- owner$manager
+    session$flushReact()
+    clicks(function(...) session$setInputs(...))
+    seen$saved <- shiny::isolate(session$returned())
+  }))
+  list(saved = seen$saved, notes = seen$notes)
+}
+
+test_that("T1 the proteomics builder saves an entered batch into the design's batch column", {
+  result <- kit314ProtBuilder(kit314Runs, function(set) {
+    kit314GroupClicks(set)
+    kit314BatchClicks(set)
+    kit314SaveClicks(set)
+  })
+  expect_type(result$saved, "list")
+  saved <- result$saved$design_matrix
+  expect_identical(stats::setNames(saved$batch, saved$Run),
+    c(S1 = "plate1", S2 = "plate1", S3 = "plate2", S4 = "plate2", S5 = "plate1", S6 = "plate1", S7 = "plate2", S8 = "plate2"))
+})
+
+test_that("T1 the proteomics builder refuses a partly entered batch at save, naming the samples", {
+  result <- kit314ProtBuilder(kit314Runs, function(set) {
+    kit314GroupClicks(set)
+    set(selected_runs = paste0("S", 1:4), batch_value = "plate1")
+    set(assign_batch = 1L)
+    kit314SaveClicks(set)
+  })
+  expect_null(result$saved)
+  refusal <- result$notes[grepl("^error: ", result$notes)]
+  expect_length(refusal, 1L)
+  for (run in paste0("S", 5:8)) expect_match(refusal, run, fixed = TRUE)
+})
+
+test_that("T1 guard: the proteomics builder with no entry saves an all-missing batch column", {
+  result <- kit314ProtBuilder(kit314Runs, function(set) {
+    kit314GroupClicks(set)
+    kit314SaveClicks(set)
+  })
+  expect_type(result$saved, "list")
+  expect_true(all(is.na(result$saved$design_matrix$batch)))
 })
