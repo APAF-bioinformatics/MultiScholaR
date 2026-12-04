@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-312 section 6 probe, real run: 23 ratio-1 ERCC ids vs import state of 6 SEQC sites via the supplied-control entry; predictions a2fc6d9f6; lifecycle 47304323160 read good; cap 40 core-hours",
+  "label": "KIT-312 probe SEQC on kit-312-probe 24d7d996",
+  "package_commit": "24d7d9966fbed42f49a38436601b954adcbdef04",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-312/probe/probe.R",
+      "args": [
+        "k312-probe-seqc"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k312-probe-seqc",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [
+    "k295-run-fetchfix"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
