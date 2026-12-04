@@ -477,7 +477,7 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
-    ruv_design <- omicNormReadRuvDesign(input, binding$omic_type, addLog)
+    ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog)
     if (!ruv_design$ok) return(invisible(FALSE))
     # KIT-194: the run rule (a refusal, or the previous run's start selected), after every other refusal (7.3). KIT-257:
     # then the earlier RUV-corrected figures are removed; the assays are the tab's, else the head's (R1-03).
@@ -610,7 +610,7 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     run <- config$norm$run
     # KIT-129 fourth pass item 2: a refusal of the RUV design section's choice is the tab's error notice (trx's settings
     # read it, `trxNormGridParameters`).
-    settings <- tryCatch(run$settings(input), omic_norm_ruv_design_invalid = function(error) {
+    settings <- tryCatch(run$settings(omicNormRuvInput(input, workflowData)), omic_norm_ruv_design_invalid = function(error) {
         addLog(paste("ERROR:", conditionMessage(error)))
         shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
         NULL
