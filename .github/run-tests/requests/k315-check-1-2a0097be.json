@@ -1,0 +1,18 @@
+{
+  "requested_by": "KIT-315 R CMD check: base 7eac7f07 (staging plus KIT-312) against head 2a0097be; no new finding expected",
+  "label": "KIT-315 check base 7eac7f07 vs head 2a0097be",
+  "package_commit": "2a0097bea53887c133fc0a2567aa920443c72cc6",
+  "base_commit": "7eac7f073f4fbff4fdcba6a7fd81d42bc7852be0",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
