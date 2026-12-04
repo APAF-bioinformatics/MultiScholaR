@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-312 probe lifecycle re-send 1 of 3 (VAL-54 instrument defect: checks table init in lifecycle.R, run 47300923886); predictions a2fc6d9f6; cap 40 core-hours; no data",
+  "label": "KIT-312 probe lifecycle re-send 1 on kit-312-probe 24d7d996",
+  "package_commit": "24d7d9966fbed42f49a38436601b954adcbdef04",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-312/probe/lifecycle.R",
+      "args": [
+        "k312-probe-lifecycle-2"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k312-probe-lifecycle-2",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [
+    "k295-run-fetchfix"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
