@@ -87,3 +87,5 @@ Re-send 47363969402 (k312-repair-2, 90661b84 against kit-312-basefile3): clean. 
 Corrected: DIA with limpa also has its results change (the Changes sentence names it), and the kept-count sentence says it does not hold for DIA with limpa.
 ## T6b, transcriptomics (audit I-06 minimum)
 Added to test-kit129-run-path.R (the classic T6b's helpers are file-local), run as k312-t6b-trx-1; see runs.tsv.
+
+Run 47369622601 (k312-t6b-trx-1, d8815bd72 against kit-312-basefile4): clean. test-kit129-run-path.R base 569/0/16 to head 769/0/0 (fixed); the transcriptomics T6b (earlier rule, marker row removed, with and without a list) passes on both sides. T6b stays an emulation (classic proteomics and transcriptomics), not a record produced on base by the runner: a recorded ticket deviation.
