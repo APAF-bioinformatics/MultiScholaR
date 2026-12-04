@@ -143,6 +143,46 @@ Not predicted with confidence (never run): that the estimate saved beside a user
 
 **E10 addendum (after run 47375559193, before the re-run).** The head failed one expectation of the new test: it expected the scale name `tmm_log_cpm` after a run, and `buildRuvDiagnosticsProduct` names the after stage's scale `as_normalised` on every route (the lipidomics test asserts the same name). The expectation was this test's error, not the code's; it now reads `as_normalised`. Prediction for the re-run of the panel file on the head alone (the base side is run 47375559193's and does not depend on the changed line): 15 tests pass, 359 expectations, none skipped.
 
+## E11. After the merge of origin/v0.9-staging (53ab6227, KIT-312 + KIT-315): the T9 work it released, the two test files made green, and the files the merge brought (committed before the request)
+
+Merged head: 41fe8400 (merge of 3907cde3 and 53ab6227; one conflict, `NEWS.md`, both sides' entries kept). No `R/` line of this ticket changed in the merge or after it. What the merge changes for this ticket: with the option unset the RUV design section, and so the diagnostics section and its requests, are on for lipidomics and metabolomics too (`omicGuiRuvDesignEnabled`, VAL-574); their tab opens on the Skip entry (`none`, VAL-575); a held control list pre-selects `supplied_controls` (`omicNormRuvMarkTable(controls = TRUE)`).
+
+**Test changes of this ticket's own file** (`test-kit316-ruv-diagnostics-panel.R`, still 15 tests):
+
+- "T9 no diagnostics text gives a verdict ...": the verdict words are also read in every omic's own table (proteomics on both routes, transcriptomics, lipidomics, metabolomics; each must carry every `diag_` template). 5 tables x 12 = 60 expectations more.
+- "T9 guard ...": run under the shipped gate (option unset). For lipidomics and metabolomics the run's settings (`omicNormRunSettings` with `omicNormRuvDesignChoice(input, table, omic)` on the run's own input, `omicNormRuvInput`) are compared with the diagnostics absent, present and extreme for four entries of the panel: the Skip entry (mode `skip`), a declared design (`groups_all_features`), the legacy radio (`automatic`) and supplied controls with a held list of three identifiers (`supplied_controls`, the three ids in the request). The pre-selection is asserted from the table and the two flags alone: `none` without a list, `supplied_controls` with one, with and without technical replicates, and the availability key carries it. 42 expectations where there were 8.
+
+**Test-only edits of two existing files** (coordinator's decision 2 of 2026-12-05; outcome file, deviation 9). Each changed line, as numbered in the merged head's files before the edit:
+
+| File | Line | Was | Is |
+|---|---|---|---|
+| `test-prot-norm-worker-figures.R` | 116 (KIT-122 E1) | `tab_entry = figures` | `tab_entry = c(figures, diagnostics)`, with `diagnostics <- rep("normalization-ruv-diagnostics", 2L)` and a comment line added above |
+| `test-prot-norm-worker-figures.R` | 245 (KIT-122 composite) | `tab_entry = figures` | the same, with the same two added lines |
+| `test-prot-norm-worker-figures.R` | 351 (KIT-182 T8) | `list(tab_entry = figures, ...)` | `list(tab_entry = c(figures, rep("normalization-ruv-diagnostics", 2L)), ...)`, one comment line added above |
+| `test-omic-norm-ruv-design.R` | 417 (expected new outputs of the tab, one expectation per omic) | `slots)), info = omic)` | `slots, sub("ruv_k_estimate", "ruv_diag", slots))), info = omic)`, one comment line added above |
+| `test-omic-norm-ruv-design.R` | 458 | `closed <- regexpr("</details>", html, fixed = TRUE)` | the first closing tag after the k rule's own opening: `closed <- opened + regexpr("</details>", substring(html, opened), fixed = TRUE) - 1L`, one comment line added above |
+| `test-omic-norm-ruv-design.R` | 459 | `expect_length(gregexpr("<details", html, fixed = TRUE)[[1L]], 1L)` | counts `<details class="ruv-design-k-why"` |
+| `test-omic-norm-ruv-design.R` | 460 | `expect_false(grepl("<details[^>]* open", html), info = omic)` | reads `<details class="ruv-design-k-why"[^>]* open` |
+
+Nothing else in either file changes. What the edits assert is unchanged for the k rule's disclosure (one, closed, the rule panels inside it); what they no longer assert is that the page holds no other disclosure (the diagnostics' is open, ticket 3.6).
+
+**Base** is `kit-316-base-file` rebuilt for this head: its earlier head (91d97960 plus this ticket's two test files) merged with origin/v0.9-staging, then the four test files above as of this commit. It holds none of this ticket's `R/` code.
+
+| File | Base | Head | Mechanism |
+|---|---|---|---|
+| `test-kit316-ruv-diagnostics.R` | 32 tests error and the T4 guard passes (5 expectations), as in run 47335801483 | 33 tests, 346 expectations, 0 failed, 0 skipped (as run 47339543118) | unchanged file; the functions are absent on base |
+| `test-kit316-ruv-diagnostics-panel.R` | 71 passed, 1 failed, 15 errors: as run 47375559193 (11, 1, 15) with the 60 new expectations of the T9 texts test passing on an empty set of templates before that test errors; the T9 guard errors where it builds the planted products; no test passes as a whole | 15 tests, 453 expectations (359 + 60 + 34), 0 failed, 0 skipped | `buildRuvDiagnosticsProduct` and the `diag_` templates are absent on base |
+| `test-prot-norm-worker-figures.R` | 68 pass, 3 fail (the three edited lists: base requests no diagnostics) | 71 pass, 0 fail | the two requests of the tab's entry |
+| `test-omic-norm-ruv-design.R` | 1149 pass, 4 fail (line 417's list, once per omic: base has no `ruv_diag_assay<n>`); the three disclosure lines pass on base | 1153 pass, 0 fail | staging's count on its own tree is 1153 (run 47425093613) |
+| `test-kit315-lipid-metab-ruv-panel.R` | 224, ok | 224, ok, the same | its journeys run through the reference runners, which request no diagnostics; its HTML checks name single inputs |
+| `test-kit312-audit-repairs.R`, `test-kit312-correction-pass.R`, `test-kit312-trx-controls-removed.R` | ok (26, 44, 31) | the same | no tab is entered |
+| `test-kit294-lipid-metab-ruv-default.R`, `test-kit304-prot-ruv-default.R` | ok | ok, the same counts | they read single inputs of the rendered tab, or compare two renderings made under the same option |
+| `test-omic-norm-module.R` | failed (it fails on staging: 550 pass, 89 fail in run 47425093613; its stored digests wait for the VAL-410 re-record) | failed; the failures differ from base's only by classes 2 and 3 of E6, now also for lipidomics and metabolomics: the UI digest moves, the registered outputs gain `ruv_diag_assay<n>`, and the tab's entry and a finished run request the diagnostics | on this head the section is on for lipid and metab, so the drive of their tab enters this ticket's observer |
+
+Not predicted with confidence: the number of failing expectations of `test-omic-norm-module.R` on the head (the drive's in-process route computes the diagnostics inside the module for the first time for lipidomics and metabolomics; a failure there is logged by the tab and stops no step, so no new error is expected; a changed state, table or figure digest would be a defect of this ticket); whether `test-kit294` or `test-kit304` hold an expectation over the whole rendered tab that this section moves (none found by reading).
+
+A head failure in a file predicted `ok`, or a difference outside classes 2 and 3 in `test-omic-norm-module.R`, is investigated before anything else is sent (one correction pass).
+
 ## Frozen ahead of section 5 (coordinator, 2026-12-05)
 
 **P-R13, the denominator.** Per contrast, the share above an overlap of 5 and the reading "lead by the share" are computed among the features with a missing value among the samples of that contrast's two groups (`pair_missing` and its count above 5 in D7's record), as ledger row VAL-563 reads. The reading's count (features above an overlap of 5) stays as ticket 5.5 writes it, over features with a missing value in any sample. This is fixed before any public request and is not changed by a result.
@@ -151,4 +191,4 @@ Not predicted with confidence (never run): that the estimate saved beside a user
 
 **Engineering ceiling** 124 core-h (79 raised by 45 for the dependents pass on the merged head).
 
-**Owed on the merged head, each changed line to be named here before the request that runs it:** the test-only edits of `test-prot-norm-worker-figures.R` and `test-omic-norm-ruv-design.R` (outcome file, deviation 9).
+**Owed on the merged head, each changed line named before the request that runs it:** the test-only edits of `test-prot-norm-worker-figures.R` and `test-omic-norm-ruv-design.R` (outcome file, deviation 9). Named in E11.
