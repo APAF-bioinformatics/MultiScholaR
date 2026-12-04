@@ -635,7 +635,8 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
     expect_false(identical(corrected$entity_id, start$entity_id))
     after <- request("after", "cheap")
     expect_identical(after[c("stage", "state")], list(stage = "after", state = corrected$entity_id))
-    expect_identical(after$scale$name, "tmm_log_cpm")
+    # after a run the product names the scale as on every route: the matrix that entered the RUV step, as it is
+    expect_identical(after$scale$name, "as_normalised")
     expect_null(after$assays$genes$d1)
     # D7 by hand: the saved TMM log-CPM of the genes the state keeps, and the factors by direct calls of RUVSeq on the
     # upper-quartile counts (its rows are the counts' samples in order), matched to the log-CPM's samples by name
