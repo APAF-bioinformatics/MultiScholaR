@@ -51,8 +51,51 @@ test_that("(KIT-312 K3) the lipid and metabolite legacy RUV route refuses a held
         error <- tryCatch(kernel(emptied, list(), NULL), error = function(e) e)
         expect_false(inherits(error, "workflow_execution_invalid"), info = binding$prefix)
         # a record made under the earlier rule is not checked
-        withr::local_options(MultiScholaR.ruv_supplied_controls = "tested")
-        error <- tryCatch(kernel(held, list(), NULL), error = function(e) e)
+        error <- withr::with_options(list(MultiScholaR.ruv_supplied_controls = "tested"),
+            tryCatch(kernel(held, list(), NULL), error = function(e) e))
         expect_false(inherits(error, "workflow_execution_invalid"), info = binding$prefix)
     }
+})
+
+k312SkipSettings <- list(ruv_mode = "skip", ruv_parameters = list(), apply_itsd = FALSE, norm_method = "none", log_offset = 1, assay_names = NULL)
+k312SkipArgs <- function(listed) if (length(listed)) stats::setNames(list(listed), QC_PROTECTED_ARGS_KEY) else list()
+
+test_that("(KIT-312 K4) a Skip run is refused when the filters kept a supplied list's controls; no list, or a RUV run, is not", {
+    expect_error(omicsAssertNoProtectedListWithoutRuv(k312SkipArgs(c("a", "b")), k312SkipSettings), class = "workflow_execution_invalid")
+    expect_null(omicsAssertNoProtectedListWithoutRuv(k312SkipArgs(NULL), k312SkipSettings))
+    expect_null(omicsAssertNoProtectedListWithoutRuv(k312SkipArgs(character()), k312SkipSettings))
+    expect_null(omicsAssertNoProtectedListWithoutRuv(k312SkipArgs(c("a", "b")), utils::modifyList(k312SkipSettings, list(ruv_mode = "automatic"))))
+    withr::with_options(list(MultiScholaR.ruv_supplied_controls = "tested"),
+        expect_null(omicsAssertNoProtectedListWithoutRuv(k312SkipArgs(c("a", "b")), k312SkipSettings)))
+})
+
+test_that("(KIT-312 K4) the managed Skip run is refused before any step with a held list; without one it starts its steps", {
+    ran <- 0L
+    runner <- list(progress = function(...) list(close = function() NULL, inc = function(...) NULL), run = function(actions, ...) ran <<- ran + 1L)
+    run <- function(listed) {
+        ran <<- 0L
+        failed <- NULL
+        testthat::local_mocked_bindings(readWorkflowOmicsMetadata = function(...) list(slots = list(args = k312SkipArgs(listed))))
+        result <- runWorkflowOmicsManagedNormalisation(lipidomicsDeclarationBinding, runner, NULL, k312SkipSettings, new.env(), list(),
+            addLog = function(...) NULL, finish = function() NULL, failed = function(error) failed <<- error)
+        list(ran = ran, failed = failed, result = result)
+    }
+    held <- run(c("a", "b"))
+    expect_identical(held$ran, 0L)
+    expect_s3_class(held$failed, "workflow_execution_invalid")
+    free <- run(NULL)
+    expect_identical(free$ran, 1L)
+    expect_null(free$failed)
+})
+
+test_that("(KIT-312 K4) the in-process Skip run is refused before any step with a held list", {
+    logged <- character()
+    state <- methods::new("K312LegacyObject", args = k312SkipArgs(c("a", "b")))
+    testthat::local_mocked_bindings(readWorkflowOmicsState = function(...) state, getWorkflowStateReference = function(...) stop("reached a step"))
+    result <- runWorkflowOmicsInProcessNormalisation(lipidomicsDeclarationBinding, NULL, k312SkipSettings, new.env(), list(),
+        addLog = function(text) logged <<- c(logged, text), advance = function(...) NULL, notify = function(...) NULL,
+        finish = function() NULL, itsd_table = NULL)
+    expect_false(result)
+    expect_true(any(grepl("supplied control", logged)))
+    expect_false(any(grepl("reached a step", logged)))
 })
