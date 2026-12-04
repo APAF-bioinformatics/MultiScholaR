@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-312 section C: C10 against the real design tabs (lipid, proteomics), base+file 5332db507 against head 6e794e70, with test-omic-design-module.R",
+  "label": "KIT-312 C10 real design tab, base-file 5332db507 vs head 6e794e70",
+  "package_commit": "6e794e70935464261acaf25aa53a62b939ceca54",
+  "base_commit": "5332db5076d3b339d493a677d27201a55ddaee6b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-gui-control-list.R",
+    "test-omic-design-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit312-gui-control-list.R": 60,
+    "test-kit247-design-resave.R": 60
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
