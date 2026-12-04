@@ -394,7 +394,7 @@ omicNormDrive <- function(omic, steps) {
             acc$captures[[step]] <- record
             acc$slots[[step]] <- slots
         }
-        ctx <- list(set = set, read = read, tab = tab, workflow = workflow, paths = paths, acc = acc,
+        ctx <- list(ruv_design = defaults$ruv_design, set = set, read = read, tab = tab, workflow = workflow, paths = paths, acc = acc,
             capture = capture, keep = function(name, value) acc$extra[[name]] <- value,
             flags = function() omicNormFlags(shiny::isolate(shiny::reactiveValuesToList(norm_data)), workflow$state_manager),
             closed = function() session$isClosed(),
@@ -432,7 +432,11 @@ omicNormExportRecord <- function(source_dir) {
 #' The steps of each scenario, by name.
 omicNormScenarioSteps <- function(scenario) {
     run <- function(ctx, n, ...) {
-        ctx$set(...)
+        args <- list(...)
+        # KIT-315: where the design radio's default is Skip (`none`), the legacy Automatic and Manual modes are reachable
+        # only under the `legacy` design, as in the browser; the driver chooses it with the mode.
+        if (identical(ctx$ruv_design, "none") && !is.null(args$ruv_mode) && !identical(args$ruv_mode, "skip")) args$ruv_design <- "legacy"
+        do.call(ctx$set, args)
         ctx$set(run_normalization = n)
     }
     switch(scenario,

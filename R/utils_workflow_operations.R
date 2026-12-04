@@ -150,6 +150,10 @@ runSavedOperation <- function(manager, declaration, source, parameters, dependen
     if (all(RUV_SUPPLIED_LIST_PARAMETERS %in% recorded) && !is.null(parameters[["ruv_control_ids", exact = TRUE]])) {
         recorded <- c(recorded, "ruv_control_ids")
     }
+    # KIT-312: the list of a protected quality filter is kept whole beside its hash and count.
+    if (all(RUV_SUPPLIED_LIST_PARAMETERS %in% recorded) && !is.null(parameters[["protected_features", exact = TRUE]])) {
+        recorded <- c(recorded, "protected_features")
+    }
     setWorkflowStepProvenance(manager, declaration$name, parameters$variant %||% "whole", recorded, declaration$fixed,
         values = parameters)
     spec <- readComponentMetadata(manager, source)$data
@@ -221,6 +225,11 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         declared
     }
     binding <- if (entry$omic_type %in% names(omicsDeclarationBindings())) omicsDeclarationBindings()[[entry$omic_type]]
+    # KIT-312: a quality filter that carries supplied controls runs its protected variant (the KIT-129 precedent: the
+    # variant is selected only for a non-empty list, so no-list identities and every earlier record are untouched).
+    if (length(qcProtectedFeatures(parameters)) && !is.null(protectedFilterOperation(entry$name, binding))) {
+        return(list(declaration = protectedFilterOperation(entry$name, binding), parameters = qcProtectedIdentity(parameters)))
+    }
     supplied <- identical(parameters[["ruv_design", exact = TRUE]], "supplied_controls")
     # KIT-313: a first-pass request carries the share and the floor (the omic's default unless a record made before
     # replays) and runs the first-pass variant of the declaration, the KIT-129 `supplied` precedent: a request without
@@ -246,6 +255,20 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
             parameters = c(parameters, list(ruv_da_method = method))))
     }
     list(declaration = entry$declaration, parameters = parameters)
+}
+
+#' The protected variant of a quality filter's declaration (KIT-312), or NULL for a step that has none.
+#' @param name The operation's name. @param binding The omic's declaration binding, or NULL.
+#' @noRd
+protectedFilterOperation <- function(name, binding) {
+    switch(name,
+        lipid_intensity_filter = , metab_intensity_filter = omicsIntensityFilterOperation(binding, protected = TRUE),
+        trx_expression_filter = trxExpressionFilterOperation(binding, protected = TRUE),
+        peptide_intensity_filter = diaPeptideIntensityFilterOperation(protected = TRUE),
+        peptide_replicate_filter = diaPeptideReplicateFilterOperation(protected = TRUE),
+        protein_intensity_filter = diaProteinIntensityFilterOperation(protected = TRUE),
+        protein_replicate_filter = diaProteinReplicateFilterOperation(protected = TRUE),
+        NULL)
 }
 
 #' The DA method a source's RUV declaration names (KIT-129 integration items 1 and 2), read from its record without

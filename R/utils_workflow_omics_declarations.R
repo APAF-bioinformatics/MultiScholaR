@@ -48,7 +48,7 @@ omicsPartitionedWorkingBytesPerColumn <- 48
 #'   `prototype` is the kernel's zero-row output for the assay; `partition` the assay's readers and writers.
 #' @return `list(final, tables, source_tables, id_column)`.
 #' @noRd
-omicsRunPartitioned <- function(binding, store, on_template, label, write_assay) {
+omicsRunPartitioned <- function(binding, store, on_template, label, write_assay, finish = NULL) {
     manager <- store$manager
     context <- manager$.context
     source <- store$source
@@ -68,6 +68,8 @@ omicsRunPartitioned <- function(binding, store, on_template, label, write_assay)
         tables[[assay]] <- tryCatch(suppressWarnings(suppressMessages(write_assay(assay, component,
             methods::slot(result, binding$data_slot)[[assay]], template, partition))), finally = releaseWorkflowTableReadScope(scope))
     }
+    # KIT-312: what the pages found, written to the object before it is checkpointed.
+    if (is.function(finish)) result <- finish(result)
     result <- inheritWorkflowExecutionSource(result, manager, source)
     # The assays are written above; only the design comes from this object.
     attr(result, "dia_execution_fields") <- binding$design_field
@@ -364,14 +366,36 @@ omicsIntensityFilterGroupsPass <- function(values, groups, min_values_per_group,
 #' @param threshold The assay's percentile threshold.
 #' @param proportion The maximum share of samples below the threshold.
 #' @param min_values_per_group,min_groups The checked settings (ignored with `groups` NULL).
+#' @param protected KIT-312: logical per row, TRUE for a supplied control (kept unless it has no value in any sample);
+#'   NULL: no exemption.
 #' @return Logical, one per row.
 #' @noRd
-omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_values_per_group, min_groups) {
+omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_values_per_group, min_groups,
+                                     protected = NULL) {
     values <- as.matrix(values)
     share <- rowSums(values < threshold, na.rm = TRUE) / ncol(values)
     keep <- share < proportion
-    if (!omicsIntensityFilterCountsInForce()) return(keep)
-    keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
+    if (omicsIntensityFilterCountsInForce()) keep <- keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
+    # KIT-312: a supplied control is exempt from both rules; a feature with no value in any sample is not.
+    if (length(protected)) {
+        rescued <- protected & !keep & rowSums(is.finite(values)) > 0L
+        keep <- keep | rescued
+        attr(keep, "rescued") <- rescued
+    }
+    keep
+}
+
+#' A filtered table with the supplied controls its decision kept although they failed it (KIT-312), as the attribute
+#' `kept_by_exemption` (`qcKeptByExemption`); the table as it is when no control was exempt.
+#' @param table The filtered table. @param ids The identifiers of the rows decided, in order.
+#' @param keep The decision of `omicsIntensityFilterKeep`. @param values The samples' values of the rows decided.
+#' @noRd
+omicsAttachKeptByExemption <- function(table, ids, keep, values) {
+    rescued <- attr(keep, "rescued")
+    if (is.null(rescued)) return(table)
+    complete <- rowSums(is.finite(as.matrix(values))) == ncol(as.matrix(values))
+    attr(table, "kept_by_exemption") <- qcKeptByExemption(ids[rescued], ids[rescued & complete])
+    table
 }
 
 #' An exported helper's groups and settings (KIT-217, 5.1, SD-14): `group_labels` aligned with the counted columns and
@@ -397,11 +421,13 @@ omicsIntensityFilterHelperSettings <- function(sample_columns, group_labels, min
 #' Features of one table that fail the per-group count (KIT-217: the step's `removed_missing`, counted first), or 0
 #' under a record's earlier rule.
 #' @noRd
-omicsIntensityFilterRemovedMissing <- function(values, labels, min_values_per_group, min_groups) {
+omicsIntensityFilterRemovedMissing <- function(values, labels, min_values_per_group, min_groups, protected = NULL) {
     if (!omicsIntensityFilterCountsInForce() || !nrow(values)) return(0L)
     settings <- omicsIntensityFilterCountSettings(labels, min_values_per_group, min_groups)
-    as.integer(sum(!omicsIntensityFilterGroupsPass(values, settings$groups, settings$min_values_per_group,
-        settings$min_groups)))
+    failed <- !omicsIntensityFilterGroupsPass(values, settings$groups, settings$min_values_per_group, settings$min_groups)
+    # KIT-312: a supplied control with a value is kept whatever the count says.
+    if (length(protected)) failed <- failed & !(protected & rowSums(is.finite(as.matrix(values))) > 0L)
+    as.integer(sum(failed))
 }
 
 #' The intensity filter (row, after the per-assay quantile pre-pass; the user's 2026-10-28 decision removed the
@@ -410,13 +436,18 @@ omicsIntensityFilterRemovedMissing <- function(values, labels, min_values_per_gr
 #' the per-group count of present values (`omicsIntensityFilterKeep`); the step records its marker and, per assay, the
 #' rows removed for missing values (`removed_missing`, counted first) and for low intensity (`removed_low`).
 #' @noRd
-omicsIntensityFilterOperation <- function(binding) {
-    filter <- function(object, parameters) binding$filter_intensity(object, parameters)
+omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
+    # KIT-312: the protected variant hands the supplied controls to the method through the object's arguments.
+    filter <- function(object, parameters) {
+        listed <- qcProtectedFeatures(parameters)
+        if (length(listed)) object@args[[QC_PROTECTED_ARGS_KEY]] <- listed
+        binding$filter_intensity(object, parameters)
+    }
     # KIT-217: the two settings as the step received them (the declared step always passes both; NULL only in the
     # replay of a record made before, where the earlier rule reads neither).
     count_setting <- function(parameters, i, default) parameters[[binding$intensity_parameters[[i]]]] %||% default
     declaration <- newOmicsOperation(binding, paste0(binding$prefix, "_intensity_filter"), "row",
-        parameters = binding$intensity_parameters,
+        parameters = c(binding$intensity_parameters, if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = paste0(binding$prefix, ".intensity_filter_result"),
         fixed = list(intensity_filter_samples = "design", intensity_filter_missing = "group_counts"),
         global_statistics = stats::setNames(
@@ -426,7 +457,7 @@ omicsIntensityFilterOperation <- function(binding) {
             before <- omicsFeatureCounts(binding, object)
             filtered <- filter(object, parameters)
             removed <- if (omicsIntensityFilterCountsInForce()) omicsIntensityFilterRemovedCounts(binding, object, filtered,
-                count_setting(parameters, 3L, 2L), count_setting(parameters, 4L, 1L))
+                count_setting(parameters, 3L, 2L), count_setting(parameters, 4L, 1L), qcProtectedFeatures(parameters))
             object <- NULL
             value <- list(final = store$checkpoint(filtered, paste0(binding$prefix, "-intensity-filtered")),
                 counts = list(before = before, after = omicsFeatureCounts(binding, filtered)))
@@ -440,7 +471,9 @@ omicsIntensityFilterOperation <- function(binding) {
         proportion <- omicsCleanNumericParameter(parameters[[binding$intensity_parameters[[2L]]]])
         min_values_per_group <- count_setting(parameters, 3L, 2L)
         min_groups <- count_setting(parameters, 4L, 1L)
+        listed <- qcProtectedFeatures(parameters)
         removed <- new.env(parent = emptyenv())
+        exempt <- list()
         run <- omicsRunPartitioned(binding, store, function(template) filter(template, parameters), paste0(binding$prefix, "-intensity-filtered"),
             write_assay = function(assay, component, prototype, template, partition) {
                 removed[[assay]] <- c(missing = 0L, low = 0L)
@@ -459,14 +492,18 @@ omicsIntensityFilterOperation <- function(binding) {
                 group_labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
                 page_filter <- function(page) {
                     kept <- binding$filter_intensity_page(page, threshold, proportion, id_column, sample_columns, group_labels,
-                        min_values_per_group, min_groups)
+                        min_values_per_group, min_groups, protected_ids = listed)
                     missing <- omicsIntensityFilterRemovedMissing(as.data.frame(page)[, sample_columns, drop = FALSE],
-                        group_labels, min_values_per_group, min_groups)
+                        group_labels, min_values_per_group, min_groups,
+                        if (length(listed)) as.character(page[[id_column]]) %in% listed)
                     removed[[assay]] <- removed[[assay]] + c(missing, nrow(page) - nrow(kept) - missing)
+                    exempt[[length(exempt) + 1L]] <<- attr(kept, "kept_by_exemption")
                     kept
                 }
                 partition$write_rows(suppressWarnings(page_filter(partition$prototype)), page_filter)
-            })
+            },
+            finish = function(result) qcSetKeptByExemption(result, paste0(binding$prefix, "_intensity_filter"),
+                qcCombineKeptByExemption(exempt)))
         per_assay <- function(kind) stats::setNames(vapply(names(run$source_tables), function(assay)
             if (is.null(removed[[assay]])) 0L else as.integer(removed[[assay]][[kind]]), integer(1)), names(run$source_tables))
         value <- list(final = run$final, counts = list(before = omicsPartitionedFeatureCounts(binding, store, run$source_tables, run$id_column),
@@ -483,7 +520,7 @@ omicsIntensityFilterOperation <- function(binding) {
 #' the filter counts them: an assay the filter returns whole removes none); for low intensity, the other rows removed.
 #' @return `list(missing, low)`, named integer vectors by assay.
 #' @noRd
-omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_values_per_group, min_groups) {
+omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_values_per_group, min_groups, listed = character()) {
     id_column <- methods::slot(object, binding$id_slot)
     design <- methods::slot(object, "design_matrix")
     design_samples <- as.character(design[[methods::slot(object, "sample_id")]])
@@ -501,7 +538,8 @@ omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_val
         values <- as.data.frame(table)[, sample_columns, drop = FALSE]
         if (all(is.na(unlist(values, use.names = FALSE)))) return(0L)
         labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
-        omicsIntensityFilterRemovedMissing(values, labels, min_values_per_group, min_groups)
+        omicsIntensityFilterRemovedMissing(values, labels, min_values_per_group, min_groups,
+            if (length(listed)) as.character(table[[id_column]]) %in% listed)
     }, integer(1))
     removed <- vapply(seq_along(before), function(i) as.integer(nrow(before[[i]]) - nrow(after[[i]])), integer(1))
     list(missing = stats::setNames(missing, assays), low = stats::setNames(removed - missing, assays))
@@ -887,6 +925,9 @@ omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), sup
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = omicsRuvParameterNames,
         product_type = paste0(binding$prefix, ".ruv_result"),
         kernel = function(object, parameters, store) {
+            # KIT-312 (VAL-553): the legacy route takes no supplied list, so controls the quality filters kept are refused here
+            # (the rule of the declared route's other designs), not tested by the DA. A state without a list passes.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]], NULL)
             ruvIII_C_VaryingFn <- ruvIII_C_Varying
             # KIT-242 Part B (VAL-242 OD-1 (c), Q6.1, Q6.2 (c); VAL-290): under the current rule the search and the k cap
             # read each assay without its samples and features with no value (`omicsRuvWithoutEmpty`), and the search's
@@ -951,7 +992,7 @@ omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), sup
         # KIT-224: the rule marker of the feature levels after the correction (`workflowReplayRuleMarkers`).
         # KIT-190: the rule markers of the control selection and of the bound on k. KIT-242: the marker of the rule by cause.
         fixed = c(list(ruv_feature_levels = "restored", ruv_control_grouping = "kept", ruv_k_bound = "sample_size",
-            ruv_fallback = "by_cause"), ruvFirstPassMarkerFixed()))
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()))
 }
 
 #' The legacy RUV search's outcome per assay by cause (KIT-242 Part B; VAL-242 Q6.2 (c), VAL-290): an assay the search
@@ -1275,7 +1316,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
         # KIT-242 Part B: the marker of the rule by cause (a sample with no value in an assay left out of its factors).
         fixed = list(replicate_sets = paste("the groups (RUV-III); under the design technical_replicates the declared",
             "technical replicates, the biological units (RUV-III)"), test = "the uncorrected values with W1..Wk in the limma model",
-            ruv_fallback = "by_cause") |> utils::modifyList(ruvFirstPassMarkerFixed()),
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed") |> utils::modifyList(ruvFirstPassMarkerFixed()),
         kernel = function(object, parameters, store) {
             invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
             design <- parameters$ruv_design
@@ -1297,7 +1338,11 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
             }
             listed <- if (!identical(design, "none")) ruvDeclaredSuppliedList(parameters)
             if (!is.null(listed) != supplied) invalid("the design supplied_controls runs under its own declaration, with its list")
+            # KIT-312: the controls the quality filters kept are the supplied list, or none.
+            protected <- object@args[[QC_PROTECTED_ARGS_KEY]]
+            assertRuvProtectedListMatches(protected, listed)
             unmatched <- character()
+            itsd_removed <- character()
             separation_plots <- NULL
             if (supplied) {
                 id_column <- methods::slot(object, slots$id)
@@ -1307,7 +1352,15 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                         invalid(sprintf("assay '%s': none of the %d listed control identifiers is a feature of this assay", assay, length(listed)))
                     }
                 }
-                unmatched <- warnRuvSuppliedListUnmatched(listed, unlist(held, use.names = FALSE),
+                # KIT-312 (ticket 3.7, VAL-553): a listed internal standard that ITSD normalisation removed is no longer a feature
+                # of the data (nor independent of the normalisation): it is reported as removed as internal standard, not as unmatched.
+                itsd_removed <- intersect(listed, omicsItsdRemovedIds(object@args))
+                if (length(itsd_removed)) {
+                    cli::cli_inform(c("{length(itsd_removed)} of the {length(listed)} listed control identifiers were removed as internal standard by the ITSD normalisation, so they are not controls",
+                        i = "removed as internal standard: {.val {utils::head(itsd_removed, 5L)}}{if (length(itsd_removed) > 5L) ' and others'}"),
+                        class = "ruv_controls_removed_as_itsd")
+                }
+                unmatched <- warnRuvSuppliedListUnmatched(listed, c(unlist(held, use.names = FALSE), itsd_removed),
                     if (identical(binding$omic_type, "lipidomics")) "lipids" else "metabolites")
                 parameters$ruv_control_ids <- lapply(held, \(ids) listed[listed %in% ids])
             }
@@ -1387,6 +1440,23 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 record
             })
             k <- lapply(factors, `[[`, "k")
+            # KIT-312 (VAL-553): the supplied controls are never tested and no later consumer holds them: they leave the
+            # corrected and the uncorrected tables here, after W is estimated and applied. The DA's own exclusion (the
+            # factors' `not_tested`) then finds none of them.
+            removed <- NULL
+            # KIT-312: the listed controls the quality filters kept although they failed a rule.
+            kept_exempt <- if (supplied) qcKeptByExemptionIds(corrected@args)
+            if (supplied && ruvSuppliedControlsRemovedInForce()) {
+                id_column <- methods::slot(corrected, slots$id)
+                without <- function(tables) lapply(tables, function(table) {
+                    kept <- table[!as.character(table[[id_column]]) %in% listed, , drop = FALSE]
+                    if (is.data.frame(kept)) rownames(kept) <- NULL
+                    kept
+                })
+                removed <- lapply(assays, function(table) sort(intersect(listed, as.character(table[[id_column]])), method = "radix"))
+                assays <- without(assays)
+                methods::slot(corrected, slots$data) <- without(methods::slot(corrected, slots$data))
+            }
             corrected@args$ruv_uncorrected_assays <- assays
             corrected@args$ruv_factors <- records
             seed_used <- if (rule %in% c("num_sv_be", "user")) as.integer(seed) else NA_integer_
@@ -1407,9 +1477,25 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 # KIT-313: the first-pass variant's share and floor (absent: the earlier rule)
                 ruv_first_pass_control_share = first_pass_parameters$share, ruv_first_pass_control_min = first_pass_parameters$min,
                 ruv_control_list_count = if (supplied) length(listed), ruv_control_list_unmatched = if (supplied) unmatched,
+                # KIT-312 (ticket 3.7): the listed standards ITSD normalisation removed (only when there are any)
+                ruv_control_list_removed_as_itsd = if (length(itsd_removed)) itsd_removed,
+                # KIT-312: the controls removed at the end of the step, per assay, and their digest
+                ruv_controls_removed = removed,
+                ruv_controls_removed_sha256 = if (!is.null(removed)) trxControlListSha256(unlist(removed, use.names = FALSE)),
+                ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
         })
+}
+
+#' The identifiers ITSD normalisation removed from a state's assays (KIT-312, ticket 3.7): the standards it used, when it removed
+#' them afterwards (`remove_itsd_after_norm`); empty for a state without an ITSD step or that kept them.
+#' @param args A state's `args`.
+#' @noRd
+omicsItsdRemovedIds <- function(args) {
+    itsd <- args$ITSDNormalization
+    if (!isTRUE(itsd$removed_itsd) || !length(itsd$itsd_features_per_assay)) return(character())
+    unique(as.character(unlist(itsd$itsd_features_per_assay, use.names = FALSE)))
 }
 
 #' Pearson correlations per sample pair within the grouping variable (whole matrix; a product, no state).
@@ -2593,9 +2679,12 @@ omicsBuilderTableVal <- function(label, owner) {
 #' @return `list(operation, parameters, state_name, description)`.
 #' @noRd
 omicsIntensityFilterStep <- function(binding, percentile, proportion, description = NULL, state_name = NULL,
-    min_values_per_group = 2L, min_groups = 1L) {
+    min_values_per_group = 2L, min_groups = 1L, protected_features = NULL) {
+    parameters <- stats::setNames(list(percentile, proportion, min_values_per_group, min_groups), binding$intensity_parameters)
+    # KIT-312: the supplied controls kept through the filter; absent when there are none.
+    if (length(protected_features)) parameters[["protected_features"]] <- protected_features
     list(operation = paste0(binding$prefix, "_intensity_filter"),
-        parameters = stats::setNames(list(percentile, proportion, min_values_per_group, min_groups), binding$intensity_parameters),
+        parameters = parameters,
         state_name = state_name %||% paste0(binding$prefix, "_intensity_filtered"),
         description = description %||% sprintf(paste("Applied %s intensity filter (percentile: %d%%, proportion: %.2f,",
             "values required per group: %s, groups required: %s)"), binding$feature_noun, as.integer(percentile), proportion,
@@ -2635,8 +2724,9 @@ omicsBetweenSampleNormalisationStep <- function(binding, method, description = N
 #' @param parameters The nine RUV parameters by their declared names (the tab's `ruv_params` plus the mode and grouping).
 #' @noRd
 omicsRuvStep <- function(binding, parameters, description = NULL, state_name = NULL) {
-    # KIT-129 integration item 1: with the gate on, a request that names a new design keeps the new design's parameters.
-    declared <- omicGuiRuvDesignEnabled() && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
+    # KIT-129 integration item 1: with the gate on, a request that names a new design keeps the new design's parameters
+    # (KIT-315: the gate of the step's own omic, so the shipped lipidomics and metabolomics request follows the panel).
+    declared <- omicGuiRuvDesignEnabled(binding$omic_type) && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
         !identical(parameters$ruv_design, "legacy")
     list(operation = paste0(binding$prefix, "_ruv"), parameters = if (declared) stats::setNames(lapply(omicsRuvDesignParameterNames,
         \(name) parameters[[name, exact = TRUE]]), omicsRuvDesignParameterNames) else parameters[omicsRuvParameterNames],
@@ -2668,9 +2758,9 @@ runWorkflowOmicsReferenceStep <- function(manager, step, config, source = NULL, 
 
 #' @noRd
 runWorkflowOmicsReferenceIntensityFilter <- function(binding, manager, percentile, proportion, config, description = NULL,
-    state_name = NULL, hydrate = FALSE, min_values_per_group = 2L, min_groups = 1L) {
+    state_name = NULL, hydrate = FALSE, min_values_per_group = 2L, min_groups = 1L, protected_features = NULL) {
     runWorkflowOmicsReferenceStep(manager, omicsIntensityFilterStep(binding, percentile, proportion, description, state_name,
-        min_values_per_group, min_groups), config, hydrate = hydrate)
+        min_values_per_group, min_groups, protected_features), config, hydrate = hydrate)
 }
 
 #' @noRd
@@ -3359,7 +3449,8 @@ omicsRouteReplay <- local({
             runWorkflowOmicsReferenceIntensityFilter(binding, manager, parameters[[binding$intensity_parameters[[1L]]]],
                 parameters[[binding$intensity_parameters[[2L]]]], config, description, state_name = step$state, hydrate = FALSE,
                 min_values_per_group = parameters[[binding$intensity_parameters[[3L]]]],
-                min_groups = parameters[[binding$intensity_parameters[[4L]]]])
+                min_groups = parameters[[binding$intensity_parameters[[4L]]]],
+                protected_features = parameters[["protected_features", exact = TRUE]])
         },
         duplicate_resolution = function(binding, manager, step, parameters, config, description) {
             runWorkflowOmicsReferenceDuplicateResolution(binding, manager, config, description, state_name = step$state, hydrate = FALSE)

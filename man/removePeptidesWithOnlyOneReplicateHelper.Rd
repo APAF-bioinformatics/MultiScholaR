@@ -16,11 +16,15 @@ removePeptidesWithOnlyOneReplicateHelper(
   core_utilisation,
   minimum_distinct_runs = 2L,
   retention_policy = "supported_in_any_group",
-  return_filter_result = FALSE
+  return_filter_result = FALSE,
+  protected_ids = NULL
 )
 }
 \arguments{
 \item{input_table, samples_id_tbl, input_table_sample_id_column, sample_id_tbl_sample_id_column, replicate_group_column, protein_id_column, peptide_sequence_column, core_utilisation, minimum_distinct_runs, retention_policy, return_filter_result}{Runtime inputs used by this function; see the usage section for accepted values.}
+
+\item{protected_ids}{Optional. Protein identifiers whose peptides are retained whatever the support says (the user's
+supplied RUV controls). Without it, no peptide is exempt.}
 }
 \description{
 Retain peptide identities supported by at least two distinct

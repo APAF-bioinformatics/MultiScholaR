@@ -212,7 +212,8 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
                 shiny::showNotification(sprintf(texts[["intensity_success"]], sum(table$Filtered)), type = "message")
             }
             runWorkflowOmicsQcAction(binding, workflow_data, omicsIntensityFilterStep(binding, percentile, proportion,
-                min_values_per_group = min_values_per_group, min_groups = min_groups_required),
+                min_values_per_group = min_values_per_group, min_groups = min_groups_required,
+                protected_features = qcBusControls(workflow_data)), # KIT-312: the design tab's supplied controls
                 deliver, omicQcDraw(config, omic_type, "2_Intensity_Filtered"),
                 failed = function(error) omicQcManagedFailed(error, working, texts[["intensity_error"]]))
         }, error = function(e) {

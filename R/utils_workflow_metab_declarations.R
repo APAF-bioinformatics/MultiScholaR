@@ -88,10 +88,10 @@ metabolomicsDeclarationBinding <- list(
     da_count = function(...) countMetabDaSignificant(...),
     # KIT-079: the kernels' per-page and per-batch halves, for the partitioned variants.
     filter_intensity_page = function(page, threshold, proportion, id_column, sample_columns, group_labels = NULL,
-        min_values_per_group = NULL, min_groups = NULL) metaboliteIntensityFilteringHelper(assay_table = page,
+        min_values_per_group = NULL, min_groups = NULL, protected_ids = NULL) metaboliteIntensityFilteringHelper(assay_table = page,
         min_metabolite_intensity_threshold = threshold, metabolites_proportion_of_samples_below_cutoff = proportion, metabolite_id_column = id_column,
         sample_columns = sample_columns, group_labels = group_labels, min_values_per_group = min_values_per_group,
-        min_groups = min_groups),
+        min_groups = min_groups, protected_ids = protected_ids),
     resolve_duplicates_batch = function(batch, id_column, sample_columns) resolveDuplicateFeaturesByIntensity(assay_tibble = batch,
         id_col = id_column, sample_cols = sample_columns),
     # As `resolveMetabDuplicateAssayData` reports each assay.
@@ -161,9 +161,9 @@ metabDaContrastOperation <- function() omicsDaContrastOperation(metabolomicsDecl
 
 #' @noRd
 runMetabReferenceIntensityFilter <- function(manager, percentile, proportion, config, description = NULL, state_name = NULL,
-    hydrate = FALSE) {
+    hydrate = FALSE, protected_features = NULL) {
     runWorkflowOmicsReferenceIntensityFilter(metabolomicsDeclarationBinding, manager, percentile, proportion, config, description,
-        state_name, hydrate)
+        state_name, hydrate, protected_features = protected_features)
 }
 
 #' @noRd

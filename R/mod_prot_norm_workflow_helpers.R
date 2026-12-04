@@ -81,7 +81,7 @@ runProtNormRuvCovariatesObserver <- function(input, output, workflowData, normDa
     if (!isTRUE(normData$correlation_filtering_complete)) stop("apply or skip the correlation filter first")
     requested <- TRUE
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice gives the mode and the rules.
-    choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
+    choice <- omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData), omicNormRuvRunTable("proteomics", "DIA_LIMPA"), "proteomics")
     mode <- protNormDiaRuvDesignMode(choice) %||% input$ruv_mode %||% "covariates"
     if (identical(mode, "skip")) {
       requested <- FALSE
@@ -779,7 +779,7 @@ runProtNormNormalizationWorkflow <- function(
     withCallingHandlers({
       # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice (the classic routes' table).
       route <- workflowData$state_manager$workflow_type
-      choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", route), "proteomics")
+      choice <- omicNormRuvDesignChoice(omicNormRuvInput(input, workflowData), omicNormRuvRunTable("proteomics", route), "proteomics")
       settings <- applyProtNormRuvDesign(settings, choice)
       # KIT-174 (a), VAL-29: the RUV grouping warning, once the mode and the design are known.
       omicNormWarnRuvGrouping(workflowData, getRuvGroupingVariableFn(), settings$ruv_mode,
