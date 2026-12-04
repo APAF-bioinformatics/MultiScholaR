@@ -64,3 +64,12 @@ lifecycle allowance and far below the 17.3 core-h engineering headroom.
 ## For the owner
 No new user-facing string in these scripts. Not covered here: S4 (package-route arms need the lipid/metab wiring), the pilot
 (seeds 9001-9020) and its projection against the 350 core-h ceiling, which follow the lifecycle.
+
+## Order change (coordinator, 2026-12-05) and the lifecycle requests
+Lifecycle and pilot run now on the kit-314 head (85f528d1 plus the runner wrapper commit), in parallel with the lipid/metab wiring, not after KIT-313.
+They are not counted evidence. The pilot therefore runs on a head without KIT-313. The arms run are 1, 2, 7, 17, 51, 52; none of them is a KIT-313 first-pass
+(`first_pass_nulls`) arm (31-34, 41-43), so no arm here reads the KIT-313 limits or first-pass code; arms 7 and 52 (all-features RUV) are the ones a
+KIT-313 head could touch, through the limits table (empty at head A) and the check bound. The counted runs bind to the head that carries KIT-313.
+`sim/k314_ci.R` (new, runner entry) writes the KIT-313 harness files from `origin/kit-313` (fetch_refs) to a scratch directory and sets K314_BASE_DIR; it
+changes nothing else. Three requests, one per simulator (S1, S2, S3 run in parallel), script `k314_lifecycle.R <s> out 4`; predictions as in the
+Lifecycle section above (all six check rows pass). Then the pilot (seeds 9001-9020, one request per simulator) only after the lifecycle checks are read.
