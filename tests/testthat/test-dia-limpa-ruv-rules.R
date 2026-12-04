@@ -334,7 +334,9 @@ test_that("a supplied control list with the estimated count is the simulator's a
         list(best_k = E, control_count = 50L, ruv_control_rule = "supplied_list", ruv_k_rule = "num_sv_be"))
     expect_identical(value$ruv_result$controls_unmatched, "NOT_IN_THE_TABLE")
     expect_equal(value$W, reference$W, tolerance = 1e-12)
-    expectLimpaRuvTable(limpaRuvDa(package$state), reference$table, engine)
+    # KIT-312 (VAL-553): the supplied controls are removed from the state the DA fits, so the reference fits without them
+    expectLimpaRuvTable(limpaRuvDa(package$state), limpaRuvRouteTest(case$elist[!case$ids %in% listed, ], case$design, reference$W,
+        exact = TRUE), engine)
     # the list's controls give other factors than all proteins do
     all_proteins <- limpaRuvInModel(case, E, rep(TRUE, length(case$ids)))
     expect_gt(max(abs(all_proteins$W - reference$W)), 1e-6)
@@ -797,4 +799,37 @@ test_that("the legacy DA (no RUV, today's covariates) is unchanged by the exact 
     skip_if_not_installed("limpa")
     expect_identical(limpaRuvLegacyDigests(), c(no_ruv = "b1316e237d8b23073dba131c0daba919",
         todays_covariates = "a610463e3967a448bafeb71dfbf2e068"))
+})
+
+test_that("(KIT-312) DIA with limpa: a supplied list is removed at the end of the step; the consistency rule applies", {
+    skip_if_not_installed("limpa")
+    engine <- utils::tail(limpaRuvEngines(), 1L)
+    case <- limpaRuvCase(engine, seed = 101L)
+    listed <- case$ids[1:30]
+    parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "supplied_list", ruv_control_ids = listed,
+        ruv_k_rule = "user", ruv_k = 1)
+    # the filters of this route protect nothing: a list on a state with no protected list runs
+    package <- limpaRuvKernel(case$quantified, parameters)
+    kept <- as.character(package$state@protein_quant_table[[package$state@protein_id_column]])
+    expect_false(any(listed %in% kept))
+    expect_identical(length(kept), length(case$ids) - length(listed))
+    expect_false(any(listed %in% rownames(package$state@args$limpa_dpc_quant_results$quantified_elist$E)))
+    expect_false(any(listed %in% rownames(limpaRuvDa(package$state)$contrasts_results$results[[1L]])))
+    expect_identical(package$value$ruv_controls_removed, sort(listed, method = "radix"))
+    expect_identical(package$value$ruv_controls_removed_sha256, trxControlListSha256(listed))
+    expect_identical(package$value$control_count, length(listed))
+    # a state that carries a protected list: the step's list is that list, or none
+    protected <- case$quantified
+    protected@args[[QC_PROTECTED_ARGS_KEY]] <- listed
+    expect_no_error(limpaRuvKernel(protected, parameters))
+    expect_error(limpaRuvKernel(protected, resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "supplied_list",
+        ruv_control_ids = case$ids[2:31], ruv_k_rule = "user", ruv_k = 1)), class = "workflow_execution_invalid")
+    expect_error(limpaRuvKernel(protected, resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "all_features",
+        ruv_k_rule = "user", ruv_k = 1)), class = "workflow_execution_invalid")
+    # a 0.9.1 record (no marker) replays with the controls tested and no check
+    withr::local_options(MultiScholaR.ruv_supplied_controls = "tested")
+    earlier <- limpaRuvKernel(protected, resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "all_features",
+        ruv_k_rule = "user", ruv_k = 1))
+    expect_identical(nrow(earlier$state@protein_quant_table), length(case$ids))
+    expect_identical(diaRuvCovariatesOperation("declared")$fixed$ruv_supplied_controls, "removed")
 })

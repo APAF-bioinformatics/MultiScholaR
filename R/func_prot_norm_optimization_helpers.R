@@ -1520,6 +1520,23 @@ dropProtSuppliedControls <- function(object, listed) {
   object
 }
 
+#' The same removal on a DIA-with-limpa state: the rows of the owned DPC quantification the DA fits (the EList and the
+#' matrices beside it) leave with the table's.
+#' @noRd
+dropLimpaSuppliedControls <- function(object, listed) {
+  object <- dropProtSuppliedControls(object, listed)
+  results <- object@args$limpa_dpc_quant_results
+  if (!is.list(results) || is.null(results$quantified_elist)) return(object)
+  elist <- results$quantified_elist
+  results$quantified_elist <- elist[!rownames(elist$E) %in% listed, ]
+  for (field in c("standard_errors", "n_observations", "y_peptide_for_dpc")) {
+    value <- results[[field]]
+    if (is.matrix(value) && !is.null(rownames(value))) results[[field]] <- value[!rownames(value) %in% listed, , drop = FALSE]
+  }
+  object@args$limpa_dpc_quant_results <- results
+  object
+}
+
 #' Declare a new design without factors on the normalised object (KIT-129 integration item 2): the option set's None
 #' (`ruv_design = "none"`) or a design whose k rule gave no factor (a count of 0). The object's table is the normalised
 #' matrix and is what the DA tests (`resolveProtRuvModelInput`), with the test settings of the new designs (decision

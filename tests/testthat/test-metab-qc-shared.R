@@ -195,7 +195,8 @@ test_that("metaboliteIntensityFiltering preserves numeric parsing, per-assay ski
                                                     sample_columns = NULL,
                                                     group_labels = NULL,
                                                     min_values_per_group = NULL,
-                                                    min_groups = NULL) {
+                                                    min_groups = NULL,
+                                                    protected_ids = NULL) {
         recorded$thresholds[[length(recorded$thresholds) + 1L]] <- list(
           threshold = min_metabolite_intensity_threshold,
           cutoff = metabolites_proportion_of_samples_below_cutoff,

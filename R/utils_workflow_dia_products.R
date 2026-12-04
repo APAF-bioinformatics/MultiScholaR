@@ -380,6 +380,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             if (!is.null(listed) && !supplied) {
                 cli::cli_abort("the design supplied_controls runs under its own declaration", class = "workflow_execution_invalid")
             }
+            # KIT-312: the controls the quality filters kept are this step's supplied list, or none.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]], listed)
             # KIT-129 integration item 2: the option set's None is the design `none`, with the step's skip mode only.
             none <- factors_in_model && identical(parameters$ruv_design, "none")
             if (none && !identical(parameters$ruv_mode, "skip"))
@@ -1352,12 +1354,16 @@ diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared")) {
     newWorkflowOperation("protein_ruv_covariates", "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         output_class = "ProteinQuantitativeData", product_type = "dia-ruv-covariates",
+        # KIT-312 (VAL-553): the replay marker; a recorded step without it replays with the supplied controls tested.
+        fixed = list(ruv_supplied_controls = "removed"),
         parameters = c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
             if (declared_rules) diaRuvCovariatesRuleParameters),
         kernel = function(object, parameters, store) {
             if (declared_rules) return(diaRuvCovariatesByRuleKernel(object, parameters, store))
             assertDiaRuvSweepParameters(parameters)
+            # KIT-312: no supplied list here, so a state with a protected list is refused.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]], NULL)
             findBestNegCtrlPercentageCappedFn <- findBestNegCtrlPercentageCapped
             sweep <- suppressMessages(findBestNegCtrlPercentageCappedFn(object,
                 percentage_range = seq(parameters$percentage_min, parameters$percentage_max, by = 1),
@@ -1697,6 +1703,12 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
 #'   `ruv_controls_selected`.
 #' @noRd
 diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
+    # KIT-312: DIA with limpa runs no filter that protects a list, so a state that carries a protected list must carry this
+    # step's list; a supplied list on a state with none is as the filters left it (they are not in scope here).
+    supplied <- identical(parameters$ruv_control_rule, "supplied_list")
+    listed <- if (supplied) parameters$ruv_control_ids
+    protected <- object@args[[QC_PROTECTED_ARGS_KEY]]
+    if (length(protected) || !supplied) assertRuvProtectedListMatches(protected, listed)
     result <- computeDiaRuvCovariatesByRule(object, parameters)
     applied <- identical(result$status, "ok")
     factors <- result$factors
@@ -1714,7 +1726,15 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         replicate_structure = result$replicate_structure, block_reason = result$block_reason, blocks = result$blocks,
         ruv_grouping_variable = parameters$ruv_grouping_variable, separation_score = NA_real_, composite_score = NA_real_,
         max_acceptable_k = NA_integer_, ruv_mode = ruv_mode), rules)
-    covariates_reference <- store$checkpoint(with_w, "ruv-covariates-science")
+    # KIT-312 (VAL-553): the supplied controls leave the states the DA reads, after W is estimated and applied; the owned
+    # DPC EList the limpa DA fits loses their rows with them.
+    removed_controls <- NULL
+    without_controls <- function(state) state
+    if (supplied && ruvSuppliedControlsRemovedInForce()) {
+        removed_controls <- sort(intersect(listed, as.character(object@protein_quant_table[[object@protein_id_column]])), method = "radix")
+        without_controls <- function(state) dropLimpaSuppliedControls(state, listed)
+    }
+    covariates_reference <- store$checkpoint(without_controls(with_w), "ruv-covariates-science")
     adjusted_reference <- covariates_reference
     if (applied) {
         adjusted <- object
@@ -1722,7 +1742,7 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         adjusted_table[[adjusted@protein_id_column]] <- rownames(factors$adjusted)
         rownames(adjusted_table) <- NULL
         adjusted@protein_quant_table <- adjusted_table[, colnames(object@protein_quant_table), drop = FALSE]
-        adjusted_reference <- store$checkpoint(adjusted, "ruv-adjusted-science", from = covariates_reference)
+        adjusted_reference <- store$checkpoint(without_controls(adjusted), "ruv-adjusted-science", from = covariates_reference)
     }
     # KIT-129 sixth pass item 3: the separation rule on a supplied list keeps its k and plot where the sweep's are kept.
     k_sweep <- if (!is.null(result$separation)) {
@@ -1752,7 +1772,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         block_reason = result$block_reason, blocks = result$blocks,
         parameters = parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            diaRuvCovariatesRuleParameters)]), rules)
+            diaRuvCovariatesRuleParameters)],
+        # KIT-312: the controls removed at the end of the step and their digest
+        if (!is.null(removed_controls)) list(ruv_controls_removed = removed_controls,
+            ruv_controls_removed_sha256 = trxControlListSha256(removed_controls))), rules)
 }
 
 #' Run or reuse the RUV-covariates declaration on the DIA_LIMPA route and publish its outputs (KIT-041): after
