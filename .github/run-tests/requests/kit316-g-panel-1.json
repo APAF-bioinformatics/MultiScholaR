@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-316: the panel test file on the head alone after the test correction (the scale name of the after stage); base side is run 47375559193 (E10 addendum)",
+  "label": "KIT-316 G panel file, head f8509a3a",
+  "package_commit": "f8509a3ae815022a07b6df5072e2eb0574793482",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
