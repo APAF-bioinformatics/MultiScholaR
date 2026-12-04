@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-316 implementer: VAL-54 re-send 1 of at most 3 of one file of kit316-h-merged-1 (E11 addendum): the request lacked MULTISCHOLAR_TRX_MANIFEST_NOTE; head only",
+  "label": "KIT-316 E11 re-send 1: test-kit312-trx-controls-removed.R at 57b278e4",
+  "package_commit": "57b278e451f1934ad61d3ac9bb67ac241ea92b65",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit312-trx-controls-removed.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
