@@ -1,0 +1,681 @@
+# KIT-316 (VAL-559 item 3, VAL-562): the statistics of the diagnostics beside the RUV choice (R/func_ruv_diagnostics.R).
+# Sequence A: T1 (scale), T2 (D1), T3 (D2), T4 (D3), T5 (D4), T6 (D5), rule L, and the function-level halves of T15
+# (technical replicates) and T16 (size and deadline). Predictions: docs/qa/workflow-execution/kit/kit-316/predictions.md.
+# Every function called here is new, so on base (base + this file) each test fails because the function is absent,
+# except the tests named "guard", which hold on both.
+
+kit316Design <- function(group, batch = NULL) {
+    design <- data.frame(Run = paste0("S", seq_along(group)), group = group, stringsAsFactors = FALSE)
+    design$batch <- if (is.null(batch)) NA_character_ else batch
+    design
+}
+
+# Simulator cell S8's layout: 4 + 2 against 2 + 4.
+kit316S8 <- function() {
+    list(group = rep(c("A", "B"), each = 6L), batch = c(rep("b1", 4L), rep("b2", 2L), rep("b1", 2L), rep("b2", 4L)))
+}
+
+kit316Names <- function(values) {
+    dimnames(values) <- list(sprintf("F%04d", seq_len(nrow(values))), sprintf("s%02d", seq_len(ncol(values))))
+    values
+}
+
+# Values = group means + loadings %*% t(w) + e. The patterns w are orthonormal and orthogonal to the groups; the rows of
+# e are orthogonal to the groups and the patterns, its columns to the loadings. So, with the groups removed, pattern j
+# is exactly w[, j] with singular value strengths[j], and feature i's share of pattern j is known.
+kit316PatternFixture <- function(seed, group, patterns, strengths, features = 100L) {
+    set.seed(seed)
+    n <- length(group)
+    x0 <- stats::model.matrix(~ group, data.frame(group = group))
+    w <- qr.Q(qr(qr.resid(qr(x0), as.matrix(patterns))))
+    k <- ncol(w)
+    loadings <- qr.Q(qr(matrix(stats::rnorm(features * k), features, k))) %*% diag(strengths, k)
+    e <- t(qr.resid(qr(cbind(x0, w)), t(matrix(stats::rnorm(features * n), features, n))))
+    e <- qr.resid(qr(loadings), e)
+    means <- matrix(stats::rnorm(features * ncol(x0)), features) %*% t(x0)
+    list(values = kit316Names(means + loadings %*% t(w) + e), group = group, w = w, loadings = loadings, e = e)
+}
+
+# The estimate with the count set by hand, so that a test of the numbers computed from the counted patterns does not
+# depend on what the permutation rule counts on the fixture.
+kit316EstimateWithK <- function(values, group, k) {
+    estimate <- estimateRuvFactorCount(values, group)
+    estimate$k <- as.integer(k)
+    estimate$components$counted <- estimate$components$component <= k
+    estimate
+}
+
+kit316HandF <- function(y, labels) {
+    observed <- !is.na(y)
+    present <- unique(labels[observed])
+    if (length(present) < length(unique(labels)) || sum(observed) - length(present) < 2L) return(NA_real_)
+    stats::anova(stats::lm(y[observed] ~ labels[observed]))[["Pr(>F)"]][[1L]]
+}
+
+# ------------------------------------------------------------------------------------------------------------------
+# T1: the diagnostic scale.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T1 log2 values: each sample's median is exactly 0 and a per-sample offset changes nothing", {
+    set.seed(31601)
+    x <- kit316Names(matrix(sample(seq(80, 240) / 8, 60 * 7, replace = TRUE), 60, 7))
+    x[sample(length(x), 40)] <- NA_real_
+    shifted <- sweep(x, 2L, c(0, 0.25, -1.5, 3, 0.75, -0.5, 2), "+")
+    plain <- ruvDiagnosticScale(x, "log2_median")
+    moved <- ruvDiagnosticScale(shifted, "log2_median")
+    expect_identical(unname(apply(plain$values, 2L, stats::median, na.rm = TRUE)), rep(0, 7))
+    expect_identical(moved$values, plain$values)
+    expect_identical(plain$scale, "log2_median")
+    expect_identical(plain$version, RUV_DIAGNOSTICS_SCALE_VERSION)
+    expect_identical(plain$version, "1")
+    group <- c("A", "A", "A", "A", "B", "B", "B")
+    controls <- rownames(x)[1:15]
+    expect_identical(ruvDiagD5(moved$values, group, controls), ruvDiagD5(plain$values, group, controls))
+})
+
+test_that("T1 raw intensities: the panel's log2 rule, then the medians; a per-sample factor changes nothing", {
+    set.seed(31602)
+    exponents <- matrix(sample(4:20, 50 * 6, replace = TRUE), 50, 6)
+    raw <- kit316Names(2^exponents)
+    raw[1, 1] <- 0
+    raw[2, 3] <- -5
+    raw[3, 2] <- NA_real_
+    scaled <- ruvDiagnosticScale(raw, "raw_log2_median")
+    expect_true(all(is.na(scaled$values[cbind(c(1, 2, 3), c(1, 3, 2))])))
+    expect_identical(sum(is.na(scaled$values)), 3L)
+    expect_equal(unname(apply(scaled$values, 2L, stats::median, na.rm = TRUE)), rep(0, 6), tolerance = 1e-12)
+    multiplied <- sweep(raw, 2L, 2^c(0, 1, -2, 3, 5, -1), "*")
+    expect_equal(ruvDiagnosticScale(multiplied, "raw_log2_median")$values, scaled$values, tolerance = 1e-12)
+    expect_identical(scaled$offset, 0)
+    # Above offset 0 the code path of the panel: a negative value is set to 0, then log2(x + offset).
+    with_offset <- ruvDiagnosticScale(raw, "raw_log2_median", offset = 1)
+    by_hand <- log2(pmax(raw, 0) + 1)
+    by_hand <- sweep(by_hand, 2L, apply(by_hand, 2L, stats::median, na.rm = TRUE))
+    expect_equal(with_offset$values, by_hand, tolerance = 1e-12)
+    expect_identical(with_offset$offset, 1)
+    expect_identical(sum(is.na(with_offset$values)), 1L)
+})
+
+test_that("T1 transcriptomics: the scale is the package's TMM log-CPM matrix, unchanged", {
+    skip_if_not_installed("edgeR")
+    set.seed(31603)
+    counts <- matrix(stats::rpois(300 * 6, 60), 300, 6, dimnames = list(sprintf("G%03d", 1:300), sprintf("s%d", 1:6)))
+    log_cpm <- trxTmmLogCpm(counts, factor(rep(c("A", "B"), each = 3)))$log_cpm_tmm
+    scaled <- ruvDiagnosticScale(log_cpm, "tmm_log_cpm")
+    expect_identical(scaled$values, log_cpm)
+    expect_identical(scaled$scale, "tmm_log_cpm")
+    expect_identical(scaled$version, RUV_DIAGNOSTICS_SCALE_VERSION)
+})
+
+test_that("every number is printed by one helper: one, two and three decimals, counts and seeds exact", {
+    expect_identical(formatRuvDiagnosticNumber(0.62, "percent"), "62.0")
+    expect_identical(formatRuvDiagnosticNumber(sqrt(9 / 8), "ratio"), "1.06")
+    expect_identical(formatRuvDiagnosticNumber(0.4123, "correlation"), "0.412")
+    expect_identical(formatRuvDiagnosticNumber(3812, "count"), "3,812")
+    expect_identical(formatRuvDiagnosticNumber(20261118L, "seed"), "20261118")
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# Rule L.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("rule L counts the distinct arrangements up to renaming of the labels", {
+    s8 <- kit316S8()
+    expect_identical(ruvDiagArrangementCounts(s8$batch, s8$group), list(labelled = 225, distinct = 225))
+    balanced <- rep(c("b1", "b2"), 6L)
+    expect_identical(ruvDiagArrangementCounts(balanced, s8$group), list(labelled = 400, distinct = 200))
+    all_samples <- function(n) rep("all", n)
+    expect_identical(ruvDiagArrangementCounts(rep(c("A", "B"), each = 3L), all_samples(6L)), list(labelled = 20, distinct = 10))
+    expect_identical(ruvDiagArrangementCounts(rep(c("A", "B"), each = 4L), all_samples(8L)), list(labelled = 70, distinct = 35))
+    expect_identical(ruvDiagArrangementCounts(rep(c("A", "B"), each = 6L), all_samples(12L)), list(labelled = 924, distinct = 462))
+    # 3 per group, 2 + 1 against 1 + 2: 9; seven batches of one sample in one group: every arrangement is a renaming.
+    expect_identical(ruvDiagArrangementCounts(c("b1", "b1", "b2", "b1", "b2", "b2"), rep(c("A", "B"), each = 3L)),
+        list(labelled = 9, distinct = 9))
+    expect_identical(ruvDiagArrangementCounts(letters[1:7], all_samples(7L)), list(labelled = 5040, distinct = 1))
+    expect_identical(nrow(ruvDiagEnumerateArrangements(s8$batch, s8$group)), 225L)
+    enumerated <- ruvDiagEnumerateArrangements(rep(c("A", "B"), each = 4L), all_samples(8L))
+    expect_identical(nrow(unique(enumerated)), 70L)
+    expect_true(all(rowSums(enumerated == "A") == 4L))
+})
+
+test_that("rule L at 4 against 4: the level is the 34th of the 35 values, one arrangement is above it (K-37)", {
+    x <- sqrt(c(2, 3, 5, 7, 11, 13, 17, 19))
+    statistic <- function(labels) {
+        first <- labels == labels[[1L]]
+        c(value = abs(mean(x[first]) - mean(x[!first])))
+    }
+    labels <- rep(c("A", "B"), each = 4L)
+    level <- ruvDiagLabelLevel(labels, NULL, statistic)
+    with_first <- utils::combn(2:8, 3L)
+    by_hand <- vapply(seq_len(ncol(with_first)), function(j) {
+        first <- seq_len(8L) %in% c(1L, with_first[, j])
+        abs(mean(x[first]) - mean(x[!first]))
+    }, numeric(1))
+    expect_length(by_hand, 35L)
+    expect_identical(level$status, "ok")
+    expect_identical(level$case, "enumerated")
+    expect_identical(level$distinct, 35)
+    expect_identical(level$labelled, 70)
+    expect_equal(level$level[["value"]], sort(by_hand)[[34L]], tolerance = 1e-12)
+    expect_identical(sum(by_hand > level$level[["value"]] + 1e-12), 1L)
+    expect_false(isTRUE(all.equal(unname(stats::quantile(by_hand, 0.95)), sort(by_hand)[[34L]])))
+    expect_equal(level$mean[["value"]], mean(by_hand), tolerance = 1e-12)
+    expect_true(is.na(level$seed))
+})
+
+test_that("rule L: below 20 distinct arrangements no level; above 999 labelled ones 999 are drawn under the seed", {
+    statistic <- function(labels) c(value = sum(which(labels == labels[[1L]])))
+    few <- ruvDiagLabelLevel(rep(c("A", "B"), each = 3L), NULL, statistic)
+    expect_identical(few$status, "too_few_arrangements")
+    expect_identical(few$distinct, 10)
+    expect_null(few$level)
+    enumerated <- ruvDiagLabelLevel(rep(c("A", "B"), each = 6L), NULL, statistic)
+    expect_identical(enumerated[c("status", "case", "distinct", "labelled")],
+        list(status = "ok", case = "enumerated", distinct = 462, labelled = 924))
+    set.seed(11)
+    stream <- .Random.seed
+    labels <- rep(c("A", "B"), each = 10L)
+    drawn <- ruvDiagLabelLevel(labels, NULL, statistic)
+    expect_identical(.Random.seed, stream)
+    expect_identical(drawn$case, "drawn")
+    expect_identical(drawn$draws, 999L)
+    expect_identical(drawn$seed, RUV_DIAGNOSTICS_LABEL_SEED)
+    expect_identical(drawn$labelled, 184756)
+    expect_identical(ruvDiagLabelLevel(labels, NULL, statistic), drawn)
+    expect_false(identical(ruvDiagLabelLevel(labels, NULL, statistic, seed = 5L)$mean, drawn$mean))
+    replicates <- ruvDiagLabelLevel(labels, NULL, statistic, technical_replicates = TRUE)
+    expect_identical(replicates$status, "technical_replicates")
+    expect_null(replicates$level)
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T2: D1.
+# ------------------------------------------------------------------------------------------------------------------
+
+kit316D1 <- function(group, batch) {
+    declaration <- omicBatchDeclaration(kit316Design(group, batch), "group")
+    list(d1 = ruvDiagD1(group, batch, declaration), declaration = declaration)
+}
+
+test_that("T2 D1: the layout's cost is 1.00 balanced, sqrt(9/8) for 4 + 2 against 2 + 4, sqrt(1.8) for 5 + 1", {
+    group <- rep(c("A", "B"), each = 6L)
+    balanced <- kit316D1(group, rep(c("b1", "b2"), 6L))$d1
+    expect_identical(balanced$status, "ok")
+    expect_equal(balanced$pairs$overlap, 1, tolerance = 1e-12)
+    s8 <- kit316D1(group, kit316S8()$batch)$d1
+    expect_equal(s8$pairs$overlap, sqrt(9 / 8), tolerance = 1e-12)
+    expect_identical(formatRuvDiagnosticNumber(s8$pairs$overlap, "ratio"), "1.06")
+    expect_identical(s8$pairs$label, "B - A")
+    expect_identical(s8$residual_df_without_batch, 10L)
+    expect_identical(s8$residual_df, 9L)
+    expect_identical(s8$counts[["A", "b1"]], 4L)
+    expect_identical(s8$counts[["B", "b1"]], 2L)
+    uneven <- kit316D1(group, c(rep("b1", 5L), "b2", "b1", rep("b2", 5L)))$d1
+    expect_equal(uneven$pairs$overlap, sqrt(1.8), tolerance = 1e-12)
+    three <- kit316D1(rep(c("A", "B", "C"), each = 4L), rep(c("b1", "b2"), 6L))$d1
+    expect_identical(three$pairs$label, c("B - A", "C - A", "C - B"))
+    expect_equal(three$pairs$overlap, rep(1, 3L), tolerance = 1e-12)
+})
+
+test_that("T2 D1 reads the helper's six fields and recomputes none of them", {
+    group <- rep(c("A", "B"), each = 6L)
+    cases <- list(
+        estimable = kit316S8()$batch,
+        nested = rep(c("b1", "b2", "b3", "b4"), each = 3L),
+        equal_to_group = group,
+        few = NULL)
+    for (name in names(cases)) {
+        case <- if (identical(name, "few")) {
+            kit316D1(c("A", "A", "B", "B"), c("b1", "b2", "b1", "b3"))
+        } else {
+            kit316D1(group, cases[[name]])
+        }
+        fields <- c("class", "n_levels", "group_df_added", "residual_df")
+        expect_identical(case$d1[fields], case$declaration[fields], info = name)
+        unseparable <- paste(case$d1$pairs$group_a, case$d1$pairs$group_b)[!case$d1$pairs$separable]
+        expect_identical(unseparable, paste(case$declaration$inestimable_pairs$group_a,
+            case$declaration$inestimable_pairs$group_b), info = name)
+        expect_true(all(is.na(case$d1$pairs$overlap[!case$d1$pairs$separable])), info = name)
+    }
+    expect_identical(kit316D1(group, cases$estimable)$d1$class, "estimable")
+    expect_identical(kit316D1(group, cases$nested)$d1$class, "aliased")
+    expect_true(kit316D1(c("A", "A", "B", "B"), c("b1", "b2", "b1", "b3"))$declaration$residual_df < 1L)
+    # Values the helper could not have returned come back as given: D1 does not derive them again.
+    declaration <- omicBatchDeclaration(kit316Design(group, kit316S8()$batch), "group")
+    declaration$class <- "sentinel"
+    declaration$n_levels <- 55L
+    declaration$group_df_added <- 77L
+    declaration$residual_df <- 99L
+    declaration$inestimable_pairs <- data.frame(group_a = "A", group_b = "B")
+    planted <- ruvDiagD1(group, kit316S8()$batch, declaration)
+    expect_identical(planted[c("class", "n_levels", "group_df_added", "residual_df")],
+        list(class = "sentinel", n_levels = 55L, group_df_added = 77L, residual_df = 99L))
+    expect_false(planted$pairs$separable)
+    expect_true(is.na(planted$pairs$overlap))
+    undeclared <- kit316D1(group, rep("b1", 12L))$d1
+    expect_identical(undeclared, list(status = "not_declared", n_levels = 1L))
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T3: D2.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T3 D2: the per-feature share, q and nu1 equal stats::lm fitted on each feature's own samples", {
+    set.seed(31604)
+    s8 <- kit316S8()
+    values <- kit316Names(matrix(stats::rnorm(40 * 12), 40, 12))
+    values[sample(length(values), 60)] <- NA_real_
+    values[1, ] <- stats::rnorm(12)
+    values[1, s8$batch == "b2"] <- NA_real_
+    values[2, ] <- stats::rnorm(12)
+    values[2, 1] <- NA_real_
+    computed <- ruvDiagTermShare(values, s8$group, s8$batch)
+    expected <- t(vapply(seq_len(nrow(values)), function(i) {
+        observed <- !is.na(values[i, ])
+        y <- values[i, observed]
+        x0 <- outer(s8$group[observed], unique(s8$group[observed]), "==") * 1
+        x1 <- cbind(x0, outer(s8$batch[observed], unique(s8$batch[observed]), "==") * 1)
+        fit0 <- stats::lm(y ~ 0 + x0)
+        fit1 <- stats::lm(y ~ 0 + x1)
+        q <- fit1$rank - fit0$rank
+        share <- if (q >= 1L && fit1$df.residual >= 2L) 1 - stats::deviance(fit1) / stats::deviance(fit0) else NA_real_
+        c(q = q, nu0 = fit0$df.residual, nu1 = fit1$df.residual, share = share)
+    }, numeric(4)))
+    expect_identical(computed$q, as.integer(expected[, "q"]))
+    expect_identical(computed$nu0, as.integer(expected[, "nu0"]))
+    expect_identical(computed$nu1, as.integer(expected[, "nu1"]))
+    expect_equal(computed$share, unname(expected[, "share"]), tolerance = 1e-10)
+    # A feature measured in one batch only cannot be read (q = 0); one missing sample leaves q = 1 and nu1 = 8.
+    expect_identical(computed$q[[1L]], 0L)
+    expect_true(is.na(computed$share[[1L]]))
+    expect_identical(c(computed$q[[2L]], computed$nu1[[2L]]), c(1L, 8L))
+    expect_identical(computed$complete, unname(rowSums(is.na(values)) == 0L))
+})
+
+test_that("T3 D2 on complete features is the frozen scorer's definition, and the set level follows rule L", {
+    set.seed(31605)
+    s8 <- kit316S8()
+    values <- kit316Names(matrix(stats::rnorm(30 * 12), 30, 12))
+    values <- values + outer(stats::rnorm(30), as.numeric(s8$batch == "b2"))
+    declaration <- omicBatchDeclaration(kit316Design(s8$group, s8$batch), "group")
+    d2 <- ruvDiagD2(values, s8$group, s8$batch, declaration)
+    x0 <- outer(s8$group, c("A", "B"), "==") * 1
+    sharesFor <- function(labels) {
+        rss1 <- colSums(as.matrix(stats::lm.fit(cbind(x0, as.numeric(labels == "b2")), t(values))$residuals)^2)
+        1 - rss1 / colSums(as.matrix(stats::lm.fit(x0, t(values))$residuals)^2)
+    }
+    shares <- sharesFor(s8$batch)
+    expect_identical(d2$status, "ok")
+    expect_identical(c(d2$q, d2$nu1), c(1L, 9L))
+    expect_identical(c(d2$features, d2$features_complete), c(30L, 30L))
+    expect_equal(d2$chance_median, stats::qbeta(0.5, 1 / 2, 9 / 2), tolerance = 1e-12)
+    expect_equal(d2$median, stats::median(shares), tolerance = 1e-10)
+    point <- stats::qbeta(0.95, 1 / 2, 9 / 2)
+    expect_equal(d2$share_above, mean(shares > point), tolerance = 1e-12)
+    expect_identical(d2$share_above_complete, d2$share_above)
+    expect_identical(sum(d2$bins), 30L)
+    expect_false(d2$nested)
+    # Rule L: 225 arrangements of the batch labels within the groups, all enumerated; the level is the 214th value.
+    in_a <- utils::combn(6L, 2L)
+    in_b <- utils::combn(6L, 4L)
+    by_hand <- do.call(rbind, lapply(seq_len(ncol(in_a)), function(i) {
+        t(vapply(seq_len(ncol(in_b)), function(j) {
+            labels <- rep("b1", 12L)
+            labels[c(in_a[, i], 6L + in_b[, j])] <- "b2"
+            arranged <- sharesFor(labels)
+            c(stats::median(arranged), mean(arranged > point))
+        }, numeric(2)))
+    }))
+    expect_identical(nrow(by_hand), 225L)
+    expect_identical(d2$level[c("status", "case", "distinct", "labelled")],
+        list(status = "ok", case = "enumerated", distinct = 225, labelled = 225))
+    expect_equal(d2$level$level[["median"]], sort(by_hand[, 1L])[[214L]], tolerance = 1e-10)
+    expect_equal(d2$level$level[["share_above"]], sort(by_hand[, 2L])[[214L]], tolerance = 1e-12)
+    expect_identical(ruvDiagD2(values, s8$group, s8$batch, declaration), d2)
+    # Technical replicates (T15): the values, and no level.
+    replicates <- ruvDiagD2(values, s8$group, s8$batch, declaration, technical_replicates = TRUE)
+    expect_identical(replicates$median, d2$median)
+    expect_identical(replicates$level$status, "technical_replicates")
+    expect_null(replicates$level$level)
+})
+
+test_that("T3 D2: 3 against 3 has chance median 0.163 and no set level; nested batches are measured within groups", {
+    set.seed(31606)
+    group <- rep(c("A", "B"), each = 3L)
+    batch <- c("b1", "b1", "b2", "b1", "b2", "b2")
+    small <- ruvDiagD2(kit316Names(matrix(stats::rnorm(25 * 6), 25, 6)), group, batch,
+        omicBatchDeclaration(kit316Design(group, batch), "group"))
+    expect_identical(c(small$q, small$nu1), c(1L, 3L))
+    expect_identical(round(small$chance_median, 3), 0.163)
+    expect_identical(small$level$status, "too_few_arrangements")
+    expect_identical(small$level$distinct, 9)
+    expect_null(small$level$level)
+    expect_true(is.finite(small$median))
+    group <- rep(c("A", "B"), each = 6L)
+    nested_batch <- rep(c("b1", "b2", "b3", "b4"), each = 3L)
+    declaration <- omicBatchDeclaration(kit316Design(group, nested_batch), "group")
+    expect_identical(declaration$class, "aliased")
+    nested <- ruvDiagD2(kit316Names(matrix(stats::rnorm(25 * 12), 25, 12)), group, nested_batch, declaration)
+    expect_identical(nested$status, "ok")
+    expect_identical(c(nested$q, nested$nu1), c(2L, 8L))
+    expect_true(nested$nested)
+    expect_identical(nested$level[c("status", "case", "distinct", "labelled")],
+        list(status = "ok", case = "enumerated", distinct = 100, labelled = 400))
+})
+
+test_that("T3 D2: a batch equal to the groups, a one-level batch and no batch are statuses without a number", {
+    set.seed(31607)
+    group <- rep(c("A", "B"), each = 6L)
+    values <- kit316Names(matrix(stats::rnorm(25 * 12), 25, 12))
+    d2For <- function(batch) ruvDiagD2(values, group, batch, omicBatchDeclaration(kit316Design(group, batch), "group"))
+    expect_identical(d2For(group), list(status = "not_computable", reason_code = "same_as_groups"))
+    expect_identical(d2For(rep("b1", 12L)), list(status = "not_computable", reason_code = "one_level"))
+    expect_identical(d2For(rep(NA_character_, 12L)), list(status = "not_declared"))
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T4: D3.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T4 guard: without the new argument the estimate is sva::num.sv's with its own shuffles", {
+    skip_if_not_installed("sva")
+    set.seed(31608)
+    group <- rep(c("A", "B"), each = 6L)
+    values <- kit316Names(matrix(stats::rnorm(200 * 12), 200, 12) + outer(stats::rnorm(200), stats::rnorm(12)))
+    values[sample(length(values), 30)] <- NA_real_
+    complete <- unname(values[rowSums(is.na(values)) == 0L, , drop = FALSE])
+    model <- stats::model.matrix(~ group, data.frame(group = group))
+    estimate <- estimateRuvFactorCount(values, group)
+    expect_identical(estimate$k, as.integer(sva::num.sv(complete, model, method = "be", B = 200, seed = 20261118L)))
+    shares <- withr::with_seed(20261118L, permuteRuvResidualShares(complete, model, 200L, 20261118L),
+        .rng_kind = "Mersenne-Twister", .rng_normal_kind = "Inversion", .rng_sample_kind = "Rejection")
+    expect_identical(estimate$components$observed_share, shares$observed)
+    expect_identical(estimate$null_shares, shares$null)
+    expect_identical(estimate$removed, "groups")
+    expect_identical(names(estimate), c("k", "rule", "seed", "permutations", "p_threshold", "features_used",
+        "features_total", "samples", "groups", "components", "null_shares", "sva_version", "rng_kind", "rng_normal_kind",
+        "rng_sample_kind", "removed", "technical_replicates_ignored"))
+})
+
+test_that("T4 D3: the count, shares, shuffle counts and seed are the estimate's own; the stream is untouched", {
+    skip_if_not_installed("sva")
+    set.seed(31609)
+    group <- rep(c("A", "B"), each = 6L)
+    values <- kit316Names(matrix(stats::rnorm(200 * 12), 200, 12) + 2 * outer(stats::rnorm(200), stats::rnorm(12)))
+    values[sample(length(values), 30)] <- NA_real_
+    direct <- estimateRuvFactorCount(values, group)
+    set.seed(12)
+    stream <- .Random.seed
+    d3 <- ruvDiagD3(values, group)
+    expect_identical(.Random.seed, stream)
+    expect_identical(d3$status, "ok")
+    expect_identical(d3$k, direct$k)
+    expect_identical(d3$seed, 20261118L)
+    expect_identical(d3$permutations, 200L)
+    expect_identical(d3$rule_threshold, 20L)
+    shown <- seq_len(min(5L, max(direct$k, 1L)))
+    expect_identical(d3$patterns$pattern, shown)
+    expect_identical(d3$patterns$share, direct$components$observed_share[shown])
+    expect_identical(d3$patterns$shuffled_mean, direct$components$null_mean[shown])
+    expect_identical(d3$patterns$reached, as.integer(round(200 * direct$components$p_value[shown])))
+    expect_identical(d3$patterns$counted, direct$components$counted[shown])
+    expect_identical(c(d3$features_used, d3$features_total, d3$samples), c(direct$features_used, 200L, 12L))
+    expect_lt(d3$share_difference, 1e-10)
+    expect_false(d3$saved_estimate)
+    expect_identical(d3$estimate, direct)
+    expect_identical(ruvDiagD3(values, group)[setdiff(names(d3), "internal")], d3[setdiff(names(d3), "internal")])
+    # A saved estimate of the same matrix is read and no shuffle is repeated (T16).
+    testthat::local_mocked_bindings(estimateRuvFactorCount = function(...) stop("the estimate was computed again"),
+        .package = "MultiScholaR")
+    saved <- ruvDiagD3(values, group, estimate = direct)
+    expect_true(saved$saved_estimate)
+    expect_identical(saved$patterns, d3$patterns)
+    expect_identical(saved$noise, d3$noise)
+})
+
+test_that("T4 D3: the noise term of an exactly orthogonal pattern is sqrt((1 - R2) nu0 / nu1), per feature", {
+    skip_if_not_installed("sva")
+    group <- rep(c("A", "B"), each = 6L)
+    fixture <- kit316PatternFixture(31610, group, c(1, -1, 2, 0, -2, 0, 1, 1, -1, 0, -1, 0), 60)
+    estimate <- kit316EstimateWithK(fixture$values, group, 1L)
+    d3 <- ruvDiagD3(fixture$values, group, estimate = estimate)
+    expect_true(d3$saved_estimate)
+    expect_identical(c(d3$k, d3$nu0, d3$nu1), c(1L, 10L, 9L))
+    expect_equal(d3$patterns$share[[1L]], 60^2 / (60^2 + sum(fixture$e^2)), tolerance = 1e-10)
+    r2 <- fixture$loadings[, 1L]^2 / (fixture$loadings[, 1L]^2 + rowSums(fixture$e^2))
+    expect_equal(d3$noise, stats::median(sqrt((1 - r2) * 10 / 9)), tolerance = 1e-10)
+    expect_equal(d3$noise_shuffled, sqrt((1 - mean(estimate$null_shares[, 1L])) * 10 / 9), tolerance = 1e-12)
+    # The pattern itself is recovered: its scores are the planted vector up to sign.
+    expect_equal(abs(sum(d3$internal$scores[, 1L] * fixture$w[, 1L])), 1, tolerance = 1e-10)
+})
+
+test_that("T4 D3: the previewed overlap is that of the RUV-III kernel's factors with all features as controls", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("ruv")
+    group <- rep(c("A", "B"), each = 6L)
+    fixture <- kit316PatternFixture(31611, group, matrix(stats::rnorm(24), 12, 2), c(60, 30))
+    d3 <- ruvDiagD3(fixture$values, group, estimate = kit316EstimateWithK(fixture$values, group, 2L))
+    indicators <- outer(group, c("A", "B"), "==") * 1
+    dimnames(indicators) <- list(colnames(fixture$values), c("A", "B"))
+    kernel <- computeOmicsRuvAssayFactors(fixture$values, indicators, 2L)
+    expect_identical(kernel$status, "ok")
+    x1 <- cbind(indicators, kernel$W)
+    contrast <- c(-1, 1, 0, 0)
+    expected <- sqrt(drop(t(contrast) %*% solve(crossprod(x1)) %*% contrast) / (1 / 6 + 1 / 6))
+    expect_identical(d3$pairs$label, "B - A")
+    expect_equal(d3$pairs$overlap, expected, tolerance = 1e-8)
+    expect_gt(d3$pairs$overlap, 1)
+})
+
+test_that("T4 D3: a nested batch is removed through a full-rank basis; a batch that adds nothing is a status", {
+    skip_if_not_installed("sva")
+    set.seed(31612)
+    group <- rep(c("A", "B"), each = 6L)
+    values <- kit316Names(matrix(stats::rnorm(150 * 12), 150, 12) + outer(stats::rnorm(150), stats::rnorm(12)))
+    nested <- rep(c("b1", "b2", "b3", "b4"), each = 3L)
+    with_batch <- ruvDiagD3(values, group, additional_term = nested)
+    expect_identical(with_batch$status, "ok")
+    expect_identical(with_batch$nu0, 8L)
+    expect_true(nrow(with_batch$estimate$components) %in% c(7L, 8L))
+    expect_identical(with_batch$removed, "groups and the additional term")
+    expect_null(with_batch$pairs)
+    expect_lt(with_batch$share_difference, 1e-10)
+    crossing <- ruvDiagD3(values, group, additional_term = kit316S8()$batch)
+    expect_identical(c(crossing$status, as.character(crossing$nu0)), c("ok", "9"))
+    equal <- ruvDiagD3(values, group, additional_term = group)
+    expect_identical(equal$status, "not_computable")
+    expect_identical(equal$reason_code, "ruv_factor_count_term_adds_nothing")
+    three <- rep(c("A", "B", "C"), each = 4L)
+    coarse <- ruvDiagD3(values, three, additional_term = ifelse(three == "C", "late", "early"))
+    expect_identical(coarse$reason_code, "ruv_factor_count_term_adds_nothing")
+    few <- ruvDiagD3(values[1:10, ], group)
+    expect_identical(few$status, "not_computable")
+    expect_identical(few$reason_code, "ruv_factor_count_too_few_features")
+    expect_identical(names(few), c("status", "reason_code", "reason"))
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T5: D4.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T5 D4: a first pattern that is a batch contrast within groups gives 1.000, and the level is rule L's", {
+    skip_if_not_installed("sva")
+    s8 <- kit316S8()
+    fixture <- kit316PatternFixture(31613, s8$group, as.numeric(s8$batch == "b2"), 60)
+    d3 <- ruvDiagD3(fixture$values, s8$group, estimate = kit316EstimateWithK(fixture$values, s8$group, 1L))
+    constant <- rep(c("x", "y"), each = 6L)
+    d4 <- ruvDiagD4(d3, s8$group, list(batch = s8$batch, factor1 = constant), colnames(fixture$values))
+    expect_identical(d4$patterns, 2L)
+    expect_identical(d4$samples, colnames(fixture$values))
+    expect_identical(dim(d4$scores), c(12L, 2L))
+    batch <- d4$columns$batch
+    expect_identical(batch$status, "ok")
+    expect_identical(formatRuvDiagnosticNumber(batch$shares[[1L]], "correlation"), "1.000")
+    expect_equal(batch$shares[[1L]], 1, tolerance = 1e-10)
+    expect_equal(batch$largest, max(batch$shares), tolerance = 1e-12)
+    # A column that is constant within every group is not computable.
+    expect_identical(d4$columns$factor1, list(status = "not_computable", reason_code = "constant_within_groups"))
+    # The level: the largest share over the shown patterns, over the 225 arrangements within the groups.
+    in_a <- utils::combn(6L, 2L)
+    in_b <- utils::combn(6L, 4L)
+    by_hand <- unlist(lapply(seq_len(ncol(in_a)), function(i) {
+        vapply(seq_len(ncol(in_b)), function(j) {
+            labels <- rep("b1", 12L)
+            labels[c(in_a[, i], 6L + in_b[, j])] <- "b2"
+            fit <- stats::lm(d4$scores ~ s8$group + labels)
+            max(1 - colSums(stats::residuals(fit)^2) / colSums(stats::residuals(stats::lm(d4$scores ~ s8$group))^2))
+        }, numeric(1))
+    }))
+    expect_identical(batch$level[c("status", "case", "distinct", "labelled")],
+        list(status = "ok", case = "enumerated", distinct = 225, labelled = 225))
+    expect_equal(batch$level$level[["largest"]], sort(by_hand)[[214L]], tolerance = 1e-8)
+    replicates <- ruvDiagD4(d3, s8$group, list(batch = s8$batch), colnames(fixture$values), technical_replicates = TRUE)
+    expect_equal(replicates$columns$batch$shares, batch$shares, tolerance = 1e-12)
+    expect_identical(replicates$columns$batch$level$status, "technical_replicates")
+})
+
+test_that("T5 D4: 3 per group with a 2 + 1 layout has 9 arrangements and no level", {
+    skip_if_not_installed("sva")
+    set.seed(31614)
+    design <- kit316Design(rep(c("A", "B"), each = 3L), c("b1", "b1", "b2", "b1", "b2", "b2"))
+    design$factor1 <- rep(c("x", "y"), each = 3L)
+    values <- kit316Names(matrix(stats::rnorm(80 * 6), 80, 6))
+    shuffle <- computeRuvDiagnostics(values, design, "group", part = "shuffle")
+    expect_identical(names(shuffle), c("d3", "d3_batch", "d4"))
+    expect_identical(shuffle$d3$status, "ok")
+    expect_null(shuffle$d3$internal)
+    expect_identical(shuffle$d3_batch$status, "ok")
+    expect_identical(shuffle$d3_batch$nu0, 3L)
+    expect_identical(shuffle$d4$columns$batch$status, "ok")
+    expect_identical(shuffle$d4$columns$batch$level$status, "too_few_arrangements")
+    expect_identical(shuffle$d4$columns$batch$level$distinct, 9)
+    expect_null(shuffle$d4$columns$batch$level$level)
+    expect_identical(shuffle$d4$columns$factor1$status, "not_computable")
+    expect_identical(names(shuffle$d4$columns), c("batch", "factor1"))
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T6: D5.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T6 D5: count, share and median shift of controls with a planted group shift, and the 4 against 4 level", {
+    set.seed(31615)
+    group <- rep(c("A", "B"), each = 4L)
+    values <- kit316Names(matrix(stats::rnorm(40 * 8, sd = 0.3), 40, 8))
+    controls <- rownames(values)[1:12]
+    values[1:8, 5:8] <- values[1:8, 5:8] + 1
+    values[2, 1] <- NA_real_
+    values[9, 6] <- NA_real_
+    values[10, 1:4] <- NA_real_
+    d5 <- ruvDiagD5(values, group, c(controls, "absent"))
+    p <- vapply(1:12, function(i) kit316HandF(values[i, ], group), numeric(1))
+    usable <- !is.na(p)
+    shift <- vapply(1:12, function(i) mean(values[i, 5:8], na.rm = TRUE) - mean(values[i, 1:4], na.rm = TRUE), numeric(1))
+    expect_identical(d5$status, "ok")
+    expect_identical(c(d5$listed, d5$found, d5$usable), c(13L, 12L, 11L))
+    expect_identical(sum(usable), 11L)
+    expect_identical(d5$below, sum(p[usable] < 0.05))
+    expect_gte(d5$below, 6L)
+    expect_equal(d5$share, mean(p[usable] < 0.05), tolerance = 1e-12)
+    expect_identical(d5$pairs$label, "B - A")
+    expect_equal(d5$pairs$median_difference, stats::median(shift[usable]), tolerance = 1e-10)
+    expect_null(d5$bins)
+    # 35 distinct arrangements, enumerated: the level is the 34th smallest of the 35 shares.
+    with_first <- utils::combn(2:8, 3L)
+    by_hand <- vapply(seq_len(ncol(with_first)), function(j) {
+        labels <- ifelse(seq_len(8L) %in% c(1L, with_first[, j]), "A", "B")
+        arranged <- vapply(1:12, function(i) kit316HandF(values[i, ], labels), numeric(1))
+        mean(arranged[!is.na(arranged)] < 0.05)
+    }, numeric(1))
+    expect_identical(d5$level[c("status", "case", "distinct", "labelled")],
+        list(status = "ok", case = "enumerated", distinct = 35, labelled = 70))
+    expect_equal(d5$level$level[["share"]], sort(by_hand)[[34L]], tolerance = 1e-12)
+    expect_equal(d5$level$mean[["share"]], mean(by_hand), tolerance = 1e-12)
+    replicates <- ruvDiagD5(values, group, controls, technical_replicates = TRUE)
+    expect_identical(replicates$below, d5$below)
+    expect_identical(replicates$level$status, "technical_replicates")
+})
+
+test_that("T6 D5: 3 against 3 has no level, 6 against 6 is enumerated, 20 usable controls give the histogram", {
+    set.seed(31616)
+    small <- ruvDiagD5(kit316Names(matrix(stats::rnorm(30 * 6), 30, 6)), rep(c("A", "B"), each = 3L), sprintf("F%04d", 1:10))
+    expect_identical(small$level$status, "too_few_arrangements")
+    expect_identical(small$level$distinct, 10)
+    expect_null(small$level$level)
+    expect_identical(small$usable, 10L)
+    values <- kit316Names(matrix(stats::rnorm(60 * 12), 60, 12))
+    group <- rep(c("A", "B"), each = 6L)
+    many <- ruvDiagD5(values, group, sprintf("F%04d", 1:25))
+    expect_identical(many$level[c("status", "case", "distinct", "labelled")],
+        list(status = "ok", case = "enumerated", distinct = 462, labelled = 924))
+    expect_length(many$bins, 20L)
+    expect_identical(sum(many$bins), 25L)
+    nineteen <- ruvDiagD5(values, group, sprintf("F%04d", 1:19))
+    expect_null(nineteen$bins)
+    expect_identical(c(nineteen$found, nineteen$usable), c(19L, 19L))
+    expect_identical(ruvDiagD5(values, group, NULL), list(status = "no_list"))
+    expect_identical(ruvDiagD5(values, group, character(0)), list(status = "no_list"))
+    expect_identical(ruvDiagD5(values, group, c("x", "y")), list(status = "no_control_in_data", listed = 2L, found = 0L))
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# One assay, one stage (the cheap and the shuffle part); T16 at the level of the function.
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("the cheap part holds D1, D2 and D5 and leaves out the samples without a group", {
+    set.seed(31617)
+    s8 <- kit316S8()
+    values <- kit316Names(matrix(stats::rnorm(40 * 13), 40, 13))
+    design <- kit316Design(c(s8$group, NA), c(s8$batch, "b1"))
+    cheap <- computeRuvDiagnostics(values, design, "group", part = "cheap", control_ids = rownames(values)[1:6])
+    expect_identical(names(cheap), c("d1", "d2", "d5"))
+    kept <- values[, 1:12]
+    declaration <- omicBatchDeclaration(design, "group")
+    expect_identical(cheap$d1, ruvDiagD1(s8$group, s8$batch, declaration))
+    expect_identical(cheap$d2, ruvDiagD2(kept, s8$group, s8$batch, declaration))
+    expect_identical(cheap$d5, ruvDiagD5(kept, s8$group, rownames(values)[1:6]))
+    no_batch <- computeRuvDiagnostics(kept, kit316Design(s8$group), "group", part = "cheap")
+    expect_identical(no_batch$d1$status, "not_declared")
+    expect_identical(no_batch$d2$status, "not_declared")
+    expect_identical(no_batch$d5$status, "no_list")
+})
+
+test_that("T16 a data set above the size constant is not computed automatically, and is computed on request", {
+    skip_if_not_installed("sva")
+    set.seed(31618)
+    s8 <- kit316S8()
+    wide <- matrix(stats::rnorm(30 * 2600), 30, 2600)
+    large <- computeRuvDiagnostics(wide, kit316Design(rep(c("A", "B"), 1300L)), "group", part = "shuffle")
+    expect_identical(large$d3, list(status = "not_computed_size", features_complete = 30L, samples = 2600L))
+    expect_identical(large$d4$status, "not_computed_size")
+    expect_null(large$d3_batch)
+    testthat::local_mocked_bindings(RUV_DIAGNOSTICS_AUTO_SIZE = 1, .package = "MultiScholaR")
+    values <- kit316Names(matrix(stats::rnorm(60 * 12), 60, 12))
+    design <- kit316Design(s8$group, s8$batch)
+    automatic <- computeRuvDiagnostics(values, design, "group", part = "shuffle")
+    expect_identical(c(automatic$d3$status, automatic$d3_batch$status, automatic$d4$status), rep("not_computed_size", 3L))
+    requested <- computeRuvDiagnostics(values, design, "group", part = "shuffle", requested = TRUE)
+    expect_identical(c(requested$d3$status, requested$d3_batch$status, requested$d4$status), rep("ok", 3L))
+    # With the run's saved estimate the after stage shows D3 and D4 at any size; the batch variant waits for a request.
+    saved <- computeRuvDiagnostics(values, design, "group", part = "shuffle", estimate = estimateRuvFactorCount(values, s8$group))
+    expect_identical(c(saved$d3$status, saved$d3_batch$status, saved$d4$status), c("ok", "not_computed_size", "ok"))
+    expect_true(saved$d3$saved_estimate)
+})
+
+test_that("T16 a forced timeout gives the timeout status for the whole shuffle request, never an error", {
+    skip_if_not_installed("sva")
+    set.seed(31619)
+    s8 <- kit316S8()
+    values <- kit316Names(matrix(stats::rnorm(600 * 12), 600, 12))
+    design <- kit316Design(s8$group, s8$batch)
+    timed_out <- computeRuvDiagnostics(values, design, "group", part = "shuffle", deadline = 0.001)
+    status <- list(status = "timed_out", seconds = 0.001)
+    expect_identical(timed_out, list(d3 = status, d3_batch = status, d4 = status))
+    withr::local_options(MultiScholaR.ruv_diagnostics_deadline = 0.002)
+    by_option <- computeRuvDiagnostics(values, design, "group", part = "shuffle")
+    expect_identical(by_option$d3, list(status = "timed_out", seconds = 0.002))
+    # A request by the analyst has no automatic deadline, and an error that is not a timeout is still an error.
+    expect_identical(computeRuvDiagnostics(values, design, "group", part = "shuffle", requested = TRUE)$d3$status, "ok")
+    expect_error(ruvDiagWithDeadline(function() stop("another failure"), 60), "another failure")
+    expect_identical(ruvDiagWithDeadline(function() 7, NULL), 7)
+})
