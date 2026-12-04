@@ -1,0 +1,2 @@
+request	run_id	core_hours	note
+k312-probe-lifecycle-1-b252a82f	47300923886	pending	job minutes x 4 / 60; ceiling: cap of 40 core-hours for the probe and its lifecycle together (predictions.md); script timeout 30 min
