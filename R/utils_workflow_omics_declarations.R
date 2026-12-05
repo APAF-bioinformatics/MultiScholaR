@@ -1430,7 +1430,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                     record$ruv_k_estimate %||% NA_integer_)
                 # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
                 # stops the step, the message names the assay (no record is kept of a refused step).
-                if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent()) {
+                if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) {
                     check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III", assay = assay)
                     ruvSignalDesignCorrelation(check, omic, first_pass_parameters$share %||% NA_real_, record$k %||% NA_integer_,
                         assay = if (length(factors) > 1L) assay)
@@ -1485,7 +1485,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 separation_plots = separation_plots)
             # KIT-313: the first-pass variant's share and floor; a record made before the change (the earlier rule) has neither, so
             # that its product is the one 0.9.1 wrote
-            if (ruvFirstPassCurrent()) result[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
+            if (ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) result[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
                 first_pass_parameters$share, first_pass_parameters$min)
             result
         })

@@ -516,8 +516,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     ruv_result$ruv_group_association <- ruvGroupAssociationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W,
                         normalized@design_matrix, normalized@sample_id, normalized@group_id), "proteomics", parameters$ruv_design,
                         ruv_model$ruv_k_rule, ruv_model$k, ruv_result$ruv_k_estimate %||% NA_integer_)
-                    # KIT-313: the joint check under the design first_pass_nulls (the earlier rule included: it warns, never
-                    # refuses); a refusal stops the step before its checkpoint.
+                    # KIT-313: the joint check under the design first_pass_nulls at the current rule only (VAL-592: the earlier rule
+                    # runs no check and records none of its fields); a refusal stops the step before its checkpoint.
                     if (identical(parameters$ruv_design, "first_pass_nulls") && ruvFirstPassCurrent()) {
                         check <- ruvDesignCorrelationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W, normalized@design_matrix,
                             normalized@sample_id, normalized@group_id), "proteomics", "RUV-III")
@@ -1749,8 +1749,8 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     result <- computeDiaRuvCovariatesByRule(object, parameters)
     applied <- identical(result$status, "ok")
     factors <- result$factors
-    # KIT-313: the joint check under the first-pass control rule (the earlier rule included: it warns, never refuses); a
-    # refusal stops the step before anything is saved. The limpa route passes the design its control rule names.
+    # KIT-313: the joint check under the first-pass control rule at the current rule only (VAL-592: the earlier rule runs no
+    # check and records none of its fields); a refusal stops the step before anything is saved. The limpa route passes the design its control rule names.
     first_pass_check <- NULL
     if (parameters$ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE) && ruvFirstPassCurrent()) {
         first_pass_parameters <- ruvFirstPassParameters(parameters, TRUE)
@@ -1812,9 +1812,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
             # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (no threshold validated on this
             # route, decision M27: the value without a verdict).
             ruv_group_association = ruvGroupAssociationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix,
-                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule),
-            ruv_first_pass = if (!is.null(first_pass_check)) ruvFirstPassRecordFields(first_pass_check, first_pass_parameters$share,
-                first_pass_parameters$min, "RUV-III")))
+                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
+        # KIT-313 (VAL-592): the name exists only where the check ran; a product that did not run it has no such name
+        if (!is.null(first_pass_check)) list(ruv_first_pass = ruvFirstPassRecordFields(first_pass_check, first_pass_parameters$share,
+            first_pass_parameters$min, "RUV-III")))
     c(list(covariates = covariates_reference, adjusted = adjusted_reference, final = covariates_reference,
         ruv_mode = ruv_mode, ruv_result = ruv_result, W = factors$W, best_k = best_k, percentage = NA_real_,
         controls = controls, control_count = control_count, replicate_structure = result$replicate_structure,

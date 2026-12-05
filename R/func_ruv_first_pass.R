@@ -37,7 +37,7 @@ ruvFirstPassOmicOfOperation <- function(name) {
 }
 
 #' Whether the replayed record was made under the current first-pass rule (the replay marker `ruv_first_pass_controls`,
-#' KIT-187 idiom): FALSE only while a record made before KIT-313 replays, which runs the earlier rule and never refuses
+#' KIT-187 idiom): FALSE only while a record made before KIT-313 replays, which runs the earlier rule: no check, no warning, no refusal
 #' (VAL-554 O-5). A live run has no option set and is current.
 #' @noRd
 ruvFirstPassCurrent <- function() {
@@ -307,9 +307,10 @@ ruvDesignCorrelationCheck <- function(W, group, omic, estimator, limits = ruvDes
 }
 
 #' The signal of the joint check (KIT-313 3.2, 3.3): a classed warning `ruv_factors_follow_groups_warning` (also
-#' `ruv_warning`) for a warning outcome, and for a refusal outcome, where the rule is current (`ruvFirstPassCurrent`: a
-#' record made before KIT-313 never refuses), the classed error `ruv_factors_follow_groups` with the fields `value`,
-#' `bound`, `omic`, `share`, `k`, `samples_per_group` and `groups`. The step's record keeps the check's fields either way.
+#' `ruv_warning`) for a warning outcome, and for a refusal outcome the classed error `ruv_factors_follow_groups` with the
+#' fields `value`, `bound`, `omic`, `share`, `k`, `samples_per_group` and `groups`. No call site runs the check at the earlier
+#' rule (VAL-592: a record made before KIT-313 replays with no check, no warning and no field); the `ruvFirstPassCurrent`
+#' condition on the refusal is kept as a defence only, so that the check can never refuse an earlier-rule replay.
 #' @param check `ruvDesignCorrelationCheck`'s value.
 #' @param omic The omic's name. @param share The first-pass share of the run (NA for the earlier rule).
 #' @param k The number of factors. @param assay The assay's name where the omic has several, else NULL.
@@ -337,12 +338,13 @@ ruvSignalDesignCorrelation <- function(check, omic, share = NA_real_, k = NA_int
 #' The record fields of the first-pass variant of a RUV step: the rule, the share and floor (their own fields, REC-046
 #' extended), the estimator, and the joint check's fields. Empty for a step of another design, so no other preset gains
 #' a field (KIT-313 3.2, N-09).
-#' @param check `ruvDesignCorrelationCheck`'s value. @param share,floor The variant's parameters (NULL for the earlier rule).
+#' @param check `ruvDesignCorrelationCheck`'s value. @param share,floor The variant's parameters.
 #' @param estimator `RUVs`, `RUV-III` or `RUVg`.
+#' Called at the current rule only (VAL-592): the earlier rule records none of these fields, so there is no "earlier" variant.
 #' @noRd
 ruvFirstPassRecordFields <- function(check, share, floor, estimator) {
-    c(list(ruv_first_pass_control_share = share %||% RUV_FIRST_PASS_EARLIER_SHARE, ruv_first_pass_control_min = floor %||% 0L,
-        ruv_first_pass_estimator = estimator, ruv_first_pass_variant = if (is.null(share)) "earlier" else "least_changed"), check)
+    c(list(ruv_first_pass_control_share = share, ruv_first_pass_control_min = floor %||% 0L,
+        ruv_first_pass_estimator = estimator, ruv_first_pass_variant = "least_changed"), check)
 }
 
 #' The replay markers of the first-pass rule a RUV declaration fixes (KIT-313 3.4): listed by the registry's declaration
@@ -364,7 +366,21 @@ ruvFirstPassMarkerFixed <- function(estimator = FALSE) {
 #' @noRd
 ruvRecordedCheck <- function(assay = NULL) {
     recorded <- getOption("MultiScholaR.ruv_first_pass_recorded_check")
-    if (is.null(recorded)) NULL else recorded[[assay %||% "step"]]
+    if (is.null(recorded)) return(NULL)
+    entry <- recorded[[assay %||% "step"]]
+    if (is.null(entry)) {
+        rlang::abort(sprintf("the recorded step holds no check bounds for %s; it is not replayed against the current limits table",
+            if (is.null(assay)) "the step" else sprintf("the assay %s", assay)), class = "ruv_first_pass_recorded_bounds_missing")
+    }
+    entry
+}
+
+#' Whether a recorded step ran the current first-pass rule (VAL-592): its outcomes name the control rule
+#' `first_pass_least_changed` or carry the share.
+#' @param step One step of an analysis record. @noRd
+ruvFirstPassStepCurrent <- function(step) {
+    o <- step$outcomes
+    identical(unlist(o$ruv_control_rule)[1L], RUV_FIRST_PASS_RULE) || "ruv_first_pass_control_share" %in% names(o)
 }
 
 #' The bounds a recorded step holds (KIT-313): from its outcomes, one set per assay or one for the step; NULL for a step
@@ -387,12 +403,13 @@ ruvFirstPassRecordedCheck <- function(step) {
         out[fields[3:4]] <- lapply(out[fields[3:4]], as.character)
         out
     }
-    per_assay <- o[[paste0(fields[1L], "_per_assay")]]
-    if (length(per_assay)) {
+    per_name <- paste0(fields[1L], "_per_assay")
+    if (per_name %in% names(o)) {
+        per_assay <- o[[per_name]]
         return(lapply(stats::setNames(names(per_assay), names(per_assay)), function(assay)
             take(function(field) value(o[[paste0(field, "_per_assay")]][[assay]]))))
     }
-    if (is.null(o[[fields[1L]]])) return(NULL)
+    if (!fields[1L] %in% names(o)) return(NULL)
     list(step = take(function(field) value(o[[field]])))
 }
 

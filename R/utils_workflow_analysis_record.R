@@ -911,7 +911,9 @@ workflowReplayRuleOptions <- function(step, declaration) {
     if ("ruv_first_pass_controls" %in% names(declaration$fixed) && identical(workflowReplayRule(step, "ruv_first_pass_controls"),
         workflowReplayRuleMarkers$ruv_first_pass_controls$current)) {
         recorded <- ruvFirstPassRecordedCheck(step)
-        if (!is.null(recorded)) options[["MultiScholaR.ruv_first_pass_recorded_check"]] <- recorded
+        if (!is.null(recorded)) options[["MultiScholaR.ruv_first_pass_recorded_check"]] <- recorded else if (ruvFirstPassStepCurrent(step))
+            rlang::abort(sprintf("the recorded step %s ran the current first-pass rule but holds no check bounds; it is not replayed against the current limits table",
+                step$operation %||% "(unnamed)"), class = "ruv_first_pass_recorded_bounds_missing")
     }
     options
 }

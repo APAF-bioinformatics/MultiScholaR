@@ -573,8 +573,8 @@ trxRuvsOperation <- function(binding) {
                 c(trxRuvFactors(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k, declared$method),
                     list(control_source = grid$control_source))
             }
-            # KIT-313: the joint check of W against the groups under the design first_pass_nulls (the earlier rule included:
-            # it warns, never refuses); a refusal stops the step before anything is saved.
+            # KIT-313: the joint check of W against the groups under the design first_pass_nulls at the current rule only
+            # (VAL-592: the earlier rule runs no check and records none of its fields); a refusal stops the step before anything is saved.
             first_pass_check <- if (!is.null(declared) && identical(declared$id, "first_pass_nulls") && ruvFirstPassCurrent()) {
                 check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics", declared$method)
                 ruvSignalDesignCorrelation(check, "transcriptomics", declared$first_pass_share %||% NA_real_, grid$chosen$k)

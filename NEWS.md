@@ -40,8 +40,10 @@
    compares all estimated factors together with the groups (their first canonical correlation) and records the value, with a
    warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain, and the domain is empty
    until the validation sets its limits. Analysis records made before this change replay as recorded (the earlier 75 percent
-   rule, RUVg in transcriptomics, a warning and never a refusal); new records name the rule `first_pass_least_changed`
-   (KIT-313; VAL-550, VAL-554, VAL-555).
+   rule, RUVg in transcriptomics, with no check, no warning, no refusal and none of the new record fields, so that the
+   products are the ones the earlier version wrote); a record made with this change replays with the check's bounds it
+   recorded, never against the limits as they stand later; new records name the rule `first_pass_least_changed`
+   (KIT-313; VAL-550, VAL-554, VAL-555, VAL-592).
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 
