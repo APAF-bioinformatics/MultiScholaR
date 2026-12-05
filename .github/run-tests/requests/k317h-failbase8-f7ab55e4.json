@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness addendum-2 correction pass: fail-first base 8 before the addendum-2 repairs (expected: fail)",
+  "label": "fail-first base 8 before the addendum-2 repairs (expected: fail)",
+  "package_commit": "f7ab55e4666f4929cf8763c6921a6c34e2faa468",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
