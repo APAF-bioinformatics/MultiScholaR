@@ -13,7 +13,9 @@ omicsWorkerRun <- function(fixture, operation, parameters = list(), directory = 
   if (is.null(directory)) directory <- tempfile("request-", tmpdir = fixture$source_dir)
   dir.create(directory, recursive = TRUE, showWarnings = FALSE)
   request <- list(schema = 1L, build = workflowExecutionBuildIdentity(), operation = operation,
-    input_references = list(state = getWorkflowStateReference(owner)), parameters = parameters,
+    input_references = list(state = getWorkflowStateReference(owner)),
+    # ONDISK F-02: the controller's request file carries each supplied list as a saved table.
+    parameters = stashWorkflowSuppliedLists(owner, parameters),
     token = token, owner = store$identity, project_root = dirname(store$directory),
     directory = directory, config = config, worker_cap = 12 * 1024^3)
   path <- file.path(directory, "request.rds")
