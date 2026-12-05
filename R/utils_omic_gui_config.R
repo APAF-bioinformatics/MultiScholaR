@@ -1872,7 +1872,8 @@ omicGuiRuvFirstPassAssumption <- function(features) {
         "first test of the groups (%s). If many %s do change, the factors can absorb the differences between your groups. The app",
         "checks whether the estimated factors almost coincide with your groups"), features, features, kept, features),
         if (any(ruvDesignCorrelationLimits()$refuse_acceptance_outcome %in% "accepted")) {
-            ", and may stop when they do for designs it has been checked on; for other designs it may show a warning."
+            paste0(", and may stop when they do for designs it has been checked on; for other designs it may show a warning. ",
+                "A stop does not mean RUV would harm your data; every other option stays available.")
         } else ", and may show a warning when they do.")
 }
 
@@ -2067,20 +2068,16 @@ omicGuiRuvTableTrx <- function() {
             k_rule_figures = list(sweep_bounded = list(fdp = 0.053, fdp_where = cell[["c2"]], power = 0.61,
                 source = "KIT-124 S3 arm 41 (scored/confirm-gha; identical to arm 22): worst cell C2 0.053, power C0 0.61")),
             source = "KIT-129 1c; KIT-124 S3 arm 35 (scored/confirm-gha): worst cell C2 0.056, power C0 0.76; arm 36: C1 0.076"),
-        first_pass_nulls = list(status = "measured", fdp = 0.071, fdp_where = cell[["c5"]], power = 0.77,
-            note = paste(omicGuiRuvFirstPassCaution("transcriptomics", "more", paste("6.4% at a correlation of 0.3 and 9.6% at a",
-                "correlation of 0.6, with the separation rule for the number of factors")),
-                "Not when the unwanted variation is tied to the groups: it fails there (7.1% false",
-                "discoveries, as shown, and 7.1% of unchanged genes with p below 0.05, more than the acceptance",
-                "criterion allows). At most 5.5% in the other scenarios tested, with as much power as an analysis",
-                "that was given the true unwanted factor. With the separation rule it finds few of the real",
-                "differences when the unwanted variation is tied to the groups (power 25%) or with three groups",
-                "(5%)."),
-            k_rule_figures = list(sweep_bounded = list(fdp = 0.064, fdp_where = cell[["c5"]], power = 0.60,
-                source = paste("KIT-124 S3 arm 40 (scored/confirm-gha; identical to arm 24): worst cell C5 0.064, power C0 0.60,",
-                    "C5 0.25, C7 0.049"))),
-            source = paste("KIT-129 1c; KIT-124 S3 arm 39 (scored/confirm-gha): worst cell C5 0.071",
-                "(type I 0.071, rule 1 fail), at most 0.055 elsewhere, power C0 0.77 (arm 2: 0.77)")),
+        first_pass_nulls = list(status = "measured", fdp = 0.083, fdp_where = cell[["c5"]], power = 0.77,
+            note = paste(omicGuiRuvFirstPassCaution("transcriptomics", "more", paste("8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6")),
+                "Not when the unwanted variation is tied to the groups: it fails there (8.3% false discoveries, as shown, and",
+                "7.8% of unchanged genes with p below 0.05, more than the acceptance criterion allows). At most 5.5% in the other",
+                "scenarios tested, with as much power as an analysis that was given the true unwanted factor.",
+                "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
+            # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
+            # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2
+            source = paste("KIT-313 5.2 setting run 47519364701, limits-shipped/k313-arm-measures.tsv arm 31 (share 0.75,",
+                "estimated number of factors): worst cell C5 0.083, C0 0.048, power C0 0.77")),
         legacy = list(status = "measured", fdp = 0.299, fdp_where = cell[["c5"]], power = 0.73,
             test_form = "factors_in_model",
             # KIT-304 (VAL-495): DRAFT, the owner's wording. The factors are in the test; no value is subtracted.
