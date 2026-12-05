@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-316 implementer: unit-test pass on the merged head (prediction E13), the one long file by itself under its 90-minute limit; head only",
+  "label": "KIT-316 E13 merged-head pass, test-kit247-design-resave.R at 11d43243",
+  "package_commit": "11d432439fba3af7413be00767ee862aec0b28e6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: parse check, then simulator lifecycle s2 on kit-316 with origin/kit-314 001e3a5e merged ahead of its landing (prediction L2); blind (K316_REDACT); engineering, not counted evidence, not the lifecycle of record",
+  "label": "KIT-316 L2 parse + lifecycle s2 at 11d43243",
+  "package_commit": "11d432439fba3af7413be00767ee862aec0b28e6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s2",
+        "k316-lc-s2",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s2",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
