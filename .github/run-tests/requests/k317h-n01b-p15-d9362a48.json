@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-317 N-01 confirmation (public p15, counts only)",
+  "label": "N-01 p15 probe, mechanics re-send 3 of 3 (opts needs one non-none option: mk() of an empty set errors)",
+  "package_commit": "d9362a482f98b26939ed3425964839a4f7fe164c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia",
+        "-",
+        "datasets=p15",
+        "k317n01-out",
+        "counted;units=p15-full;opts=groups_all_features,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k317n01-out",
+      "out_pattern": "(^|/)(import-state|started)\\.(tsv|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
