@@ -77,3 +77,11 @@ and the lifecycle of S1 to S4 with lifecycle seeds only (9001-9005). Predictions
 - New-file pair (base = staging + audit test and fixtures 2c0c0e62): head 90 passed 0 failed; base fails as in run 47463673466.
 - Lifecycles of record S1-S4 at the merged head, seeds 9001-9005: S1-S3 20 of 20, S4 25 of 25 including the N-09 check (the table a refused seed is scored with equals arm 1, difference 0).
 - A DIA replay of a first-pass record (test-kit313-replay-091-records.R) and of a batch record (the F5 replay tests in test-kit314-batch-audit.R and test-workflow-analysis-record.R) are in the pass.
+
+## Results of the merged-head pass at 001e3a5e (runs 47486036614, 47486038714, 47486027964, 47486030075, 47486032282, 47486034575)
+- Merged-head pass: head 15,081 passed 407 failed, base (staging b51b7ba19) 14,432 / 400; same 38, new-failure 0, message-changed 3, count-changed 1. R CMD check identical (0 errors, 3 warnings, 3 notes). The 7 only-on-head files (test-kit314-batch-*) pass. The 3 named test-prot-ruv-factors-in-model.R failures are identical on both sides. test-omic-norm-ruv-design.R changes in count only. About 400 failures are pre-existing on staging in 10 files.
+- KIT-313 guards ran and pass on both sides, identical counts (compare.tsv): test-kit313-first-pass-cap-and-check.R 250/0 (T5 at line 482, F4 at line 511); test-kit313-replay-091-records.R 26/0 (T6b, T3 table A to B); test-kit129-run-path.R 825 passed, 0 failed, 1 skipped (same on base; KIT-313 T6b, T3 table A to B and T5 tests, lines 1767-2072).
+- New-file pair: head 90/0, base 4 passed 6 failed 12 errors. Lifecycles of record: S1, S2, S3 20 of 20; S4 25 of 25 including N-09 (difference 0).
+- Deviation from the prediction: the frozen builder UI digests fail on head only. omicDesignFrozen$builder, $trx_builder, $metab_builder (test-omic-design-module.R) and w6ProtDesignFrozen$builder (test-prot-04b-design-server-shared.R) change because Part A adds the batch controls to the builder UI. The frame digests fail on the base as well and are not new.
+- Status: correction pass approved by the owner 2026-12-05 and applied (four builder digests refreshed, precedent 428d5f846); targeted re-run pending.
+- Spend of this pass: 39.07 core-h (runs.tsv); engineering total about 226 of 235.

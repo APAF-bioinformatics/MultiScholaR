@@ -137,3 +137,9 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47464696129	run-tests kit314-aw-lc-s2-beb6e56d	all jobs	success	12.3	0.82
 47464699067	run-tests kit314-aw-lc-s3-beb6e56d	all jobs	success	14.7	0.98
 47464701498	run-tests kit314-aw-lc-s4-beb6e56d	all jobs	success	12.4	0.83
+47486036614	run-tests kit314-ax-merged-001e3a5e	all jobs	success	505.7	33.71
+47486038714	run-tests kit314-ax-newfile-001e3a5e	all jobs	success	23.1	1.54
+47486027964	run-tests kit314-ax-lc-s1-001e3a5e	all jobs	success	13.7	0.91
+47486030075	run-tests kit314-ax-lc-s2-001e3a5e	all jobs	success	14.2	0.95
+47486032282	run-tests kit314-ax-lc-s3-001e3a5e	all jobs	success	15.2	1.01
+47486034575	run-tests kit314-ax-lc-s4-001e3a5e	all jobs	success	14.2	0.95

@@ -38,8 +38,8 @@ omicDesignFrozen <- list(
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
     trx_frame = "724d94abcaaae82839d2294ac23846bf94d8732e6b5e73bd5ef3de9c13375e57",
-    trx_builder = "803b52ed3982ea4b7e15c9b01b97a51d2a485fa752edadf499d54d961a54dd0a",
-    builder = "6a09783df4d081979c18d5156c6775c1ac6240c135209a8cbabfe0dc9df47588",
+    trx_builder = "3c71c4d28f02a7608042badbb51eaa265c2bbe52dc5b23d8dd53c4cda50ad50e",
+    builder = "f2a0de256f953a068f4d699d4680782b41c6ad317ca4e94ca7329cf4641db742",
     modal_test = "b1acb5e622d9c60d2edc7acc66d0d2255129529a717b1273c3d05f2323df7b2f",
     modal_app = "2f465045936f7f8796cf0d16d34b9af52e5a7f6015b9e41375627529f343b3bb",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
@@ -50,7 +50,7 @@ omicDesignFrozen <- list(
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
     metab_frame = "b3be3bde1f45736eec562cb96b01286e68e646a59ffbc950850e32dfc2d6a83d",
-    metab_builder = "fec6c68a518969a96e8037b92c1c32a050582271e8433896c3097d589a17bc65",
+    metab_builder = "2f7de751e12741a4b01aa06e88eec50dd2d6cc334324a6219853452c56530837",
     metab_modal_test = "817486e426077ff3c43e02e96e0dd08d7c667a9c6ba57a0226eb1cd62c4978e3",
     metab_modal_app = "40d0cadbecf809cc8c7cd64dce3547d92f2c66c6fb17fa3eca401c9834907b71")
 
