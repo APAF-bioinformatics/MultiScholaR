@@ -38,3 +38,9 @@ R/func_general_ruv_factor_count.R, R/utils_omic_gui_config.R. Parse check of eve
 ## Requests (this commit; nothing counted)
 New-file pair (base-file branch kit-314-base-file-ap = 0dc035e08 + test-kit314-batch-audit.R), the affected files (kit314 batch files, omic-norm-ruv-design, kit315, kit129-run-path, the integration input files, base 53ab6227),
 and the lifecycle of S1 to S4 with lifecycle seeds only (9001-9005). Predictions: lifecycle all rows pass (S4's B1 row on the complete subset); no counted request.
+
+## Result of the correction pass (heads bc50d6d7, 7f679cd2, d375825c)
+- Lifecycle S1-S4 pass 20 of 20 at the one-level fix (runs 47456975550, 47455051753, 47456979389, 47454847451); no change to how the frozen decision table reads from F1 (only arm 7 BM refusals are void; BM stays).
+- New-file pair 47454960195: head 73 passed 0 failed, base 28 passed 15 failed 4 errors (every F3, F4, F5, F10, F11 test and the one-level test fails on the base first). One earlier head failure (47452908072) was my test comparing trx design column names that differ by label: test mechanics, fixed once.
+- Affected files 47452888826: no new failure; 23 failures exist on base and head alike in 3 files outside this ticket.
+- Pass spend about 19.7 core-h (runs.tsv, spend.tsv); engineering total about 165.7 of 185. The merged-head pass (F6) after the F9 resolution costs about 37 core-h (47436156151: 36.7): it does not fit under 185.

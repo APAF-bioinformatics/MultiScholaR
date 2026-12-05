@@ -23,3 +23,17 @@ run_id	request	package_commit	base_commit	purpose	result
 47436161834	kit314-o-newfile-6f4ee28f	6f4ee28f	c2e712a7	omics new file at the fix commit	base fails as predicted; head 121 passed, 0 failed
 47436156151	kit314-o-merged-6f4ee28f	6f4ee28f	53ab6227	merged-head pass: 66 files, install, R CMD check (staging base, no KIT-313)	59 same, 5 only on head, 1 count change; 1 new failure (kit315 T10, argument order of omicNormRuvMarkTable, mine) and 1 error (kit314-batch-options T8, renamed argument); check: same 6 findings both sides
 47446777812	kit314-o-affected-f82fdf8e	f82fdf8e	53ab6227	the 9 affected files after the one correction	clean: 0 failed on head in every file; 5 same, 3 only on head, 1 count change (test-omic-norm-ruv-design.R 1153 to 1244)
+47452892729	kit314-ap-lc-s1-bc50d6d7	bc50d6d7	none	lifecycle S1 after F1/F2/F7/F8/F13	20 checks, 0 failing
+47452896833	kit314-ap-lc-s2-bc50d6d7	bc50d6d7	none	lifecycle S2	20 checks, 0 failing
+47452900470	kit314-ap-lc-s3-bc50d6d7	bc50d6d7	none	lifecycle S3	20 checks, 0 failing
+47452904004	kit314-ap-lc-s4-bc50d6d7	bc50d6d7	none	lifecycle S4 (B1 read on the complete subset)	20 checks, 0 failing
+47452908072	kit314-ap-newfile-bc50d6d7	bc50d6d7	63c80547	audit new file (F3/F4/F5/F10/F11)	head 67 passed 1 failed (test mechanics: trx column names differ by label, my test defect); base 25 passed 13 failed 4 errors
+47452888826	kit314-ap-affected-bc50d6d7	bc50d6d7	53ab6227	affected files after the correction pass	no new failure; 23 failed on base and head alike (3 pre-existing files); 7 same, 6 only on head, 1 count change (test-omic-norm-ruv-design.R)
+47454843975	kit314-aq-lc-s2-7f679cd2	7f679cd2	none	lifecycle S2 at the one-level fix	cancelled by me by a wrong id, no result; re-sent as 47455051753
+47454850988	kit314-aq-newfile-7f679cd2	7f679cd2	158ca36f	audit new file at the one-level fix	cancelled by me: the test-mechanics fix followed; no result
+47454847451	kit314-aq-lc-s4-7f679cd2	7f679cd2	none	lifecycle S4 at the one-level fix	20 checks, 0 failing
+47455051753	kit314-as-lc-s2-7f679cd2	7f679cd2	none	lifecycle S2 at the one-level fix (re-send)	20 checks, 0 failing
+47454960195	kit314-ar-newfile-d375825c	d375825c	d95beb0d	audit new file at the head (F3, F4, F5, F10, F11, KIT-316 one-level test)	base 28 passed 15 failed 4 errors (one-level test fails first); head 73 passed 0 failed
+47456975550	kit314-at-lc-s1-d375825c	d375825c	none	lifecycle S1 at the head	20 checks, 0 failing
+47456979389	kit314-at-lc-s3-d375825c	d375825c	none	lifecycle S3 at the head	20 checks, 0 failing
+47456981904	kit314-at-pilot-s4-d375825c	d375825c	none	Part C pilot S4, seeds 9001-9020, 9 run cells	no crash, no refusal, 5.4 core-s per cell-seed; BN and BA aliased 20/20

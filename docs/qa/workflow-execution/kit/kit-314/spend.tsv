@@ -109,3 +109,17 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47436156151	run-tests kit314-o-merged-6f4ee28f	all jobs	success	550	36.66
 47446777812	run-tests kit314-o-affected-f82fdf8e	all jobs	success	75	5.02
 47433868709	run-tests kit314-o-merged-86aa0f89	cancelled before the shards ran (head without the fix)	cancelled	0	0.1
+47452892729	run-tests kit314-ap-lc-s1-bc50d6d7	all jobs	success	9.6	0.64
+47452896833	run-tests kit314-ap-lc-s2-bc50d6d7	all jobs	success	15.0	1.0
+47452900470	run-tests kit314-ap-lc-s3-bc50d6d7	all jobs	success	12.4	0.83
+47452904004	run-tests kit314-ap-lc-s4-bc50d6d7	all jobs	success	14.5	0.97
+47452908072	run-tests kit314-ap-newfile-bc50d6d7	all jobs	success	20.7	1.38
+47452888826	run-tests kit314-ap-affected-bc50d6d7	all jobs	success	131.2	8.75
+47454843975	run-tests kit314-aq-lc-s2-7f679cd2	all jobs	cancelled	0.9	0.06
+47454850988	run-tests kit314-aq-newfile-7f679cd2	all jobs	cancelled	0.6	0.04
+47454847451	run-tests kit314-aq-lc-s4-7f679cd2	all jobs	success	14.4	0.96
+47455051753	run-tests kit314-as-lc-s2-7f679cd2	all jobs	success	14.8	0.99
+47454960195	run-tests kit314-ar-newfile-d375825c	all jobs	success	19.4	1.29
+47456975550	run-tests kit314-at-lc-s1-d375825c	all jobs	success	8.8	0.59
+47456979389	run-tests kit314-at-lc-s3-d375825c	all jobs	success	14.5	0.97
+47456981904	run-tests kit314-at-pilot-s4-d375825c	all jobs	success	18.3	1.22

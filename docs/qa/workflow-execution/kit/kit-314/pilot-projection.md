@@ -22,3 +22,15 @@ Nothing counted is sent. S4 (package-route lipid/metab arms), the counted-run sh
 - **Cells.** C0-k314 and S8-k314 are dropped (duplicates of B0 and B1): 9 cells per simulator (7 declaration cells with B1 as S8, C3-k314, C4-k314): 9,000 cell-seeds per simulator before any other change; the projection above
   (11,000 per simulator) is an upper bound.
 - The simulator base is pinned to kit-313 commit 4c4a3c10; the hashes of its five files and of the patched copy go into every meta file.
+
+## S4 pilot and the updated projection (run 47456981904, head d375825c, seeds 9001-9020, 9 run cells, BN and BA declared aliased 20/20)
+- No row crashed, none refused (BM included: arm 7 has no guard, arm 52 never exceeded its limit on these seeds), every declaration estimable in the run cells. Not counted evidence.
+- Measured S4 rate: 5.4 core-s per cell-seed (180 cell-seeds, 975 core-s of run time; cell walls 25-29 s per 20 seeds on 4 cores), replacing the S3 stand-in of 14.
+- Projection for counted runs, 9 cells x 1,000 per simulator: S1 16 core-h (0.0018 each), S2 35 (0.0039), S3 35 (0.0039), S4 13.5 (0.0015): about 100 core-h, plus set-up per job about 0.7 core-h x about 20 jobs = 14,
+  about 114; with the 10 % reserve about 125, below 350. Nothing counted is sent.
+
+## KIT-316 defect: a one-level batch (added to the correction pass)
+At BP50 seed 439113 the 50 % relabelling leaves one batch level: `decl_levels` 1, `k_limit` missing, and `k314GuardK` evaluated `k > NA` and crashed (classic run 47449825947, transcriptomics 47446319582).
+Product: the batch options already refuse it in plain words and with a class (`assertProtRuvBatchEstimable`: prot_ruv_batch_not_estimable, "no batch is declared: every sample needs a batch, plate or plex, and at least two different ones"); nothing changes under R/.
+Harness: `k314Setup` records `decl_class = not_applicable_one_batch_level` and `k314GuardK` stops with the classed `k314_refusal` "not applicable: one batch level". Such a run is scored as arm 1 for the affected arms, counted, never redrawn,
+and reported as "not applicable" with its number (decl_class = not_applicable_one_batch_level in the run table). Test: the last test of test-kit314-batch-audit.R; fails on the base file (run 47454960195, base 28 passed 15 failed 4 errors including this test), head 73 passed 0 failed.
