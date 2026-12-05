@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-302 correction pass: fail-first of the new and changed tests on the merged tree (tests-only commit; code of 97bb0396a plus staging)",
+  "label": "KIT-302 correction fail-first 55d58db2",
+  "package_commit": "55d58db218aba9917f65ced893f82e5ed2dfd510",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
