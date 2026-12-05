@@ -5,3 +5,5 @@ k313pub-head2-7c8bcd99	47490673192	15.6	1.04	2.86	KIT-313 5.4 (ceiling 75 core-h
 k313pub-head3-8783a0d9	47492502160	15.3	1.02	3.88	KIT-313 5.4 (ceiling 75 core-h; pair ceiling 3 passed, coordinator-authorised re-sends)
 k313pub-head4-aa4730df	47493964170	21.2	1.41	5.29	KIT-313 5.4 (ceiling 75 core-h; pair ceiling 3 passed, coordinator-authorised re-sends)
 k313pub-lifecycle-2-aa4730df	47498038497	24.0	1.60	6.89	KIT-313 5.4 (ceiling 75 core-h)
+k313pub-fp-base-489d7e7e	47500524105	29.7	1.98	8.87	KIT-313 5.4 (ceiling 75 core-h)
+k313pub-fp-head-39a84f88	47500526155	33.2	2.21	11.08	KIT-313 5.4 (ceiling 75 core-h)

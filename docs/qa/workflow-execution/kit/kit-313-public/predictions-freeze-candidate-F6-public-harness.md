@@ -78,9 +78,17 @@ failure (VAL-54/VAL-537, max three).
   only where RUV was applied.
 
 ## F6.5 Fixture tests (run-tests, GitHub runners)
-Fail-first base 47488927102: 7 of 7 error. Head aa4730df, run 47493964170: 8 of 8 pass. K313-6 took the one correction pass (head2) and two
-VAL-537 instrument re-sends (no result: the assertion read a field that is not a control count). K313-8 (checker) has no base run.
-Spend 5.29 core-h (ceiling 75). Decisions 1-5 of the coordinator are recorded in `runs.tsv`.
+- Public-harness head aa4730df, run 47493964170: 8 of 8 tests pass, but K313-6's control-set assertions did not execute (`ruv_applied` FALSE on the classic
+  fixture): there the proteomics share is evidenced by the recorded share (0.5, 0.75) only. K313-6 took the one correction pass and two VAL-537 instrument re-sends
+  (no result: the assertion read a field that is not a control count). Fail-first base 47488927102: 7 of 7 error.
+- Freeze pass (audit P-03..P-08), fail-first pair: base 47500524105 (previous checker and pins, new tests) fails K313-4 (1 expectation) and K313-8 (3 failed, 1 error);
+  head 39a84f88, run 47500526155: 9 of 9 tests pass (171, 9, 16, 9, 22, 5, 14, 3, 22 expectations). K313-9 is a test of existing behaviour (no code change), so it
+  passes on the base as well.
+- P-03, K313-9: RUV applied with k typed as 1 (inputs `ruv_k_rule` = user, `ruv_k_user` = 1), shares 0.5 and 0.75. Classic proteomics (`prot_lfq`): 200 and 300 controls
+  of 400 proteins, equal to `ruvFirstPassKeepCount(400, share, 0, "ceiling")`. DIA with limpa (`prot_dia_limpa`): 197 and 295 of 393, equal to the same function at 393
+  tested proteins (ceiling(0.5 * 393) = 197, ceiling(0.75 * 393) = 295). The tested count is not observable; the check requires one tested count that explains both
+  counts, and it is the complete case (all proteins tested) on both routes. This is on the package's synthetic fixtures; no public proteomics unit has run.
+- Spend 11.08 core-h cumulative against the 5.4 ceiling of 75 (booked in `spend.tsv`). Decisions are recorded in `runs.tsv`.
 
 ## F6.6 Lifecycle result (run 47498038497, package aa4730df, 24.0 min, 1.60 core-h)
 PASS 37, FAIL 0. Control counts at shares 0.75, 0.5, 0.25, 0.1: 19626, 13084, 6542, 2616 of 26169 tested genes, each equal to the expected count. Legacy cell:
