@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """KIT-313 section 5.2: shard plan and setting-request drafts from the pilot's measured cost (pilot-cost.tsv).
-Usage: make-setting-requests.py <set|acc> <outdir>   (writes plan.tsv and one request JSON per shard; sends nothing)
+Usage: make-setting-requests.py <set|acc> <outdir> <package commit, 40 hex: the AN2 commit or later>   (writes plan.tsv and one request JSON per shard; sends nothing)
 Seeds: setting 1..1000 (single-cell strata G4, G6, C1, C7: 1..S); acceptance 1001..1500 (single-cell: S+1..S+A); held-out 1..500.
 S and A per pilot (exact 95 percent lower bound of the modal-k share): S4 G4 2300/1118, every other single-cell stratum 1500/639."""
 import csv, json, math, sys, collections, os
-mode, outdir = sys.argv[1], sys.argv[2]
-FREEZE = "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16"
+mode, outdir, FREEZE = sys.argv[1], sys.argv[2], sys.argv[3]
+assert len(FREEZE) == 40 and FREEZE != "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16", "the pilot freeze carries the old S4; use the AN2 commit or later"
 TARGET = 13000.0   # core-seconds of script work per shard (about 54 minutes on 4 workers; the pilot's job overhead is about 10 minutes)
 SETTING = ["C0","C1","C2","C3","C4","C5","C7","S1","S2","S3","S4","S8","S11","S12","S13","H65","G4","G6","G4-H65","G6-H65"]
 HELD = ["S5","S6","S7","S9","S10","S14"]
@@ -48,9 +48,9 @@ for sim in ["s1", "s2", "s3", "s4"]:
             env = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "K124_ARMS": "1,2,7,23,31,32,33,34,41,42,43"}
             if sim == "s2": env["K124_FIRST_RUN"] = str(first)
             name = "k313-%s-%s" % (tag, FREEZE[:8])
-            req = {"requested_by": "KIT-313 5.2 %s shard %s: cells %s runs %d-%d; freeze ecdb3c8d, R tree head A 7815b1edc; ceiling VAL-604" % (
-                       "setting" if mode == "set" else "acceptance", tag, ",".join(cells), first, first + n - 1),
-                   "label": "KIT-313 %s %s head A freeze ecdb3c8d" % (mode, tag), "package_commit": FREEZE, "base_commit": "none", "tools_ref": FREEZE,
+            req = {"requested_by": "KIT-313 5.2 %s shard %s: cells %s runs %d-%d; commit %s (S1-S3 as the freeze, S4 sha256 76f22f2e), R tree head A 7815b1edc; ceiling VAL-615" % (
+                       "setting" if mode == "set" else "acceptance", tag, ",".join(cells), first, first + n - 1, FREEZE[:8]),
+                   "label": "KIT-313 %s %s head A commit %s" % (mode, tag, FREEZE[:8]), "package_commit": FREEZE, "base_commit": "none", "tools_ref": FREEZE,
                    "tests": [], "shards": 1, "file_timeout_minutes": 45, "file_timeouts": {},
                    "extra_packages": ["sva","ruv","RUVSeq","EDASeq","limpa","digest"], "env": {}, "check": False,
                    "scripts": [{"path": "docs/qa/workflow-execution/kit/kit-313/sim/" + FILES[sim], "args": args, "env": env,
