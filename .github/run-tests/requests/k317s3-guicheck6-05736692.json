@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 Addendum 8 GUI check re-send 1 (VAL-537, request mechanics: the H unit id is H01a, not H1a): the H unit only, at 05736692",
+  "label": "S3 Addendum 8 GUI check re-send 1 (VAL-537, request mechanics: the H unit id is H01a, not H1a): the H unit only, at 05736692",
+  "package_commit": "0573669296fbef40879e11899d11462bc5b07c50",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "metabolomics",
+        "166",
+        "metab_lc",
+        "-",
+        "sets=A15,C,H;c_levels=0,2;c_n=10",
+        "k317s3-g6-h",
+        "counted;units=re:^H01a$;opts=groups_all_features,none;bd=batch_in_model,groups_all_features_batch,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317s3-g6-h",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
