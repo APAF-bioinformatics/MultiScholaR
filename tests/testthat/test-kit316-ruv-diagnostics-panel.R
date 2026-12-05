@@ -425,51 +425,6 @@ test_that("T14 the batch options' sentences: D1's cost of the batch in the model
     expect_no_error(ggplot2::ggplot_build(plotRuvDiagnostic("d7", alone$d7, texts)))
 })
 
-test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected Skip entry, and no batch option is offered", {
-    skip_if_not_installed("sva")
-    withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
-    expect_false(omicGuiRuvBatchOptionsEnabled())
-    for (omic in c("proteomics", "transcriptomics", "lipidomics", "metabolomics")) {
-        norm <- omicGuiConfig(omic)$norm
-        expect_true(isTRUE(norm$ruv_design$enabled), info = omic)
-        html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
-        expect_match(html, "<section class=\"ruv-diagnostics\"", fixed = TRUE, info = omic)
-        rows <- unique(regmatches(html, gregexpr("norm-ruv_diag_assay[0-9]+", html))[[1L]])
-        expect_identical(rows, sprintf("norm-ruv_diag_assay%d", seq_len(norm$assay_slots %||% 1L)), info = omic)
-        if (omic %in% c("lipidomics", "metabolomics")) expect_gt(length(rows), 1L)
-    }
-    # no batch option is offered with a declared, estimable batch, so no run of one and no D7 of one can arise
-    declared <- omicBatchDeclaration(kit316PanelInputs()$assays$proteins$design, "group")
-    expect_identical(declared[c("declared", "class")], list(declared = TRUE, class = "estimable"))
-    tables <- list(classic = omicNormRuvRunTable("proteomics"), limpa = omicNormRuvRunTable("proteomics", "DIA_LIMPA"),
-        transcriptomics = omicNormRuvRunTable("transcriptomics"), lipidomics = omicNormRuvRunTable("lipidomics"),
-        metabolomics = omicNormRuvRunTable("metabolomics"))
-    for (name in names(tables)) {
-        offered <- vapply(omicNormRuvMarkTable(tables[[name]], technical = FALSE, batch = declared)$options, `[[`, character(1), "id")
-        expect_false(any(RUV_BATCH_DESIGNS %in% offered), info = name)
-    }
-    for (omic in c("lipidomics", "metabolomics")) {
-        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "none", info = omic)
-    }
-    # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the model
-    texts <- omicNormRuvRunTable("lipidomics")$texts
-    object <- kit316RouteObject()
-    object@design_matrix$batch <- c(rep("b1", 4L), rep("b2", 2L), rep("b1", 2L), rep("b2", 4L))
-    inputs <- ruvDiagnosticsObjectInputs(object)
-    state <- list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", inputs, control_ids = kit316RouteListed()),
-        shuffle = buildRuvDiagnosticsProduct("before", "shuffle", inputs, control_ids = kit316RouteListed())))
-    expect_identical(names(state$before$cheap$assays), c("pos", "neg"))
-    for (slot in 1:2) {
-        view <- ruvDiagnosticsView(state, slot)
-        expect_true(all(c("d1", "d2", "d3", "d4", "d5") %in% names(view)), info = slot)
-        expect_false(any(c("d6", "d7", "d8") %in% names(view)), info = slot)
-        tags <- as.character(ruvDiagnosticsAssayTags(view, shiny::NS("norm"), slot, texts, titled = TRUE))
-        expect_match(tags, texts[["diag_d1_heading"]], fixed = TRUE, info = slot)
-        expect_match(tags, sprintf(texts[["diag_d1_separable"]], "B - A"), fixed = TRUE, info = slot)
-        expect_false(grepl("statistical model, the comparison", tags, fixed = TRUE), info = slot)
-    }
-})
-
 test_that("T15 with declared technical replicates the values are shown without a level, a curve or the flat line", {
     skip_if_not_installed("sva")
     texts <- kit316PanelTexts()
@@ -543,6 +498,51 @@ kit316RouteObject <- function(seed = 316L, p = 120L, complete = FALSE) {
 }
 
 kit316RouteListed <- function() c(sprintf("pos_f%03d", 11:80), sprintf("neg_f%03d", 11:80))
+
+test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected Skip entry, and no batch option is offered", {
+    skip_if_not_installed("sva")
+    withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
+    expect_false(omicGuiRuvBatchOptionsEnabled())
+    for (omic in c("proteomics", "transcriptomics", "lipidomics", "metabolomics")) {
+        norm <- omicGuiConfig(omic)$norm
+        expect_true(isTRUE(norm$ruv_design$enabled), info = omic)
+        html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
+        expect_match(html, "<section class=\"ruv-diagnostics\"", fixed = TRUE, info = omic)
+        rows <- unique(regmatches(html, gregexpr("norm-ruv_diag_assay[0-9]+", html))[[1L]])
+        expect_identical(rows, sprintf("norm-ruv_diag_assay%d", seq_len(norm$assay_slots %||% 1L)), info = omic)
+        if (omic %in% c("lipidomics", "metabolomics")) expect_gt(length(rows), 1L)
+    }
+    # no batch option is offered with a declared, estimable batch, so no run of one and no D7 of one can arise
+    declared <- omicBatchDeclaration(kit316PanelInputs()$assays$proteins$design, "group")
+    expect_identical(declared[c("declared", "class")], list(declared = TRUE, class = "estimable"))
+    tables <- list(classic = omicNormRuvRunTable("proteomics"), limpa = omicNormRuvRunTable("proteomics", "DIA_LIMPA"),
+        transcriptomics = omicNormRuvRunTable("transcriptomics"), lipidomics = omicNormRuvRunTable("lipidomics"),
+        metabolomics = omicNormRuvRunTable("metabolomics"))
+    for (name in names(tables)) {
+        offered <- vapply(omicNormRuvMarkTable(tables[[name]], technical = FALSE, batch = declared)$options, `[[`, character(1), "id")
+        expect_false(any(RUV_BATCH_DESIGNS %in% offered), info = name)
+    }
+    for (omic in c("lipidomics", "metabolomics")) {
+        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "none", info = omic)
+    }
+    # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the model
+    texts <- omicNormRuvRunTable("lipidomics")$texts
+    object <- kit316RouteObject()
+    object@design_matrix$batch <- c(rep("b1", 4L), rep("b2", 2L), rep("b1", 2L), rep("b2", 4L))
+    inputs <- ruvDiagnosticsObjectInputs(object)
+    state <- list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", inputs, control_ids = kit316RouteListed()),
+        shuffle = buildRuvDiagnosticsProduct("before", "shuffle", inputs, control_ids = kit316RouteListed())))
+    expect_identical(names(state$before$cheap$assays), c("pos", "neg"))
+    for (slot in 1:2) {
+        view <- ruvDiagnosticsView(state, slot)
+        expect_true(all(c("d1", "d2", "d3", "d4", "d5") %in% names(view)), info = slot)
+        expect_false(any(c("d6", "d7", "d8") %in% names(view)), info = slot)
+        tags <- as.character(ruvDiagnosticsAssayTags(view, shiny::NS("norm"), slot, texts, titled = TRUE))
+        expect_match(tags, texts[["diag_d1_heading"]], fixed = TRUE, info = slot)
+        expect_match(tags, sprintf(texts[["diag_d1_separable"]], "B - A"), fixed = TRUE, info = slot)
+        expect_false(grepl("statistical model, the comparison", tags, fixed = TRUE), info = slot)
+    }
+})
 
 kit316RouteOwner <- function(env = parent.frame()) {
     object <- kit316RouteObject()

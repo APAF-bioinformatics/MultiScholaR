@@ -190,3 +190,12 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47509105553	kit316-m-f02-1	tests base 1	success	16.63	1.11
 47509105553	kit316-m-f02-1	tests head 1	success	13.07	0.87
 47509105553	kit316-m-f02-1	results	success	0.48	0.03
+47509108069	kit316-n-rest-1	plan	success	0.43	0.03
+47509108069	kit316-n-rest-1	tests head 3	success	29.37	1.96
+47509108069	kit316-n-rest-1	tests head 2	success	44.00	2.93
+47509108069	kit316-n-rest-1	tests head 1	success	52.17	3.48
+47509108069	kit316-n-rest-1	results	success	0.48	0.03
+47511551001	kit316-o-batch-1	plan	success	0.72	0.05
+47511551001	kit316-o-batch-1	tests base 1	success	37.08	2.47
+47511551001	kit316-o-batch-1	tests head 1	success	36.30	2.42
+47511551001	kit316-o-batch-1	results	success	0.58	0.04
