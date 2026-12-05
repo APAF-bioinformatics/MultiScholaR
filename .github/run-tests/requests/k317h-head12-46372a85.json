@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness addendum-3: head 12: Q-02 fixture plan with primary_ok and nuisance_missing, coordinator-sanctioned (VAL-54 instrument-defect re-send 1 of 3 on this lane)",
+  "label": "head 12: Q-02 fixture plan with primary_ok and nuisance_missing, coordinator-sanctioned (VAL-54 instrument-defect re-send 1 of 3 on this lane)",
+  "package_commit": "46372a858260fb7b1083f996881d47386e07cd8a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
