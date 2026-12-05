@@ -850,7 +850,8 @@ workflowReplayRuleMarkers <- list(
     ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"),
     # KIT-318 (VAL-597, VAL-600 (3)): the legacy transcriptomics RUV step estimates its factors on upper-quartile counts
     # ("upper_quartile", as the declared designs do); records made before estimated them on the raw filtered counts ("raw").
-    # Listed by the `trx_ruvs` declaration, declared designs included; there is no outcome field.
+    # Listed by the `trx_ruvs` declaration, declared designs included; there is no outcome field. A step run on raw counts (the
+    # request chose them, VAL-643) lists the marker with the value "raw", which replays as the earlier rule too.
     trx_ruv_estimation_counts = list(option = "MultiScholaR.trx_ruv_estimation", current = "upper_quartile", earlier = "raw"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,

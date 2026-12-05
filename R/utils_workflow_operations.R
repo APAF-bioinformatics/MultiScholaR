@@ -245,6 +245,9 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         # KIT-318 (VAL-643): a legacy request that names the counts runs the variant that declares `ruv_estimation_counts`.
         trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)) %||%
             if (given("ruv_estimation_counts") && !given("ruv_design")) trxRuvGridOperation(binding, "legacy", estimation = TRUE),
+        # KIT-318 (VAL-643, audit S05): a legacy RUVs step whose grid chose raw counts runs the variant that records "raw".
+        trx_ruvs = if (given("grid") && identical(trxProductValue(manager, parameters$grid)[["ruv_estimation_counts", exact = TRUE]], "raw"))
+            trxRuvsOperation(binding, raw = TRUE),
         lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
             first_pass = first_pass, batch = batch)),
         NULL)

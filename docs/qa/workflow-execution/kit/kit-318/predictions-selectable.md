@@ -22,3 +22,24 @@ Prediction for the I04 run: these four tests lose their new failing expectation;
 
 The I04 run (reduced set, staging 322b4e76 against merged head 6f36262e) showed test-trx-norm-module.R at 88 passed / 21 failed on head against 93 / 16 on staging. The outcomes pins held; the five extra failures are the STATES digests of the same four tests (the legacy RUVs factors now come from upper-quartile counts, so the stored state digest changes). I had read these as stale on the earlier base: that was a misreading, they were moved by this change (r0.3), not stale. Pins updated to the values the run reported: automatic_reset run and manual run and managed run `bbcc8e91...` to `df988f28...`; automatic_reset reset `a87303d8...` to `7c18d701...` (lines 312, 388, 461, 665). The 16 failures that staging already has (output-name pins) are not touched.
 Prediction for the head-only re-run of test-trx-norm-module.R: 93 passed / 16 failed, identical to staging's failures.
+
+## Amendments and repair predictions 2026-12-06 (audit AUDIT-KIT-318-r04-20261206, coordinator rulings S01 to S07)
+
+Amendment to Run 2 (audit S04 c): Run 2 named base `09975b0a7` and "the six moved files". The I04 run 47551083365 used staging `322b4e76` as base and the REDUCED set (new file, workflow-trx-declarations, kit314-batch-trx, kit129-run-path, trx-ruv-designs, trx-norm-module, gui-entry-transcriptomics, module-ci-trx-norm, workflow-operation-registry, workflow-omics-binding-steps; R CMD check on both sides): the full set was projected over the ceiling. The four files r0.3 moved (omic-da-module, omics-summary-core, omic-summary-module, module-ci-trx-da) and test-omic-norm-module.R were not in it; they are in the S03 run below. Note 1 and Note 2 above are void where they say to update the pins (S01).
+
+Repair (one commit): S02 drops the outcome field `ruv_estimation_counts`; S01 reverts all eight digests of test-trx-norm-module.R to staging's; S05 a raw run's `trx_ruvs` step records the marker row with the value "raw" (variant declaration selected by `workflowRequestOperation` from the grid product), so the record shows the counts used; S07 stale texts.
+
+Pins of test-trx-norm-module.R that still move on head (stored references, listed for the VAL-410 re-record; staging value to head value):
+- states, line 312, "(b-trx) in process: an automatic run, then a reset after it", run states: `bbcc8e91...` to `df988f28...`.
+- states, line 388, same test, reset states: `a87303d8...` to `7c18d701...`.
+- states, line 461, "(b-trx) in process: a manual run (k 2, 10 %)": `bbcc8e91...` to `df988f28...`.
+- states, line 665, "(b-trx) managed: an automatic run on the worker, its operations in order": `bbcc8e91...` to `df988f28...`; the "(KIT-116 AX-10) managed: a refused run, then an automatic run..." test reads the same pin and fails with it.
+- outcomes, lines 313, 389, 462, 666: with the field dropped these are predicted to PASS again unedited (`ed69a6f3...`, `ec85beb9...`).
+Predicted reading of test-trx-norm-module.R on head: 88 passed, 21 failed (staging 93 / 16): the five extra expectations are exactly the four states digests above (the automatic test fails twice, run and reset) plus the AX-10 test's use of line 665; the other 16 failures equal staging's.
+
+S03 run (base staging, head the repaired kit-318; one request; files test-omic-norm-module.R, test-trx-norm-module.R, test-kit318-trx-legacy-estimation.R, test-omic-da-module.R, test-omics-summary-core.R, test-omic-summary-module.R, test-module-ci-trx-da.R; R CMD check on both sides). Predictions:
+- new file: 0 failures on head (T9 now reads the marker value and the absence of the outcome field); on base: absent.
+- test-trx-norm-module.R: as above.
+- test-omic-norm-module.R: only the tests that read `omicNormFrozenUi$trx` move, because the radio changes the transcriptomics normalisation UI (test (a) and "KIT-110 W3 (D2)", the `html` and `inputs` captures; four trx norm UI checks already fail on staging, VAL-629 (1)); no other test of the file moves. Listed for VAL-410.
+- test-omic-da-module.R (trx_refusals, trx_main, trx_managed), test-omics-summary-core.R (trx_main, trx_managed), test-omic-summary-module.R (trx_main, trx_technical, trx_managed), test-module-ci-trx-da.R (MCI-031.1): the stored-oracle expectations r0.3 recorded as moved against kit-314 (omic-da-module 181 to 192 failing expectations, omic-summary-module 31 to 34, summary-core and summary-module `study_parameters.txt` one line more per `trx_ruvs` step) move again, by the same amounts, against staging; no other expectation moves.
+- R CMD check: findings identical on both sides.

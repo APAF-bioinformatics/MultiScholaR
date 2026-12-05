@@ -586,13 +586,14 @@ trxRuvDesignOutcomes <- function(choice) {
 #' declared design (`trxChooseRuvDesign`) is run by `trxRuvFactors` (the factors on upper-quartile counts, by RUVs or
 #' RUVg; no factor when k is 0); today's grid product takes today's path, unchanged.
 #' @noRd
-trxRuvsOperation <- function(binding) {
+trxRuvsOperation <- function(binding, raw = FALSE) {
     # KIT-313: the replay markers of the first-pass rule are this step's (the replay reads the step's own declaration).
     newOmicsOperation(binding, "trx_ruvs", "whole_matrix", parameters = c("logcpm", "grid"), product_type = "trx.ruvs_result",
         # KIT-312: the rule marker of the supplied controls' removal at the end of the step (`workflowReplayRuleMarkers`).
         fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(TRUE),
             # KIT-318: the replay marker of the counts the factors are estimated on (every design; a record without it is raw).
-            list(trx_ruv_estimation_counts = "upper_quartile")),
+            # A step run on raw counts (`workflowRequestOperation` selects `raw`) records the counts it used, "raw".
+            list(trx_ruv_estimation_counts = if (isTRUE(raw)) "raw" else "upper_quartile")),
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
             grid <- trxProductValue(store$manager, parameters$grid)
@@ -639,9 +640,7 @@ trxRuvsOperation <- function(binding) {
             list(final = final, corrected = store$table(trxMatrixTable(s$log_cpm_ruvs)), W = s$W, k = grid$chosen$k,
                 control_source = s$control_source, logcpm = trxProductReference(store$manager, parameters$logcpm),
                 grid = trxProductReference(store$manager, parameters$grid),
-                outcomes = if (is.null(declared)) c(trxRuvOutcomes(grid),
-                    # KIT-318: the counts used, written only by a step that carries the marker (an earlier record gains no name).
-                    if (trxRuvEstimationCurrent()) list(ruv_estimation_counts = if (raw_counts) "raw" else "upper_quartile")) else c(trxRuvDesignOutcomes(grid),
+                outcomes = if (is.null(declared)) trxRuvOutcomes(grid) else c(trxRuvDesignOutcomes(grid),
                     # KIT-312: the controls removed at the end of the step and their digest
                     if (!is.null(removed)) list(ruv_controls_removed = removed, ruv_controls_removed_sha256 = trxControlListSha256(removed)),
                     # KIT-312: the listed controls the quality filters kept although they failed a rule (a held list only)

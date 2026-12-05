@@ -214,7 +214,7 @@ test_that("(T6, managed) the managed legacy step gives the in-process step's W a
     expect_length(kit318MarkerRows(buildWorkflowAnalysisRecord(fixture$owner)), 1L)
 })
 
-test_that("(T8) the tab's grid parameters are unchanged: no control chooses the estimation input", {
+test_that("(T8) the tab's grid parameters are unchanged unless the raw counts are chosen; the replay marker and its earlier token", {
     expect_identical(trxNormGridParameters(list(ruv_mode = "automatic")), trxRuvGridParameters())
     expect_identical(trxNormGridParameters(list(ruv_mode = "manual", ruv_k = 2, ruv_percentage = 10)),
         trxRuvGridParameters("manual", manual_k = 2L, manual_percentage = 10))
@@ -237,13 +237,15 @@ test_that("(T9, VAL-643) raw counts are selectable: W is the earlier rule's, the
     expect_identical(run_raw$grid$value$chosen, run_default$grid$value$chosen)
     expect_identical(unname(kit318W(x_raw, k)), kit318Earlier(x_raw$counts, x_raw$design, run_raw$grid$value$chosen$control_genes, k))
     expect_false(isTRUE(all.equal(unname(kit318W(x_raw, k)), unname(kit318W(x_default, k)), tolerance = 1e-6)))
-    outcome <- function(fixture) {
-        step <- Filter(function(step) identical(step$operation, "trx_ruvs"), buildWorkflowAnalysisRecord(fixture$owner)$steps)[[1L]]
-        list(outcome = unlist(step$outcomes$ruv_estimation_counts), marker = decodeWorkflowRecordValue(kit318MarkerRows(
-            buildWorkflowAnalysisRecord(fixture$owner))[[1L]]$value))
+    # no outcome field (VAL-600 (3), VAL-643 (5)): the marker row of the RUVs step records the counts the step used
+    used <- function(fixture) {
+        record <- buildWorkflowAnalysisRecord(fixture$owner)
+        step <- Filter(function(step) identical(step$operation, "trx_ruvs"), record$steps)[[1L]]
+        list(outcome = "ruv_estimation_counts" %in% names(step$outcomes),
+            marker = decodeWorkflowRecordValue(kit318MarkerRows(record)[[1L]]$value))
     }
-    expect_identical(outcome(default), list(outcome = "upper_quartile", marker = "upper_quartile"))
-    expect_identical(outcome(raw), list(outcome = "raw", marker = "upper_quartile"))
+    expect_identical(used(default), list(outcome = FALSE, marker = "upper_quartile"))
+    expect_identical(used(raw), list(outcome = FALSE, marker = "raw"))
     # the choice is a parameter of the grid step in the record, and the record replays to the same states
     grid_step <- Filter(function(p) identical(p$operation, "trx_ruv_grid"), Filter(function(step) identical(step$operation, "trx_ruvs"),
         buildWorkflowAnalysisRecord(raw$owner)$steps)[[1L]]$preceded_by)[[1L]]

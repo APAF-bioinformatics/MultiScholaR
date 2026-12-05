@@ -309,8 +309,8 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             ruv_result = "7ef0b152b466d471fd5fcfe5b521d5193e8e114aba5e9d89615b644f54d10355"),
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"),
-        states = "df988f28050cb4208913df3b7437864986f9138aeb3e9857a6f8000acb87b368",
-        outcomes = "0973aaea68c36c9347125c3cb3ea1792ca9b7442f888cc44df0ab85c551c3948",
+        states = "bbcc8e91c9921cafbad19de435d2542e4dcbcaccf24addea238253fb56938ddc",
+        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
@@ -385,8 +385,8 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs",
             "trx_reset"),
-        states = "7c18d7014df011102bfbb089c88cad112534146ff4e9f4fa95ad51c8673a303b",
-        outcomes = "0973aaea68c36c9347125c3cb3ea1792ca9b7442f888cc44df0ab85c551c3948",
+        states = "a87303d8ac9111423e1c2e38ab88d0a7e4369eb9fef17261f6da47da0a3822ab",
+        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
         tab_status = c(
             quality_control = "complete", normalization = "pending", differential_analysis = "disabled",
             session_summary = "disabled"),
@@ -458,8 +458,8 @@ trxNormW1Frozen[["manual"]] <- list(
             ruv_result = "8f0af161e8e22ab7ea0a8a34e35ad2f487f55c8e71518273551f35927351cd78"),
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"),
-        states = "df988f28050cb4208913df3b7437864986f9138aeb3e9857a6f8000acb87b368",
-        outcomes = "a32317cd478dda92ee487ee54ede4e2c7966df63cc0e683099f095460ff170cb",
+        states = "bbcc8e91c9921cafbad19de435d2542e4dcbcaccf24addea238253fb56938ddc",
+        outcomes = "ec85beb9d1dd555a0e788552abd9eb04c487cb5961390f322d856cb612783364",
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
@@ -662,8 +662,8 @@ trxNormW1Frozen[["managed"]] <- list(
             ruv_result = "7ef0b152b466d471fd5fcfe5b521d5193e8e114aba5e9d89615b644f54d10355"),
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"),
-        states = "df988f28050cb4208913df3b7437864986f9138aeb3e9857a6f8000acb87b368",
-        outcomes = "0973aaea68c36c9347125c3cb3ea1792ca9b7442f888cc44df0ab85c551c3948",
+        states = "bbcc8e91c9921cafbad19de435d2542e4dcbcaccf24addea238253fb56938ddc",
+        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
