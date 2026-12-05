@@ -111,7 +111,7 @@ for (omic in c("lipidomics", "metabolomics")) {
 # KIT-313 (decision of 2026-12-05): a step run at the current rule records the check's bounds; its replay uses the recorded bounds
 # and never reads the live limits table, so a table that changes after the record gives the same states and no refusal.
 for (omic in c("lipidomics", "metabolomics")) {
-    test_that(paste("(T6b)", omic, "first_pass_nulls: a record made under limits table A replays identically under table B, which would refuse"), {
+    test_that(paste("(T3, T6b)", omic, "first_pass_nulls: a record made under limits table A replays identically under table B, which would refuse"), {
         skip_if_not_installed("ruv")
         binding <- omicsDeclarationBindings()[[omic]]
         object <- kit313rObject(omic)

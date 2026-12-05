@@ -474,3 +474,51 @@ test_that("(T7) the assumption is in the preset text of every omic, the record w
     expect_match(words, "0.912", fixed = TRUE)
     expect_match(words, "above 0.800", fixed = TRUE)
 })
+
+# ---- T5 (guard, N-09) for lipidomics, F2 and F4 of the implementation audit ------------------------------------------------------
+
+test_that("(T5) lipidomics: other designs at the current rule never refuse, warn or gain a name in the product, and write no check field", {
+    object <- kit313Lipid()
+    store <- list(checkpoint = function(object, name) paste0("checkpoint:", name))
+    base <- omicsRuvDesignOperation(omicsDeclarationBindings()[["lipidomics"]])
+    # a bound that a first-pass run over these factors would refuse at: no check may read it
+    planted <- kit313Limits("lipidomics", "RUV-III", 3L, 2L, 1L, 0, 0)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
+    supplied <- c(sprintf("pos_f%03d", 13:40), sprintf("neg_f%03d", 13:40))
+    for (parameters in list(kit313LipidParameters(ruv_design = "groups_all_features"),
+        kit313LipidParameters(ruv_design = "supplied_controls", ruv_control_ids = supplied))) {
+        classes <- character()
+        result <- NULL
+        utils::capture.output(withCallingHandlers(result <- base$kernel(object, parameters, store),
+            warning = function(w) {
+                classes <<- c(classes, class(w))
+                invokeRestart("muffleWarning")
+            }, message = function(m) invokeRestart("muffleMessage")))
+        expect_false(any(c("ruv_factors_follow_groups_warning", "ruv_warning") %in% classes), info = parameters$ruv_design)
+        expect_false(any(c("ruv_first_pass_control_share", "ruv_first_pass_control_min") %in% names(result)), info = parameters$ruv_design)
+        expect_null(result$factors$pos$ruv_first_pass, info = parameters$ruv_design)
+    }
+})
+
+test_that("(F4, VAL-592) a step recorded at the current first-pass rule without its bounds is refused at replay, never read against the live table", {
+    declaration <- workflowOperationEntry("lipid_ruv")$declaration
+    marker <- list(name = "ruv_first_pass_controls", source = "fixed", value = encodeWorkflowRecordValue("least_changed_share"))
+    step <- list(operation = "lipid_ruv", parameters = list(marker), outcomes = list(ruv_control_rule = "first_pass_least_changed"))
+    expect_error(workflowReplayRuleOptions(step, declaration), class = "ruv_first_pass_recorded_bounds_missing")
+    # another design records no bounds and needs none
+    other <- step
+    other$outcomes <- list(ruv_control_rule = "all_features")
+    expect_false("MultiScholaR.ruv_first_pass_recorded_check" %in% names(workflowReplayRuleOptions(other, declaration)))
+    # an assay that the record's per-assay bounds do not name
+    held <- step
+    held$outcomes <- c(step$outcomes, list(ruv_design_correlation_bound_per_assay = list(pos = 0.5),
+        ruv_design_correlation_refuse_bound_per_assay = list(pos = 0.9), ruv_design_correlation_warning_domain_per_assay = list(pos = "inside"),
+        ruv_design_correlation_refusal_domain_per_assay = list(pos = "inside")))
+    options <- workflowReplayRuleOptions(held, declaration)
+    W <- cbind(as.numeric(rep(c(1, 0), each = 6L)) + 0.001 * seq_len(12L))
+    groups <- rep(c("A", "B"), each = 6L)
+    withr::with_options(options, {
+        expect_identical(ruvDesignCorrelationCheck(W, groups, "lipidomics", "RUV-III", assay = "pos")$ruv_design_correlation_refuse_bound, 0.9)
+        expect_error(ruvDesignCorrelationCheck(W, groups, "lipidomics", "RUV-III", assay = "neg"), class = "ruv_first_pass_recorded_bounds_missing")
+    })
+})
