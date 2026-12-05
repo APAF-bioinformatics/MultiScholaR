@@ -258,7 +258,8 @@ test_that("(T4) a refusal is classed with its fields, never applies to a record 
         list(omic = "lipidomics", share = 0.5, k = 1L, samples_per_group = 6L, groups = 2L))
     expect_gt(error$value, 0.4)
     expect_match(conditionMessage(error), "0.400", fixed = TRUE)
-    # a record made before KIT-313 replays under the earlier marker and only warns
+    # defence only, a direct call under the earlier marker: this branch is not reached from package code, because a record
+    # at the current rule without its bounds is refused at replay (VAL-592, ruv_first_pass_recorded_bounds_missing)
     withr::local_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"))
     expect_warning(ruvSignalDesignCorrelation(check, "lipidomics", NA_real_, 1L), class = "ruv_warning")
 })
@@ -489,7 +490,11 @@ test_that("(T5) lipidomics: other designs at the current rule never refuse, warn
         kit313LipidParameters(ruv_design = "supplied_controls", ruv_control_ids = supplied))) {
         classes <- character()
         result <- NULL
-        utils::capture.output(withCallingHandlers(result <- base$kernel(object, parameters, store),
+        # the request path chooses the declaration and adds the supplied list's identity (the base declaration takes no list)
+        chosen <- workflowRequestOperation(NULL, workflowOperationEntry("lipid_ruv"), NULL, parameters)
+        kernel <- if (identical(parameters$ruv_design, "supplied_controls")) chosen$declaration$kernel else base$kernel
+        run_parameters <- if (identical(parameters$ruv_design, "supplied_controls")) chosen$parameters else parameters
+        utils::capture.output(withCallingHandlers(result <- kernel(object, run_parameters, store),
             warning = function(w) {
                 classes <<- c(classes, class(w))
                 invokeRestart("muffleWarning")
