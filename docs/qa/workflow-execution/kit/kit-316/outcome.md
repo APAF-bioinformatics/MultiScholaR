@@ -1,4 +1,4 @@
-# KIT-316 outcome (in progress: engineering part verified on its base; origin/v0.9-staging with KIT-312 + KIT-315 and b51b7ba1 (KIT-313) merged; D6 built; origin/kit-314 001e3a5e merged ahead of its landing for the engineering passes; T12, the batch options' diagnostics and the validation stages open)
+# KIT-316 outcome (in progress: engineering part verified on its base; origin/v0.9-staging with KIT-312 + KIT-315 and b51b7ba1 (KIT-313) merged; D6 built; origin/kit-314 d2978e775 merged ahead of its landing for the engineering passes; T12 and the batch options' diagnostics built, their run in `runs.tsv`; the harness items and the validation stages open)
 
 Branch `kit-316` on 91d97960 (KIT-314 Part A head), with origin/v0.9-staging 53ab6227 (KIT-312 + KIT-315) merged at 41fe8400. Ticket r1.2, sha256 `7a2372f7...dc02`.
 
@@ -7,8 +7,8 @@ Branch `kit-316` on 91d97960 (KIT-314 Part A head), with origin/v0.9-staging 53a
 | Item | Waits for | Reason |
 |---|---|---|
 | D6 (the estimated factors) | released: KIT-313 landed (b51b7ba1); built, see "D6, after KIT-313 landed" below | it calls `ruvFactorDesignCorrelation` and `ruvDesignCorrelationReference` |
-| T12 (shipped gates in all four omics) | KIT-314 (coordinator, 2026-12-05: T12 waits with the batch options) | its second half reads the batch options; the section is on for all four omics since the merge of staging |
-| D1's cost clause and D7 for `batch_in_model` and `groups_all_features_batch` | KIT-314 Part B | the options do not exist yet |
+| T12 (shipped gates in all four omics) | built on origin/kit-314's pushed head (VAL-628 item (d)); see "The batch options' diagnostics" below | its second half reads the batch options; the section is on for all four omics since the merge of staging |
+| D1's cost clause and D7 for `batch_in_model` and `groups_all_features_batch` | built on origin/kit-314's pushed head (VAL-628 item (d)); see "The batch options' diagnostics" below | the options do not exist yet |
 | Simulator lifecycle and pilot, `predictions.md` section 5, arms 61 to 65 | KIT-314 Part C (cells and seed table) and KIT-313's run copies | ticket 5.1: the predictions are frozen only after both tables are committed; no request before the freeze |
 | Public lifecycle and public stage | the coordinator's ledger row extending VAL-557 | ticket 5.1 |
 | P-R13 outcome | the public stage (IonStar) | OQ-11 is closed by ledger row VAL-563 (owner, 2026-12-04): "supported on this set" only if all three contrasts lead both by the count and by the share above an overlap of 5 among features with a missing value; "consistent with, not separated from the amount of missing values" if they lead by the count only; "not shown" otherwise. The rule is the one ticket 5.6 already tabulates, so no code or prediction changes; the ticket file (hash-pinned) is not edited, its "pending owner" on that row is read as closed. No outcome exists until the public stage is run |
@@ -140,7 +140,7 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **Run copies** changed as L2 lists: arm 62 without the extended limit's guard (it follows arm 7); `K124_FIRST_RUN` from argument 6; the lipid/metab copy rebuilt on `k314_s4.R`, its arm 62 on the package's factors.
 - **Engineering choice (mine): arm 62 in lipid/metab follows the package's arm 7.** KIT-314 made arm 7 of that script a package-route arm on every cell. Arm 62 is "the diagnostics of arm 7's factors", so it now takes those factors and not the harness's `ruvW`. The two are meant to be the same on complete data; no check of that is added.
 - **Facts for the section-5 freeze** that KIT-314's copies changed: L2 lists five (lipid/metab now has KIT-314's cells; S8 has no arm 63 in any script; arm 31's first pass in lipid/metab reads the package's table; the pilot's lipid/metab seconds are out of date). Decision 10's third fact ("lipid/metab defines no BP25, BP50, BU, BC or BM") no longer describes the scripts.
-- **Not built yet** (the next bounded items; each is package or harness code that waited for KIT-314): arm 65 and the reference arms 51, 52 and 17 in this ticket's arm lists; the three medians per reference arm; D1's cost clause; D7 and D6 for `batch_in_model` and `groups_all_features_batch`; T12. The pass of E13 therefore does not cover them, and what they change is run again when they are built.
+- **Not built yet at that point** (D1's cost clause, D7 and D6 for the batch designs and T12 are built since: the section "The batch options' diagnostics" below; the harness items are still open): arm 65 and the reference arms 51, 52 and 17 in this ticket's arm lists; the three medians per reference arm; D1's cost clause; D7 and D6 for `batch_in_model` and `groups_all_features_batch`; T12. The pass of E13 therefore does not cover them, and what they change is run again when they are built.
 - **Shards.** The coordinator asked for the widest sharding the runners accept. The unit-test pass uses 8 shards and one single-file request, not 20: one file takes about 70 minutes alone, so more jobs end no sooner and each costs 0.7 core-h of set-up; the engineering line has about 52 core-h left and the pass needs about 46.
 - **Lifecycles (runs 47492541977, 47492544266, 47492546623, 47492548708; head 11d432439; as L2 predicted).** In each of the four scripts the parse check passes (dry runs 27, 22, 23 and 35 edits) and all 85 lifecycle checks pass: no row crashed, none was refused; arm 61 and arm 62 equal the direct calls (largest difference 0); arm 64 and the reference arm 31 run on H65 alone; BN and BA are `aliased`; the seeds follow the rule; C0's and S8's data fingerprints equal the unpatched KIT-313 script's; the forced, timeout and unknown-cell parts behave as designed. What had not run before did run: D6 in a run copy, arm 64, arm 31 through this ticket's arm list, H65, and the lipid/metab copy on `k314_s4.R` with arm 62 on the package's factors. 5.83 core-h, on the simulator line. Not the lifecycle of record: that is the landed head's.
 - **Seconds seen** (per run, the lifecycle's small set; for the projection that is redone before any counted request, not a result): transcriptomics' arm 61 is the slow one (the shuffle part 39 s on average, at most 68 s); lipid/metab's package-route arms 1 and 7 take 0.1 and 0.3 s.
@@ -156,6 +156,30 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **Spend at this point: engineering 123.68 of 124 core-h; simulators 54.27 of 405; public 0 of 61; ticket 177.95 of 580.** Nothing further can be sent on the engineering line. What still needs it: the pair of E16, the files not repeated above, and every unit-test run of the items not built yet. The coordinator's to decide.
 - **Decided by the coordinator (2026-12-05, ledger VAL-628).** The engineering ceiling is 170 core-h; each send is projected first and none crosses it. F-03 is not closed on run 47493307915 alone: one more memory run on the simulator line with the same script, extended (R's used memory at each reset; a fresh shuffle inside the action with no saved estimate); no code change for it; the implementation audit judges it. The one-line edit of `test-kit261-norm-run-button.R` is accepted. The run order (the tab entry's diagnostics ahead of a "Run" pressed right after) is a known limit of 0.9.2, for the change report. The strings stay in the owner's wording batch. The staging merge was allowed. Order of work: the `control_ids` pair (E16), the files not repeated (E17), the memory run (M2), then the items not built.
 
+## The batch options' diagnostics: D1's cost clause, D7 and D6 after a batch design, T12 (coordinator, 2026-12-05, VAL-628 item (d); prediction E18)
+
+**Bounded item.** Ticket 3.3 (D1, D6, D7), 3.5 (the row of `batch_in_model` and `groups_all_features_batch`), 3.6 (D1's first sentence), section 9's caption, T7 and T12. Files: `R/func_ruv_diagnostics.R` (`computeRuvDiagnosticsOfRun` only), the three run-input builders, `R/mod_omic_norm_ruv_diagnostics.R`, `R/utils_omic_gui_config.R`, the two KIT-316 test files. Exit: the fail-first pair read against E18. No RUV or DA function, and none of `ruvDiagD1`, `ruvDiagD6`, `ruvDiagD7`, is edited: each already took what is needed (D1 held the layout's overlap and both residual degrees of freedom; D7 took any model columns; T7's "batch terms equal D1" already held at function level).
+
+**What is built.**
+- **After a run of a batch design** (`run$batch_in_model`, set by each route's builder when the state's declaration names `ruv_batch_column`): D7's terms are the run's factors, where the design estimated any, with the indicator columns of the declared batch; the two fits, the counts and the medians are D7's own, unchanged. D6 reads the estimated factors alone, so `batch_in_model` has no D6 and `groups_all_features_batch` has D6 of its factors (with the batch sentence, as for any design with a declared batch).
+- **D7's value after such a run** names what it describes (`batch_in_model`, and `k`, the number of factors among the terms) and holds per comparison the batch's overlap on all samples (`layout`: D1's number). A run of any other design returns exactly the value it returned before: no field is added, so no stored reference of another design moves.
+- **D1's cost of the batch in the model**, one sentence per comparison that can be separated, shown only while the batch options are offered (`omicGuiRuvBatchOptionsEnabled()`, test features on). D1's other sentences are shown as before, always.
+- **The caption** after a run of a batch design: "After your normalisation, before the batch is removed for plots." (draft).
+- **T12**: the section in all four omics with the option unset, one row per assay slot; lipidomics and metabolomics with Skip pre-selected and D1 to D5 per assay before any run; no batch option offered in any of the five option tables with a declared, estimable batch (so no run of one, and no D7 of one, can arise there); no batch clause in D1.
+
+**Engineering choices (mine; the first two for the coordinator's eye).**
+1. *No random-factor reference and no shuffled-data noise value when the batch is among the terms.* The ticket gives both for factors ("95th percentile for 2,000 random factor sets of the same size"; "the shuffled-data value of D3" for factors that are the leading patterns of all features) and says of batch terms "exact from the layout". After `batch_in_model` the layout's number is the whole reference. After `groups_all_features_batch` the terms are the factors and the batch together: a random-factor level for the factors alone, or D3's shuffled value for k factors alone, would stand beside a number that also holds the batch, so neither is shown; the layout's number is shown as the batch's part. If the owner wants a reference for the factors beside the batch, it is a defined addition (random factor sets of size k added to the groups and the batch), not built.
+2. *The layout's number is shown under D7 as one more sentence* ("From the layout alone, with every sample measured, the batch gives an overlap of {1.06}."). It is D1's number, computed by D1's function on the samples that have a group.
+3. *The flag travels on D7's value whatever its status* (also "not available yet with technical replicates"), so that the caption can tell a batch run where D7 has no number.
+4. *"{1} fewer degrees of freedom"* is one template, as the ticket's draft has it; no singular form is added (owner's wording).
+5. *The cost sentence is per separable comparison.* A comparison in `inestimable_pairs` keeps its own sentence and gets no cost.
+
+**A defect of this ticket's earlier code, repaired here (classic proteomics, a new design without factors).** The builder of the proteomics routes read the tested matrix from `args$ruv_uncorrected_quant`. A new design without factors (`none`, a rule that found no factor, `batch_in_model`) stores none: its test reads the state's own table. By reading, the after stage failed there with a message in place of D2 to D5. The builder now reads the state's own table for such a state. The new proteomics test runs `none` first; the base side of the pair shows the message, or shows that the reading was wrong (E18).
+
+**Not covered by a route-level test: DIA with limpa.** No test of this ticket runs the limpa route through a store. The limpa state's flag is the same line as the classic one (`args$ruvCovariates$ruv_batch_column`), which the proteomics test covers; the limpa tested matrix (the EList's values) is unchanged.
+
+**Verification.** Prediction E18; the run in `runs.tsv` when it is in.
+
 ## On-disk audit F-01 and F-03 (coordinator, 2026-12-05; `tickets/kit/audits/AUDIT-ONDISK-20261205.md`; predictions E14 and M1)
 
 **F-01, bounded item.** On a managed proteomics session the diagnostics must never be computed in the application. Files: `R/mod_omic_norm_ruv_diagnostics.R` (`registerProtNormRuvDiagnosticsRequests` alone) and one test added to `test-kit316-ruv-diagnostics-panel.R`. Exit: the fail-first pair of E14 as predicted.
@@ -169,6 +193,7 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **F-02** (supplied lists in request parameters, 64 KiB) is the coordinator's decision and is not touched here; this ticket's request carries `control_ids` the same way the RUV step's does.
 - **Open merge item (coordinator, 2026-12-05; no action now).** A repair on origin/ondisk-f02 (not merged, under audit) changes how supplied identifier lists reach the worker: in `runWorkflowAction`, `protected_features` and `ruv_control_ids` are saved as owned tables and passed by reference with their sha256, exempt from the 64 KiB parameter limit; the two names are listed in `WORKFLOW_SUPPLIED_LIST_PARAMETERS` (`R/utils_workflow_execution.R`). This ticket's diagnostics request carries `control_ids`, the same kind of list. **Whichever of kit-316 and ondisk-f02 merges second must add `control_ids` to that list and add a managed-session parity test of the diagnostics with 2,000 identifiers.** Not done here: the list does not exist on this branch.
 - **Update (coordinator, later the same day): ondisk-f02 is in staging (499bdf5a); done on this branch, not yet run.** origin/v0.9-staging 3c77d97e9 merged (448269905, no conflict); `control_ids` added to `WORKFLOW_SUPPLIED_LIST_PARAMETERS`; one test added to `test-kit316-ruv-diagnostics-panel.R` after P1 of `test-ondisk-f02-request-path.R` (a managed lipidomics diagnostics request with 2,000 control ids: the worker's request file holds the saved list, its hash and count and no identifier; the product equals the in-process one). **Written without R and not run: the engineering line does not hold the fail-first pair (prediction E16, about 1.9 core-h).** It is the first test that runs the diagnostics action through the worker's entry point.
+- **Result (run 47509105553, head 45155279f against base + file cf77379b6; as E16 predicted, one count apart).** Head: the panel file `ok`, 565 expectations (566 predicted: the new test holds 13, I counted 14), none failed. Base + file: 553 passed and 1 error, in the new test alone, at submission: "unsupported execution parameters" from `validateWorkflowActionParameters`, the 64 KiB bound. The two `test-ondisk-f02-*.R` files are `ok` on both sides (34 and 38 expectations). The worker's entry point ran the diagnostics action from the saved list on the first run; the product equals the in-process one. 2.05 core-h, engineering line at 125.73 of 170. The open merge item is closed.
 
 **F-03, bounded item.** One runner measurement of the action after a run, both parts, at the KIT-086 large size, beside the RUV step; script `sim/k316_action_memory.R`; prediction M1.
 
@@ -309,7 +334,7 @@ The lines of 6.2 that this stage overran: lifecycle with the timings 11.3 agains
 
 ## Draft strings for the owner (VAL-560 F)
 
-Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (97 entries, `R/utils_omic_gui_config.R`) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).
+Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (104 entries, `R/utils_omic_gui_config.R`; 97 before the batch options' diagnostics, whose seven are marked "batch options" below) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).
 
 ### The list, as written in `omicGuiRuvTexts` (`R/utils_omic_gui_config.R`, at commit time lines 1687 to 1804)
 
@@ -327,6 +352,8 @@ diag_caption_before = paste("Before normalisation, on log2 values with each samp
 diag_caption_before_counts = paste("Before normalisation, on TMM log-CPM; some of what stands out here may be removed",
     "by your normalisation."),
 diag_caption_after = "After your normalisation.",
+# batch options: the caption after a run of one of KIT-314's batch designs (ticket section 9)
+diag_caption_after_batch = "After your normalisation, before the batch is removed for plots.",
 diag_assay = "Assay %s",
 diag_d1_heading = "Groups and batches",
 diag_d2_heading = "Variation the declared batch explains",
@@ -346,6 +373,9 @@ diag_level_drawn = "%s arrangements drawn at random, seed %s",
 diag_level_too_few = "Too few samples for a chance level (%s distinct arrangements).",
 diag_level_technical = "Chance level not available yet with technical replicates.",
 diag_d1 = "Your %s groups and %s batches: the table gives the number of samples of each group in each batch.",
+# batch options: shown only while the batch options are offered (test features on); one sentence per comparison
+diag_d1_cost = paste("With the batch in the statistical model, the comparison %s has standard errors %s times as",
+    "large from the layout alone, and %s fewer degrees of freedom (%s to %s)."),
 diag_d1_separable = "These comparisons can be separated from the batch: %s.",
 diag_d1_inseparable = paste("%s cannot be separated from the batch: a difference between these groups could be a batch",
     "difference. The options that use the batch cannot separate them. Removal without the batch sometimes did so on",
@@ -409,6 +439,19 @@ diag_d6_joint = "All %s factors together: %s (unrelated factors: at most %s).",
 diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
     "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
     "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+# batch options: D7's first sentence after `batch_in_model`, and after `groups_all_features_batch`
+diag_d7_batch = sprintf(paste("%%s: with the batch in the statistical model the standard error of a typical %s's fold change,",
+    "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
+    "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+diag_d7_factors_batch = sprintf(paste("%%s: with the factors and the batch in the statistical model the standard error of a",
+    "typical %s's fold change, before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap",
+    "with this comparison %%s (each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+# batch options: the reference of a batch term, exact from the layout (D1's number)
+diag_d7_layout = "From the layout alone, with every sample measured, the batch gives an overlap of %s.",
+# batch options: in place of diag_d7_noise
+diag_d7_noise_batch = sprintf("A batch that does not affect a %s leaves the noise number at about 1.00.", feature),
+diag_d7_noise_factors_batch = sprintf("Factors and a batch that do not affect a %s leave the noise number at about 1.00.",
+    feature),
 diag_d7_counts = sprintf(paste("For %%s %s the overlap on the samples where the %s was measured is above 2, for %%s above",
     "5, for %%s above 10; %%s can no longer be compared."), features, feature),
 diag_d7_moved = "%s fold changes differ by more than %s log2 between the two models.",

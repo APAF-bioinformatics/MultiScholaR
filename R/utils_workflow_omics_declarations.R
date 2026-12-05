@@ -3064,7 +3064,8 @@ ruvDiagnosticsEnteredState <- function(manager, source) {
 #' KIT-316: what the after stage reads of a lipidomics or metabolomics RUV state. Per assay: the matrix that entered
 #' the RUV step (the state before it in the history, supplied controls included), and what the run left: the factors
 #' and k (`args$ruv_factors`), the values the test uses (`args$ruv_uncorrected_assays`), the declared design
-#' (`args$ruvFactorsDeclaration`; a state without one ran a legacy option) and the saved estimate (the step's product).
+#' (`args$ruvFactorsDeclaration`; a state without one ran a legacy option; one that names `ruv_batch_column` tests with
+#' the batch in the model) and the saved estimate (the step's product).
 #' @return The `inputs` of `buildRuvDiagnosticsProduct`, each assay with `estimate` and `run`.
 #' @noRd
 omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
@@ -3102,7 +3103,9 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
             },
             # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
             association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
-            first_pass_check = !is.null(record[["ruv_first_pass"]]))
+            first_pass_check = !is.null(record[["ruv_first_pass"]]),
+            # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
+            batch_in_model = !is.null(declaration$ruv_batch_column))
         assay
     })
     inputs

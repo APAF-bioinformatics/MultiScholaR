@@ -1350,7 +1350,9 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
         all_features = identical(declared$control_rule, "all_features"), estimate = grid$k_estimate, supplied = supplied, k = k,
         ruv_values = log_cpm, kernel = kernel,
         # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
-        first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes))
+        first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
+        # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
+        batch_in_model = !is.null(declared$batch_column))
     list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = list(values = log_cpm, design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
 }

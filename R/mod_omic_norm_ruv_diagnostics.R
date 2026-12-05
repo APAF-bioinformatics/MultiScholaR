@@ -36,8 +36,10 @@ ruvDiagLevelSentence <- function(level, texts, labels, statistic, within = TRUE)
 #' @param id `d1`, `d2`, `d3`, `d3_batch`, `d4`, `d5`, `d6`, `d7` or `d8`.
 #' @param d The diagnostic's saved value (a list with a `status`).
 #' @param texts The texts table (`omicGuiRuvTexts`).
-#' @param context `list(stage, scale, technical_replicates, route)`: the product's stage and scale name, whether the
-#'   design declares technical replicates, and the route's label of D7 (`unweighted`, `counts_model` or NULL).
+#' @param context `list(stage, scale, technical_replicates, route, batch_options)`: the product's stage and scale name,
+#'   whether the design declares technical replicates, the route's label of D7 (`unweighted`, `counts_model` or NULL)
+#'   and whether the batch options are offered (`omicGuiRuvBatchOptionsEnabled`; D1's cost of the batch in the model
+#'   is told only then, ticket 3.5).
 #' @return A character vector.
 #' @noRd
 ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
@@ -56,7 +58,12 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
     switch(id,
         d1 = {
             if (!identical(d$status, "ok")) return(character(0))
+            costed <- d$pairs[d$pairs$separable & !is.na(d$pairs$overlap), , drop = FALSE]
             c(sprintf(texts[["diag_d1"]], count(d$groups), count(d$n_levels)),
+                if (isTRUE(context$batch_options) && nrow(costed) > 0L) {
+                    sprintf(texts[["diag_d1_cost"]], costed$label, ratio(costed$overlap),
+                        count(d$residual_df_without_batch - d$residual_df), count(d$residual_df_without_batch), count(d$residual_df))
+                },
                 if (any(d$pairs$separable)) {
                     sprintf(texts[["diag_d1_separable"]], paste(d$pairs$label[d$pairs$separable], collapse = ", "))
                 },
@@ -141,16 +148,20 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
             if (!identical(d$status, "ok")) return(character(0))
             pairs <- d$pairs
             if (nrow(pairs) > 15L) pairs <- pairs[order(-pairs$product)[1:15], , drop = FALSE]
+            # KIT-314's batch designs: the terms are the batch, or the factors with the batch.
+            of <- if (!isTRUE(d$batch_in_model)) "" else if (d$k > 0L) "_factors_batch" else "_batch"
             per_pair <- unlist(lapply(seq_len(nrow(pairs)), function(row) {
                 pair <- pairs[row, ]
                 c(if (pair$features > 0L) {
-                    sprintf(texts[["diag_d7"]], pair$label, ratio(pair$product), ratio(d$noise), ratio(pair$overlap), count(pair$features))
+                    sprintf(texts[[paste0("diag_d7", of)]], pair$label, ratio(pair$product), ratio(d$noise), ratio(pair$overlap),
+                        count(pair$features))
                 },
                     if (!is.na(pair$reference)) sprintf(texts[["diag_d7_reference"]], ratio(pair$reference)),
+                    if (!is.null(pair$layout) && !is.na(pair$layout)) sprintf(texts[["diag_d7_layout"]], ratio(pair$layout)),
                     sprintf(texts[["diag_d7_counts"]], count(pair$above_2), count(pair$above_5), count(pair$above_10), count(pair$lost)),
                     sprintf(texts[["diag_d7_moved"]], count(pair$moved), ratio(d$amount)))
             }), use.names = FALSE)
-            c(per_pair, texts[["diag_d7_noise"]],
+            c(per_pair, texts[[paste0("diag_d7_noise", of)]],
                 if (!is.na(d$noise_shuffled)) sprintf(texts[["diag_d7_noise_shuffled"]], ratio(d$noise_shuffled)),
                 texts[["diag_d7_limit"]], if (!is.null(context$route)) texts[[paste0("diag_d7_", context$route)]])
         },
@@ -349,10 +360,11 @@ ruvDiagnosticsAssayTags <- function(view, ns, slot, texts, route = NULL, titled 
         entry <- view[[id]]
         d <- entry$value
         sentences <- ruvDiagnosticSentences(id, d, texts, list(stage = entry$stage, scale = entry$scale,
-            technical_replicates = entry$technical_replicates, route = route))
+            technical_replicates = entry$technical_replicates, route = route, batch_options = omicGuiRuvBatchOptionsEnabled()))
         if (!length(sentences)) return(NULL)
         caption <- if (identical(entry$stage, "after")) {
-            texts[["diag_caption_after"]]
+            # after a run of a batch design (D7 names it) the values are those before the batch is removed for plots
+            texts[[if (isTRUE(view$d7$value$batch_in_model)) "diag_caption_after_batch" else "diag_caption_after"]]
         } else if (identical(entry$scale, "tmm_log_cpm")) {
             texts[["diag_caption_before_counts"]]
         } else {

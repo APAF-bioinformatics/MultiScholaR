@@ -1075,13 +1075,20 @@ ruvDiagShuffledNoise <- function(estimate, k, nu0) {
 
 #' The diagnostics that exist only after a run, for one assay: D6 and D7 with the cheap part, D8 with the shuffle
 #' part. D6 is computed under declared technical replicates as without them (ticket 3.5).
+#'
+#' KIT-314's batch designs (`run$batch_in_model`) test with the declared batch in the model as a fixed term. D7 then
+#' describes the model the test fitted: the batch's columns, with the factors where the design estimated any. Its value
+#' names that (`batch_in_model`, and `k`, the number of factors among the terms) and holds per pair the batch's overlap
+#' on all samples (`pairs$layout`, D1's number: the reference of a batch term is exact from the layout). It holds no
+#' random-factor reference and no shuffled-data noise value, which describe factors alone. D6 reads the estimated
+#' factors alone, so the batch alone in the model gives it no factor.
 #' @param part `cheap` or `shuffle`.
 #' @param run What the run left for the assay: `legacy` (the option tests corrected values), `terms` (the factors in
 #'   the model, samples in rows, or NULL), `test_values` (the matrix the test uses), `all_features` (the factors are
 #'   the leading patterns of all features), `estimate` (the run's saved estimate), `supplied` (the option used the
 #'   control list), `k`, `ruv_values` (the matrix the RUV step read), `kernel` (see `ruvDiagD8`),
-#'   `association_factors` (the per-factor values the step recorded for UVR-070, or NULL) and `first_pass_check`
-#'   (whether the step ran KIT-313's joint check).
+#'   `association_factors` (the per-factor values the step recorded for UVR-070, or NULL), `first_pass_check`
+#'   (whether the step ran KIT-313's joint check) and `batch_in_model` (the run declared the batch as a model term).
 #' @param design,group_column,control_ids,units As `computeRuvDiagnostics`.
 #' @return `list(d6, d7)` or `list(d8)`.
 #' @noRd
@@ -1094,16 +1101,24 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
     }
     if (identical(part, "cheap")) {
         terms <- if (!is.null(run$terms)) as.matrix(run$terms)[read$keep, , drop = FALSE]
-        shuffled <- if (isTRUE(run$all_features) && !is.null(terms)) {
+        batch <- isTRUE(run$batch_in_model) && isTRUE(read$declaration$declared)
+        shuffled <- if (isTRUE(run$all_features) && !is.null(terms) && !batch) {
             ruvDiagShuffledNoise(run$estimate, ncol(terms), sum(read$keep) - length(unique(read$group)))
         } else {
             NA_real_
         }
+        d7 <- ruvDiagD7(run$test_values[, read$keep, drop = FALSE], read$group,
+            if (batch) cbind(terms, ruvDiagIndicators(read$batch)) else terms,
+            technical_replicates = technical, noise_shuffled = shuffled, random_reference = !batch)
+        if (batch) {
+            d7$batch_in_model <- TRUE
+            d7$k <- if (is.null(terms)) 0L else ncol(terms)
+            if (identical(d7$status, "ok")) d7$pairs$layout <- ruvDiagPairOverlap(read$group, ruvDiagIndicators(read$batch))
+        }
         return(list(
             d6 = ruvDiagD6(terms, read$group, read$batch, read$declaration, recorded = run$association_factors,
                 first_pass_check = run$first_pass_check),
-            d7 = ruvDiagD7(run$test_values[, read$keep, drop = FALSE], read$group, terms,
-                technical_replicates = technical, noise_shuffled = shuffled)))
+            d7 = d7))
     }
     if (!isTRUE(run$supplied)) return(list(d8 = list(status = "not_supplied_controls")))
     list(d8 = ruvDiagD8(run$ruv_values[, read$keep, drop = FALSE], read$group, control_ids, run$k, run$kernel,

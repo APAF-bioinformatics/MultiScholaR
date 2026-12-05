@@ -857,6 +857,60 @@ test_that("T7 D7: statuses for a legacy option, technical replicates and terms t
     expect_equal(d7$pairs$overlap, sqrt(9 / 8), tolerance = 1e-10)
 })
 
+test_that("T7 after a run of a batch design D7 describes the batch in the model, with the factors where there are any, and D6 the factors alone", {
+    skip_if_not_installed("limma")
+    set.seed(31633)
+    s8 <- kit316S8()
+    values <- kit316Names(matrix(stats::rnorm(40 * 12), 40, 12))
+    values[1:5, 3L] <- NA_real_
+    design <- kit316Design(s8$group, s8$batch)
+    indicators <- ruvDiagIndicators(s8$batch)
+    d1 <- kit316D1(s8$group, s8$batch)$d1
+    run <- list(legacy = FALSE, terms = NULL, test_values = values, all_features = FALSE, batch_in_model = TRUE)
+    # `batch_in_model`: no factor, so nothing for D6; D7 is the two fits with the batch's columns as the terms
+    alone <- computeRuvDiagnosticsOfRun("cheap", run, design, "group")
+    expect_identical(alone$d6, list(status = "no_terms"))
+    by_hand <- ruvDiagD7(values, s8$group, indicators, random_reference = FALSE)
+    expect_identical(alone$d7$status, "ok")
+    expect_identical(alone$d7[c("q", "batch_in_model", "k")], list(q = 1L, batch_in_model = TRUE, k = 0L))
+    expect_equal(alone$d7$pairs[names(by_hand$pairs)], by_hand$pairs, tolerance = 1e-12)
+    expect_equal(alone$d7$noise, by_hand$noise, tolerance = 1e-12)
+    # a batch term has no random-factor reference and no shuffled-data noise value: its reference is the layout's number
+    expect_true(all(is.na(alone$d7$pairs$reference)))
+    expect_null(alone$d7$reference)
+    expect_true(is.na(alone$d7$noise_shuffled))
+    expect_equal(alone$d7$pairs$layout, d1$pairs$overlap, tolerance = 1e-12)
+    # T7: on features measured in every sample the overlap of `batch_in_model` equals D1's factor
+    complete <- computeRuvDiagnosticsOfRun("cheap", utils::modifyList(run, list(test_values = values[6:40, ])), design, "group")
+    expect_equal(complete$d7$pairs$overlap, d1$pairs$overlap, tolerance = 1e-10)
+    expect_identical(formatRuvDiagnosticNumber(complete$d7$pairs$overlap, "ratio"), "1.06")
+    # `groups_all_features_batch`: D6 reads the estimated factor alone; D7's terms are the factor with the batch
+    w <- matrix(stats::rnorm(12), ncol = 1L, dimnames = list(colnames(values), "W1"))
+    estimate <- list(null_shares = matrix(0.1, 200L, 3L))
+    both <- computeRuvDiagnosticsOfRun("cheap", utils::modifyList(run, list(terms = w, all_features = TRUE, estimate = estimate,
+        association_factors = 0.321)), design, "group")
+    expect_identical(both$d6, ruvDiagD6(w, s8$group, s8$batch, omicBatchDeclaration(design, "group"), recorded = 0.321))
+    expect_identical(both$d6$k, 1L)
+    joined <- ruvDiagD7(values, s8$group, cbind(w, indicators), random_reference = FALSE)
+    expect_identical(both$d7[c("q", "batch_in_model", "k")], list(q = 2L, batch_in_model = TRUE, k = 1L))
+    expect_equal(both$d7$pairs[names(joined$pairs)], joined$pairs, tolerance = 1e-12)
+    expect_true(all(is.na(both$d7$pairs$reference)))
+    expect_true(is.na(both$d7$noise_shuffled))
+    expect_equal(both$d7$pairs$layout, d1$pairs$overlap, tolerance = 1e-12)
+    # the same factor without the batch in the model: the factor alone, with its references, and no field of the batch
+    plain <- computeRuvDiagnosticsOfRun("cheap", utils::modifyList(run, list(terms = w, all_features = TRUE, estimate = estimate,
+        batch_in_model = FALSE)), design, "group")
+    expect_identical(plain$d7, ruvDiagD7(values, s8$group, w, noise_shuffled = ruvDiagShuffledNoise(estimate, 1L, 10L)))
+    expect_false(any(c("batch_in_model", "k", "layout") %in% c(names(plain$d7), names(plain$d7$pairs))))
+    expect_false(is.na(plain$d7$noise_shuffled))
+    # a design that declares no batch has no batch term to describe, whatever the run says
+    undeclared <- computeRuvDiagnosticsOfRun("cheap", run, kit316Design(s8$group), "group")
+    expect_identical(undeclared$d7, list(status = "no_terms"))
+    # declared technical replicates: the status, which still names the batch design (for the caption)
+    technical <- computeRuvDiagnosticsOfRun("cheap", run, design, "group", units = rep(paste0("u", 1:6), each = 2L))
+    expect_identical(technical$d7, list(status = "technical_replicates", batch_in_model = TRUE, k = 0L))
+})
+
 # ------------------------------------------------------------------------------------------------------------------
 # T7, the D6 half: the estimated factors against the groups and the batch (the reference's own property is KIT-313's
 # unit test; here the values and which reference stands beside which value).

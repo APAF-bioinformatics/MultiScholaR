@@ -2408,16 +2408,18 @@ computeWorkflowDiaQcFiguresAction <- function(manager, request, variant) {
     list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = source)
 }
 
-#' KIT-316: what the after stage reads of a proteomics state a RUV step committed, or NULL when the state holds no RUV
-#' (the run skipped it, or its rule found no factor): the values are then the state's own.
+#' KIT-316: what the after stage reads of a proteomics state a RUV step committed, or NULL when the state declares no
+#' RUV design (the skip of earlier versions): the values are then the state's own. A new design without factors (`none`,
+#' a rule that found no factor, the batch alone in the model) is a run without factors.
 #'
 #' DIA, label-free and TMT (`normalization-ruv`, product `normalization_science`): the matrix that entered RUV is the
 #' product's `normalized` checkpoint; a run with the factors in the model left `args$ruvCovariates`, the factors as the
-#' design's `W1..Wk` and the tested matrix `args$ruv_uncorrected_quant`; a run without them tested corrected values (a
-#' legacy option). DIA with limpa (`protein_ruv_covariates`, product `ruv_covariates_science`): the matrix that entered
-#' is the state `correlation_filtered`; the mode `covariates` left `W` in the product and tests the EList's values; the
-#' mode `correction` tested corrected values. With supplied controls the kernel is the run's own, on the entered object
-#' without the held-out rows.
+#' design's `W1..Wk` and the tested matrix `args$ruv_uncorrected_quant` (a new design without factors tests the state's
+#' own table); a run without them tested corrected values (a legacy option). DIA with limpa (`protein_ruv_covariates`,
+#' product `ruv_covariates_science`): the matrix that entered is the state `correlation_filtered`; the mode `covariates`
+#' left `W` in the product and tests the EList's values; the mode `correction` tested corrected values. With supplied
+#' controls the kernel is the run's own, on the entered object without the held-out rows. On either route a declaration
+#' that names `ruv_batch_column` tests with the batch in the model (KIT-314).
 #' @param manager Session owner.
 #' @param source The state's reference.
 #' @return The `inputs` of `buildRuvDiagnosticsProduct` with `estimate` and `run`, or NULL.
@@ -2454,7 +2456,15 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
     }
     # the design's columns are in the design's sample order; a product's W without sample names is too
     if (is.matrix(W) && (!limpa || is.null(rownames(W)))) rownames(W) <- final_runs
-    tested <- if (limpa) object@args$limpa_dpc_quant_results$quantified_elist$E else object@args$ruv_uncorrected_quant
+    tested <- if (limpa) {
+        object@args$limpa_dpc_quant_results$quantified_elist$E
+    } else if (protRuvNoFactorsDeclared(object)) {
+        # a new design without factors (`none`, a count of 0, the batch alone in the model) stores no second matrix: the
+        # test reads the state's own table (`resolveProtRuvModelInput`)
+        ruvDiagnosticsObjectInputs(object)$assays$proteins$values
+    } else {
+        object@args$ruv_uncorrected_quant
+    }
     rule <- if (limpa) declared$ruv_control_rule else declared$ruv_design
     supplied <- isTRUE(rule %in% c("supplied_list", "supplied_controls"))
     k <- as.integer((if (limpa) value$best_k else declared$k) %||% 0L)
@@ -2486,7 +2496,9 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
         estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel,
         # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
         association_factors = unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
-        first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]))
+        first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]),
+        # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
+        batch_in_model = !is.null(object@args$ruvCovariates$ruv_batch_column))
     inputs$assays$proteins <- assay
     inputs
 }
