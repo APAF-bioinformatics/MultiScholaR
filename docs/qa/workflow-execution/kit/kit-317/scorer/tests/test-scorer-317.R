@@ -354,8 +354,12 @@ test_that("SC-3 tl4_h on the writer's layout: ten one-pair split:Hxx groups per 
 test_that("SC-4 for the tl4 and all_null truth modes; a frame that is not computed carries its own reason (I-04)", {
     da <- toy_da()
     f <- mk_cell(tempfile("k317sc"), "m4", da = da)
-    pl <- function(id, mode, fr = "uncentred") utils::modifyList(plan0, list(null_error_summary = TRUE,
-        truths = list(list(id = id, mode = mode, frame_rule = fr, complete_null = FALSE))))
+    pl <- function(id, mode, fr = "uncentred") {   # (modifyList does not replace an unnamed list: set the truths directly)
+        p <- plan0
+        p$null_error_summary <- TRUE
+        p$truths <- list(list(id = id, mode = mode, frame_rule = fr, complete_null = FALSE))
+        p
+    }
     tl <- data.frame(key = IDS, class = c(rep("reference", 10), rep("spike", 50)), expected = c(rep(1, 10), rep(0, 50)),
                      truth_status = "scored", reason = NA_character_, stringsAsFactors = FALSE)
     m1 <- scScoreCell(f$rec, f$cell, pl("t", "tl4"), samples, truth = tl)
