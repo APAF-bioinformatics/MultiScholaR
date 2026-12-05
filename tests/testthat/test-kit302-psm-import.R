@@ -485,7 +485,7 @@ test_that("KIT-302 record (K302I-03): a record with a PSM import carries the rol
   writeWorkflowAnalysisRecord(psm_manager, path)
   back <- jsonlite::read_json(path, simplifyVector = FALSE)
   expect_equal(back$psm_rollup$options$interference_cut, 50)
-  expect_equal(length(back$psm_rollup$counts$n), nrow(rolled$psm_rollup$counts))
+  expect_length(back$psm_rollup$counts, nrow(rolled$psm_rollup$counts))
   tables <- workflowAnalysisRecordTables(back)
   expect_identical(names(tables$psm_rollup), c("plex", "step", "n"))
 
