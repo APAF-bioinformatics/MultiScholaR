@@ -847,7 +847,12 @@ workflowReplayRuleMarkers <- list(
     # KIT-312 (VAL-547, VAL-553): a RUV step under the design supplied_controls removes the listed controls from the
     # tables that go to the DA and to every other consumer, and refuses a protected list other than its own ("removed");
     # records made before tested them in transcriptomics and proteomics and checked nothing ("tested").
-    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"))
+    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"),
+    # KIT-318 (VAL-597, VAL-600 (3)): the legacy transcriptomics RUV step estimates its factors on upper-quartile counts
+    # ("upper_quartile", as the declared designs do); records made before estimated them on the raw filtered counts ("raw").
+    # Listed by the `trx_ruvs` declaration, declared designs included; there is no outcome field. A step run on raw counts (the
+    # request chose them, VAL-643) lists the marker with the value "raw", which replays as the earlier rule too.
+    trx_ruv_estimation_counts = list(option = "MultiScholaR.trx_ruv_estimation", current = "upper_quartile", earlier = "raw"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).

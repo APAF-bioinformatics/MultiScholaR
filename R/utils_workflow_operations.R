@@ -242,7 +242,12 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
         `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass, batch = batch)),
         protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass, batch = batch)),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)),
+        # KIT-318 (VAL-643): a legacy request that names the counts runs the variant that declares `ruv_estimation_counts`.
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)) %||%
+            if (given("ruv_estimation_counts") && !given("ruv_design")) trxRuvGridOperation(binding, "legacy", estimation = TRUE),
+        # KIT-318 (VAL-643, audit S05): a legacy RUVs step whose grid chose raw counts runs the variant that records "raw".
+        trx_ruvs = if (given("grid") && identical(trxProductValue(manager, parameters$grid)[["ruv_estimation_counts", exact = TRUE]], "raw"))
+            trxRuvsOperation(binding, raw = TRUE),
         lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
             first_pass = first_pass, batch = batch)),
         NULL)

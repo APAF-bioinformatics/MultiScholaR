@@ -45,6 +45,12 @@
 
 ### Changes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-318, VAL-597, VAL-643). Transcriptomics: the automatic and manual RUV step now estimates its
+   unwanted-variation factors on upper-quartile-normalised counts by default, as the declared designs do, so the first factor no longer
+   reproduces sequencing depth. You can choose the raw filtered counts of earlier versions in the normalisation tab. The
+   differential-expression model is unchanged; its results on this path change because the factors change. Records made before this
+   change that carry no mark of it replay as they were.
+
  * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
    is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
    design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
