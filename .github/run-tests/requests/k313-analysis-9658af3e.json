@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-313 5.2 analysis-script lane: fixture tests of the 5.3 limits script, one base/head pair (ceiling 3 core-h under 5.2)",
+  "label": "KIT-313 analysis script tests, base ea2ca113 (staging plus the test file) versus head 9658af3e",
+  "package_commit": "9658af3e0ff529708bace6b32ebcc3c94307a01e",
+  "base_commit": "ea2ca11352660754f7a839801a369c1fe5fbcd22",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-analysis-limits.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
