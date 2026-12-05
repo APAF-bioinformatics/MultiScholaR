@@ -8,6 +8,10 @@
    the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
    batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
    pre-selected choice of every omic is unchanged.
+ * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
+   when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
+   removes compounds that are low compared with the rest of the table. Nothing is changed or removed.
+
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
