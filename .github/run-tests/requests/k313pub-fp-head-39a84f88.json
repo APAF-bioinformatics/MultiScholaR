@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-313 5.4 public harness freeze pass fail-first pair (head): pins, checker, K313-9 proteomics control set; booked 5.4",
+  "label": "k313pub-fp-head-39a84f88",
+  "package_commit": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k313pub-fp-head",
+        "test-k313-public.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313pub-fp-head",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
