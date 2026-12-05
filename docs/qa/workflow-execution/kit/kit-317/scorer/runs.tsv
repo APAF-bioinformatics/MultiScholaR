@@ -1,0 +1,3 @@
+request	run_id	package_commit	purpose	result
+k317sc-ff-a0557d6e	47451185103	a0557d6e05c8581d694ec35efd7f86d960793b63	fail-first: new test file on the 0.9.1 scorer (branch kit-317-scorer-failfirst)	12 tests: 10 fail or error as expected (new functions, constants, class, pairing absent); carried-identity passes (base against base); 0 mechanics re-sends
+k317sc-head-c6697eab	47451188971	c6697eab81794da6449e1d936a8f48b5cac7dc4b	head: 64 KIT-295 scorer tests plus 12 new tests	76 tests, 0 failed, 0 errors; all files parse
