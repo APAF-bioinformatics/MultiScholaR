@@ -1,0 +1,3 @@
+run_name	run_id	job_minutes	core_hours	cumulative_core_hours	ceiling_core_hours
+kit318-new-file-a2fa962a	47491167363	47.2	3.14	3.14	30 (engineering)
+kit318-dependents-check-a2fa962a	47492451247	541.2	36.08	39.22	30 (engineering): EXCEEDED by 9.22 core-h
