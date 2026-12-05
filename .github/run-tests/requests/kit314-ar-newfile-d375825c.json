@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 pass: new file base d95beb0d (0dc035e08 + audit test) vs head d375825c; test mechanics fix after run 47452908072",
+  "label": "KIT-314 audit new file base d95beb0d vs head d375825c",
+  "package_commit": "d375825c2b7abaab93f016a519cc39208d9c974e",
+  "base_commit": "d95beb0debbe785670c387e9742c803684263173",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
