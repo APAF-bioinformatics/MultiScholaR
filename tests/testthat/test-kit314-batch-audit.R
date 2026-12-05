@@ -268,15 +268,19 @@ test_that("N-04 classic: the technical-replicate unit df is taken on the model t
     object <- methods::new("ProteinQuantitativeData", protein_quant_table = quant, protein_id_column = "Protein.Group",
         protein_id_table = data.frame(Protein.Group = rownames(x), stringsAsFactors = FALSE), design_matrix = design,
         sample_id = "Run", group_id = "group", technical_replicate_id = "tech_rep_group", args = list(globalParameters = list(workflow_type = "LFQ")))
-    declared <- declareProtRuvNoFactors(object, list(ruv_design = "batch_in_model", ruv_batch_column = "batch"))
+    factors <- suppressMessages(computeProtRuvModelFactors(object, ruv_k = 1L, ruv_k_rule = "user", ruv_grouping_variable = "group",
+        ruv_batch_column = "batch"))
+    corrected <- suppressMessages(ruvIII_C_Varying(protRuvGroupReplicateObject(object), ruv_grouping_variable = "group", ruv_number_k = factors$k,
+        ctrl = factors$controls))
+    declared <- attachProtRuvModelFactors(corrected, object, factors)
     seen <- NULL
     testthat::local_mocked_bindings(ruvUnitResidualDf = function(model, units) {
         seen <<- ncol(model)
         1L
     })
     resolveProtRuvModelInput(declared, "~ 0 + group")
-    # two groups and two batch levels beside them (three plates as levels), not one linear batch column
-    expect_identical(seen, 4L)
+    # two groups, W1 and two batch levels beside them (three plates as levels), not one linear batch column
+    expect_identical(seen, 5L)
 })
 
 test_that("F10 the combined batch option closes on a design with technical replicates where its parent does, in limpa and lipid/metab", {
