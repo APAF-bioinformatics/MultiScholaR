@@ -697,3 +697,22 @@ Final tree: the correction pass on origin/v0.9-staging 487b06736 (merged into ki
 - Projection: 0.91 and 1.02 core-h at the last send, about 2.0 with the refit. Simulator line after it: about 80.0 spent, the counted plan 382.1, ceiling 470.
 
 **CP-G addendum (committed before the re-sends `kit316-s-lc-s1-8` and `kit316-s-lc-s4-8`; VAL-54 and VAL-537, re-send 1 of 3 of each).** Runs 47537841120 and 47537843692 gave no check table: the check script stopped with "object 'sizes' not found" after the complete stage (the line that creates the list was placed after the loop that fills it; a slip of the CP-G edit of `sim/k316_lifecycle.R`). Nothing judged is changed: the one line is moved before the loop, and the run copies, the gate and the scorer are as sent. The complete stage's rows of the two runs had been written and were read before this re-send: the gate is `pass` in 30 of 30 runs of each script. The predictions of CP-G stand for the re-sends, all 96 checks of each script included. Projection: about 2.1 core-h.
+
+### CP-H. Addendum on the A3 D7 comparators (coordinator's ruling of 2026-12-06 after `CHECK-classic-sim-contrasts-20261206`; committed while the first counted job runs and before any mark is opened; the freeze does not change)
+
+No cell, run, mark, tolerance, reading or scorer line changes. This addendum states on what the A3 D7 comparisons rest and how a miss is attributed.
+
+- **The fact.** The column `se` of a reference arm is read from that arm's own fit. Where the fit has a covariate beside the groups and takes its comparisons by `limma::contrasts.fit`, the standard error is approximate for a feature with a missing value (classic, lipid/metab) or with per-observation weights (DIA-limpa). D7's product is exact (`ruvExactContrastsFit`).
+
+| script | reference arms of A3 D7 whose `se` is approximate | exact |
+|---|---|---|
+| classic | 7, 8, 31 (the harness's `da`; VAL-646 (4)) | 52 |
+| DIA-limpa | 7, 8, 31 (the harness's `routeTest`, `R/func_prot_limpa_da_helpers.R:32`; under the weights) | 52 |
+| lipid/metab | 8, 31 (the harness's `daKernel` through `testWithW`; `applyLipidDaContrasts` with its default step) | 7, 52 (the package route) |
+| transcriptomics | no `se` column; A3 D7 is a description there | |
+
+  Arm 51 (the batch alone in the model) also takes its comparisons by `limma::contrasts.fit` in classic, DIA-limpa and lipid/metab; there that is the step the package ships for that option. It is recorded here as a fact of the same kind; the ruling names the arms above.
+- **What the gate covers.** CP-G judges arm 7 only. In classic it shows agreement on the features measured in every sample. In lipid/metab arm 7 is exact, so the gate's agreement over all features says nothing about arms 8 and 31. DIA-limpa has no gate.
+- **Attribution of a miss (the ruling).** A miss of A3 D7 for lipid/metab arms 8 and 31, or for DIA-limpa arms 7, 8 and 31, is attributed first to the features with missing values (lipid/metab) or to the weights (DIA-limpa), as in classic. In DIA-limpa D7 is also "computed without the weights" (labelled since S5.2), so two differences are mixed in that mark. The verdict the scorer prints is not changed by the attribution; the attribution is written beside it.
+- **What is not known.** A3's tolerance is 0.05 on a median ratio. The lifecycles wrote no median for these arms, and the run copies write no ratio on the features measured in every sample alone for the moderated standard error, so the size of the approximation in these marks is not known before the marks are read. From committed records of another ticket (KIT-124's exactness round, arm 25 against arm 7) the approximation is small in classic and DIA-limpa and largest in lipid/metab.
+- **The pin.** This addendum is appended; the text above it is byte for byte the pinned file (sha256 3a04f0b5...4cc663 at 5b059bc47). Counted requests keep naming package commit 5b059bc47; the run copies, the scorer and the plan are unchanged.
