@@ -10,6 +10,10 @@
    follows a recorded column, whether the supplied controls differ between groups, and after a run how the estimated factors
    sit against your groups and your batch and what the factors cost each comparison. They describe; no setting, default or limit reads them. Their values are kept in the analysis record.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
+   the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
+   batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
+   pre-selected choice of every omic is unchanged.
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).

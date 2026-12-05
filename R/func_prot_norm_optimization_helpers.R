@@ -1391,10 +1391,12 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
     separation_rule = \() k_given)
   k <- resolved$k
   record <- function(W, replicate_structure) {
-    list(W = W, k = k, ruv_k_rule = ruv_k_rule, ruv_k_estimate = resolved$k_estimate, k_max = k_max, k_estimate = resolved$estimate,
+    # KIT-314: the batch name only where a batch is declared, so that a record without one keeps the names 0.9.1 wrote
+    c(list(W = W, k = k, ruv_k_rule = ruv_k_rule, ruv_k_estimate = resolved$k_estimate, k_max = k_max, k_estimate = resolved$estimate,
       status = resolved$status, reason = resolved$reason, controls = controls, ruv_controls = ruv_controls,
       control_count = control_count, protein_count = length(ids), replicate_structure = replicate_structure,
-      ruv_grouping_variable = ruv_grouping_variable, ruv_batch_column = ruv_batch_column)
+      ruv_grouping_variable = ruv_grouping_variable),
+      if (!is.null(ruv_batch_column)) list(ruv_batch_column = ruv_batch_column))
   }
   if (k == 0L) return(record(NULL, if (sets_are_units) "technical_replicates" else NA_character_))
   complete_object <- protRuvGroupReplicateObject(theObject)

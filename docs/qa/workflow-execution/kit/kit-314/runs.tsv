@@ -57,3 +57,4 @@ run_id	request	package_commit	base_commit	purpose	result
 47486030075	kit314-ax-lc-s2-001e3a5e	001e3a5e	none	lifecycle of record S2	20 of 20
 47486032282	kit314-ax-lc-s3-001e3a5e	001e3a5e	none	lifecycle of record S3	20 of 20
 47486034575	kit314-ax-lc-s4-001e3a5e	001e3a5e	none	lifecycle of record S4	25 of 25 including N-09 (difference 0)
+47492633552	kit314-ay-digests-32bd37bd	32bd37bd	none	digest re-run (two files, env set)	test-omic-design-module.R 154 passed 6 failed; test-prot-04b-design-server-shared.R 46 passed 1 failed; the 7 failures are the frame digests that fail on the staging base; the four builder digests pass

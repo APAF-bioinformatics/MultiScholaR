@@ -543,8 +543,9 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
         # KIT-313: the share and floor only where the first-pass variant is declared, so that any other step, and a record made
         # before the change, keep the product 0.9.1 wrote
         ruv_design = c(list(id = ruv_design, method = controls$method, control_rule = controls$control_rule, unmatched = controls$unmatched,
-            list_sha256 = controls$list_sha256, k = k, k_rule = k_rule, applied = applied, reason = reason, test_form = if (applied) "factors_in_model" else "none",
-            batch_column = batch_column, batch_levels = if (!is.null(batch_declaration)) ruvBatchLevelsText(x$design)),
+            list_sha256 = controls$list_sha256, k = k, k_rule = k_rule, applied = applied, reason = reason, test_form = if (applied) "factors_in_model" else "none"),
+            # KIT-314: the batch names only where a batch is declared
+            if (!is.null(batch_declaration)) list(batch_column = batch_column, batch_levels = ruvBatchLevelsText(x$design)),
             if (!is.null(first_pass$share)) list(first_pass_share = first_pass$share, first_pass_min = first_pass$min)),
         k_record = if (!none) k_record, k_estimate = if (estimated) k_record$estimate, control_genes = controls$control_genes, control_source = controls$control_rule, mode = "declared",
         settings = c(parameters[trxRuvDesignParameterNames], if (!is.null(batch_column)) list(ruv_batch_column = batch_column)))
