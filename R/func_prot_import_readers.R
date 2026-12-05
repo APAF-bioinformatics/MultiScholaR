@@ -130,6 +130,11 @@ stopProtImport <- function(prefix, error) {
         rlang::abort(paste0(prefix, conditionMessage(error)), class = "prot_import_non_numeric_quantity",
             column = error$column, examples = error$examples, call = NULL)
     }
+    # KIT-302: the PSM-table refusals and the repeated-protein refusal keep their class for the caller.
+    kept <- grep("^prot_import_(psm_|repeated_protein$)", class(error), value = TRUE)
+    if (length(kept)) {
+        rlang::abort(paste0(prefix, conditionMessage(error)), class = kept[[1L]], call = NULL)
+    }
     stop(prefix, conditionMessage(error))
 }
 
@@ -555,8 +560,8 @@ importMaxQuantData <- function(filepath, use_lfq = TRUE, filter_contaminants = T
 #' @param format One of "diann", "spectronaut", "fragpipe", "maxquant" or "pd_tmt".
 #' @param path The search-results file.
 #' @param options Reader options as a list: `use_precursor_norm` (DIA-NN), `quantity_type` (Spectronaut),
-#'   `use_maxlfq` (FragPipe), `use_lfq` and `filter_contaminants` (MaxQuant). A missing option takes the
-#'   GUI's default.
+#'   `use_maxlfq` (FragPipe), `use_lfq` and `filter_contaminants` (MaxQuant), `psm_rollup` (Proteome Discoverer TMT: the
+#'   confirmed roll-up options of a PSM export, KIT-302). A missing option takes the GUI's default.
 #' @param readers The reader for each format, by format name; replaceable in tests.
 #' @param logError Error logger.
 #' @return The reader's result: `data`, `data_type` and `column_mapping`. A failure is re-signalled as
@@ -594,9 +599,11 @@ importProteomicsData <- function(
         use_lfq = options$use_lfq %||% TRUE,
         filter_contaminants = options$filter_contaminants %||% TRUE
       ),
-      "pd_tmt" = readers$pd_tmt(
-        filepath = path
-      ),
+      "pd_tmt" = if (is.null(options$psm_rollup)) {
+        readers$pd_tmt(filepath = path)
+      } else {
+        readers$pd_tmt(filepath = path, psm_rollup = options$psm_rollup)
+      },
       stop("Unsupported format: ", format)
     )
   }, error = function(e) {

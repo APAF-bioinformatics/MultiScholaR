@@ -687,7 +687,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
     # KIT-316: the RUV choice diagnostics computed for states of the history; a record without any has no such section.
     diagnostics <- workflowRecordRuvDiagnostics(manager, snapshot)
     if (length(diagnostics)) record$ruv_diagnostics <- diagnostics
+    # KIT-302: the options and step counts of a PSM roll-up at import, present only for a store that had one (a record
+    # without it is unchanged; never a NULL element, the record is written with null = "null").
+    psm_rollup <- workflowRecordPsmRollup(manager)
+    if (length(psm_rollup)) record$psm_rollup <- psm_rollup
     record
+}
+
+#' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordPsmRollup <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$psm_rollup
 }
 
 #' KIT-316: the record's section `ruv_diagnostics` (ticket section 7): per stage (`before`, `after`) and part (`cheap`,
@@ -1543,6 +1555,12 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-316: the RUV choice diagnostics the record holds (no sheet for a record without the section).
     diagnostics <- workflowRuvDiagnosticsRows(record)
     if (!is.null(diagnostics)) out$ruv_diagnostics <- diagnostics
+    # KIT-302: the PSM roll-up's step counts, one sheet, only when the record has them.
+    psm_counts <- record$psm_rollup$counts
+    if (length(psm_counts)) {
+        if (is.data.frame(psm_counts)) psm_counts <- lapply(seq_len(nrow(psm_counts)), function(i) as.list(psm_counts[i, , drop = FALSE]))
+        out$psm_rollup <- frame(psm_counts, c("plex", "step", "n"))
+    }
     # KIT-142: an integration record's own sheets (none for an omic's record).
     if (identical(record$omic_type, "integration")) out <- c(out, integrationRecordTables(record))
     out
@@ -1554,7 +1572,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", "ruv_diagnostics", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }
