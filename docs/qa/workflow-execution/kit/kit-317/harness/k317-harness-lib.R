@@ -512,3 +512,39 @@ k317ReplicaCompare <- function(a, b, replica_runs) {
     }
     if (length(rows)) do.call(rbind, rows) else data.frame(run = character(), field = character(), result = character())
 }
+
+# ---- N-09: the report step (replica-runs.txt consumer) -----------------------------------------------------------------------
+
+K317_REPORT_SET_FILES <- c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv")
+
+#' Copy the scored outputs of one job into the results folder without the R6b baseline replicas (7.4, A2-02). Run-keyed files (a `run`
+#' column) lose the rows of the runs in `replica-runs.txt`. In a job that has replica runs (job b), the four set-level files that aggregate by
+#' `option` also lose the rows of option `none`, which in that job are replica-only (job a carries the reported none aggregates).
+#' `agreement.tsv` and the metrics rows that name a replica as `baseline_run` are kept. The plan needs `run`, `option` and `replica`.
+#' Refuses (classed, nothing written) when `replica-runs.txt` is missing, the plan lacks a column, or a listed run is not a plan run.
+#' Writes `report-filter-note.txt` (the files filtered; no count).
+k317ReportFilter <- function(scored_dir, plan_file, out_dir) {
+    rf <- file.path(scored_dir, "replica-runs.txt")
+    if (!file.exists(rf)) k317Halt("k317_report_filter_no_replica_list", "replica-runs.txt is missing from the scored folder; nothing is copied")
+    rd <- function(f) utils::read.delim(f, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
+    plan <- rd(plan_file)
+    miss <- setdiff(c("run", "option", "replica"), names(plan))
+    if (length(miss)) k317Halt("k317_report_filter_plan_columns", paste("the plan lacks the column(s):", paste(miss, collapse = ", ")))
+    replicas <- trimws(readLines(rf, warn = FALSE)); replicas <- replicas[nzchar(replicas)]
+    if (length(setdiff(replicas, plan$run))) k317Halt("k317_report_filter_unknown_run", "replica-runs.txt lists a run that is not in the plan; nothing is copied")
+    job_b <- length(replicas) > 0L
+    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    filtered <- character()
+    for (f in setdiff(list.files(scored_dir), "replica-runs.txt")) {
+        src <- file.path(scored_dir, f)
+        if (dir.exists(src)) next
+        if (!grepl("[.]tsv$", f)) { file.copy(src, file.path(out_dir, f), overwrite = TRUE); next }
+        d <- rd(src); hit <- FALSE
+        if ("run" %in% names(d)) { d <- d[!d$run %in% replicas, , drop = FALSE]; hit <- TRUE }
+        if (job_b && f %in% K317_REPORT_SET_FILES && "option" %in% names(d)) { d <- d[d$option != "none", , drop = FALSE]; hit <- TRUE }
+        utils::write.table(d, file.path(out_dir, f), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+        if (hit) filtered <- c(filtered, f)
+    }
+    writeLines(paste0("replica runs are excluded from: ", paste(filtered, collapse = ", ")), file.path(out_dir, "report-filter-note.txt"))
+    invisible(filtered)
+}
