@@ -183,3 +183,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47492539943	kit316-j-resave-1	plan	success	0.40	0.03
 47492539943	kit316-j-resave-1	tests head 1	success	80.57	5.37
 47492539943	kit316-j-resave-1	results	success	0.42	0.03
+47500766157	kit316-l-repeat-1	plan	success	0.45	0.03
+47500766157	kit316-l-repeat-1	tests head 1	success	86.13	5.74
+47500766157	kit316-l-repeat-1	results	success	0.47	0.03
