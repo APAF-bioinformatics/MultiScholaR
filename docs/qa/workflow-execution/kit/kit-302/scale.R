@@ -37,7 +37,7 @@ drive <- function() {
       HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "")
     withr::local_options(warn = 1, MultiScholaR.ruv_design_panel = FALSE)
     root <- normalizePath(withr::local_tempdir(pattern = "kit302-sc-"))
-    spec <- env$guiEntryServerSpec("proteomics")
+    spec <- guiEntryServerSpec("proteomics")
     project_dirs <- suppressMessages(setupDirectories(base_dir = file.path(root, "project", "kit302_sc"), omic_types = "proteomics",
       label = NULL, force = TRUE, reuse_existing = TRUE))
     old_dirs <- get0("project_dirs", envir = globalenv(), inherits = FALSE)
@@ -45,7 +45,7 @@ drive <- function() {
     withr::defer(if (is.null(old_dirs)) rm("project_dirs", envir = globalenv()) else assign("project_dirs", old_dirs, envir = globalenv()))
     log <- new.env(parent = emptyenv())
     log$updates <- list(); log$notes <- list(); log$modals <- integer(); log$choices <- list()
-    env$guiEntryInstallBrowserDouble(log)
+    guiEntryInstallBrowserDouble(log)
     shiny::testServer(spec$server, args = list(id = spec$id, project_dirs = project_dirs, omic_type = "proteomics",
       experiment_label = "kit302_sc"), {
       rootSession <- session$rootScope()
@@ -70,7 +70,7 @@ drive <- function() {
         apply_updates()
       }
       defaults <- function(ui_fn, id) {
-        values <- env$omicsUiInputDefaults(ui_fn(id))
+        values <- omicsUiInputDefaults(ui_fn(id))
         if (length(values)) { names(values) <- paste0(prefix, names(values)); do.call(rootSession$setInputs, values); apply_updates() }
       }
       defaults(mod_prot_import_ui, "setup_import")

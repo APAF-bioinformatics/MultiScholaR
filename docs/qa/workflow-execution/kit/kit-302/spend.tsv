@@ -21,3 +21,9 @@ run_id	request	job	conclusion	job_minutes	core_h
 47499377823	run-tests kit302-t2-a4b5fcf3	scripts	skipped	0.0	0.00
 47499377823	run-tests kit302-t2-a4b5fcf3	results	success	0.5	0.03
 47499377823	run-tests kit302-t2-a4b5fcf3	TOTAL		20.6	1.37
+47500697294	run-tests kit302-sc1-e2425713	plan	success	0.5	0.03
+47500697294	run-tests kit302-sc1-e2425713	scripts	success	7.2	0.48
+47500697294	run-tests kit302-sc1-e2425713	R CMD check ${{ matrix.side }}	skipped	-0.0	-0.00
+47500697294	run-tests kit302-sc1-e2425713	tests ${{ matrix.side }} ${{ matrix.shard }}	skipped	-0.0	-0.00
+47500697294	run-tests kit302-sc1-e2425713	results	failure	0.5	0.03
+47500697294	run-tests kit302-sc1-e2425713	TOTAL		8.2	0.55
