@@ -8,3 +8,12 @@ Run 1 (new tests, base = dbaa534c plus the new test file, head = the commit unde
 - Expected to move: tests that pin the rendered transcriptomics normalisation tab (a radio is added): `test-gui-entry-transcriptomics.R` (already failing on base; its UI hashes change), `test-trx-norm-module.R` and `test-module-ci-trx-norm.R` where they pin UI. Anything else that moves is unpredicted and named as such.
 
 Run 2 (I04): staging 09975b0a7 merged into kit-318; base = staging, head = the merged head; the new file, `test-workflow-trx-declarations.R`, the six moved files of the earlier dependents run, `test-kit314-batch-trx.R`, `test-kit129-run-path.R`, `test-trx-ruv-designs.R`, and R CMD check. Prediction: the new file is green; the others show the earlier messages apart from what staging itself changed; check findings identical on both sides.
+
+## Note 2026-12-06: the four test-trx-norm-module.R pins (coordinator, r0.4)
+
+The head run 47548941378 moved four tests, as predicted (the record outcome gains `ruv_estimation_counts`, so the outcomes digest changes). The pinned outcomes digests are updated in the file's frozen captures to the values the head run reported:
+- "(b-trx) in process: an automatic run, then a reset after it": run and reset outcomes (lines 313, 389) `ed69a6f3...` becomes `0973aaea...`.
+- "(b-trx) in process: a manual run (k 2, 10 %)": run outcomes (line 462) `ec85beb9...` becomes `a32317cd...`.
+- "(b-trx) managed: an automatic run on the worker, its operations in order": outcomes (line 666) `ed69a6f3...` becomes `0973aaea...`.
+- "(KIT-116 AX-10) managed: a refused run, then an automatic run...": compares to the managed frozen outcomes, so it follows the previous one.
+Prediction for the I04 run: these four tests lose their new failing expectation; the 21 earlier failures of the file (stale output-name and states pins, present on base) stay identical.

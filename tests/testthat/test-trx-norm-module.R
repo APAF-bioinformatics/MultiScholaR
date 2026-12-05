@@ -310,7 +310,7 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"),
         states = "bbcc8e91c9921cafbad19de435d2542e4dcbcaccf24addea238253fb56938ddc",
-        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
+        outcomes = "0973aaea68c36c9347125c3cb3ea1792ca9b7442f888cc44df0ab85c551c3948",
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
@@ -386,7 +386,7 @@ trxNormW1Frozen[["automatic_reset"]] <- list(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs",
             "trx_reset"),
         states = "a87303d8ac9111423e1c2e38ab88d0a7e4369eb9fef17261f6da47da0a3822ab",
-        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
+        outcomes = "0973aaea68c36c9347125c3cb3ea1792ca9b7442f888cc44df0ab85c551c3948",
         tab_status = c(
             quality_control = "complete", normalization = "pending", differential_analysis = "disabled",
             session_summary = "disabled"),
@@ -459,7 +459,7 @@ trxNormW1Frozen[["manual"]] <- list(
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"),
         states = "bbcc8e91c9921cafbad19de435d2542e4dcbcaccf24addea238253fb56938ddc",
-        outcomes = "ec85beb9d1dd555a0e788552abd9eb04c487cb5961390f322d856cb612783364",
+        outcomes = "a32317cd478dda92ee487ee54ede4e2c7966df63cc0e683099f095460ff170cb",
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
@@ -663,7 +663,7 @@ trxNormW1Frozen[["managed"]] <- list(
         history = c(
             "initial", "trx_raw_data_s4", "trx_expression_filtered", "trx_qc_complete", "trx_ruvs"),
         states = "bbcc8e91c9921cafbad19de435d2542e4dcbcaccf24addea238253fb56938ddc",
-        outcomes = "ed69a6f33d5780c4aa83c1086c9b4f288b616ccc7c6fc8c261ebfea561d99ba1",
+        outcomes = "0973aaea68c36c9347125c3cb3ea1792ca9b7442f888cc44df0ab85c551c3948",
         tab_status = c(
             quality_control = "complete", normalization = "complete", differential_analysis = "disabled",
             session_summary = "disabled"),
