@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-314 targeted re-run of the four refreshed builder digests; owner approval 2026-12-05; expected: 4 digest checks pass, rest as 47486036614",
+  "label": "KIT-314 digest refresh 32bd37bd",
+  "package_commit": "32bd37bd63872e21c204b8a6f60041701a5e6764",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
