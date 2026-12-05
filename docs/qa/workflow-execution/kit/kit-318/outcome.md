@@ -72,7 +72,7 @@ Dated 2026-12-05, before any decision result and before the decision request: (b
 
 ## Section 6 decision runs (2026-12-05): STOP, P3 missed in cell (b)
 
-Runs 47502362031, 47502364682, 47502367259, 47502369720, 47502372071, 47502374374, 47502376726, 47502379541 (package 35e97a86, 8 jobs of 250, seeds 318000 + 1000 c + i); summary 47504530246 over the eight committed files in `decision/` (files listed in its console log; 500 distinct seeds per cell). All 4,000 paired runs completed in both arms; no refusal, crash, or one-arm failure anywhere (events files absent); P4 true. No run was repeated; nothing re-thresholded. Per VAL-600/602 a P3 miss stops the merge and goes to the owner.
+Runs 47502362031, 47502364682, 47502367259, 47502369720, 47502372071, 47502374374, 47502376726, 47502379541 (package 35e97a86, 8 jobs of 250, seeds 318000 + 1000 c + i); summary 47504530246 over the eight committed files in `decision/` (files listed in its console log; 500 distinct seeds per cell). All 2,000 paired runs (4,000 arm results) completed in both arms; no refusal, crash, or one-arm failure anywhere (events files absent); P4 true. No run was repeated; nothing re-thresholded. Per VAL-600/602 a P3 miss stops the merge and goes to the owner.
 
 | cell | mean FDP B / H | mean TPR B / H | paired FDP diff H-B (95 % t) | paired TPR diff H-B (95 % t) | P1 share \|r_H\|<\|r_B\| (95 % CP), median \|r_H\| |
 |---|---|---|---|---|---|

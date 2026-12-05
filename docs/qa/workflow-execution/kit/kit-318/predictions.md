@@ -81,3 +81,7 @@ Changes nothing in section 6 above: no margin, cell, n, seed rule or stop rule m
   see the corrected sentence and the forecast section in `outcome.md`.
 - **Projection (spend.tsv row):** 8 jobs, about 21 min each, 11.2 core-h, plus 10 percent = 12.3 core-h, booked to the 40 core-hour check budget
   (5.30 used including this lifecycle re-send).
+
+## Note after the frozen text (2026-12-05; not part of it)
+
+The decision runs were sent before KIT-314 landed. The result audit checked that every function the simulation calls is unchanged on kit-314's head and on staging, so the numbers hold for the merged head. Ledger VAL-627 (staging a20f9a16) records this and also corrects VAL-624.
