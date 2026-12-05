@@ -2,7 +2,7 @@
 """KIT-313 section 5.2: shard plan and setting-request drafts from the pilot's measured cost (pilot-cost.tsv).
 Usage: make-setting-requests.py <set|acc> <outdir> <package commit, 40 hex: the AN2 commit or later>   (writes plan.tsv and one request JSON per shard; sends nothing)
 Seeds: setting 1..1000 (single-cell strata G4, G6, C1, C7: 1..S); acceptance 1001..1500 (single-cell: S+1..S+A); held-out 1..500.
-S and A per pilot (exact 95 percent lower bound of the modal-k share): S4 G4 2300/1118, every other single-cell stratum 1500/639."""
+S and A per pilot (exact 95 percent lower bound of the modal-k share): two-sided bound (VAL-617): S4 G4 2500/1203, every other single-cell stratum 1500/662."""
 import csv, json, math, sys, collections, os
 mode, outdir, FREEZE = sys.argv[1], sys.argv[2], sys.argv[3]
 assert len(FREEZE) == 40 and FREEZE != "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16", "the pilot freeze carries the old S4; use the AN2 commit or later"
@@ -10,8 +10,8 @@ TARGET = 13000.0   # core-seconds of script work per shard (about 54 minutes on 
 SETTING = ["C0","C1","C2","C3","C4","C5","C7","S1","S2","S3","S4","S8","S11","S12","S13","H65","G4","G6","G4-H65","G6-H65"]
 HELD = ["S5","S6","S7","S9","S10","S14"]
 SINGLE = ["G4","G6","C1","C7"]
-SA = {("s4","G4"): (2300, 1118)}
-def sa(sim, c): return SA.get((sim, c), (1500, 639))
+SA = {("s4","G4"): (2500, 1203)}
+def sa(sim, c): return SA.get((sim, c), (1500, 662))
 FILES = {"s1":"s1_classic.R","s2":"s2_limpa.R","s3":"s3_trx.R","s4":"s4_lipid_metab.R"}
 cost = collections.defaultdict(dict)
 for r in csv.DictReader(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "pilot-cost.tsv")), delimiter="\t"):
