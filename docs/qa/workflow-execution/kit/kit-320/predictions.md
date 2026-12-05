@@ -54,3 +54,14 @@ Correction (instrument fix, new request name kit320-g2fix): new file head only, 
 ## Outcome of Run 2 (added after reading)
 Held except two surprises, both explained: (1) the frozen digests of test-workflow-saved-da (limpa provenance) and test-omic-norm-module (lipid/metab provenance), failing on both sides, differ in value on head (message-changed; predicted `same`): the new fixed row enters the step provenance digests. No new failure. (2) kit314 classic and limpa show count-changed (+3 each) from the edited expectations. G2 errored again in the new file (the template's glue reads `params`): test defect, `params`, `d66_log` and `tibble` added as test-kit236 does. 27.58 core-h; cumulative 31.04.
 Resend `kit320-g2fix`: new file head only, prediction 0 failed, 0 errors.
+
+## Outcome of Run 3 (kit320-g2fix-8eaffc15)
+Held: new file on head 83 passed, 0 failed, 0 errors, 0 skipped. 0.75 core-h. Total 31.79 core-h of the 38 first-pass ceiling plus 10 correction; no valid result was re-run.
+
+## Stored references that moved (VAL-410 re-record; not updated here)
+- test-workflow-omics-binding-steps (KIT-094 snapshot): lipid and metab step 9 parameters 15 -> 16 (the fixed row ruv_batch_se); already failing on both sides.
+- test-workflow-omics-declarations (KIT-073 snapshot): same cause; already failing on both sides.
+- test-workflow-saved-da (KIT-112 W1 (a), W2): the limpa_one_contrast provenance digest (frozen b277eb81...) takes a new head value 6e837d3f... (base 07dd1e74...); failing on both sides.
+- test-omic-norm-module: lipid and metab manual and automatic provenance/state digests differ head from base; failing on both sides.
+- study_parameters.txt lists ruv_batch_se for current-rule batch states; limpa report sentence for batch and factor states.
+No stored reference file was edited.
