@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-316: D6 (the estimated factors) after KIT-313 landed: the two KIT-316 test files, base+files (tree of f3f75deef) against head c5e9531fb (prediction E12)",
+  "label": "KIT-316 I D6, head c5e9531fb vs base+files 65320788",
+  "package_commit": "c5e9531fb396d11c30d9451538a5dd82a11db630",
+  "base_commit": "65320788aef16ca2fe87a99cc9ae13ad0d1d8a58",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
