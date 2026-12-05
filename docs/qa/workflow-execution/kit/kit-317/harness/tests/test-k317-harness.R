@@ -1321,3 +1321,42 @@ test_that("X-04: the ruv_k_above_limit pattern maps the observed refusal message
     expect_identical(env$k295ClassFromMessage(msg, tab), "ruv_k_above_limit")
     expect_true(is.na(env$k295ClassFromMessage("Normalization error: something else (aliased)", tab)))
 })
+
+# ---- r0.5 re-pin repairs (AUDIT-KIT-317-r05-text-20261206): H-02, H-01, H-03 ---------------------------------------------------------------------
+test_that("H-02: the ruv_factors_follow_groups pattern maps the head-B refusal, the lipid/metab notice, and not the warning", {
+    env <- new.env(parent = globalenv()); src295(env)
+    tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"), colClasses = "character", na.strings = character(), quote = "")
+    abort_msg <- "the estimated factors follow your groups (assay LCMS_Pos): their canonical correlation with the groups is <n>.<n>, above the <n>.<n> at which this design has been checked to lose the group differences; no differential result is made from them"
+    expect_identical(env$k295ClassFromMessage(abort_msg, tab), "ruv_factors_follow_groups")                                       # (a) the abort text
+    notice <- paste0("The normalisation is not finished: ", sub("^the", "the", abort_msg))
+    expect_identical(env$k295ClassFromMessage(notice, tab), "ruv_factors_follow_groups")                                        # (b) the lipid/metab notice, not omics_ruv_manual_stop
+    warn_msg <- "the estimated factors may follow your groups: their canonical correlation with the groups is <n>.<n>, above <n>.<n>"
+    expect_true(is.na(env$k295ClassFromMessage(warn_msg, tab)))                                                                  # (c) the warning is not a refusal
+})
+
+test_that("H-01: map b compares no call_counts on the ten transcriptomics legacy_automatic and legacy_manual pairs (KIT-318, 4.2a); other pairs keep them", {
+    hdir <- file.path(root, "docs/qa/workflow-execution/kit/kit-317/harness")
+    m <- utils::read.delim(file.path(hdir, "l0-map-b.tsv"), colClasses = "character", na.strings = character())
+    opt <- vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 4L); rt <- vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 3L)
+    lg <- m[m$kind == "baseline" & rt == "trx_screen" & opt %in% c("legacy_automatic", "legacy_manual"), ]
+    expect_identical(nrow(lg), 10L)      # airway, qbal, schurch, seqc-AGR, qpair-cross_laboratory-D5, each x two options
+    expect_false(any(grepl("call_counts", lg$fields)))
+    expect_true(all(lg$fields == "fingerprint;matrix_pre_ruv"))
+    keep <- m[m$kind == "baseline" & rt == "trx_screen" & opt == "groups_all_features", ]
+    expect_true(nrow(keep) > 0L && all(grepl("call_counts", keep$fields)))      # groups_all_features is unchanged and keeps its counts
+    expect_true(all(grepl("call_counts", m$fields[m$kind == "baseline" & rt != "trx_screen" & opt %in% c("legacy_automatic", "legacy_manual")])))
+})
+
+test_that("H-03: l0-cells.tsv carries the quartet_batch refusal unit P_ILM_L6_B1 in job b, first_pass_nulls and none", {
+    hdir <- file.path(root, "docs/qa/workflow-execution/kit/kit-317/harness")
+    cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    r <- cells[cells$l0_id == "l0-quartet-batch-refusal", ]
+    expect_identical(nrow(r), 1L)
+    expect_identical(r$units, "qbatch-P_ILM_L6_B1"); expect_identical(r$job, "b"); expect_identical(r$kit, "163"); expect_identical(r$route, "trx_screen")
+    expect_identical(r$opts, "first_pass_nulls,none"); expect_identical(r$resolved, "TRUE")
+    expect_match(r$note, "ruv_factors_follow_groups", fixed = TRUE)
+    m <- utils::read.delim(file.path(hdir, "l0-map-b.tsv"), colClasses = "character", na.strings = character())
+    q <- m[grepl("^[^|]*\\|qbatch-P_ILM_L6_B1\\|", m$l0_key) & m$kind == "baseline", ]
+    expect_true(nrow(q) >= 1L)
+    expect_true(all(q$fields == "fingerprint;matrix_pre_ruv"))
+})
