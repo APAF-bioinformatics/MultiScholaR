@@ -123,6 +123,7 @@ for (unit_id in unit_ids) {
                                              ifelse(design == "A", "", paste0("@design", design))))
     }
     mk <- function(u, o, induced = "", absent = "", ctl = "", variant = "N1", design = "A") {
+        if (!length(o)) return(NULL)      # cox-norm-test: no option of this kind in the request (an empty option list is not a cell)
         run <- runname(u, o, induced, variant, design)
         data.frame(cell = run, unit = u, run = run, arm = o, seed = seed, set = set_id, option = o, route = route,
                    controls_file = ctl, absent_group = absent, induced = induced, variant = variant, design = design,
