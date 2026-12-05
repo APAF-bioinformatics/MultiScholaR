@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 repair pass: new file (N-03, N-04, N-05, F5 gaps) base fb405950 (0dc035e08 + audit test + fixtures) vs head 47b5ba45; predictions-audit-pass.md",
+  "label": "KIT-314 repair new file base fb405950 vs head 47b5ba45",
+  "package_commit": "47b5ba45a6e6c2c05486aae22f3f995ce3a68beb",
+  "base_commit": "fb4059507d6f6277587d7d194a20030284d39cb5",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

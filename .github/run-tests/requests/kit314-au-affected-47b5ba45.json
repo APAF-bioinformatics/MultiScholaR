@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-314 repair pass: affected files with MULTISCHOLAR_TRX_MANIFEST_NOTE=1 (N-07: the 23 trx tests reach their assertions), base 53ab6227 vs head 47b5ba45",
+  "label": "KIT-314 repair affected files base 53ab6227 vs head 47b5ba45",
+  "package_commit": "47b5ba45a6e6c2c05486aae22f3f995ce3a68beb",
+  "base_commit": "53ab62273a7836f0eb8baf2c1999178725d9a109",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-classic.R",
+    "test-kit314-batch-limpa.R",
+    "test-kit314-batch-trx.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-options.R",
+    "test-kit314-batch-declaration.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit129-run-path.R",
+    "test-trx-ruv-designs.R",
+    "test-integration-input-transcriptomics.R",
+    "test-prot-ruv-factors-in-model.R",
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 repair pass: lifecycle s2, lifecycle seeds 9001-9005 only, not counted (N-01, N-06)",
+  "label": "KIT-314 lifecycle s2 at 47b5ba45",
+  "package_commit": "47b5ba45a6e6c2c05486aae22f3f995ce3a68beb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s2",
+        "k314-lc-s2",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s2",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
