@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness correction pass (audit 2026-12-05): fail-first base 3 (before the correction pass, new test file only; expected: fail)",
+  "label": "fail-first base 3 (before the correction pass, new test file only; expected: fail)",
+  "package_commit": "3c6a937c161c95937336a3cb8dbd1abcc3e8e4f8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
