@@ -1,0 +1,59 @@
+{
+  "requested_by": "cox-upstream (after VAL-655): per-stage class aggregates of log2(H/L) on cox-full, RUV none, both normalisation cells; aggregates only; ceiling 4 core-h",
+  "label": "cox-upstream-a1",
+  "package_commit": "8e5e14266a7ccf0ce8c7d13cba84ca0d95344b9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "161",
+        "prot_lfq",
+        "-",
+        "datasets=cox",
+        "cox-upstream-1",
+        "counted;units=cox-full;opts=none;n2=none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_UPSTREAM": "1"
+      },
+      "out": "cox-upstream-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 39
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "cox-upstream-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score",
+        "K295_UPSTREAM": "1"
+      },
+      "out": "cox-upstream-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
