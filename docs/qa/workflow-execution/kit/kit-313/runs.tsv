@@ -11,3 +11,5 @@ step	run_name	run_id	package_commit	purpose	result	observed	jobs	job_minutes	cor
 (c)(d)b	k313-dependents-check-6a2c5ffa	47440394333	6a2c5ffa4c282eea5fbefc7b2e38dfff91854810	re-send of (c)(d) against corrected head, includes the new T6b tests in test-kit129-run-path.R	not read (sent, not polled)
 (b5)	k313-new-files-fab26c2b	47452138834	fab26c2bd7b09c25b0355c5a6cb7f8edf420a020	re-send after reading (b4)/(c)(d)b: first_pass_share label, declared-parameter expectations, T6b bound planted before the run	not read (sent, not polled)
 (c)(d)c	k313-dependents-check-fab26c2b	47452135120	fab26c2bd7b09c25b0355c5a6cb7f8edf420a020	same, dependents and R CMD check	not read (sent, not polled)
+(b6)	k313-new-files-e6e1cbad	47464538843	e6e1cbad0d0c2b8f5a269737638263d8fed3fd8c	G1 code correction (earlier rule: no check, no fields; current rule: recorded bounds on replay) and table A to B tests; base 03d95ae3 = fab26c2b plus the new tests	not read (sent, not polled)
+(c)(d)d	k313-dependents-check-e6e1cbad	47464536125	e6e1cbad0d0c2b8f5a269737638263d8fed3fd8c	same, dependents and R CMD check, base 53ab6227	not read (sent, not polled)
