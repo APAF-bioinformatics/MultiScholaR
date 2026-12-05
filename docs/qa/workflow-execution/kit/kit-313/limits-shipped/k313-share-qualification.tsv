@@ -1,0 +1,17 @@
+sim	share	qualifies	worse_pairs	missing_pairs	missing_first
+S1	0.75	FALSE	5	0	
+S1	0.5	FALSE	9	0	
+S1	0.25	FALSE	9	0	
+S1	0.1	FALSE	9	0	
+S2	0.75	FALSE	28	0	
+S2	0.5	FALSE	53	0	
+S2	0.25	FALSE	53	0	
+S2	0.1	FALSE	53	0	
+S3	0.75	FALSE	5	0	
+S3	0.5	FALSE	9	0	
+S3	0.25	FALSE	9	0	
+S3	0.1	FALSE	9	0	
+S4	0.75	FALSE	5	0	
+S4	0.5	FALSE	15	0	
+S4	0.25	FALSE	17	0	
+S4	0.1	FALSE	19	0	
