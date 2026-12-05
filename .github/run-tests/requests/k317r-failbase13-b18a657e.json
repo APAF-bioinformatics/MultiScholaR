@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 report filter (N-09 consumer of replica-runs.txt): fail-first base 13: report filter test without the step",
+  "label": "fail-first base 13: report filter test without the step",
+  "package_commit": "b18a657e20a9297884af3a5aa9e8d60d52241dc6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
