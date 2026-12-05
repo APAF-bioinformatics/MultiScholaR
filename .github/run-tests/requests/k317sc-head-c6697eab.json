@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-317 scorer SC-1..SC-7: head run, 0.9.1 tests plus the new test file; expected about 1 core-h, budget 10",
+  "label": "k317sc-head-c6697eab",
+  "package_commit": "c6697eab81794da6449e1d936a8f48b5cac7dc4b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/scorer/run-scorer-tests-317.R",
+      "args": [
+        "k317sc-head-c6697eab",
+        "all"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k317sc-head-c6697eab",
+      "out_pattern": "\\.(tsv|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
