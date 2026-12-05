@@ -44,3 +44,7 @@ I03 (`state_update_trigger` read in the render; T5b), I04 (T4b constants, T4c bo
 offset 0), I05 (probe: controller reads only, hint reads tagged by call and pinned to 2 x assays; other controller reads at most 4 and
 none with the hint's cap), I06 (reader skips with a log line when rows x samples x 8 bytes pass 64 MiB; T7b; assumption 9 in the ticket).
 Runs 7 and 8 in `runs.tsv`; spend 32.88 core-h of VAL-620's 35.
+
+**Merge checkpoint (run 47506411618, 8.16 core-h; total 41.04 of VAL-626's 45).** Clean as above; test-omic-qc-module.R part (b) is red on base
+and head alike (frozen digests, VAL-410). One limit stays: a call to `update*Input` on the filter's sliders by the hint could not be seen
+in testServer (no client), so no test pins its absence; the hint's code makes no such call.
