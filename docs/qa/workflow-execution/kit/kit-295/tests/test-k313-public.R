@@ -183,14 +183,15 @@ test_that("K313-6: proteomics fixture: the share reaches the app, the saved step
     m <- lapply(kp, function(k) suppressWarnings(as.integer(k$control_set_features)))
     message("K313-6 prot fixture: ruv_applied s050=", kp$s050$ruv_applied, " s075=", kp$s075$ruv_applied, "; control set n=", n$s050, "/", n$s075,
             " of features ", m$s050, "/", m$s075)
-    if (!anyNA(c(n$s050, n$s075, m$s050, m$s075))) {
+    applied <- identical(kp$s050$ruv_applied, "TRUE") && identical(kp$s075$ruv_applied, "TRUE")   # a step that applied no RUV holds no control set (a placeholder of length 1)
+    if (applied && !anyNA(c(n$s050, n$s075, m$s050, m$s075))) {
         expect_true(n$s050 < n$s075)
         keep <- utils::getFromNamespace("ruvFirstPassKeepCount", "MultiScholaR")
         expect_lte(n$s050, keep(m$s050, 0.5, 0L, "ceiling"))
         expect_lte(n$s075, keep(m$s075, 0.75, 0L, "ceiling"))
         expect_gt(n$s075, 0L)
     } else {
-        message("K313-6: share recorded, control count not observable on the classic proteomics route (no control set in the saved value of this fixture)")
+        message("K313-6: share recorded, control count not observable on the classic proteomics route (RUV is not applied on this fixture: the saved value holds no control set)")
     }
 })
 
