@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-313 5.1 one-unit public lifecycle run: quartet_batch unit qbatch-R_ILM_L1_B1, the four shares plus the legacy cell plus none; DRAFT, not sent, not on run-tests (audit first)",
+  "label": "k313pub-lifecycle-quartet-batch-7ddc3225",
+  "package_commit": "7ddc322548425d540861f70f1cc1e5af83bbe053",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k313pub-lifecycle-1",
+        "counted;units=qbatch-R_ILM_L1_B1;opts=first_pass_nulls_s075,first_pass_nulls_s050,first_pass_nulls_s025,first_pass_nulls_s010,first_pass_nulls_legacy,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-lifecycle-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k313pub-lifecycle-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-lifecycle-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

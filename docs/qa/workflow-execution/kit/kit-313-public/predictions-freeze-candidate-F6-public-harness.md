@@ -1,0 +1,55 @@
+# KIT-313 5.1 / 5.4: public harness (freeze candidate addition F6; text only, nothing sent)
+
+To be folded into `predictions-freeze-candidate.md` (branch kit-313-validation) by the coordinator. Branch `kit-313-public`,
+built from `origin/kit-295` 664466f09; the run tree is head A (7815b1edc) `R/` and `tests/` (diff empty) with the kit-295 harness,
+the kit-160..168 preparations and these changes. Scorer files are not touched.
+
+## F6.1 Scorer pins (kit-295 branch blobs at 664466f09; file `scorer-pins.sha256`; paths relative to `kit-295/`)
+`scorer/predictions.md` and `scorer/runs.tsv` (records, not scorer code) are not pinned; all other tracked files under `scorer/` are.
+
+| file | sha256 |
+|---|---|
+| `scorer/plan-format.md` | `53f59bdaffc6cb464d5178f92a50ed67ce5c07dcc0b0388395705f31f8b5a259` |
+| `scorer/run-scorer-tests.R` | `ef5519cf5b5eacee3d75c2b908db237785b631ea8f11a114a67cf67d137c17d9` |
+| `scorer/scorer-cell.R` | `e29a0bfe73197e3516c3bf69247e361787a5852a8d1edf70975ce7a8a3c6569b` |
+| `scorer/scorer-lib.R` | `e172ef8c0e6bfc98bbe13a8da28460fc86a86817f6ee95e7849301e358b27bab` |
+| `scorer/scorer-run.R` | `26001244b521f6c2220c1e13972cbe8d954bfea7eb6ac92ce1597443d68c2769` |
+| `scorer/scorer-set.R` | `83729a366b69c9f01cbff5ab5c5d3e9b87d14527f081cef822e5feffb2ed246d` |
+| `scorer/tests/test-scorer-cell.R` | `a978cfbb85673ca56793670a10dc2ac2434c12655a71ab06435c9e16cc8f37e3` |
+| `scorer/tests/test-scorer-measures.R` | `902f8aeacf6e5bc6dd2513c79684ab6b7ed8227176959d109a90cfea1e304758` |
+| `scorer/tests/test-scorer-pca.R` | `ab47add25799f75495161f3ebc4a76b689059b0f7489514b25b82e2d50c60b83` |
+| `scorer/tests/test-scorer-round2.R` | `0d16d49735836d4759a97291b0093d8aa0777de43178fbbba326ad1e08253f93` |
+| `scorer/tests/test-scorer-round3.R` | `42ed286f0710af6a276356f2e234924bd075ca729e52986578fe0a0ec6b5aaab` |
+| `scorer/tests/test-scorer-truth.R` | `a7edb2f7201403bec67a0b2cbfa69452044a7c893df2a071a7a690b0bc141a4f` |
+
+On-runner check: `k313CheckScorerPins()` (`kit-295/k295-lib.R`), called at the start of `counted.R` and `score-job.R`; it writes
+`scorer-pins.tsv` (file, sha256, status) into each script's output folder and stops with class `k313_scorer_pin` when a pinned
+file is missing or differs, or the pin list is absent or malformed.
+
+## F6.2 Declared harness changes (5.1: nothing else)
+- Option ids `first_pass_nulls_s075`, `_s050`, `_s025`, `_s010`: the design `first_pass_nulls` (arm built by
+  `msrval::valArmRuvDesign("first_pass_nulls")`, id renamed) with the share carried by the arm and applied for the cell's run by
+  `k313WithFirstPassShare` (replaces `ruvFirstPassDefaults` in the package namespace for the run, restored on exit; no panel
+  input holds the share at head A, the request step reads it from that table; R/ is not changed). Floor stays the table's 0.
+- Option id `first_pass_nulls_legacy`: the same arm with options `MultiScholaR.ruv_first_pass_controls = "drop_top_25"` and
+  `MultiScholaR.ruv_first_pass_estimator = "ruvg"` (the earlier replay markers: share 0.75, each omic's earlier rounding, RUVg in
+  transcriptomics, no check) and no share.
+- All five ids read like `first_pass_nulls` in `k295CellRuv`, `k295WantsWFromDesign` and the plan's option class (`w_in_model`).
+- Route readers: `k295TrxRuv`, `k295ProtRuv` and `k295FactorsPerAssay` add `ruv_check`, the step record's share, floor, estimator,
+  variant and joint-check fields (`K313_CHECK_FIELDS`); NULL under any other design or the earlier rule.
+- Sidecar `ruv-check.json` (at most 2 KB) in the cell's record folder, first-pass cells only: the readers' fields and the analysis
+  record's copy by step (the copy is dropped, then all but share and outcome, when over 2 KB).
+- `counted.R` and `score-job.R`: one line each, the pin check.
+
+## F6.3 One-unit lifecycle request (prepared, not sent): `request-drafts/k313pub-lifecycle-quartet-batch-7ddc3225.json`
+Unit `qbatch-R_ILM_L1_B1` of `quartet_batch` (one of the 21 counted units), options s075, s050, s025, s010, legacy and none, then the
+scorer job. Reading list (by hand, 5.1): per share cell `ruv_control_count` equals `n - ceiling((1 - share) * n)` for the tested
+genes `n` (`ruvFirstPassKeepCount`, transcriptomics rounding); `ruv_check` present in the four share cells (and `ruv-check.json`);
+no refusal in any cell (`refusal_class` NA); the legacy cell's metrics equal the counted unit's first-pass rows exactly (the counted
+`metrics.tsv` is read on the laptop's side from the counted request's results; the `pre_ruv` sha256 equals the counted unit's);
+`scorer-pins.tsv` all `ok`. A failure is an instrument failure (VAL-54, max three).
+
+## F6.4 Divergences and open points
+- The run tree is not branch kit-295 itself (its `R/` is older than head A): it is head A with the kit-295 harness overlaid, as the
+  KIT-317 harness branch does. The counted 0.9.1 transport (`k295Download`, range reads) is the kit-295 one; the KIT-317 fetch-once
+  cache and the transport fallback are NOT in this tree.
