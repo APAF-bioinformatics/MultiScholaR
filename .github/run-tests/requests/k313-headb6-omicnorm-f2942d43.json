@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-313 head B audit Addendum 1: test-omic-norm-ruv-design.R on head f2942d43 only, no base run; prediction HB6 (passes)",
+  "label": "KIT-313 head B6 omic-norm head only",
+  "package_commit": "f2942d43b8b2f27181359e5332854b0a1d2aa4ce",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
