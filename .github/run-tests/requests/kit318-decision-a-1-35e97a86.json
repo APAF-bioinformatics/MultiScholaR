@@ -1,0 +1,44 @@
+{
+  "requested_by": "KIT-318 implementer: section 6 DECISION run, cell a, runs 1-250 of 500 (seeds 318000 + 1000 c + i); predictions.md Addendum 1 at 35e97a86, VAL-619; coordinator go 2026-12-05; check budget",
+  "label": "KIT-318 decision cell a runs 1-250 35e97a86",
+  "package_commit": "35e97a86d0c967b4644c912dc46742f60d282b3c",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-318/sim/k318_paired.R",
+      "args": [
+        "run",
+        "k318-confirm-a-1",
+        "confirm",
+        "1",
+        "250",
+        "4",
+        "a",
+        "318000"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k318-confirm-a-1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
