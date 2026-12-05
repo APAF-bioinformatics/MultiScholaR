@@ -22,7 +22,7 @@ RUV_FACTOR_COUNT_RNG <- c(kind = "Mersenne-Twister", normal_kind = "Inversion", 
 RUV_K_RULES <- c("num_sv_be", "sweep_bounded", "user")
 
 #' @noRd
-RUV_CONTROL_RULES <- c("all_features", "supplied_list", "first_pass_drop_top_25", "sweep_least_significant")
+RUV_CONTROL_RULES <- c("all_features", "supplied_list", "first_pass_drop_top_25", "first_pass_least_changed", "sweep_least_significant")
 
 #' Whether `sva` can be loaded (a function of its own so a test can stand in for a library without it).
 #' @noRd

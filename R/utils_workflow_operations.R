@@ -231,14 +231,20 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         return(list(declaration = protectedFilterOperation(entry$name, binding), parameters = qcProtectedIdentity(parameters)))
     }
     supplied <- identical(parameters[["ruv_design", exact = TRUE]], "supplied_controls")
-    # KIT-314: a request of the batch designs runs the variant that declares `ruv_batch_column` (classic proteomics).
+    # KIT-313: a first-pass request carries the share and the floor (the omic's default unless a record made before
+    # replays) and runs the first-pass variant of the declaration, the KIT-129 `supplied` precedent: a request without
+    # the share runs today's declaration and the earlier rule.
+    parameters <- ruvFirstPassRequest(entry$name, parameters)
+    first_pass <- given("ruv_first_pass_control_share")
+    # KIT-314: a request of the batch designs runs the variant that declares `ruv_batch_column`.
     batch <- parameters[["ruv_design", exact = TRUE]] %in% RUV_BATCH_DESIGNS
     declared <- switch(entry$name,
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
-        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, batch = batch)),
-        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", batch = batch)),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", batch = batch)),
-        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied, batch = batch)),
+        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass, batch = batch)),
+        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass, batch = batch)),
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)),
+        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
+            first_pass = first_pass, batch = batch)),
         NULL)
     if (!is.null(declared)) {
         # the identity of a supplied list (its hash and count), from the list the request carries

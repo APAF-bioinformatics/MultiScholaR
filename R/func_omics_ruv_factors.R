@@ -11,23 +11,22 @@
 #' @noRd
 omicsRuvFactorsDesigns <- c(groups_all_features = "arm 7", supplied_controls = "arm 8", first_pass_nulls = "arms 5 and 23")
 
-#' The share of the first pass's most significant features the first-pass control rule leaves out (arms 5 and 23).
-#' @noRd
-OMICS_RUV_FIRST_PASS_DROPPED_SHARE <- 0.25
-
 #' The controls of the design `first_pass_nulls` in one assay (decision M7; KIT-124 simulator S4, arms 5 and 23, its
 #' `first_pass` and `daKernel`): the omic's DA kernel without RUV (`~ 0 + group`, eBayes with trend and robust, the
 #' declared technical replicates as block) over every pairwise comparison of the groups, on the features whose observed
 #' samples estimate every group's coefficient (the others are not tested and are no control); per feature the smallest
-#' p-value over the comparisons; every feature outside the 25% most significant of those with a p-value is a control.
+#' p-value over the comparisons; the controls are the features with the largest p-values, at most the declared share of
+#' those with a p-value (KIT-313; no share: the earlier rule, every feature outside the 25% most significant).
 #' @param values Feature-by-sample matrix of the assay (missing values kept).
 #' @param assay_design The design rows of the assay's samples, in the order of `values`' columns.
 #' @param sample_id,group_id,technical_replicate_id The object's columns.
 #' @param fitFn,applyFn The omic's DA halves (`fitLipidDaAssayModel` and `applyLipidDaContrasts`, or the metabolomics
 #'   pair).
+#' @param share,floor KIT-313: the first-pass variant's share and floor (`ruvFirstPassParameters`); NULL is the earlier rule.
 #' @return The control feature ids, in the matrix's row order.
 #' @noRd
-omicsRuvFirstPassControls <- function(values, assay_design, sample_id, group_id, technical_replicate_id, fitFn, applyFn) {
+omicsRuvFirstPassControls <- function(values, assay_design, sample_id, group_id, technical_replicate_id, fitFn, applyFn,
+                                      share = NULL, floor = NULL) {
     groups <- sort(unique(as.character(assay_design[[group_id]])))
     if (length(groups) < 2L) abortOmicsRuvFactors("the first pass of the design first_pass_nulls needs two groups or more")
     design <- as.data.frame(assay_design)
@@ -51,8 +50,7 @@ omicsRuvFirstPassControls <- function(values, assay_design, sample_id, group_id,
     tables <- suppressMessages(applyFn(fit, contrasts, NA, TRUE, TRUE))$results
     p <- do.call(cbind, lapply(tables, function(table) table[rownames(values), "P.Value"]))
     smallest <- apply(p, 1L, min)
-    dropped <- rank(smallest, ties.method = "first", na.last = "keep") > OMICS_RUV_FIRST_PASS_DROPPED_SHARE * sum(is.finite(smallest))
-    rownames(values)[!is.na(dropped) & dropped & is.finite(smallest)]
+    rownames(values)[ruvFirstPassRankControls(smallest, share, floor)]
 }
 
 #' Stop for a wrong argument of the factors-in-the-model kernel.
@@ -233,6 +231,8 @@ restoreOmicsRuvAssayLevels <- function(corrected_assay, original_values, id_colu
 #'   `groups_all_features_batch`): the batch must be estimable beside the groups on each assay's samples (`omicBatchDeclaration`,
 #'   else `prot_ruv_batch_not_estimable`), and k is limited by n - rank([groups, batch]) - 1 (`ruv_k_above_limit`). W never
 #'   carries the batch. NULL: the designs as before.
+#' @param ruv_first_pass_control_share,ruv_first_pass_control_min KIT-313, `"first_pass_nulls"` only: the share of the
+#'   features kept as controls and the fewest kept; NULL is the earlier rule (75 percent, no floor).
 #' @param ruv_control_ids For `"supplied_controls"`: the control feature ids per assay, by assay name. A
 #'   supplied control with a missing value is used neither for W nor for the correction; it is named in a warning of
 #'   class `omics_ruv_controls_incomplete` and in `controls_left_out`, and is still not tested.
@@ -249,7 +249,8 @@ restoreOmicsRuvAssayLevels <- function(corrected_assay, original_values, id_colu
 #'   `parameters` the arguments.
 #' @noRd
 runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_control_ids = NULL,
-                               ruv_grouping_variable = NULL, ruv_k_seed = RUV_FACTOR_COUNT_SEED, ruv_batch_column = NULL) {
+                               ruv_grouping_variable = NULL, ruv_k_seed = RUV_FACTOR_COUNT_SEED, ruv_batch_column = NULL,
+                               ruv_first_pass_control_share = NULL, ruv_first_pass_control_min = NULL) {
     slots <- omicsRuvAssaySlots(theObject)
     if (missing(ruv_design) || !is.character(ruv_design) || length(ruv_design) != 1L || !ruv_design %in% names(omicsRuvFactorsDesigns)) {
         abortOmicsRuvFactors(sprintf("ruv_design must be one of: %s", paste(names(omicsRuvFactorsDesigns), collapse = ", ")))
@@ -276,6 +277,9 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
     supplied <- identical(ruv_design, "supplied_controls")
     first_pass <- identical(ruv_design, "first_pass_nulls")
     if (!supplied && !is.null(ruv_control_ids)) abortOmicsRuvFactors("ruv_control_ids is for ruv_design = \"supplied_controls\" only")
+    if (!first_pass && !(is.null(ruv_first_pass_control_share) && is.null(ruv_first_pass_control_min))) {
+        abortOmicsRuvFactors("the first-pass share and floor are for ruv_design = \"first_pass_nulls\" only")
+    }
     if (supplied && !(is.list(ruv_control_ids) && all(names(assays) %in% names(ruv_control_ids)))) {
         abortOmicsRuvFactors("ruv_design = \"supplied_controls\" needs ruv_control_ids for every assay, by assay name")
     }
@@ -313,10 +317,12 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
         if (first_pass) {
             control_ids <- if (inherits(theObject, "LipidomicsAssayData")) {
                 omicsRuvFirstPassControls(values[[assay_name]], assay_design, sample_id, theObject@group_id,
-                    theObject@technical_replicate_id, fitLipidDaAssayModel, applyLipidDaContrasts)
+                    theObject@technical_replicate_id, fitLipidDaAssayModel, applyLipidDaContrasts, ruv_first_pass_control_share,
+                    ruv_first_pass_control_min)
             } else {
                 omicsRuvFirstPassControls(values[[assay_name]], assay_design, sample_id, theObject@group_id,
-                    theObject@technical_replicate_id, fitMetabDaAssayModel, applyMetabDaContrasts)
+                    theObject@technical_replicate_id, fitMetabDaAssayModel, applyMetabDaContrasts, ruv_first_pass_control_share,
+                    ruv_first_pass_control_min)
             }
         }
         batch_declaration <- if (!is.null(ruv_batch_column)) {
@@ -333,7 +339,9 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
         # KIT-129 item 3: the estimated count per assay by the shared resolver (no limit there: this kernel's own limit
         # refuses the assay below). An assay the count cannot be made on is refused with the count's reason.
         counted_k <- if (counted) tryCatch(resolveRuvFactorCount("num_sv_be",
-            if (supplied) "supplied_list" else if (first_pass) "first_pass_drop_top_25" else "all_features",
+            if (supplied) "supplied_list" else if (first_pass) {
+                if (is.null(ruv_first_pass_control_share)) "first_pass_drop_top_25" else RUV_FIRST_PASS_RULE
+            } else "all_features",
             list(k_max = .Machine$integer.max), estimate_count = \() estimateRuvFactorCount(values[[assay_name]],
                 assay_design[[grouping]], seed = ruv_k_seed, technical_replicates = isTRUE(technical$technical), units = units)),
             ruv_factor_count_unavailable = \(e) e)
@@ -431,9 +439,11 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
 #' @param ruv_design `"supplied_controls"` or `"first_pass_nulls"`.
 #' @param ruv_control_ids For `"supplied_controls"`: the controls per assay, by assay name.
 #' @param ruv_grouping_variable The grouping column of the plot (the replicate sets' column).
+#' @param first_pass_share,first_pass_min KIT-313: the first-pass variant's share and floor, NULL for the earlier rule.
 #' @return `list(k, plots, controls)`, each per assay: `k` a whole number or `NA`, `plots` the canonical-correlation plot.
 #' @noRd
-omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NULL, ruv_grouping_variable = NULL) {
+omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NULL, ruv_grouping_variable = NULL,
+                                    first_pass_share = NULL, first_pass_min = NULL) {
     if (!checkmate::test_choice(ruv_design, c("supplied_controls", "first_pass_nulls"))) {
         abortOmicsRuvFactors("the separation rule is defined for the designs supplied_controls and first_pass_nulls only")
     }
@@ -449,7 +459,8 @@ omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NUL
         values <- omicsRuvAssayValues(assays[[assay_name]], id_column, design_samples, assay_name)
         assay_design <- design[match(colnames(values), design_samples), , drop = FALSE]
         omicsRuvFirstPassControls(values, assay_design, theObject@sample_id, theObject@group_id, theObject@technical_replicate_id,
-            if (lipid) fitLipidDaAssayModel else fitMetabDaAssayModel, if (lipid) applyLipidDaContrasts else applyMetabDaContrasts)
+            if (lipid) fitLipidDaAssayModel else fitMetabDaAssayModel, if (lipid) applyLipidDaContrasts else applyMetabDaContrasts,
+            first_pass_share, first_pass_min)
     })
     plots <- ruvCancor(prepareOmicsRuvCancorObject(theObject, slots$data, slots$id), ctrl = controls, ruv_grouping_variable = grouping)
     plots <- lapply(stats::setNames(names(assays), names(assays)), function(assay) {
