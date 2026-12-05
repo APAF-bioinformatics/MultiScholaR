@@ -3,7 +3,8 @@
 # and calls no package function. Base R plus digest (sha256). Written without being run on a laptop (runners only).
 #
 # Usage (one process per step; <dirs> is one request directory or several, separated by commas):
-#   Rscript k313_limits.R set <out dir> <setting run id> <setting dirs> seeds=<seed table>
+#   Rscript k313_limits.R set <out dir> <setting run id> <setting dirs> seeds=<seed table> [bound=shipped|pooled]
+#       (AN3: the default `shipped` sets the bounds on the shipped share's runs only; `pooled` is the AN1/AN2 rule)
 #   Rscript k313_limits.R accept <out dir> <acceptance run id> <limits file> <selection file> <acceptance dirs> seeds=<seed table>
 #       meta=<k313-analysis-meta.txt of the set step> limits_sha=<sha256> selection_sha=<sha256>
 # The seed table (committed, tab-separated: simulator, cell, S, A) gives each single-cell stratum (G4, G6, C1, C7) of each
@@ -687,17 +688,28 @@ k313Meta <- function(path, lines, script, seed_sha) {
 }
 
 #' The setting step: strata, limits file with sha256, share and floor per simulator, null-quantile check.
-k313SetLimits <- function(setting_dirs, out_dir, setting_run, seed_file, script) {
+#' AN3 (VAL-631 (2), provisional): `bound = "shipped"` (the primary rule) sets every stratum's bounds, floor evidence and
+#' null-quantile check on the runs of the simulator's shipped share only (the selected share, else 0.75 = arm 31), the share
+#' the acceptance runs judge (:163); `bound = "pooled"` is the rule of AN1/AN2 (the four shares pooled, :159) and stays
+#' available so that `accept` can be run under both.
+k313SetLimits <- function(setting_dirs, out_dir, setting_run, seed_file, script, bound = "shipped") {
+    if (!bound %in% c("shipped", "pooled")) k313Abort("bound must be 'shipped' or 'pooled'", "k313_bad_bound")
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     seeds <- k313ReadSeedTable(seed_file)
     raw <- k313ReadRuns(setting_dirs)
     rows <- k313Prepare(raw)
     k313CheckSeedRanges(rows, "setting", seeds$table)
     runs <- k313ShareRuns(rows)
+    sims <- unique(rows$sim)
+    shares <- stats::setNames(lapply(sims, \(sim) k313SelectShare(rows, sim)), sims)
+    if (identical(bound, "shipped")) {
+        shipped <- vapply(shares, \(s) if (is.na(s$selected)) 0.75 else s$selected, numeric(1L))
+        runs <- runs[runs$arm == unname(K313_SHARE_ARMS[as.character(shipped[runs$sim])]), , drop = FALSE]
+    }
     strata <- k313Strata(runs)
     limits <- k313LimitsTable(strata, setting_run)
-    selection <- lapply(unique(rows$sim), \(sim) {
-        share <- k313SelectShare(rows, sim)
+    selection <- lapply(sims, \(sim) {
+        share <- shares[[sim]]
         floor <- k313SelectFloor(rows, sim, if (is.null(strata)) data.frame(sim = character()) else strata)
         list(share = share, floor = floor, summary = cbind(share$summary, floor = floor$floor, floor_outcome = floor$outcome))
     })
@@ -716,6 +728,7 @@ k313SetLimits <- function(setting_dirs, out_dir, setting_run, seed_file, script)
     k313WriteTable(mixed, file.path(out_dir, "k313-mixed-k.tsv"))
     k313WriteTable(k313InputCounts(raw), file.path(out_dir, "k313-input-counts.tsv"))
     k313Meta(file.path(out_dir, "k313-analysis-meta.txt"), c(sprintf("mode: set; setting run %s", setting_run),
+        sprintf("refusal bound rule %s", if (identical(bound, "shipped")) "shipped share only (VAL-631 (2), AN3)" else "pooled over the four shares (AN1, AN2)"),
         sprintf("input rows %d, share-runs used %d, limits rows %d", nrow(raw), nrow(runs), nrow(limits)),
         sprintf("S4 share-runs with different k in the two assays (not pooled): %d runs", sum(mixed$runs)),
         sprintf("strata with a warning bound outside a refusal domain (not shipped): %d", if (is.null(strata)) 0L else sum(strata$warn_outside_refusal_domain)),
@@ -797,6 +810,7 @@ k313AcceptLimits <- function(limits_file, selection_file, acceptance_dirs, out_d
     k313WriteTable(k313InputCounts(raw), file.path(out_dir, "k313-input-counts.tsv"))
     k313Meta(file.path(out_dir, "k313-analysis-meta.txt"), c(sprintf("mode: accept; acceptance run %s", acceptance_run),
         sprintf("S4 share-runs with different k in the two assays (not pooled): %d runs", sum(mixed$runs)),
+        sprintf("refusal bound rule of the set step: %s", k313MetaValue(set_meta, "refusal bound rule")),
         sprintf("limits input sha256 %s; selection input sha256 %s; accepted limits sha256 %s", limits_sha, selection_sha, hash)),
         script, seeds$sha256)
     invisible(list(limits = limits, judged = judged, final = final, sha256 = hash))
@@ -807,7 +821,7 @@ k313Main <- function(args, script) {
     args <- setdiff(args, extra)
     pick <- \(name) { hit <- sub(paste0("^", name, "="), "", grep(paste0("^", name, "="), extra, value = TRUE)); if (length(hit)) hit[[1L]] else NULL }
     if (identical(args[1L], "set") && length(args) == 4L) {
-        k313SetLimits(args[4L], args[2L], args[3L], pick("seeds"), script)
+        k313SetLimits(args[4L], args[2L], args[3L], pick("seeds"), script, pick("bound") %||% "shipped")
     } else if (identical(args[1L], "accept") && length(args) == 6L) {
         k313AcceptLimits(args[4L], args[5L], args[6L], args[2L], args[3L], pick("seeds"), script, pick("meta"), pick("limits_sha"),
             pick("selection_sha"))
