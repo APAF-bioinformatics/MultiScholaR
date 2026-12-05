@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-302 step 4: SC measurement, 240 MB synthetic PSM export through the GUI-entry driver (ok, serial order check)",
+  "label": "KIT-302 SC 240 MB",
+  "package_commit": "f2f9829a3f7d16360960cd98b86045c6fefef44b",
+  "base_commit": "1268515a07d96a8eaf3296283ffd14cfb24384ea",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/scale-case.R",
+      "args": [
+        "scale-240",
+        "240",
+        "no",
+        "ok",
+        "yes",
+        "sc-out"
+      ],
+      "out": "sc-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
