@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-313 coordinator decision 1: S3 lifecycle probe re-send after amendment A3 (arms 31-34 call trxRuvFactors); engineering under VAL-537; about 1 core-h",
+  "label": "KIT-313 S3 probe after A3 ecdb3c8d",
+  "package_commit": "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s3",
+        "k313-probe-s3",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s3",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
