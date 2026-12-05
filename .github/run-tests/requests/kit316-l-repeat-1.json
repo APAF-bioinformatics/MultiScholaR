@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-316 implementer: prediction E15: repeats on the head after the F-01 repair (ten proteomics normalisation files), the one correction of E13 (test-kit261-norm-run-button.R) and KIT-314's N-10 change (five files); head only",
+  "label": "KIT-316 E15 repeats, head 5b3b44a5",
+  "package_commit": "5b3b44a593599a0516794b41317e7561f4d31112",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-prot-norm-worker-figures.R",
+    "test-kit261-norm-run-button.R",
+    "test-kit259b-second-correction.R",
+    "test-omic-norm-module.R",
+    "test-kit259-pearson-histogram-figure-failure.R",
+    "test-kit252-managed-failure-text.R",
+    "test-prot-05b-norm-module-contracts.R",
+    "test-prot-05c-norm-module-seams.R",
+    "test-prot-05d-norm-module-characterization.R",
+    "test-workflow-server-shared.R",
+    "test-kit314-batch-classic.R",
+    "test-kit314-batch-trx.R",
+    "test-kit314-batch-audit.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
