@@ -326,3 +326,35 @@ Request: `k316_parse.R` alone at the head that holds this text (the scripts job 
 
 **Budget.** About 46 core-h on the engineering line (tests about 583 job-minutes from the recorded seconds, nine test jobs' set-up, one check job), which brings it to about 119 of 124. That leaves about 5 core-h: enough for a base request of a few light files, not for the 18 files that were not `ok` in run 47339543118 and are outside KIT-314's list (about 9 core-h), and not for a second full pass. Reported to the coordinator with the results.
 
+## E14. On-disk audit F-01: on a managed proteomics session the diagnostics are never computed in the application (coordinator, 2026-12-05; committed before the request `kit316-k-f01-1`)
+
+**Bounded item.** `tickets/kit/audits/AUDIT-ONDISK-20261205.md`, finding F-01. Before the repair `registerProtNormRuvDiagnosticsRequests` gave no runner while another module's action held the application, and the request then ran through the in-process route: `computeWorkflowDiaRuvDiagnosticsAction` in the application, with the whole state read there and the analyst's "Compute" unbounded.
+
+**Repair** (`R/mod_omic_norm_ruv_diagnostics.R`, that function alone). On a managed session the route's runner is always the worker's; the in-process route is reached on an unmanaged session only. While another module's action holds the application the state observer requests nothing, leaves the head unrequested and looks again after 500 ms (`shiny::invalidateLater`, the managed step's own idiom), so the request is made once the application is free; the analyst's "Compute" waits the same way. The shared frame's route (lipidomics, metabolomics, transcriptomics) is unchanged: there one runner queues every tab's actions.
+
+**Test added** (`test-kit316-ruv-diagnostics-panel.R`, "F-01 while another module's action holds a managed proteomics session ..."): a `testServer` probe on the proteomics route with a managed runner that records what it is given, an application whose `active` is set, and the KIT-082 probe on `computeWorkflowDiaRuvDiagnosticsAction`, `readWorkflowExecutionComponents` and `materializeWorkflowTable`.
+
+**Request.** Head = the commit that holds this text and the repair. Base + file = the tree of c5e9531fb (the commit the audit read) with this head's test file; the two differ in nothing else that the file reads.
+
+**Predictions.**
+- Head: the file has 18 tests and 552 expectations (538 + 14), none failed. In the new test: while held, nothing is queued, none of the three probed functions is called and the head stays unrequested, also after "Compute" and 600 ms; once free, the runner is given two requests (the stage's cheap and shuffle parts, and the analyst's shuffle part), all three actions `normalization-ruv-diagnostics` of stage `before`; still no probed call and no log line; nothing more is asked afterwards.
+- Base + file: the other 17 tests pass (538 expectations). The new test fails: the probe records `computeWorkflowDiaRuvDiagnosticsAction` in the application at the first look, the head is marked requested, the "Compute" press computes there as well, and once free nothing is queued (the expectations on the count, the operations, the parts and the stage fail; the one on the head's key passes). No error is expected: the in-process route catches its own failures.
+- `test-kit316-ruv-diagnostics.R` is not in the request (nothing it reads changed).
+- With the same request, as a repeat (L2: what KIT-314 changes before it lands): `test-omic-design-module.R` on the head alone, after the merge of origin/kit-314 32bd37bd6 (its 014fa2f94 refreshes that file's and `test-prot-04b-design-server-shared.R`'s stored UI digests; no `R/` file and no run copy changed). Prediction: the status it has on KIT-314's own head.
+
+**Not predicted with confidence (never run):** `invalidateLater` under `testServer`'s clock (`session$elapse`), and the order in which the two waiting observers request once free (the test reads the two requests as a set).
+
+One correction pass if a prediction fails; a mechanics failure with no result is re-sent under VAL-54.
+
+## M1. On-disk audit F-03: the peak memory of the diagnostics action after a run, at the KIT-086 large size (committed before the request `kit316-s-memory-1`)
+
+**What is measured** (`sim/k316_action_memory.R`; one runner job, one process, generated data, the lipidomics route): 200 samples, two assays of 20,000 features, 30 % of the features with 15 % of their values missing (KIT-086's declared pattern); the RUV step as the worker runs it (supplied controls, 900 per assay, k = 1), then the worker's action `lipid_ruv_diagnostics` after the run: the cheap part, the shuffle part as the tab requests it and as the analyst's "Compute" requests it. Per step: seconds, the process's resident peak since a reset before the step (with the resident memory at the reset), R's own peak, and the statuses. No diagnostic value is written.
+
+**What it is not.** Not the KIT-086 journey (that ran the whole GUI and worker under a systemd slice on the laptop and read the slice's anonymous memory; its normalisation step peaked at 3.94 GiB): this is the action alone in a plain R process, with the RUV step in the same process as its like-for-like neighbour. Not counted evidence.
+
+**Predictions.** The script finishes; every step has a status. The shuffle part as the tab requests it is above the automatic size limit (complete features x samples squared), so it returns statuses and computes no shuffle. No number is predicted for the peaks. Reading rule, fixed now (the audit's): no code change unless a diagnostics step peaks above the RUV step beside it; if one does, it is reported with the figures and nothing is changed without the coordinator.
+
+**Stated uncertainty.** The reset of the resident peak (`/proc/self/clear_refs`) may be refused on the runner; `rss_reset` then says so and the resident peaks are peaks since the start of the process, with R's own peak per step still valid. The requested shuffle part at this size may run for an hour or more (the limit of the job is 240 minutes); if it is stopped the row is missing and the earlier rows stand.
+
+**Budget.** One job, at most 4 hours (16 core-h), expected about 1.5 hours (6 core-h); on the simulator line, where the timing runs of ticket 5.2 are.
+

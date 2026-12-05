@@ -557,8 +557,10 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
 #' The section's requests on the proteomics routes, from the state of the head (every commit advances
 #' `state_update_trigger`): while the tab is shown, the before stage for the head while no RUV step has run, and the after
 #' stage for the state a RUV step committed, each once per state (a restored project first shows what its head holds);
-#' and the analyst's "Compute". Under a managed session the requests are the worker's unless another module's action
-#' holds the application, as the tab's figures are (`protNormFiguresDispatcher`).
+#' and the analyst's "Compute". Under a managed session the requests are the worker's alone: nothing is computed in
+#' this process (on-disk audit F-01). While another module's action holds the application the runner cannot queue
+#' behind it, so nothing is requested and the request is made once the application is free. The in-process route is
+#' the unmanaged session's.
 #' @param input The module's input.
 #' @param selectedTab The reactive of the selected tab, or NULL.
 #' @param workflowData,normData The tab's.
@@ -568,13 +570,13 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
 registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowData, normData, addLog) {
     if (!omicGuiRuvDesignEnabled("proteomics")) return(invisible(NULL))
     operation <- "normalization-ruv-diagnostics"
-    route <- list(operation = operation, offset = 0,
-        runner = function() {
-            runner <- workflowOmicsManagedActions("proteomics")
-            if (is.null(runner)) return(NULL)
-            application <- workflowSessionApplication(shiny::getDefaultReactiveDomain())
-            if (!is.null(application$active) && is.null(shiny::isolate(runner$step$active()))) NULL else runner
-        },
+    # Whether another module's action holds the application of a managed session.
+    held <- function() {
+        runner <- workflowOmicsManagedActions("proteomics")
+        application <- workflowSessionApplication(shiny::getDefaultReactiveDomain())
+        !is.null(runner) && !is.null(application$active) && is.null(shiny::isolate(runner$step$active()))
+    }
+    route <- list(operation = operation, offset = 0, runner = function() workflowOmicsManagedActions("proteomics"),
         in_process = function(parameters) {
             manager <- shiny::isolate(workflowData$state_manager)
             withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager, list(operation = operation,
@@ -585,6 +587,10 @@ registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         workflowData$state_update_trigger
         tab <- if (is.function(selectedTab)) selectedTab()
         manager <- workflowData$state_manager
+        if (identical(tab, "normalization") && held()) {
+            shiny::invalidateLater(500)
+            return(invisible(NULL))
+        }
         shiny::isolate({
             if (!identical(tab, "normalization") || !inherits(manager, "DIAStateAdapter") ||
                 !isTRUE(manager$current_state %in% states)) return(invisible(NULL))
@@ -601,9 +607,19 @@ registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
             }
         })
     })
-    shiny::observeEvent(input$ruv_diag_compute, {
-        stage <- if (length(shiny::isolate(normData$ruv_diagnostics)$after)) "after" else "before"
-        requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog, parts = "shuffle", requested = TRUE)
-    }, ignoreInit = TRUE)
+    compute <- shiny::reactiveVal(FALSE)                  # the analyst's "Compute", until it is requested
+    shiny::observeEvent(input$ruv_diag_compute, compute(TRUE), ignoreInit = TRUE)
+    shiny::observe({
+        if (!isTRUE(compute())) return(invisible(NULL))
+        if (held()) {
+            shiny::invalidateLater(500)
+            return(invisible(NULL))
+        }
+        compute(FALSE)
+        shiny::isolate({
+            stage <- if (length(normData$ruv_diagnostics$after)) "after" else "before"
+            requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog, parts = "shuffle", requested = TRUE)
+        })
+    })
     invisible(NULL)
 }
