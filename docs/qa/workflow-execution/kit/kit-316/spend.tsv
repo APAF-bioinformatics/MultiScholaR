@@ -199,3 +199,21 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47511551001	kit316-o-batch-1	tests base 1	success	37.08	2.47
 47511551001	kit316-o-batch-1	tests head 1	success	36.30	2.42
 47511551001	kit316-o-batch-1	results	success	0.58	0.04
+47509303683	kit316-s-memory-2	plan	success	0.43	0.03
+47509303683	kit316-s-memory-2	scripts	success	78.45	5.23
+47509303683	kit316-s-memory-2	results	success	0.38	0.03
+47513663931	kit316-s-lc-s1-4	plan	success	0.50	0.03
+47513663931	kit316-s-lc-s1-4	scripts	success	11.08	0.74
+47513663931	kit316-s-lc-s1-4	results	success	0.40	0.03
+47513666710	kit316-s-lc-s2-4	plan	success	0.40	0.03
+47513666710	kit316-s-lc-s2-4	scripts	success	23.47	1.56
+47513666710	kit316-s-lc-s2-4	results	success	0.45	0.03
+47513668986	kit316-s-lc-s3-4	plan	success	0.47	0.03
+47513668986	kit316-s-lc-s3-4	scripts	success	33.32	2.22
+47513668986	kit316-s-lc-s3-4	results	success	0.43	0.03
+47513671634	kit316-s-lc-s4-4	plan	success	0.40	0.03
+47513671634	kit316-s-lc-s4-4	scripts	success	14.30	0.95
+47513671634	kit316-s-lc-s4-4	results	success	0.40	0.03
+47515210119	kit316-o-batch-resend1	plan	success	0.43	0.03
+47515210119	kit316-o-batch-resend1	tests head 1	success	14.48	0.97
+47515210119	kit316-o-batch-resend1	results	success	0.53	0.04

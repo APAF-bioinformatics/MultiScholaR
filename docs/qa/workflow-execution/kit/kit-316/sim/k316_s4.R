@@ -210,6 +210,10 @@ edits <- list(
         '            bh = rows$fdr_value_bh, stringsAsFactors = FALSE)\n'), paste0(
         '        k316WithSe(data.frame(feature = rows[[idc]], contrast = rows$comparison, est = rows$logFC, p = rows$P.Value, q = rows$fdr_qvalue,\n',
         '            bh = rows$fdr_value_bh, stringsAsFactors = FALSE), whole$contrasts_results[[assay]]$fit.eb)\n')),
+    # the script's sharing check compares the lipid kernel's table with the metabolomics kernel's by identity: it compares
+    # the tables as before, without the attribute this copy adds to the first
+    edit('kernels_equal <- kernels_equal && identical(k_l, k_m)',
+        'kernels_equal <- kernels_equal && identical(`attr<-`(k_l, "k316_se", NULL), k_m)'),
     # the tables of the arm that just ran, for the reference arms' ratios to arm 1 (the `full` view's)
     edit('scoreArm <- function(result, view) {\n    tables <- result$tables\n',
         'scoreArm <- function(result, view) {\n    tables <- result$tables\n    K316_RUN$tables <- tables\n'),

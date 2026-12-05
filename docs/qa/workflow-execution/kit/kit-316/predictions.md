@@ -489,6 +489,16 @@ Request `kit316-m-f02-1`: head = the commit that holds this text (the successor 
 
 **Budget.** About 1.5 to 3 core-h per script, at most 10 in all, on the simulator line (54.27 recorded; M2, run 47509303683, is open).
 
+### L3 addendum (committed before the re-send `kit316-s-lc-s4-5`): the lipid/metab lifecycle that gave no result
+
+Runs 47513663931 (classic), 47513666710 (limpa) and 47513668986 (transcriptomics) were as L3 predicted: parse `ok` with 30, 25 and 23 edits; 89, 89 and 88 checks, none failing. Run 47513671634 (lipid/metab) gave no result: the parse check passed (41 edits), and then every start of the run copy stopped before its first run at the script's own start-up check, `checkSharedKernels()`: "lipid/metab sharing check failed: kernel_lipid_equals_metab". That check compares the lipid kernel's table with the metabolomics kernel's by `identical`; this copy's new attribute (the fit's standard errors, carried on the lipid kernel's table to the row loop) made the two objects differ. The columns compared are the same as before; no value of a test changed. An instrument defect of the run copy (L3's stated uncertainty named this attribute), with no result: nine of the twelve checks written are the consequences of the stopped starts.
+
+**Correction (one).** One more anchored edit in `k316_s4.R`: the script's comparison reads the lipid kernel's table without that attribute. The check itself, its other comparisons and its stop stay as they are. No other place in the four scripts compares a table that carries the attribute by identity (read: the other comparisons take columns).
+
+**Re-send** `kit316-s-lc-s4-5` (VAL-537, re-send 1 of at most 3; lipid/metab alone, head = the commit that holds this text). **Predictions:** parse `ok`, lipid/metab 42 edits (19 + 23), the other three as before; the lifecycle 89 checks, all passing, as L3 lists them. If it passes, the four lifecycles of record are 47513663931, 47513666710, 47513668986 and this run; the three that passed are not repeated (the commit changes `k316_s4.R` and records only).
+
+**Budget.** About 2 core-h; simulator line 65.27 recorded before it.
+
 ## S5. The section-5 freeze, part 1: the simulators (written before any counted request; committed before the lifecycle of record was read)
 
 **Status.** This fixes cells, runs, arms, seeds, the coverage of the marks, the three derivations and the simulator predictions. It changes nothing after the first counted request. **Part 2 (public sets: the units run, the evidence table's classes, PB1 to PB8, P-R13, PB-D7 as the ticket writes them) is written before the first public request**; no public request precedes it. Open points that need the coordinator's word before the cells they touch are sent are marked **[open]**. Everything not restated here is as ticket 5.3 to 5.6 and as frozen earlier in this file (P-R13's denominator, D2's share, L1 addendum B 1 and 2, L2's "facts that changed").

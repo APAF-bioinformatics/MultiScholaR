@@ -185,6 +185,7 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - Base + file: the unit file fails in the new T7 test alone (7 failures, then an error). The panel file: the sentence test errors at `diag_d1_cost`; the lipidomics test fails in 7 expectations and the transcriptomics test in 5, without error; **the proteomics test errors in its `none` half with the action's own message (`'data' must be of a vector type, was 'NULL'`): the defect found by reading was real** and is repaired on the head; T12 errors as on the head. Dependents `ok`.
 - T12 is moved, unchanged, below its helpers and the panel file re-sent on the head alone (E18 addendum; VAL-537 re-send 1 of at most 3). T12's base side stays unobserved.
 - 4.98 core-h; engineering 139.14 of 170.
+- **The re-send (run 47515210119, head 31d799fb0, the panel file alone; as the E18 addendum predicted).** `ok`, 666 expectations, none failed: T12 passes with its 34. 1.04 core-h; engineering 140.18 of 170.
 
 ## KIT-314 landed: origin/v0.9-staging 61a21c02 merged, the run copies re-pinned (coordinator, 2026-12-05)
 
@@ -204,6 +205,19 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - Transcriptomics has no `se` column value: the test has no standard error of the form 5.1 names. No substitute was invented.
 - In limpa the unscaled standard-error ratio is not a layout-only number (weights): A3 for D1 cannot be read there as written. Raised for the freeze.
 - An arm 65 whose declaration or whose arm 52 is refused keeps an `ok` row with a status key; a refused reference arm (scored as arm 1 by the scripts) has no `se`.
+
+**Result (L3; head 2e17ab57e; blind, not counted evidence).**
+
+| Script | Run | Parse (edits) | Lifecycle checks | Rows | Against L3 |
+|---|---|---|---|---|---|
+| classic | 47513663931 | ok (30) | 89 of 89 | 395, all `ok` | as predicted |
+| limpa | 47513666710 | ok (25) | 89 of 89 | 250, all `ok` | as predicted |
+| transcriptomics | 47513668986 | ok (23) | 88 of 88 | 250, all `ok` | as predicted |
+| lipid/metab | 47513671634 | ok (41) | no result | none | instrument defect, corrected once, re-sent |
+
+- **Lipid/metab gave no result.** Every start of the run copy stopped before its first run at the script's own start-up check ("lipid/metab sharing check failed: kernel_lipid_equals_metab"): that check compares the lipid kernel's table with the metabolomics kernel's by `identical`, and the attribute this copy adds to the lipid kernel's table (the fit's standard errors) made the objects differ. No value of a test changed. One anchored edit more in `k316_s4.R` (the comparison reads the table without the attribute); re-sent alone as `kit316-s-lc-s4-5` (L3 addendum; VAL-537, re-send 1 of at most 3).
+- **Seconds per run on S8, the arms first run here** (the lifecycle's five runs; for the projection, not a result): classic arm 17 0.07, arm 51 0.09, arm 52 0.87, arm 65 1.84; limpa 0.14, 1.38, 8.66, 8.82; transcriptomics 1.93, 1.55, 1.71, 3.32. On H65: arm 31 1.09, 0.50 and 2.01; arm 64 1.85, 2.72 and 3.71.
+- Spend: 0.80, 1.62, 2.28 and 1.01 core-h; simulator line 65.27 of 405 with M2.
 
 ## On-disk audit F-01 and F-03 (coordinator, 2026-12-05; `tickets/kit/audits/AUDIT-ONDISK-20261205.md`; predictions E14 and M1)
 
@@ -239,6 +253,26 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **Not as M1 predicted, one point.** I predicted that the tab's shuffle part would be above the automatic size limit and return a size status. It returned D3, D4 and D8 `ok` in 18 seconds, as did "Compute". By reading the code: the run saves its count estimate also beside a manual k (`R/utils_workflow_omics_declarations.R:1427-1429`), and with a saved estimate of the same matrix the part repeats no shuffle at any size (`R/func_ruv_diagnostics.R:1028-1039`). The script did not record `saved_estimate`, so this is the reading of the 18 seconds, not a measured fact. It follows that **the peak of a fresh shuffle inside the diagnostics action at this size was not measured**: that happens before a run ("Compute" above the size limit) or after a run that saved no estimate. The same shuffle (`estimateRuvFactorCount`) is what the RUV step ran here, inside its 1705 seconds and its 1.89 GB.
 - **Seen beside it, not this ticket's:** the RUV step took 28 minutes at this size with k given by hand; by the same reading, most of that is the count estimate it computes beside a manual k. Recorded, not touched.
 - 2.71 core-h, on the simulator line. A valid result; not re-run.
+
+**F-03, second measurement (run 47509303683, head 874291992; prediction M2; the same script extended, the same data, seed and size; nothing changed for it, the implementation audit judges F-03).**
+
+| Step | Seconds | Resident MB at the reset | Resident peak MB (over its start) | R in use at the reset, MB | R's own peak MB (over its start) | Statuses (both assays) |
+|---|---|---|---|---|---|---|
+| Project and the state before the run | 25.3 | 881 | 932 (+51) | 463 | 791 (+328) | ok |
+| Diagnostics before the run, cheap part | 14.6 | 932 | 1371 (+439) | 537 | 999 (+462) | D5 `ok`; D1, D2 `not_declared` |
+| Diagnostics before the run, shuffle part as the tab asks | 2.4 | 1081 | 1411 (+330) | 487 | 930 (+443) | D3, D4 `not_computed_size` |
+| Diagnostics before the run, shuffle part as "Compute" asks | 1843.7 | 1127 | 2054 (+927) | 487 | 1499 (+1012) | D3, D4 `ok`, no saved estimate |
+| RUV step (supplied controls, k = 1) | 2054.4 | 1772 | 2288 (+516) | 688 | 1880 (+1192) | ok |
+| Diagnostics after the run, cheap part | 23.8 | 2103 | 2295 (+192) | 693 | 1737 (+1044) | D5, D6, D7 `ok`; D2 `not_declared` |
+| Diagnostics after the run, shuffle part as the tab asks | 20.1 | 2295 | 2538 (+243) | 694 | 1467 (+773) | D3, D4, D8 `ok`, saved estimate |
+| Diagnostics after the run, shuffle part as "Compute" asks | 20.7 | 2289 | 2405 (+116) | 694 | 1446 (+752) | D3, D4, D8 `ok`, saved estimate |
+
+- **Against M2's predictions: as predicted.** Eight steps, each with a status; the resident reset took at each. Before the run the tab's shuffle part returned the size status in 2.4 seconds and computed no shuffle. "Compute" before the run ran a fresh shuffle (`d3_saved_estimate=FALSE`) in 1844 seconds (800 to 2600 predicted). After the run both shuffle requests read the saved estimate in about 20 seconds. The RUV step took 2054 seconds (1705 in M1; "about" was predicted, no range) and peaked at 2.29 GB resident from a start of 1.77 GB (1.89 from 0.93 in M1).
+- **The fixed reading, first question (live objects or freed memory).** R held 688 MB in use at the reset before the RUV step and 693 to 694 MB at the three resets after it: 5 to 6 MB more. The resident figure at the same resets is 1772 MB before and 2103 to 2295 MB after: 331 to 523 MB more. So the higher resident start of the after-stage steps (M1 and here) is memory R had freed and the process had not returned to the system, not objects the process still holds.
+- **Second question (a fresh shuffle inside the action).** It peaked at 1499 MB in R's own accounting and 2054 MB resident; the RUV step beside it at 1880 and 2288 MB. A fresh shuffle inside the diagnostics action is below the step it explains on both measures, and takes about as long (1844 against 2054 seconds: both run the same count estimate once per assay).
+- **Where a diagnostics step is above the RUV step.** In resident memory only, after the run: 2295, 2538 and 2405 MB against 2288 MB (by 7, 250 and 117 MB), each from a start that is already 2103 to 2295 MB of which R uses 694. In R's own accounting every diagnostics step is below the RUV step (at most 1737 against 1880 MB).
+- **Seen beside it.** R's memory in use at the reset rose from 487 MB to 688 MB across the "Compute" before the run, and stayed there (693 to 694 MB) after the RUV step: about 200 MB stays held once a shuffle part has completed. The script does not say which object; not followed up (no code change for F-03).
+- 5.29 core-h (job 78.5 minutes; 4.7 projected), on the simulator line. A valid result; not re-run.
 
 ## Simulator lifecycle, timing and timing-only pilot (prediction L1 and its addendum A; coordinator's direction, 2026-12-05)
 
