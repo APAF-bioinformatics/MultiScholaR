@@ -10,7 +10,7 @@
 #   complete  cells C0, CR, T025, R6N12, S8, H65, BN and BA, 5 runs each (9101-9105), arms 1, 2, 7, 8, 31, 61, 62, 63, 64:
 #             the run copy exits 0 and finished; the k316 columns are present; every arm 61, 62 and 63 row is there
 #             with a status and none crashed (BN and BA: arms 1 and 61 only; S8 has no arm 63 where it is one of
-#             KIT-314's declaration cells, which run no arm 8: classic, limpa, transcriptomics; arm 64 and its
+#             KIT-314's declaration cells, which run no arm 8: every script since k314_s4.R; arm 64 and its
 #             reference arm 31 on H65 and on no other cell); an `ok` row holds a status for each of
 #             its diagnostics in every assay and at least one value; the seeds equal the rule (100000 + 10000 x cell
 #             index + run); arm 61 (D2, D5) and arm 62 (D6, D7) equal the direct calls of the statistics on the same data
@@ -39,7 +39,7 @@ facts <- list(
     s1 = list(base = "s1_classic.R", runs = "s1-runs.tsv", log = "s1-runs.log", meta = "s1-runs.meta.txt", assays = "proteins", s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE, h65 = 22L),
     s2 = list(base = "s2_limpa.R", runs = "s2-runs.tsv", log = "s2-errors.tsv", meta = "s2-runs.meta.txt", assays = "proteins", s8 = 18L, fixed_tie = FALSE, s8_declared = TRUE, h65 = 25L),
     s3 = list(base = "s3_trx.R", runs = "s3-runs.tsv", log = "s3-events.tsv", meta = "s3-runs.meta.txt", assays = "genes", s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE, h65 = 22L),
-    s4 = list(base = "s4_lipid_metab.R", runs = "s4-runs.tsv", log = "s4-notes.tsv", meta = "s4-runs.meta.txt", assays = c("pos", "neg"), s8 = 15L, fixed_tie = TRUE, s8_declared = FALSE, h65 = 22L))[[simulator]]
+    s4 = list(base = "s4_lipid_metab.R", runs = "s4-runs.tsv", log = "s4-notes.tsv", meta = "s4-runs.meta.txt", assays = c("pos", "neg"), s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE, h65 = 22L))[[simulator]]
 cell_index <- c(C0 = 0L, S8 = facts$s8, H65 = facts$h65, T025 = 43L, CR = 46L, R6N12 = 47L, BN = 37L, BA = 38L)
 runs_wanted <- 9101:9105
 k316_columns <- c("dg", "dg_n", "dg_status", "dg_time", "dg_mem", "dg_direct", "gen")

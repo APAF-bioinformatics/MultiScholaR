@@ -63,7 +63,7 @@ edits <- list(
         '            k316PeakReset()\n',
         '            declared <- if (is.null(k314)) design else k314$design\n',
         '            k <- E()\n',
-        '            factors <- if (k > 0L) { k314GuardK(k, k314); in_model(all_controls, k, "no_tech", factors_only = TRUE) }\n',
+        '            factors <- if (k > 0L) in_model(all_controls, k, "no_tech", factors_only = TRUE)   # as arm 7: no batch in its model, no extended limit (KIT-314 audit F1)\n',
         '            inputs <- ruvDiagnosticsObjectInputs(make_object(x, declared, "tech_rep_group"))\n',
         '            inputs$assays$proteins$run <- k316RunOf(inputs$assays$proteins$values, factors$W, k, all_features = TRUE)\n',
         '            piece <- k316After(inputs, names(which(sim$oracle)))\n',

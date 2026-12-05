@@ -93,7 +93,6 @@ edits <- list(
         '    arm("62", function() {                                   # the factors of arm 7 (all genes, RUVs, k = E)\n',
         '        k316ForceFail(62L, run)\n',
         '        k316PeakReset()\n',
-        '        k314GuardK(E, k314)\n',
         '        lists <- k316Lists()\n',
         '        set.seed(seed * 100L + ARM_STREAM[["62"]])\n',
         '        declared <- if (is.null(k314)) design else k314$design\n',

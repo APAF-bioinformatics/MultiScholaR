@@ -829,6 +829,72 @@ kit316TrxOwner <- function(env = parent.frame()) {
     fixture
 }
 
+# ONDISK F-02 (the supplied-list transport of R/utils_workflow_execution.R; test-ondisk-f02-request-path.R P1 is the model):
+# the diagnostics request carries the design's control list as `control_ids`. Before `control_ids` joined
+# `WORKFLOW_SUPPLIED_LIST_PARAMETERS` this test fails at submission: 2,000 identifiers are over the 64 KiB parameter bound.
+test_that("F-02 a managed diagnostics request with 2,000 control ids: the worker's request file holds the saved list and no id, and the product is the in-process one", {
+    skip_if_not(workflowOwnerCapable())
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    testthat::local_mocked_bindings(workflowExecutionBuildIdentity = function() strrep("f", 64),
+        finishWorkflowExecutionJob = function(owner, status) { owner$job <- NULL; list(status = status) },
+        .package = "MultiScholaR")
+    twin <- kit316RouteOwner()
+    fixture <- kit316RouteOwner()
+    # the design's controls, one identifier with a non-ASCII letter, and identifiers the data do not hold, 2,000 in all
+    listed <- c(kit316RouteListed(), "n\u00e9on_L02")
+    listed <- c(listed, sprintf("pad_%05d", seq_len(2000L - length(listed))))
+    operation <- "lipid_ruv_diagnostics"
+    parameters <- list(stage = "before", part = "cheap", requested = FALSE, control_ids = listed, offset = 0)
+
+    application <- WorkflowExecutionApplication$new()
+    directory <- tempfile("application-", tmpdir = withr::local_tempdir())
+    dir.create(directory)
+    application$config <- workflowProcessApplicationConfig(directory, diagnostic = TRUE, port = 0L)
+    application$pid <- Sys.getpid()
+    expect_true(checkWorkflowApplication(application))
+    owner <- newWorkflowExecutionController(fixture$owner, application)
+    withr::defer(closeWorkflowExecutionController(owner))
+    reservation <- beginWorkflowGUIAction(application, fixture$owner, operation, list(experiment_label = "test",
+        experiment_paths = fixture$paths, omic_type = "lipidomics"))
+    launched <- NULL
+    testthat::local_mocked_bindings(workflowLaunchService = function(config, unit, role, request_path, ...) {
+        if (identical(role, "worker")) launched <<- list(path = request_path, request = readRDS(request_path))
+        invisible(NULL)
+    }, .package = "MultiScholaR")
+    id <- runWorkflowAction(operation, list(state = getWorkflowStateReference(fixture$owner)), parameters, owner,
+        reservation = reservation, completion_context = NULL)
+    expect_identical(pollWorkflowAction(owner)$status, "running")
+
+    # the file the worker is launched with: the saved list, its hash and count, and no identifier
+    held <- launched$request$parameters$control_ids
+    expect_identical(names(held), c("supplied_list", "sha256", "count"))
+    expect_identical(held$count, 2000L)
+    expect_true(isWorkflowTableReference(held$supplied_list))
+    expect_false(any(unlist(launched$request$parameters, use.names = FALSE) %in% listed))
+    # the controller keeps the identifiers
+    expect_identical(owner$job$request$parameters$control_ids, listed)
+
+    # the worker reads that file, as the service runs it
+    withr::with_envvar(c(MULTISCHOLAR_WORKFLOW_WORKER = "1"), kit316Quiet(try(
+        workflowWorkerMain(c(launched$path, digest::digest(file = launched$path, algo = "sha256"))), silent = TRUE)))
+    message <- readRDS(file.path(launched$request$directory, "worker-result.rds"))
+    expect_identical(message$status, "complete", info = message$error)
+    acceptWorkflowActionResult(owner, message[c("schema", "status", "token", "result")])
+    accepted <- resumeWorkflowAction(owner, id)
+    managed <- readManagedOmicsResult(fixture$owner, accepted, NULL)$display
+    expect_null(managed$message)
+    product <- function(manager, display) withWorkflowStateScope(manager, function() resolveWorkflowStateValue(manager$.context, display$product))
+    managed <- product(fixture$owner, managed)
+
+    in_process <- kit316Quiet(runWorkflowOmicsPublicationInProcess(omicsDeclarationBindings()$lipidomics, twin$owner, operation, parameters, list()))
+    expect_null(in_process$message)
+    in_process <- product(twin$owner, in_process)
+    expect_identical(managed$assays, in_process$assays)
+    expect_identical(managed[c("stage", "part", "scale", "control_list")], in_process[c("stage", "part", "scale", "control_list")])
+    # the list was read: D5 finds the design's controls among the 2,000
+    expect_identical(managed$assays$pos$d5$usable, 70L)
+})
+
 test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and, after it, the run's log-CPM, its factors by sample name and its saved estimate", {
     fixture <- kit316TrxOwner()
     owner <- fixture$owner
