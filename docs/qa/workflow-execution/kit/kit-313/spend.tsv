@@ -19,3 +19,6 @@ k313-new-files-54d3f09f-n04-resend2	47481672651	19.7	1.32	172.48
 k313-new-files-0fc70f99-run5	47483692634	21.6	1.44	173.92
 k313-probe-s3-a3-ecdb3c8d	47488077315	16.9	1.12	175.04
 k313-probe-s4-a4-b1e7b96c	47493137575	17.2	1.14	176.18
+k313-analysis-rem1-ee1d7789	47493016701	19.4	1.29	177.47
+k313-analysis-rem1-96b91956	47494111817	20.8	1.39	178.86
+# note: KIT-313 engineering ceiling is 190 core-h under VAL-612 (was 176 under VAL-604); cumulative 178.86 after the remediation 1 pairs and the S4 A4 probe
