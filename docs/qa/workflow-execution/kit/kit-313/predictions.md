@@ -314,3 +314,18 @@ S4 probe (amendment A4, run 47493137575, same seeds 9001-9005): AP1-AP4 hold. Al
 probe 47294912374 on all 550 rows; the six new columns are filled on all 400 ok rows of arms 23, 31-34, 41-43 (k equals the mean, joint and bound equal the larger
 of the two assays); one arm 31 run (G4 9004) has different k per assay (2 and 1); 21 of 21 lifecycle checks passed.
 
+**AN2 (2026-12-05, remediation 2 of the 5.3 analysis script, after Addendum 1 of the analysis audit; before any setting request; VAL-614 and VAL-617, provisional with VAL-605).**
+Script `docs/qa/workflow-execution/kit/kit-313/analysis/k313_limits.R` on branch `kit-313-analysis` at `ad8dfe487c159bc34dfa2c8e29f4e52b90961493`, sha256
+`4f9cc1872a6f83ed0d00683f36c5626ee70c022924dab57cf2568b9b872e5acd` (replaces the AN1 pin `92224c3f...`; the tests are `4d61ec438cd699582e7d82ad1769dc73f341668a2b6a2de2836d9d45271245bc`).
+Run 47497645004: head 298 passed 0 failed; base `7673a172` (96b91956 plus the remediation 2 fixtures) 285 passed 13 failed, all in the B1, B2 and B3 fixtures.
+**B2, VAL-614 (the definition of "rises", fixed here so it cannot be tuned on the output):** the null-quantile comparison across samples-per-group sizes uses only sizes with at
+least 1,000 assumption-holding seeds of that (simulator, k); a rise is any increase between such sizes; where fewer than two sizes qualify nothing is withheld (the adjacent-stratum
+rule then rests on the ticket's stated theory, as for 4 and 6 groups). `k313-null-quantiles.tsv` gains `seeds` and `compared` per size. Reading R9: noise can still trigger a rise
+between two qualifying sizes and then withholds that (simulator, k) at 2 groups (VAL-608); the alternative of VAL-614 (exact lower bound of the larger size above the smaller
+size's estimate) is not used. **B3:** S4 floor rows are filed under the k their two assays share (`k_pos` where `k_pos` equals `k_neg`), the others are counted in `mixed_k_rows` of
+`k313-floor.tsv` and never pooled. **B1:** `accept` also compares the set meta's `limits sha256` and `selection sha256` lines with `limits_sha` and `selection_sha`.
+**B4, wording corrected:** AN1 said one arm 31 run (G4 9004) has k 2 and 1 across the two assays; the run is mixed in every arm that records k (arms 23, 31, 34 and 41 in probe 47294912374
+carry the mean 1.5), not only in arm 31. The arm-2-power-0 fixture documents the ticket's condition; it cannot pin a clause that strict `<` makes redundant.
+**Seed table, VAL-617** (the bound of L is the exact two-sided 95 percent lower bound, the ticket's exact-bound convention N-04 and the audit's worked example; it supersedes VAL-616): the committed
+`seed-table.tsv` and `seed-table-projection.tsv` (commit `50c40a31f`, unchanged) hold S 1,500 / A 662 for every stratum except S4 G4 at S 2,500 / A 1,203; the set and accept steps take `seeds=` that file and record its sha256.
+
