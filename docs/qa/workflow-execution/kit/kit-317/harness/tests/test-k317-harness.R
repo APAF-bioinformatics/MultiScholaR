@@ -585,6 +585,24 @@ test_that("generator: 17 jobs, token grammar, sizing, records, no network script
     expect_length(list.files(file.path(d, "requests"), "k317-r8"), 2L)
 })
 
+test_that("S3 landing: the counted jobs carry the design BD tokens of declaration 1.3 (none (BD) in both R6b jobs, none omitted in the refusal-only groups), and their sizing carries the cell factor", {
+    skip_if(Sys.which("python3") == "")
+    d <- withr::local_tempdir(); expect_identical(gen(d)$status, 0L)
+    only <- function(rq, i = 1L) jsonlite::read_json(file.path(d, "requests", paste0(rq, ".json")), simplifyVector = FALSE)$scripts[[i]]$args[[7L]]
+    expect_match(only("k317-r6b-metab-h-a"), ";bd=batch_in_model,none", fixed = TRUE)
+    expect_match(only("k317-r6b-metab-h-b"), ";bd=groups_all_features_batch,none", fixed = TRUE)      # job b: its none (BD) is a replica (replica=none)
+    expect_match(only("k317-r8b-lipid-s3"), ";bd=batch_in_model,groups_all_features_batch;bdn2=batch_in_model,groups_all_features_batch", fixed = TRUE)      # refusal-only: no none (BD)
+    expect_match(only("k317-r7a-lipid-s0"), ";bd=batch_in_model,groups_all_features_batch,none;bdn2=batch_in_model,groups_all_features_batch,none", fixed = TRUE)
+    expect_false(grepl(";bd=", only("k317-r1a-dia"), fixed = TRUE)); expect_false(grepl(";bd=", only("k317-r5b-trx-schurch"), fixed = TRUE))      # no batch column: no batch cell
+    expect_false(grepl(";bd=", only("k317-r2-lfq-tmt", 1L), fixed = TRUE)); expect_match(only("k317-r2-lfq-tmt", 3L), ";bd=", fixed = TRUE)      # cox, then TMT
+    sz <- utils::read.delim(file.path(d, "sizing.tsv"), colClasses = "character")
+    expect_true(all(as.numeric(sz$bd_cell_factor) >= 1)); expect_true(any(as.numeric(sz$bd_cell_factor) > 1))
+    pl <- utils::read.delim(file.path(d, "plans", "k317-r6b-metab-h-b.skeleton.tsv"), colClasses = "character")
+    bdr <- pl[pl$design == "BD", ]
+    expect_true(all(bdr$baseline_run %in% pl$run))      # every BD cell's baseline is in the plan
+    expect_true(all(bdr$replica[bdr$option == "none"] == "TRUE"))      # job b's none (BD) is a replica
+})
+
 test_that("generator: each refusal is hit by its own fault, and a refusal leaves --out and its neighbour folder unchanged (N-08)", {
     skip_if(Sys.which("python3") == "")
     for (inj in c("network_script", "allow_download", "unknown_token", "oversize", "bd_token", "missing_baseline")) {
@@ -650,7 +668,7 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
     base <- c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha)
     expect_identical(gen(file.path(d, "g0"), c(base, "--inject", "over_ceiling"))$status, 1L)
-    base <- c(base, "--accept-over-ceiling")      # the S3 projection is above 26 core-h until the coordinator decides; the flag is the recorded-decision switch      # the gate still works (a 12 core-h ceiling in this fixture)
+    
     expect_identical(gen(file.path(d, "g1"), "--l0")$status, 1L)                                # the baseline root and manifest hash are required
     expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", strrep("0", 64L)))$status, 1L)
     expect_identical(gen(file.path(d, "g3"), c("--l0", "--baseline-root", "docs/qa/kit-317/no-such-folder", "--manifest-sha256", msha))$status, 1L)
@@ -681,15 +699,17 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     expect_setequal(vapply(bc, function(s) s$env$K317_MAP_SHA256, ""), pins$V2)
     expect_setequal(vapply(bc, function(s) basename(s$args[[4L]]), ""), paste0("l0-map-", pins$V1, ".tsv"))      # one map per job
     prj <- utils::read.delim(file.path(o, "l0-projection.tsv"), colClasses = "character")
-    expect_true(any(grepl("L0 ceiling 26", prj$resolved, fixed = TRUE)))
+    expect_true(any(grepl("VAL-610: L0 ceiling = final projection", prj$resolved, fixed = TRUE)))
     expect_identical(sum(grepl("^STOP-RULE job", prj$l0_id)), 3L)
     expect_true(any(grepl("1.5 x projected", prj$resolved, fixed = TRUE)))
-    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("reaches 26", prj$resolved, fixed = TRUE)))
+    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("reaches 29.2", prj$resolved, fixed = TRUE)))
+    expect_true(any(grepl("whichever binds first", prj$resolved, fixed = TRUE)))      # W-03 (U-09): both stop texts read the VAL-610 value
     expect_identical(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")), 0L)
     rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
     expect_setequal(unlist(rec$map_sha256_by_job), pins$V2)
     expect_identical(rec$baseline_manifest_sha256, msha)
-    expect_identical(rec$l0_ceiling_decision, "DISPATCH-STATE 2026-12-05, L0 ceiling 26")
+    expect_identical(rec$l0_ceiling_decision, "VAL-610: L0 ceiling = final projection 26.5 core-h x 1.1 = 29.2 (re-pin 61a21c02)")
+    expect_match(rec$stop_rule, "whichever binds first", fixed = TRUE)
     expect_identical(gen(withr::local_tempdir(), c(base, "--inject", "l0_score"))$status, 1L)      # an ordinary score-job in L0 is refused
 })
 
@@ -1088,17 +1108,19 @@ test_that("U-02: the design BD step enters the batch per omic (design_matrix-bui
             choices = function(id) { calls <<- c(calls, paste0("choices:", id)); offered },
             helpers = list(e2e_match_available_values = function(declared, offered) { calls <<- c(calls, "match"); paste0("RUN_", declared) }),
             set = function(values) calls <<- c(calls, paste0("set:", paste(names(values), collapse = "+"), "=", paste(unlist(values), collapse = ","))),
-            press = function(id) calls <<- c(calls, paste0("press:", id))), calls = function() calls)
+            press = function(id) calls <<- c(calls, paste0("press:", id))), calls = function() calls, mark = function(x) calls <<- c(calls, x))
     }
     for (pre in c("design_matrix-builder-", "design-builder-")) {
-        ran <- FALSE
+        ran <- FALSE; order <- character()
         script <- list(steps = list(list(id = "import", press = "import-save", run = function(api) NULL),
-                                    list(id = "design", press = paste0(pre, "save_results"), run = function(api) ran <<- TRUE)))
+                                    list(id = "design", press = paste0(pre, "save_results"), run = function(api) { ran <<- TRUE; order <<- c(order, "ORIGINAL"); api$press("ORIGINAL") })))
         out <- env$k295BatchDesignScript(script, design, "batch")
         m <- mk_api(c("RUN_s1", "RUN_s2", "RUN_s3", "RUN_s4"))
         out$steps[[2L]]$run(m$api)
         cl <- m$calls()
         expect_true(ran, info = pre)      # the original step runs after the entries
+        expect_identical(order, "ORIGINAL", info = pre)
+        expect_identical(cl[[length(cl)]], "press:ORIGINAL", info = pre)      # W-01: the original step is the last call, after every batch entry
         expect_identical(sum(cl == paste0("press:", pre, "assign_batch")), 2L, info = pre)
         expect_true(any(grepl(paste0("set:", pre, "selected_runs+", pre, "batch_value=RUN_s1,RUN_s3,p1"), cl, fixed = TRUE)), info = pre)      # the names are the matched ones, not the declared ones
         expect_false(any(grepl("press:design-builder-assign_batch|press:design_matrix-builder-assign_batch", setdiff(cl, paste0("press:", pre, "assign_batch")))), info = pre)
@@ -1155,12 +1177,13 @@ test_that("S3: the L0 cell list carries the design BD cells (TMT, SEQC, qpair, l
     cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
     bd <- cells[nzchar(cells$bd), ]
     expect_setequal(bd$l0_id, c("l0-tmt", "l0-seqc-site", "l0-qpair-refusal", "l0-lipid-s3-refusal"))
-    expect_true(all(bd$bd == "batch_in_model,groups_all_features_batch,none"))
-    expect_identical(cells$bdn2[cells$l0_id == "l0-lipid-s3-refusal"], "batch_in_model,groups_all_features_batch,none")
+    expect_true(all(bd$bd[!grepl("refusal", bd$l0_id)] == "batch_in_model,groups_all_features_batch,none"))
+    expect_true(all(bd$bd[grepl("refusal", bd$l0_id)] == "batch_in_model,groups_all_features_batch"))      # U-08: a refusal-only group omits none (BD), declaration 1.3
+    expect_identical(cells$bdn2[cells$l0_id == "l0-lipid-s3-refusal"], "batch_in_model,groups_all_features_batch")
     m <- do.call(rbind, lapply(c("a", "b", "c"), function(j) utils::read.delim(file.path(hdir, paste0("l0-map-", j, ".tsv")), colClasses = "character", na.strings = character())))
     w <- m[m$kind == "within", ]
     expect_identical(sum(grepl("l0-tmt:bd", w$pair_id)), 3L); expect_identical(sum(grepl("l0-seqc-site:bd", w$pair_id)), 3L)
-    expect_identical(sum(grepl("refusal:bd", w$pair_id)), 3L)      # qpair 1 (none against A), lipid_s3 2 (N1 and N2): a refusal-only unit has no batch cell to compare
+    expect_identical(sum(grepl("refusal:bd", w$pair_id)), 0L)      # U-08: a refusal-only unit has no none (BD) and no batch cell to compare
     expect_true(all(w$fields[grepl("none-vs-A", w$pair_id)] == "matrix_pre_ruv"))
     expect_true(all(w$fields[!grepl("none-vs-A", w$pair_id)] == "fingerprint;matrix_pre_ruv"))
     d <- withr::local_tempdir()
@@ -1173,8 +1196,74 @@ test_that("S3: the L0 cell list carries the design BD cells (TMT, SEQC, qpair, l
     expect_identical(sum(prj$l0_id == "PROVISIONAL"), 1L)
     reqs <- list.files(file.path(d, "g", "requests"), "[.]json$", full.names = TRUE)
     args <- unlist(lapply(reqs, function(f) lapply(jsonlite::read_json(f, simplifyVector = FALSE)$scripts, function(s) if (basename(s$path) == "counted.R") s$args[[7L]])))
-    expect_identical(sum(grepl(";bd=batch_in_model,groups_all_features_batch,none", args, fixed = TRUE)), 4L)
+    expect_identical(sum(grepl(";bd=batch_in_model,groups_all_features_batch,none", args, fixed = TRUE)), 2L)
+    expect_identical(sum(grepl(";bd=batch_in_model,groups_all_features_batch$|;bd=batch_in_model,groups_all_features_batch;", args)), 2L)      # the two refusal-only groups
     expect_identical(sum(grepl(";bdn2=", args, fixed = TRUE)), 1L)
-    # the real S3 projection is above the 26 core-h ceiling: the generator refuses without the recorded decision
-    expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha))$status, 1L)
+    # VAL-610: the real projection (26.5 core-h) is inside its ceiling (29.2) without the over-ceiling switch
+    expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha))$status, 0L)
+})
+
+# ---- the KIT-314 landing pass (61a21c02): U-01, U-03, U-08, U-09, U-10, W-03 ---------------------------------------------------------------------------
+
+test_that("U-01: k295Arm returns a raw arm for batch_in_model and groups_all_features_batch on every route family, with the norm-prefix ruv_design override", {
+    env <- new.env(parent = globalenv()); src295(env)
+    for (route in c("prot_dia", "prot_tmt", "trx_screen", "lipid_canonical", "metab_lc")) for (o in c("batch_in_model", "groups_all_features_batch")) {
+        a <- env$k295Arm(o, route)
+        pre <- if (startsWith(route, "prot")) "normalization-" else "norm-"
+        expect_identical(a$arm$overrides[[paste0(pre, "ruv_design")]], o, info = paste(route, o))
+        expect_true(isTRUE(a$arm$options$MultiScholaR.ruv_design_panel), info = paste(route, o))
+        expect_identical(a$ruv, "either", info = paste(route, o))
+    }
+})
+
+test_that("U-03: a batch option whose applied ruv_design is not the requested one (or unreadable) is invalid_option_reset; other options are not checked", {
+    env <- new.env(parent = globalenv()); src295(env)
+    arec <- list(steps = list(list(step = "ruv", outcomes = list(ruv_design = "batch_in_model")), list(step = "da", outcomes = list())))
+    expect_identical(env$k295AppliedDesign(arec), "batch_in_model")
+    expect_identical(env$k295AppliedDesign(list(steps = list())), NA_character_)
+    expect_false(env$k295DesignReset("batch_in_model", "batch_in_model"))
+    expect_true(env$k295DesignReset("batch_in_model", "groups_all_features"))      # the app reset the radio
+    expect_true(env$k295DesignReset("groups_all_features_batch", NA_character_))   # not readable counts as not applied
+    expect_true(env$k295DesignReset("groups_all_features_batch", c("groups_all_features_batch", "none")))      # one assay reset
+    expect_false(env$k295DesignReset("first_pass_nulls", "groups_all_features"))      # not a batch option: not checked here
+    expect_false(env$k295DesignReset("none", NA_character_))
+    src <- readLines(file.path(root, "docs/qa/workflow-execution/kit/kit-295/k295-cell.R"))
+    expect_true(any(grepl('outcome <- "invalid_option_reset"', src, fixed = TRUE)))
+})
+
+test_that("U-08: a refusal-only bd group (qpair, lipid_s3) may omit none (BD) in the request check and the generator; any other bd group may not", {
+    ok <- function(units, bd) k317RefusalOnlyUnits(sprintf("counted;units=%s;opts=legacy_automatic,none;bd=%s", units, bd))
+    expect_true(ok("re:^qpair-", "batch_in_model")); expect_true(ok("lipid_s3-u001", "batch_in_model")); expect_true(ok("re:^lipid_s3-", "batch_in_model"))
+    expect_false(ok("re:^lipid_s2-", "batch_in_model")); expect_false(ok("re:^H", "batch_in_model")); expect_false(ok("re:^(qpair-|qbal)", "batch_in_model"))
+    py <- sprintf("import importlib.util,sys\nsp=importlib.util.spec_from_file_location('g', %s)\nm=importlib.util.module_from_spec(sp)\nsp.loader.exec_module(m)\nimport os\nm.ROOT=os.getcwd()\n", shQuote(file.path(hdir, "k317-make-requests.py"), type = "cmd"))
+    run <- function(code) withr::with_dir(root, { o <- suppressWarnings(system2("python3", c("-I", "-c", shQuote(paste0(py, code))), stdout = TRUE, stderr = TRUE)); list(status = { s <- attr(o, "status"); if (is.null(s)) 0L else as.integer(s) }, out = o) })
+    expect_identical(run("m.check_only('counted;units=re:^qpair-;opts=legacy_automatic,none;bd=batch_in_model,groups_all_features_batch')")$status, 0L)
+    expect_identical(run("m.check_only('counted;units=re:^lipid_s2-;opts=legacy_automatic,none;bd=batch_in_model')")$status, 1L)      # refused: group bd lacks none
+})
+
+test_that("U-10 and W-03: l0_cells_bytes refuses an untracked path at a real package commit; l0_est_check refuses a row that does not follow base x after / before", {
+    py <- sprintf("import importlib.util,sys\nsp=importlib.util.spec_from_file_location('g', %s)\nm=importlib.util.module_from_spec(sp)\nsp.loader.exec_module(m)\nimport os\nm.ROOT=os.getcwd()\n", shQuote(file.path(hdir, "k317-make-requests.py"), type = "cmd"))
+    run <- function(code) withr::with_dir(root, { o <- suppressWarnings(system2("python3", c("-I", "-c", shQuote(paste0(py, code))), stdout = TRUE, stderr = TRUE)); list(status = { s <- attr(o, "status"); if (is.null(s)) 0L else as.integer(s) }, out = o) })
+    expect_identical(run("m.l0_cells_bytes('0000000000000000000000000000000000000000')")$status, 1L)      # not tracked at that commit: refused (U-10)
+    expect_identical(run("m.l0_cells_bytes('<FREEZE-COMMIT>')")$status, 0L)      # the placeholder reads the working tree
+    expect_identical(run("m.l0_est_check([dict(l0_id='x', base_est_min='22', cells_before='6', cells_after='9', est_min='33')])")$status, 0L)
+    expect_identical(run("m.l0_est_check([dict(l0_id='x', base_est_min='22', cells_before='6', cells_after='9', est_min='30')])")$status, 1L)      # W-03
+    expect_identical(run("m.l0_est_check([dict(l0_id='x', base_est_min='22', cells_before='', cells_after='', est_min='22')])")$status, 0L)      # no factor, no check
+    cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    f <- cells[nzchar(cells$cells_before), ]
+    expect_true(all(round(as.numeric(f$base_est_min) * as.integer(f$cells_after) / as.integer(f$cells_before)) == round(as.numeric(f$est_min))))
+})
+
+test_that("W-03: a metab_lc cell reads its design-correlation names as per-assay and its estimator as not_written, like lipidomics", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp)); cells <- file.path(tmp, "cells")
+    uo <- file.path(tmp, "m1"); dir.create(uo)
+    write_record(uo, "m@fp", "first_pass_nulls", unit = "m", route = "metab_lc")
+    per <- list(LCMS_Neg = 1, LCMS_Pos = 2)
+    nm <- c("ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_outcome", "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain")
+    write_arec(uo, "m@fp", list(list(step = "ruv", outcomes = c(list(ruv_first_pass_control_share = 0.5, ruv_first_pass_control_min = 5), stats::setNames(rep(list(per), 5L), paste0(nm, "_per_assay"))))))
+    st <- k317L0UnitRows(uo, cells)$status
+    expect_identical(st$has_ruv_design_correlation, "TRUE"); expect_identical(st$has_ruv_first_pass_estimator, "not_written")
+    expect_identical(st$record_fields_all_present, "TRUE")
+    write_arec(uo, "m@fp", list(list(step = "ruv", outcomes = list(ruv_first_pass_control_share = 0.5, ruv_first_pass_control_min = 5))))
+    expect_identical(k317L0UnitRows(uo, cells)$status$record_fields_all_present, "FALSE")      # the per-assay names are absent
 })

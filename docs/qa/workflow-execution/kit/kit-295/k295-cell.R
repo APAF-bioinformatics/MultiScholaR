@@ -32,11 +32,34 @@ k295Arm <- function(option, route) {
             a <- msrval::valArmRuvSupplied("controls")
             list(arm = a, ruv = msrval::valArmRuvRun(a))
         },
+        batch_in_model = , groups_all_features_batch = {      # U-01: the panel's design, set by the norm step's ruv_design input; msrval::valArmRuvDesign refuses both ids. The batch is entered in the design tab (k295BatchDesignScript); U-03 checks that the app applied it.
+            a <- list(id = paste0("ruv_", option), kind = "workflow", options = list(MultiScholaR.ruv_design_panel = TRUE),
+                      overrides = stats::setNames(list(option), paste0(prefix, "ruv_design")))
+            list(arm = a, ruv = "either")
+        },
         none = {
             a <- msrval::valArmRuvOff()
             list(arm = a, ruv = msrval::valArmRuvRun(a))
         },
         stop(sprintf("unknown option %s", option), call. = FALSE))
+}
+
+#' U-03: the two batch options, whose applied design is checked against the requested one
+K295_BATCH_OPTIONS <- c("batch_in_model", "groups_all_features_batch")
+
+#' The RUV design the app applied: `ruv_design` of the last step of the analysis record that holds it (NA when none)
+k295AppliedDesign <- function(arec) {
+    for (st in rev(arec$steps)) {
+        v <- st$outcomes[["ruv_design"]]
+        if (!is.null(v)) return(as.character(unlist(v)))
+    }
+    NA_character_
+}
+
+#' U-03: a batch option whose applied design is not the requested one (or is not readable) was reset by the app; the cell is
+#' `invalid_option_reset`, never scored and reported. Any other option is not checked here.
+k295DesignReset <- function(option, applied) {
+    option %in% K295_BATCH_OPTIONS && (!length(applied) || all(is.na(applied)) || any(applied != option, na.rm = TRUE))
 }
 
 #' The pre-RUV state's fingerprint (the package's own, extracted by name, never edited)
@@ -745,7 +768,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
         }, error = function(e) k295Write(data.frame(state = NA_character_, level = "absent", n_ids = NA_integer_, class = class(e)[[1L]], stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv")))
     }
     list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
-         uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors,
+         uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec),
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
@@ -829,11 +852,13 @@ k295RunCell <- function(cell) {
         refusal_step <- mapped$step; refusal_class <- mapped$class
         if (!is.na(refusal_class)) outcome <- "refused"
     }
-    if (identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
+    design_reset <- identical(res$exit, "completed") && k295DesignReset(cell$option, res$value$applied_design)
+    if (design_reset) outcome <- "invalid_option_reset"      # U-03: never scored; the stop below reports it
+    if (!design_reset && identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
         # a completed RUV cell whose hook failed has no readable k either: the request stops (preview runs: the hook error was silent)
         k295GuardStop(run, cell$route, cell$option, list(k_proteomics = list(error = paste("hook", res$hook$class %||% "no value"))))
     }
-    if (identical(res$exit, "completed") && cell$option != "none" && !is.null(res$value) &&
+    if (!design_reset && identical(res$exit, "completed") && cell$option != "none" && !is.null(res$value) &&
             !isTRUE(res$value$assay_without_factors) && !k295KFound(res$value, cell$route)) {
         k295GuardStop(run, cell$route, cell$option, res$value)
     }
@@ -915,7 +940,7 @@ k295RunCell <- function(cell) {
     }
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
                 induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, seed = as.integer(cell$seed), outcome = outcome,
-                exit = res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = k295RecordSanitise(res$value), schema_check = schema_check, contrast_map = contrast_map,
+                exit = if (design_reset) "invalid_option_reset" else res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = k295RecordSanitise(res$value), schema_check = schema_check, contrast_map = contrast_map,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
                 samples_retained = samples, tables = tinfo, ruv = ruv, treat_ledger = as.list(led),
@@ -929,6 +954,6 @@ k295RunCell <- function(cell) {
         msrval::valArmRefused(if (!is.na(refusal_step)) refusal_step else "unknown",
                               if (!is.na(refusal_class)) refusal_class else (if (nrow(s)) s$class[[nrow(s)]] else "unclassed"))
     }
-    if (!identical(outcome, "completed")) stop(sprintf("did_not_complete (%s)", res$reason %||% res$exit), call. = FALSE)
+    if (!identical(outcome, "completed")) stop(sprintf("did_not_complete (%s)", if (design_reset) "invalid_option_reset" else res$reason %||% res$exit), call. = FALSE)
     list(ok = TRUE)
 }

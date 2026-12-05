@@ -490,6 +490,12 @@ k317CheckOnlyTokens <- function(only) {
 # from counted.R; n2 = N2, designb = design B, bd = design BD, bdn2 = design BD under N2.
 K317_GROUP_TOKENS <- c("n2", "designb", "bd", "bdn2")
 
+#' U-08 (declaration 1.3): a refusal-only batch group (qpair, lipid_s3: the options are expected to be refused) runs its two batch options and no `none` (BD).
+k317RefusalOnlyUnits <- function(only) {
+    t <- strsplit(only, ";", fixed = TRUE)[[1L]]; u <- sub("^units=", "", t[startsWith(t, "units=")])
+    length(u) == 1L && grepl("^(re:\\^)?(qpair|lipid_s3)-", u)
+}
+
 #' The groups of one script's `only` token: a named list group -> options (`none` added for `opts`)
 k317TokenGroups <- function(only) {
     tok <- strsplit(only, ";", fixed = TRUE)[[1L]]
@@ -511,7 +517,7 @@ k317CheckRequestBaselines <- function(req) {
         args <- unlist(s$args)
         if (length(args) < 7L) next
         k317CheckOnlyTokens(args[[7L]])
-        for (g in names(gr <- k317TokenGroups(args[[7L]]))) if (!"none" %in% gr[[g]]) bad <- c(bad, sprintf("script %d group %s", i, g))
+        for (g in names(gr <- k317TokenGroups(args[[7L]]))) if (!"none" %in% gr[[g]] && !(g %in% c("bd", "bdn2") && k317RefusalOnlyUnits(args[[7L]]))) bad <- c(bad, sprintf("script %d group %s", i, g))
     }
     if (length(bad)) k317Halt("k317_baseline_not_in_plan", sprintf("k317_baseline_not_in_plan: no baseline `none` in the generated plan of %s", paste(bad, collapse = "; ")))
     invisible(TRUE)

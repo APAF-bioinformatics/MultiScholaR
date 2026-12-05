@@ -59,6 +59,3 @@ l0-lipid-s3-refusal:lipid_s3-u001_supplied_controls	baseline	lipid_s3|lipid_s3-u
 l0-seqc-site:bd:N1:batch_in_model	within	seqc|seqc-AGR|trx_screen|batch_in_model|N1|BD	seqc|seqc-AGR|trx_screen|none|N1|BD	fingerprint;matrix_pre_ruv
 l0-seqc-site:bd:N1:groups_all_features_batch	within	seqc|seqc-AGR|trx_screen|groups_all_features_batch|N1|BD	seqc|seqc-AGR|trx_screen|none|N1|BD	fingerprint;matrix_pre_ruv
 l0-seqc-site:bd:N1:none-vs-A	within	seqc|seqc-AGR|trx_screen|none|N1|BD	seqc|seqc-AGR|trx_screen|none|N1|A	matrix_pre_ruv
-l0-qpair-refusal:bd:N1:none-vs-A	within	quartet_pairs|qpair-cross_laboratory-D5|trx_screen|none|N1|BD	quartet_pairs|qpair-cross_laboratory-D5|trx_screen|none|N1|A	matrix_pre_ruv
-l0-lipid-s3-refusal:bd:N1:none-vs-A	within	lipid_s3|lipid_s3-u001|lipid_canonical|none|N1|BD	lipid_s3|lipid_s3-u001|lipid_canonical|none|N1|A	matrix_pre_ruv
-l0-lipid-s3-refusal:bd:N2:none-vs-A	within	lipid_s3|lipid_s3-u001|lipid_canonical|none|N2|BD	lipid_s3|lipid_s3-u001|lipid_canonical|none|N2|A	matrix_pre_ruv

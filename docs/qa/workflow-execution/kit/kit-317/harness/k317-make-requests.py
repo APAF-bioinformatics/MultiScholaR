@@ -35,7 +35,8 @@ JOBS = [
  ("r2-lfq-tmt", "KIT-296", "proteomics", "161", "prot_lfq_fragpipe", "datasets=ion1", "ion1-full", FULL, "", "", "", 1648, 1.0, 6, 109),
  ("r2-lfq-tmt", "KIT-296", "proteomics", "162", "prot_tmt", "datasets=tmt", "R0-full", FULL, "", "", "", 1271, 1.0, 8, 109),
  ("r3-tmt-tech", "KIT-296", "proteomics", "162", "prot_tmt", "datasets=tmt_tech", "tmt_tech-full", "technical_replicates,none", "", "", "", 1270, 1.0, 8, 60),
- ("r4a-trx-quartet-bal-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^(qbal|qpair-)", NOSUP, "", "", "", 5291, 1.0, 8, 1563),
+ ("r4a-trx-quartet-bal-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbal", NOSUP, "", "", "", 407, 1.0, 1, 120),      # r4a is split by units for the BD tokens (qbal 5 of the 65 cells, qpair 60): the 0.9.1 seconds of the script by cell share
+ ("r4a-trx-quartet-bal-pairs", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qpair-", NOSUP, "", "", "", 4884, 1.0, 8, 1443),
  ("r4b-trx-quartet-batch", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=quartet_bal,quartet_pairs,quartet_batch", "re:^qbatch-", NOSUP, "", "", "", 5638, 1.0, 8, 1203),
  ("r5a-trx-airway-seqc", "KIT-297", "transcriptomics", "168", "trx_screen", "-", "airway-full", NOSUP, "", "", "", 218, 1.0, 2, 732),
  ("r5a-trx-airway-seqc", "KIT-297", "transcriptomics", "163", "trx_screen", "datasets=seqc", "re:^seqc", FULL, "", "", "", 2183, 1.0, 8, 732),
@@ -50,6 +51,31 @@ JOBS = [
  ("r8b-lipid-s3", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_s2,lipid_s3", "re:^lipid_s3-", FULL, NOSUP, "", "", 11156, 0.5, 5, 143),
  ("r9-lipid-full", "KIT-299", "lipidomics", "165", "lipid_canonical", "datasets=lipid_full", "re:^lipid_full-", FULL, NOSUP, "", "", 2216, 1.0, 5, 104),
 ]
+
+# U-04 of the counted jobs (declaration 1.3, 7.1; KIT-314 landed at 61a21c02): the design BD tokens of a script and the cell factor of its sizing.
+# key = (request name, units token) -> (bd options, bdn2 options, base cells of the script, added effective cells: refusal-only cells at 0.8).
+BATCH3 = "batch_in_model,groups_all_features_batch,none"; BATCH2 = "batch_in_model,groups_all_features_batch"
+BD_PLAN = {
+    ("r2-lfq-tmt", "R0-full"): (BATCH3, "", 6, 3),
+    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 3),      # available: the batch options carry no technical-replicate precondition (mod_omic_norm_panels.R, omicNormRuvUnavailableReason); the GUI check confirms
+    ("r4a-trx-quartet-bal-pairs", "re:^qbal"): (BATCH3, "", 5, 3),
+    ("r4a-trx-quartet-bal-pairs", "re:^qpair-"): (BATCH2, "", 60, 19.2),      # refusal-only: 24 cells at 0.8, no none (BD)
+    ("r5a-trx-airway-seqc", "airway-full"): (BATCH3, "", 5, 3),
+    ("r5a-trx-airway-seqc", "re:^seqc"): (BATCH3, "", 30, 24),      # 18 batch cells + 6 supplied cells new in 0.9.2
+    ("r6a-metab-a15-c0", "re:^(A15|C0_)"): (BATCH3, "", 88, 33),
+    ("r6b-metab-h-a", "re:^H[0-9]+[ab]$"): ("batch_in_model,none", "", 80, 40),
+    ("r6b-metab-h-b", "re:^H[0-9]+[ab]$"): ("groups_all_features_batch,none", "", 60, 40),
+    ("r6c-metab-c2", "re:^C2_"): (BATCH3, "", 80, 30),
+    ("r7a-lipid-s0", "re:^lipid_s0-"): (BATCH3, BATCH3, 120, 60),
+    ("r7b-lipid-s1", "re:^lipid_s1-"): (BATCH3, BATCH3, 120, 60),
+    ("r8a-lipid-s2", "re:^lipid_s2-"): (BATCH3, BATCH3, 120, 60),
+    ("r8b-lipid-s3", "re:^lipid_s3-"): (BATCH2, BATCH2, 120, 32),      # refusal-only: 40 cells at 0.8
+    ("r9-lipid-full", "re:^lipid_full-"): (BATCH3, BATCH3, 60, 30),
+}
+def bd_of(j):
+    """(bd, bdn2, cell factor) of a counted script."""
+    b = BD_PLAN.get((j[0], j[6]))
+    return (b[0], b[1], (b[2] + b[3]) / b[2]) if b else ("", "", 1.0)
 
 class GeneratorRefusal(Exception):
     pass
@@ -72,8 +98,16 @@ def only_token(j, inject=None):
     if n2: s += f";n2={n2}"
     if dB: s += f";designb={dB}"
     if rep: s += f";replica={rep}"
+    bd, bdn2, _ = bd_of(j)
+    if bd: s += f";bd={bd}"
+    if bdn2: s += f";bdn2={bdn2}"
     if inject == "unknown_token": s += ";batch=none"
     return s
+
+def refusal_only(groups):
+    """U-08 (declaration 1.3): a qpair or lipid_s3 batch group runs its two batch options and no none (BD)."""
+    u = groups.get("units", [""])
+    return len(u) == 1 and re.match(r"^(re:\^)?(qpair|lipid_s3)-", u[0]) is not None
 
 def check_only(only):
     keys = [t.split("=")[0] for t in only.split(";")]
@@ -81,17 +115,18 @@ def check_only(only):
     if bad: refuse(f"unknown token(s) {bad}: counted.R parses only {list(GROUP_TOKENS)}")
     groups = {t.split("=")[0]: t.split("=", 1)[1].split(",") for t in only.split(";") if "=" in t}
     for g in ("opts", "n2", "designb", "bd", "bdn2"):
-        if g in groups and "none" not in groups[g]: refuse(f"group {g} lacks none")
+        if g in groups and "none" not in groups[g] and not (g in ("bd", "bdn2") and refusal_only(groups)): refuse(f"group {g} lacks none")
 
 def sizing(j):
     measured_s, frac, prep, score_s = j[11], j[12], j[13], j[14]
-    scaled = (measured_s / 60.0 - prep) * frac + prep           # minutes: the fixed part stays, the cells scale
+    cf = bd_of(j)[2]      # the design BD cells added by 0.9.2 (BD_PLAN)
+    scaled = (measured_s / 60.0 - prep) * frac * cf + prep           # minutes: the fixed part stays, the cells scale
     trig = 1.5 * scaled + 10
     timeout = math.ceil(1.5 * scaled) + 10
-    score_min = score_s / 60.0 * frac
+    score_min = score_s / 60.0 * frac * cf
     score_t = min(90, max(30, math.ceil(score_min * 3) + 10))
     return dict(scaled_minutes=round(scaled, 1), split_trigger_value=round(trig, 1), split_trigger_limit=TIMEOUT_CAP, timeout_minutes=timeout,
-                score_timeout_minutes=score_t, fraction=round(frac, 3))
+                score_timeout_minutes=score_t, fraction=round(frac, 3), bd_cell_factor=round(cf, 3))
 
 def request(name, scripts, pkg, l0, inject=None):
     d = {"requested_by": f"KIT-317 0.9.2 {'L0 ' if l0 else ''}request {name}; not pushed until the freeze and the coordinator's word", "package_commit": pkg, "base_commit": "none", "tools_ref": "",
@@ -149,30 +184,45 @@ def skeleton_plan(name, jobs, path):
                                  "controls_untested": "TRUE" if o == "supplied_controls" else "FALSE", "controls_tested_label": "FALSE", "null_error_summary": "TRUE",
                                  "batch_in_model": "FALSE", "split_pair": u[:-1] if re.match(r"^H[0-9]+[ab]$", u) else "", "truth_modes": "", "truth_frame_rules": "",
                                  "pair_group": "", "truth_dir": "", "truth_ids": "", "replica": "TRUE" if (j[10] and o in ("none",) + tuple(j[10].split(","))) else "FALSE"})
+    for ji, j in enumerate(jobs):      # the design BD cells (declaration 1.3): baseline = the BD none of the unit and variant; a refusal-only group has none, so its baseline is design A's none
+        units = {"r6b": ["H1a", "H1b"]}.get(j[0][:3], ["u1"])
+        bd, bdn2, _ = bd_of(j)
+        for u in units:
+            for variant, opts in (("N1", bd), ("N2", bdn2)):
+                if not opts: continue
+                vs = "" if variant == "N1" else "@N2"
+                for o in opts.split(","):
+                    base = f"{name}-{ji}-{u}@none@BD{vs}" if "none" in opts.split(",") else f"{name}-{ji}-{u}@none{vs}"
+                    rows.append({"run": f"{name}-{ji}-{u}@{o}@BD{vs}", "option": o, "baseline_run": base, "set": j[0], "unit": u, "variant": variant, "design": "BD", "option_class": "",
+                                 "supplied_controls_file": "", "controls_untested": "FALSE", "controls_tested_label": "FALSE", "null_error_summary": "TRUE",
+                                 "batch_in_model": "TRUE" if o in ("batch_in_model", "groups_all_features_batch") else "FALSE", "split_pair": u[:-1] if re.match(r"^H[0-9]+[ab]$", u) else "",
+                                 "truth_modes": "", "truth_frame_rules": "", "pair_group": "", "truth_dir": "", "truth_ids": "", "replica": "TRUE" if (j[10] and o == "none") else "FALSE"})
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t"); w.writeheader(); w.writerows(rows)
 
-L0_CEILING_CORE_H = 26.0      # DISPATCH-STATE 2026-12-05, L0 ceiling 26 (coordinator budget decision; was 12 in 8.1 (h))
-L0_CEILING_DECISION = "DISPATCH-STATE 2026-12-05, L0 ceiling 26"
+L0_CEILING_CORE_H = 29.2      # VAL-610 (U-09): the final projection at the 61a21c02 re-pin, 26.5 core-h (398 min), x 1.1 = 29.2 (was 26 at DISPATCH-STATE 2026-12-05, 12 in 8.1 (h))
+L0_CEILING_DECISION = "VAL-610: L0 ceiling = final projection 26.5 core-h x 1.1 = 29.2 (re-pin 61a21c02)"
 # Open at the KIT-314 landing (audit Addendum 6 of AUDIT-KIT-317-harness-impl-20261205.md; coordinator rulings recorded with them)
 S3_OPEN_ITEMS = [
-    "U-01: no arm exists for batch_in_model and groups_all_features_batch (k295Arm stops on them; msrval valArmRuvDesign refuses both): at the landing write raw arms list(options = MultiScholaR.ruv_design_panel TRUE, overrides = the norm-prefix ruv_design, design_overrides) with the ruv head expectation, per route family, from the landed option ids; fixture: k295Arm returns an arm for both ids on each family",
-    "U-03 (coordinator ruling): every batch arm checks the applied ruv_design against the requested option after the norm step; a mismatch makes the cell invalid_option_reset, never scored and reported; the expected refusal for qpair and lipid_s3 is observed as the GUI closure or reset, not as a completed cell (the class from omicBatchDeclaration() on the saved design, inestimable_pairs computed by the runner; message pattern added to message-patterns.tsv and re-pinned)",
-    "U-05: the report filter requires a passing k317-replica-check.R result (done in the S3 repair pass, k317_report_filter_replica_unchecked); at the landing add the bd/bdn2 tokens with none (BD) to both R6b jobs so the job-a twin exists",
-    "U-08: settle at the landing against declaration 1.3: either count the 32 refusal-only none (BD) cells in 1.3 and 7.1, or let a refusal-only bd group omit none in the generator and the request check",
-    "U-09 (coordinator ruling): the stop rule is whichever binds first, the VAL-610 total cap or the per-job 1.5 x rule; at the re-pin set L0_CEILING_CORE_H and L0_CEILING_DECISION to the VAL-610 value (final projection x 1.1); the base est_min and the cell counts of each scaled row are in l0-cells.tsv (base_est_min, cells_before, cells_after) and est_min is checked against them",
-    "U-10: l0_rows() and l0_cells_sha256 read l0-cells.tsv from the working tree: at the landing read it with git show <package-commit>:<path> (or refuse when the working-tree copy differs) as the maps are",
-    "the design BD cells of the 17 counted jobs and their sizing wait for KIT-314 to land (N-10)",
-    "Addendum 6 section A6.5 (landing): re-read KIT-314 at the landed commit; the A6.3 (c) real-GUI batch check before L0; technical-replicate availability; the 8.1 (j) sha256s; VAL-610 campaign-ceiling rise; fixtures failing first: the original design step runs last (W-01), l0_est_check, the whichever-binds-first text and a metab_lc per-assay route (W-03)",
+    "Landing pass at the KIT-314 landing (v0.9-staging 61a21c02, merge 9c44a281) DONE: U-01 raw arms for batch_in_model and groups_all_features_batch (k295Arm), U-03 applied ruv_design checked against the requested option (k295DesignReset: invalid_option_reset, never scored, exit and outcome both invalid_option_reset), U-05 replica-check gate, U-08 refusal-only bd groups omit none (BD) (declaration 1.3 gives them 2 cells), U-09 L0 ceiling = VAL-610 (26.5 core-h x 1.1 = 29.2), U-10 l0-cells.tsv read with git show at a real package commit, W-01 and W-03 fixtures, counted-job BD tokens and sizing (BD_PLAN)",
+    "Still to come before the r0.5 freeze: the A6.3 (c) real-GUI batch check (request k317s3-guicheck, read at the landed head); KIT-316 and KIT-318 landing then one re-pin at the freeze head; the 7 frame digests and 4 trx norm UI checks that KIT-314 changed stay for the VAL-410 re-record (VAL-629); the 8.1 (j) sha256s at the freeze commit; the campaign ceiling rise of VAL-610 in the declaration text",
 ]
-L0_STOP_NOTE = "whichever binds first: the campaign total cap (VAL-610: the final projection x 1.1, set at the re-pin; until then the L0 cap, L0_CEILING_CORE_H = 26) or the per-job 1.5 x rule"
+L0_STOP_NOTE = "whichever binds first: the campaign total cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.2 at the 61a21c02 re-pin) or the per-job 1.5 x rule"
 L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are provisional until KIT-314 lands; final re-pin on the landed commit"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
 
-def l0_rows():
-    with open(os.path.join(HERE, "l0-cells.tsv"), newline="") as fh:
-        return list(csv.DictReader(fh, delimiter="\t"))
+def l0_cells_bytes(commit=None):
+    """U-10: the bytes of l0-cells.tsv; with a real --package-commit they are `git show <commit>:<path>` (refused when untracked there), otherwise the working tree."""
+    if commit and re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        raw = git_show(commit, os.path.relpath(os.path.join(HERE, "l0-cells.tsv"), ROOT))
+        if raw is None: refuse("l0-cells.tsv is not tracked at the package commit")
+        return raw
+    with open(os.path.join(HERE, "l0-cells.tsv"), "rb") as fh: return fh.read()
+
+def l0_rows(commit=None):
+    import io
+    return list(csv.DictReader(io.StringIO(l0_cells_bytes(commit).decode(), newline=""), delimiter="\t"))
 
 def l0_only(r):
     s = ("counted;" if r["counted"] == "TRUE" else "") + f"units={r['units']};opts={r['opts']}"
@@ -243,13 +293,13 @@ def sha256_file(path):
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 def build_l0(a, work):
-    """N-04: the 8.1 L0: the pinned cell list, a projection against the 26 core-h ceiling and a stop rule, sealed schema-check, blind-compare with the pinned map. Not the 17 counted jobs."""
+    """N-04: the 8.1 L0: the pinned cell list, a projection against the L0 ceiling (VAL-610) and a stop rule, sealed schema-check, blind-compare with the pinned map. Not the 17 counted jobs."""
     if not a.baseline_root or not a.manifest_sha256: refuse("an L0 request needs --baseline-root and --manifest-sha256 (8.1 (d))")
     bm = os.path.join(ROOT, a.baseline_root, "manifest.tsv")
     if not os.path.isfile(bm): refuse("the baseline root has no manifest.tsv (8.1 (d), S16)")
     man_sha = sha256_file(bm)
     if man_sha != a.manifest_sha256: refuse("the sha256 of the baseline manifest.tsv differs from --manifest-sha256")
-    rows = l0_rows()
+    rows = l0_rows(a.package_commit)
     l0_est_check(rows)
     res = [r for r in rows if r["resolved"] == "TRUE"]; unres = [r for r in rows if r["resolved"] != "TRUE"]
     jobs = collections.OrderedDict()
@@ -291,7 +341,7 @@ def build_l0(a, work):
         d = request(rq, scripts, a.package_commit, True, a.inject)
         d["_job_minutes"] = validate(d, True)
         reqs[rq] = d
-    return reqs, dict(l0_cells_sha256=sha256_file(os.path.join(HERE, "l0-cells.tsv")), l0_provisional=L0_PROVISIONAL, map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule=f"cancel a request whose run exceeds 1.5 x its projected minutes, or any request still running once the cumulative L0 core-h reaches {L0_CEILING_CORE_H:g}; {L0_STOP_NOTE}", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
+    return reqs, dict(l0_cells_sha256=__import__("hashlib").sha256(l0_cells_bytes(a.package_commit)).hexdigest(), l0_provisional=L0_PROVISIONAL, map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule=f"cancel a request whose run exceeds 1.5 x its projected minutes, or any request still running once the cumulative L0 core-h reaches {L0_CEILING_CORE_H:g}; {L0_STOP_NOTE}", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
 
 def build_counted(a, work):
     prefix = "k317"

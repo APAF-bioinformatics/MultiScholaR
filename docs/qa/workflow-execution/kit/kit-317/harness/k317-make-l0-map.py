@@ -50,8 +50,8 @@ for c in cells:
                   "fingerprint;matrix_pre_ruv" if (r["option"] == "first_pass_nulls" and c["route"] == "trx_screen") else "fingerprint;matrix_pre_ruv;call_counts")
         rows.setdefault(c["job"], []).append(dict(pair_id=f"{c['l0_id']}:{r['run']}", kind="baseline", l0_key=key, ref_key=f"{ud}#{r['run']}", fields=fields))
 # S3 (PROVISIONAL until KIT-314 lands): within-job pairs of the design BD cells, which have no 0.9.1 baseline (1.3): every BD batch option shares the fingerprint and the
-# pre-RUV matrix of the BD `none`; the BD `none` matrix equals design A's (its fingerprint differs by design). A refusal-only unit (qpair, lipid_s3) has no batch cell to
-# compare: only its BD `none` against A's.
+# pre-RUV matrix of the BD `none`; the BD `none` matrix equals design A's (its fingerprint differs by design). A refusal-only unit (qpair, lipid_s3) runs only its two batch
+# options (declaration 1.3, U-08: no `none` (BD)): it has no within pair.
 for c in cells:
     st = find_set(find_unit_dir(c["units"], set(c["opts"].split(","))).split("/")[0], c["units"])
     for tok, variant in (("bd", "N1"), ("bdn2", "N2")):
@@ -62,7 +62,7 @@ for c in cells:
             for o in opts:
                 if o != "none":
                     rows.setdefault(c["job"], []).append(dict(pair_id=f"{c['l0_id']}:bd:{variant}:{o}", kind="within", l0_key=key(o, variant, "BD"), ref_key=key("none", variant, "BD"), fields="fingerprint;matrix_pre_ruv"))
-        rows.setdefault(c["job"], []).append(dict(pair_id=f"{c['l0_id']}:bd:{variant}:none-vs-A", kind="within", l0_key=key("none", variant, "BD"), ref_key=key("none", variant, "A"), fields="matrix_pre_ruv"))
+        if "none" in opts: rows.setdefault(c["job"], []).append(dict(pair_id=f"{c['l0_id']}:bd:{variant}:none-vs-A", kind="within", l0_key=key("none", variant, "BD"), ref_key=key("none", variant, "A"), fields="matrix_pre_ruv"))
 os.makedirs(a.out_dir, exist_ok=True)
 pins = []
 for job in sorted({c["job"] for c in cells}):
