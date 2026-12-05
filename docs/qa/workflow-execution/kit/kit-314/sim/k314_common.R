@@ -161,7 +161,7 @@ k314Setup <- function(cell, design, true_batch, seed) {
     rownames(declared_design) <- declared_design$Run
     declaration <- omicBatchDeclaration(declared_design, "group")
     list(design = declared_design, declared = declared, true = true_batch, declaration = declaration,
-        info = list(decl_class = declaration$class, decl_levels = declaration$n_levels, decl_residual_df = declaration$residual_df,
+        info = list(decl_class = if (isTRUE(declaration$declared)) declaration$class else "not_applicable_one_batch_level", decl_levels = declaration$n_levels, decl_residual_df = declaration$residual_df,
             mislabelled = if (is.null(true_batch)) NA_real_ else sum(declared != as.character(true_batch)),
             k_limit = declaration$residual_df - 1L))
 }
@@ -169,6 +169,11 @@ k314Setup <- function(cell, design, true_batch, seed) {
 # Arm 52 takes k = E with the batch in its model; E above n - rank([groups, batch]) - 1 is the extended limit's refusal (R3-02).
 # Arm 7 has no batch in its model: its limit is the package's n - groups - 1 and the base scripts' own (audit F1).
 k314GuardK <- function(k, setup) {
+    # KIT-316 defect: a declaration with fewer than two batch levels has no limit (NA): not applicable, a classed refusal, never an error.
+    if (!is.null(setup) && is.na(setup$info$k_limit)) {
+        stop(structure(class = c("k314_refusal", "s1_refusal", "s3_refusal", "error", "condition"),
+            list(message = "not applicable: one batch level", call = NULL)))
+    }
     if (!is.null(setup) && k > setup$info$k_limit) {
         stop(structure(class = c("k314_refusal", "s1_refusal", "s3_refusal", "error", "condition"),
             list(message = sprintf("k = %d is above n - rank([groups, batch]) - 1 = %d", k, setup$info$k_limit), call = NULL)))

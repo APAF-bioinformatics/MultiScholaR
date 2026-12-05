@@ -233,3 +233,28 @@ test_that("F10 the combined batch option closes on a design with technical repli
         expect_null(Find(function(option) identical(option$id, "groups_all_features_batch"), open$options)$unavailable_now)
     }
 })
+
+# KIT-316 defect: a declared batch column with fewer than two levels is "not applicable: one batch level", never an error.
+test_that("a one-level batch is refused by the package in plain words and is not applicable in the harness", {
+    one_level <- data.frame(Run = sprintf("run_%03d", 1:12), group = rep(c("A", "B"), each = 6L), batch = "b1", stringsAsFactors = FALSE)
+    rownames(one_level) <- one_level$Run
+    refusal <- tryCatch(assertProtRuvBatchEstimable(one_level, "group"), prot_ruv_batch_not_estimable = function(e) e)
+    expect_s3_class(refusal, "prot_ruv_batch_not_estimable")
+    expect_match(conditionMessage(refusal), "at least two different ones")
+
+    common <- NULL
+    for (candidate in c("docs/qa/workflow-execution/kit/kit-314/sim/k314_common.R",
+        file.path("..", "..", "docs/qa/workflow-execution/kit/kit-314/sim/k314_common.R"),
+        file.path("..", "..", "..", "docs/qa/workflow-execution/kit/kit-314/sim/k314_common.R"))) {
+        if (file.exists(candidate)) { common <- candidate; break }
+    }
+    skip_if(is.null(common), "the harness file is not in this checkout")
+    env <- new.env(parent = globalenv())
+    sys.source(common, envir = env)
+    setup <- env$k314Setup("BM", data.frame(Run = one_level$Run, group = one_level$group, stringsAsFactors = FALSE), rep("b1", 12L), 123L)
+    expect_identical(setup$info$decl_class, "not_applicable_one_batch_level")
+    expect_identical(setup$info$decl_levels, 1L)
+    outcome <- tryCatch(env$k314GuardK(1L, setup), error = function(e) e)
+    expect_s3_class(outcome, "k314_refusal")
+    expect_match(conditionMessage(outcome), "not applicable: one batch level")
+})
