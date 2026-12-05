@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-318 I04 follow-up: states digests of test-trx-norm-module.R updated (predictions-selectable.md note 2, committed before this request); head only, expected 93/16 as staging",
+  "label": "KIT-318 I04b norm-module",
+  "package_commit": "23c90d6408e988632b07c403f885b0c8c61710c2",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-trx-norm-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
