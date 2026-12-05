@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-313 5.4 public Quartet RNA (qbatch x21): s075/s050/s025/s010 + legacy + none; about 8.4 core-h; ceiling 100, 88.91 left (VAL-622/623); run commit 39a84f881",
+  "label": "k313pub-r4b-trx-quartet-batch-39a84f88",
+  "package_commit": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
+  "base_commit": "none",
+  "tools_ref": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k313pub-r4b-trx-quartet-batch-39a84f88-1",
+        "counted;units=re:^qbatch-;opts=first_pass_nulls_s075,first_pass_nulls_s050,first_pass_nulls_s025,first_pass_nulls_s010,first_pass_nulls_legacy,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-r4b-trx-quartet-batch-39a84f88-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 153
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k313pub-r4b-trx-quartet-batch-39a84f88-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-r4b-trx-quartet-batch-39a84f88-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 71
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

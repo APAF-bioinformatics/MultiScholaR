@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-313 5.4 public p15 DIA: s075/s050/s025/s010 + legacy + none; about 5.9 core-h; ceiling 100, 88.91 left (VAL-622/623); run commit 39a84f881",
+  "label": "k313pub-r1a-dia-39a84f88",
+  "package_commit": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
+  "base_commit": "none",
+  "tools_ref": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "160",
+        "prot_dia",
+        "-",
+        "datasets=p15",
+        "k313pub-r1a-dia-39a84f88-1",
+        "counted;units=p15-full;opts=first_pass_nulls_s075,first_pass_nulls_s050,first_pass_nulls_s025,first_pass_nulls_s010,first_pass_nulls_legacy,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-r1a-dia-39a84f88-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 155
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k313pub-r1a-dia-39a84f88-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-r1a-dia-39a84f88-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
