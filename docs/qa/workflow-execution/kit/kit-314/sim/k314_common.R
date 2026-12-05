@@ -85,6 +85,21 @@ k314Run <- function(simulator, script_name, edits, command_args) {
             paste0("KIT-314 base file sha256 ", base_files, ": ", hashes),
             paste("KIT-314 patched run copy sha256:", digest::digest(text, algo = "sha256", serialize = FALSE))), file = meta, sep = "\n", append = TRUE)
     }
+    # VAL-590 (owner, 2026-12-05): the refusal rate per cell and arm is printed beside every outcome (rows of status "refused" over the runs
+    # of the cell, full subset; a run with fewer than two declared batch levels is counted as not applicable). A refused seed stays scored as arm 1.
+    runs_file <- file.path(command_args[[1L]], sprintf("%s-runs.tsv", tolower(simulator)))
+    if (file.exists(runs_file)) {
+        table <- utils::read.delim(runs_file, stringsAsFactors = FALSE, check.names = FALSE)
+        table <- table[table$subset == "full", , drop = FALSE]
+        keys <- unique(table[, c("cell", "arm")])
+        rates <- do.call(rbind, lapply(seq_len(nrow(keys)), function(i) {
+            rows <- table[table$cell == keys$cell[[i]] & table$arm == keys$arm[[i]], , drop = FALSE]
+            data.frame(simulator = simulator, cell = keys$cell[[i]], arm = keys$arm[[i]], runs = nrow(rows), refused = sum(rows$status == "refused"),
+                refusal_rate = sum(rows$status == "refused") / nrow(rows), not_applicable_one_batch_level = sum(rows$decl_class %in% "not_applicable_one_batch_level"),
+                stringsAsFactors = FALSE)
+        }))
+        utils::write.table(rates, file.path(command_args[[1L]], sprintf("%s-refusal-rates.tsv", tolower(simulator))), sep = "\t", quote = FALSE, row.names = FALSE)
+    }
     invisible(TRUE)
 }
 

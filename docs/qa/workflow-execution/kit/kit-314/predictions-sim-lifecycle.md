@@ -92,6 +92,8 @@ BM is kept as specified; no change to the declared workload to obtain an informa
 R3-02 rule (as arm 1, counted, not redrawn) and reported as they fall, with the refusal rate per simulator. Pilot (seeds 9001-9020): S1 20 of 20, S2 2 of 20, S3 0 of 20. **BM in S1 says nothing about
 arms 7 and 52**: every S1 BM seed is a refusal for them.
 
+**Corrected 2026-12-05 (VAL-590, owner).** The paragraph above is superseded for arm 7. Arm 7 carries no batch term, so the extended k limit never applied to it: its pilot refusals (S1 20 of 20, S2 2 of 20) were a simulator artifact, void, and arm 7 now runs as the package runs it, with its own k, and is never scored as arm 1 because of the batch limit. Only arm 52's refusals (k = E above 4 in BM) stand and are scored as arm 1 under the frozen R3-02 rule, counted, reported and never redrawn; BM in S1 is read as the cost of arm 52's refusal, not as a comparison. The refusal rate per cell and arm is written to `<sim>-refusal-rates.tsv` beside every outcome; the class rule is unchanged. Ticket 5.2's sentence is corrected to match.
+
 S4 (`sim/k314_s4.R`, 18 anchored edits of the KIT-313 s4_lipid_metab.R, parse-checked by `K314_DRYRUN=1`; nothing run): cells B0, BP25, BP50, BU, BC, BM, C0-k314, C3-k314, C4-k314, S8-k314 at the
 common seed indexes (S8 = B1 at index 15), BN and BA asserted `aliased` per seed. Generator changes, declared: `first_a` (BC: 5 controls and 1 treated sample in the first batch), `batches` (BM: six
 batches of two, one sample of each group, five standardised indicator contrasts each drawn as S8's step, no batch step on the QC injections), BU = the base "three" cell (drift, step, an undeclared
