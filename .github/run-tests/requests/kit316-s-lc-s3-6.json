@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637), prediction CP-L: simulator lifecycle transcriptomics on the head of the pass (D8 of the supplied lists, the instrument gate, dg keys), blind (K316_REDACT); not counted evidence",
+  "label": "KIT-316 CP-L simulator lifecycle s3 at e7fb2a0d",
+  "package_commit": "e7fb2a0da00a0e535facee858224ee6e388705c7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s3",
+        "k316-lc-s3",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s3",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
