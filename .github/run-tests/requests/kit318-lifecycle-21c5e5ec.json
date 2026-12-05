@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-318 implementer: section 6 lifecycle request (instrument check only: one run per cell through completion, then a planted failure); predictions frozen in docs/qa/workflow-execution/kit/kit-318/predictions.md at 21c5e5ec; booked to the 40 core-hour check budget",
+  "label": "KIT-318 section 6 lifecycle 21c5e5ec",
+  "package_commit": "21c5e5ec34ee6da44055068e1863b6ceae401c9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-318/sim/k318_paired.R",
+      "args": [
+        "run",
+        "k318-lifecycle",
+        "lifecycle",
+        "1",
+        "1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k318-lifecycle",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
