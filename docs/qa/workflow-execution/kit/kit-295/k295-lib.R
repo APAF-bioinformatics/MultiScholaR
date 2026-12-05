@@ -5,6 +5,7 @@ K295_DIR <- "docs/qa/workflow-execution/kit/kit-295"
 K295_KIT <- "docs/qa/workflow-execution/kit"
 K295_HARNESS <- file.path(K295_KIT, "kit-159", "harness")
 K295_UA <- "data-fetch/1.0"
+K317_DIR <- "docs/qa/workflow-execution/kit/kit-317"       # the fetch-once cache library and the 0.9.2 harness files (KIT-317 section 6)
 
 #' Install msrval from this checkout into the runner temp folder and attach it
 k295Prelude <- function() {
@@ -26,6 +27,19 @@ k295Prelude <- function() {
 k295Tmp <- function() Sys.getenv("RUNNER_TEMP", tempdir())
 
 k295Sha256 <- function(path) digest::digest(file = path, algo = "sha256")
+
+# Transport fallback (amendment-fetchfix): HTTPS on ftp.pride.ebi.ac.uk refused connections while HTTP and FTP on
+# the same host and path served the bytes. Declared URL first, then http://, then ftp://, same host and path, for that
+# host only. The bytes are verified by size and SHA-256 against the declared files, so the transport cannot change them.
+K295_STATE <- new.env()
+K295_STATE$scheme <- NA_character_
+k295Candidates <- function(url) {
+    if (!grepl("^https://ftp[.]pride[.]ebi[.]ac[.]uk/", url)) return(url)
+    c(url, sub("^https://", "http://", url), sub("^https://", "ftp://", url))
+}
+k295Scheme <- function(url) sub("^([a-z]+)://.*", "\\1", url)
+k295LogFile <- function() Sys.getenv("K295_DL_LOG", file.path(k295Tmp(), "dl.log"))
+k295Log <- function(...) cat(k295Now(), sprintf(...), "\n", file = k295LogFile(), append = TRUE)
 
 #' One curl call; the status line and the headers come back, the body goes to `dest` or nowhere
 k295Curl <- function(args, dest = NULL) {
@@ -51,11 +65,21 @@ k295Download <- function(url, destfile) {
     for (i in 1:8) {
         have <- if (file.exists(destfile)) file.size(destfile) else 0
         use_resume <- resume_ok && have > 0
-        r <- k295Curl(c("-L", "--fail", "--max-time", "3300", if (use_resume) c("-C", "-"), url), destfile)
+        served <- url
+        for (cand in k295Candidates(url)) {          # declared scheme first, then http, then ftp (same host and path)
+            have <- if (file.exists(destfile)) file.size(destfile) else 0
+            use_resume <- resume_ok && have > 0
+            served <- cand
+            r <- k295Curl(c("-L", "--fail", "--connect-timeout", "30", "--max-time", "3300",
+                            if (use_resume) c("-C", "-"), cand), destfile)
+            if (length(k295Candidates(url)) > 1L) say("scheme %s curl_exit=%d", k295Scheme(cand), r$status)
+            if (r$status == 0L || r$status == 33L) break
+        }
+        K295_STATE$scheme <- k295Scheme(served)
         got <- if (file.exists(destfile)) file.size(destfile) else 0
         say("attempt %d resume=%s from=%.0f curl_exit=%d now=%.0f", i, use_resume, have, r$status, got)
         if (r$status == 33L && have > 0) {          # range not satisfiable: complete, or no resume support
-            h <- k295Head(url)
+            h <- k295Head(served)
             if (is.na(h$length) || got != h$length) { unlink(destfile); resume_ok <- FALSE; next }
         } else if (r$status != 0L) {
             Sys.sleep(15 * i)
@@ -106,15 +130,26 @@ u32 <- function(b, i) sum(as.numeric(b[i + 0:3]) * 256^(0:3))
 k295RangeBytes <- function(url, from, to, attempts = 5L) {
     tmp <- tempfile("range-")
     on.exit(unlink(tmp), add = TRUE)
+    want <- to - from + 1
     for (i in seq_len(attempts)) {
-        r <- k295Curl(c("-L", "--fail", "-r", sprintf("%.0f-%.0f", from, to), "--max-time", "600",
-                        "-w", "%{http_code}", url), tmp)
-        code <- suppressWarnings(as.integer(sub(".*?([0-9]{3})$", "\\1", paste(r$out, collapse = ""))))
-        if (r$status == 0L && identical(code, 206L) && file.exists(tmp) &&
-                file.size(tmp) == to - from + 1) {
-            return(readBin(tmp, "raw", file.size(tmp)))
+        for (cand in k295Candidates(url)) {          # declared scheme first, then http, then ftp (same host and path)
+            sch <- k295Scheme(cand)
+            unlink(tmp)
+            r <- k295Curl(c("-L", "--fail", "--connect-timeout", "30", "-r", sprintf("%.0f-%.0f", from, to),
+                            "--max-time", "600", "-w", "%{http_code}", cand), tmp)
+            code <- suppressWarnings(as.integer(sub(".*?([0-9]{3})$", "\\1", paste(r$out, collapse = ""))))
+            size_ok <- file.exists(tmp) && file.size(tmp) == want
+            # ftp answers with FTP codes, not 206: exit 0 and the exact requested length is the acceptance
+            ok <- if (sch == "ftp") r$status == 0L && size_ok else r$status == 0L && identical(code, 206L) && size_ok
+            if (length(k295Candidates(url)) > 1L) {
+                k295Log("range %s curl_exit=%d ok=%s", sch, r$status, ok)
+            }
+            if (ok) {
+                K295_STATE$scheme <- sch
+                return(readBin(tmp, "raw", file.size(tmp)))
+            }
+            if (sch != "ftp" && identical(code, 200L)) stop("the server ignored the Range request (HTTP 200)", call. = FALSE)
         }
-        if (identical(code, 200L)) stop("the server ignored the Range request (HTTP 200)", call. = FALSE)
         Sys.sleep(10 * i)
     }
     stop("range request failed", call. = FALSE)
@@ -213,13 +248,13 @@ k295FetchTicket <- function(n, roles = NULL) {
     for (i in seq_len(nrow(man))) {
         if (nzchar(man$members[[i]]) && !file.exists(file.path(kit, man$members[[i]]))) man$members[[i]] <- ""
     }
-    options(k295.expected = stats::setNames(man$sha256, man$url))
-    msrval::valFetchInputs(man, dest, members_dir = kit, download = k295Download)
+    # KIT-317 F-02: every input comes out of the restored cache, size and SHA-256 checked; no download function, no fallback
+    # (a miss refuses with k317_cache_miss; K317_ALLOW_DOWNLOAD is refused at set-up by k317SetupCheck)
+    if (!exists("k317Download", mode = "function")) source(file.path(K317_DIR, "k317-cache-lib.R"))
+    msrval::valFetchInputs(man, dest, members_dir = kit, download = k317Download(), attempts = 1L, backoff = 0)   # a cache copy is deterministic: no retry
     if (n == 161L && (is.null(roles) || "ionstar_zip" %in% roles)) {
-        z <- m[m$role == "ionstar_zip", ]
-        got <- k295FetchZipMembers(z$url, as.numeric(z$bytes), file.path(kit, "members-ionstar_zip.tsv"),
-                                   file.path(dest, "pxd057758", "ionstar_zip-members"))
-        if (!all(got$status == "verified")) stop("IonStar members not verified by range", call. = FALSE)
+        got <- k317RestoreMembers(161L, "ionstar_zip", file.path(dest, "pxd057758", "ionstar_zip-members"))
+        if (!length(got) || !all(file.exists(got))) stop("IonStar members not restored from the cache", call. = FALSE)
     }
     dest
 }

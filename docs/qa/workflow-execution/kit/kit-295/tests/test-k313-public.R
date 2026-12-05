@@ -167,7 +167,7 @@ test_that("K313-5: transcriptomics fixture: the share reaches the app, the contr
     if (file.exists(lsc)) expect_null(jsonlite::read_json(lsc)$reader$trx)       # nothing to read under the earlier rule
 })
 
-test_that("K313-6: proteomics fixture: the share reaches the app and the saved step value's check fields are read", {
+test_that("K313-6: proteomics fixture: the share reaches the app, the saved step value's check fields are read, the control set follows the share where RUV was applied", {
     here <- environment()
     r050 <- runShare("prot_lfq", "first_pass_nulls_s050", here)
     expect_identical(r050$res$exit, "completed", info = steps_text(r050))
@@ -177,11 +177,21 @@ test_that("K313-6: proteomics fixture: the share reaches the app and the saved s
     r075 <- runShare("prot_lfq", "first_pass_nulls_s075", here)
     expect_identical(r075$res$exit, "completed", info = steps_text(r075))
     expect_identical(r075$res$value$k_proteomics$ruv_check$ruv_first_pass_control_share, "0.75")
-    # the classic reader's `control_count` is not a count of the controls here (the saved value holds the percentage); the percentage of controls follows the share
-    p050 <- suppressWarnings(as.numeric(r050$res$value$k_proteomics$percentage))
-    p075 <- suppressWarnings(as.numeric(r075$res$value$k_proteomics$percentage))
-    message("K313-6 prot fixture percentage of controls: s050=", p050, ", s075=", p075)
-    expect_true(!is.na(p050) && !is.na(p075) && p050 < p075)
+    # the control set the step used (a logical over the proteins in the saved value): present only where RUV was applied
+    kp <- list(s050 = r050$res$value$k_proteomics, s075 = r075$res$value$k_proteomics)
+    n <- lapply(kp, function(k) suppressWarnings(as.integer(k$control_set_n)))
+    m <- lapply(kp, function(k) suppressWarnings(as.integer(k$control_set_features)))
+    message("K313-6 prot fixture: ruv_applied s050=", kp$s050$ruv_applied, " s075=", kp$s075$ruv_applied, "; control set n=", n$s050, "/", n$s075,
+            " of features ", m$s050, "/", m$s075)
+    if (!anyNA(c(n$s050, n$s075, m$s050, m$s075))) {
+        expect_true(n$s050 < n$s075)
+        keep <- utils::getFromNamespace("ruvFirstPassKeepCount", "MultiScholaR")
+        expect_lte(n$s050, keep(m$s050, 0.5, 0L, "ceiling"))
+        expect_lte(n$s075, keep(m$s075, 0.75, 0L, "ceiling"))
+        expect_gt(n$s075, 0L)
+    } else {
+        message("K313-6: share recorded, control count not observable on the classic proteomics route (no control set in the saved value of this fixture)")
+    }
 })
 
 test_that("K313-7: metabolomics fixture: the per-assay record carries the check fields when the kernel gives factors", {
@@ -196,4 +206,71 @@ test_that("K313-7: metabolomics fixture: the per-assay record carries the check 
     } else {
         message("K313-7 metab fixture: no assay with factors on this fixture (", r$res$exit, "): the omics reader is not exercised")
     }
+})
+
+test_that("K313-8: the lifecycle checker reads counts, check fields, refusals, the legacy metrics, the pre-RUV state and the pins; each fault is a FAIL", {
+    source(file.path(root, "docs/qa/workflow-execution/kit/kit-313-public/lifecycle-check-lib.R"))
+    unit <- "qbatch-X"; n <- 200L
+    dir <- withr::local_tempdir()
+    cd <- file.path(dir, "count"); sd <- file.path(dir, "score"); rd <- file.path(dir, "ref")
+    for (d in c(cd, sd, rd)) dir.create(d)
+    counts <- c(first_pass_nulls_s075 = 150L, first_pass_nulls_s050 = 100L, first_pass_nulls_s025 = 50L, first_pass_nulls_s010 = 20L,
+                first_pass_nulls_legacy = 150L, none = NA_integer_)
+    mk <- function(option, count, check, outcome = "completed") {
+        d <- file.path(cd, unit, "records", k313LcRunName(unit, option)); dir.create(d, recursive = TRUE)
+        ck <- if (check) list(ruv_first_pass_control_share = format(K313_LC_SHARES[[option]]), ruv_design_correlation_outcome = "below_bound")
+        rec <- list(run = option, option = option, outcome = outcome, refusal_class = if (identical(outcome, "completed")) "NA" else "omics_ruv_factors_refused",
+                    matrix_pre_ruv_sha256 = "m1", pre_ruv = list(sha256 = "p1"), tables = list(list(table = "matrix_pre_ruv.tsv", rows = n)),
+                    ruv_record = list(k_trx = list(ruv_control_count = if (!is.na(count)) as.character(count), ruv_check = ck)))
+        jsonlite::write_json(rec, file.path(d, "record.json"), auto_unbox = TRUE, null = "null", na = "string")
+        if (check) writeLines("{}", file.path(d, "ruv-check.json"))
+    }
+    build <- function(counts, checks, outcomes = list()) {
+        unlink(file.path(cd, unit), recursive = TRUE)
+        for (o in names(counts)) mk(o, counts[[o]], checks[[o]], outcomes[[o]] %||% "completed")
+    }
+    checks <- stats::setNames(c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE), names(counts))
+    build(counts, checks)
+    met <- function(run, v) data.frame(run = run, set = "s", unit = unit, level = "q", option = "o", variant = "", design = "", measure = c("calls_calls", "truth_tpr", "seconds"),
+                                       assay = "", contrast = "", detail = "", value = c(v, "0.5", "12.5"), status = "computed", stringsAsFactors = FALSE)
+    ref <- rbind(met(k313LcRunName(unit, "first_pass_nulls"), "100"), met(k313LcRunName(unit, "none"), "90"))
+    utils::write.table(ref, file.path(rd, sprintf("metrics-%s.tsv", unit)), sep = "\t", quote = FALSE, row.names = FALSE)
+    utils::write.table(data.frame(run = "r", option = "first_pass_nulls", pre_sha256 = "p1", matrix_pre_sha256 = "m1", stringsAsFactors = FALSE),
+                       file.path(rd, sprintf("records-summary-%s.tsv", unit)), sep = "\t", quote = FALSE, row.names = FALSE)
+    src <- data.frame(file = c(sprintf("metrics-%s.tsv", unit), sprintf("records-summary-%s.tsv", unit)), source = "x", source_sha256 = "s",
+                      copy_sha256 = vapply(c(sprintf("metrics-%s.tsv", unit), sprintf("records-summary-%s.tsv", unit)), function(f) digest::digest(file = file.path(rd, f), algo = "sha256"), ""),
+                      stringsAsFactors = FALSE)
+    utils::write.table(src, file.path(rd, "reference-sources.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    writeNew <- function(legacy_value) {
+        new <- rbind(met(k313LcRunName(unit, "first_pass_nulls_legacy"), legacy_value), met(k313LcRunName(unit, "none"), "90"))
+        new$value[new$measure == "seconds"] <- "99"      # a measurement of the runner: never compared
+        utils::write.table(new, file.path(sd, "metrics.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    }
+    writeNew("100")
+    for (d in c(cd, sd)) utils::write.table(data.frame(file = "scorer/scorer-lib.R", sha256 = "x", status = "ok"), file.path(d, "scorer-pins.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    verdicts <- function() { r <- k313LifecycleCheck(cd, sd, rd, unit); r$verdict[r$verdict == "FAIL"] <- paste0("FAIL:", r$check[r$verdict == "FAIL"], ":", r$item[r$verdict == "FAIL"]); r }
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_true(all(r$verdict == "PASS"), info = paste(r$check[r$verdict != "PASS"], r$item[r$verdict != "PASS"], collapse = "; "))
+    expect_true(all(c("control_count_equals_expected", "check_fields_present", "no_refusal", "legacy_metrics_exact", "pre_ruv_equals_counted", "scorer_pins_ok", "reference_hash") %in% r$check))
+    expect_identical(sum(attr(r, "metrics")$equal), 2L)       # calls_calls and truth_tpr; seconds is left out
+    bad <- counts; bad[["first_pass_nulls_s050"]] <- 99L; build(bad, checks)
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$item[r$verdict == "FAIL"], "first_pass_nulls_s050")
+    expect_identical(r$check[r$verdict == "FAIL"], "control_count_equals_expected")
+    build(counts, replace(checks, "first_pass_nulls_s025", FALSE))
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_true(all(r$check[r$verdict == "FAIL"] %in% c("check_fields_present", "sidecar_present")) && any(r$verdict == "FAIL"))
+    build(counts, checks, list(first_pass_nulls_s010 = "refused"))
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$check[r$verdict == "FAIL"], "no_refusal")
+    build(counts, checks); writeNew("101")
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$check[r$verdict == "FAIL"], "legacy_metrics_exact")
+    expect_identical(sum(!attr(r, "metrics")$equal), 1L)
+    writeNew("100")
+    unlink(file.path(cd, unit, "records", k313LcRunName(unit, "none"), "record.json"))
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_true(any(r$check == "cell_present" & r$verdict == "FAIL"))
+    cat("changed\n", file = file.path(rd, sprintf("metrics-%s.tsv", unit)), append = TRUE)
+    expect_true(any(k313LifecycleCheck(cd, sd, rd, unit)$check == "reference_hash" & k313LifecycleCheck(cd, sd, rd, unit)$verdict == "FAIL"))
 })

@@ -1,0 +1,246 @@
+run	set	unit	level	option	variant	design	measure	assay	contrast	detail	value	status
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			cell_status			completed	NA	completed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			seconds				257.208060026169	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			samples_retained				6	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			k_recorded			2	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			n_unmapped_keys				0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			samples_matched			exact	6	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			k_assay	all			2	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			n_common_features	all			26169	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			pca_status	all			NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_w	all		option	43.5004629621612	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_primary	all		option	244.161786711283	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_mean	all		option	244.161786711283	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S	all		option	5.61285490050224	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S_mean	all		option	5.61285490050224	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_w_df	all		option	61.5189446905971	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_full	all		option	244.161786711283	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S_df	all		option	3.96888776196126	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_w	all		baseline	46.5965480136074	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_primary	all		baseline	121.746083650304	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_mean	all		baseline	121.746083650304	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S	all		baseline	2.6127704484622	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S_mean	all		baseline	2.6127704484622	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_w_df	all		baseline	62.9820759733749	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_full	all		baseline	121.75100191497	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S_df	all		baseline	1.93310557064583	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			ratio_D_w	all			0.933555484613537	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			ratio_D_b_primary	all			2.00550013101529	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			ratio_S	all			2.14823881822676	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			ratio_S_df	all			2.05311485426805	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			words_D_w	all		tighter	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			words_D_b	all		further apart	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			words_S	all		more separated	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_w	all		sensitivity linear approximation of the test's model	43.5004629621612	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			D_b_primary	all		sensitivity linear approximation of the test's model	244.161786711282	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S	all		sensitivity linear approximation of the test's model	5.61285490050224	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			S_df	all		sensitivity linear approximation of the test's model	3.96888776196126	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			rle_abs_median	all		option	0.00208023412716729	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			rle_iqr	all		option	0.199610082150493	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			rle_abs_median	all		baseline	0.00312986081265576	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			rle_iqr	all		baseline	0.29742782889917	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			rle_abs_median	all		sensitivity	0.00208023412716951	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			rle_iqr	all		sensitivity	0.199610082150489	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			silhouette_group	all		option	0.764986963994072	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			lisi_group	all		option	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			lisi_group_full_space	all		option	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			silhouette_batch	all		option	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			lisi_batch	all		option	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			silhouette_group	all		baseline	0.552653220319088	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			lisi_group	all		baseline	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			silhouette_batch	all		baseline	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			lisi_batch	all		baseline	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			pvca	all		option	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			pvca	all		baseline	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			pvca	all		sensitivity	NA	no batch
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_group	all		option	0.35102597218028	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_df_resid	all		option	2	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_q	all		option	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			chance_level	all		option	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_group	all		baseline	0.437037992576422	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_df_resid	all		baseline	4	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_q	all		baseline	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			chance_level	all		baseline	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			calls_tested	all	D5-D6		26169	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			calls_calls	all	D5-D6		5	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			calls_up	all	D5-D6		0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			calls_down	all	D5-D6		5	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			calls_call_rate	all	D5-D6		0.000191065764836257	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin01	2787	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin02	1943	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin03	1707	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin04	1513	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin05	1397	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin06	1371	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin07	1307	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin08	1191	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin09	1160	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin10	1185	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin11	1095	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin12	1093	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin13	1051	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin14	1061	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin15	1124	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin16	983	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin17	1051	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin18	1023	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin19	1053	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist	all	D5-D6	bin20	1074	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			p_hist_label	all	D5-D6		NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			pi0	all	D5-D6		0.804244178004033	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			ks_distance	all	D5-D6	this cell	0.110555517444747	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			null_rate_p05	all	D5-D6		0.106500057319729	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			null_rate_p01	all	D5-D6		0.0322901142573274	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_tested	all	D5-D6	k163	26169	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_scored	all	D5-D6	k163	1860	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_positives_tested	all	D5-D6	k163	1860	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_calls	all	D5-D6	k163	5	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_true_calls	all	D5-D6	k163	5	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_true_calls_in_denominator	all	D5-D6	k163	5	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_tpr_denominator	all	D5-D6	k163	1860	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_calls_outside_reference	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_calls_on_excluded_reference	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_tpr	all	D5-D6	k163	0.00268817204301075	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_bias	all	D5-D6	k163 uncentred positive	0.124528195606071	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_rmse	all	D5-D6	k163 uncentred positive	1.17894556452947	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_error_n	all	D5-D6	k163 uncentred positive	1860	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			control_calls	all	D5-D6		NA	no control features
+qbatch-R_ILM_L1_B1_first_pass_nulls	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	first_pass_nulls			control_call_share	all	D5-D6		NA	no control features
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			cell_status			completed	NA	completed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			seconds				59.2741386890411	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			samples_retained				6	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			k_recorded			0	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			n_unmapped_keys				0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			samples_matched			exact	6	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			k_assay	all			0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			n_common_features	all			26169	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			pca_status	all			NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_w	all		option	46.5965480136074	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_b_primary	all		option	121.746083650304	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_b_mean	all		option	121.746083650304	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			S	all		option	2.6127704484622	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			S_mean	all		option	2.6127704484622	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_w_df	all		option	62.9820759733749	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_b_full	all		option	121.75100191497	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			S_df	all		option	1.93310557064583	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_w	all		baseline	46.5965480136074	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_b_primary	all		baseline	121.746083650304	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_b_mean	all		baseline	121.746083650304	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			S	all		baseline	2.6127704484622	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			S_mean	all		baseline	2.6127704484622	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_w_df	all		baseline	62.9820759733749	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			D_b_full	all		baseline	121.75100191497	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			S_df	all		baseline	1.93310557064583	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			ratio_D_w	all			1	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			ratio_D_b_primary	all			1	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			ratio_S	all			1	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			ratio_S_df	all			1	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			words_D_w	all		not tighter	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			words_D_b	all		not further apart	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			words_S	all		not more separated	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			rle_abs_median	all		option	0.00312986081265576	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			rle_iqr	all		option	0.29742782889917	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			rle_abs_median	all		baseline	0.00312986081265576	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			rle_iqr	all		baseline	0.29742782889917	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			silhouette_group	all		option	0.552653220319088	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			lisi_group	all		option	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			lisi_group_full_space	all		option	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			silhouette_batch	all		option	NA	no batch
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			lisi_batch	all		option	NA	no batch
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			silhouette_group	all		baseline	0.552653220319088	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			lisi_group	all		baseline	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			silhouette_batch	all		baseline	NA	no batch
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			lisi_batch	all		baseline	NA	no batch
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			pvca	all		option	NA	no batch
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			pvca	all		baseline	NA	no batch
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_group	all		option	0.437037992576422	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_df_resid	all		option	4	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_q	all		option	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			chance_level	all		option	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_group	all		baseline	0.437037992576422	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_df_resid	all		baseline	4	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_q	all		baseline	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			chance_level	all		baseline	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			calls_tested	all	D5-D6		26169	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			calls_calls	all	D5-D6		7346	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			calls_up	all	D5-D6		3571	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			calls_down	all	D5-D6		3775	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			calls_call_rate	all	D5-D6		0.280713821697428	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin01	10064	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin02	2084	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin03	1493	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin04	1206	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin05	985	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin06	935	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin07	940	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin08	769	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin09	774	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin10	738	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin11	665	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin12	647	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin13	665	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin14	642	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin15	623	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin16	598	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin17	581	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin18	573	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin19	609	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist	all	D5-D6	bin20	578	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			p_hist_label	all	D5-D6		NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			pi0	all	D5-D6		0.43797845282726	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			ks_distance	all	D5-D6	this cell	0.372160120655402	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			null_rate_p05	all	D5-D6		0.384577171462417	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			null_rate_p01	all	D5-D6		0.258511979823455	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_tested	all	D5-D6	k163	26169	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_scored	all	D5-D6	k163	1860	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_positives_tested	all	D5-D6	k163	1860	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_calls	all	D5-D6	k163	1587	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_true_calls	all	D5-D6	k163	1587	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_true_calls_in_denominator	all	D5-D6	k163	1587	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_tpr_denominator	all	D5-D6	k163	1860	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_calls_outside_reference	all	D5-D6	k163	4540	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_calls_on_excluded_reference	all	D5-D6	k163	1219	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_tpr	all	D5-D6	k163	0.853225806451613	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_bias	all	D5-D6	k163 uncentred positive	0.020580239965727	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_rmse	all	D5-D6	k163 uncentred positive	0.330649294794185	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_error_n	all	D5-D6	k163 uncentred positive	1860	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			control_calls	all	D5-D6		NA	no control features
+qbatch-R_ILM_L1_B1_none	quartet_batch	qbatch-R_ILM_L1_B1	quartet_batch	none			control_call_share	all	D5-D6		NA	no control features

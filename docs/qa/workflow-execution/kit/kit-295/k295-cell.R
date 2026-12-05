@@ -196,6 +196,7 @@ k295ProtRuv <- function(manager) {
             saved <- if (is.list(hyd$value)) hyd$value else hyd
             r <- saved$ruv_result
             ctl <- saved$controls
+            cs <- if (is.logical(ctl)) ctl else if (is.logical(r$best_control_genes_index)) r$best_control_genes_index
             return(list(state = st, product = product_name, best_k = f(saved$best_k), percentage = f(saved$percentage),
                         ruv_mode = f(saved$parameters$ruv_mode %||% saved$ruv_mode),
                         ruv_design = f(saved$parameters$ruv_design %||% saved$ruv_control_rule),
@@ -205,7 +206,10 @@ k295ProtRuv <- function(manager) {
                         ruv_not_applied_reason = f(r$ruv_not_applied_reason),
                         control_count = if (!is.null(saved$control_count)) f(saved$control_count) else
                             if (is.logical(ctl)) f(sum(ctl, na.rm = TRUE)) else f(length(ctl)),
-                        ruv_check = k313CheckFields(c(r$ruv_first_pass, saved$ruv_first_pass))))   # KIT-313 5.1
+                        ruv_check = k313CheckFields(c(r$ruv_first_pass, saved$ruv_first_pass)),   # KIT-313 5.1
+                        # the control set the step used, as a logical over the proteins (`saved$controls`, else the result's `best_control_genes_index`);
+                        # NA when the step applied no RUV and so holds none
+                        control_set_n = f(if (is.logical(cs)) sum(cs, na.rm = TRUE)), control_set_features = f(if (is.logical(cs)) length(cs))))
         }
         list(note = "no RUV product found")
     })
