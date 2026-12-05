@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-313 5.3 remediation 2 (B1-B4 of Addendum 1, VAL-614): one base/head pair of the analysis-script fixture tests; base 7673a172 = 96b91956 plus the remediation 2 fixtures, head ad8dfe48; ceiling 3 core-h for the pair",
+  "label": "KIT-313 analysis script remediation 2, base 7673a172 (96b91956 + new fixtures) versus head ad8dfe48",
+  "package_commit": "ad8dfe487c159bc34dfa2c8e29f4e52b90961493",
+  "base_commit": "7673a172523a30988632e924edf1401c619ea94b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-analysis-limits.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
