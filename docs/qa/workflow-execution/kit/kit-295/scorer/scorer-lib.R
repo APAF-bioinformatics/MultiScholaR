@@ -610,7 +610,7 @@ scTruthKeys <- function(feature_id, assay, adapter = "identity", key_fn = NULL) 
 #' @param truth The truth table (`key, class, expected, truth_status[, direction][, species]`).
 #' @param base_tested_keys Keys the baseline `none` of the same design and variant tested (the TPR universe);
 #'   NULL for the baseline itself.
-#' @param frame_rule "uncentred", or "ecoli" (the E. coli-centred frame of KIT-160 S12: the option's median error over
+#' @param frame_rule "uncentred", "species:<name>" (centred on the tested keys of that species, KIT-317 SC-6), or "ecoli" (the E. coli-centred frame of KIT-160 S12: the option's median error over
 #'   the E. coli keys it tested, computed here per option and contrast; needs a `species` column in the truth).
 scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "uncentred",
                             positive_classes = c("changed", "reference"),
@@ -643,16 +643,21 @@ scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "un
     # frames: constants computed here, per option and contrast
     has_theta <- is.finite(theta)
     offsets <- data.frame(frame = "uncentred", offset = 0, status = "computed", stringsAsFactors = FALSE)
-    if (identical(frame_rule, "ecoli")) {
+    # KIT-317 SC-6: "species:<name>" centres on the tested keys of that species (the secondary Cox reading, species:human);
+    # "ecoli" is unchanged
+    cen_species <- if (identical(frame_rule, "ecoli")) "ecoli" else if (startsWith(frame_rule, "species:")) sub("^species:", "", frame_rule)
+    if (!is.null(cen_species)) {
+        cen_frame <- paste0(cen_species, "_centred")
+        cen_label <- if (identical(cen_species, "ecoli")) "E. coli" else cen_species
         if (!any(!is.na(tp$table$species))) {
-            offsets <- rbind(offsets, data.frame(frame = "ecoli_centred", offset = NA_real_,
+            offsets <- rbind(offsets, data.frame(frame = cen_frame, offset = NA_real_,
                                                  status = scNC("species not supplied"), stringsAsFactors = FALSE))
         } else {
-            e <- !is.na(sp) & sp == "ecoli" & has_theta & is.finite(d$log2fc)
+            e <- !is.na(sp) & sp == cen_species & has_theta & is.finite(d$log2fc)
             offsets <- rbind(offsets, data.frame(
-                frame = "ecoli_centred",
+                frame = cen_frame,
                 offset = if (any(e)) stats::median(d$log2fc[e] - theta[e]) else NA_real_,
-                status = if (any(e)) "computed" else scNC("no E. coli key tested"), stringsAsFactors = FALSE))
+                status = if (any(e)) "computed" else scNC(sprintf("no %s key tested", cen_label)), stringsAsFactors = FALSE))
         }
     }
     err <- do.call(rbind, lapply(seq_len(nrow(offsets)), function(i) {
@@ -666,6 +671,12 @@ scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "un
         }))
     }))
     err[err$status != "computed", c("bias", "rmse")] <- NA_real_
+    # KIT-317 SC-4: the absolute fold-change error of every tested truth-null feature, per frame (read only by scNullErrorSummary)
+    null_abs_error <- stats::setNames(lapply(seq_len(nrow(offsets)), function(i) {
+        if (offsets$status[[i]] != "computed") return(NULL)
+        sel <- nul & is.finite(d$log2fc) & has_theta
+        abs(d$log2fc[sel] - offsets$offset[[i]] - theta[sel])
+    }), offsets$frame)
     rows <- data.frame(key = d$key[scored], called = called[scored], true_call = true_in[scored],
                        false_call = (null_call | wrong)[scored], is_pos_base = (pos & in_den)[scored],
                        stringsAsFactors = FALSE)
@@ -689,7 +700,8 @@ scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "un
          calls_on_excluded_reference = sum(called & role == "excluded"),
          null_call_rate = if (sum(nul)) sum(null_call) / sum(nul) else NA_real_,
          null_class_complete = !any(role %in% c("other", "excluded", "absent")),
-         frame_offsets = offsets, error = err, rows = rows)
+         frame_offsets = offsets, error = err, rows = rows, null_abs_error = null_abs_error,
+         n_truth_null_keys = sum(tp$table$role == "null"))
 }
 
 #' qPCR reference (SEQC): fold-change error only. Over the genes the option tested that carry a qPCR value:
@@ -967,4 +979,55 @@ scRecallAtPrecision <- function(rows, target) {
     # among cuts that reach the target the largest recall; the largest such cut when recall is equal
     i <- max(ok[rec[ok] == max(rec[ok])])
     list(status = "computed", recall = rec[[i]], n_called = i, p = r$p[[i]])
+}
+
+# ---- KIT-317 additions (scorer re-cut; every function below is reached only by a plan that asks for it, so a carried
+# cell scores byte-identically to the KIT-295 scorer) -----------------------------------------------------------------
+
+#' SC-1, the reading of the null-class measures of a supplied-controls cell. Q1 is answered (owner, ledger VAL-586,
+#' 2026-12-05): reading (a). Where every truth-null key of the truth set is in the cell's control list the null measures are
+#' "not computable (VAL-553)"; where only some are, they are computed on the nulls left and labelled. This one constant is
+#' the switch: a different owner answer is a change of this line (and of scSuppliedNullClass), nothing else reads it.
+SC_SUPPLIED_NULL_READING <- "a"
+
+SC_VAL553_STATUS <- "not computable: the null class was the control list, removed from the test (VAL-553)"
+
+#' SC-1, per (cell, truth set): is the null class of the truth the supplied list?
+#' @param truth The truth table of the truth set and contrast.
+#' @param control_keys The keys of the controls the cell took out of the test (the supplied list, in the truth key space).
+#' @return list(kind = "no_null_class" | "all_controls" | "partly_controls" | "no_controls_among_nulls", n_null_truth,
+#'   n_null_controls, n_null_left, label)
+scSuppliedNullClass <- function(truth, control_keys, positive_classes = c("changed", "reference"),
+                                null_classes = c("null", "spike", "endogenous", "unannotated")) {
+    if (!identical(SC_SUPPLIED_NULL_READING, "a")) stop("only reading (a) of owner question Q1 is implemented", call. = FALSE)
+    tp <- scTruthPrep(truth, positive_classes, null_classes)$table
+    nulls <- tp[tp$role == "null", , drop = FALSE]
+    n_null <- nrow(nulls)
+    in_ctl <- nulls$key %in% control_keys
+    left <- nulls[!in_ctl, , drop = FALSE]
+    out <- list(n_null_truth = n_null, n_null_controls = sum(in_ctl), n_null_left = nrow(left))
+    if (n_null == 0L) return(c(list(kind = "no_null_class", label = ""), out))
+    if (nrow(left) == 0L) return(c(list(kind = "all_controls", label = SC_VAL553_STATUS), out))
+    if (!any(in_ctl)) return(c(list(kind = "no_controls_among_nulls", label = ""), out))
+    sp <- unique(left$species[!is.na(left$species)])
+    csp <- unique(nulls$species[in_ctl & !is.na(nulls$species)])
+    label <- if (length(sp) == 1L && !anyNA(left$species)) {
+        sprintf("nulls = %s only%s; the other nulls are controls, untested (%d of %d truth nulls tested)", sp,
+                if (length(csp)) paste0(" (controls = ", paste(csp, collapse = ", "), ")") else "", nrow(left), n_null)
+    } else sprintf("nulls = the %d truth nulls outside the control list; the other %d are controls, untested", nrow(left), sum(in_ctl))
+    c(list(kind = "partly_controls", label = label), out)
+}
+
+#' SC-4 (VAL-560 H; Q2 confirmed by the owner): the bounds of the null fold-change error summary, in log2 units.
+SC_NULL_ERROR_BOUNDS <- c(0.5, 1.0)
+
+#' SC-4: median, 95th and 99th percentile (type 7) of the absolute fold-change error of the tested truth-null features, and
+#' the count and share above each bound
+scNullErrorSummary <- function(abs_err, bounds = SC_NULL_ERROR_BOUNDS) {
+    v <- abs_err[is.finite(abs_err)]
+    n <- length(v)
+    if (n == 0L) return(list(status = scNC("no truth-null feature tested"), n = 0L))
+    q <- stats::quantile(v, c(0.95, 0.99), type = 7, names = FALSE)
+    list(status = "computed", n = n, median = stats::median(v), p95 = q[[1L]], p99 = q[[2L]],
+         exceed = lapply(stats::setNames(bounds, vapply(bounds, format, "")), function(b) list(count = sum(v > b), share = mean(v > b))))
 }

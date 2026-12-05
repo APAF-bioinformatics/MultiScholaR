@@ -52,7 +52,9 @@ scRow <- function(measure, value = NA_real_, status = "computed", assay = "", co
                value = suppressWarnings(as.numeric(value)), status = status, stringsAsFactors = FALSE)
 }
 
-SC_OPTION_CLASSES <- c("none", "correcting", "w_in_model")
+# KIT-317 SC-7: "batch_in_model" = the declared batch is a term of the test model and there is no W (option batch_in_model). The
+# option groups_all_features_batch is class "w_in_model" with the plan flag `batch_in_model` TRUE (W plus a batch term).
+SC_OPTION_CLASSES <- c("none", "correcting", "w_in_model", "batch_in_model")
 
 #' Score one cell.
 #' @param rec_dir The record folder (`record.json`).
@@ -117,8 +119,12 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
     rep_all <- if (nzchar(plan$rep_col %||% "")) stats::setNames(as.character(smp[[plan$rep_col]]), all_cols)
 
     # the representation of the option (6.1): the PCA matrix and the values the test uses, from the class in the plan
-    opt_mat <- if (identical(cls, "w_in_model") && !is.null(disp)) disp else mat
-    test_mat <- if (identical(cls, "w_in_model")) (if (!is.null(disp)) mat else pre) else mat
+    # SC-7: a batch_in_model cell has no correction: its matrix is the pre-RUV matrix (identical to design A's), the test fits the
+    # batch as a term, and the "after" side of the representation measures is not computed
+    bim <- identical(cls, "batch_in_model")
+    after_nc <- if (bim) scNC("batch held in the model")
+    opt_mat <- if (identical(cls, "w_in_model") && !is.null(disp)) disp else if (bim) pre else mat
+    test_mat <- if (identical(cls, "w_in_model")) (if (!is.null(disp)) mat else pre) else if (bim) pre else mat
     assays <- plan$assays %||% unique(sub("\r.*$", "", rownames(opt_mat)))
     kk <- scKFromRecord(record, assays, plan$option %||% "none", ruv)
     rows_of <- function(M, a) M[startsWith(rownames(M), paste0(a, "\r")), , drop = FALSE]
@@ -137,16 +143,19 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         g <- g_all[cm$samples]
         sep <- scPcaOptionVsBaseline(oa, ba, g_all, primary, k = k)
         add("n_common_features", cm$n_features, assay = a)
-        add("pca_status", NA_real_, status = sep$option$status, assay = a)
+        add("pca_status", NA_real_, status = after_nc %||% sep$option$status, assay = a)
         for (side in c("option", "baseline")) {
             s <- sep[[side]]
             if (!scIsOk(s$status)) next
+            if (bim && identical(side, "option")) next
             for (nm in c("D_w", "D_b_primary", "D_b_mean", "S", "S_mean")) add(nm, s[[nm]], assay = a, detail = side)
             if (scIsOk(s$status_df)) {
                 for (nm in c("D_w_df", "D_b_full", "S_df")) add(nm, s[[nm]], assay = a, detail = side)
             } else add("S_df", NA_real_, status = s$status_df, assay = a, detail = side)
         }
-        if (scIsOk(sep$option$status) && scIsOk(sep$baseline$status)) {
+        if (bim) {
+            add("separation", NA_real_, status = after_nc, assay = a, detail = "option")
+        } else if (scIsOk(sep$option$status) && scIsOk(sep$baseline$status)) {
             for (nm in c("D_w", "D_b_primary", "S", "S_df")) {
                 add(paste0("ratio_", nm), sep$ratios[[nm]], assay = a,
                     status = if (nm == "S_df" && !scIsOk(sep$option$status_df)) sep$option$status_df else "computed")
@@ -184,6 +193,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         reps <- list(option = cm$a, baseline = cm$b)
         if (!is.null(sens)) reps$sensitivity <- sens
         for (nm in names(reps)) {
+            if (bim && identical(nm, "option")) {
+                add("rle", NA_real_, status = after_nc, assay = a, detail = nm)
+                next
+            }
             rle <- scRle(reps[[nm]], g)
             if (scIsOk(rle$status)) {
                 add("rle_abs_median", rle$abs_median, assay = a, detail = nm)
@@ -195,6 +208,11 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
         elig <- scBatchEligibility(g, batch, batch_type)
         if (scIsOk(sep$option$status)) {
             for (nm in c("option", "baseline")) {
+                if (bim && identical(nm, "option")) {
+                    for (mn in c("silhouette_group", "lisi_group", "lisi_group_full_space", "silhouette_batch", "lisi_batch",
+                                 "lisi_batch_full_space")) add(mn, NA_real_, status = after_nc, assay = a, detail = nm)
+                    next
+                }
                 X <- if (nm == "option") cm$a else cm$b
                 pcs <- scPcaScores(X)
                 m <- sep[[nm]]$m
@@ -219,6 +237,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 }
             }
             for (nm in names(reps)) {
+                if (bim && identical(nm, "option")) {
+                    add("pvca", NA_real_, status = after_nc, assay = a, detail = nm)
+                    next
+                }
                 pv <- if (scIsOk(elig)) scPvca(reps[[nm]], g, batch) else list(status = elig)
                 if (scIsOk(pv$status)) {
                     for (fn in names(pv$fractions)) add(paste0("pvca_", fn), pv$fractions[[fn]], assay = a, detail = nm)
@@ -254,6 +276,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             }
         }
         if (nzchar(lab_lin)) add("partial_r2_label", NA_real_, assay = a, detail = lab_lin)
+        # SC-5: the declared batch is a term of the model the option fits: its partial R squared is "in the model"
+        if (bim || isTRUE(plan$batch_in_model)) {
+            add("partial_r2_nuisance_in_model", NA_real_, assay = a, detail = sprintf("option: the declared batch (%s) is in the model", bmain))
+        }
         # technical-replicate agreement (6.4.4)
         if (!is.null(rep_all)) {
             rg <- rep_all[cm$samples]
@@ -326,15 +352,68 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                          "n_unmapped", "n_truth_not_scored")) {
                 add(paste0("truth_", nm), sc_t[[nm]], assay = a, contrast = ct, detail = id)
             }
-            add("truth_fdp", sc_t$fdp, status = sc_t$fdp_status, assay = a, contrast = ct, detail = id)
+            # SC-1 (VAL-553, owner answer VAL-586): per (cell, truth set), where the cell took a control list out of the test
+            sn <- if (!is.null(plan$supplied_controls)) scSuppliedNullClass(tr, plan$supplied_controls)
+            null_removed <- !is.null(sn) && identical(sn$kind, "all_controls")
+            if (null_removed) {
+                add("truth_fdp", NA_real_, status = sn$label, assay = a, contrast = ct, detail = id)
+                for (m in c("truth_n_null_calls", "truth_n_false_calls")) {
+                    row_i <- which(vapply(acc, function(r) r$measure == m && r$detail == id && r$contrast == ct && r$assay == a, logical(1)))
+                    if (length(row_i)) acc[[row_i[[length(row_i)]]]] <- scRow(m, NA_real_, status = sn$label, assay = a, contrast = ct, detail = id)
+                }
+            } else {
+                add("truth_fdp", sc_t$fdp, status = sc_t$fdp_status, assay = a, contrast = ct, detail = id)
+            }
             add("truth_tpr", sc_t$tpr, status = sc_t$tpr_status, assay = a, contrast = ct, detail = id)
-            add("truth_null_call_rate", sc_t$null_call_rate, assay = a, contrast = ct, detail = id)
+            if (null_removed) add("truth_null_call_rate", NA_real_, status = sn$label, assay = a, contrast = ct, detail = id) else
+                add("truth_null_call_rate", sc_t$null_call_rate, assay = a, contrast = ct, detail = id)
+            if (!is.null(sn)) {
+                add("truth_n_null_tested", sc_t$n_nulls_tested, assay = a, contrast = ct, detail = id)
+                add("truth_n_null_truth", sn$n_null_truth, assay = a, contrast = ct, detail = id)
+                if (null_removed) {
+                    if (sc_t$n_nulls_tested > 0L) add("null_class_label", NA_real_, assay = a, contrast = ct,
+                        detail = sprintf("%s: %d truth-null features were tested although the list names them", id, sc_t$n_nulls_tested))
+                } else if (sn$kind %in% "partly_controls") {
+                    add("null_class_label", NA_real_, assay = a, contrast = ct, detail = paste0(id, ": ", sn$label))
+                }
+                # F3: the BH family of a supplied cell is the non-control features
+                n_t <- sc_t$n_tested
+                add("truth_family_size", n_t, assay = a, contrast = ct, detail = id)
+                add("truth_family_positive_share", if (n_t) sc_t$n_positives_tested / n_t else NA_real_, assay = a, contrast = ct, detail = id)
+                add("truth_family_label", NA_real_, assay = a, contrast = ct, detail = sprintf(
+                    "%s: test family = non-control features (size %d, positive share %s); not comparable with options that test the controls",
+                    id, as.integer(n_t), if (n_t) format(round(sc_t$n_positives_tested / n_t, 4)) else "NA"))
+            }
             e <- sc_t$error
             for (i in seq_len(nrow(e))) {
                 dd <- paste(id, e$frame[[i]], e$class[[i]])
-                add("truth_bias", e$bias[[i]], status = e$status[[i]], assay = a, contrast = ct, detail = dd)
-                add("truth_rmse", e$rmse[[i]], status = e$status[[i]], assay = a, contrast = ct, detail = dd)
+                nst <- if (null_removed && e$class[[i]] == "null") sn$label else e$status[[i]]
+                add("truth_bias", if (identical(nst, e$status[[i]])) e$bias[[i]] else NA_real_, status = nst, assay = a, contrast = ct, detail = dd)
+                add("truth_rmse", if (identical(nst, e$status[[i]])) e$rmse[[i]] else NA_real_, status = nst, assay = a, contrast = ct, detail = dd)
                 add("truth_error_n", e$n[[i]], assay = a, contrast = ct, detail = dd)
+            }
+            # SC-4: the null fold-change error summary, per frame (asked for by the plan)
+            if (isTRUE(plan$null_error_summary) && identical(sc_t$mode, "standard") && sc_t$n_truth_null_keys > 0L) {
+                for (fr in names(sc_t$null_abs_error)) {
+                    dd <- paste(id, fr, "null")
+                    if (null_removed) {
+                        add("null_error_summary", NA_real_, status = sn$label, assay = a, contrast = ct, detail = dd)
+                        next
+                    }
+                    ns <- scNullErrorSummary(sc_t$null_abs_error[[fr]])
+                    add("null_error_n", ns$n, assay = a, contrast = ct, detail = dd)
+                    if (!identical(ns$status, "computed")) {
+                        add("null_error_summary", NA_real_, status = ns$status, assay = a, contrast = ct, detail = dd)
+                        next
+                    }
+                    add("null_abs_error_median", ns$median, assay = a, contrast = ct, detail = dd)
+                    add("null_abs_error_p95", ns$p95, assay = a, contrast = ct, detail = dd)
+                    add("null_abs_error_p99", ns$p99, assay = a, contrast = ct, detail = dd)
+                    for (b in names(ns$exceed)) {
+                        add("null_abs_error_exceed_count", ns$exceed[[b]]$count, assay = a, contrast = ct, detail = paste(dd, ">", b))
+                        add("null_abs_error_exceed_share", ns$exceed[[b]]$share, assay = a, contrast = ct, detail = paste(dd, ">", b))
+                    }
+                }
             }
             fo <- sc_t$frame_offsets
             for (i in which(fo$frame != "uncentred")) {
@@ -343,14 +422,14 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             tt <- scTruthPrep(tr)$table
             if (is.null(ctl) && identical(ts$id, truths[[1L]]$id)) ctl <- tt$key[tt$role == "null"]
             if (identical(ts$id, truths[[1L]]$id)) {
-                add("true_null_share", if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) mean(tt$role[match(d$key[is.finite(d$p)], tt$key)] %in% "null") else NA_real_,
-                    status = if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) "computed" else
+                add("true_null_share", if (!null_removed && isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) mean(tt$role[match(d$key[is.finite(d$p)], tt$key)] %in% "null") else NA_real_,
+                    status = if (null_removed) sn$label else if (isTRUE(ts$complete_null) && isTRUE(sc_t$null_class_complete)) "computed" else
                         scNotApplicable(sprintf("the reference defines no complete null class (%d tested features have no unique truth key)", as.integer(sc_t$n_unmapped %||% 0L))),   # P2-15: with n
                     assay = a, contrast = ct, detail = "share of the tested features that are truth nulls")
             }
             if (identical(sc_t$mode, "standard") && id %in% c("k160", "k161", "k161share")) {   # VAL-545: the owner-requested recall at a fixed precision, with its own error handler
                 for (tg in c(0.98, 0.95)) {
-                    ra <- tryCatch(scRecallAtPrecision(sc_t$recall_rows, tg), error = function(e) list(status = scNC(paste("error", class(e)[[1L]])), recall = NA_real_, n_called = NA_real_, p = NA_real_))
+                    ra <- if (null_removed) list(status = sn$label, recall = NA_real_, n_called = NA_real_, p = NA_real_) else tryCatch(scRecallAtPrecision(sc_t$recall_rows, tg), error = function(e) list(status = scNC(paste("error", class(e)[[1L]])), recall = NA_real_, n_called = NA_real_, p = NA_real_))
                     dd <- format(tg)
                     add("truth_recall_at_precision", ra$recall, status = ra$status, assay = a, contrast = ct, detail = dd)
                     add("truth_recall_at_precision_n_called", ra$n_called, status = ra$status, assay = a, contrast = ct, detail = dd)
@@ -359,11 +438,15 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             }
             if (isTRUE(plan$bootstrap) && sc_t$mode %in% c("standard", "quartet_rna", "tl4")) {   # P2-03: the TPR interval also applies in quartet_rna and tl4; FDP only in standard
                 bs <- scTruthBootstrap(sc_t, seed = plan$seed %||% 1L)
-                for (m in if (identical(sc_t$mode, "standard")) c("fdp", "tpr") else "tpr") for (b in c("lower", "upper")) {
+                for (m in if (identical(sc_t$mode, "standard") && !null_removed) c("fdp", "tpr") else "tpr") for (b in c("lower", "upper")) {
                     add(paste0("truth_", m, "_", b, "_feature_resampling"), bs[[m]][[b]] %||% NA_real_, status = bs[[m]]$status,
                         assay = a, contrast = ct, detail = paste(id, "feature-resampling interval: supplementary table only"))
                 }
             }
+        }
+        if (!is.null(plan$supplied_controls)) {   # F3: the call counts of a supplied cell are on the non-control family
+            add("calls_family_label", NA_real_, assay = a, contrast = ct, detail = sprintf(
+                "test family = non-control features (size %d); not comparable with options that test the controls", sum(is.finite(d$p))))
         }
         cc <- scControlCalls(d[is.finite(d$p), , drop = FALSE], ctl, isTRUE(plan$controls_untested))
         add("control_calls", cc$n_calls %||% NA_real_, status = cc$status, assay = a, contrast = ct)

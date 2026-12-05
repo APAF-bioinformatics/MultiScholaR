@@ -1,0 +1,4 @@
+request	run_id	job_minutes	core_hours	note
+k317sc-ff-a0557d6e	47451185103	9.3	0.62	scripts job 8.9 min + plan 0.4; job minutes x 4 / 60
+k317sc-head-c6697eab	47451188971	10.6	0.71	scripts job 10.1 min + plan 0.5
+total		19.9	1.33	budget 10

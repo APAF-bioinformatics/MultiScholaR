@@ -80,3 +80,13 @@ New optional plan columns (writer side: the KIT-295 agent fills them; the scorer
 - `metrics.tsv` now carries `variant` and `design`.
 - Contrast map orientation: an app label reversed against the truth contrast flips the sign of log2FC for the truth rows (row `contrast_orientation` = -1); an undeterminable orientation gives "not computed: contrast orientation unknown" for the truth rows. The plan check reports every label's orientation.
 - k per assay: from the record (factors per assay first), else the cell's `ruv.tsv` k per assay; an assay with no recorded factors in a mixed-refusal cell is 0 with the note.
+
+## KIT-317 additions (all optional; blank or FALSE is the 0.9.1 behaviour, byte for byte)
+
+- `option_class` also accepts `batch_in_model` (SC-7): the declared batch is a term of the test model, there is no W. The cell's matrix is the pre-RUV matrix; separation, silhouette, PVCA, LISI and RLE of the option side read "not computed: batch held in the model"; the baseline side is computed. `groups_all_features_batch` is class `w_in_model` with `batch_in_model` TRUE.
+- `batch_in_model` (FALSE): writes the row `partial_r2_nuisance_in_model` (SC-5): the declared batch (`batch_main`) is fitted in the model.
+- `supplied_controls_file` (blank; SC-1, F3): the keys, in the truth key space, of the controls the cell took out of the test. Per (cell, truth set): all truth nulls in the list gives the status of VAL-553 on FDP, null call rate, null calls, false calls, true-null share, the null error rows and recall at precision (no wrong-sign-only FDP is written); some nulls in the list gives the measures on the nulls left with the row `null_class_label` (e.g. "nulls = human only"); every case writes `truth_n_null_tested`, `truth_n_null_truth`, `truth_family_size`, `truth_family_positive_share` and the family labels. The reading is the constant `SC_SUPPLIED_NULL_READING` (owner Q1, VAL-586: reading a).
+- `null_error_summary` (FALSE; SC-4): median, 95th and 99th percentile of the absolute null fold-change error, and the count and share above `SC_NULL_ERROR_BOUNDS` (0.5 and 1.0 log2), per truth frame.
+- `truth_frame_rules` also accepts `species:<name>` (SC-6): the frame centred on the tested keys of that species (`species:human`, the secondary Cox reading).
+- `split_pair` (blank; SC-3): runs with the same value in one (pair group, option, design, variant) are one split pair (`H01a` and `H01b` carry `H01`); `pair-split-summary.tsv` aggregates the concordance of the split pairs only (minimum, maximum, type-7 percentiles).
+- SC-2: pair tables pair within (pair group, option, design, variant); `pair-concordance.tsv` and `pair-summary.tsv` gain `design` and `variant` columns only when the plan names one.
