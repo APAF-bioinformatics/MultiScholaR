@@ -13,7 +13,9 @@
 # (k316Arms; BN and BA run arms 1 and 61) and one row, subset `full`, for an arm 61 to 65; (6) the run's declared design
 # (k314Setup: the known batch in S8, the layouts in BN and BA; no batch column otherwise, although the generator's design
 # always carries the two halves of the run as `batch`), its declaration record and the generator record; (7) arms 61 to
-# 65, which return arm 1's tables.
+# 65, which return arm 1's tables; (8) under K316_REDACT the table of the script's sharing check, which holds the k of C0,
+# run 1, is not printed to the console (the check runs and stops the script as before; `s4-kernel-check.tsv` is written
+# as before and is not uploaded by this ticket's requests).
 # What the diagnostics read here. Before (arm 61): an object of raw intensities, 2^(log2 values), features and the five
 # internal standards of each assay as rows, as the ITSD arm's object (arm I); the diagnostic scale is `raw_log2_median`
 # with offset 0 (the panel's plain log2). The control list is the ten standards' ids (pos_ITSD_1 to 5, neg_ITSD_1 to 5;
@@ -53,6 +55,11 @@ edits <- list(
         '    e <- if (isTRUE(cell$random_tie)) stats::rnorm(n) else stats::residuals(stats::lm(stats::rnorm(n) ~ factor(design$group)))'),
     edit('    v_each <- if (length(components)) STRENGTH * MED_RES_VAR / length(components) else 0',
         '    v_each <- if (length(components)) (cell$strength %||% STRENGTH) * MED_RES_VAR / length(components) else 0'),
+    # under K316_REDACT the sharing check's table (it holds the k of C0, run 1) is not printed; the check itself runs
+    edit('    cat("A1 sharing check (C0, run 1), per assay:\\n"); print(diagnostics)\n', paste0(
+        '    if (nzchar(Sys.getenv("K316_REDACT"))) cat("A1 sharing check (C0, run 1): table not printed (K316_REDACT)\\n") else {\n',
+        '        cat("A1 sharing check (C0, run 1), per assay:\\n"); print(diagnostics)\n',
+        '    }\n')),
     # arms 61 to 65
     edit('for (arm in K313_ARMS) armFunctions[[arm]] <- k313ArmFunction(arm)\n', paste0(
         'for (arm in K313_ARMS) armFunctions[[arm]] <- k313ArmFunction(arm)\n',

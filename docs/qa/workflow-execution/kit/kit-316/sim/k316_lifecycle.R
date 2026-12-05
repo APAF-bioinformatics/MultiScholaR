@@ -49,9 +49,9 @@ writeTable <- function(table, name) utils::write.table(table, file.path(out_dir,
 writeChecks <- function() writeTable(checks, "lifecycle-%s-checks.tsv")
 
 # One invocation of a script; returns the exit status, the output directory and the console file.
-runScript <- function(script, sub_dir, cells, arms, extra_env = character()) {
+runScript <- function(script, sub_dir, cells, arms, extra_env = character(), extension = ".out") {
     target <- file.path(out_dir, sub_dir)
-    output <- file.path(out_dir, paste0(sub_dir, ".out"))
+    output <- file.path(out_dir, paste0(sub_dir, extension))
     status <- suppressWarnings(system2("Rscript", c(script, target, "5", "5", cores, cells, "9101"),
         env = c(sprintf("K124_ARMS=%s", arms), "K124_FIRST_RUN=9101", "OMP_NUM_THREADS=1", "OPENBLAS_NUM_THREADS=1",
             paste0("K316_BASE_DIR=", base_dir), extra_env), stdout = output, stderr = output))
@@ -152,7 +152,8 @@ if (!is.null(runs)) {
 
 # ---- base: the unpatched KIT-313 script, the same seeds ------------------------------------------------------------------
 if (file.exists(file.path(base_dir, facts$base))) {
-    base <- runScript(file.path(base_dir, facts$base), "base", "C0,S8", "1")
+    # the unpatched script cannot be redacted (lipid/metab prints the k of its sharing check): its console is not uploaded
+    base <- runScript(file.path(base_dir, facts$base), "base", "C0,S8", "1", extension = ".console")
     base_rows <- readTable(file.path(base$dir, facts$runs))
     addCheck("base: the unpatched script exits 0", identical(as.integer(base$status), 0L), sprintf("exit status %s; output %s", base$status, base$output))
     if (!is.null(base_rows) && !is.null(runs)) for (cell in c("C0", "S8")) {

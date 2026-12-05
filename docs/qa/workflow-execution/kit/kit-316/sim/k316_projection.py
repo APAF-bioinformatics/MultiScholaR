@@ -11,8 +11,11 @@ The projection (ticket 6.2, pilot projection gate): per cell, runs of 5.3 x (mea
 head could not run, extrapolated: arm 31 as arm 8 and arm 64 as arm 62 on H65; arm 51 as arm 1, arms 52 and 17 as arm 7
 and arm 65 as twice arm 62 on the six declared-batch cells; D6 as 10 % of the after requests; the three medians of the
 reference arms as one arm 1), times the measured occupancy of the four cores (script seconds x 4 / sum of run seconds),
-plus the set-up of one job per K316_JOB_CORE_H core-h of work (default 8: two hours; K316_JOB_SETUP core-h each, default
-0.75, the pilot's measured mean of plan, set-up and results)."""
+plus the set-up of one job per K316_JOB_CORE_H core-h of work (default 16: four-hour jobs, the coordinator's decision of
+2026-12-05; 8 gives the first projection of 313.9; K316_JOB_SETUP core-h each, default 0.75, the pilot's measured mean of
+plan, set-up and results). A BP50 run whose relabelling leaves one batch level is a counted run with a classed outcome
+("not applicable"): it costs no more than a measured BP50 run and changes no line here (expected 300 x 2 / 924 = 0.65 runs
+per script that runs BP50)."""
 import csv, glob, os, re, statistics, sys, math
 
 root, out_dir = sys.argv[1:3]
@@ -142,7 +145,7 @@ def lifecycle_rule_seconds(s):
 
 
 JOB_SETUP_CORE_H = float(os.environ.get("K316_JOB_SETUP", "0.75"))       # plan + set-up of the scripts job + results, per request
-JOB_COMPUTE_CORE_H = float(os.environ.get("K316_JOB_CORE_H", "8"))        # 8 = two hours of a 4-core job per counted request
+JOB_COMPUTE_CORE_H = float(os.environ.get("K316_JOB_CORE_H", "16"))       # 16 = four hours of a 4-core job per counted request (coordinator, 2026-12-05)
 cost = {}
 factors = {}
 lines = []
