@@ -46,3 +46,6 @@ Integrity of all 40 runs is confirmed; every committed table is reproduced; the 
 - **R-11.** The frozen row "any estimable cell where arm 51 beats the comparator and arm 17 is not reached": none exists against arm 7 (arm 51 beats arm 7 only in BM in S2, S3, S4, where arm 51 is arm 17). `decision-table.tsv` prints H for B0 where the frozen text says "P or not P only".
 - **R-12 (outside this ticket).** The lipid/metab default (arm 7, package route) does not control FDP in the S4 batch cells (arm 7 FDP 0.185 B1, 0.189 BP25, 0.134 BU, 0.349 BC; global null any-call share 0.170); passed to the owner of the pre-selection question, untouched here.
 - Where the S2 untested-protein count matters: arms 51 and 52 in S2 leave some proteins untested in every cell and the harness does not record the number; in any later run it should.
+
+## D-1 result (run 47520757691, 2026-12-05)
+The confirming run met every expectation of `predictions-d1.md`: arms 1, 17 and 51 reproduce the counted rows exactly; the diagnostic arm (arm 17 with the proteins the package rule would not test removed) equals arm 51 on all 20 runs; the untested count is 1 on runs 21, 23, 38, 40 and 0 elsewhere. The package's removal rule is the whole cause of the S2 B1 mismatch in these runs. Diagnostic only; no counted cell changes.

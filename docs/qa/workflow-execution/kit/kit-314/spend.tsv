@@ -186,3 +186,4 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47512004503	run-tests kit314-c-s4-r0701	all jobs	success	26.7	1.78
 47512006854	run-tests kit314-c-s4-r0801	all jobs	success	21.6	1.44
 47512008900	run-tests kit314-c-s4-r0901	all jobs	success	22.5	1.50
+47520757691	run-tests kit314-d1-s2-9d68678b	all jobs	success	11.2	0.75

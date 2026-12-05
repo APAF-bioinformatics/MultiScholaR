@@ -100,3 +100,4 @@ run_id	request	package_commit	base_commit	purpose	result
 47512004503	kit314-c-s4-r0701	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
 47512006854	kit314-c-s4-r0801	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
 47512008900	kit314-c-s4-r0901	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47520757691	kit314-d1-s2-9d68678b	9d68678b	none	D-1 confirming run (S2 cell S8, runs 21-40, arms 1, 17, 51, 53), diagnostic only	success; expectations met exactly (see predictions-d1.md)
