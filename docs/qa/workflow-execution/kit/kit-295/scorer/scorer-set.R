@@ -262,11 +262,11 @@ scPairTable <- function(plan, das) {
     summ <- list()
     unpaired <- list()
     pl <- plan[nzchar(plan$pair_group), , drop = FALSE]
-    for (cn in c("variant", "design", "split_pair")) if (!cn %in% names(pl)) pl[[cn]] <- ""
+    for (cn in c("variant", "design", "split_pair", "level")) if (!cn %in% names(pl)) pl[[cn]] <- ""
     # SC-2 (KIT-317): pairing is within (pair group, option, design, variant); the design and variant columns are written only
     # when the plan names one, so a single-design plan writes the 0.9.1 files
     keyed <- any(nzchar(pl$design) | nzchar(pl$variant))
-    split_summ <- list()
+    split_rows <- list()
     cells <- unique(pl[, c("pair_group", "option", "design", "variant")])
     # the 0.9.1 order: pair group, then option, each in order of first appearance; design and variant within
     cells <- cells[order(match(cells$pair_group, unique(pl$pair_group)), match(paste(cells$pair_group, cells$option),
@@ -302,21 +302,16 @@ scPairTable <- function(plan, das) {
             if (keyed) pr <- cbind(pr[, 1:2, drop = FALSE], data.frame(design = cells$design[[ci]], variant = cells$variant[[ci]],
                                                                        stringsAsFactors = FALSE), pr[, -(1:2), drop = FALSE])
             pairs[[length(pairs) + 1L]] <- pr
-            # SC-3: the declared split pairs (the two halves of one split, e.g. H01a and H01b) aggregated per option, contrast and design
+            # SC-3: the declared split pairs (the two halves of one split, e.g. H01a and H01b, `split_pair` H01) are collected across
+            # the pair groups (the writer's `split:H01` .. `split:H10` hold one pair each) and aggregated after the loop
             sp <- sel$split_pair[have]
             if (any(nzchar(sp))) {
                 su <- stats::setNames(sp, units)
                 ok <- nzchar(su[pr$unit_a]) & su[pr$unit_a] == su[pr$unit_b]
-                x <- pr[ok, , drop = FALSE]
-                for (mm in c("pearson", "spearman", "ccc")) {
-                    u <- scAcrossUnits(x[[mm]])
-                    split_summ[[length(split_summ) + 1L]] <- data.frame(
-                        pair_group = pg, option = op, design = cells$design[[ci]], variant = cells$variant[[ci]],
-                        assay = a_c$assay[[i]], contrast = a_c$contrast[[i]], measure = mm, n_pairs = u$n,
-                        median = u$median %||% u$value %||% NA_real_, min = u$min %||% u$value %||% NA_real_,
-                        max = u$max %||% u$value %||% NA_real_, lower = u$lower %||% NA_real_, upper = u$upper %||% NA_real_,
-                        basis = u$basis %||% u$status, stringsAsFactors = FALSE)
-                }
+                if (any(ok)) split_rows[[length(split_rows) + 1L]] <- cbind(
+                    data.frame(level = sel$level[[1L]], option = op, design = cells$design[[ci]], variant = cells$variant[[ci]],
+                               assay = a_c$assay[[i]], contrast = a_c$contrast[[i]], stringsAsFactors = FALSE),
+                    pr[ok, c("pearson", "spearman", "ccc"), drop = FALSE])
             }
             for (reading in c("all pairs", "pairs sharing nothing")) {
                 x <- if (reading == "all pairs") pr else pr[pr$shares_nothing %in% TRUE, , drop = FALSE]
@@ -334,8 +329,24 @@ scPairTable <- function(plan, das) {
             }
         }
     }
+    # SC-3 (I-02): per (level, option, design, variant, assay, contrast) over every split pair of every group
+    split_summ <- NULL
+    if (length(split_rows)) {
+        sr <- do.call(rbind, split_rows)
+        key <- paste(sr$level, sr$option, sr$design, sr$variant, sr$assay, sr$contrast, sep = "\r")
+        split_summ <- do.call(rbind, lapply(split(seq_len(nrow(sr)), factor(key, levels = unique(key))), function(ix) {
+            do.call(rbind, lapply(c("pearson", "spearman", "ccc"), function(mm) {
+                u <- scAcrossUnits(sr[[mm]][ix])
+                data.frame(sr[ix[[1L]], c("level", "option", "design", "variant", "assay", "contrast")], measure = mm, n_pairs = u$n,
+                           median = u$median %||% u$value %||% NA_real_, min = u$min %||% u$value %||% NA_real_,
+                           max = u$max %||% u$value %||% NA_real_, lower = u$lower %||% NA_real_, upper = u$upper %||% NA_real_,
+                           basis = u$basis %||% u$status, stringsAsFactors = FALSE)
+            }))
+        }))
+        rownames(split_summ) <- NULL
+    }
     list(pairs = if (length(pairs)) do.call(rbind, pairs), summary = if (length(summ)) do.call(rbind, summ),
-         split_summary = if (length(split_summ)) do.call(rbind, split_summ),
+         split_summary = split_summ,
          unpaired = if (length(unpaired)) do.call(rbind, unpaired))
 }
 
