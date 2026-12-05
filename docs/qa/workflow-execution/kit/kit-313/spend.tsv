@@ -31,3 +31,6 @@ k313-accept-bycell-0be3681c	47529931671	13.4	0.89	184.71
 k313-headb-new-files-e35a831f	47544736318	46.0	3.07	187.78
 k313-headb-dependents-check-e35a831f	47544733253	87.0	5.80	193.58
 # head B ceiling raised from 15 to 18 core-h in total by the coordinator, 2026-12-06: the owner restriction VAL-644 (2) changed the lookup, so (b) to (d) run again on af40a76f6 (the first (b) was cancelled, (c)(d) of e35a831fa are superseded for (c))
+k313-headb2-new-files-af40a76f	47547371384	76.4	5.09	
+k313-headb2-dependents-check-af40a76f	47547368393	108.0	7.20	
+# head B total about 21.2 core-h (8.9 before the revised pass, 12.3 for it): OVER the 18 ceiling by about 3.2; the revised pass projected about 9 and cost 12.3 (the dependents tests ran 18 to 20 min per shard side and the check 14 to 17 min per side)
