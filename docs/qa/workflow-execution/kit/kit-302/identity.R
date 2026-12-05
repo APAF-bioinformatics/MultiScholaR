@@ -83,7 +83,7 @@ record("r6_drops_zero_rows", nrow(r6) > 0L && all(r6$psms_in == r6$psms_out), pa
 
 # Package side.
 loaded <- ns$loadPdPsmTable(psm_path)
-fetched <- loaded$fetch(loaded$structure$rn)
+fetched <- loaded$fetch_all()
 package_matrix <- as.matrix(ns$checkProtImportQuantityColumns(fetched, names(fetched), psm_path))
 dimnames(package_matrix) <- NULL
 reference_matrix <- unname(standard$reporters)

@@ -116,9 +116,10 @@ order_ok <- NA
 rows <- NA
 if (check_serial && expect == "ok") {
   loaded <- MultiScholaR:::loadPdPsmTable(psm_file, extra_columns = "Row Serial")
-  serial <- as.numeric(loaded$extra[[1L]])
+  ordered <- loaded$extra_by_rn()
+  serial <- as.numeric(ordered[["Row Serial"]])
   rows <- length(serial)
-  order_ok <- identical(loaded$structure$rn, seq_len(rows)) && all(diff(serial) > 0) && identical(serial, seq_len(rows) * 1)
+  order_ok <- identical(ordered$rn, seq_len(rows)) && all(diff(serial) > 0) && identical(serial, seq_len(rows) * 1)
   loaded$close()
 }
 completed_as_expected <- if (expect == "ok") isTRUE(result$completed) else !isTRUE(result$completed)

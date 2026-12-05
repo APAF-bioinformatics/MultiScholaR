@@ -58,6 +58,24 @@ runProtImportFormatDetection <- function(
     , logError = logger::log_error
     , detectPsm = detectProtImportPsmFile
 ) {
+  # KIT-302 (VAL-593): a Proteome Discoverer PSM export is told by its columns, whatever the format scorer says (a quoted
+  # header is not scored as pd_tmt, and a zip of .txt members has no header the scorer can read), so the check runs on its
+  # own, before the scorer. The box then asks for the user's confirmation. Any other file: state as before, and a stale
+  # PSM state is cleared.
+  psm_info <- tryCatch(detectPsm(filePath), error = function(e) NULL)
+  if (!is.null(psm_info)) {
+    localData$detected_format <- "pd_tmt"
+    localData$format_confidence <- 1
+    localData$psm_info <- psm_info
+    localData$psm_rollup <- NULL
+    logInfo("Detected a Proteome Discoverer PSM export (peptide-spectrum matches).")
+    return(invisible(list(format = "pd_tmt", confidence = 1)))
+  }
+  if (!is.null(shiny::isolate(localData$psm_info))) {
+    localData$psm_info <- NULL
+    localData$psm_rollup <- NULL
+  }
+
   tryCatch({
     headers <- readHeaders(filePath)
     filename <- resolveFilename(
@@ -71,25 +89,11 @@ runProtImportFormatDetection <- function(
       , filename = filename
     )
 
-    detected <- applyDetectedFormat(
+    applyDetectedFormat(
       localData = localData
       , formatInfo = format_info
       , logInfo = logInfo
     )
-
-    # KIT-302 (VAL-593): a Proteome Discoverer PSM export is told by its columns, whatever the scorer says (a quoted
-    # header is not scored as pd_tmt); the box then asks for the user's confirmation. Any other file: state as before.
-    psm_info <- detectPsm(filePath)
-    if (!is.null(psm_info)) {
-      localData$detected_format <- "pd_tmt"
-      localData$format_confidence <- 1
-      localData$psm_info <- psm_info
-      localData$psm_rollup <- NULL
-      logInfo("Detected a Proteome Discoverer PSM export (peptide-spectrum matches).")
-    } else if (!is.null(shiny::isolate(localData$psm_info))) {
-      localData$psm_info <- NULL
-    }
-    detected
   }, error = function(e) {
     resetDetectionState(
       localData = localData

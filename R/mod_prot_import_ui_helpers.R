@@ -166,6 +166,16 @@ buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
   } else {
     ""
   }
+  if (isTRUE(psmInfo$too_large)) {
+    return(shiny::tags$div(
+      class = "alert alert-warning",
+      shiny::h5("Peptide-spectrum match export"),
+      shiny::p(paste0("This Excel file is larger than 25 MB, which is too large to read as a peptide-spectrum match ",
+        "table. In Proteome Discoverer, export the PSMs table as tab-separated text and import that file instead."))
+    ))
+  }
+  # After an import the box shows the options that were used, so that the counts below it and the inputs agree.
+  used <- psmRollup$options
   shiny::tags$div(
     class = "alert alert-info",
     shiny::h5("Peptide-spectrum match export"),
@@ -191,14 +201,15 @@ buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
       "Each spectrum file is treated as its own experiment unless you give a table that says which files belong together."
     )),
     shiny::numericInput(ns("psm_q_threshold"), "Confidence cut-off (largest q-value kept)",
-      value = 0.01, min = 0.0001, max = 1, step = 0.001),
+      value = used$q_threshold %||% 0.01, min = 0.0001, max = 1, step = 0.001),
     shiny::radioButtons(ns("psm_interference"), "Isolation interference",
       choices = c(
         "Do not leave out any matches" = "none",
         "Leave out matches with an isolation interference above 50 %" = "50",
         "Leave out matches with an isolation interference above 30 %" = "30"
       ),
-      selected = "none"),
+      selected = if (is.null(used$interference_cut) || is.na(used$interference_cut)) "none" else
+        as.character(used$interference_cut)),
     shiny::fileInput(ns("psm_mapping_standard"),
       "Optional: table that says which spectrum files belong together (columns spectrum_file and plex)",
       accept = c(".tsv", ".csv", ".txt")),
@@ -236,8 +247,13 @@ formatProtImportPsmNotice <- function(rollup) {
   paste0(
     sprintf("Of %s matches, %s were used. Left out: %s. %s proteins in %d experiments.", f(n("matches_in")),
       f(n("matches_kept")), paste(left_out, collapse = "; "), f(n("proteins_out")), experiments),
-    if (!isTRUE(rollup$options$q_column_present)) {
+    if (isTRUE(rollup$options$q_column_present)) {
+      sprintf(" Confidence cut-off used: %s.", f(rollup$options$q_threshold))
+    } else {
       " The file has no Percolator q-Value column, so no q-value filter was applied."
+    },
+    if (identical(rollup$options$plex_assignment, "mapping table")) {
+      " The experiments were set by the table you gave."
     }
   )
 }

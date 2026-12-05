@@ -358,7 +358,13 @@ readPdTableHeader <- function(path) {
     if (tolower(tools::file_ext(path)) == "xlsx") {
         return(names(readxl::read_excel(path, n_max = 0L)))
     }
-    first <- readLines(path, n = 1L, warn = FALSE)
+    parsePdHeaderLine(readLines(path, n = 1L, warn = FALSE))
+}
+
+#' The column names in the first line of a text table (tab or comma separated, quoted or not, a byte-order mark allowed).
+#' @param first The first line.
+#' @noRd
+parsePdHeaderLine <- function(first) {
     first <- sub("^\uFEFF", "", first)
     delim <- if (grepl("\t", first, fixed = TRUE)) "\t" else ","
     scan(text = first, what = "", sep = delim, quote = "\"", quiet = TRUE, strip.white = TRUE)
@@ -416,6 +422,8 @@ pdTableKind <- function(path, label = basename(path)) {
 #' @param members File names or paths of the archive's members.
 #' @noRd
 selectPdZipMembers <- function(members) {
+    # Entries of a macOS archive (__MACOSX/ and ._ files) are not data: the importer's list.files skips dot files.
+    members <- members[!grepl("(^|/)__MACOSX/", members) & !grepl("(^|/)\\.[^/]*$", members)]
     tables <- members[grepl("\\.(xlsx|csv|tsv)$", members, ignore.case = TRUE)]
     if (length(tables)) tables else members[grepl("\\.txt$", members, ignore.case = TRUE)]
 }
@@ -425,33 +433,49 @@ selectPdZipMembers <- function(members) {
 #' export here: the format scorer's own result stands.
 #' @param filePath The selected file.
 #' @param logInfo Logger.
-#' @return NULL, or `list(kind = "psm", n_matches, n_plexes)` (counts NA when they could not be made).
+#' @return NULL, or `list(kind = "psm", n_matches, n_plexes, too_large)` (counts NA when they could not be made; `too_large`
+#'   is TRUE for an .xlsx above the size cap, which the import refuses).
 #' @noRd
 detectProtImportPsmFile <- function(filePath, logInfo = logger::log_info) {
     if (is.null(filePath) || length(filePath) != 1L || is.na(filePath) || !file.exists(filePath)) return(NULL)
     zipped <- tolower(tools::file_ext(filePath)) == "zip"
     directory <- NULL
+    on.exit(if (!is.null(directory)) unlink(directory, recursive = TRUE), add = TRUE)
+    extract <- function(members) {
+        if (is.null(directory)) {
+            directory <<- tempfile("psm-detect-")
+            dir.create(directory)
+        }
+        utils::unzip(filePath, files = members, exdir = directory)
+        file.path(directory, members)
+    }
+    kind_of <- function(header) if (is.null(header)) "unreadable" else classifyPdTableHeader(header)$kind
     if (zipped) {
-        directory <- tempfile("psm-detect-")
-        dir.create(directory)
-        on.exit(unlink(directory, recursive = TRUE), add = TRUE)
         names_in_zip <- tryCatch(utils::unzip(filePath, list = TRUE)$Name, error = function(e) character())
         chosen <- selectPdZipMembers(names_in_zip)
         if (!length(chosen)) return(NULL)
-        utils::unzip(filePath, files = chosen, exdir = directory)
-        paths <- file.path(directory, chosen)
+        # The first line of a text member is read in place; only an .xlsx member needs extracting for its header.
+        kinds <- vapply(chosen, function(member) {
+            if (tolower(tools::file_ext(member)) == "xlsx") {
+                return(kind_of(tryCatch(readPdTableHeader(extract(member)), error = function(e) NULL)))
+            }
+            connection <- unz(filePath, member)
+            on.exit(close(connection), add = TRUE)
+            kind_of(tryCatch(parsePdHeaderLine(readLines(connection, n = 1L, warn = FALSE)), error = function(e) NULL))
+        }, character(1))
+        if (!all(kinds == "psm")) return(NULL)
+        paths <- extract(chosen)
     } else {
         paths <- filePath
+        kinds <- kind_of(tryCatch(readPdTableHeader(filePath), error = function(e) NULL))
+        if (!all(kinds == "psm")) return(NULL)
     }
-    kinds <- vapply(paths, function(path) {
-        header <- tryCatch(readPdTableHeader(path), error = function(e) NULL)
-        if (is.null(header)) "unreadable" else classifyPdTableHeader(header)$kind
-    }, character(1))
-    if (!length(kinds) || !all(kinds == "psm")) return(NULL)
     counts <- tryCatch(Reduce(`+`, lapply(seq_along(paths), function(i) countPdPsmFile(paths[[i]]))),
         error = function(e) {
             logInfo(paste("PSM counts could not be made:", conditionMessage(e)))
             c(matches = NA_real_, spectrum_files = NA_real_)
         })
-    list(kind = "psm", n_matches = counts[["matches"]], n_plexes = counts[["spectrum_files"]])
+    too_large <- any(vapply(paths, function(path) tolower(tools::file_ext(path)) == "xlsx" &&
+        file.size(path) > pdPsmXlsxMaxBytes(), logical(1)))
+    list(kind = "psm", n_matches = counts[["matches"]], n_plexes = counts[["spectrum_files"]], too_large = too_large)
 }

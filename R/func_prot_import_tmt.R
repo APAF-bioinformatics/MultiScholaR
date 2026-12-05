@@ -196,6 +196,8 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     
     temp_dir <- tempfile()
     dir.create(temp_dir)
+    # KIT-302: a refusal after the unzip (mixed, incomplete, ambiguous, unused options) leaves no folder behind.
+    on.exit(unlink(temp_dir, recursive = TRUE), add = TRUE)
     message(sprintf("   Temp directory: %s", temp_dir))
     
     unzip(filepath, exdir = temp_dir)
@@ -226,7 +228,6 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
         "). Please import one kind at a time."), class = "prot_import_psm_mixed", call = NULL)
     }
     if (identical(unique(member_kinds), "psm")) {
-      on.exit(unlink(temp_dir, recursive = TRUE), add = TRUE)
       return(importPdPsmFiles(files_to_process, psm_rollup))
     }
     if (!is.null(psm_rollup)) stopPdPsmRollupUnused()
@@ -318,6 +319,19 @@ PD_PSM_STEPS <- c("matches_in", "removed_r2_q_above", "removed_r2_no_q", "remove
     "removed_r5_different_accessions", "removed_r5_same_accession", "removed_r7_interference",
     "removed_r8_channel_missing", "matches_kept", "proteins_out", "matches_per_protein_median",
     "matches_per_protein_min")
+PD_PSM_REMOVAL_STEPS <- c("removed_r2_q_above", "removed_r2_no_q", "removed_r3_rejected", "removed_r4_shared",
+    "removed_r5_different_accessions", "removed_r5_same_accession", "removed_r7_interference")
+
+#' The size above which a PSM `.xlsx` is refused (a function so that a test can lower it).
+#' @noRd
+pdPsmXlsxMaxBytes <- function() PD_PSM_XLSX_MAX_BYTES
+
+#' @noRd
+stopPdPsmXlsxTooLarge <- function(path) {
+    rlang::abort(paste0("This Excel file is larger than 25 MB, which is too large to read as a peptide-spectrum ",
+        "match table (", basename(path), "). In Proteome Discoverer, export the PSMs table as tab-separated text ",
+        "and import that file instead."), class = "prot_import_psm_xlsx_too_large", call = NULL)
+}
 
 #' @noRd
 stopPdPsmRollupUnused <- function() {
@@ -325,7 +339,7 @@ stopPdPsmRollupUnused <- function() {
         "rolled up. Import it without them."), class = "prot_import_psm_rollup_unused", call = NULL)
 }
 
-#' Validate the confirmed roll-up options and fill the defaults.
+#' Validate the confirmed roll-up options and fill the defaults. Every refusal is classed and in plain words.
 #' @param rollup NULL (refused) or the `psm_rollup` list.
 #' @noRd
 resolvePdPsmOptions <- function(rollup) {
@@ -334,22 +348,39 @@ resolvePdPsmOptions <- function(rollup) {
             "confirm how the matches are combined, or import a protein table."),
             class = "prot_import_psm_unconfirmed", call = NULL)
     }
-    checkmate::assert_list(rollup)
+    refuse <- function(text, class = "prot_import_psm_options") rlang::abort(text, class = class, call = NULL)
+    if (!is.list(rollup) || is.data.frame(rollup)) refuse("The roll-up options must be given as a list.")
+    unknown <- setdiff(names(rollup), c("q_threshold", "interference_cut", "mapping"))
+    if (length(unknown)) {
+        refuse(paste0("Unknown roll-up option: ", paste(unknown, collapse = ", "),
+            ". The options are q_threshold, interference_cut and mapping."))
+    }
     q_threshold <- rollup$q_threshold %||% 0.01
-    checkmate::assert_number(q_threshold, lower = 0, upper = 1)
-    if (q_threshold <= 0) checkmate::assert_number(q_threshold, lower = 1e-12, upper = 1)
+    if (!(is.numeric(q_threshold) && length(q_threshold) == 1L && !is.na(q_threshold) && q_threshold > 0 &&
+        q_threshold <= 1)) {
+        refuse("The confidence cut-off (the largest q-value kept) must be one number above 0 and at most 1.")
+    }
     interference_cut <- rollup$interference_cut
-    checkmate::assert_choice(interference_cut, c(50, 30), null.ok = TRUE)
+    if (!is.null(interference_cut) &&
+        !(is.numeric(interference_cut) && length(interference_cut) == 1L && interference_cut %in% c(50, 30))) {
+        refuse("The isolation interference cut must be 50 or 30 (per cent), or left out.")
+    }
     mapping <- rollup$mapping
-    checkmate::assert_data_frame(mapping, null.ok = TRUE)
-    if (!is.null(mapping)) checkmate::assert_names(names(mapping), must.include = c("spectrum_file", "plex"))
+    if (!is.null(mapping) && !(is.data.frame(mapping) && all(c("spectrum_file", "plex") %in% names(mapping)))) {
+        refuse(paste0("The table that says which spectrum files belong together needs the columns spectrum_file and ",
+            "plex."), class = "prot_import_psm_mapping")
+    }
     list(q_threshold = q_threshold, interference_cut = interference_cut, mapping = mapping)
 }
 
+#' One in-process DuckDB connection with explicit threads and memory (the saved-table codec's precedent). The roll-up's
+#' connection may spill to a temporary folder, so that a large file is bounded by the limit and not by the memory; the
+#' count connection holds nothing and does not spill.
+#' @param spill A folder DuckDB may write temporary files to, or NULL.
 #' @noRd
-openPdPsmConnection <- function() {
-    connection <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE, config = list(temp_directory = "")),
-        dbdir = ":memory:")
+openPdPsmConnection <- function(spill = NULL) {
+    config <- if (is.null(spill)) list(temp_directory = "") else list(temp_directory = spill)
+    connection <- DBI::dbConnect(duckdb::duckdb(shared_home = FALSE, config = config), dbdir = ":memory:")
     DBI::dbExecute(connection, "SET memory_limit = '1GB'")
     DBI::dbExecute(connection, "SET threads = 2")
     connection
@@ -365,13 +396,13 @@ pdPsmReadCsvSql <- function(connection, path) {
 }
 
 #' The number of matches and of distinct spectrum files of one PSM file (aggregate counts only).
-#' @return c(matches, spectrum_files).
+#' @return c(matches, spectrum_files); NA for an .xlsx above the size cap.
 #' @noRd
 countPdPsmFile <- function(path) {
     header <- readPdTableHeader(path)
     column <- header[normalizePdHeaderNames(header) == "spectrum file"][[1L]]
     if (tolower(tools::file_ext(path)) == "xlsx") {
-        if (file.size(path) > PD_PSM_XLSX_MAX_BYTES) return(c(matches = NA_real_, spectrum_files = NA_real_))
+        if (file.size(path) > pdPsmXlsxMaxBytes()) return(c(matches = NA_real_, spectrum_files = NA_real_))
         files <- readxl::read_excel(path, col_types = "text")[[column]]
         return(c(matches = length(files), spectrum_files = length(unique(files))))
     }
@@ -382,15 +413,21 @@ countPdPsmFile <- function(path) {
     c(matches = as.numeric(counts$matches), spectrum_files = as.numeric(counts$spectrum_files))
 }
 
-#' Read the columns the roll-up needs of one PSM file, in file order.
+#' Read one PSM file into DuckDB and apply the roll-up's row rules there (KIT-302, KIT-162 section 5.1, VAL-606 D2).
 #'
-#' A text file is read by DuckDB with a stored row-order key (`row_number() OVER ()`, which DuckDB documents as turning
-#' the original row order into a column when `preserve_insertion_order` is on, its default); an .xlsx file below
-#' `PD_PSM_XLSX_MAX_BYTES` is read with readxl. Only the structural columns come back at once; the reporter values of the
-#' matches that are left are fetched by `fetch()`.
+#' A text file is read by DuckDB, every column as text, with a stored row-order key (`row_number() OVER ()`, which DuckDB
+#' documents as turning the original row order into a column when `preserve_insertion_order` is on, its default); an
+#' .xlsx file below the size cap is read with readxl and written to the same table. `classify()` then applies R2 to R7
+#' in SQL (the Percolator q-value, rejected, one protein only, one identification for each spectrum, the optional
+#' isolation interference cut) and returns only the count of each removal for each plex. `fetch()` returns the
+#' accessions and reporter text of the matches that are left, one plex at a time, in file order; R applies R8 (the
+#' KIT-102 text check and R's own number reading, so that the values are those of the pinned script) and R9 (`rowsum()`)
+#' to them. What R holds is one plex of kept matches at a time; the file stays in DuckDB, which spills to disk above its
+#' memory limit.
 #' @param path The PSM file.
 #' @param extra_columns Further columns carried beside the key (the scale harness checks the order with one).
-#' @return A list: `structure`, `channels`, `has_q`, `has_interference`, `fetch(rn)`, `close()`, `extra`.
+#' @return A list: `spectrum_files` (distinct, in file order), `channels`, `has_q`, `has_interference`, `classify(plexmap,
+#'   options)`, `fetch(plex)`, `fetch_all()`, `extra_by_rn()`, `close()`.
 #' @noRd
 loadPdPsmTable <- function(path, extra_columns = character()) {
     header <- readPdTableHeader(path)
@@ -408,72 +445,116 @@ loadPdPsmTable <- function(path, extra_columns = character()) {
         n_proteins = raw("# proteins"), accession = raw("protein accessions"), q = raw("percolator q-value"),
         interference = raw("isolation interference [%]"))
     present <- !is.na(wanted)
-    structure_columns <- function(frame) {
-        pick <- function(name) if (present[[name]]) as.character(frame[[name]]) else rep(NA_character_, nrow(frame))
-        accession <- pick("accession")
-        accession[is.na(accession)] <- ""
-        spectrum_file <- pick("spectrum_file")
-        spectrum_file[is.na(spectrum_file)] <- ""
-        data.frame(rn = seq_len(nrow(frame)), spectrum_file = spectrum_file, first_scan = pick("first_scan"),
-            ambiguity = pick("ambiguity"), n_proteins = suppressWarnings(as.integer(pick("n_proteins"))),
-            accession = accession, q = suppressWarnings(as.numeric(pick("q"))),
-            interference = suppressWarnings(as.numeric(pick("interference"))), stringsAsFactors = FALSE)
-    }
-    if (tolower(tools::file_ext(path)) == "xlsx") {
-        if (file.size(path) > PD_PSM_XLSX_MAX_BYTES) {
-            rlang::abort(paste0("This Excel file is larger than 25 MB, which is too large to read as a peptide-spectrum ",
-                "match table (", basename(path), "). In Proteome Discoverer, export the PSMs table as tab-separated text ",
-                "and import that file instead."), class = "prot_import_psm_xlsx_too_large", call = NULL)
-        }
-        frame <- as.data.frame(readxl::read_excel(path, col_types = "text"), stringsAsFactors = FALSE)
-        names(frame)[match(wanted[present], names(frame))] <- names(wanted)[present]
-        return(list(structure = structure_columns(frame), channels = channels, has_q = present[["q"]],
-            has_interference = present[["interference"]],
-            fetch = function(rn) {
-                out <- frame[rn, reporter_raw, drop = FALSE]
-                names(out) <- reporter_raw
-                out
-            },
-            close = function() invisible(NULL), extra = NULL))
-    }
-    connection <- openPdPsmConnection()
-    quote_id <- function(x) as.character(DBI::dbQuoteIdentifier(connection, x))
     reporter_alias <- paste0("a", seq_along(reporter_raw))
     extra_alias <- paste0("x", seq_along(extra_columns))
-    selected <- c("CAST(row_number() OVER () AS INTEGER) AS rn",
-        paste0(quote_id(wanted[present]), " AS ", names(wanted)[present]),
-        paste0(quote_id(reporter_raw), " AS ", reporter_alias),
-        if (length(extra_columns)) paste0(quote_id(extra_columns), " AS ", extra_alias))
+    spill <- tempfile("psm-spill-")
+    dir.create(spill)
+    connection <- openPdPsmConnection(spill)
     closed <- FALSE
     close <- function() {
-        if (!closed) DBI::dbDisconnect(connection, shutdown = TRUE)
+        if (!closed) {
+            DBI::dbDisconnect(connection, shutdown = TRUE)
+            unlink(spill, recursive = TRUE)
+        }
         closed <<- TRUE
         invisible(NULL)
     }
-    tryCatch({
-        DBI::dbExecute(connection, paste0("CREATE TABLE psm AS SELECT ", paste(selected, collapse = ", "), " FROM ",
-            pdPsmReadCsvSql(connection, path)))
-        frame <- DBI::dbGetQuery(connection, paste0("SELECT rn, ", paste(names(wanted)[present], collapse = ", "),
-            " FROM psm ORDER BY rn"))
-    }, error = function(e) {
+    quote_id <- function(x) as.character(DBI::dbQuoteIdentifier(connection, x))
+    refuse_read <- function(e) {
         close()
-        rlang::abort(paste0("Failed to read file: ", conditionMessage(e)), call = NULL)
-    })
-    structure <- structure_columns(frame)
-    structure$rn <- frame$rn
-    extra <- if (length(extra_columns)) {
-        stats::setNames(DBI::dbGetQuery(connection, paste0("SELECT ", paste(extra_alias, collapse = ", "),
-            " FROM psm ORDER BY rn")), extra_columns)
+        text <- conditionMessage(e)
+        rlang::abort(paste0("The peptide-spectrum match file (", basename(path), ") could not be read",
+            if (grepl("memory", text, ignore.case = TRUE)) " with the memory available" else "", ". ",
+            "In Proteome Discoverer, export the PSMs table again as tab-separated text. The reader said: ", text),
+            class = "prot_import_psm_read", call = NULL)
     }
-    list(structure = structure, channels = channels, has_q = present[["q"]], has_interference = present[["interference"]],
-        fetch = function(rn) {
-            rn <- sort(as.integer(rn))
-            DBI::dbWriteTable(connection, "kept", data.frame(rn = rn), temporary = TRUE, overwrite = TRUE)
-            out <- DBI::dbGetQuery(connection, paste0("SELECT ", paste0("p.", reporter_alias, collapse = ", "),
-                " FROM psm p JOIN kept k ON p.rn = k.rn ORDER BY p.rn"))
-            names(out) <- reporter_raw
-            out
-        }, close = close, extra = extra)
+    if (tolower(tools::file_ext(path)) == "xlsx") {
+        if (file.size(path) > pdPsmXlsxMaxBytes()) {
+            close()
+            stopPdPsmXlsxTooLarge(path)
+        }
+        tryCatch({
+            frame <- as.data.frame(readxl::read_excel(path, col_types = "text"), stringsAsFactors = FALSE)
+            table <- data.frame(rn = seq_len(nrow(frame)), stringsAsFactors = FALSE)
+            for (name in names(wanted)) {
+                table[[name]] <- if (present[[name]]) as.character(frame[[wanted[[name]]]]) else rep(NA_character_, nrow(frame))
+            }
+            table$spectrum_file[is.na(table$spectrum_file)] <- ""
+            table$accession[is.na(table$accession)] <- ""
+            for (j in seq_along(reporter_raw)) table[[reporter_alias[[j]]]] <- as.character(frame[[reporter_raw[[j]]]])
+            for (j in seq_along(extra_columns)) table[[extra_alias[[j]]]] <- as.character(frame[[extra_columns[[j]]]])
+            DBI::dbWriteTable(connection, "psm", table)
+        }, error = refuse_read)
+    } else {
+        selected <- c("CAST(row_number() OVER () AS INTEGER) AS rn",
+            vapply(names(wanted), function(name) {
+                if (!present[[name]]) return(paste0("CAST(NULL AS VARCHAR) AS ", name))
+                column <- quote_id(wanted[[name]])
+                if (name %in% c("spectrum_file", "accession")) paste0("COALESCE(", column, ", '') AS ", name) else
+                    paste0(column, " AS ", name)
+            }, character(1)),
+            paste0(quote_id(reporter_raw), " AS ", reporter_alias),
+            if (length(extra_columns)) paste0(quote_id(extra_columns), " AS ", extra_alias))
+        tryCatch(DBI::dbExecute(connection, paste0("CREATE TABLE psm AS SELECT ", paste(selected, collapse = ", "),
+            " FROM ", pdPsmReadCsvSql(connection, path))), error = refuse_read)
+    }
+    spectrum_files <- DBI::dbGetQuery(connection, "SELECT spectrum_file FROM psm GROUP BY spectrum_file ORDER BY min(rn)")[[1L]]
+    classify <- function(plexmap, options) {
+        DBI::dbWriteTable(connection, "plexmap", data.frame(spectrum_file = plexmap$spectrum_file,
+            plex = as.integer(plexmap$plex), stringsAsFactors = FALSE), temporary = TRUE, overwrite = TRUE)
+        has_q <- present[["q"]]
+        cut <- if (is.null(options$interference_cut)) "CAST(NULL AS DOUBLE)" else format(options$interference_cut)
+        threshold <- format(options$q_threshold, digits = 17)
+        sql <- paste0("
+CREATE OR REPLACE TEMPORARY TABLE stage AS
+WITH base AS (
+  SELECT p.rn, m.plex, p.spectrum_file AS sf, p.first_scan AS fs, p.accession AS acc, p.ambiguity AS amb,
+         TRY_CAST(p.q AS DOUBLE) AS q, TRY_CAST(p.interference AS DOUBLE) AS interf, TRY_CAST(p.n_proteins AS INTEGER) AS np
+  FROM psm p JOIN plexmap m ON p.spectrum_file = m.spectrum_file),
+s1 AS (
+  SELECT *, CASE
+      WHEN ", tolower(has_q), " AND q IS NOT NULL AND q > ", threshold, " THEN 'removed_r2_q_above'
+      WHEN ", tolower(has_q), " AND q IS NULL THEN 'removed_r2_no_q'
+      WHEN amb = 'Rejected' THEN 'removed_r3_rejected'
+      WHEN NOT (COALESCE(np = 1, FALSE) AND acc <> '' AND strpos(acc, ';') = 0) THEN 'removed_r4_shared'
+    END AS reason FROM base),
+g AS (SELECT sf, fs, count(*) AS n_psm, count(DISTINCT acc) AS n_acc FROM s1 WHERE reason IS NULL GROUP BY sf, fs),
+s2 AS (
+  SELECT s1.*, CASE WHEN s1.reason IS NULL AND g.n_psm > 1 AND g.n_acc > 1 THEN 'removed_r5_different_accessions'
+                    ELSE s1.reason END AS reason2
+  FROM s1 LEFT JOIN g ON s1.sf = g.sf AND s1.fs IS NOT DISTINCT FROM g.fs),
+s3 AS (
+  SELECT *, CASE WHEN reason2 IS NULL AND row_number() OVER (PARTITION BY sf, fs, reason2 IS NULL ORDER BY rn) > 1
+                   THEN 'removed_r5_same_accession' ELSE reason2 END AS reason3
+  FROM s2)
+SELECT rn, plex, CASE WHEN reason3 IS NULL AND ", cut, " IS NOT NULL AND (interf IS NULL OR interf > ", cut, ")
+                      THEN 'removed_r7_interference' ELSE reason3 END AS reason FROM s3")
+        tryCatch(DBI::dbExecute(connection, sql), error = refuse_read)
+        DBI::dbGetQuery(connection, "SELECT plex, reason, count(*) AS n FROM stage GROUP BY plex, reason")
+    }
+    fetch <- function(plex) {
+        out <- DBI::dbGetQuery(connection, paste0("SELECT p.accession, ", paste0("p.", reporter_alias, collapse = ", "),
+            " FROM psm p JOIN stage s ON p.rn = s.rn WHERE s.reason IS NULL AND s.plex = ", as.integer(plex),
+            " ORDER BY p.rn"))
+        names(out) <- c("accession", reporter_raw)
+        out
+    }
+    # Every row's reporter text, in file order (only the identity harness reads the whole file this way).
+    fetch_all <- function() {
+        out <- DBI::dbGetQuery(connection, paste0("SELECT ", paste(reporter_alias, collapse = ", "),
+            " FROM psm ORDER BY rn"))
+        names(out) <- reporter_raw
+        out
+    }
+    extra_by_rn <- function() {
+        out <- DBI::dbGetQuery(connection, paste0("SELECT rn, ", paste(extra_alias, collapse = ", "),
+            " FROM psm ORDER BY rn"))
+        names(out) <- c("rn", extra_columns)
+        out
+    }
+    list(spectrum_files = spectrum_files, channels = channels, has_q = present[["q"]],
+        has_interference = present[["interference"]], classify = classify, fetch = fetch, fetch_all = fetch_all, extra_by_rn = extra_by_rn,
+        close = close)
 }
 
 #' Roll the matches of one or more PSM files up into protein values (KIT-302, KIT-162 section 5.1).
@@ -502,13 +583,13 @@ importPdPsmFiles <- function(paths, rollup) {
         rlang::abort(paste0("An isolation interference cut was chosen but the file has no 'Isolation Interference [%]' ",
             "column."), class = "prot_import_psm_incomplete", call = NULL)
     }
-    s <- do.call(rbind, lapply(seq_along(tables), function(i) cbind(member = i, tables[[i]]$structure)))
+    files <- do.call(rbind, lapply(seq_along(tables), function(i) data.frame(member = i,
+        spectrum_file = tables[[i]]$spectrum_files, stringsAsFactors = FALSE)))
 
     # R1: plex assignment. One plex for each spectrum file of each file, unless a mapping table says otherwise.
     mapping <- options$mapping
     if (is.null(mapping)) {
-        plex_key <- paste(s$member, s$spectrum_file, sep = "\r")
-        plex <- match(plex_key, unique(plex_key))
+        files$plex <- seq_len(nrow(files))
     } else {
         mapping <- data.frame(spectrum_file = as.character(mapping$spectrum_file), plex = as.character(mapping$plex),
             stringsAsFactors = FALSE)
@@ -517,87 +598,70 @@ importPdPsmFiles <- function(paths, rollup) {
                 mapping$spectrum_file[anyDuplicated(mapping$spectrum_file)], "' more than once."),
                 class = "prot_import_psm_mapping", call = NULL)
         }
-        unmapped <- setdiff(unique(s$spectrum_file), mapping$spectrum_file)
+        unmapped <- setdiff(unique(files$spectrum_file), mapping$spectrum_file)
         if (length(unmapped)) {
             rlang::abort(paste0("The mapping table does not list the spectrum file '", unmapped[[1L]], "' (",
                 length(unmapped), " missing). Every spectrum file in the data needs a plex."),
                 class = "prot_import_psm_mapping", call = NULL)
         }
-        unknown <- setdiff(mapping$spectrum_file, s$spectrum_file)
+        unknown <- setdiff(mapping$spectrum_file, files$spectrum_file)
         if (length(unknown)) {
             rlang::abort(paste0("The mapping table names the spectrum file '", unknown[[1L]], "', which is not in the ",
                 "data. The table may be for another file."), class = "prot_import_psm_mapping", call = NULL)
         }
-        plex <- match(mapping$plex[match(s$spectrum_file, mapping$spectrum_file)], unique(mapping$plex))
+        files$plex <- match(mapping$plex[match(files$spectrum_file, mapping$spectrum_file)], unique(mapping$plex))
     }
-    n_plex <- max(plex, 0L)
+    n_plex <- max(files$plex, 0L)
     labels <- paste0("b", seq_len(n_plex))
+    # R2 to R7 run in DuckDB, in each file; what comes back is the count of each removal for each plex.
+    tallies <- lapply(seq_along(tables), function(i) {
+        in_file <- files[files$member == i, , drop = FALSE]
+        tables[[i]]$classify(in_file, options)
+    })
+    tally <- function(step) {
+        out <- numeric(n_plex)
+        for (counted in tallies) {
+            rows <- if (identical(step, "matches_in")) counted else counted[counted$reason %in% step, , drop = FALSE]
+            if (nrow(rows)) {
+                add <- tapply(as.numeric(rows$n), rows$plex, sum)
+                out[as.integer(names(add))] <- out[as.integer(names(add))] + as.numeric(add)
+            }
+        }
+        out
+    }
+    removed <- stats::setNames(lapply(PD_PSM_REMOVAL_STEPS, tally), PD_PSM_REMOVAL_STEPS)
+    matches_in <- tally("matches_in")
 
-    state <- new.env(parent = emptyenv())
-    state$alive <- rep(TRUE, nrow(s))
-    state$removed <- list()
-    drop_rows <- function(name, drop) {
-        drop <- drop & state$alive
-        state$removed[[name]] <- tabulate(plex[drop], nbins = n_plex)
-        state$alive <- state$alive & !drop
-    }
-    # R2: Percolator q-value at most the threshold (inclusive); a match with no q-value cannot pass a filter on q.
-    if (has_q) {
-        drop_rows("removed_r2_q_above", !is.na(s$q) & s$q > options$q_threshold)
-        drop_rows("removed_r2_no_q", is.na(s$q))
-    } else {
-        drop_rows("removed_r2_q_above", rep(FALSE, nrow(s)))
-        drop_rows("removed_r2_no_q", rep(FALSE, nrow(s)))
-    }
-    # R3: matches marked Rejected.
-    drop_rows("removed_r3_rejected", s$ambiguity %in% "Rejected")
-    # R4: one protein only, and a single accession.
-    drop_rows("removed_r4_shared", !(s$n_proteins %in% 1L & nzchar(s$accession) & !grepl(";", s$accession, fixed = TRUE)))
-    # R5: one identification for each spectrum (file, spectrum file, first scan): different accessions drop all of them,
-    # the same accession keeps the first in file order.
-    spectrum_key <- paste(s$member, s$spectrum_file, s$first_scan, sep = "\r")
-    alive_rows <- which(state$alive)
-    key <- match(spectrum_key[alive_rows], unique(spectrum_key[alive_rows]))
-    n_psm <- tabulate(key, nbins = max(c(key, 0L)))
-    pair <- !duplicated(paste(key, s$accession[alive_rows], sep = "\r"))
-    n_accession <- tabulate(key[pair], nbins = max(c(key, 0L)))
-    conflict <- rep(FALSE, nrow(s))
-    conflict[alive_rows] <- n_psm[key] > 1L & n_accession[key] > 1L
-    drop_rows("removed_r5_different_accessions", conflict)
-    alive_rows <- which(state$alive)
-    key <- match(spectrum_key[alive_rows], unique(spectrum_key[alive_rows]))
-    repeated <- rep(FALSE, nrow(s))
-    repeated[alive_rows] <- duplicated(key)
-    drop_rows("removed_r5_same_accession", repeated)
-    # R7: optional isolation interference cut (a match with no value is dropped when a cut is on).
-    if (is.null(options$interference_cut)) {
-        drop_rows("removed_r7_interference", rep(FALSE, nrow(s)))
-    } else {
-        drop_rows("removed_r7_interference", is.na(s$interference) | s$interference > options$interference_cut)
-    }
-    # R8: every reporter channel of the file present and above 0 (the quantity text check of KIT-102 runs first).
-    reporters <- matrix(NA_real_, nrow(s), length(channels))
-    for (i in seq_along(tables)) {
-        rows <- which(state$alive & s$member == i)
-        if (!length(rows)) next
-        fetched <- tables[[i]]$fetch(s$rn[rows])
-        values <- checkProtImportQuantityColumns(fetched, names(fetched), paths[[i]])
-        reporters[rows, ] <- as.matrix(values)
-    }
-    positive <- !is.na(reporters) & reporters > 0
-    drop_rows("removed_r8_channel_missing", rowSums(positive) < length(channels))
-    kept <- which(state$alive)
-
-    # R9: the protein value of each channel in each plex is the sum of the kept matches, in file order.
+    # R8 and R9, one plex at a time: the matches that are left reach R in file order; every reporter channel must be
+    # present and above 0 (the quantity text check of KIT-102 runs first), and the protein value of each channel is the
+    # sum of the kept matches (`rowsum()`, in file order, as the pinned script does).
     pieces <- vector("list", n_plex)
     proteins_out <- integer(n_plex)
+    kept_n <- numeric(n_plex)
+    channel_missing <- numeric(n_plex)
     per_protein <- vector("list", n_plex)
+    accessions_out <- character()
     for (k in seq_len(n_plex)) {
-        rows <- kept[plex[kept] == k]
-        if (!length(rows)) next
-        sums <- rowsum(reporters[rows, , drop = FALSE], s$accession[rows])
+        accessions <- character()
+        values <- NULL
+        for (i in unique(files$member[files$plex == k])) {
+            fetched <- tables[[i]]$fetch(k)
+            if (!nrow(fetched)) next
+            reporter_values <- fetched[, -1L, drop = FALSE]
+            numeric_values <- as.matrix(checkProtImportQuantityColumns(reporter_values, names(reporter_values), paths[[i]]))
+            accessions <- c(accessions, fetched$accession)
+            values <- rbind(values, numeric_values)
+        }
+        if (is.null(values)) next
+        positive <- !is.na(values) & values > 0
+        complete <- rowSums(positive) == length(channels)
+        channel_missing[[k]] <- sum(!complete)
+        kept_n[[k]] <- sum(complete)
+        if (!any(complete)) next
+        sums <- rowsum(values[complete, , drop = FALSE], accessions[complete])
         proteins_out[[k]] <- nrow(sums)
-        per_protein[[k]] <- as.integer(table(s$accession[rows]))
+        per_protein[[k]] <- as.integer(table(accessions[complete]))
+        accessions_out <- c(accessions_out, rownames(sums))
         pieces[[k]] <- data.frame(Protein.Ids = rep(rownames(sums), times = length(channels)),
             Run = rep(paste0("b", k, "_", channels), each = nrow(sums)), Abundance = as.vector(sums),
             Batch = paste0("b", k), stringsAsFactors = FALSE)
@@ -606,13 +670,14 @@ importPdPsmFiles <- function(paths, rollup) {
         data.frame(Protein.Ids = character(), Run = character(), Abundance = numeric(), Batch = character(),
             stringsAsFactors = FALSE)
     stat <- function(values, f) if (length(values)) f(values) else NA_real_
-    by_plex <- c(list(matches_in = tabulate(plex, nbins = n_plex)), state$removed,
-        list(matches_kept = tabulate(plex[kept], nbins = n_plex), proteins_out = proteins_out,
-            matches_per_protein_median = vapply(per_protein, stat, numeric(1), f = stats::median),
-            matches_per_protein_min = vapply(per_protein, stat, numeric(1), f = min)))
+    by_plex <- c(list(matches_in = matches_in), removed, list(removed_r8_channel_missing = channel_missing,
+        matches_kept = kept_n, proteins_out = proteins_out,
+        matches_per_protein_median = vapply(per_protein, stat, numeric(1), f = stats::median),
+        matches_per_protein_min = vapply(per_protein, stat, numeric(1), f = min)))
     all_counts <- unlist(per_protein)
-    totals <- vapply(by_plex[c("matches_in", names(state$removed), "matches_kept")], sum, numeric(1))
-    totals <- c(totals, proteins_out = length(unique(s$accession[kept])),
+    totals <- vapply(by_plex[c("matches_in", PD_PSM_REMOVAL_STEPS, "removed_r8_channel_missing", "matches_kept")], sum,
+        numeric(1))
+    totals <- c(totals, proteins_out = length(unique(accessions_out)),
         matches_per_protein_median = stat(all_counts, stats::median), matches_per_protein_min = stat(all_counts, min))
     counts <- data.frame(plex = rep(c(labels, "total"), each = length(PD_PSM_STEPS)),
         step = rep(PD_PSM_STEPS, times = n_plex + 1L),

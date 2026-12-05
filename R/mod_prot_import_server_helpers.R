@@ -445,6 +445,13 @@ registerProtImportObservers <- function(
     )
   }
   observeEventFn(input$process_data, {
+    # A PSM export is imported from the box's button, which says how the matches are combined; the Import button only
+    # points to it.
+    if (!is.null(localData$psm_info) && identical(activeFormatReactive(), "pd_tmt")) {
+      showNotificationFn(paste0("This file lists peptide-spectrum matches. Use the button 'Combine the matches and ",
+        "import' in the box above to choose how they are combined."), type = "warning")
+      return(invisible(NULL))
+    }
     runImport()
   })
 
@@ -487,7 +494,8 @@ readProtImportPsmRollupOptions <- function(input, readTable = vroom::vroom) {
   list(
     q_threshold = input$psm_q_threshold %||% 0.01,
     interference_cut = if (isTRUE(input$psm_interference %in% c("50", "30"))) as.numeric(input$psm_interference),
-    mapping = if (!is.null(mapping_path)) as.data.frame(readTable(mapping_path, show_col_types = FALSE))
+    mapping = if (!is.null(mapping_path)) as.data.frame(readTable(mapping_path, show_col_types = FALSE,
+      trim_ws = FALSE, col_types = vroom::cols(.default = "c")))
   )
 }
 
