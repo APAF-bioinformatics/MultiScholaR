@@ -922,3 +922,44 @@ test_that("Q-05: the generator judges each map at the package commit, not in the
     r2 <- gen(file.path(d, "g2"), c(base, "--package-commit", strrep("0123456789", 4L))); expect_identical(r2$status, 1L)
     expect_true(any(grepl("not tracked at the package commit", r2$out)))
 })
+
+# ---- N-09: the report step drops the R6b baseline replicas ----------------------------------------------------------------------
+test_that("N-09: the report filter drops replica runs and the replica-only none aggregates of job b, and keeps the rest", {
+    d <- withr::local_tempdir()
+    sc <- file.path(d, "scored"); dir.create(sc)
+    plan <- data.frame(run = c("u1@none", "u1@first_pass_nulls"), option = c("none", "first_pass_nulls"), replica = c("TRUE", "FALSE"))
+    tsv(plan, file.path(d, "plan.tsv"))
+    tsv(data.frame(run = plan$run, option = plan$option, measure = "m", value = c("1", "2"), baseline_run = c("u1@none", "u1@none")), file.path(sc, "metrics.tsv"))
+    for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv")) tsv(data.frame(option = plan$option, median = c("0.1", "0.2")), file.path(sc, f))
+    tsv(data.frame(option_a = "none", option_b = "first_pass_nulls", jaccard = "0.5"), file.path(sc, "agreement.tsv"))
+    writeLines("u1@none", file.path(sc, "replica-runs.txt"))
+    k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "res"))
+    rd <- function(f) utils::read.delim(file.path(d, "res", f), colClasses = "character")
+    expect_identical(rd("metrics.tsv")$run, "u1@first_pass_nulls")            # replica run dropped; the other option kept, its baseline_run still names the replica
+    expect_identical(rd("metrics.tsv")$baseline_run, "u1@none")
+    for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv")) expect_identical(rd(f)$option, "first_pass_nulls", info = f)
+    expect_identical(rd("agreement.tsv")$option_a, "none")                     # the none-vs-X row stays
+    note <- readLines(file.path(d, "res", "report-filter-note.txt"))
+    expect_true(grepl("replica runs are excluded", note)); expect_false(grepl("[0-9]", note))
+    expect_false(file.exists(file.path(d, "res", "replica-runs.txt")))
+    # job a: an empty list; the none aggregates are the reported ones and stay
+    sa <- file.path(d, "scored-a"); dir.create(sa)
+    tsv(data.frame(option = c("none", "x"), median = c("0.1", "0.2")), file.path(sa, "set-summary.tsv")); writeLines(character(), file.path(sa, "replica-runs.txt"))
+    k317ReportFilter(sa, file.path(d, "plan.tsv"), file.path(d, "res-a"))
+    expect_identical(utils::read.delim(file.path(d, "res-a", "set-summary.tsv"), colClasses = "character")$option, c("none", "x"))
+})
+
+test_that("N-09: the report filter refuses with a class, and writes nothing, on a missing list, an unknown run or a plan without its columns", {
+    d <- withr::local_tempdir()
+    sc <- file.path(d, "scored"); dir.create(sc); tsv(data.frame(run = "u1@none"), file.path(sc, "metrics.tsv"))
+    tsv(data.frame(run = "u1@none", option = "none", replica = "TRUE"), file.path(d, "plan.tsv"))
+    expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o1"))), "k317_report_filter_no_replica_list")
+    writeLines("zz@none", file.path(sc, "replica-runs.txt"))
+    expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o2"))), "k317_report_filter_unknown_run")
+    writeLines("u1@none", file.path(sc, "replica-runs.txt"))
+    tsv(data.frame(run = "u1@none", option = "none"), file.path(d, "plan2.tsv"))
+    expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan2.tsv"), file.path(d, "o3"))), "k317_report_filter_plan_columns")
+    expect_false(any(dir.exists(file.path(d, c("o1", "o2", "o3")))))
+    r <- run_script("k317-report-filter.R", c(shQuote(sc), shQuote(file.path(d, "plan2.tsv")), shQuote(file.path(d, "o4"))))
+    expect_identical(r$status, 1L)
+})
