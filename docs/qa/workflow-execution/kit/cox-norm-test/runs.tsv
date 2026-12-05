@@ -1,0 +1,5 @@
+attempt	run_id	label	package_commit	scripts_job_minutes	result	note
+1	47560269348	cox-norm-test-a1	58b7ee69ac1b07bec8d36dfc2f74392bd513b0b3	10.8	instrument failure, no cell ran	counted.R built an empty option list (opts=none leaves no non-none option) before any cell; fixed in 5ca49b320
+2	47562292400	cox-norm-test-a2	5ca49b320bb94735db78ad701c952796d15949af	13.5	cells valid; pre-norm aggregate NA	main result of this test (both cells scored)
+3	47564494135	cox-norm-test-a3	abb03e7e05339a1d6590d5d948ba99bc7ac32f53	16.3	cells identical to a2; aggregate NA (finite 0 of 5011)	VAL-54 re-send with counts-only diagnostics
+4	47566638919	cox-norm-test-a4	34e5bd1b16ae874ddf26da75ca24901801d736a3	12.9	cells identical to a2; aggregate NA (matched by id 0 of 5011)	last VAL-54 re-send; the pre-normalisation state holds ids that are not the DA feature ids
