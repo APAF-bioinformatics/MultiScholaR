@@ -281,7 +281,9 @@ test_that("the null quantile by samples per group is reported with the rise flag
     expect_equal(falling$quantile_975, c(0.98, 0.49))
     expect_false(any(falling$rises))
     rising <- k$k313NullQuantiles(k$k313ShareRuns(k$k313Prepare(rbind(mk("S1", 0.005), mk("C0", 0.01)))))
-    expect_true(all(rising$rises))
+    expect_false(any(rising$rises))                                # 100 seeds per size: below 1,000, not compared (VAL-614)
+    expect_equal(rising$seeds, c(100L, 100L))
+    expect_false(any(rising$compared))
     four <- k$k313NullQuantiles(k$k313ShareRuns(k$k313Prepare(mk("G4", 0.01))))
     expect_null(four)
 })
@@ -599,6 +601,40 @@ test_that("no limits row is written where the null quantile rises with samples p
     expect_equal(nrow(k$k313LimitsTable(falling, "RUN")), 2L)
 })
 
+test_that("the null quantile compares only sizes with at least 1,000 seeds; a rise at a smaller size is ignored (B2, VAL-614)", {
+    k <- kitEnv()
+    quantiles <- \(parts) k$k313NullQuantiles(k$k313ShareRuns(kitPrepare(k, do.call(rbind, lapply(parts, \(p)
+        do.call(rbind, lapply(SHARE_ARMS, \(a) kitArm("S3", p$cell, seq_len(p$n), a, joint = seq_len(p$n) * p$scale))))))))
+    # 3 per group: 1,000 seeds, low; 6 per group: 100 seeds, high (a rise to it, then a fall); 12 per group: 1,000 seeds, lower than 3
+    noisy <- quantiles(list(list(cell = "S1", n = 1000L, scale = 0.001), list(cell = "C0", n = 100L, scale = 0.01),
+        list(cell = "C1", n = 1000L, scale = 0.0005)))
+    expect_equal(noisy$samples_per_group, c(3L, 6L, 12L))
+    expect_equal(noisy$seeds, c(1000L, 100L, 1000L))
+    expect_equal(noisy$compared, c(TRUE, FALSE, TRUE))
+    expect_false(any(noisy$rises))
+    # fewer than two qualifying sizes: nothing is withheld, whatever the estimates do
+    one <- quantiles(list(list(cell = "S1", n = 100L, scale = 0.0005), list(cell = "C0", n = 1000L, scale = 0.001)))
+    expect_false(any(one$rises))
+    expect_equal(one$seeds, c(100L, 1000L))
+    # a rise between two qualifying sizes withholds, even with a size between them that is ignored
+    rise <- quantiles(list(list(cell = "S1", n = 1000L, scale = 0.0005), list(cell = "C0", n = 100L, scale = 0.0001),
+        list(cell = "C1", n = 1000L, scale = 0.001)))
+    expect_true(all(rise$rises))
+    expect_equal(rise$compared, c(TRUE, FALSE, TRUE))
+})
+
+test_that("S4 floor rows are filed under the k their two assays share; a mixed-k floor row is counted and never pooled (B3)", {
+    k <- kitEnv()
+    strata <- rbind(kitFloorStrata(), data.frame(sim = "S4", samples_per_group = 6L, groups = 2L, k = 1L, refuse_above = 0.5))
+    # assay k (0, 2): the recorded k is 1, but the statistic (0.9, above the k = 1 bound 0.5) has no k = 1 stratum
+    mixed <- kitArm("S4", "C0", 101:140, "41", joint = 0.9, k = 1, k_pos = 0L, k_neg = 2L, n_controls = 20)
+    rows <- k$k313Prepare(rbind(kitFloorRows(bad41 = 0L, bad42 = 0L, bad43 = 0L), mixed))
+    floor <- k$k313SelectFloor(rows, "S4", strata)
+    expect_equal(floor$floor, 20L)
+    expect_equal(floor$table$false_refusal[1L], 0)
+    expect_equal(floor$table$mixed_k_rows, c(40L, 0L, 0L))
+})
+
 # --- the limits file, its sha256 and the command line ----------------------------------------------------------------
 
 test_that("set and accept run from the command line; every frozen input is checked at acceptance (A1, A3, A4)", {
@@ -657,6 +693,12 @@ test_that("set and accept run from the command line; every frozen input is check
     other_meta <- file.path(work, "other-meta.txt")
     writeLines(sub("script sha256 [0-9a-f]+", "script sha256 deadbeef", meta), other_meta)
     expect_error(accept(meta_in = other_meta), class = "k313_script_changed")
+    # B1: the set meta's own limits and selection lines must equal the commit's sha256
+    for (line in c("limits sha256", "selection sha256")) {
+        stale_meta <- file.path(work, "stale-meta.txt")
+        writeLines(sub(paste0("^", line, " [0-9a-f]+"), paste(line, "deadbeef"), meta), stale_meta)
+        expect_error(accept(meta_in = stale_meta), class = "k313_meta_changed", info = line)
+    }
     other_seeds <- file.path(work, "other-seeds.tsv")
     writeLines(c("simulator\tcell\tS\tA", "S3\tG4\t1600\t500", "S3\tG6\t2100\t600"), other_seeds)
     expect_error(accept(seeds_file = other_seeds), class = "k313_seeds_changed")
