@@ -119,6 +119,41 @@ k317RecField <- function(r, name, arec = NULL) {
     v
 }
 
+#' S3 / predictions-092 section 7: the five design-correlation names of lipidomics and metabolomics reach the step's outcomes as `<field>_per_assay`
+#' (a list by assay: present when every assay of the step has a non-NULL entry); their `ruv_first_pass_estimator` is not written to the outcomes at
+#' b51b7ba1, so it is labelled `not_written`, which is neither present nor missing.
+K317_PER_ASSAY_FIELDS <- c("ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_outcome", "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain")
+K317_PER_ASSAY_ROUTES <- c("lipid_canonical", "metab_lc")
+
+#' "TRUE", "FALSE" or "not_written" for one field of one cell (presence only, never content).
+k317FieldState <- function(r, f, ar = NULL) {
+    route <- as.character(k317One(r$route, ""))
+    if (!is.null(k317RecField(r, f, ar))) return("TRUE")
+    if (route %in% K317_PER_ASSAY_ROUTES) {
+        if (identical(f, "ruv_first_pass_estimator")) return("not_written")
+        if (f %in% K317_PER_ASSAY_FIELDS) { v <- k317RecField(r, paste0(f, "_per_assay"), ar); return(as.character(is.list(v) && length(v) > 0L && !any(vapply(v, is.null, NA)))) }
+    }
+    "FALSE"
+}
+
+#' The fields an option writes (S3, predictions-092 section 7 rule 2): the eight KIT-313 names for `first_pass_nulls`; the KIT-312 names for
+#' `supplied_controls` (the exemption count only where the held list kept a control the filters would remove: `extra_kept`); the two KIT-314 names
+#' for the batch options. NULL for any other option (record_fields_all_present reads `not_applicable`).
+k317RequiredFields <- function(option, extra_kept = FALSE) {
+    switch(option,
+        first_pass_nulls = c("ruv_first_pass_control_share", "ruv_first_pass_control_min", "ruv_first_pass_estimator", K317_PER_ASSAY_FIELDS),
+        supplied_controls = c("protected_kept_sha256", "ruv_controls_removed", "ruv_controls_removed_sha256", if (isTRUE(extra_kept)) "ruv_control_count_kept_by_exemption"),
+        batch_in_model = , groups_all_features_batch = c("ruv_batch_column", "ruv_batch_levels"),
+        NULL)
+}
+
+#' record_fields_all_present of one cell: over the fields its option writes; `not_written` fields are left out of the count.
+k317AllPresent <- function(option, state, extra_kept = FALSE) {
+    req <- k317RequiredFields(option, extra_kept)
+    if (is.null(req)) return("not_applicable")
+    as.character(all(state[req][state[req] != "not_written"] == "TRUE"))
+}
+
 k317Flat <- function(v) if (is.null(v) || !length(v)) "" else paste(as.character(unlist(v)), collapse = ";")
 
 #' The supplied check of 1.4, (a) and (b), on the row identifiers of two pre-RUV matrices.
@@ -182,7 +217,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
         ar <- arecs[[run]]
         unit <- as.character(k317One(r$unit, ""))
         opt <- as.character(k317One(r$option, ""))
-        sa <- sb <- ""
+        sa <- sb <- ""; extra_kept <- FALSE
         arstat <- as.character(k317One(r$ruv_record$analysis_record, if (is.null(ar)) "absent" else "written"))      # written, withheld or absent
         if (identical(opt, "supplied_controls") && identical(as.character(k317One(r$induced, "")), "")) {
             none_run <- none_run_of(r)      # by the record's unit, variant and design: a real run name is sanitised ("@" is "_"), so it is never derived by string
@@ -190,27 +225,27 @@ k317L0UnitRows <- function(unit_out, cells_work) {
             si <- k317ReadIds(file.path(cells_work, run, "matrix_pre_ruv.tsv"))
             if (!is.null(ni) && !is.null(si) && !is.null(ctl_list)) {
                 ck <- k317SuppliedChecks(ni, si, ctl_list, suppressWarnings(as.integer(k317One(k317RecField(r, "ruv_control_count_kept_by_exemption", ar), NA))))
-                sa <- as.character(ck[["a"]]); sb <- as.character(ck[["b"]])
+                sa <- as.character(ck[["a"]]); sb <- as.character(ck[["b"]]); extra_kept <- length(setdiff(si, ni)) > 0L
                 if (!identical(arstat, "written")) sb <- ""      # N-05: check (b) reads the app's record; without it the check is not computable, not FALSE
             }
         }
-        present <- vapply(K317_RECORD_FIELDS, function(f) !is.null(k317RecField(r, f, ar)), logical(1L))
+        present <- vapply(K317_RECORD_FIELDS, function(f) k317FieldState(r, f, ar), "")      # "TRUE", "FALSE" or "not_written"
         row <- data.frame(cell_key = key_of(r), outcome = as.character(k317One(r$outcome, "")), refusal_class = sub("^NA$", "", as.character(k317One(r$refusal_class, ""))),
                           inestimable_pairs = if (grepl("^(qpair|lipid_s3)", unit)) k317Flat(k317RecField(r, "inestimable_pairs", ar)) else "",
                           ruv_batch_column = k317Flat(k317RecField(r, "ruv_batch_column", ar)), ruv_batch_levels = k317Flat(k317RecField(r, "ruv_batch_levels", ar)),
                           stringsAsFactors = FALSE)
-        for (f in K317_RECORD_FIELDS) row[[paste0("has_", f)]] <- as.character(present[[f]])
+        for (f in K317_RECORD_FIELDS) row[[paste0("has_", f)]] <- present[[f]]
         row$supplied_check_a <- sa; row$supplied_check_b <- sb
         row$induced <- as.character(k317One(r$induced, ""))      # P-03: the induced cells (alone, failure, refusal, trace) are distinguishable
         row$analysis_record <- arstat
         # N-11 (explicit checks of the L0 lifecycle): (1) the lipid assay names of the import ids are the truth's (LCMS_Neg, LCMS_Pos); (2) every record field of K317_RECORD_FIELDS
-        # is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
+        # the option writes is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
         row$lipid_assay_names_ok <- ""
         if (grepl("^lipid_", unit)) {
             ip <- file.path(cells_work, none_run_of(r), "private", "import-ids.tsv")
             if (file.exists(ip)) { ia <- unique(utils::read.delim(ip, colClasses = "character", quote = "")$assay); row$lipid_assay_names_ok <- as.character(length(ia) > 0L && all(ia %in% c("LCMS_Neg", "LCMS_Pos"))) }
         }
-        row$record_fields_all_present <- as.character(all(present))
+        row$record_fields_all_present <- k317AllPresent(opt, present, extra_kept)      # over the fields the cell's option writes; any other option reads not_applicable
         row
     })
     status <- if (length(status)) do.call(rbind, status) else NULL
@@ -425,8 +460,8 @@ k317CheckBaselineInPlan <- function(plan) {
 }
 
 # The tokens of a counted script's `only` argument that counted.R parses. A token outside this list is refused by counted.R (k317_unknown_token)
-# and by the request check. bd and bdn2 (the batch design cells) join only when slot S3 lands and counted.R parses them.
-K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica")
+# and by the request check. bd and bdn2 (the batch design cells, design BD with variant N1 and N2) are parsed since S3 (provisional until KIT-314 lands).
+K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2")
 K317_ONLY_WHOLE <- c("", "-", "core", "supplied")
 
 #' Refuses (k317_unknown_token) an `only` argument with a token counted.R does not parse
@@ -438,8 +473,8 @@ k317CheckOnlyTokens <- function(only) {
 }
 
 # Option groups a request token declares; each group is one (variant, design) and needs its own `none`. `opts` (N1, design A) always gets `none`
-# from counted.R; n2 = N2, designb = design B.
-K317_GROUP_TOKENS <- c("n2", "designb")
+# from counted.R; n2 = N2, designb = design B, bd = design BD, bdn2 = design BD under N2.
+K317_GROUP_TOKENS <- c("n2", "designb", "bd", "bdn2")
 
 #' The groups of one script's `only` token: a named list group -> options (`none` added for `opts`)
 k317TokenGroups <- function(only) {
@@ -515,14 +550,16 @@ k317ReplicaCompare <- function(a, b, replica_runs) {
 
 # ---- N-09: the report step (replica-runs.txt consumer) -----------------------------------------------------------------------
 
-K317_REPORT_SET_FILES <- c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv")
+K317_REPORT_SET_FILES <- c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv", "pair-concordance.tsv")      # S3: pair-concordance.tsv has no run column and one row per option, so job b's `none` rows are replica-only too
 
 #' Copy the scored outputs of one job into the results folder without the R6b baseline replicas (7.4, A2-02). Run-keyed files (a `run`
-#' column) lose the rows of the runs in `replica-runs.txt`. In a job that has replica runs (job b), the four set-level files that aggregate by
+#' column) lose the rows of the runs in `replica-runs.txt`. In a job that has replica runs (job b), the set-level files that aggregate by
 #' `option` also lose the rows of option `none`, which in that job are replica-only (job a carries the reported none aggregates).
-#' `agreement.tsv` and the metrics rows that name a replica as `baseline_run` are kept. The plan needs `run`, `option` and `replica`.
-#' Refuses (classed, nothing written) when `replica-runs.txt` is missing, the plan lacks a column, or a listed run is not a plan run.
-#' Writes `report-filter-note.txt` (the files filtered; no count).
+#' `agreement.tsv` and the metrics rows that name a replica as `baseline_run` are kept. The plan is the job's uploaded `plan-columns.tsv` (T-01):
+#' it needs `run`, `option` and `replica`, and the list must equal the plan's replica runs (T-03).
+#' Refuses (classed, nothing written) when `replica-runs.txt` is missing (the file is written, possibly empty, in every job: T-02), the plan lacks a column,
+#' a listed run is not a plan run, the list differs from the plan's replica runs, or `out_dir` is not empty (T-04). The copy is built in a temporary
+#' folder beside `out_dir` and renamed at the end. Writes `report-filter-note.txt`: the files that lost rows (names only, no count; T-05).
 k317ReportFilter <- function(scored_dir, plan_file, out_dir) {
     rf <- file.path(scored_dir, "replica-runs.txt")
     if (!file.exists(rf)) k317Halt("k317_report_filter_no_replica_list", "replica-runs.txt is missing from the scored folder; nothing is copied")
@@ -532,19 +569,26 @@ k317ReportFilter <- function(scored_dir, plan_file, out_dir) {
     if (length(miss)) k317Halt("k317_report_filter_plan_columns", paste("the plan lacks the column(s):", paste(miss, collapse = ", ")))
     replicas <- trimws(readLines(rf, warn = FALSE)); replicas <- replicas[nzchar(replicas)]
     if (length(setdiff(replicas, plan$run))) k317Halt("k317_report_filter_unknown_run", "replica-runs.txt lists a run that is not in the plan; nothing is copied")
+    if (!identical(sort(unique(replicas)), sort(unique(plan$run[plan$replica %in% "TRUE"])))) k317Halt("k317_report_filter_list_mismatch", "replica-runs.txt differs from the plan's replica runs; nothing is copied")
+    if (dir.exists(out_dir) && length(list.files(out_dir, all.files = TRUE, no.. = TRUE))) k317Halt("k317_report_filter_out_dir_not_empty", "the results folder is not empty; nothing is copied")
     job_b <- length(replicas) > 0L
-    dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
+    tmp <- paste0(sub("/+$", "", out_dir), ".k317-building")
+    unlink(tmp, recursive = TRUE, force = TRUE); dir.create(tmp, recursive = TRUE)
+    ok <- FALSE; on.exit(if (!ok) unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)
     filtered <- character()
     for (f in setdiff(list.files(scored_dir), "replica-runs.txt")) {
         src <- file.path(scored_dir, f)
         if (dir.exists(src)) next
-        if (!grepl("[.]tsv$", f)) { file.copy(src, file.path(out_dir, f), overwrite = TRUE); next }
-        d <- rd(src); hit <- FALSE
-        if ("run" %in% names(d)) { d <- d[!d$run %in% replicas, , drop = FALSE]; hit <- TRUE }
-        if (job_b && f %in% K317_REPORT_SET_FILES && "option" %in% names(d)) { d <- d[d$option != "none", , drop = FALSE]; hit <- TRUE }
-        utils::write.table(d, file.path(out_dir, f), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
-        if (hit) filtered <- c(filtered, f)
+        if (!grepl("[.]tsv$", f)) { file.copy(src, file.path(tmp, f), overwrite = TRUE); next }
+        d <- rd(src); n0 <- nrow(d)
+        if ("run" %in% names(d)) d <- d[!d$run %in% replicas, , drop = FALSE]
+        if (job_b && f %in% K317_REPORT_SET_FILES && "option" %in% names(d)) d <- d[d$option != "none", , drop = FALSE]
+        utils::write.table(d, file.path(tmp, f), sep = "\t", quote = FALSE, row.names = FALSE, na = "NA")
+        if (nrow(d) < n0) filtered <- c(filtered, f)      # T-05: a file is named only if it lost rows
     }
-    writeLines(paste0("replica runs are excluded from: ", paste(filtered, collapse = ", ")), file.path(out_dir, "report-filter-note.txt"))
+    writeLines(paste0("replica runs are excluded from: ", paste(filtered, collapse = ", ")), file.path(tmp, "report-filter-note.txt"))
+    if (dir.exists(out_dir)) unlink(out_dir, recursive = TRUE)
+    if (!file.rename(tmp, out_dir)) k317Halt("k317_report_filter_rename", "the results folder could not be created from the temporary one")
+    ok <- TRUE
     invisible(filtered)
 }

@@ -148,6 +148,31 @@ k295AdjustScript <- function(script, route, option) {
     script
 }
 
+#' KIT-317 S3 (PROVISIONAL until KIT-314 lands and one L0 run reads it): the design step of a design BD cell enters the declared batch (the unit's
+#' `batch_main` column of plan-config.tsv) through the design tab's own input, as KIT-314's tests do (`batch_value`, `assign_batch`; origin/kit-314
+#' `R/mod_omic_design_builder.R`), one level at a time before the design is built. An unnamed batch column or one the design lacks stops the cell
+#' with a classed message (nothing is run on an invented batch).
+k295BatchDesignScript <- function(script, design, batch_col) {
+    if (is.null(batch_col) || is.na(batch_col) || !nzchar(batch_col) || !(batch_col %in% names(design)))
+        stop("k317_bd_no_batch_column: design BD needs the declared batch column of the unit's design", call. = FALSE)
+    lv <- split(as.character(design$sample), as.character(design[[batch_col]]))
+    for (i in seq_along(script$steps)) {
+        if (!identical(script$steps[[i]]$id, "design")) next
+        script$steps[[i]]$run <- local({
+            levels_by_batch <- lv
+            function(api) {
+                api$design_overrides()
+                for (k in seq_along(levels_by_batch)) {
+                    api$set(stats::setNames(list(levels_by_batch[[k]], names(levels_by_batch)[[k]]), c("design-builder-selected_runs", "design-builder-batch_value")))
+                    api$press("design-builder-assign_batch")
+                }
+                api$design(prefix = "design-builder-", tech_rep = TRUE, match = "design-builder-selected_runs")
+            }
+        })
+    }
+    script
+}
+
 k295IsNa <- function(x) is.null(x) || !length(x) || all(is.na(x) | x %in% c("NA", ""))
 k295AllFalse <- function(x) !k295IsNa(x) && all(trimws(strsplit(paste(x, collapse = ","), ",", fixed = TRUE)[[1L]]) == "FALSE")
 
@@ -757,6 +782,11 @@ k295RunCell <- function(cell) {
     }
     script <- do.call(msrval::valActionScript, c(wc$script_args, list(ruv = built$ruv)))
     script <- k295AdjustScript(script, cell$route, cell$option)
+    if (identical(design_id, "BD")) {      # KIT-317 S3: design BD = design A with the declared batch entered in the design tab (provisional until KIT-314 lands)
+        if (!exists("k295ConfigFor", mode = "function")) source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
+        bcol <- k295ConfigFor(k295PlanConfig("docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), cell$unit)$batch_main
+        script <- k295BatchDesignScript(script, wc$design, bcol)
+    }
     warn <- character()
     hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir, rec_dir, runner_ids = roles$controls)
     # FT-7 (lifecycle read 7): the harness replaces digits in step messages by <n>, so the app's own count of the listed

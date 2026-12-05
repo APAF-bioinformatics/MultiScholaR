@@ -19,8 +19,7 @@ PINNED = [COUNTED, SCORE_JOB, KIT + "/kit-295/k295-lib.R", KIT + "/kit-295/k295-
           KIT + "/kit-317/k317-cache-lib.R", KIT + "/kit-317/input-manifest.tsv"]
 NETWORK_SCRIPTS = re.compile(r"(^|/)(lifecycle|fs-gate|fetch-check|prep-run|fr|dl-check|names-[A-Za-z0-9_.-]*|truth-16[03]-check|probe[A-Za-z0-9_.-]*)\.R$")
 ALLOWED_SCRIPTS = {COUNTED, SCORE_JOB, BLIND}
-GROUP_TOKENS = ("counted", "units", "opts", "n2", "designb", "replica")   # = K317_ONLY_TOKENS of the harness lib (the fixture ties them)
-S3_LANDED = False        # the bd and bdn2 tokens (batch design cells) join only when slot S3 lands and counted.R parses them
+GROUP_TOKENS = ("counted", "units", "opts", "n2", "designb", "replica", "bd", "bdn2")   # = K317_ONLY_TOKENS of the harness lib (the fixture ties them)
 SETUP_MIN, SCORE_FIXED = 15, 15      # runner set-up allowance (cache restore included) in the 345 rule
 TIMEOUT_CAP, JOB_CAP, MARGIN = 280, 345, 1.5
 FULL = "legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none"
@@ -73,15 +72,15 @@ def only_token(j, inject=None):
     if n2: s += f";n2={n2}"
     if dB: s += f";designb={dB}"
     if rep: s += f";replica={rep}"
-    if inject == "unknown_token": s += ";bd=none"
+    if inject == "unknown_token": s += ";batch=none"
     return s
 
 def check_only(only):
     keys = [t.split("=")[0] for t in only.split(";")]
     bad = [k for k in keys if k not in GROUP_TOKENS]
-    if bad: refuse(f"unknown token(s) {bad}: counted.R parses only {list(GROUP_TOKENS)} (bd and bdn2 wait for S3)")
+    if bad: refuse(f"unknown token(s) {bad}: counted.R parses only {list(GROUP_TOKENS)}")
     groups = {t.split("=")[0]: t.split("=", 1)[1].split(",") for t in only.split(";") if "=" in t}
-    for g in ("opts", "n2", "designb"):
+    for g in ("opts", "n2", "designb", "bd", "bdn2"):
         if g in groups and "none" not in groups[g]: refuse(f"group {g} lacks none")
 
 def sizing(j):
@@ -155,6 +154,7 @@ def skeleton_plan(name, jobs, path):
 
 L0_CEILING_CORE_H = 26.0      # DISPATCH-STATE 2026-12-05, L0 ceiling 26 (coordinator budget decision; was 12 in 8.1 (h))
 L0_CEILING_DECISION = "DISPATCH-STATE 2026-12-05, L0 ceiling 26"
+L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are provisional until KIT-314 lands; final re-pin on the landed commit"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
 
@@ -166,6 +166,8 @@ def l0_only(r):
     s = ("counted;" if r["counted"] == "TRUE" else "") + f"units={r['units']};opts={r['opts']}"
     if r["n2"]: s += f";n2={r['n2']}"
     if r["designb"]: s += f";designb={r['designb']}"
+    if r.get("bd"): s += f";bd={r['bd']}"
+    if r.get("bdn2"): s += f";bdn2={r['bdn2']}"
     return s
 
 def l0_map_check(path, job_rows):
@@ -243,6 +245,7 @@ def build_l0(a, work):
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "job", "est_min", "resolved"])
         for r in rows: w.writerow([r["l0_id"], r["job"], r["est_min"], r["resolved"]])
         w.writerow(["PROJECTION", "", round(total_min, 1), f"{core_h:.1f} core-h against {L0_CEILING_CORE_H:g} ({L0_CEILING_DECISION})"])
+        w.writerow(["PROVISIONAL", "", "", L0_PROVISIONAL])
         for jb, v in jobs.items():
             pm = sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN
             w.writerow([f"STOP-RULE job {jb}", jb, round(pm, 1), f"cancelled by the coordinator if the run exceeds {1.5 * pm:.0f} min (1.5 x projected)"])
@@ -269,7 +272,7 @@ def build_l0(a, work):
         d = request(rq, scripts, a.package_commit, True, a.inject)
         d["_job_minutes"] = validate(d, True)
         reqs[rq] = d
-    return reqs, dict(map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule="cancel a request whose run exceeds 1.5 x its projected minutes; no L0 request past 26 core-h", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
+    return reqs, dict(l0_cells_sha256=sha256_file(os.path.join(HERE, "l0-cells.tsv")), l0_provisional=L0_PROVISIONAL, map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule="cancel a request whose run exceeds 1.5 x its projected minutes; no L0 request past 26 core-h", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
 
 def build_counted(a, work):
     prefix = "k317"
@@ -317,7 +320,6 @@ def main(argv=None):
     ap.add_argument("--inject", default="", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)
     ROOT = os.path.abspath(a.root)
-    assert not S3_LANDED, "S3 has landed: add the bd and bdn2 tokens to counted.R's parser, the harness lib's K317_ONLY_TOKENS and this generator together"
     if a.inject == "bd_token": a.inject = "unknown_token"
     outdir = os.path.abspath(a.out)
     if os.path.exists(outdir) and (not os.path.isdir(outdir) or os.listdir(outdir)): refuse("--out exists and is not empty")      # N-08
@@ -346,7 +348,7 @@ def main(argv=None):
                    "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
                    "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " (in the job, --files semantics; score-job.R refuses on its rows)"],
                    "post_run_checks": ([H + "/k317-replica-check.R <job a out folder> <job b out folder> <out dir> (R6b job b replica rows: instrument condition, never reported)"] if rq.endswith("-b") and "r6b" in rq else []),
-                   "open_items": ["bd and bdn2 tokens wait for S3", "sizing is regenerated when S3 adds the BD cells (N-10)"], **extra_rec}
+                   "open_items": ["the design BD cells of the 17 counted jobs and their sizing wait for KIT-314 to land (N-10)"] + ([L0_PROVISIONAL] if a.l0 else []), **extra_rec}
             json.dump(rec, open(os.path.join(work, "records", f"{rq}.record.json"), "w"), indent=2)
         if os.path.isdir(outdir): os.rmdir(outdir)
         os.rename(work, outdir)      # N-08: moved into place only after every check passed

@@ -129,12 +129,13 @@ for (unit_id in unit_ids) {
     if (length(tokval("opts"))) opts <- tokval("opts")
     n2_opts <- tokval("n2")
     designb_opts <- tokval("designb")
+    bd_opts <- tokval("bd")        # KIT-317 S3 (provisional until KIT-314 lands): the options under design BD (the declared batch), variant N1
+    bdn2_opts <- tokval("bdn2")    # the same, variant N2
     replica_opts <- tokval("replica")   # KIT-317 L-05: the options of job b that job a also runs (their pre-RUV state must be identical across the two jobs)
     wants_supplied <- (family %in% c("proteomics", "lipidomics", "metabolomics") || grepl("^seqc", unit_id)) && !identical(only, "core")   # SEQC (transcriptomics) has supplied controls: the ratio-1 ERCC subgroup (KIT-297 3.3)
     if (identical(only, "core")) opts <- c("legacy_automatic", "groups_all_features", "none")   # none, a legacy and a design cell: the k reader
     if (length(tokval("opts")) && !("supplied_controls" %in% opts)) wants_supplied <- FALSE
     opts <- setdiff(opts, "supplied_controls")
-    if (length(replica_opts)) k295Write(data.frame(unit = unit_id, run = vapply(unique(c("none", replica_opts)), function(o) gsub("[^A-Za-z0-9_.-]", "_", paste0(unit_id, "@", o)), ""), stringsAsFactors = FALSE), file.path(out, "replica-cells.tsv"))   # KIT-317 L-05: the cells job a also runs; k317-replica-check.R compares them
     seed <- 20261201L
     runname <- function(u, o, induced = "", variant = "N1", design = "A") {
         gsub("[^A-Za-z0-9_.-]", "_", paste0(u, "@", o, ifelse(nzchar(induced), paste0("@", induced), ""),
@@ -168,16 +169,24 @@ for (unit_id in unit_ids) {
         alone <- NULL
         wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
                                  if (length(n2_opts)) mk(unit_id, n2_opts, variant = "N2"),
-                                 if (length(designb_opts)) mk(unit_id, designb_opts, design = "B")),
+                                 if (length(designb_opts)) mk(unit_id, designb_opts, design = "B"),
+                                 if (length(bd_opts)) mk(unit_id, bd_opts, design = "BD"),
+                                 if (length(bdn2_opts)) mk(unit_id, bdn2_opts, variant = "N2", design = "BD")),
                            4L, "wave1")
     } else {
         alone <- run_cells(mk(unit_id, "none", induced = "alone"), 1L, "alone")
         wave1 <- run_cells(rbind(mk(unit_id, opts[opts != "none"]), mk(unit_id, "none"),
                                  mk(unit_id, "none", induced = "failure", absent = "ZZ"),
                                  if (length(n2_opts)) mk(unit_id, n2_opts, variant = "N2"),
-                                 if (length(designb_opts)) mk(unit_id, designb_opts, design = "B")),
+                                 if (length(designb_opts)) mk(unit_id, designb_opts, design = "B"),
+                                 if (length(bd_opts)) mk(unit_id, bd_opts, design = "BD"),
+                                 if (length(bdn2_opts)) mk(unit_id, bdn2_opts, variant = "N2", design = "BD")),
                            4L, "wave1")
     }
+    # KIT-317 S3 (T-04 of the report filter, audit A5.4): the replica cells are the cells of the replica options in every design and variant
+    # (design BD's `none` is a replica like design A's), not the design-A run name of each
+    ropts <- if (length(replica_opts)) unique(c("none", replica_opts)) else character()
+    if (length(ropts)) k295Write(data.frame(unit = unit_id, run = K295_SPECS$run[K295_SPECS$option %in% ropts & !nzchar(K295_SPECS$induced)], stringsAsFactors = FALSE), file.path(out, "replica-cells.tsv"))
     # wave 2: supplied controls from the pre-RUV matrix of wave 1's none
     wave2 <- NULL
     import_ids_absent <- FALSE
@@ -453,7 +462,7 @@ for (unit_id in unit_ids) {
             if (!is.null(plan)) {
                 ok2 <- vapply(strsplit(plan$primary, ",", fixed = TRUE), length, 1L) == 2L
                 n_drop <- sum(!ok2); plan <- plan[ok2, , drop = FALSE]
-                if (length(replica_opts)) plan$replica <- plan$run %in% vapply(unique(c("none", replica_opts)), function(o) runname(unit_id, o), "")   # KIT-317 L-05: job b's replica rows are marked; the report leaves them out
+                if (length(ropts)) plan$replica <- plan$option %in% ropts   # KIT-317 L-05: job b's replica rows are marked by option (every design and variant); the report leaves them out
                 k295Write(plan, file.path(job, paste0("plan-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv")))
                 # KIT-317 H-01 (e): the scorer's plan check with --files semantics, inside the job where the files exist; classes and columns only.
                 pc <- tryCatch(k317InJobPlanCheck(plan), error = function(e) data.frame(class = paste0("plan_check_error:", class(e)[[1L]]), column = NA_character_))

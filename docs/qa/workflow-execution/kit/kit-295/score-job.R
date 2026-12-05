@@ -42,11 +42,13 @@ plan <- do.call(rbind, lapply(pf, utils::read.delim, colClasses = "character", n
 pr <- k295AddPairing(plan, file.path(k295Tmp(), "val-private", "job", "pairing"))
 plan <- pr$plan
 k295Write(pr$check, file.path(out, "pairing-check.tsv"))
-k295Write(data.frame(run = plan$run, primary_ok = plan$primary_ok, nuisance_missing = plan$nuisance_missing, stringsAsFactors = FALSE),
+# KIT-317 T-01: the uploaded plan columns also carry the option and the replica flag (names and flags only), so the report step reads them from this file
+is_replica <- if ("replica" %in% names(plan)) plan$replica %in% "TRUE" else rep(FALSE, nrow(plan))
+k295Write(data.frame(run = plan$run, option = plan$option, replica = ifelse(is_replica, "TRUE", "FALSE"), primary_ok = plan$primary_ok, nuisance_missing = plan$nuisance_missing, stringsAsFactors = FALSE),
           file.path(out, "plan-columns.tsv"))
 if (mode %in% c("score", "sealed-score") && any(pr$check$status == "UNPAIRED")) writeLines(paste("UNPAIRED:", paste(pr$check$item[pr$check$status == "UNPAIRED"], collapse = ", ")), file.path(out, "scorer-warning.txt"))
 # KIT-317 N-09: the replica runs of the plan (R6b job b) are listed beside the outputs; the report step leaves them out (an instrument condition, never reported)
-if ("replica" %in% names(plan)) writeLines(plan$run[plan$replica %in% "TRUE"], file.path(out, "replica-runs.txt"))
+writeLines(plan$run[is_replica], file.path(out, "replica-runs.txt"))      # KIT-317 T-02: written in every job, empty when the plan has no replica
 res <- tryCatch({
     k295ScoreJob(plan, file.path(job, "records"), file.path(k295Tmp(), "val-private", "cells"), out, mode = mode, private_dir = file.path(k295Tmp(), "val-private", "sealed-score"))
     "done"
