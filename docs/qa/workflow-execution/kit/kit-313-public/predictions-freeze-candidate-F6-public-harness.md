@@ -237,10 +237,10 @@ over `R tests DESCRIPTION NAMESPACE src inst` and `kit-159`, `kit-295`, `kit-317
 ## F6.12 Public run readings (agent, 2026-12-06)
 Run commit 39a84f881 for every request. 15 runs sent, cumulative 85.04 core-h of the 100 ceiling (11.09 before the public run); per-run rows in `runs.tsv` and `spend.tsv`.
 Ten requests have results; R4a (quartet balanced) has none: its `counted.R` step died with exit 143 (runner shutdown signal) about 23 to 25 minutes after start in all three attempts
-(47506201730, 47520533114, 47529684819), no result written; the third attempt used the VAL-54 limit. The cause is not established (a memory or disk exhaustion of the runner is the open guess; no log with counts was read).
-Instrument events: R5a first send hit its 60 minute draft timeout (exit 124); the first R5a re-send (rs1) ran to the end but its declared output names carried `-rs1-rs1` (my generator bug), so nothing was collected; rs2 corrected both and is the R5a result of record.
+(47506201730, 47520533114, 47529684819), no result written; two of the three attempts count under VAL-54 and VAL-537 waives the cap. The cause is not established (a memory or disk exhaustion of the runner is the open guess; no log with counts was read). The R4a split below replaced it.
+Instrument events: R5a first send hit its 60 minute draft timeout (exit 124); it is a kept partial result (audit F-01): it holds 30 of 36 cells, all exactly equal to rs2; the first R5a re-send (rs1) ran to the end but its declared output names carried `-rs1-rs1` (my generator bug), so nothing was collected; rs2 corrected both and is the R5a result of record.
 
-Rule (i)/(ii) readings, reference = counted baseline-091 of each request (exact equality, `seconds` excluded): every unit of r1a, r1b, r2, r4b, r5a (six SEQC sites), r5b, r6a, r6b, r6c and r8 passes both.
+Rule (i) holds per option (audit F-03): in limpa the `none` cell's pre-RUV hash differs from the first-pass cells', in the counted run as well, and the new run reproduces both. Rule (i)/(ii) readings, reference = counted baseline-091 of each request (exact equality, `seconds` excluded): every unit of r1a, r1b, r2, r4b, r5a (six SEQC sites), r5b, r6a, r6b, r6c and r8 passes both.
 The baseline variants not asked for (designs B and N2) and the baseline-only airway-full unit are outside the comparison. No harness cause and no package cause (the KIT-315 entry path included) was found, so no unit is "not comparable".
 All 18 scorer pins ok in every run.
 
@@ -258,5 +258,18 @@ F6.8 reading (the control count is read from the cell's own record; `ruvFirstPas
 | TMT TPR and FDP | pass | pass | pass | largest FDP rise 0.031 (s010) |
 | T-L4 median level TPR and Pearson (levels c0, h, c2) | pass | pass | pass | per-level Pearson drop at s010 in c2 D5-D6 0.059 is inside the median-level rule |
 | ST002402 s2 median false calls | pass (0 and 0) | FAIL (Pos 93 vs 0) | FAIL (Pos 187 vs 0) | s3 reported only: Pos 6.5 at s075, 101 at s050 |
-T-L4 reading: the median over the three levels (c0, h, c2) of the per-level mean over contrasts; the ticket does not define "level" beyond that, so this is a stated choice.
-These are valid results, not re-run. Under 5.4 the DIA and the lipidomics guards disqualify s025 and s010 for their omics; Quartet balanced is not read.
+T-L4 reading (PROVISIONAL, owner to confirm, audit F-02): the median over the three levels (c0, h, c2) of the per-level mean over contrasts; the ticket does not define "level" beyond that, so this is a stated choice.
+These are valid results, not re-run. The guards apply to the selected share, 0.75, where new equals counted exactly (rule (ii)); the s025 and s010 failures in DIA and ST002402 s2 are supporting evidence only and disqualify nothing (audit F-07). Quartet balanced is read below.
+
+Reported measures (audit F-06; no verdict): Quartet batch cross-batch Pearson, median over pairs, s075/s050/s025/s010/legacy/none = 0.759/0.765/0.767/0.758/0.239/0.817.
+p15 recall at precision 0.98, mean over the six contrasts, s075/s050/s025/s010 (legacy equals s075): DIA 0.610/0.605/0.604/0.586; limpa 0.433/0.423/0.428/0.418.
+T-L4 median-level Pearson s075/s050/s025/s010: 0.826/0.828/0.827/0.824 (levels c0 0.826, h 0.872, c2 0.815 at s075).
+
+### F6.13 R4a split (instrument change for R4a only; coordinator go 2026-12-06, VAL-537)
+Three attempts of the one R4a request died with no result (exit 143 in counted.R, 23 to 25 minutes in). `counted.R` runs a unit's cells in four parallel chunk processes (`run_cells(..., 4L)`), and the six cells of qbal at once are the probable memory load; the split changes how the job is run, not what is measured. The deaths cannot be tied to the new-estimator cells specifically (no cell result survived), so this is reported as a possible memory finding for the coordinator, not classed as proven instrument.
+Split: sp1 = first_pass_nulls_s075, s050; sp2 = s025, s010; sp3 = legacy; the same package commit and tools ref 39a84f881, each in its own job. `counted.R` adds the unit's `none` cell to every request (the scorer takes it as the cell's baseline run), so each split holds a `none` cell although `opts=` does not name it (audit point 1): sp1, sp2 and sp3 each hold 131 `none` rows.
+Static read before sending: the scorer pairs each cell with the `none` cell of its own unit inside the request, so no scoring logic, threshold or expectation needed a change and no merge step was written; the reading merges the three `metrics.tsv` files by option (the three `none` cells are identical and equal the counted `none`).
+Projection: about 3 core-h each, worst case 72 minutes each under the timeouts (counted 40, scorer 20) = 14.4 core-h in all, 99.4 cumulative; sent.
+Results: sp1 47538482973, sp2 47538486192, sp3 47538489212, all success, 18/18 scorer pins ok, none partial; core-h 2.68, 3.07, 1.67 (cumulative 92.46).
+Rule (ii) for qbal against counted 47175248968: the legacy cell equals the counted `first_pass_nulls` rows exactly (138 rows) and each of the three `none` cells equals the counted `none`. Rule (i): the pre-RUV hash (ad1ecef3...) equals the counted one in every cell (the counted qbal has one hash for all options).
+5.4 Quartet balanced (one unit, contrast D5-D6): TPR s075/s050/s025/s010 = 0.9984/0.9984/0.9984/0.9984 (none 0.9962, legacy 0.8637): pass at every share. FDP 0 at all four shares (legacy 0.0019). Calls 16979/17010/17008/16990 (legacy 10507, none 11729). Pearson: not available for qbal (single unit, no pairs).
