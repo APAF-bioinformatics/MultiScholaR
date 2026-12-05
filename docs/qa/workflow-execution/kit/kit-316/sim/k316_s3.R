@@ -10,7 +10,9 @@
 # centred and scaled but not made orthogonal to the group model (the same random draws); (3) the arms of a cell
 # (k316Arms; every row of this script is subset `full`, so an arm 61 to 65 writes one row); (4) the run's generator
 # record; (5) under K316_REDACT the run's E in s3-timing.tsv is blank and the digits of a refusal's message in
-# s3-events.tsv are replaced by "#" (both carry k); (6) arms 61 to 65.
+# s3-events.tsv are replaced by "#" (both carry k); (6) arms 61 to 65. The column `se` of the reference arms stays
+# blank in this script: the test is edgeR's quasi-likelihood F test, which has no `stdev.unscaled` and no standard
+# error of the form ticket 5.1 names (5.4 A3 says so of D7, which is description only here).
 # The script builds no state object, so the arms build the package's own (createTranscriptomicsAssayData on the run's
 # filtered counts and its design) and read it with ruvDiagnosticsObjectInputs: the values are the package's TMM log-CPM
 # of the filtered counts. The after stage is given what trxRuvDiagnosticsRunInputs gives it: that log-CPM as the matrix
@@ -142,7 +144,24 @@ edits <- list(
         '        arm_stats[["k316:64"]] <<- k316Pack(list(k316After(inputs, lists$oracle)), NULL, k316PeakMb())\n',
         '        noRuv()\n',
         '    })\n',
-        '    arm("65", function() stop("k316: arm 65 (the declared batch options) is written after KIT-314 Part B is merged", call. = FALSE))\n',
+        '    arm("65", function() {                                   # arms 51 and 52: the declared batch in the model, alone and with the factors\n',
+        '        k316ForceFail(65L, run)\n',
+        '        k316PeakReset()\n',
+        '        lists <- k316Lists()\n',
+        '        set.seed(seed * 100L + ARM_STREAM[["65"]])\n',
+        '        after <- function(W, k_used, label) {\n',
+        '            inputs <- k316Inputs(k314$design)\n',
+        '            inputs$assays$genes$run <- k316BatchRunOf(inputs$assays$genes$values, W, k_used)\n',
+        '            k316After(inputs, lists$oracle, label)\n',
+        '        }\n',
+        '        pieces <- k316BatchPieces(k314$design, "group", E, function() after(NULL, 0L, "a51."), function() {\n',
+        '            k314GuardK(E, k314)                               # as arm 52\n',
+        '            s <- trxRuvFactors(y, n$log_cpm_tmm, k314$design, genes, E, "RUVs", batch_column = "batch")\n',
+        '            after(k316Named(s$W), ncol(s$W), "a52.")\n',
+        '        }, function(e) inherits(e, c("trx_error", "s3_refusal", K314_REFUSAL_CLASSES)))\n',
+        '        arm_stats[["k316:65"]] <<- k316Pack(pieces, NULL, k316PeakMb())\n',
+        '        noRuv()\n',
+        '    })\n',
         '    for (label in K313_ARMS) local({ lab <- label; arm(lab, function() k313Arm(lab)) })'))
 )
 k316Run("S3", "s3_trx.R", "k314_s3.R", edits, commandArgs(TRUE))

@@ -5,7 +5,9 @@
 # Edits: (1) the k316 columns on every row; (2) the new cells T025, T05, T1, CR, R6N12 and the rule cells BN and BA (C0's
 # generator; KIT-314's layouts declared) with their seed indexes; CR's factor scores are scaled and not orthogonalised
 # (the same random draws, so no other cell's data moves); (3) the arms of a cell (k316Arms) and one row for an arm 61 to
-# 65; (4) the run's generator record; (5) `in_model` can return the factors alone; (6) arms 61 to 65.
+# 65; (4) the run's generator record; (5) `in_model` can return the factors alone; (6) arms 61 to 65; (7) every test's
+# table carries its fit's standard errors (the harness's `da` and the package's batch-route kernel of arms 17, 51 and
+# 52), and a reference arm's `full` row gains the column `se` (k316SeRatios against arm 1).
 this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]])
 source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
@@ -13,6 +15,15 @@ edits <- list(
     edit('k314OverrideComplete()',
         'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))'),
     edit('"seconds", K313_COLUMNS, K314_COLUMNS)', '"seconds", K313_COLUMNS, K314_COLUMNS, K316_COLUMNS)'),
+    # the standard errors of every test beside its table, and the reference arms' ratios to arm 1
+    edit('    data.frame(id = rownames(tab), p = tab$raw_pvalue, q = tab$fdr_qvalue, estimate = tab$logFC, stringsAsFactors = FALSE)\n}',
+        '    k316WithSe(data.frame(id = rownames(tab), p = tab$raw_pvalue, q = tab$fdr_qvalue, estimate = tab$logFC, stringsAsFactors = FALSE), value$fit.eb)\n}'),
+    edit('k314ProtTable(value)', 'k316WithSe(k314ProtTable(value), value$fit.eb)', all = TRUE),
+    edit('        if (arm == 1L && status == "ok") reference <- tab\n', paste0(
+        '        if (arm == 1L && status == "ok") reference <- tab\n',
+        '        if (status == "ok" && !(arm %in% K316_ARMS) && !is.null(tab) && !is.null(reference)) {\n',
+        '            arm_stats[[paste0("k316:", arm)]] <- k316SeRatios(tab, reference, rownames(x)[complete])\n',
+        '        }\n')),
     edit('`S8-k314` = list(batch = TRUE)))\ncell_names <- names(cell_table)', paste0(
         '`S8-k314` = list(batch = TRUE)))\n',
         'cell_table <- c(cell_table, list(T025 = list(strength = 0.25), T05 = list(strength = 0.5), T1 = list(strength = 1),\n',
@@ -107,7 +118,25 @@ edits <- list(
         '            arm_stats[["k316:64"]] <<- k316Pack(list(k316After(inputs, names(which(sim$oracle)))), NULL, k316PeakMb())\n',
         '            no_ruv\n',
         '        },\n',
-        '        `65` = function() stop("k316: arm 65 (the declared batch options) is written after KIT-314 Part B is merged", call. = FALSE),\n',
+        '        `65` = function() {                                   # arms 51 and 52: the declared batch in the model, alone and with the factors\n',
+        '            k316ForceFail(65L, run)\n',
+        '            k316PeakReset()\n',
+        '            k <- tryCatch(E(), error = function(e) NA_integer_)   # arm 51 needs no k\n',
+        '            after <- function(W, k_used, label) {             # the state arm 51 declares; the test reads its own table\n',
+        '                inputs <- ruvDiagnosticsObjectInputs(make_object(x, k314$design, "tech_rep_group"))\n',
+        '                inputs$assays$proteins$run <- k316BatchRunOf(inputs$assays$proteins$values, W, k_used)\n',
+        '                k316After(inputs, names(which(sim$oracle)), label)\n',
+        '            }\n',
+        '            pieces <- k316BatchPieces(k314$design, "group", k, function() after(NULL, 0L, "a51."), function() {\n',
+        '                k314GuardK(k, k314)                           # as arm 52\n',
+        '                factors <- NULL\n',
+        '                quietly(factors <- computeProtRuvModelFactors(make_object(x, k314$design, "tech_rep_group"), ruv_k = k, ruv_k_rule = "user",\n',
+        '                    ruv_grouping_variable = "group", ruv_batch_column = "batch"))\n',
+        '                after(factors$W, factors$k, "a52.")\n',
+        '            }, is_refusal)\n',
+        '            arm_stats[["k316:65"]] <<- k316Pack(pieces, NULL, k316PeakMb())\n',
+        '            no_ruv\n',
+        '        },\n',
         '        `31` = function() k313_arm(31L),'))
 )
 k316Run("S1", "s1_classic.R", "k314_s1.R", edits, commandArgs(TRUE))

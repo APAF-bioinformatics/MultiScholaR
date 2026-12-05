@@ -187,6 +187,18 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **Pins.** The five KIT-314 run copies and the five KIT-313 ones are byte-identical at the landed head (sha256 as pinned); the pin's commit now names the landed merge 9c44a2811 in place of 001e3a5ec. Nothing else in the run copies changes for the landing.
 - **What is repeated for it:** nothing by itself. The lifecycle of record and the unit-test pass of record run on the head that also holds the harness items below (arm 65, the reference arms, the three medians), once.
 
+
+## The harness items after KIT-314 landed: arm 65, the reference arms, their medians (prediction L3)
+
+**Bounded item.** Ticket 5.1 and 5.2, in `sim/` only: arm 65 in the four run copies; the reference arms 51, 52 and 17 in this ticket's arm lists; the three medians per reference-arm row, with what A3 needs for D1; the lifecycle's checks for them. Files: `k316_common.R`, `k316_s1.R` to `k316_s4.R`, `k316_lifecycle.R`. Checks: the splice emulation and bracket balance locally; the parse check and the four lifecycles on runners (L3). Exit: L3 as predicted; that run is then the lifecycle of record.
+
+**What is built.** As L3 lists it. One helper per concern in `k316_common.R`: `k316BatchRunOf` and `k316BatchPieces` (arm 65), `k316FitSe`, `k316WithSe`, `k316SeRatios` (the column `se`). Each test's table carries its fit's standard errors as an attribute to the script's row loop; no test is run twice and no estimate is added.
+
+**Departures and choices (reported).**
+- Transcriptomics has no `se` column value: the test has no standard error of the form 5.1 names. No substitute was invented.
+- In limpa the unscaled standard-error ratio is not a layout-only number (weights): A3 for D1 cannot be read there as written. Raised for the freeze.
+- An arm 65 whose declaration or whose arm 52 is refused keeps an `ok` row with a status key; a refused reference arm (scored as arm 1 by the scripts) has no `se`.
+
 ## On-disk audit F-01 and F-03 (coordinator, 2026-12-05; `tickets/kit/audits/AUDIT-ONDISK-20261205.md`; predictions E14 and M1)
 
 **F-01, bounded item.** On a managed proteomics session the diagnostics must never be computed in the application. Files: `R/mod_omic_norm_ruv_diagnostics.R` (`registerProtNormRuvDiagnosticsRequests` alone) and one test added to `test-kit316-ruv-diagnostics-panel.R`. Exit: the fail-first pair of E14 as predicted.

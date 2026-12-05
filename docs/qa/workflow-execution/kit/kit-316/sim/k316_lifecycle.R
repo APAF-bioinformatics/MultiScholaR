@@ -7,7 +7,7 @@
 # K316_LIFECYCLE=1: no diagnostic value, no measure and no k is written; the statuses, the seconds, the generator record
 # and the largest difference to the direct calls are. <out dir>/lifecycle-<s>-rows.tsv keeps the rows of the five runs
 # (the redacted columns as they are, blank) and lifecycle-<s>-seconds.tsv the seconds per cell and arm.
-#   complete  cells C0, CR, T025, R6N12, S8, H65, BN and BA, 5 runs each (9101-9105), arms 1, 2, 7, 8, 31, 61, 62, 63, 64:
+#   complete  cells C0, CR, T025, R6N12, S8, H65, BN and BA, 5 runs each (9101-9105), arms 1, 2, 7, 8, 17, 31, 51, 52, 61 to 65:
 #             the run copy exits 0 and finished; the k316 columns are present; every arm 61, 62 and 63 row is there
 #             with a status and none crashed (BN and BA: arms 1 and 61 only; S8 has no arm 63 where it is one of
 #             KIT-314's declaration cells, which run no arm 8: every script since k314_s4.R; arm 64 and its
@@ -17,7 +17,13 @@
 #             (within 1e-12); the generator record shows the new cells' settings realised (T025 strength 0.25; CR's
 #             factor not orthogonal to the groups; R6N12 12 per group and rho 0.6, realised exactly where the
 #             generator fixes the tie); BN's and BA's declared layouts are KIT-314's (`aliased` for its options); the
-#             redaction holds (no value, measure or k in the rows).
+#             redaction holds (no value, measure or k in the rows). S8, the declared batch: the reference arms 51, 52
+#             and 17 and arm 65 run there and on no other cell of this set; an `ok` arm 65 row holds the statuses of
+#             D2, D5, D6 and D7 for arm 51 in every assay, and for arm 52 the same or the status that says why not
+#             (k = 0: the same as arm 51; refused). The reference arms' `ok` rows hold the three medians against arm 1
+#             (the keys `se`, `se_mod`, `half` of the column `se`, per assay; the values are blank here) and arm 51's
+#             the unscaled ratio on the features measured in every sample; in transcriptomics the column is blank on
+#             every row (the count model's test has no standard error of this form).
 #   base      the unpatched KIT-313 script, cells C0 and S8, the same 5 runs, arm 1: the data fingerprints equal the
 #             run copy's (the existing cells' data did not move).
 #   forced    cell C0, 5 runs, arms 1, 61, 62, K316_FORCE_FEW=9102 (that run's arm 61 reads 15 features) and
@@ -42,7 +48,7 @@ facts <- list(
     s4 = list(base = "s4_lipid_metab.R", runs = "s4-runs.tsv", log = "s4-notes.tsv", meta = "s4-runs.meta.txt", assays = c("pos", "neg"), s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE, h65 = 22L))[[simulator]]
 cell_index <- c(C0 = 0L, S8 = facts$s8, H65 = facts$h65, T025 = 43L, CR = 46L, R6N12 = 47L, BN = 37L, BA = 38L)
 runs_wanted <- 9101:9105
-k316_columns <- c("dg", "dg_n", "dg_status", "dg_time", "dg_mem", "dg_direct", "gen")
+k316_columns <- c("dg", "dg_n", "dg_status", "dg_time", "dg_mem", "dg_direct", "se", "gen")
 measure_columns <- c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse")
 checks <- data.frame(check = character(), pass = logical(), detail = character(), stringsAsFactors = FALSE)
 addCheck <- function(name, pass, detail = "") checks[nrow(checks) + 1L, ] <<- list(name, isTRUE(pass), gsub("[\t\r\n]+", " ", as.character(detail)[[1L]]))
@@ -81,7 +87,7 @@ hasStatuses <- function(text, diagnostics) {
 
 # ---- complete --------------------------------------------------------------------------------------------------------
 cells <- c("C0", "CR", "T025", "R6N12", "S8", "H65", "BN", "BA")
-complete <- runCopy("complete", paste(cells, collapse = ","), "1,2,7,8,31,61,62,63,64")
+complete <- runCopy("complete", paste(cells, collapse = ","), "1,2,7,8,17,31,51,52,61,62,63,64,65")
 runs <- readTable(file.path(complete$dir, facts$runs))
 addCheck("complete: the run copy exits 0", identical(as.integer(complete$status), 0L), sprintf("exit status %s; output %s", complete$status, complete$output))
 addCheck("complete: the run finished (the meta file says so)", finished(complete$dir), file.path(complete$dir, facts$meta))
@@ -111,6 +117,39 @@ if (!is.null(runs)) {
     addCheck("complete: the reference arm 31 runs on H65 for runs 9101-9105 and on no other cell",
         nrow(reference) > 0L && all(reference$cell == "H65") && setequal(reference$run, runs_wanted),
         sprintf("%d rows in %s", nrow(reference), paste(unique(reference$cell), collapse = ",")))
+    # the declared batch (S8): the reference arms 51, 52 and 17, and arm 65
+    batch_arms <- runs[as.character(runs$arm) %in% c("17", "51", "52", "65"), , drop = FALSE]
+    addCheck("complete: arms 17, 51, 52 and 65 run on S8 for runs 9101-9105 and on no other cell",
+        nrow(batch_arms) > 0L && all(batch_arms$cell == "S8") && all(vapply(c("17", "51", "52", "65"), function(arm) setequal(rowsOf(runs, "S8", arm)$run, runs_wanted), logical(1L))),
+        sprintf("%d rows in %s; arms %s", nrow(batch_arms), paste(unique(batch_arms$cell), collapse = ","), paste(sort(unique(as.character(batch_arms$arm))), collapse = ",")))
+    a65 <- rowsOf(runs, "S8", "65")
+    ok65 <- a65[a65$status == "ok", , drop = FALSE]
+    has <- function(text, key) !is.na(valueOf(text, key))
+    of_arm <- function(text, label) all(vapply(as.vector(outer(facts$assays, c("d2", "d5", "d6", "d7"), function(assay, d) paste0(label, assay, ".", d, ".status"))),
+        function(key) has(text, key), logical(1L)))
+    second <- function(text) of_arm(text, "a52.") || has(text, "a52.same_as_a51.status") || has(text, "a52.refused.status") ||
+        any(vapply(facts$assays, function(assay) has(text, paste0("a52.", assay, ".refused.status")), logical(1L)))
+    addCheck("complete: S8 arm 65 `ok` rows hold the statuses of D2, D5, D6 and D7 for arm 51 in every assay, and for arm 52 the same or why not",
+        nrow(ok65) > 0L && all(vapply(ok65$dg_status, function(text) of_arm(text, "a51.") && second(text), logical(1L))) && all(as.numeric(ok65$dg_n) >= 1) && !anyNA(ok65$dg_time),
+        sprintf("%d ok rows of %d; statuses of the first: %s", nrow(ok65), nrow(a65), if (nrow(a65)) a65$dg_status[[1L]] else ""))
+    # the reference arms' medians against arm 1 (the column `se`: keys only under the redaction)
+    reference_rows <- runs[as.character(runs$arm) %in% c("1", "2", "7", "8", "17", "31", "51", "52") & runs$subset == "full" & runs$status == "ok", , drop = FALSE]
+    keysOf <- function(text) if (is.na(text) || !nzchar(text)) character() else strsplit(as.character(text), ";", fixed = TRUE)[[1L]]
+    if (identical(simulator, "s3")) {
+        addCheck("complete: transcriptomics has no standard error of this form: the column `se` is blank on every row",
+            all(is.na(runs$se) | !nzchar(as.character(runs$se))), sprintf("%d rows with a value", sum(!is.na(runs$se) & nzchar(as.character(runs$se)))))
+    } else {
+        prefixes <- if (length(facts$assays) > 1L) paste0(facts$assays, ".") else ""
+        wanted <- as.vector(outer(prefixes, c("n", "se", "se_mod", "half"), paste0))
+        held <- vapply(reference_rows$se, function(text) all(wanted %in% keysOf(text)), logical(1L))
+        addCheck("complete: every `ok` row of the reference arms 1, 2, 7, 8, 17, 31, 51, 52 holds the three medians against arm 1 in every assay",
+            nrow(reference_rows) > 0L && all(held), sprintf("%d of %d rows; without: %s", sum(held), nrow(reference_rows),
+                paste(unique(paste(reference_rows$cell, reference_rows$arm)[!held]), collapse = ", ")))
+        a51 <- reference_rows[as.character(reference_rows$arm) == "51", , drop = FALSE]
+        addCheck("complete: arm 51's `ok` rows hold the unscaled ratio on the features measured in every sample (D1's comparator)",
+            nrow(a51) > 0L && all(vapply(a51$se, function(text) all(paste0(prefixes, "unscaled_lo") %in% keysOf(text)), logical(1L))),
+            sprintf("%d ok rows; keys of the first: %s", nrow(a51), if (nrow(a51)) a51$se[[1L]] else ""))
+    }
     for (cell in c("BN", "BA")) {
         rows <- runs[runs$cell == cell, , drop = FALSE]
         addCheck(sprintf("complete: %s runs arms 1 and 61 only", cell), setequal(as.character(rows$arm), c("1", "61")), paste(unique(rows$arm), collapse = ","))
@@ -147,8 +186,8 @@ if (!is.null(runs)) {
     }
     # the redaction
     blank <- intersect(c("dg", "k", measure_columns, "joint_corr", "factor_corr_max", "se_inflation", "w_batch_cancor"), names(runs))
-    addCheck("complete: the redaction holds (no diagnostic value, measure, k or KIT-313/314 statistic in the rows)",
-        all(vapply(blank, function(column) all(is.na(runs[[column]]) | !nzchar(as.character(runs[[column]]))), logical(1L))),
+    addCheck("complete: the redaction holds (no diagnostic value, measure, k or KIT-313/314 statistic in the rows; `se` holds keys alone)",
+        all(vapply(blank, function(column) all(is.na(runs[[column]]) | !nzchar(as.character(runs[[column]]))), logical(1L))) && !any(grepl("=", runs$se, fixed = TRUE)),
         paste(blank[!vapply(blank, function(column) all(is.na(runs[[column]]) | !nzchar(as.character(runs[[column]]))), logical(1L))], collapse = ","))
     # the seconds per cell and arm (the pilot's first figures)
     seconds <- tryCatch(stats::aggregate(seconds ~ cell + arm, data = runs[runs$subset == "full", c("cell", "arm", "seconds")], FUN = function(v) round(mean(v), 2)),

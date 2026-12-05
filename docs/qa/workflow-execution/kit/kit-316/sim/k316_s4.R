@@ -16,7 +16,9 @@
 # the generator record; (7) arms 61 to
 # 65, which return arm 1's tables; (8) under K316_REDACT the table of the script's sharing check, which holds the k of C0,
 # run 1, is not printed to the console (the check runs and stops the script as before; `s4-kernel-check.tsv` is written
-# as before and is not uploaded by this ticket's requests).
+# as before and is not uploaded by this ticket's requests); (9) every test's table carries its fit's standard errors
+# (the harness's kernel and the package route of KIT-314's arms), and a reference arm's `full` row gains the column `se`
+# (k316SeRatios against arm 1's tables of the same run, per assay).
 # What the diagnostics read here. Before (arm 61): an object of raw intensities, 2^(log2 values), features and the five
 # internal standards of each assay as rows, as the ITSD arm's object (arm I); the diagnostic scale is `raw_log2_median`
 # with offset 0 (the panel's plain log2). The control list is the ten standards' ids (pos_ITSD_1 to 5, neg_ITSD_1 to 5;
@@ -76,7 +78,7 @@ edits <- list(
         '}\n',
         '# The after stage of one arm\'s factors, as omicsRuvDiagnosticsRunInputs gives it: `standards` names the standards the\n',
         '# matrix that entered RUV holds (NULL: the features alone); `controls_of` as modelArm takes it.\n',
-        'k316S4After <- function(view, controls_of, standards = NULL, supplied = FALSE, all_features = FALSE, label = "", factors_of = NULL) {\n',
+        'k316S4After <- function(view, controls_of, standards = NULL, supplied = FALSE, all_features = FALSE, label = "", factors_of = NULL, batch = FALSE) {\n',
         '    declared <- view$k316$design\n',
         '    inputs <- ruvDiagnosticsObjectInputs(k316Object(lapply(view$assays, function(a) if (is.null(standards)) a$y else rbind(a$y, a[[standards]])), declared))\n',
         '    estimated <- lapply(stats::setNames(ASSAYS, ASSAYS), function(assay) {\n',
@@ -97,6 +99,7 @@ edits <- list(
         '        w <- estimated[[assay]]$w\n',
         '        inputs$assays[[assay]]$run <- k316RunOf(values, w, if (is.null(w)) 0L else ncol(w), all_features = all_features, supplied = supplied,\n',
         '            kernel = estimated[[assay]]$kernel, test_values = view$assays[[assay]]$y[, colnames(values), drop = FALSE])\n',
+        '        if (batch) inputs$assays[[assay]]$run$batch_in_model <- TRUE   # KIT-314\'s batch designs: the batch is a term of the test\n',
         '    }\n',
         '    piece <- k316After(inputs, k316Standards(view), label, d8 = supplied)\n',
         '    refused <- Filter(Negate(is.null), lapply(estimated, `[[`, "refusal"))\n',
@@ -170,7 +173,46 @@ edits <- list(
         '    K316_RUN$pack <- k316Pack(list(value$piece), NULL, k316PeakMb())\n',
         '    k316NoRuv(view, value$refused)\n',
         '}\n',
-        'armFunctions[["65"]] <- function(view) stop("k316: arm 65 (the declared batch options) is written after KIT-314 Part B is merged", call. = FALSE)\n')),
+        '# The factors of arm 52 for one assay, as k314_s4.R\'s arm 52 (k314S4Arm52) estimates them: the package\'s, with the\n',
+        '# declared batch; a matrix, NULL (k = 0) or a refusal.\n',
+        'k316S4BatchFactors <- function(view, assay) {\n',
+        '    k <- view$assays[[assay]]$E\n',
+        '    if (k == 0L) return(NULL)\n',
+        '    record <- k314S4Refuse(quiet(runOmicsRuvFactors(k314S4Object(view, assay), "groups_all_features", as.integer(k), "user", ruv_batch_column = "batch"))$factors[[assay]])\n',
+        '    if (isRefusal(record)) return(record)\n',
+        '    if (identical(record$status, "refused")) return(refusal(record$reason))\n',
+        '    record$W\n',
+        '}\n',
+        'armFunctions[["65"]] <- function(view) {              # arms 51 and 52: the declared batch in the model, alone and with the factors\n',
+        '    k316ForceFail(65L, view$k316$run)\n',
+        '    k316PeakReset()\n',
+        '    es <- vapply(ASSAYS, function(assay) as.numeric(view$assays[[assay]]$E), numeric(1L))\n',
+        '    pieces <- k316BatchPieces(view$k316$design, "group", es,\n',
+        '        function() k316S4After(view, allComplete, label = "a51.", factors_of = function(assay) NULL, batch = TRUE)$piece,\n',
+        '        function() {\n',
+        '            k314GuardK(max(es), K314_SETUP)                   # as arm 52; an assay the package refuses is a status of that assay\n',
+        '            k316S4After(view, allComplete, label = "a52.", factors_of = function(assay) k316S4BatchFactors(view, assay), batch = TRUE)$piece\n',
+        '        }, function(e) inherits(e, K314_REFUSAL_CLASSES))\n',
+        '    K316_RUN$pack <- k316Pack(pieces, NULL, k316PeakMb())\n',
+        '    k316NoRuv(view)\n',
+        '}\n',
+        '# The standard errors of the harness\'s kernel beside its table.\n',
+        'k316LongTable <- function(value) k316WithSe(longTable(value$results), value$fit.eb)\n')),
+    # the standard errors of every test beside its table: the harness's kernel, and the package route of KIT-314's arms
+    edit('    longTable(quiet(runTestsContrastsLipidDA(data = m, contrast_strings = contrasts, design_matrix = design,',
+        '    k316LongTable(quiet(runTestsContrastsLipidDA(data = m, contrast_strings = contrasts, design_matrix = design,'),
+    edit('        eBayes_robust = TRUE, ruv_removed_k = removed_k))$results)', '        eBayes_robust = TRUE, ruv_removed_k = removed_k)))'),
+    edit('quiet(runLipidsDA(object, ct, "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = factors))$da_lipids_long',
+        '(whole <- quiet(runLipidsDA(object, ct, "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = factors)))$da_lipids_long'),
+    edit('quiet(runMetabolitesDA(object, ct, "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = factors))$da_metabolites_long',
+        '(whole <- quiet(runMetabolitesDA(object, ct, "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = factors)))$da_metabolites_long'),
+    edit(paste0('        data.frame(feature = rows[[idc]], contrast = rows$comparison, est = rows$logFC, p = rows$P.Value, q = rows$fdr_qvalue,\n',
+        '            bh = rows$fdr_value_bh, stringsAsFactors = FALSE)\n'), paste0(
+        '        k316WithSe(data.frame(feature = rows[[idc]], contrast = rows$comparison, est = rows$logFC, p = rows$P.Value, q = rows$fdr_qvalue,\n',
+        '            bh = rows$fdr_value_bh, stringsAsFactors = FALSE), whole$contrasts_results[[assay]]$fit.eb)\n')),
+    # the tables of the arm that just ran, for the reference arms' ratios to arm 1 (the `full` view's)
+    edit('scoreArm <- function(result, view) {\n    tables <- result$tables\n',
+        'scoreArm <- function(result, view) {\n    tables <- result$tables\n    K316_RUN$tables <- tables\n'),
     # the run number and the declared design travel with the data; the declaration and the generator records
     edit('    assign("K314_SETUP", k314, envir = globalenv())\n', paste0(
         '    assign("K314_SETUP", k314, envir = globalenv())\n',
@@ -198,10 +240,16 @@ edits <- list(
         '            if (subset == "complete" && arm %in% as.character(K316_ARMS)) next\n')),
     edit('            rm(list = ls(K313_ASSAY_STATS), envir = K313_ASSAY_STATS)\n', paste0(
         '            rm(list = ls(K313_ASSAY_STATS), envir = K313_ASSAY_STATS)\n',
-        '            K316_RUN$pack <- NULL\n')),
+        '            K316_RUN$pack <- NULL\n',
+        '            K316_RUN$tables <- NULL\n')),
     edit('arm_stats[[arm]] <- k313CombineStats(as.list(K313_ASSAY_STATS))\n', paste0(
         'arm_stats[[arm]] <- k313CombineStats(as.list(K313_ASSAY_STATS))\n',
-        '            if (arm %in% as.character(K316_ARMS)) arm_stats[[paste0("k316:", arm)]] <- K316_RUN$pack\n')),
+        '            if (arm %in% as.character(K316_ARMS)) arm_stats[[paste0("k316:", arm)]] <- K316_RUN$pack\n',
+        '            if (subset == "full" && arm == "1") K316_RUN$first <- K316_RUN$tables\n',
+        '            if (subset == "full" && !(arm %in% as.character(K316_ARMS)) && identical(scored$status, "ok") && !is.null(K316_RUN$first)) {\n',
+        '                arm_stats[[paste0("k316:", arm)]] <- k316SeRatios(K316_RUN$tables, K316_RUN$first,\n',
+        '                    lapply(view$assays, function(a) rownames(a$y)[rowSums(!is.finite(a$y)) == 0L]))\n',
+        '            }\n')),
     # arm 61 does not use E: its seconds stay its own
     edit('c("1", "2", "3", "4", "5", "6", "11", "13", "17", "22", "I", "L")', 'c("1", "2", "3", "4", "5", "6", "11", "13", "17", "22", "I", "L", "61")'),
     edit('    if (!identical(cells_arg, "all")) cells <- cells[strsplit(cells_arg, ",")[[1L]]]\n', paste0(
