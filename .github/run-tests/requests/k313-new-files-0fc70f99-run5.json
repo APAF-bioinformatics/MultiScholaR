@@ -1,0 +1,22 @@
+{
+  "requested_by": "instrument run 5 on the KIT-313 lane under VAL-537",
+  "label": "KIT-313 instrument run 5, single file, base 9bfc2f00 versus head 0fc70f99",
+  "package_commit": "0fc70f9976353810a0aa727d3d53c3ad26b78f5e",
+  "base_commit": "9bfc2f003dd540109a7ecb4b8842aa0c41015310",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-first-pass-cap-and-check.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
