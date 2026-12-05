@@ -208,7 +208,11 @@ trxRuviiiM <- function(design, m_source, technical_replicate_id) {
 #' The declared RUV designs (KIT-129 section 1c): the recommended one (arm 7), a supplied control list (arm 8), the
 #' first-pass nulls (arm 5) and no RUV (arm 1). Today's grid is not one of them: it is the default path.
 #' @noRd
-TRX_RUV_DESIGNS <- c("groups_all_features", "supplied_controls", "first_pass_nulls", "none")
+TRX_RUV_DESIGNS <- c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", "batch_in_model", "groups_all_features_batch")
+
+#' The designs that take no k and no factors: no RUV (arm 1) and the batch alone in the model (KIT-314).
+#' @noRd
+TRX_RUV_DESIGNS_WITHOUT_FACTORS <- c("none", "batch_in_model")
 
 #' The fewest supplied control ids that must be genes of the filtered counts (KIT-129 audit F-06). The ticket states no
 #' share; the rule is the conservative one: every unmatched id is warned of, and a list that leaves fewer than two
@@ -270,7 +274,7 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
         list(control_genes = control_genes, control_rule = control_rule, method = method, unmatched = unmatched, list_sha256 = list_sha256)
     }
     switch(ruv_design,
-        groups_all_features = controls(genes, "all_features", "RUVs"),
+        groups_all_features = , groups_all_features_batch = controls(genes, "all_features", "RUVs"),
         supplied_controls = {
             refuse <- function(message) trxAbort(message, c("trx_ruv_controls_invalid", "trx_error"))
             ids <- as.character(control_ids)
@@ -302,7 +306,7 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
             controls(genes[sort(utils::tail(order(first_p), keep))], if (current) RUV_FIRST_PASS_RULE else "first_pass_drop_top_25",
                 if (current) "RUVs" else "RUVg")
         },
-        none = controls(character(), NA_character_, NA_character_),
+        none = , batch_in_model = controls(character(), NA_character_, NA_character_),
         trxAbort(sprintf("RUV design '%s' has no control rule", ruv_design), c("trx_ruv_design_unsupported", "trx_error")))
 }
 
@@ -330,6 +334,8 @@ trxUpperQuartileCounts <- function(filtered_counts) {
 #' @param control_genes The control genes (`trxRuvDesignControls`).
 #' @param k The number of factors, a whole number; 0 gives no factor.
 #' @param method `"RUVs"` or `"RUVg"`; not read when k is 0.
+#' @param batch_column KIT-314: `"batch"` when the DA carries the declared batch beside the factors; the limit on k then counts
+#'   it (`assertProtRuvBatchEstimable`). NULL otherwise.
 #' @return `trxRuvs`' list without `control_source`: `W` (`W_1..W_k`, a data frame by run, no column when k is 0),
 #'   `ruvs_counts` (the filtered counts), `log_cpm_ruvs` (visualisation and export only: `removeBatchEffect` with W;
 #'   the TMM logCPM itself when k is 0) and `pdata` (the design with W, the DA kernel's input). Refuses
@@ -339,7 +345,7 @@ trxUpperQuartileCounts <- function(filtered_counts) {
 #'   group are identical under RUVs, or RUVSeq returned fewer factors: k is never reduced). The first two are a k
 #'   above the limit and also carry `ruv_k_above_limit` and `ruv_k_refused` (KIT-129 item 2).
 #' @noRd
-trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k, method = c("RUVs", "RUVg")) {
+trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k, method = c("RUVs", "RUVg"), batch_column = NULL) {
     validateTrxCounts(filtered_counts)
     trxRuvCheckAlignment(filtered_counts, design, log_cpm_tmm)
     if (!checkmate::test_count(k)) {
@@ -360,9 +366,12 @@ trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k
             c("trx_ruv_controls_invalid", "trx_error"))
     }
     residual_limit <- ncol(filtered_counts) - length(unique(as.character(design$group))) - 1L
+    # KIT-314: with the declared batch in the model the limit is n - rank([groups, batch]) - 1, the same refusal class.
+    if (!is.null(batch_column)) residual_limit <- assertProtRuvBatchEstimable(design, "group")$residual_df - 1L
     if (k > residual_limit) {
-        refuse_k(sprintf("%d runs in %d groups leave a residual degree of freedom for at most %d factor(s)", ncol(filtered_counts),
-            length(unique(as.character(design$group))), max(residual_limit, 0L)), above_limit = TRUE)
+        refuse_k(sprintf("%d runs in %d groups%s leave a residual degree of freedom for at most %d factor(s)", ncol(filtered_counts),
+            length(unique(as.character(design$group))), if (is.null(batch_column)) "" else " and the batch", max(residual_limit, 0L)),
+            above_limit = TRUE)
     }
     if (k >= length(control_genes)) {
         refuse_k(sprintf("there are %d control gene(s) and k must be below their number", length(control_genes)), above_limit = TRUE)

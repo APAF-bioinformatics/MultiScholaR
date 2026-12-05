@@ -16,9 +16,14 @@
    declared script for the same rule without the study-specific spike-in consistency step; the import here is checked against
    that script on a synthetic data set.
 
- * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
-   is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
-   design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
+ * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
+   the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
+   batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
+   pre-selected choice of every omic is unchanged.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
+   when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
+   removes compounds that are low compared with the rest of the table. Nothing is changed or removed.
 
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
@@ -38,6 +43,10 @@
    is claimed.
 
 ### Changes
+
+ * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
+   is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
+   design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under

@@ -624,6 +624,109 @@ applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, facto
     designMatrix
 }
 
+#' KIT-314 (VAL-559, VAL-560, VAL-561). The batch, plate or plex of the selected runs, as entered in the builder: a
+#' non-empty value is set, an empty one clears the selected runs' batch. The design's `batch` column is created when
+#' the design has none; nothing else in the design changes.
+#' @param designMatrix The design table.
+#' @param selectedRuns The runs to give the value.
+#' @param batchValue One text value.
+#' @return The design table.
+#' @noRd
+applyOmicsDesignBatchAssignment <- function(designMatrix, selectedRuns, batchValue) {
+    value <- trimws(as.character(batchValue %||% ""))[1L]
+    if (is.na(value)) value <- ""
+    # An empty value on a design with no batch column changes nothing (no all-missing column is created).
+    if (!nzchar(value) && !"batch" %in% names(designMatrix)) return(designMatrix)
+    designMatrix$batch <- if ("batch" %in% names(designMatrix)) as.character(designMatrix$batch) else NA_character_
+    selected <- which(designMatrix$Run %in% selectedRuns)
+    designMatrix$batch[selected] <- if (nzchar(value)) value else NA_character_
+    designMatrix
+}
+
+#' KIT-314. The runs a save would keep that have no batch while others have one (either every sample has a batch or
+#' none has). Empty when no run has a batch.
+#' @param designMatrix The design table.
+#' @param removedSamples The runs the user removed.
+#' @return A character vector of runs.
+#' @noRd
+omicsDesignBatchMissingRuns <- function(designMatrix, removedSamples = character(0)) {
+    if (!is.data.frame(designMatrix) || !"batch" %in% names(designMatrix)) return(character(0))
+    kept <- !is.na(designMatrix$group) & designMatrix$group != "" & !designMatrix$Run %in% removedSamples
+    batch <- trimws(as.character(designMatrix$batch[kept]))
+    missing <- is.na(batch) | !nzchar(batch)
+    if (all(missing)) return(character(0))
+    as.character(designMatrix$Run[kept][missing])
+}
+
+#' KIT-314. DRAFT wording for the owner (VAL-560 F): the save refusal for a partly entered batch.
+#' @noRd
+omicsDesignBatchMissingText <- function(runs) {
+    paste0("The design was not saved: a batch, plate or plex is entered for some samples but not for ",
+        paste(runs, collapse = ", "), ". Enter it for every sample, or remove it from all of them.")
+}
+
+#' KIT-314 (VAL-559, VAL-560 C, R3-01). What the design's declared batch allows, read from the design table alone. The
+#' group comes from the column `group_column` (the design's group slot), the batch from the lower-case `batch` column.
+#'
+#' Declared: every sample that has a group has a non-empty batch value and there are at least two distinct values;
+#' levels with one sample are allowed. With X0 the group design with intercept, B the batch indicators and
+#' X1 = [X0, B], the group comparisons are estimable beside a fixed batch term only when the groups add g - 1
+#' dimensions beyond the batch: `group_df_added` = rank(X1) - rank([1, B]) equals g - 1. `class` is defined for the
+#' batch term alone (k = 0), and does not depend on any RUV option or factor count: `"aliased"` when that fails (a batch
+#' that is a function of the group, every batch inside one group, a batch holding several whole groups);
+#' `"too_few_df"` when `residual_df` = n - rank(X1) is below one residual degree of freedom, the package's threshold
+#' (`ruvFactorCountLimit`); else `"estimable"`. Whether a RUV step with k factors fits beside the batch is the combined
+#' option's own availability (residual_df - 1 >= 1 at k = 1), not part of `class`.
+#' `inestimable_pairs` lists the group pairs whose contrast is not estimable under `~ 0 + group + batch`.
+#' @param design The design table.
+#' @param group_column The name of the group column.
+#' @return A list: `declared`, `n_levels`, `class`, `group_df_added`, `residual_df`, `inestimable_pairs` (a data frame
+#'   of `group_a` and `group_b`). Without a declared batch `class`, `group_df_added` and `residual_df` are NA.
+#' @noRd
+omicBatchDeclaration <- function(design, group_column) {
+    notDeclared <- function(nLevels = 0L) {
+        list(declared = FALSE, n_levels = as.integer(nLevels), class = NA_character_, group_df_added = NA_integer_,
+            residual_df = NA_integer_, inestimable_pairs = data.frame(group_a = character(0), group_b = character(0)))
+    }
+    if (!is.data.frame(design) || !"batch" %in% names(design) || !checkmate::test_string(group_column) ||
+        !group_column %in% names(design)) return(notDeclared())
+    group <- trimws(as.character(design[[group_column]]))
+    hasGroup <- !is.na(group) & nzchar(group)
+    group <- group[hasGroup]
+    batch <- trimws(as.character(design$batch[hasGroup]))
+    batch[!nzchar(batch)] <- NA_character_
+    batchLevels <- unique(batch[!is.na(batch)])
+    if (length(group) == 0L || anyNA(batch) || length(batchLevels) < 2L) return(notDeclared(length(batchLevels)))
+    indicators <- function(values) {
+        levels <- sort(unique(values))
+        matrix(as.numeric(outer(values, levels, "==")), nrow = length(values), dimnames = list(NULL, levels))
+    }
+    groups <- sort(unique(group))
+    rankOf <- function(x) qr(x)$rank
+    groupIndicators <- indicators(group)
+    batchIndicators <- indicators(batch)
+    design1 <- cbind(groupIndicators, batchIndicators)
+    rank1 <- rankOf(design1)
+    groupDfAdded <- rank1 - rankOf(batchIndicators)
+    residualDf <- length(group) - rank1
+    pairs <- if (length(groups) > 1L) utils::combn(groups, 2L, simplify = FALSE) else list()
+    inestimable <- Filter(function(pair) {
+        contrast <- c(as.numeric(groups == pair[1L]) - as.numeric(groups == pair[2L]), rep(0, ncol(batchIndicators)))
+        rankOf(rbind(design1, contrast)) > rank1
+    }, pairs)
+    list(declared = TRUE, n_levels = length(batchLevels),
+        class = if (groupDfAdded < length(groups) - 1L) {
+            "aliased"
+        } else if (residualDf < 1L) {
+            "too_few_df"
+        } else {
+            "estimable"
+        },
+        group_df_added = as.integer(groupDfAdded), residual_df = as.integer(residualDf),
+        inestimable_pairs = data.frame(group_a = vapply(inestimable, `[`, character(1), 1L),
+            group_b = vapply(inestimable, `[`, character(1), 2L)))
+}
+
 #' C4. Mark runs of one group as technical replicates of one biological replicate (`lowest`,
 #' `first` or a `manual` number). KIT-222 (owner's OD-1, 2026-11-25): no other run's number is moved; in every mode
 #' the edit is refused when the resulting number belongs to a marked run of the group outside the selection
