@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-320 implementer: re-send of the new test file only after the test repairs (VAL-54 G-A/G-C, G-B ruling, DA tables); base 9d12267e head 536c00a3, no check; ceiling 3.01 core-h left",
+  "label": "KIT-320 new file test repairs",
+  "package_commit": "536c00a3511b3ee877f7057859c20df61390f9ef",
+  "base_commit": "9d12267e9548b2aa9d8ecd570eed72dc14a86f05",
+  "tools_ref": "",
+  "tests": [
+    "test-kit320-batch-exact-se.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
