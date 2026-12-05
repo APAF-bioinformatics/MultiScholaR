@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-314 repair pass: S4 pilot with package-route comparators (N-01), seeds 9001-9020, not counted; re-measures the S4 rate",
+  "label": "KIT-314 pilot s4 package-route comparators at 9214d9be",
+  "package_commit": "9214d9be9d3d0c9797029f95c2ebdccff3d16c05",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_s4.R",
+        "k314-pilot-s4",
+        "20",
+        "20",
+        "4",
+        "S8,B0,BP25,BP50,BU,BC,BM,BN,BA,C3-k314,C4-k314",
+        "9001"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,17,51,52"
+      },
+      "out": "k314-pilot-s4",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

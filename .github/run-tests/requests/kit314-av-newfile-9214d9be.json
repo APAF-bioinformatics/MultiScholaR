@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 repair pass: new file again after one test-mechanics fix (N-04 test never reached its check, run 47461861679); base 9737da90 vs head 9214d9be",
+  "label": "KIT-314 repair new file base 9737da90 vs head 9214d9be",
+  "package_commit": "9214d9be9d3d0c9797029f95c2ebdccff3d16c05",
+  "base_commit": "9737da90b3708d8f72f1b89364a30e0ad88bbfd5",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
