@@ -10,7 +10,7 @@ fail_msgs <- character()
 res <- do.call(rbind, lapply(files, function(f) {
     tr <- testthat::test_file(f, reporter = "silent", stop_on_failure = FALSE)
     for (t in tr) for (e in t$results) if (!inherits(e, c("expectation_success", "expectation_skip")))   # the synthetic tests' own failure text (no data of any run)
-        fail_msgs <<- c(fail_msgs, paste0(substr(t$test, 1L, 60L), " :: ", substr(gsub("[\r\n]+", " ", conditionMessage(e)), 1L, 300L)))
+        fail_msgs <<- c(fail_msgs, paste0(substr(t$test, 1L, 60L), " :: ", substr(gsub("[\r\n]+", " ", conditionMessage(e)), 1L, 1500L)))
     r <- as.data.frame(tr)
     cbind(file = basename(f), r[, intersect(c("test", "nb", "failed", "skipped", "error"), names(r))])
 }))
