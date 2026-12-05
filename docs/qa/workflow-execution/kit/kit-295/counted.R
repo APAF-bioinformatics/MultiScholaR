@@ -18,7 +18,7 @@ sink(k295_sink, type = "output"); sink(k295_sink, type = "message")
 options(error = function() {      # a failed script still says what failed (the error line only, masked to 300 characters)
     try(sink(type = "message"), silent = TRUE); try(sink(type = "output"), silent = TRUE)
     if (k317L0Mode()) {       # KIT-317 8.1 (i): nothing of the failure leaves the job but the class; the allowlist and the guard still run
-        cls <- regmatches(geterrmessage(), regexpr("k317_[a-z_]+", geterrmessage()))
+        cls <- regmatches(geterrmessage(), regexpr("k317_[A-Za-z0-9_]+", geterrmessage()))
         if (!length(cls)) cls <- "script_error"
         if (!identical(cls, "k317_export_violation")) {   # a guard violation is not repopulated: the allowlist copy has already refused
             pub <- get0("out_public"); if (is.null(pub)) pub <- commandArgs(trailingOnly = TRUE)[[6L]]

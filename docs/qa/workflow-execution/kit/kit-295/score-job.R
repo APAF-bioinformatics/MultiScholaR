@@ -14,7 +14,7 @@ if (l0) {   # N-04: every scored output stays in RUNNER_TEMP/val-private; only t
     source(file.path(K317_DIR, "k317-cache-lib.R")); source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
     out_public <- out; out <- k317L0Private(out_public); options(warn = -1L)
     options(error = function() {      # P-07: a classed stop leaves its class (and nothing else) in the export
-        cls <- regmatches(geterrmessage(), regexpr("k317_[a-z_]+", geterrmessage())); if (!length(cls)) cls <- "script_error"
+        cls <- regmatches(geterrmessage(), regexpr("k317_[A-Za-z0-9_]+", geterrmessage())); if (!length(cls)) cls <- "script_error"
         try({ dir.create(out_public, recursive = TRUE, showWarnings = FALSE); writeLines(cls, file.path(out_public, "error-class.txt")); k317L0Guard(out_public) }, silent = TRUE)
         cat("L0 score-job failed:", cls, "\n"); quit(status = 1L)
     })

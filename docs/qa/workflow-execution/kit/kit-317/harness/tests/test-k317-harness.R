@@ -646,7 +646,7 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     md <- file.path(d, "maps"); dir.create(md); file.copy(list.files(hdir, "^l0-map", full.names = TRUE), md)
     r1 <- gen(file.path(d, "g4"), c(base, "--l0-map-dir", shQuote(md)))
     expect_identical(r1$status, 1L); expect_true(any(grepl("not tracked", r1$out)))
-    writeLines("pair_id\tkind\tl0_key\tref_key\tfields", file.path(md, "l0-map-b.tsv"))
+    writeLines("pair_id\tkind\tl0_key\tref_key\tfields", file.path(md, "l0-map-a.tsv"))
     r2 <- gen(file.path(d, "g5"), c(base, "--l0-map-dir", shQuote(md)))
     expect_identical(r2$status, 1L); expect_true(any(grepl("differs from its pinned", r2$out)))
     o <- file.path(d, "gen")
