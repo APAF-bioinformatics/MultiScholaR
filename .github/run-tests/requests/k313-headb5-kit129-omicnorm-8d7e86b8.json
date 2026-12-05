@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-313 head B: head-A figures restored for four omics (exact-test check). test-kit129-run-path.R and test-omic-norm-ruv-design.R on head 8d7e86b8 only, no base run; predictions HB5",
+  "label": "KIT-313 head B5 kit129 and omic-norm head only, 8d7e86b8",
+  "package_commit": "8d7e86b8e6a12f4aab903fe5acc7d9a59e38d044",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
