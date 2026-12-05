@@ -1935,9 +1935,8 @@ runWorkflowAction <- function(operation, input_references, parameters, resource_
     job$monitor_unit <- if (job$monitor_borrowed) app$config$application_monitor_unit else
         paste0(app$config$stem, "-m", substr(token$request_id, 5, 16), ".service")
     job$worker_request <- file.path(paths$request_dir, "request.rds")
-    wire_request <- request
-    wire_request$parameters <- wire
-    writeWorkflowExecutionMessage(job$worker_request, wire_request)
+    job$worker_parameters <- wire
+    writeWorkflowExecutionMessage(job$worker_request, workflowWorkerRequest(job))
     if (outer) {
         writeWorkflowExecutionMessage(file.path(paths$request_dir,
             "publication-context.rds"), reservation$publication)
@@ -2029,7 +2028,7 @@ pollWorkflowAction <- function(owner) {
         }
         job$worker_cap <- cap
         job$request$worker_cap <- cap
-        writeWorkflowExecutionMessage(job$worker_request, job$request)
+        writeWorkflowExecutionMessage(job$worker_request, workflowWorkerRequest(job))
         job$stage <- "running"
         launched <- tryCatch({
             workflowLaunchService(app$config, job$worker_unit, "worker", job$worker_request,
@@ -2465,6 +2464,9 @@ createWorkflowApplicationSlice <- function(stem, policy) {
 
 #' The request parameters that carry a supplied identifier list (ONDISK F-02): the controls a quality filter protects and
 #' the controls of a RUV step. A request's file carries each one as a saved table with its hash, whatever its length.
+#' The saved tables are content-addressed and rooted by no snapshot (a repeated list reuses its entity; the store never
+#' deletes single entities): a bounded leak, one entity per distinct list, consistent with the store. `itsd_feature_ids` and
+#' the sample filter's `inclusion_list` stay inline: internal standards and sample ids number tens, and 64 KiB holds about 900.
 #' @noRd
 WORKFLOW_SUPPLIED_LIST_PARAMETERS <- c("protected_features", "ruv_control_ids")
 
@@ -2488,6 +2490,15 @@ stashWorkflowSuppliedLists <- function(manager, parameters) {
     parameters
 }
 
+#' The request a worker is launched with: the job's request, with the parameters of its request file (`job$worker_parameters`,
+#' which carry each supplied list as a saved table) in place of the controller's own inline ones.
+#' @noRd
+workflowWorkerRequest <- function(job) {
+    request <- job$request
+    request$parameters <- job$worker_parameters
+    request
+}
+
 #' The worker's side of `stashWorkflowSuppliedLists`: each saved list is read by its reference and checked against its hash
 #' and count before the parameters are validated or used; parameters that carry the identifiers inline are returned as they are.
 #' @param manager The worker's state owner. @param parameters The request's parameters.
@@ -2496,7 +2507,9 @@ stashWorkflowSuppliedLists <- function(manager, parameters) {
 resolveWorkflowSuppliedLists <- function(manager, parameters) {
     for (name in intersect(names(parameters), WORKFLOW_SUPPLIED_LIST_PARAMETERS)) {
         held <- parameters[[name]]
-        if (!is.list(held) || !identical(names(held), c("supplied_list", "sha256", "count"))) next
+        if (!is.list(held)) next
+        if (!identical(names(held), c("supplied_list", "sha256", "count")))
+            cli::cli_abort("the list of {.field {name}} is neither identifiers nor a saved list", class = "workflow_execution_invalid")
         ids <- if (isWorkflowTableReference(held$supplied_list)) materializeWorkflowTable(manager$.context, held$supplied_list)$id
         if (!is.character(ids) || !identical(hashWorkflowSuppliedList(ids), held$sha256) || !identical(length(ids), held$count))
             cli::cli_abort("the saved list of {.field {name}} is not the list the request names", class = "workflow_execution_invalid")
@@ -2515,7 +2528,8 @@ resolveWorkflowSuppliedLists <- function(manager, parameters) {
 validateWorkflowActionParameters <- function(operation, parameters, policy, resolved = TRUE) {
     entry <- workflowActionSpec(operation)
     # ONDISK F-02: a supplied identifier list travels as a saved entity, so its length is not part of the bound.
-    bounded <- if (is.list(parameters) && !is.null(names(parameters))) parameters[!names(parameters) %in% WORKFLOW_SUPPLIED_LIST_PARAMETERS] else parameters
+    bounded <- if (is.list(parameters) && !is.null(names(parameters))) parameters[!(names(parameters) %in% WORKFLOW_SUPPLIED_LIST_PARAMETERS &
+        vapply(parameters, is.character, logical(1)))] else parameters
     if (!is.list(parameters) || hasMutableWorkflowEntityOwner(parameters) ||
         as.numeric(object.size(bounded)) > entry$parameter_limit || anyDuplicated(names(parameters)))
         cli::cli_abort("unsupported execution parameters", class = "workflow_execution_invalid")
