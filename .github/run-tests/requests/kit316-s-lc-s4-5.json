@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: parse check, then simulator lifecycle s4 on the landed head, re-send 1 of 3 (VAL-537) of run 47513671634, which gave no result (the run copy's sharing check; L3 addendum); blind (K316_REDACT); lifecycle of record if every check passes; simulator line",
+  "label": "KIT-316 L3 parse + lifecycle s4 at 213baafb (re-send 1)",
+  "package_commit": "213baafb1b656fd82d11d7b38b4918bced102e23",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s4",
+        "k316-lc-s4",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s4",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
