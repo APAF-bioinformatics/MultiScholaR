@@ -1,0 +1,21 @@
+{
+  "requested_by": "VAL-643 badge follow-up: val643 and kit315 test files, base f69dcf4c (staging plus head test files) versus head 85998b87; predictions val643-lm-badge-85998b87.md",
+  "label": "VAL-643 badge follow-up",
+  "package_commit": "85998b87cb291fe13864f8d3ba703eb95abd60fa",
+  "base_commit": "f69dcf4cb3802a68535c3290160be59672407949",
+  "tests": [
+    "test-val643-lipid-metab-default-ruv.R",
+    "test-kit315-lipid-metab-ruv-panel.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
