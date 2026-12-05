@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-313 5.2 setting shard set-s4-018: cells G6,C1,C7 runs 751-1125; commit 55afa951 (S1-S3 as the freeze, S4 sha256 76f22f2e), R tree head A 7815b1edc; ceiling VAL-618 (740 core-h)",
+  "label": "KIT-313 set set-s4-018 head A commit 55afa951",
+  "package_commit": "55afa9511fe8c26689712d88a63409dd42a06c3c",
+  "base_commit": "none",
+  "tools_ref": "55afa9511fe8c26689712d88a63409dd42a06c3c",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/s4_lipid_metab.R",
+      "args": [
+        "k313-set-s4-018",
+        "375",
+        "375",
+        "4",
+        "G6,C1,C7",
+        "751"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,23,31,32,33,34,41,42,43"
+      },
+      "out": "k313-set-s4-018",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
