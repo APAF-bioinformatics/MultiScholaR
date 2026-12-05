@@ -65,3 +65,9 @@ failure (VAL-54/VAL-537, max three).
 Fail-first base 47488927102: 7 of 7 error. Head aa4730df, run 47493964170: 8 of 8 pass. K313-6 took the one correction pass (head2) and two
 VAL-537 instrument re-sends (no result: the assertion read a field that is not a control count). K313-8 (checker) has no base run.
 Spend 5.29 core-h (ceiling 75). Decisions 1-5 of the coordinator are recorded in `runs.tsv`.
+
+## F6.6 Lifecycle result (run 47498038497, package aa4730df, 24.0 min, 1.60 core-h)
+PASS 37, FAIL 0. Control counts at shares 0.75, 0.5, 0.25, 0.1: 19626, 13084, 6542, 2616 of 26169 tested genes, each equal to the expected count. Legacy cell:
+125 of 125 metrics exactly equal to the 0.9.1 counted unit. Pre-RUV state equal in all six cells; scorer pins ok; no refusal; check fields and sidecar present
+in the share cells and absent in the legacy cell. `none` is the reused reference cell, so its comparison is trivially equal. Runner CPU AMD EPYC 7763, the
+reference's CPU. Files: `lifecycle-result-47498038497/`. Cumulative spend 6.89 core-h.

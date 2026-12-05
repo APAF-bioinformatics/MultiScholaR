@@ -1,5 +1,5 @@
 {
-  "requested_by": "KIT-313 5.4 one-unit public lifecycle: quartet_batch unit qbatch-R_ILM_L1_B1, legacy cell first, then the four shares and none, scorer, checker. Audit AUDIT-KIT-313-public-harness-20261205 READY, coordinator send 2026-12-05. Projected cost about 25 min, about 1.7 core-h (5.4 ceiling 75). Decision: PASS on every check = the public harness may go to its freeze candidate; FAIL from test mechanics with no result = fix and re-send under VAL-537, recorded; FAIL from a valid result (e.g. legacy cell not exactly equal) = reported to the coordinator, never re-run, never weakened.",
+  "requested_by": "KIT-313 5.4 public lifecycle, quartet_batch unit qbatch-R_ILM_L1_B1, legacy first; audit READY; about 1.7 core-h; decision rule in kit-313-public F6.3 (VAL-537 re-send only for mechanics)",
   "label": "k313pub-lifecycle-quartet-batch-aa4730df",
   "package_commit": "aa4730df731cf4efa0abf1ceb23c763a9f2b34cd",
   "base_commit": "none",

@@ -1,0 +1,38 @@
+check	item	verdict	detail
+cell_present	first_pass_nulls_s075	PASS	
+cell_present	first_pass_nulls_s050	PASS	
+cell_present	first_pass_nulls_s025	PASS	
+cell_present	first_pass_nulls_s010	PASS	
+cell_present	first_pass_nulls_legacy	PASS	
+cell_present	none	PASS	
+control_count_equals_expected	first_pass_nulls_s075	PASS	share=0.75 tested=26169 recorded=19626 expected=19626
+control_count_equals_expected	first_pass_nulls_s050	PASS	share=0.5 tested=26169 recorded=13084 expected=13084
+control_count_equals_expected	first_pass_nulls_s025	PASS	share=0.25 tested=26169 recorded=6542 expected=6542
+control_count_equals_expected	first_pass_nulls_s010	PASS	share=0.1 tested=26169 recorded=2616 expected=2616
+check_fields_present	first_pass_nulls_s075	PASS	outcome=below_bound share=0.75
+sidecar_present	first_pass_nulls_s075	PASS	
+check_fields_present	first_pass_nulls_s050	PASS	outcome=below_bound share=0.5
+sidecar_present	first_pass_nulls_s050	PASS	
+check_fields_present	first_pass_nulls_s025	PASS	outcome=below_bound share=0.25
+sidecar_present	first_pass_nulls_s025	PASS	
+check_fields_present	first_pass_nulls_s010	PASS	outcome=below_bound share=0.1
+sidecar_present	first_pass_nulls_s010	PASS	
+check_fields_absent_earlier_rule	first_pass_nulls_legacy	PASS	
+no_refusal	first_pass_nulls_s075	PASS	outcome=completed refusal_class=NA
+no_refusal	first_pass_nulls_s050	PASS	outcome=completed refusal_class=NA
+no_refusal	first_pass_nulls_s025	PASS	outcome=completed refusal_class=NA
+no_refusal	first_pass_nulls_s010	PASS	outcome=completed refusal_class=NA
+no_refusal	first_pass_nulls_legacy	PASS	outcome=completed refusal_class=NA
+no_refusal	none	PASS	outcome=completed refusal_class=NA
+legacy_metrics_exact	all	PASS	metrics=125 equal=125 different=0
+none_metrics_exact	none	PASS	the reused reference cell (5.1 item 6)
+pre_ruv_equals_counted	first_pass_nulls_s075	PASS	matrix_pre=b5ad6f7b00ea pre=6cda00ccff9d
+pre_ruv_equals_counted	first_pass_nulls_s050	PASS	matrix_pre=b5ad6f7b00ea pre=6cda00ccff9d
+pre_ruv_equals_counted	first_pass_nulls_s025	PASS	matrix_pre=b5ad6f7b00ea pre=6cda00ccff9d
+pre_ruv_equals_counted	first_pass_nulls_s010	PASS	matrix_pre=b5ad6f7b00ea pre=6cda00ccff9d
+pre_ruv_equals_counted	first_pass_nulls_legacy	PASS	matrix_pre=b5ad6f7b00ea pre=6cda00ccff9d
+pre_ruv_equals_counted	none	PASS	matrix_pre=b5ad6f7b00ea pre=6cda00ccff9d
+scorer_pins_ok	k313pub-lifecycle-1	PASS	
+scorer_pins_ok	k313pub-lifecycle-score	PASS	
+reference_hash	metrics-qbatch-R_ILM_L1_B1.tsv	PASS	copy=d8c15dbc72cfb3548f0f14c158e5e024e1edff2b8a0886d76dd16d11089562f1 source_file_sha256=74ff42bc177a55d5c834d5e88f273f240dd2a640a35e20b423b9c0cd99089f1c
+reference_hash	records-summary-qbatch-R_ILM_L1_B1.tsv	PASS	copy=3286ba1a22a36fa22b8f2898d50ac62d84233714a3b1d098b63bff9a9a6b7e66 source_file_sha256=3286ba1a22a36fa22b8f2898d50ac62d84233714a3b1d098b63bff9a9a6b7e66

@@ -1,0 +1,126 @@
+key	n_new	n_ref	equal	value_new	value_ref
+quartet_batch|||cell_status|||completed	1	1	TRUE	NA	NA
+quartet_batch|||samples_retained|||	1	1	TRUE	6	6
+quartet_batch|||k_recorded|||2	1	1	TRUE	NA	NA
+quartet_batch|||n_unmapped_keys|||	1	1	TRUE	0	0
+quartet_batch|||samples_matched|||exact	1	1	TRUE	6	6
+quartet_batch|||k_assay|all||	1	1	TRUE	2	2
+quartet_batch|||n_common_features|all||	1	1	TRUE	26169	26169
+quartet_batch|||pca_status|all||	1	1	TRUE	NA	NA
+quartet_batch|||D_w|all||option	1	1	TRUE	43.5004629621612	43.5004629621612
+quartet_batch|||D_b_primary|all||option	1	1	TRUE	244.161786711283	244.161786711283
+quartet_batch|||D_b_mean|all||option	1	1	TRUE	244.161786711283	244.161786711283
+quartet_batch|||S|all||option	1	1	TRUE	5.61285490050224	5.61285490050224
+quartet_batch|||S_mean|all||option	1	1	TRUE	5.61285490050224	5.61285490050224
+quartet_batch|||D_w_df|all||option	1	1	TRUE	61.5189446905971	61.5189446905971
+quartet_batch|||D_b_full|all||option	1	1	TRUE	244.161786711283	244.161786711283
+quartet_batch|||S_df|all||option	1	1	TRUE	3.96888776196126	3.96888776196126
+quartet_batch|||D_w|all||baseline	1	1	TRUE	46.5965480136074	46.5965480136074
+quartet_batch|||D_b_primary|all||baseline	1	1	TRUE	121.746083650304	121.746083650304
+quartet_batch|||D_b_mean|all||baseline	1	1	TRUE	121.746083650304	121.746083650304
+quartet_batch|||S|all||baseline	1	1	TRUE	2.6127704484622	2.6127704484622
+quartet_batch|||S_mean|all||baseline	1	1	TRUE	2.6127704484622	2.6127704484622
+quartet_batch|||D_w_df|all||baseline	1	1	TRUE	62.9820759733749	62.9820759733749
+quartet_batch|||D_b_full|all||baseline	1	1	TRUE	121.75100191497	121.75100191497
+quartet_batch|||S_df|all||baseline	1	1	TRUE	1.93310557064583	1.93310557064583
+quartet_batch|||ratio_D_w|all||	1	1	TRUE	0.933555484613537	0.933555484613537
+quartet_batch|||ratio_D_b_primary|all||	1	1	TRUE	2.00550013101529	2.00550013101529
+quartet_batch|||ratio_S|all||	1	1	TRUE	2.14823881822676	2.14823881822676
+quartet_batch|||ratio_S_df|all||	1	1	TRUE	2.05311485426805	2.05311485426805
+quartet_batch|||words_D_w|all||tighter	1	1	TRUE	NA	NA
+quartet_batch|||words_D_b|all||further apart	1	1	TRUE	NA	NA
+quartet_batch|||words_S|all||more separated	1	1	TRUE	NA	NA
+quartet_batch|||D_w|all||sensitivity linear approximation of the test's model	1	1	TRUE	43.5004629621612	43.5004629621612
+quartet_batch|||D_b_primary|all||sensitivity linear approximation of the test's model	1	1	TRUE	244.161786711282	244.161786711282
+quartet_batch|||S|all||sensitivity linear approximation of the test's model	1	1	TRUE	5.61285490050224	5.61285490050224
+quartet_batch|||S_df|all||sensitivity linear approximation of the test's model	1	1	TRUE	3.96888776196126	3.96888776196126
+quartet_batch|||rle_abs_median|all||option	1	1	TRUE	0.00208023412716729	0.00208023412716729
+quartet_batch|||rle_iqr|all||option	1	1	TRUE	0.199610082150493	0.199610082150493
+quartet_batch|||rle_abs_median|all||baseline	1	1	TRUE	0.00312986081265576	0.00312986081265576
+quartet_batch|||rle_iqr|all||baseline	1	1	TRUE	0.29742782889917	0.29742782889917
+quartet_batch|||rle_abs_median|all||sensitivity	1	1	TRUE	0.00208023412716951	0.00208023412716951
+quartet_batch|||rle_iqr|all||sensitivity	1	1	TRUE	0.199610082150489	0.199610082150489
+quartet_batch|||silhouette_group|all||option	1	1	TRUE	0.764986963994072	0.764986963994072
+quartet_batch|||lisi_group|all||option	1	1	TRUE	NA	NA
+quartet_batch|||lisi_group_full_space|all||option	1	1	TRUE	NA	NA
+quartet_batch|||silhouette_batch|all||option	1	1	TRUE	NA	NA
+quartet_batch|||lisi_batch|all||option	1	1	TRUE	NA	NA
+quartet_batch|||silhouette_group|all||baseline	1	1	TRUE	0.552653220319088	0.552653220319088
+quartet_batch|||lisi_group|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||lisi_group_full_space|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||silhouette_batch|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||lisi_batch|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||pvca|all||option	1	1	TRUE	NA	NA
+quartet_batch|||pvca|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||pvca|all||sensitivity	1	1	TRUE	NA	NA
+quartet_batch|||partial_r2_nuisance|all||option	1	1	TRUE	NA	NA
+quartet_batch|||partial_r2_group|all||option	1	1	TRUE	0.35102597218028	0.35102597218028
+quartet_batch|||partial_r2_df_resid|all||option	1	1	TRUE	2	2
+quartet_batch|||partial_r2_q|all||option	1	1	TRUE	NA	NA
+quartet_batch|||chance_level|all||option	1	1	TRUE	NA	NA
+quartet_batch|||partial_r2_nuisance|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||partial_r2_group|all||baseline	1	1	TRUE	0.437037992576422	0.437037992576422
+quartet_batch|||partial_r2_df_resid|all||baseline	1	1	TRUE	4	4
+quartet_batch|||partial_r2_q|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||chance_level|all||baseline	1	1	TRUE	NA	NA
+quartet_batch|||partial_r2_label|all||linear approximation of the test's model	1	1	TRUE	NA	NA
+quartet_batch|||calls_tested|all|D5-D6|	1	1	TRUE	26169	26169
+quartet_batch|||calls_calls|all|D5-D6|	1	1	TRUE	5	5
+quartet_batch|||calls_up|all|D5-D6|	1	1	TRUE	0	0
+quartet_batch|||calls_down|all|D5-D6|	1	1	TRUE	5	5
+quartet_batch|||calls_call_rate|all|D5-D6|	1	1	TRUE	0.000191065764836257	0.000191065764836257
+quartet_batch|||p_hist|all|D5-D6|bin01	1	1	TRUE	2787	2787
+quartet_batch|||p_hist|all|D5-D6|bin02	1	1	TRUE	1943	1943
+quartet_batch|||p_hist|all|D5-D6|bin03	1	1	TRUE	1707	1707
+quartet_batch|||p_hist|all|D5-D6|bin04	1	1	TRUE	1513	1513
+quartet_batch|||p_hist|all|D5-D6|bin05	1	1	TRUE	1397	1397
+quartet_batch|||p_hist|all|D5-D6|bin06	1	1	TRUE	1371	1371
+quartet_batch|||p_hist|all|D5-D6|bin07	1	1	TRUE	1307	1307
+quartet_batch|||p_hist|all|D5-D6|bin08	1	1	TRUE	1191	1191
+quartet_batch|||p_hist|all|D5-D6|bin09	1	1	TRUE	1160	1160
+quartet_batch|||p_hist|all|D5-D6|bin10	1	1	TRUE	1185	1185
+quartet_batch|||p_hist|all|D5-D6|bin11	1	1	TRUE	1095	1095
+quartet_batch|||p_hist|all|D5-D6|bin12	1	1	TRUE	1093	1093
+quartet_batch|||p_hist|all|D5-D6|bin13	1	1	TRUE	1051	1051
+quartet_batch|||p_hist|all|D5-D6|bin14	1	1	TRUE	1061	1061
+quartet_batch|||p_hist|all|D5-D6|bin15	1	1	TRUE	1124	1124
+quartet_batch|||p_hist|all|D5-D6|bin16	1	1	TRUE	983	983
+quartet_batch|||p_hist|all|D5-D6|bin17	1	1	TRUE	1051	1051
+quartet_batch|||p_hist|all|D5-D6|bin18	1	1	TRUE	1023	1023
+quartet_batch|||p_hist|all|D5-D6|bin19	1	1	TRUE	1053	1053
+quartet_batch|||p_hist|all|D5-D6|bin20	1	1	TRUE	1074	1074
+quartet_batch|||p_hist_label|all|D5-D6|	1	1	TRUE	NA	NA
+quartet_batch|||pi0|all|D5-D6|	1	1	TRUE	0.804244178004033	0.804244178004033
+quartet_batch|||ks_distance|all|D5-D6|this cell	1	1	TRUE	0.110555517444747	0.110555517444747
+quartet_batch|||null_rate_p05|all|D5-D6|	1	1	TRUE	0.106500057319729	0.106500057319729
+quartet_batch|||null_rate_p01|all|D5-D6|	1	1	TRUE	0.0322901142573274	0.0322901142573274
+quartet_batch|||truth_n_tested|all|D5-D6|k163	1	1	TRUE	26169	26169
+quartet_batch|||truth_n_scored|all|D5-D6|k163	1	1	TRUE	1860	1860
+quartet_batch|||truth_n_positives_tested|all|D5-D6|k163	1	1	TRUE	1860	1860
+quartet_batch|||truth_n_nulls_tested|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_calls|all|D5-D6|k163	1	1	TRUE	5	5
+quartet_batch|||truth_n_true_calls|all|D5-D6|k163	1	1	TRUE	5	5
+quartet_batch|||truth_n_true_calls_in_denominator|all|D5-D6|k163	1	1	TRUE	5	5
+quartet_batch|||truth_n_true_calls_outside_denominator|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_false_calls|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_wrong_sign_calls|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_null_calls|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_tpr_denominator|all|D5-D6|k163	1	1	TRUE	1860	1860
+quartet_batch|||truth_calls_outside_reference|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_calls_on_excluded_reference|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_positive_no_sign|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_positive_direction_only|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_unmapped|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_n_truth_not_scored|all|D5-D6|k163	1	1	TRUE	47420	47420
+quartet_batch|||truth_fdp|all|D5-D6|k163	1	1	TRUE	0	0
+quartet_batch|||truth_tpr|all|D5-D6|k163	1	1	TRUE	0.00268817204301075	0.00268817204301075
+quartet_batch|||truth_null_call_rate|all|D5-D6|k163	1	1	TRUE	NA	NA
+quartet_batch|||truth_bias|all|D5-D6|k163 uncentred positive	1	1	TRUE	0.124528195606071	0.124528195606071
+quartet_batch|||truth_rmse|all|D5-D6|k163 uncentred positive	1	1	TRUE	1.17894556452947	1.17894556452947
+quartet_batch|||truth_error_n|all|D5-D6|k163 uncentred positive	1	1	TRUE	1860	1860
+quartet_batch|||truth_bias|all|D5-D6|k163 uncentred null	1	1	TRUE	NA	NA
+quartet_batch|||truth_rmse|all|D5-D6|k163 uncentred null	1	1	TRUE	NA	NA
+quartet_batch|||truth_error_n|all|D5-D6|k163 uncentred null	1	1	TRUE	0	0
+quartet_batch|||true_null_share|all|D5-D6|share of the tested features that are truth nulls	1	1	TRUE	NA	NA
+quartet_batch|||control_calls|all|D5-D6|	1	1	TRUE	NA	NA
+quartet_batch|||control_call_share|all|D5-D6|	1	1	TRUE	NA	NA
