@@ -1,0 +1,70 @@
+{
+  "requested_by": "KIT-313 5.4 one-unit public lifecycle: quartet_batch unit qbatch-R_ILM_L1_B1, legacy cell first, then the four shares and none, scorer, checker. Audit AUDIT-KIT-313-public-harness-20261205 READY, coordinator send 2026-12-05. Projected cost about 25 min, about 1.7 core-h (5.4 ceiling 75). Decision: PASS on every check = the public harness may go to its freeze candidate; FAIL from test mechanics with no result = fix and re-send under VAL-537, recorded; FAIL from a valid result (e.g. legacy cell not exactly equal) = reported to the coordinator, never re-run, never weakened.",
+  "label": "k313pub-lifecycle-quartet-batch-aa4730df",
+  "package_commit": "aa4730df731cf4efa0abf1ceb23c763a9f2b34cd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k313pub-lifecycle-1",
+        "counted;units=qbatch-R_ILM_L1_B1;opts=first_pass_nulls_legacy,first_pass_nulls_s075,first_pass_nulls_s050,first_pass_nulls_s025,first_pass_nulls_s010,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-lifecycle-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k313pub-lifecycle-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k313pub-lifecycle-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313-public/lifecycle-check.R",
+      "args": [
+        "k313pub-lifecycle-1",
+        "k313pub-lifecycle-score",
+        "qbatch-R_ILM_L1_B1",
+        "k313pub-lifecycle-check"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313pub-lifecycle-check",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
