@@ -15,4 +15,6 @@ run_id	job_seconds	core_hours	note
 47468110124	1074	1.19	addendum 1 repair pass
 47468987592	524	0.58	addendum 1 repair pass
 47468990721	791	0.88	addendum 1 repair pass
-total	11676	12.97	ceiling 22 core-h (correction pass and addendum 1 repair pass); first pass ceiling 12 (2.91 used); mechanics re-sends 3 of 3 used (head5b, p15 probe b; head3b earlier counted in the earlier pass); each run restored the 1.55 GB cache
+47470583453	532	0.59	L0 map pass
+47470585783	819	0.91	L0 map pass
+total	13027	14.47	ceiling 22 core-h (correction passes); the L0 ceiling is 26 (DISPATCH-STATE 2026-12-05); mechanics re-sends 3 of 3 used; each run restored the 1.55 GB cache

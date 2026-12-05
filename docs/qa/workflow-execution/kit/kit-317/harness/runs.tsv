@@ -15,3 +15,5 @@ run_id	request	package_commit	purpose	result	note
 47468110124	k317h-n01b-p15-d9362a48	d9362a482f98b26939ed3425964839a4f7fe164c	N-01 p15 probe, opts=groups_all_features,none, mechanics re-send 3 of 3	passed	raw_data_s4 returned 7518 import ids, level import (counts and level only left the job)
 47468987592	k317h-failbase6-a7e037cc	a7e037cc	fail-first base 6 (before the repair, final test file and runner)	failed as expected	37 tests, 333 expectations, 27 failed, 9 failing tests
 47468990721	k317h-head6-73c9edb9	73c9edb900f4366fcd2219c9b46495968c1847c8	head 6	passed	37 tests, 363 expectations
+47470583453	k317h-failbase7-e9cd692a	e9cd692a9f6b4cc7476fe36b14e7d6d2fdc792b3	fail-first base 7 (before the L0 map and ceiling change, new test file only)	failed as expected	38 tests, 368 expectations, 9 failed, 2 failing tests
+47470585783	k317h-head7-e169e9f1	e169e9f15082f311066489299b3916c6e0169298	head 7: resolved L0 cells, real map, 26 core-h ceiling, baseline checks	passed	38 tests, 387 expectations
