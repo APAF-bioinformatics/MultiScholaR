@@ -88,3 +88,10 @@ REDO-TOTAL		64.40	all redo runs on 5319416e (the nine lifecycles, their re-sends
 TOTAL		(redo 64.40 added to 149.35 before it: about 213.75)	
 SEALED-REH-TOTAL		about 135	sealed-score rehearsal, all requests, re-sends and the six SEQC diagnostics, 2026-12-03: per-run wall minutes x 4 / 60 from the run list (upper bound: includes queue-free job time only); completed runs 128.8 core-h before R4a-2; ceiling 110 then 150 (VAL-537, recorded before the results); the planned 81.7 core-h of the eleven requests was exceeded by the mechanics re-sends (two timeouts, SEQC truth and design, the R1 collision, the plan-writer readings), not by any scored cell
 SEALED-REH-TOTAL-FINAL		144.1	all k295-sealed and pairing runs, wall x 4 / 60 (upper bound), 2026-12-03 to 2026-12-04; under the 170 ceiling raised by the implementer (VAL-537) before the last send
+R2-resend1	47207650076	2.92	job minutes 43.75 x 4 / 60 (plan 0.83, scripts 42.42, results 0.50); no result
+R2-fetchcheck	47259600531	0.97	job minutes 14.57 x 4 / 60; lifecycle of the amended transport, not a re-send
+R2-resend3	47262359959	0.01	job minutes 0.10 x 4 / 60; plan job failed, nothing ran
+R2-resend4	47262590376	4.13	job minutes 61.90 x 4 / 60 (plan 0.37, scripts 61.10, results 0.43); Cox and IonStar cells, run commit 1e223c96b
+COUNTED-RUN-14	(14 runs; ids not on this branch)	91.1	1,366.7 job-minutes x 4 / 60 as recorded in AUDIT-KIT-296-299-results-20261204 section 3 (coordinator figure 1,366.8 confirmed); not re-derived here, unverified by this edit; includes r2 original 65.1 min
+COUNTED-WITH-RESENDS		98.2	1,366.7 + 105.8 (three re-sends: 43.75 + 0.10 + 61.90) = 1,472.5 job-minutes x 4 / 60; plan 85.78; ceiling 220 (VAL-549); no script reached its timeout
+COUNTED-WITH-RESENDS-AND-FETCHCHECK		99.1	98.2 + fetch-check 0.97; the fetch-check is not a re-send; VAL-557 gives it as 112 s, scripts.tsv reads 124 s (R-14 c); the job minutes above are from the GitHub job records
