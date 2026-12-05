@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-316 implementer: on-disk audit F-03 (prediction M1): peak memory of the diagnostics action after a run at the KIT-086 large size, beside the RUV step; generated data; seconds, megabytes and statuses only; not counted evidence",
+  "label": "KIT-316 M1 action memory at 32f91410",
+  "package_commit": "32f91410d24045e76e962bec3999cdc94cd6f4fe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_action_memory.R",
+      "args": [
+        "k316-action-memory"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-action-memory",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

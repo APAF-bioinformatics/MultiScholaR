@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-316 implementer: on-disk audit F-01 fail-first pair (prediction E14): the panel test file, base + file 9ab600f2 (tree of c5e9531f) against the head; and test-omic-design-module.R as a repeat after KIT-314's digest refresh (head side read)",
+  "label": "KIT-316 E14 F-01 pair, base+file 9ab600f2 vs head 32f91410",
+  "package_commit": "32f91410d24045e76e962bec3999cdc94cd6f4fe",
+  "base_commit": "9ab600f2c26076bb8cfd28b923b65f03a96eaac2",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-omic-design-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
