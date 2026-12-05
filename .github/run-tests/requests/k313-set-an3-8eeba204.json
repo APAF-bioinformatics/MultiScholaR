@@ -1,0 +1,51 @@
+{
+  "requested_by": "KIT-313 5.3 AN3 set step (VAL-631 (2)): script 737260636 sha256 871101c2, seed table 8c5b556b, data kit-313-setting-data c944cb2f; two runs of k313_limits.R set, bound=shipped (primary) and bound=pooled (regression check against limits sha256 62fd7648); ceiling 3 core-h",
+  "label": "KIT-313 AN3 set step run commit 8eeba204",
+  "package_commit": "8eeba20431558bab717bffd073a0f73ddc135cec",
+  "base_commit": "none",
+  "tools_ref": "8eeba20431558bab717bffd073a0f73ddc135cec",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/analysis/run-set.R",
+      "args": [
+        "k313-set-shipped",
+        "k313-setting-an3-shipped",
+        "shipped"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313-set-shipped",
+      "out_pattern": "\\.(tsv|txt|sha256)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/analysis/run-set.R",
+      "args": [
+        "k313-set-pooled",
+        "k313-setting-an3-pooled",
+        "pooled"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313-set-pooled",
+      "out_pattern": "\\.(tsv|txt|sha256)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "kit-313-setting-data"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
