@@ -3,7 +3,7 @@
 # the arguments:  Rscript k314_ci.R <script under sim/> <args...>
 args <- commandArgs(TRUE)
 if (length(args) < 1L) stop("usage: Rscript k314_ci.R <k314 script> <args...>")
-ref <- Sys.getenv("K314_BASE_REF", "4c4a3c107aa82ffb2a9fdd66a3a520174068d2fb")  # pinned (audit F8): kit-313's harness files, unchanged to 2929d584
+ref <- Sys.getenv("K314_BASE_REF", "b51b7ba19d7b937222fce7634336ce5ba5b9da8a")  # pinned (repinned at the KIT-313 landing; the five files are byte-identical to the earlier pin 4c4a3c10)
 src <- "docs/qa/workflow-execution/kit/kit-313/sim"
 dest <- file.path(tempdir(), "k313-sim")
 dir.create(dest, recursive = TRUE, showWarnings = FALSE)
