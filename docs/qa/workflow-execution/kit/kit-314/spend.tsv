@@ -125,3 +125,15 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47456981904	run-tests kit314-at-pilot-s4-d375825c	all jobs	success	18.3	1.22
 47449427553	run-tests kit314-lc-s4-first	all jobs	failed at start	12.9	0.86
 47451199663	run-tests kit314-lc-s4-resend1	all jobs	success	10.2	0.68
+47461861679	run-tests kit314-au-newfile-47b5ba45	all jobs	success	21.6	1.44
+47461858707	run-tests kit314-au-lc-s4-47b5ba45	all jobs	success	14.2	0.95
+47461855946	run-tests kit314-au-lc-s3-47b5ba45	all jobs	success	14.5	0.97
+47461853110	run-tests kit314-au-lc-s2-47b5ba45	all jobs	success	15.0	1.0
+47461850093	run-tests kit314-au-lc-s1-47b5ba45	all jobs	success	13.1	0.87
+47461847110	run-tests kit314-au-affected-47b5ba45	all jobs	success	154.8	10.32
+47463673466	run-tests kit314-av-newfile-9214d9be	all jobs	success	15.8	1.05
+47463676456	run-tests kit314-av-pilot-s4-9214d9be	all jobs	success	16.4	1.09
+47464693638	run-tests kit314-aw-lc-s1-beb6e56d	all jobs	success	14.4	0.96
+47464696129	run-tests kit314-aw-lc-s2-beb6e56d	all jobs	success	12.3	0.82
+47464699067	run-tests kit314-aw-lc-s3-beb6e56d	all jobs	success	14.7	0.98
+47464701498	run-tests kit314-aw-lc-s4-beb6e56d	all jobs	success	12.4	0.83

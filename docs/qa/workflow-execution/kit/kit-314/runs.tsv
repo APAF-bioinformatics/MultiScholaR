@@ -39,3 +39,15 @@ run_id	request	package_commit	base_commit	purpose	result
 47456981904	kit314-at-pilot-s4-d375825c	d375825c	none	Part C pilot S4, seeds 9001-9020, 9 run cells	no crash, no refusal, 5.4 core-s per cell-seed; BN and BA aliased 20/20
 47449427553	kit314-lc-s4-first	0dc035e08	none	S4 lifecycle, first request	exit 1 at start: the base script requires OMP_NUM_THREADS=1 (instrument defect, no result); re-sent under VAL-54 as 47451199663
 47451199663	kit314-lc-s4-resend1	0dc035e08	none	S4 lifecycle (VAL-54 re-send 1)	19 of 20 rows: B1 arm 51 against arm 17 differed on the full subset (297 against 262 features tested: the harness daKernel rule against the package rule); read as an instrument finding, the audit's N-01 repairs it by package-route comparators
+47461861679	kit314-au-newfile-47b5ba45	47b5ba45	fb405950	repair pass new file (N-03, N-04, N-05, F5)	head 89 passed 1 failed (N-04 test never reached its check: the unit df line is on the factors path; test mechanics, fixed once); base 43 passed 19 failed 4 errors; the limpa test now fails on the base
+47461858707	kit314-au-lc-s4-47b5ba45	47b5ba45	none	lifecycle S4 with package-route comparators (N-01)	24 checks, 0 failing; B1 arm 51 = arm 17 on the full subset (10 rows, difference 0)
+47461855946	kit314-au-lc-s3-47b5ba45	47b5ba45	none	lifecycle S3	20 checks, 0 failing
+47461853110	kit314-au-lc-s2-47b5ba45	47b5ba45	none	lifecycle S2	20 checks, 0 failing
+47461850093	kit314-au-lc-s1-47b5ba45	47b5ba45	none	lifecycle S1	20 checks, 0 failing
+47461847110	kit314-au-affected-47b5ba45	47b5ba45	53ab6227	affected files with MULTISCHOLAR_TRX_MANIFEST_NOTE=1 (N-07)	the 23 trx tests now reach their assertions and pass; 3 failures remain in test-prot-ruv-factors-in-model.R (an object without the declaration is tested exactly as today), identical on base: pre-existing; no new failure; 6 same, 6 only on head, 1 count change
+47463673466	kit314-av-newfile-9214d9be	9214d9be	9737da90	repair pass new file after the test-mechanics fix	head 90 passed 0 failed; base 43 passed 19 failed 4 errors (every new test but the limpa/trx variant replay guard fails on the base)
+47463676456	kit314-av-pilot-s4-9214d9be	9214d9be	none	S4 pilot with package-route comparators, seeds 9001-9020, 9 run cells	no crash, no refusal; 4.4 core-s per cell-seed (180 cell-seeds, 790 core-s); BN and BA aliased 20/20
+47464693638	kit314-aw-lc-s1-beb6e56d	beb6e56d	none	lifecycle S1 after VAL-590 changes	20 checks, 0 failing; s1-refusal-rates.tsv written
+47464696129	kit314-aw-lc-s2-beb6e56d	beb6e56d	none	lifecycle S2	20 checks, 0 failing; refusal-rates file written
+47464699067	kit314-aw-lc-s3-beb6e56d	beb6e56d	none	lifecycle S3	20 checks, 0 failing; refusal-rates file written
+47464701498	kit314-aw-lc-s4-beb6e56d	beb6e56d	none	lifecycle S4	24 checks, 0 failing; refusal-rates file written

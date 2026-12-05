@@ -56,3 +56,12 @@ and the lifecycle of S1 to S4 with lifecycle seeds only (9001-9005). Predictions
 
 ## VAL-590 changes (before the lifecycle re-run at 68b07cfd)
 `k314Run` writes `<sim>-refusal-rates.tsv` (cell, arm, runs, refused, refusal_rate, not_applicable_one_batch_level, full subset). S4's arms 7 and 17 return a refusal as a refusal (status refused, scored as arm 1 downstream) instead of falling back to arm 1's tables. Prediction: the four lifecycles still pass 20 or 24 of 24 rows; the S1 lifecycle's BP25 cell refusal rows for arm 52 appear in the rates file; arm 7 shows a rate of 0 in S1 BM wherever the package does not refuse it.
+
+## Results of the repair pass (heads 47b5ba45, 9214d9be, beb6e56d)
+- N-03: the rebuilt limpa test fails on the base and passes on the head (47461861679, 47463673466). The F5 limpa and trx variant-replay test passes on the base as well: it guards the replay, it is not fail-first evidence.
+- N-04: the unit df check sits on the factors path; the test builds a state that carries W (5 model columns on the head, 4 on the base); one test-mechanics correction (the first version never reached the check).
+- N-05: the radix test fails on the base and passes on the head. N-06: the check label is renamed; the two S4 lifecycle runs are in runs.tsv and spend.tsv.
+- N-01: S4's arms 1, 7 and 17 are package-route arms; B1 (arm 51 = arm 17) holds on the full subset in the S4 lifecycle (24 of 24). Pilot 47463676456: 4.4 core-s per cell-seed, no refusal, no crash. P1 on counted S4 is a result, not repaired.
+- N-07 (diagnosed, not fixed): with MULTISCHOLAR_TRX_MANIFEST_NOTE=1 the 23 trx tests reach their assertions and pass (47461847110).
+- VAL-590: refusal-rate files written by all four lifecycles; ticket 5.2 and the BM note corrected.
+- Pass spend: 21.3 core-h (runs.tsv), engineering total about 187 of 210.

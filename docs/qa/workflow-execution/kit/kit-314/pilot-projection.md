@@ -34,3 +34,6 @@ At BP50 seed 439113 the 50 % relabelling leaves one batch level: `decl_levels` 1
 Product: the batch options already refuse it in plain words and with a class (`assertProtRuvBatchEstimable`: prot_ruv_batch_not_estimable, "no batch is declared: every sample needs a batch, plate or plex, and at least two different ones"); nothing changes under R/.
 Harness: `k314Setup` records `decl_class = not_applicable_one_batch_level` and `k314GuardK` stops with the classed `k314_refusal` "not applicable: one batch level". Such a run is scored as arm 1 for the affected arms, counted, never redrawn,
 and reported as "not applicable" with its number (decl_class = not_applicable_one_batch_level in the run table). Test: the last test of test-kit314-batch-audit.R; fails on the base file (run 47454960195, base 28 passed 15 failed 4 errors including this test), head 73 passed 0 failed.
+
+## S4 re-measured with package-route comparators (run 47463676456, head 9214d9be)
+4.4 core-s per cell-seed (0.0012 core-h; was 5.4), no crash and no refusal. Projection: S1 16 + S2 35 + S3 35 + S4 11 = 97 core-h, set-up 40 jobs x 0.7 = 28: about 125, with the 10 % reserve about 138, below 350.
