@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-316 implementer: prediction E18: the batch options' diagnostics (D1 cost clause, D7 and D6 after a batch design, T12), fail-first pair of the two KIT-316 test files, base + file 31b32b77 (tree of 874291992) against the head; two dependents beside them",
+  "label": "KIT-316 E18 batch options' diagnostics pair, base+file 31b32b77 vs head 56fc72c3",
+  "package_commit": "56fc72c38c1c348773c5764395419bcc856ad0c6",
+  "base_commit": "31b32b77379724b42d9d1dc0e6ba135185a65fb0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit261-norm-run-button.R",
+    "test-prot-norm-worker-figures.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
