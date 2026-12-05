@@ -70,3 +70,26 @@ No stored reference file was edited.
 - Run 2 did not repeat R CMD check (the code was unchanged since Run 1); this was a deviation from the predicted "plus R CMD check" and is recorded here.
 - G2's base half (fail-first by value) was never observed: base G2 errored on the instrument defect in Run 1 and Run 3 was head only. The merged-tree run observes it.
 - Predicted verdicts missed in Run 2: `test-workflow-saved-da` and `test-omic-norm-module` (message-changed, provenance digests only, predicted `same`), the kit314 count changes (predicted `same`).
+
+## Run 4: the merged tree against current staging (written before the send)
+Head: kit-320 `75643b9bd` (KIT-320 merged with staging 701efb150; the repairs of the implementation audit). Base: `7e7ff0ceb` = staging 701efb150 plus
+`tests/testthat/test-kit320-batch-exact-se.R` only, no code change (branch kit-320-base). `MULTISCHOLAR_TRX_MANIFEST_NOTE=1` on both sides, R CMD check
+(with build and install) on both sides, extra package sva. 52 files (the audit's list). Hard ceiling 34 core-h for this run, re-sends included.
+Projection from recorded times: Run 2's 50 files, both sides, 413.7 job-min; R CMD check both sides 28.5; KIT-318's two files 9.3 to 14.0; the new file grows from
+49 s to an estimated 5 to 10 min per side (four omics journeys with a DA, two replays of each, one classic journey): +10 to +18. Total 462 to 474 job-min =
+30.8 to 31.6 core-h point estimate (34 with 10 percent margin at the top).
+
+New file (12 blocks: T1, T2, T3 lipid, T3 metab, I-01 lipidomics, I-01 metabolomics, T4 lipidomics, T4 metabolomics, T4 classic, T5, G1, G2):
+- Head: all 12 pass, 0 failed, 0 errors, 0 skipped. Mechanics risks that would be instrument defects, not results: real `dpcQuant` on the hand-built precursor matrix (T2),
+  the classic batch_in_model parameters (T4 classic), `process$model` shape (guarded), the report template's functions (G2).
+- Base, by value: T1, T2, T3 (both omics), I-01 (both: method code and field, then the P.Value change), T4 (both omics: the current-rule field; classic: the recorded
+  row and the exact code), G2 (label, exact sentence, covariate sentence, report source) fail; T5 errors at `ruvBatchSeInForce` after its value failures; G1 and the
+  earlier-rule halves (replay, kernel equality at the earlier rule) pass.
+- Verdict for the file: `fixed`.
+Other files:
+- `test-kit314-batch-classic.R`, `test-kit314-batch-limpa.R`: count-changed (+3 each, plus the names() assertions), both pass.
+- `test-workflow-saved-da.R`, `test-omic-norm-module.R`, `test-workflow-omics-binding-steps.R`: `message-changed`, provenance digests only (binding-steps: step 9 gains one fixed
+  row); failing on both sides as before.
+- `test-workflow-omics-declarations.R`: `same` (failing on both sides, move not observed).
+- `test-kit318-trx-legacy-estimation.R`, `test-workflow-trx-declarations.R`: `same`.
+- Everything else (45 files): `same`. R CMD check: no finding only on head.
