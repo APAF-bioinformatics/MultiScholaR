@@ -1825,7 +1825,7 @@ omicGuiRuvFirstPassAssumption <- function(features) {
         "checks whether the estimated factors almost coincide with your groups"), features, features, kept, features),
         if (any(ruvDesignCorrelationLimits()$refuse_acceptance_outcome %in% "accepted")) {
             paste0(", and may stop when they do for designs it has been checked on; for other designs it may show a warning. ",
-                "A stop falls mainly on data with no unwanted factor, where skipping RUV costs little; every other option stays available.")
+                "A stop does not mean RUV would harm your data; every other option stays available.")
         } else ", and may show a warning when they do.")
 }
 
@@ -1877,8 +1877,10 @@ omicGuiRuvTableClassic <- function() {
             source = "KIT-129 1a; KIT-124 S1 arm 35 (scored/confirm-gha): worst cell C5 0.054, power C0 0.91; arm 36: C1 0.121"),
         first_pass_nulls = list(status = "measured", fdp = 0.078, fdp_where = cell[["c5"]], power = 0.91,
             note = paste(omicGuiRuvFirstPassCaution("proteomics", "more", paste("7.8% at a correlation of 0.3 and 28.6% at a correlation of 0.6")),
-                "Not when the unwanted variation is tied to the groups: it fails there (7.8% false discoveries, as shown).",
-                "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
+                "Not when the unwanted variation is tied to the groups: it fails there (7.8% false discoveries, as shown). At most",
+                "5.3% in the other scenarios tested."),
+            k_rule_figures = list(sweep_bounded = list(fdp = 0.079, fdp_where = cell[["c5"]], power = 0.91,
+                source = "KIT-124 S1 arm 40 (scored/confirm-gha): worst cell C5 0.079, at most 0.056 elsewhere, power C0 0.91")),
             # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
             # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2
             source = paste("KIT-313 5.2 setting run 47519364701, limits-shipped/k313-arm-measures.tsv arm 31 (share 0.75,",
@@ -1947,8 +1949,10 @@ omicGuiRuvTableDiaLimpa <- function() {
             source = "KIT-129 1b; KIT-124 S2 arm 35 (scored/confirm-gha): worst cell C6 0.056, power C0 0.91; arm 36: C1 0.090"),
         first_pass_nulls = list(status = "measured", fdp = 0.146, fdp_where = cell[["c5"]], power = 0.92,
             note = paste(omicGuiRuvFirstPassCaution("dia_limpa", "far more", paste("14.6% at a correlation of 0.3 and 29.8% at a correlation of 0.6")),
-                "Fails in DIA with limpa: too many false discoveries when the unwanted variation is tied to the groups (14.6%). Offered for completeness.",
-                "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
+                "Fails in DIA with limpa: too many false discoveries in every scenario tested that had unwanted variation (7.1% to",
+                "14.6%; 9.0% in the reference scenario). Offered for completeness."),
+            k_rule_figures = list(sweep_bounded = list(fdp = 0.151, fdp_where = cell[["c5"]], power = 0.92,
+                source = "KIT-124 S2 arm 40 (scored/confirm-gha): worst cell C5 0.151, C0 0.095, power C0 0.92")),
             # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
             # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2
             source = paste("KIT-313 5.2 setting run 47519364701, limits-shipped/k313-arm-measures.tsv arm 31 (share 0.75,",
@@ -2020,7 +2024,8 @@ omicGuiRuvTableTrx <- function() {
             source = "KIT-129 1c; KIT-124 S3 arm 35 (scored/confirm-gha): worst cell C2 0.056, power C0 0.76; arm 36: C1 0.076"),
         first_pass_nulls = list(status = "measured", fdp = 0.083, fdp_where = cell[["c5"]], power = 0.77,
             note = paste(omicGuiRuvFirstPassCaution("transcriptomics", "more", paste("8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6")),
-                "Not when the unwanted variation is tied to the groups: it fails there (8.3% false discoveries, as shown).",
+                "Not when the unwanted variation is tied to the groups: it fails there (8.3% false discoveries, as shown). At most",
+                "5.5% in the other scenarios tested.",
                 "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
             # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
             # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2
@@ -2083,8 +2088,11 @@ omicGuiRuvTableFeature <- function(features) {
             source = "KIT-129 1d; KIT-124 S4 arm 35 (standards; scored/confirm-gha): worst cell C5 0.079, power C0 0.40; arm 36: C2 0.399"),
         first_pass_nulls = list(status = "measured", fdp = 0.174, fdp_where = cell[["c5"]], power = 0.44,
             note = paste(omicGuiRuvFirstPassCaution(c(lipids = "lipidomics", metabolites = "metabolomics")[[features]], "far more", paste("17.4% at a correlation of 0.3 and 50.6% at a correlation of 0.6")),
-                "Not when the unwanted variation is tied to the groups: it fails there (17.4% false discoveries, as shown).",
-                "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
+                "Not when the unwanted variation is tied to the groups: it fails there (17.4% false discoveries, as shown). With three",
+                "groups it reported 7.2% false discoveries; 4.1% to 6.2% in the other scenarios tested. With the separation rule it",
+                "reports too many false discoveries in most scenarios tested (10.8% in the reference scenario)."),
+            k_rule_figures = list(sweep_bounded = list(fdp = 0.261, fdp_where = cell[["c5"]], power = 0.53,
+                source = "KIT-124 S4 arm 40 (scored/confirm-gha): worst cell C5 0.261, C0 0.108, power C0 0.53")),
             # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
             # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2
             source = paste("KIT-313 5.2 setting run 47519364701, limits-shipped/k313-arm-measures.tsv arm 31 (share 0.75,",

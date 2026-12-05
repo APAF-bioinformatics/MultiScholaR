@@ -514,8 +514,8 @@ test_that("(T7) the assumption is in the preset text of every omic, the record w
     assumption <- omicGuiRuvFirstPassAssumption("genes")
     expect_match(assumption, "at most 75% of the genes", fixed = TRUE)
     expect_match(assumption, "may stop when they do for designs it has been checked on", fixed = TRUE)
-    # VAL-644 (1): where the stops fall, and that every other option stays available
-    expect_match(assumption, "A stop falls mainly on data with no unwanted factor, where skipping RUV costs little; every other option stays available.",
+    # VAL-644 (1) and the audit's F2 (neutral draft): a stop is not a verdict on RUV, and every other option stays available
+    expect_match(assumption, "A stop does not mean RUV would harm your data; every other option stays available.",
         fixed = TRUE)
     empty <- utils::head(ruvDesignCorrelationLimits(), 0L)
     local_mocked_bindings(ruvDesignCorrelationLimits = function() empty, .package = "MultiScholaR")

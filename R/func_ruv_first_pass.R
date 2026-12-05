@@ -198,8 +198,8 @@ ruvDesignCorrelationReference <- function(group, k, draws = 2000L, level = 0.95)
 
 #' The limits of the joint check, one row per stratum (KIT-313 3.2): the cells of samples per group, groups and k the
 #' RUV simulators produced, per omic and estimator, with the bounds set on the setting runs and the outcome of the
-#' acceptance runs. Set by KIT-313 section 5 on the shipped share (0.75) only (VAL-631 (2), VAL-636, provisional until
-#' the owner confirms): bounds from setting run 47519364701 (limits sha256 cf34af64, script 871101c2, seed table 8c5b556b),
+#' acceptance runs. Set by KIT-313 section 5 on the shipped share (0.75) only (VAL-631 (2), VAL-636, confirmed by the owner,
+#' VAL-643 (2)): bounds from setting run 47519364701 (limits sha256 cf34af64, script 871101c2, seed table 8c5b556b),
 #' outcomes from acceptance run 47528887122 (accepted limits sha256 d2bee112, selection a6fb38f4; VAL-639, VAL-640).
 #' 29 of the 32 rows were accepted. The 3 rejected rows (lipidomics and metabolomics 6 per group x 2 groups, k = 2;
 #' transcriptomics 6 x 2, k = 3) are kept with the outcome "rejected": they ship neither as a refusal nor as a warning

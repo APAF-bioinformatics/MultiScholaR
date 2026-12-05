@@ -28,12 +28,13 @@ ruvDesignFigures <- list(
         none = c(0.059, 0.003)))
 
 # The figures measured with the separation rule, where it is not the pre-selected rule (the same definition). The first-pass
-# nulls have none (KIT-313 3.6): its validation run measured the estimated number of factors only.
+# nulls have one in the RUV-III omics (KIT-124 arm 40; arm 31 equals the earlier computation there, audit F4) and none in
+# transcriptomics (the estimator changed; KIT-313 3.6).
 ruvDesignSeparationFigures <- list(
-    classic = list(supplied_controls = c(0.060, 0.91)),
-    dia_limpa = list(supplied_controls = c(0.057, 0.90)),
+    classic = list(supplied_controls = c(0.060, 0.91), first_pass_nulls = c(0.079, 0.91)),
+    dia_limpa = list(supplied_controls = c(0.057, 0.90), first_pass_nulls = c(0.151, 0.92)),
     transcriptomics = list(supplied_controls = c(0.053, 0.61)),
-    feature = list(supplied_controls = c(0.095, 0.26)))
+    feature = list(supplied_controls = c(0.095, 0.26), first_pass_nulls = c(0.261, 0.53)))
 
 # The k rules each design offers and the one pre-selected (ticket section 2, the user's direction U1).
 ruvDesignKRules <- list(
@@ -181,11 +182,13 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
         "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
         "measured there."))
-    # KIT-313 3.6: no first-pass note quotes the separation rule's figures; each says it was not measured with it.
-    for (name in names(caution)) {
-        expect_match(ruvDesignOptions(tables[[name]])$first_pass_nulls$note,
-            "not measured with the separation rule for the number of factors.", fixed = TRUE, info = name)
-    }
+    # KIT-313 3.6: transcriptomics says it was not measured with the separation rule; the other omics keep KIT-124's figure
+    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
+        "not measured with the separation rule for the number of factors.", fixed = TRUE)
+    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$first_pass_nulls$note,
+        "in every scenario tested that had unwanted variation (7.1% to 14.6%; 9.0% in the reference scenario)", fixed = TRUE)
+    expect_match(ruvDesignOptions(tables[["lipidomics.features"]])$first_pass_nulls$note,
+        "With three groups it reported 7.2% false discoveries; 4.1% to 6.2% in the other scenarios tested.", fixed = TRUE)
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
         features <- tables[[name]]$features
@@ -978,7 +981,7 @@ test_that("(fourth pass item 4; sixth pass M36) the panel shows the check: detec
         c(association_detectable = 6L, association_not_detectable = 2L, association_no_limit = 1L, association_dia_limpa = 1L))
 })
 
-test_that("(M42) every approach with a detection limit shows its measured figures at 0.6, never \"not measured\" (first-pass nulls with the separation rule: not measured, KIT-313 3.6)", {
+test_that("(M42) every approach with a detection limit shows its measured figures at 0.6, never \"not measured\"", {
     texts <- omicGuiConfig("proteomics")$norm$ruv_design$tables[[1L]]$texts
     group <- rep(c("A", "B"), each = 6L)
     W <- cbind(W1 = (group == "B") + seq(0, 0.11, by = 0.01))
@@ -988,8 +991,7 @@ test_that("(M42) every approach with a detection limit shows its measured figure
         check <- ruvGroupAssociationCheck(W, group, limit$omic, limit$ruv_design, limit$ruv_k_rule)
         expect_identical(check$ruv_group_association_outcome, "detectable", info = paste(limit$omic, limit$ruv_design))
         words <- omicNormRuvAssociationText(check, texts)
-        expect_identical(grepl(texts[["association_not_measured"]], words, fixed = TRUE), identical(limit$ruv_design, "first_pass_nulls"),
-            info = paste(limit$omic, limit$ruv_design))
+        expect_false(grepl(texts[["association_not_measured"]], words, fixed = TRUE), info = paste(limit$omic, limit$ruv_design))
     }
     # classic proteomics, the recommended design: 6.3% at 0.6, 59.3% without correction (the shipped No RUV)
     check <- ruvGroupAssociationCheck(W, group, "proteomics", "groups_all_features", "num_sv_be")
