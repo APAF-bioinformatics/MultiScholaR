@@ -383,6 +383,60 @@ The lines of 6.2 that this stage overran: lifecycle with the timings 11.3 agains
 - `k316_lifecycle.R` gained a table of the crash lines of arms 61 to 65 with digits masked, after the classic failure could only be found by reading the patched text.
 - Shards: one request per about ten minutes of expected work (23 pilot requests), not one per cell.
 
+## The correction pass after the implementation audit (AUDIT-KIT-316-impl-20261205, findings I-01 to I-14; ledger VAL-637; one pass; predictions CP)
+
+No counted request has been sent. What each finding got:
+
+**I-01, the DIA-limpa D8 path (repaired).** Cause, confirmed by test and not assumed: a row subset of a base data frame keeps its row names, and `computeRuvCovariates` moves the id column to the row names of a table that must have none; the kernel of `diaRuvDiagnosticsRunInputs` handed it such a subset, every factor estimate of D8 was refused, and D8 was `not_computable` on every limpa run. The kernel now resets the subset's row names (as `computeProtRuvModelFactors` does for the same call). `computeRuvCovariates` is not edited.
+- **Departure from VAL-637 (1), for the coordinator.** The ruling gives the count estimate on that path the size limit and deadline of ticket 3.7. The estimate is instead no longer on the path: the kernel called `computeDiaRuvCovariatesByRule`, which estimates the count beside a user's k (two shuffles per D8, outside any limit); it now calls the step's own factor estimate (`computeRuvCovariates`, the call the by-rule function makes) with the run's k and the supplied list. Reason: ticket 3.7 says D8 is two factor estimates and repeats no shuffle, and no RUV compute function may be edited to carry a limit. Consequence: the by-rule function's check of k against the half list is not applied in the kernel; D8's own limits (at least 50 usable controls, so 25 per half, and k at most 5) stand in its place, and a refusal of `computeRuvCovariates` (more than k controls needed) still reaches D8 as `not_computable` with its reason.
+- Tests: the limpa route test runs the limpa step on a store with a supplied list and asks D8 through the action (`ok`, 60 usable, halves 30 and 30, no count estimate computed); it also shows the cause directly and that the kernel on the whole list reproduces the run's factors.
+- Simulator: arm 63 of the limpa run copy uses the same kernel as the package now; D8's reason travels as a status (`<assay>.d8.reason.status`, digits masked under the redaction); the lifecycle fails on a cell whose D8 is never the expected status or is ever `not_computable`.
+
+**I-02, D8 through each route's own kernel.** Two further route tests after a supplied-controls run: classic proteomics (`computeProtRuvModelFactors` on the state's table) and transcriptomics (`trxRuvFactors` on the entered state's counts). Lipidomics had its test (E16); metabolomics shares that builder (`omicsRuvDiagnosticsRunInputs`, `ruvDiagD8Kernel`). Each asserts D8 `ok` with the list's size and halves, D3 `ok` from the saved estimate, and that no count estimate without a batch term is computed (with a declared batch the batch variant of D3 is a fresh estimate by design, also after a run).
+
+**I-03, scorer, gate, shard plan, comparator.** Predictions CP-S: `sim/k316_score.py` (the readings it fixes are listed there), the instrument gate (T7's identity; judged blind in the run copies of classic and lipid/metab as `t7.gate.status`, recomputed by the scorer), `pilot/counted-plan.tsv` (42 jobs, 382.1 core-h) from `sim/k316_counted_plan.py`. CR's run count follows from the plan (every job passes one count twice). T05's and T1's strengths: the lifecycle reads T025's; the three cells differ by one number of the same table line in each run copy (classic: `T025 = list(strength = 0.25), T05 = list(strength = 0.5), T1 = list(strength = 1)`; the same three numbers in the other three), and every counted row carries its realised `strength` in `gen`, which the scorer's reader keeps; not re-run.
+
+**I-04, the freeze as the ticket reads.** Predictions CP-A.
+
+**I-05, the run order: what is true (this replaces the wording of the earlier sections "For the coordinator's eye" and decided item 9, and corrects VAL-628 (4)).**
+- On lipidomics, metabolomics and transcriptomics the Run button is **disabled** with the busy label and a press is **refused** while the diagnostics requests occupy the omic's runner: on tab entry and again after every run. On proteomics the diagnostics requests are the worker's as well (F-01); what its Run button does during them is not read by a test here and is not claimed.
+- The 300 s deadline of the automatic shuffle part is **per assay** (two assays: up to 600 s).
+- **The automatic size limit is lowered** (`RUV_DIAGNOSTICS_AUTO_SIZE`; the number and its basis are in "Runs of the correction pass" below, set by the rule committed in CP-T before the timing grid was read). Above the limit the entry reports the size status and "Compute" remains.
+- Below the limit a request can still outlast the deadline on a shape the grid marks (few samples, many features); it then shows `timed_out`. **Limit:** after `timed_out` there is no "Compute" control (ticket 3.7 offers it for the size status only).
+- **D8 is outside the in-function deadline** (it is two factor estimates and no shuffle; on limpa it no longer estimates a count).
+- **"Compute"** holds the runner up to the worker's 1,800 s; at the KIT-086 size a requested shuffle took 1,844 s in process (M2), so a worker would be stopped there and the failure logged. **Limit**, not changed.
+- Tests: `test-kit261-norm-run-button.R` now pins where the diagnostics operations stand in G2 and G3 (the first two and the last two of the worker's operations) instead of removing them, and a new test drives "Compute" in the application on lipidomics: the size status on entry, Run disabled and a press refused while Compute runs, a failure at the worker logged with the statuses unchanged and the button enabled again, a second Compute computing, then a run.
+
+**I-06.** The full pass with R CMD check on the final tree, with base sides: "Runs of the correction pass".
+
+**I-08, F-01 residuals.** A request dropped because another action failed now unsets the head key, so the state is requested again at the next look (`requestOmicNormRuvDiagnostics`; the F-01 test reads the callback). **Limits recorded:** nothing is logged for a dropped request (a new line would be a user-facing string and would move stored logs); the closure test uses a stub runner, the worker's entry point is exercised on lipidomics (E16, and the new Compute test); of the ten dependents files of run 47500766157 `test-prot-05c-norm-module-seams.R` ran no expectation and 05b and 05d skipped 22 and 10; the F-01 fail-first base was c5e9531fb plus the test, not the head less the repair.
+
+**I-09, F-03 wording.** "Above the RUV step by 7 to 250 MB in resident memory" is **M2 only** (2,295, 2,538 and 2,405 against 2,288 MB). In **M1** the three diagnostics steps were **465 to 647 MB** above it (2,357, 2,480 and 2,539 against 1,892 MB). Limits of the closure: the lipidomics route only, k = 1, no declared batch (D2's set level and the two-variant shuffle not exercised), no technical replicates, one R process in sequence and not a worker per action; about 200 MB stays in use after "Compute", unexplained.
+
+**I-11, batch options (behind test features).** D1's cost sentence now carries the existing label `diag_d7_unweighted` after it on the unweighted (limpa) route; no new string. **Limits, to settle before the batch options are offered without test features:** transcriptomics' D1 cost sentence is unlabelled (its test has no standard error of this form); after `groups_all_features_batch` D7 shows no random-factor reference and no shuffled-data noise value, so the noise number stands without the comparator K-10 asked for.
+
+**I-12, criteria without fail-first evidence or a test (limits, not repaired).** T12's base side is unobserved; T11's whole-journey replay through `replayWorkflowAnalysisRecord` is not tested; T13's managed half is a stand-in except on lipidomics; T9's guard does not cover the proteomics run settings. Now tested: "Compute" in the application (I-05). The seeds of `d5-detection-derivation.txt`, missing from the output: its nine rows, in order, used seeds 1 to 9 (the script's last argument).
+
+**I-13, divergence from `conventions/R-shiny.md`.** An unmanaged session computes both parts in the GUI process on tab entry, up to 300 s per assay, where the convention asks for `ExtendedTask`. By design (on-disk audit: conforms): the managed session is the shipped configuration and the worker is its runner; the unmanaged route is the test and script route. Whether any shipped configuration is unmanaged is the coordinator's to confirm; none is known here.
+
+**I-07, I-14.** Confirmations; nothing to change. I-14's suggestion is the plan's first send (one transcriptomics job).
+
+**I-10, the pin and the ledger rows owed.** The freeze, the run copies and the scorer are pinned by a pushed commit before any counted request (hashes in "Runs of the correction pass"). Rows for the coordinator to add:
+1. The pin: the commit and the sha256 of `predictions.md`, the run copies and the scorer.
+2. The earlier ceiling changes from which VAL-628 and VAL-633 start: engineering 79 to 124 core-h, simulators 355 to 405, the ticket total 495 to 580.
+3. The label seed 20261205 and rule L case (iv): 999 arrangements drawn and the observed one counted with them (1,000).
+4. D2's share: the share on the features measured in every sample, read against the level drawn on the same features.
+5. P-R13's denominator (`pair_missing`).
+6. The BP50 counting rule: a relabelled layout left with one batch level is counted, class "not applicable", never redrawn.
+7. Lipid/metab's A2 for D5 "not checked" by the derivation (0.86, below 0.90); with CP-A, its order of D5 stays checked.
+8. Ticket section 7's rows: the diagnostics and their one frame; the references and the scale; the validation design; the product carrier.
+9. The readings fixed by the scorer (CP-S 1 to 5) and the gate.
+10. This pass's departure on I-01 (the count estimate removed from the D8 path instead of limited) and the new automatic size limit with its basis.
+
+**Draft strings.** This pass adds no string and changes none; the list below stands.
+
+### Runs of the correction pass
+
 ## Not verified on this base (stated so that no reader takes them as tested)
 
 - The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) has no test: no limpa store fixture is built in the file. It is written from the code it reads; nothing has executed it. `test-dia-limpa-ruv-rules.R` and `test-kit266-limpa-combined-qc-figure.R` fail or pass on the head exactly as on the base, which shows only that the existing limpa journeys are undisturbed.

@@ -13,7 +13,7 @@ source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
 edits <- list(
     edit('k314OverrideComplete()',
-        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))'),
+        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"), t7_gate = TRUE)'),
     edit('"seconds", K313_COLUMNS, K314_COLUMNS)', '"seconds", K313_COLUMNS, K314_COLUMNS, K316_COLUMNS)'),
     # the standard errors of every test beside its table, and the reference arms' ratios to arm 1
     edit('    data.frame(id = rownames(tab), p = tab$raw_pvalue, q = tab$fdr_qvalue, estimate = tab$logFC, stringsAsFactors = FALSE)\n}',

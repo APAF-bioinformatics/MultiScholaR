@@ -16,8 +16,9 @@
 # (k316SeRatios against arm 1; the standard errors are the weighted fit's, as the test's own).
 # The after stage is given what diaRuvDiagnosticsRunInputs gives it on this route: the matrix that entered RUV is the
 # quantified protein table, the test's values are the EList's (D7 is computed on them without the precision weights
-# of dpcDE), the factors are the arm's own (computeRuvCovariates), and D8's kernel is the route's
-# (computeDiaRuvCovariatesByRule with the supplied list and the run's k on the table without the held-out proteins).
+# of dpcDE), the factors are the arm's own (computeRuvCovariates), and D8's kernel is the route's (computeRuvCovariates
+# with the supplied list and the run's k on the table without the held-out proteins, its row names reset; no count
+# estimate: implementation audit I-01).
 this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]])
 source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
@@ -103,16 +104,17 @@ edits <- list(
         '            one_list <- function(controls, label) {\n',
         '                factors <- if (k_e > 0L) factorsOf(k_e, controls)\n',
         '                kernel <- function(control_ids, excluded_ids) {       # the route kernel, as diaRuvDiagnosticsRunInputs builds it\n',
+        '                    kept <- !ids %in% excluded_ids\n',
         '                    subset <- quantified\n',
-        '                    subset@protein_quant_table <- quantified@protein_quant_table[!ids %in% excluded_ids, , drop = FALSE]\n',
+        '                    subset@protein_quant_table <- quantified@protein_quant_table[kept, , drop = FALSE]\n',
+        '                    rownames(subset@protein_quant_table) <- NULL       # computeRuvCovariates needs a table without row names\n',
         '                    tryCatch({\n',
         '                        estimated <- NULL\n',
-        '                        quietly(estimated <- computeDiaRuvCovariatesByRule(subset, resolveDIARuvCovariatesParameters(list(), grouping = "group",\n',
-        '                            ruv_mode = "covariates", ruv_control_rule = "supplied_list", ruv_k_rule = "user", ruv_k = k_e, ruv_control_ids = control_ids)))\n',
-        '                        if (!identical(estimated$status, "ok") || !is.matrix(estimated$factors$W)) {\n',
-        '                            list(status = "refused", reason = estimated$reason %||% "no factor was estimated", W = NULL)\n',
+        '                        quietly(estimated <- computeRuvCovariates(subset, k_e, ids[kept] %in% control_ids, "group"))\n',
+        '                        if (!is.matrix(estimated$W)) {\n',
+        '                            list(status = "refused", reason = "no factor was estimated", W = NULL)\n',
         '                        } else {\n',
-        '                            list(status = "ok", reason = NA_character_, W = estimated$factors$W)\n',
+        '                            list(status = "ok", reason = NA_character_, W = estimated$W)\n',
         '                        }\n',
         '                    }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))\n',
         '                }\n',

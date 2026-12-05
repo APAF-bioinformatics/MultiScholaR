@@ -22,15 +22,18 @@
 # columns K316_COLUMNS: `dg` (key=value pairs separated by ";", a vector's values by "|"), `dg_n` (the number of those
 # pairs), `dg_status` (the keys ending in ".status"), `dg_time` (seconds per request) and `dg_mem` (peak MB of the arm), `dg_direct` (K316_LIFECYCLE only: the
 # largest absolute difference between the product's numbers and the statistics called directly), and on every row `gen`
-# (the generator's realised settings).
+# (the generator's realised settings). The reason of a D8 whose factor estimate was refused is the status key
+# `<assay>.d8.reason.status` (implementation audit I-01). In the scripts whose test is the plain limma fit (classic,
+# lipid/metab) arm 62's statuses gain `t7.gate.status` (`pass`, `fail` or `sets_differ`; k316T7Gate), the scorer's
+# instrument gate.
 # The reference arms (1, 2, 7, 8, and 31, 51, 52, 17 where the cell has them; every arm whose test is limma's) gain the
 # column `se` on their `full` row (ticket 5.1; key=value pairs; in lipid/metab per assay, keys "pos." and "neg."; with
 # more than one comparison per comparison, keys "c<number>."): over the features the arm and arm 1 both tested, the
 # median ratio to arm 1 of the unmoderated standard error (`se`: sigma x stdev.unscaled), of the moderated standard
 # error (`se_mod`: stdev.unscaled x the square root of the posterior variance) and of the 95 % interval's half-width
 # (`half`: the moderated one x qt(0.975, the test's total degrees of freedom)), with the number of features (`n`); and,
-# over the features measured in every sample, the smallest and the largest ratio of the unscaled standard errors
-# (`unscaled_lo`, `unscaled_hi`, `complete_n`), the comparator of D1's factor (5.4 A3). Transcriptomics has no such
+# over the features measured in every sample, the smallest, the largest and the median ratio of the unscaled standard errors
+# (`unscaled_lo`, `unscaled_hi`, `unscaled_med`, `complete_n`), the comparator of D1's factor (5.4 A3). Transcriptomics has no such
 # column value: the quasi-likelihood test of edgeR has no standard error of this form (5.4 A3 says so of D7).
 #
 # New cells and seed indexes (the same in every script; beyond KIT-314's 30 to 42): T025 43, T05 44, T1 45 (the centre
@@ -39,8 +42,8 @@
 # nested and the aliased layout declared, and run arms 1 and 61 only.
 #
 # Environment: K124_ARMS (the arms to run, arm 1 among them); K316_REDACT=1 (no diagnostic value and no measure leaves the
-# run: `dg`, `k`, the measures and the KIT-313 and KIT-314 statistics are blank and `se` keeps its keys without their
-# values; statuses, seconds and `gen` stay);
+# run: `k`, the measures and the KIT-313 and KIT-314 statistics are blank, and `dg` and `se` keep their keys without
+# their values, so that a presence check can read which leaves a row holds; statuses, seconds and `gen` stay);
 # K316_LIFECYCLE=1 (the direct calls of `dg_direct`); K316_FORCE_FEW=<run> (that run's arm 61 reads the first 15 features);
 # K316_FORCE_FAIL=<arm>:<run> (that arm stops with an error that is no designed refusal); K316_DEADLINE=<seconds> (the
 # automatic shuffle request's time limit, options(MultiScholaR.ruv_diagnostics_deadline)).
@@ -231,6 +234,13 @@ k316After <- function(inputs, control_ids, label = "", d8 = FALSE) {
         for (assay in names(inputs$assays)) {
             entry <- inputs$assays[[assay]]
             value <- computeRuvDiagnosticsOfRun("shuffle", entry$run, entry$design, inputs$group_column, control_ids, entry$units)
+            # the reason of a refused factor estimate travels with the statuses; under K316_REDACT its digits are masked
+            # (it can carry k), as k316BatchPieces masks a refusal
+            if (!is.null(value$d8$reason)) {
+                text <- gsub("[\r\n\t]+", " ", as.character(value$d8$reason)[[1L]])
+                value$d8$reason <- NULL
+                value$d8[["reason.status"]] <- if (nzchar(Sys.getenv("K316_REDACT"))) gsub("[0-9]+", "n", text) else text
+            }
             leaves <- c(leaves, k316Leaves(value, paste0(label, assay)))
         }
         seconds[[paste0(label, "after.d8")]] <- proc.time()[[3L]] - started
@@ -369,6 +379,7 @@ k316SeRatios <- function(tables, reference, complete_ids) {
             if (length(unscaled)) {
                 out[[paste0(key, "unscaled_lo")]] <- min(unscaled)
                 out[[paste0(key, "unscaled_hi")]] <- max(unscaled)
+                out[[paste0(key, "unscaled_med")]] <- stats::median(unscaled)
             }
         }
     }
@@ -377,11 +388,44 @@ k316SeRatios <- function(tables, reference, complete_ids) {
     list(se = paste(paste0(names(out), "=", vapply(out, function(value) formatC(value, digits = 15L, format = "g"), "")), collapse = ";"))
 }
 
+# The instrument gate of the scorer (implementation audit I-03; T7's identity), read before any mark: where the test is
+# the plain limma fit, arm 7's median ratio to arm 1 of the unmoderated standard errors (`se` of the column `se`) is
+# arm 62's median product of D7 (the same factors in the same two fits), per assay, within `tolerance` (relative).
+# The identity is exact only when both medians run over the same features, so it is read where the two counts agree
+# (`n` of `se`, `features` of D7's pair). Read on runs of two groups only (one comparison: `se` without a comparison
+# prefix, one value of D7's product). `pass`; `fail` (the counts agree and the values do not); `sets_differ` (an
+# assay's counts differ and no assay fails: the identity is not exact there and is not read); NULL when a run has no
+# such pair of values (more groups, no factor, a refused arm).
+k316T7Gate <- function(se_text, dg_text, tolerance = 1e-8) {
+    read <- function(text) {
+        if (is.null(text) || length(text) != 1L || is.na(text) || !nzchar(text)) return(character())
+        pairs <- strsplit(as.character(text), ";", fixed = TRUE)[[1L]]
+        stats::setNames(sub("^[^=]*=?", "", pairs), sub("=.*$", "", pairs))
+    }
+    number <- function(set, key) if (key %in% names(set)) suppressWarnings(as.numeric(set[[key]])) else NA_real_
+    se <- read(se_text)
+    dg <- read(dg_text)
+    products <- grep("[.]d7[.]pairs[.]product$", names(dg), value = TRUE)
+    outcomes <- character()
+    for (key in products) {
+        assay <- sub("[.]d7[.]pairs[.]product$", "", key)
+        prefix <- if (paste0(assay, ".se") %in% names(se)) paste0(assay, ".") else if (length(products) == 1L) "" else next
+        a <- number(se, paste0(prefix, "se"))
+        b <- number(dg, key)                                              # NA for more than one comparison ("x|y")
+        if (is.na(a) || is.na(b)) next
+        same <- identical(number(se, paste0(prefix, "n")), number(dg, paste0(assay, ".d7.pairs.features")))
+        outcomes[[assay]] <- if (!same) "sets_differ" else if (abs(a - b) <= tolerance * max(1, abs(a))) "pass" else "fail"
+    }
+    if (!length(outcomes)) return(NULL)
+    if (any(outcomes == "fail")) "fail" else if (any(outcomes == "sets_differ")) "sets_differ" else "pass"
+}
+
 # ---- the rows ---------------------------------------------------------------------------------------------------------
 # Wraps k313Complete (already wrapped by KIT-314) so that every row carries the k316 columns: an arm's own on its `full`
 # row (entry "k316:<arm>" of the arm statistics), `gen` on every row (entry "k316:gen"). Under K316_REDACT the values are
-# blank and `se` keeps its keys alone.
-k316OverrideComplete <- function(measures) {   # `measures`: the script's measure columns, blank under K316_REDACT
+# blank and `dg` and `se` keep their keys alone. `t7_gate`: the script's test is the plain limma fit, so arm 62's
+# statuses carry the instrument gate against arm 7's row of the same run (k316T7Gate).
+k316OverrideComplete <- function(measures, t7_gate = FALSE) {   # `measures`: the script's measure columns, blank under K316_REDACT
     base <- get("k313Complete", envir = globalenv())
     redact <- nzchar(Sys.getenv("K316_REDACT"))
     wrapped <- function(rows, stats = list(), info = list()) {
@@ -389,6 +433,13 @@ k316OverrideComplete <- function(measures) {   # `measures`: the script's measur
         own <- grep("^k316:", names(stats), value = TRUE)
         extra <- stats[own]
         stats[own] <- NULL
+        if (t7_gate && is.list(extra[["k316:62"]])) {
+            gate <- k316T7Gate(extra[["k316:7"]]$se, extra[["k316:62"]]$dg)
+            if (!is.null(gate)) {
+                held <- extra[["k316:62"]]$dg_status
+                extra[["k316:62"]]$dg_status <- paste(c(if (!is.null(held) && !is.na(held)) held, paste0("t7.gate.status=", gate)), collapse = ";")
+            }
+        }
         rows <- base(rows, stats, info)
         for (column in K316_COLUMNS) rows[[column]] <- NA_character_
         for (name in own) {
@@ -401,7 +452,7 @@ k316OverrideComplete <- function(measures) {   # `measures`: the script's measur
             }
         }
         if (redact) {
-            rows$dg <- NA_character_
+            rows$dg <- gsub("=[^;]*", "", rows$dg)
             rows$se <- gsub("=[^;]*", "", rows$se)
             for (column in intersect(c("k", measures, setdiff(c(K313_COLUMNS, K314_COLUMNS), c("fingerprint", "decl_class", "decl_levels", "decl_residual_df", "mislabelled", "k_limit"))), names(rows))) {
                 rows[[column]] <- NA

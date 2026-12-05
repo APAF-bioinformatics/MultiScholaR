@@ -35,7 +35,7 @@ source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
 edits <- list(
     edit('k314OverrideComplete()',
-        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))'),
+        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"), t7_gate = TRUE)'),
     edit('"51" = 51L, "52" = 52L)', '"51" = 51L, "52" = 52L, stats::setNames(61:65, 61:65))'),
     # the new cells and the rule cells, after the base cells and KIT-314's have their positions (KIT-314's loop, which
     # follows, gives its cells their indexes: BN and BA have the same ones here)
