@@ -43,3 +43,4 @@ k313-headb4-kit129-bc3c0feb	47555490436	2.23	0.15	207.21
 k313-headb5-kit129-omicnorm-8d7e86b8	47555827764	37.0	2.47	209.68
 # head B total about 24.9 core-h (22.4 + 2.47), plus the cancelled kit129 request 47555490436 (job-minutes not read), inside the 28 ceiling
 # audit A1-02, A1-03: the cancelled kit129 request 47555490436 is booked at 2.23 job-minutes (0.15 core-h); cumulative cells recomputed on the booked basis (205.87 + 1.19 = 207.06; + 0.15 = 207.21; + 2.47 = 209.68)
+k313-headb6-omicnorm-f2942d43	47561009437	11.8	0.79	210.47
