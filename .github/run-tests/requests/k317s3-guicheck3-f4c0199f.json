@@ -1,0 +1,61 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 A6.3 (c) real-GUI batch check at f4c0199f (the first check found the batch column missing from the workflow design: k317_bd_no_batch_column; fixed in k295MergeDesign)",
+  "label": "S3 A6.3 (c) real-GUI batch check at f4c0199f (the first check found the batch column missing from the workflow design: k317_bd_no_batch_column; fixed in k295MergeDesign)",
+  "package_commit": "f4c0199f64c1e71a57a8c0d89470cf4367335ab4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "168",
+        "trx_screen",
+        "-",
+        "-",
+        "k317s3-gui-airway",
+        "counted;units=airway-full;opts=groups_all_features,none;bd=batch_in_model,groups_all_features_batch,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317s3-gui-airway",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "-",
+        "datasets=tmt",
+        "k317s3-gui-tmt",
+        "counted;units=R0-full;opts=groups_all_features,none;bd=batch_in_model,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317s3-gui-tmt",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

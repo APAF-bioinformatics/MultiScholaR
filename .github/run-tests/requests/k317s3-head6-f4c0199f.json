@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 landing head f4c0199f: BD design from the unit design file (fixture added; expected: pass)",
+  "label": "S3 landing head f4c0199f: BD design from the unit design file (fixture added; expected: pass)",
+  "package_commit": "f4c0199f64c1e71a57a8c0d89470cf4367335ab4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
