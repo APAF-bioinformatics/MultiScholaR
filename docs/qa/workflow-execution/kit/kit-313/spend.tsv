@@ -22,4 +22,5 @@ k313-probe-s4-a4-b1e7b96c	47493137575	17.2	1.14	176.18
 k313-analysis-rem1-ee1d7789	47493016701	19.4	1.29	177.47
 k313-analysis-rem1-96b91956	47494111817	20.8	1.39	178.86
 k313-analysis-rem2-ad8dfe48	47497645004	20.5	1.37	180.23
-# note: KIT-313 engineering ceiling is 190 core-h under VAL-612 (was 176 under VAL-604); cumulative 180.23 after remediation 2
+k313-set-limits-ec16b825	47514341725	11.3	0.75	180.98
+# note: KIT-313 engineering ceiling is 190 core-h under VAL-612 (was 176 under VAL-604); cumulative 180.98 after the set run
