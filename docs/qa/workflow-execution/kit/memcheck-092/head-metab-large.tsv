@@ -1,0 +1,11 @@
+omic	step	seconds	rss_start_mb	rss_peak_mb	rss_reset	status
+metab	import and design (owner setup)	24.8	636	1010	TRUE	ok
+metab	intensity filter	36	1010	1629	TRUE	ok
+metab	duplicate resolution	111.5	1428	1772	TRUE	ok
+metab	QC finalise	0.1	1672	1672	TRUE	ok
+metab	internal-standard normalisation	17.5	1672	1774	TRUE	ok
+metab	log2	4.5	1774	1774	TRUE	ok
+metab	between-sample normalisation	45.7	1249	1700	TRUE	ok
+metab	RUV	308	1611	2192	TRUE	ok
+metab	correlation	27.8	1803	1981	TRUE	ok
+metab	DA	349	1981	2306	TRUE	ok

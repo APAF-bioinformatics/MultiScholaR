@@ -1,0 +1,4 @@
+run_id	request	package_commit	side	result	scripts_seconds
+47494861261	memcheck-lc-1	28443924c	head lifecycle small	ok rows plus the forced-failure error row	39
+47496260238	memcheck-head-1	28443924c	head large	all steps ok	2077
+47496257910	memcheck-base-1	b827d7212	base (v0.9.1 tree) large	all steps ok	2169

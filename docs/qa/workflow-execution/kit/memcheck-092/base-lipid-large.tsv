@@ -1,0 +1,11 @@
+omic	step	seconds	rss_start_mb	rss_peak_mb	rss_reset	status
+lipid	import and design (owner setup)	23.2	620	914	TRUE	ok
+lipid	intensity filter	36.8	914	1608	TRUE	ok
+lipid	duplicate resolution	115.6	1482	1757	TRUE	ok
+lipid	QC finalise	0.1	1669	1669	TRUE	ok
+lipid	internal-standard normalisation	18.2	1607	1711	TRUE	ok
+lipid	log2	4.2	1711	1711	TRUE	ok
+lipid	between-sample normalisation	50.2	1340	1744	TRUE	ok
+lipid	RUV	329.2	1502	2274	TRUE	ok
+lipid	correlation	30.3	1687	1871	TRUE	ok
+lipid	DA	360.7	1871	2222	TRUE	ok

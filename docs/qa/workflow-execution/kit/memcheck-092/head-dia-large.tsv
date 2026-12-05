@@ -1,0 +1,3 @@
+omic	step	seconds	rss_start_mb	rss_peak_mb	rss_reset	status
+dia	object generation	0.2	632	696	TRUE	ok
+dia	DA kernel (differentialAbundanceAnalysis)	191.1	678	1408	TRUE	ok

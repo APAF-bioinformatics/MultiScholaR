@@ -1,0 +1,5 @@
+run_id	request	jobs_minutes_approx	core_h_4vcpu_approx
+47494861261	memcheck-lc-1	12	0.8
+47496260238	memcheck-head-1	47	3.1
+47496257910	memcheck-base-1	49	3.3
+total		108	7.2
