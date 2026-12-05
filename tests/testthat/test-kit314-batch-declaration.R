@@ -179,6 +179,9 @@ test_that("T1 the batch assignment sets, clears and creates the column, and noth
   expect_identical(assigned[c("Run", "group")], design)
   cleared <- applyOmicsDesignBatchAssignment(assigned, c("S1"), "")
   expect_identical(cleared$batch, c(NA, NA, "plate 1", NA))
+  # IA-04: an empty value on a design without the column leaves the design unchanged (no all-missing column).
+  expect_identical(applyOmicsDesignBatchAssignment(design, c("S1", "S3"), ""), design)
+  expect_identical(applyOmicsDesignBatchAssignment(design, c("S1", "S3"), "   "), design)
   numeric <- tibble::tibble(Run = "S1", batch = NA)
   expect_identical(applyOmicsDesignBatchAssignment(numeric, "S1", "b")$batch, "b")
 })
@@ -319,14 +322,14 @@ test_that("T1 a loaded or prefilled batch is editable through the new input", {
   expect_identical(result$saved$design_matrix$batch, c("plex9", "plex9", rep(c("b1", "b2"), 3)))
 })
 
-kit314ProtOwner <- function(runs, envir = parent.frame()) {
+kit314ProtOwner <- function(runs, envir = parent.frame(), import_batch = NULL) {
   owner <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = envir), "kit314-prot", "DIA"),
     WorkflowState$new(audit_enabled = FALSE))
   owner$.context$reference_states <- TRUE
   withr::defer(closeDIAStateAdapter(owner), envir = envir)
-  rows <- sprintf("%s\tP1\t%d", runs, seq_along(runs))
-  table <- prepareDIAParserTable(readr::read_tsv(I(paste0("Run\tProtein.Group\tPrecursor.Normalised\n",
-    paste(rows, collapse = "\n"), "\n")), show_col_types = FALSE))
+  rows <- sprintf("%s\tP1\t%d%s", runs, seq_along(runs), if (is.null(import_batch)) "" else paste0("\t", import_batch))
+  table <- prepareDIAParserTable(readr::read_tsv(I(paste0("Run\tProtein.Group\tPrecursor.Normalised",
+    if (!is.null(import_batch)) "\tBatch", "\n", paste(rows, collapse = "\n"), "\n")), show_col_types = FALSE))
   mapping <- list(run_col = "Run", protein_col = "Protein.Group", quantity_col = "Precursor.Normalised")
   settings <- list(deAnalysisParameters = list(formula_string = "~ 0 + group"))
   references <- prepareDIAGUIReferences(owner, list(data_tbl = table, data_cln = table, data_type = "peptide",
@@ -335,8 +338,8 @@ kit314ProtOwner <- function(runs, envir = parent.frame()) {
   list(manager = owner, reference = references$data_tbl, mapping = mapping, settings = settings)
 }
 
-kit314ProtBuilder <- function(runs, clicks, envir = parent.frame()) {
-  owner <- kit314ProtOwner(runs, envir)
+kit314ProtBuilder <- function(runs, clicks, envir = parent.frame(), import_batch = NULL) {
+  owner <- kit314ProtOwner(runs, envir, import_batch)
   reference <- shiny::reactiveVal(owner$reference)
   provider <- function() resolveDIAOwnedValue(reference())
   attr(provider, "dia_reference") <- reference
@@ -388,4 +391,17 @@ test_that("T1 guard: the proteomics builder with no entry saves an all-missing b
   })
   expect_type(result$saved, "list")
   expect_true(all(is.na(result$saved$design_matrix$batch)))
+})
+
+test_that("T1 (IA-02) the proteomics builder keeps an import-time Batch (TMT prefill) and an entry overwrites it for the selected runs", {
+  result <- kit314ProtBuilder(kit314Runs, function(set) {
+    kit314GroupClicks(set)
+    set(selected_runs = c("S1", "S2"), batch_value = "plex9")
+    set(assign_batch = 1L)
+    kit314SaveClicks(set)
+  }, import_batch = rep(c("b1", "b2"), each = 4))
+  expect_type(result$saved, "list")
+  saved <- result$saved$design_matrix
+  expect_identical(stats::setNames(saved$batch, saved$Run),
+    c(S1 = "plex9", S2 = "plex9", S3 = "b1", S4 = "b1", S5 = "b2", S6 = "b2", S7 = "b2", S8 = "b2"))
 })

@@ -635,6 +635,8 @@ applyOmicsDesignMetadataAssignment <- function(designMatrix, selectedRuns, facto
 applyOmicsDesignBatchAssignment <- function(designMatrix, selectedRuns, batchValue) {
     value <- trimws(as.character(batchValue %||% ""))[1L]
     if (is.na(value)) value <- ""
+    # An empty value on a design with no batch column changes nothing (no all-missing column is created).
+    if (!nzchar(value) && !"batch" %in% names(designMatrix)) return(designMatrix)
     designMatrix$batch <- if ("batch" %in% names(designMatrix)) as.character(designMatrix$batch) else NA_character_
     selected <- which(designMatrix$Run %in% selectedRuns)
     designMatrix$batch[selected] <- if (nzchar(value)) value else NA_character_

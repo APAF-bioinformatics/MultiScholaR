@@ -197,7 +197,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_sha256 = saved$parameters$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = listed - length(result$ruv_control_list_unmatched), ruv_control_count = model$control_count,
                 ruv_first_pass_rule = if (identical(saved$parameters$ruv_design, "first_pass_nulls")) "limma_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
             # KIT-313: the first-pass rule's share, floor and estimator as their own fields, and the joint check (this design only).
             if (!is.null(result$ruv_first_pass)) outcomes[names(result$ruv_first_pass)] <- result$ruv_first_pass
         }
@@ -212,7 +213,7 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
             control_rule <- saved$ruv_control_rule
             listed <- if (identical(control_rule, "supplied_list")) length(unique(saved$parameters$ruv_control_ids %||% character()))
             outcomes[RUV_DESIGN_RECORD_FIELDS] <- ruvDesignRecordFields(
-                ruv_design = switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = ,
+                ruv_design = saved$parameters$ruv_design %||% switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = ,
                     first_pass_least_changed = "first_pass_nulls",
                     all_features = if (identical(saved$replicate_structure, "technical_replicates")) "technical_replicates" else
                         "groups_all_features", NULL),
@@ -224,7 +225,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_count = listed, ruv_control_list_found = if (length(listed)) listed - length(result$controls_unmatched),
                 ruv_control_count = saved$control_count,
                 ruv_first_pass_rule = if (control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE)) "dpcde_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
             outcomes$ruv_applied <- isTRUE(saved$ruv_applied)
             outcomes$ruv_not_applied_reason <- saved$ruv_not_applied_reason %||% NA_character_
             association <- result$ruv_group_association

@@ -356,19 +356,23 @@ resolveDIAReferenceQcPlot <- function(reference, aesthetics, plot_type, build_pr
 #'   (`ruvDeclaredSuppliedList`), and the controls are the listed proteins of the table (arm 8 of simulator S1: the
 #'   groups as replicate sets). Listed ids that are not proteins of the table are named in a warning
 #'   (`ruv_control_ids_unmatched`) and in `ruv_result`; a list that matches none is refused.
+#' @param batch KIT-314: under `"declared"`, the variant of the designs `batch_in_model` and `groups_all_features_batch`; it
+#'   declares the parameter `ruv_batch_column` (the design's `batch` column, carried in the DA model as a fixed term, never
+#'   as a W column) beside the others, and no other declaration does.
 #' @noRd
-diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supplied = FALSE, first_pass = FALSE) {
+diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supplied = FALSE, first_pass = FALSE, batch = FALSE) {
     ruv_design <- match.arg(ruv_design)
     factors_in_model <- identical(ruv_design, "declared")
     supplied <- factors_in_model && isTRUE(supplied)
     first_pass_variant <- factors_in_model && isTRUE(first_pass)
+    batch <- factors_in_model && isTRUE(batch)
     newWorkflowOperation("normalization-ruv", "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         output_class = "ProteinQuantitativeData", product_type = "dia-normalization-ruv",
         parameters = c("norm_method", "ruv_mode", "auto_percentage_min", "auto_percentage_max",
             "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_percentage", "ruv_k", "grouping",
             if (factors_in_model) c("ruv_design", "ruv_k_rule", "ruv_k_seed"), if (supplied) RUV_SUPPLIED_LIST_PARAMETERS,
-            if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS),
+            if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS, if (batch) "ruv_batch_column"),
         kernel = function(object, parameters, store) {
             # The kernels record their arguments under the calling name; the legacy path calls them through
             # these aliases, so the aliases keep the recorded args (and every checkpoint hash) identical.
@@ -376,6 +380,15 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             # KIT-126 audit F-06: today's declaration does not know the design; handed it, it refuses rather than
             # run today's design under a record that names the other.
             if (!factors_in_model) assertProtNormLegacyRuvParameters(parameters)
+            # KIT-314: the batch designs run under their own declaration, with the one batch column the builders write.
+            batch_design <- factors_in_model && isTRUE(parameters$ruv_design %in% RUV_BATCH_DESIGNS)
+            if (batch_design != batch || (batch_design && !identical(parameters$ruv_batch_column, "batch"))) {
+                cli::cli_abort("the batch designs run under their own declaration, with ruv_batch_column = \"batch\"",
+                    class = "workflow_execution_invalid", call = NULL)
+            }
+            batch_only <- batch_design && identical(parameters$ruv_design, "batch_in_model")
+            if (batch_only && !identical(parameters$ruv_mode, "skip"))
+                cli::cli_abort("the design batch_in_model runs with the skip mode only", class = "workflow_execution_invalid")
             # Audit F-08: under the new design a manual k is one whole number, refused otherwise (not truncated, no default).
             if (factors_in_model && identical(parameters$ruv_mode, "manual")) validateProtRuvModelK(parameters$ruv_k)
             if (factors_in_model) assertProtRuvModelKRule(parameters)
@@ -407,6 +420,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     invokeRestart("muffleWarning")
                 })
             normalized_reference <- store$checkpoint(normalized, "normalized-science")
+            batch_levels <- if (batch_design) ruvBatchLevelsText(normalized@design_matrix, parameters$ruv_batch_column)
             object <- NULL
             if (parameters$ruv_mode == "skip") {
                 ruv_result <- buildProtNormSkippedRuvResult()
@@ -414,6 +428,14 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 # The new option set's None declares itself, so that its DA is the new design's (decision M30).
                 if (none) final_reference <- store$checkpoint(declareProtRuvNoFactors(normalized, list(ruv_design = "none",
                     reason = "the design none: no correction for unwanted variation")), "ruv-none-science", from = normalized_reference)
+                # KIT-314: the batch alone in the model: declared estimable here, carried by the DA as a fixed term.
+                if (batch_only) {
+                    assertProtRuvBatchEstimable(normalized@design_matrix, normalized@group_id)
+                    final_reference <- store$checkpoint(declareProtRuvNoFactors(normalized, list(ruv_design = "batch_in_model",
+                        ruv_batch_column = parameters$ruv_batch_column,
+                        reason = "the design batch_in_model: the batch is in the model, no factors")), "ruv-none-science",
+                        from = normalized_reference)
+                }
                 best_k <- NA
                 controls <- NA
                 best_percentage <- NA
@@ -457,6 +479,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         ruv_grouping_variable = replicate_sets, ruv_k_seed = parameters$ruv_k_seed %||% RUV_FACTOR_COUNT_SEED,
                         ruv_design = switch(parameters$ruv_design, first_pass_nulls = "first_pass_nulls", supplied_controls = "supplied_controls",
                             "groups_all_features"),
+                        ruv_batch_column = if (batch_design) parameters$ruv_batch_column,
                         ruv_first_pass_control_share = first_pass_parameters$share, ruv_first_pass_control_min = first_pass_parameters$min)
                     applied <- identical(ruv_model$status, "ok")
                     resolved$k <- ruv_model$k
@@ -543,7 +566,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 }
                 without_controls <- function(final) if (supplied_removed) dropProtSuppliedControls(final, listed) else final
                 final_reference <- if (factors_in_model && !applied) {
-                    store$checkpoint(without_controls(declareProtRuvNoFactors(normalized, c(list(ruv_design = parameters$ruv_design),
+                    store$checkpoint(without_controls(declareProtRuvNoFactors(normalized, c(list(ruv_design = parameters$ruv_design,
+                        ruv_batch_column = if (batch_design) parameters$ruv_batch_column),
                         ruv_model[c("ruv_k_rule", "ruv_k_estimate", "reason")]))), "ruv-none-science", from = normalized_reference)
                 } else store$checkpoint(without_controls(corrected), "ruv-science", from = normalized_reference)
                 corrected <- NULL
@@ -563,7 +587,11 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 trxControlListSha256(controls_removed))
             # Audit F-08: a skipped RUV step applied no design, so none is recorded on its product; the design none is
             # recorded as itself (KIT-129 integration item 2).
-            if (none) value$parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")] <- parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")]
+            if (none || batch_only) value$parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")] <- parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")]
+            if (batch_design) {
+                value$parameters["ruv_batch_column"] <- parameters["ruv_batch_column"]
+                value$parameters$ruv_batch_levels <- batch_levels
+            }
             if (factors_in_model && parameters$ruv_mode != "skip") {
                 value$parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")] <- parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")]
                 if (supplied) value$parameters[RUV_SUPPLIED_LIST_PARAMETERS] <- parameters[RUV_SUPPLIED_LIST_PARAMETERS]
@@ -1129,6 +1157,8 @@ diaNormalizationRequest <- function(manager, settings, norm_data, grouping) {
         parameters[c("ruv_design", PROT_NORM_RUV_K_PARAMETERS)] <- list(settings$ruv_design, settings$ruv_k_rule, settings$ruv_k_seed)
         # KIT-129 fifth pass item 3: the supplied list beside them (its identity is set by `workflowRequestOperation`).
         if (identical(settings$ruv_design, "supplied_controls")) parameters$ruv_control_ids <- settings$ruv_control_ids
+        # KIT-314: the batch designs name the design's batch column.
+        if (settings$ruv_design %in% RUV_BATCH_DESIGNS) parameters$ruv_batch_column <- settings$ruv_batch_column
     }
     list(source = source, parameters = parameters, redraw_pre = redraw_pre)
 }
@@ -1378,20 +1408,29 @@ subsetLimpaResultsToSamples <- function(object) {
 #'   rule and the k rule as declared; the sweep runs only when the k rule is today's estimate).
 #' @param first_pass KIT-313: under `"declared"`, the first-pass variant, which declares the share and the floor of the
 #'   first-pass controls (`RUV_FIRST_PASS_PARAMETERS`); selected by `workflowRequestOperation` when the request carries the share.
+#' @param batch KIT-314: under `"declared"`, the variant of the designs `batch_in_model` and `groups_all_features_batch`; it
+#'   declares `ruv_design` and `ruv_batch_column` beside the rules (the design's `batch` column, carried in the DA model as a
+#'   fixed term, never as a W column), and no other declaration does.
 #' @noRd
-diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared"), first_pass = FALSE) {
+diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared"), first_pass = FALSE, batch = FALSE) {
     declared_rules <- identical(match.arg(ruv_design), "declared")
     first_pass_variant <- declared_rules && isTRUE(first_pass)
+    batch <- declared_rules && isTRUE(batch)
     newWorkflowOperation("protein_ruv_covariates", "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         output_class = "ProteinQuantitativeData", product_type = "dia-ruv-covariates",
         # KIT-312 (VAL-553): the replay marker; a recorded step without it replays with the supplied controls tested.
         parameters = c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            if (declared_rules) diaRuvCovariatesRuleParameters, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS),
+            if (declared_rules) diaRuvCovariatesRuleParameters, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS,
+            if (batch) c("ruv_design", "ruv_batch_column")),
         # KIT-313: the replay markers of the first-pass rule; the first-pass variant declares the share and the floor.
         fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()),
         kernel = function(object, parameters, store) {
+            if (declared_rules && (batch != isTRUE(parameters$ruv_design %in% RUV_BATCH_DESIGNS))) {
+                cli::cli_abort("the batch designs run under their own declaration, with ruv_batch_column = \"batch\"",
+                    class = "workflow_execution_invalid", call = NULL)
+            }
             if (declared_rules) return(diaRuvCovariatesByRuleKernel(object, parameters, store))
             assertDiaRuvSweepParameters(parameters)
             # KIT-312: no supplied list here, so a state with a protected list is refused.
@@ -1635,6 +1674,8 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     if (!checkmate::test_choice(grouping, names(design))) invalid("the RUV grouping variable is not a column of the design")
     ids <- as.character(object@protein_quant_table[[object@protein_id_column]])
     samples <- as.character(design[[object@sample_id]])
+    # KIT-314: with the batch in the model the second limit is n - rank([groups, batch]) - 1.
+    batch_declaration <- if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(design, object@group_id)
 
     # --- Controls ---
     unmatched <- character()
@@ -1670,7 +1711,7 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     # by them and the count removes them.
     units <- if (isTRUE(block$technical)) block$block
     limit <- ruvFactorCountLimit(length(samples), replicates$blocks, length(unique(as.character(design[[grouping]]))), sum(controls),
-        units = if (!is.null(units)) length(unique(units)))
+        units = if (!is.null(units)) length(unique(units)), batch_residual_df = batch_declaration$residual_df)
     # Today's sweep runs only where the resolver reads it: the separation rule, which it refuses with all proteins
     # as controls before asking for a k. KIT-129 sixth pass item 3: with a supplied list the separation rule reads that
     # list (simulator S2's arm 22, `diaRuvSeparationRuleK`), as in the other omics; the sweep is not run.
@@ -1746,7 +1787,20 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     listed <- if (supplied) parameters$ruv_control_ids
     protected <- object@args[[QC_PROTECTED_ARGS_KEY]]
     if (length(protected) || !supplied) assertRuvProtectedListMatches(protected, listed)
-    result <- computeDiaRuvCovariatesByRule(object, parameters)
+    # KIT-314: the batch designs name the design's `batch` column; the batch alone in the model removes nothing, so no factors
+    # are computed: the state declares the batch and no W.
+    batch_design <- isTRUE(parameters$ruv_design %in% RUV_BATCH_DESIGNS)
+    if (batch_design && !identical(parameters$ruv_batch_column, "batch")) {
+        cli::cli_abort("the batch designs run with ruv_batch_column = \"batch\"", class = "workflow_execution_invalid", call = NULL)
+    }
+    result <- if (identical(parameters$ruv_design, "batch_in_model")) {
+        assertProtRuvBatchEstimable(object@design_matrix, object@group_id)
+        reason <- "the design batch_in_model: the batch is in the model, no factors"
+        list(status = "none", reason = reason, k = list(control_rule = "all_features", k_rule = NA_character_,
+            k_estimate = NA_integer_, k_estimate_reason = NA_character_, k_max = NA_integer_, estimate = NULL),
+            factors = NULL, controls = NULL, controls_unmatched = character(), sweep = NULL, separation = NULL,
+            replicate_structure = NA_character_, block_reason = NA_character_, blocks = NA_integer_)
+    } else computeDiaRuvCovariatesByRule(object, parameters)
     applied <- identical(result$status, "ok")
     factors <- result$factors
     # KIT-313: the joint check under the first-pass control rule at the current rule only (VAL-592: the earlier rule runs no
@@ -1772,7 +1826,7 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     with_w@args$ruvCovariates <- c(list(k = best_k, percentage_as_neg_ctrl = NA_real_, control_count = control_count,
         replicate_structure = result$replicate_structure, block_reason = result$block_reason, blocks = result$blocks,
         ruv_grouping_variable = parameters$ruv_grouping_variable, separation_score = NA_real_, composite_score = NA_real_,
-        max_acceptable_k = NA_integer_, ruv_mode = ruv_mode), rules)
+        max_acceptable_k = NA_integer_, ruv_mode = ruv_mode), rules, if (batch_design) list(ruv_batch_column = parameters$ruv_batch_column))
     # KIT-312 (VAL-553): the supplied controls leave the states the DA reads, after W is estimated and applied; the owned
     # DPC EList the limpa DA fits loses their rows with them.
     removed_controls <- NULL
@@ -1820,9 +1874,11 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         ruv_mode = ruv_mode, ruv_result = ruv_result, W = factors$W, best_k = best_k, percentage = NA_real_,
         controls = controls, control_count = control_count, replicate_structure = result$replicate_structure,
         block_reason = result$block_reason, blocks = result$blocks,
-        parameters = parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
+        parameters = c(parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            diaRuvCovariatesRuleParameters, intersect(RUV_FIRST_PASS_PARAMETERS, names(parameters)))]),
+            diaRuvCovariatesRuleParameters, intersect(RUV_FIRST_PASS_PARAMETERS, names(parameters)),
+            if (batch_design) c("ruv_design", "ruv_batch_column"))],
+            if (batch_design) list(ruv_batch_levels = ruvBatchLevelsText(object@design_matrix, parameters$ruv_batch_column)))),
         # KIT-312: the controls removed at the end of the step and their digest
         if (!is.null(removed_controls)) list(ruv_controls_removed = removed_controls,
             ruv_controls_removed_sha256 = trxControlListSha256(removed_controls)), rules)
@@ -1891,8 +1947,14 @@ computeDIAReferenceRuvCovariates <- function(manager, source, parameters) {
 diaRuvCovariatesRequestParameters <- function(config_list, grouping, settings) {
     mode <- settings$ruv_mode %||% "covariates"
     if (!omicGuiRuvDesignEnabled("proteomics") || is.null(settings$ruv_control_rule)) return(resolveDIARuvCovariatesParameters(config_list, grouping, mode))
-    resolveDIARuvCovariatesParameters(config_list, grouping, mode, ruv_control_rule = settings$ruv_control_rule,
+    parameters <- resolveDIARuvCovariatesParameters(config_list, grouping, mode, ruv_control_rule = settings$ruv_control_rule,
         ruv_k_rule = settings$ruv_k_rule, ruv_k = settings$ruv_k, ruv_control_ids = settings$ruv_control_ids, ruv_k_seed = settings$ruv_k_seed)
+    # KIT-314: the batch designs name the design and the design's batch column (the variant `workflowRequestOperation` selects).
+    if (isTRUE(settings$ruv_design %in% RUV_BATCH_DESIGNS)) {
+        parameters$ruv_design <- settings$ruv_design
+        parameters$ruv_batch_column <- settings$ruv_batch_column
+    }
+    parameters
 }
 
 #' The RUV covariates' commit description (KIT-111 D3), shared by the in-process runner and the worker's completion.

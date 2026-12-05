@@ -470,6 +470,34 @@ buildProtDaResultTables <- function(contrast_artifact, contrast_strings,
   built
 }
 
+#' The features a batch term makes untestable (KIT-314, KIT-314.md section 3.3 "Missing values"): under `~ group + batch` a
+#' feature's observed samples can lose estimability where `~ group` keeps it. For each comparison, the contrast must lie in
+#' the row space of the feature's observed rows under the model without the batch columns and not under the model with them.
+#' Features are grouped by their pattern of observed samples, so each pattern is ranked once.
+#' @param data Feature-by-sample matrix, columns in the rows' order of `design_m`.
+#' @param design_m The model matrix of the formula with the batch term.
+#' @param contrast_matrix `limma::makeContrasts` over the columns of `design_m`.
+#' @param batch_columns The columns of `design_m` that belong to the batch term.
+#' @return The ids (row names) of the features lost, character(0) when none.
+#' @noRd
+ruvBatchInestimableFeatures <- function(data, design_m, contrast_matrix, batch_columns) {
+  if (!length(batch_columns)) return(character())
+  observed <- is.finite(data)
+  pattern <- do.call(paste0, as.data.frame(observed * 1L))
+  estimable <- function(x, contrasts) {
+    base <- qr(x)$rank
+    all(vapply(seq_len(ncol(contrasts)), function(j) qr(rbind(x, t(contrasts[, j])))$rank == base, logical(1)))
+  }
+  group_rows <- !colnames(design_m) %in% batch_columns
+  lost <- vapply(unique(pattern), function(key) {
+    rows <- observed[match(key, pattern), ]
+    with_batch <- design_m[rows, , drop = FALSE]
+    without <- design_m[rows, group_rows, drop = FALSE]
+    estimable(without, contrast_matrix[group_rows, , drop = FALSE]) && !estimable(with_batch, contrast_matrix)
+  }, logical(1))
+  rownames(data)[pattern %in% names(lost)[lost]]
+}
+
 #' The limma test of the factors-in-the-model design (KIT-126; decisions M29, M30)
 #'
 #' `runTestsContrasts`'s steps from its own halves (`fitProtDaBaseModel`, `applyProtDaContrastModel`,
@@ -488,11 +516,21 @@ buildProtDaResultTables <- function(contrast_artifact, contrast_strings,
 #' @noRd
 runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, formula_string, treat_lfc_cutoff = NA,
     eBayes_trend = FALSE, eBayes_robust = FALSE, group_id = "group", technical_replicate_id = "replicates",
-    exact = TRUE) {
+    exact = TRUE, batch_column = NULL) {
   formula <- stats::as.formula(formula_string)
+  design_matrix <- ruvBatchFactorDesign(design_matrix, batch_column)
   design_m <- stats::model.matrix(formula, stats::model.frame(formula, design_matrix))
   data_subset <- data[, rownames(design_m), drop = FALSE]
   contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(design_m))
+  # KIT-314: a feature whose observed samples lose estimability under the batch term is not tested (its values are left out
+  # of the fit, so it is a row without statistics in every table) and is listed with its reason.
+  batch_lost <- character()
+  if (!is.null(batch_column)) {
+    term <- match(batch_column, attr(stats::terms(formula), "term.labels"))
+    batch_lost <- ruvBatchInestimableFeatures(data_subset, design_m, contrast_matrix,
+      colnames(design_m)[attr(design_m, "assign") %in% term])
+    if (length(batch_lost)) data_subset[batch_lost, ] <- NA_real_
+  }
   silent <- \(...) invisible(NULL)
   # KIT-129 integration item 2: inside the DA declaration the base fit and the result are saved in the reference store
   # under identities that name this test (the RUV design of the fitted data, the exact or approximate contrast step and
@@ -528,6 +566,7 @@ runProtRuvModelContrasts <- function(data, contrast_strings, design_matrix, form
     eBayes_trend = eBayes_trend, eBayes_robust = eBayes_robust, contrastsFitFn = contrastsFitFn,
     treatFn = \(fit, lfc) limma::treat(fit, lfc = lfc, trend = eBayes_trend, robust = eBayes_robust), messageFn = silent)
   result <- buildProtDaResultTables(model, contrast_strings, messageFn = silent)
+  if (length(batch_lost)) result$features_batch_not_estimable <- batch_lost
   if (!is.null(identity)) {
     reference <- saveWorkflowDiaResult(manager$.context$store, list(schema = "prot_da_result_tables_v1",
       results = result$results, public_result = result), basename(tempfile("dia-ruv-model-result-")), identity)
