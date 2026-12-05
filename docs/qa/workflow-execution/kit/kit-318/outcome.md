@@ -69,3 +69,27 @@ Dated 2026-12-05, before any decision result and before the decision request: (b
 - I07 (F13 as used): a W-carrying source is not reachable from the application: the GUI run rule `omicNormApplyRunStart` (`R/mod_omic_norm.R:511-515`) resets to the previous run's start before the managed and the in-process run, and replay starts from the design state. Only an internal call of `runTrxReferenceRuvs` on a RUVs head can reach it; there the legacy branch overwrites `W_1..W_k` and leaves later `W_` columns, as base did. No code change (scope).
 - I08: the NEWS line "Differential expression is unchanged" is DRAFT WORDING FOR THE OWNER. The model is unchanged; its results change on the legacy path because the factors change, and the replay sentence is evidenced for records without this marker only. The owner words the final text (VAL-41).
 - I09 (acceptance lines): T3 is accepted at kernel level for the residual-limit and upper-quartile refusals plus a step-level no-commit check on a mocked `trxUpperQuartileCounts`; the post-RUVSeq `trx_ruv_k_unavailable` is not fixtured. T6 managed covers the legacy step only (the declared step's managed record takes the same declaration's `fixed`, `R/utils_workflow_execution.R:3425-3434`); T6 compares all state fingerprints, which subsume the pre-RUV state, without naming the KIT-317 fingerprint or the `matrix_pre_ruv` hash.
+
+## Section 6 decision runs (2026-12-05): STOP, P3 missed in cell (b)
+
+Runs 47502362031, 47502364682, 47502367259, 47502369720, 47502372071, 47502374374, 47502376726, 47502379541 (package 35e97a86, 8 jobs of 250, seeds 318000 + 1000 c + i); summary 47504530246 over the eight committed files in `decision/` (files listed in its console log; 500 distinct seeds per cell). All 4,000 paired runs completed in both arms; no refusal, crash, or one-arm failure anywhere (events files absent); P4 true. No run was repeated; nothing re-thresholded. Per VAL-600/602 a P3 miss stops the merge and goes to the owner.
+
+| cell | mean FDP B / H | mean TPR B / H | paired FDP diff H-B (95 % t) | paired TPR diff H-B (95 % t) | P1 share \|r_H\|<\|r_B\| (95 % CP), median \|r_H\| |
+|---|---|---|---|---|---|
+| a depth varied | 0.0484 / 0.0474 | 0.7167 / 0.7418 | -0.0011 (-0.0032, +0.0010) | +0.0251 (+0.0190, +0.0311) | 0.850 (0.816, 0.880), 0.251 (B 0.383) |
+| b equal depth | 0.0478 / 0.0476 | 0.7678 / 0.7522 | -0.0002 (-0.0007, +0.0004) | **-0.0155 (-0.0172, -0.0138)** | 0.274 (0.235, 0.315), 0.321 (B 0.317) |
+| c global null | any-call share 0.080 / 0.072 | | any-call diff -0.008 (-0.034, +0.018) | | 0.786 (0.747, 0.821), 0.254 (B 0.371) |
+| d confounded | 0.2994 / 0.2772 | 0.6756 / 0.7048 | -0.0222 (-0.0265, -0.0178) | +0.0293 (+0.0237, +0.0348) | 0.822 (0.786, 0.855), 0.233 (B 0.378) |
+
+Clopper-Pearson 95 % bounds: (c) any-call share B 40 of 500 (0.0578, 0.1073), H 36 of 500 (0.0509, 0.0983); refusals per arm 0 of 500 in every cell (0, 0.0074). In (a), (b) and (d) every run has a call (share 1), so the any-call difference is 0.
+
+P1 to P5 against the predictions:
+- P1 (mechanism, a and d: share at least 0.9 and median |r_H| below 0.5): share MISSED (0.850 and 0.822, both below 0.9 and their intervals exclude 0.9); median |r_H| met (0.251, 0.233). Under the stop rule P1 alone reports; the change report says the mechanism was not confirmed at the stated share.
+- P2 (a, d: FDP diff at most +0.02, TPR diff at least -0.02): met in both (FDP -0.0011 and -0.0222; TPR +0.0251 and +0.0293). Direction as expected (lower FDP, higher TPR).
+- P3 (guards): **(b) MISSED**: absolute paired TPR difference 0.0155 against the margin 0.01 (95 % t interval -0.0172 to -0.0138 excludes the margin); FDP -0.0002 met. (c) met: any-call difference -0.008 against at most +0.01 (one-sided). The forecast of 2026-12-05 said a (b) stop was roughly as likely as not; the pilot's -0.0115 predicted the effect's sign and size.
+- P4 (shared k and controls): holds in every cell.
+- P5 (H failure with B complete): 0 in every cell (runs and events).
+
+Reading for the owner (information, not a re-threshold): in (b) H is slightly less powerful (TPR -0.0155) at unchanged FDP when depth is equal; in (a) and (d), where depth varies, H gains TPR (+0.025, +0.029) and in (d) lowers FDP by 0.022. The stop rule is the one frozen in section 6 and VAL-600.
+
+Spend (check budget): decision jobs 163.6 job-minutes = 10.91 core-h; summary 0.73; section 6 total 16.94 of 40 (projection was 12.3 with margin for the 8 jobs; the summary request's own setup was not in it).
