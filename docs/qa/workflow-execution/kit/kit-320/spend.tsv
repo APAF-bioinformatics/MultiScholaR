@@ -2,3 +2,4 @@ run_name	run_id	job_minutes	core_hours	cumulative_core_hours	ceiling_core_hours
 kit320-new-7e826868	47565137106	51.9	3.46	3.46	38 first pass + 10 correction
 kit320-dependents-e6201ef4	47567309690	413.7	27.58	31.04	38 first pass + 10 correction
 kit320-g2fix-8eaffc15	47572336142	11.2	0.75	31.79	38 first pass + 10 correction
+kit320-merged-b5a81fdf	47577262372	464.9	30.99	62.78	34 for this run (10 correction + 24 integration); first pass 31.79 of 38 (cumulative 62.78 with this run)
