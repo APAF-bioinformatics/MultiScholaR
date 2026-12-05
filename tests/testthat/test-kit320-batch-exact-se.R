@@ -333,6 +333,9 @@ test_that("G2 the label and the limpa report sentence", {
         }
     }
     env$`%||%` <- function(a, b) if (!is.null(a)) a else b
+    env$d66_log <- function(...) invisible(NULL)
+    env$tibble <- tibble::tibble
+    env$params <- list(omic_type = "proteomics", experiment_label = "kit320", workflow_name = "kit320")
     sentence <- function(...) trimws(gsub("[[:space:]]+", " ", paste(env$FormatDEDetails(c(list(da_model = "dpcDE"), list(...))), collapse = " ")))
     old <- "Contrasts were applied with 'contrasts.fit' and p-values were calculated using the 'eBayes' function."
     exact <- "Each comparison was fitted as a coefficient of the model, feature by feature (limma contrastAsCoef)"

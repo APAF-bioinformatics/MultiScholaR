@@ -50,3 +50,7 @@ Held except one instrument defect: base 44 passed, 24 failed, 2 errors (predicte
 1 error in G2 (`omicGuiRuvRecordTexts()` returns an atomic vector, so `$se_contrasts_fit` is invalid: a test-code defect, fixed to `[["se_contrasts_fit"]]`).
 The G2 expectations after the error did not run on head. R CMD check: 0 errors, 3 warnings, 3 notes on both, no finding only on head. 3.46 core-h.
 Correction (instrument fix, new request name kit320-g2fix): new file head only, prediction 0 failed, 0 errors on head.
+
+## Outcome of Run 2 (added after reading)
+Held except two surprises, both explained: (1) the frozen digests of test-workflow-saved-da (limpa provenance) and test-omic-norm-module (lipid/metab provenance), failing on both sides, differ in value on head (message-changed; predicted `same`): the new fixed row enters the step provenance digests. No new failure. (2) kit314 classic and limpa show count-changed (+3 each) from the edited expectations. G2 errored again in the new file (the template's glue reads `params`): test defect, `params`, `d66_log` and `tibble` added as test-kit236 does. 27.58 core-h; cumulative 31.04.
+Resend `kit320-g2fix`: new file head only, prediction 0 failed, 0 errors.
