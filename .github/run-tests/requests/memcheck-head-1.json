@@ -1,0 +1,66 @@
+{
+  "requested_by": "memcheck-0.9.2 (coordinator): relative peak-memory proxy, runner, generated data, not protocol v1.9, not counted evidence",
+  "label": "memcheck-0.9.2 large, head (staging 0f6c72ca7)",
+  "package_commit": "28443924c3c90a275b6f07f03f0bcfab92b5fc0d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/memcheck-092/memcheck.R",
+      "args": [
+        "lipid",
+        "large",
+        "mc-out-lipid"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "mc-out-lipid",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/memcheck-092/memcheck.R",
+      "args": [
+        "metab",
+        "large",
+        "mc-out-metab"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "mc-out-metab",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/memcheck-092/memcheck.R",
+      "args": [
+        "dia",
+        "large",
+        "mc-out-dia"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "mc-out-dia",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
