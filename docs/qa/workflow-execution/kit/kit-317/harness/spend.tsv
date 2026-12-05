@@ -23,4 +23,6 @@ run_id	job_seconds	core_hours	note
 47475365200	790	0.88	coordinator-sanctioned head run: head 9
 47477550257	527	0.59	addendum-3 pass: base 10
 47477552551	706	0.78	addendum-3 pass: head 10
-total	17388	19.32	ceiling 26 core-h (coordinator decision 2026-12-05, raised from 22 for the addendum-3 fixture pair), 6.68 left; the L0 ceiling is 26 (DISPATCH-STATE 2026-12-05); mechanics re-sends 3 of 3 used; head 9 and the addendum-3 pair were coordinator-sanctioned; each run restored the 1.55 GB cache
+47478846169	764	0.85	addendum-3 fixture pair: base 11
+47478848639	515	0.57	addendum-3 fixture pair: head 11
+total	18667	20.74	ceiling 26 core-h (coordinator decision 2026-12-05, raised from 22 for the addendum-3 fixture pair), 5.26 left; mechanics re-sends 3 of 3 used; each run restored the 1.55 GB cache

@@ -895,7 +895,7 @@ test_that("Q-02, Q-04: an L0 scorer error stops the job with a class and exit 1;
     run_sj <- function() withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
     # the plan is complete (every required column), so the scorer's own schema-check is what refuses it: an unknown option_class
     plan <- data.frame(run = "u_none", set = "s", unit = "u", option = "none", route = "r", option_class = "bogus", baseline_run = "", design_file = "", primary = "", key_adapter = "none",
-                       pair_rule = "none", full_unit = "", variant = "", design = "", level = "", stringsAsFactors = FALSE)
+                       pair_rule = "none", full_unit = "", variant = "", design = "", level = "", primary_ok = "TRUE", nuisance_missing = "", stringsAsFactors = FALSE)
     tsv(plan, file.path(job, "plan-u.tsv"))
     logtxt <- function() { f <- file.path(tmp, "val-private", "score-job-console.log"); f <- if (file.exists(f)) paste(utils::tail(readLines(f, warn = FALSE), 12L), collapse = " | ") else "no private log"; e <- list.files(file.path(tmp, "val-private"), "^scorer-error[.]txt$", recursive = TRUE, full.names = TRUE); paste(c(f, if (length(e)) readLines(e[[1L]], warn = FALSE)), collapse = " || ") }      # the fixture's own synthetic log, shown when the test fails
     out <- run_sj()
