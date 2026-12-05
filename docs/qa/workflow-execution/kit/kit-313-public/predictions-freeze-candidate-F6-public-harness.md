@@ -75,7 +75,7 @@ failure (VAL-54/VAL-537, max three).
 - Pins: `predictions.md` and `runs.tsv` are records and stay out of the pin list.
 - Proteomics gap: share recorded, control count not observable on the classic proteomics route (RUV is not applied on the classic fixture,
   the saved value holds no control set; `ruv_applied` FALSE). The recorded share (0.5 and 0.75) is asserted; the control-set assertions run
-  only where RUV was applied.
+  only where RUV was applied. K313-9 runs that control-set check with k typed as 1 on the classic and limpa fixtures (F6.5).
 
 ## F6.5 Fixture tests (run-tests, GitHub runners)
 - Public-harness head aa4730df, run 47493964170: 8 of 8 tests pass, but K313-6's control-set assertions did not execute (`ruv_applied` FALSE on the classic
@@ -93,5 +93,111 @@ failure (VAL-54/VAL-537, max three).
 ## F6.6 Lifecycle result (run 47498038497, package aa4730df, 24.0 min, 1.60 core-h)
 PASS 37, FAIL 0. Control counts at shares 0.75, 0.5, 0.25, 0.1: 19626, 13084, 6542, 2616 of 26169 tested genes, each equal to the expected count. Legacy cell:
 125 of 125 metrics exactly equal to the 0.9.1 counted unit. Pre-RUV state equal in all six cells; scorer pins ok; no refusal; check fields and sidecar present
-in the share cells and absent in the legacy cell. `none` is the reused reference cell, so its comparison is trivially equal. Runner CPU AMD EPYC 7763, the
+in the share cells and absent in the legacy cell. `none` was re-run by `counted.R` (own record, 119 metric rows) and 118 of 118 of its metrics equal the counted cell's (the evidence for reusing `none` on transcriptomics units). Runner CPU AMD EPYC 7763, the
 reference's CPU. Files: `lifecycle-result-47498038497/`. Cumulative spend 6.89 core-h.
+
+## F6.7 Run commit of every 5.4 request (audit FZ-01)
+Every 5.4 request names `39a84f881812c056b9f170dfbf61221d0b0b02c2` (or a docs-only descendant on `kit-313-public`) as both `package_commit` and `tools_ref`.
+`git diff aa4730df 39a84f881` touches only `lifecycle-check-lib.R`, `lifecycle-check.R`, `test-k313-public.R`, `scorer-pins.sha256` and records; `counted.R`, `score-job.R`,
+`k295-cell.R`, `k295-lib.R`, msrval, the scorer and `R tests DESCRIPTION NAMESPACE src inst` are unchanged. The six added pin lines are gates (they can stop a run, not change a
+value), so the lifecycle at aa4730df transfers to 39a84f881 for every counted metric. Each request's `meta.txt` must show this `package_commit`.
+
+## F6.8 Declared record-only check for the proteomics share cells (audit FZ-02; no run, tests untouched)
+For every RUV-applied proteomics share cell of the public run (p15 DIA, p15 limpa, TMT), read from the cell's own record: some tested count T with
+`T <= control_set_features` and `ruvFirstPassKeepCount(T, s, 0, "ceiling") = control_set_n` must hold for all four shares (0.75, 0.5, 0.25, 0.1) of the unit at once.
+The reading reports the band of such T (complete case T = `control_set_features`), and requires the legacy cell's `control_set_n` to equal the s075 cell's. FAIL means the
+mechanism failed (an instrument failure, VAL-54/VAL-537). A cell where RUV was not applied (`ruv_applied` not TRUE, k = 0) is reported as "RUV not applied", never counted as a pass.
+This reading costs no compute; it is done on the results of the request, before the results are used.
+
+## F6.9 Reuse rule (iii): the 45 files of `git diff 78c4c7ba..39a84f881 -- R/` and their reach (audit FZ-03)
+The run tree's `R/` equals head A's, so the diff to the counted package's `R/` (78c4c7ba equals 9df15aeb5 in `R/`) is the diff to head A. 45 files, 1872 insertions, 276 deletions
+(KIT-312, KIT-313, KIT-315). Each hunk was read (no run) against the question: can it change a metric of the `none` or the `groups_all_features` cell of a public unit?
+
+| file | +/- lines | reach into none and groups_all_features | reason |
+|---|---|---|---|
+| `R/func_general_ruv_factor_count.R` | +197 -3 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list; `RUV_CONTROL_RULES` gains a value; the replay check reads `protected_features` only when present |
+| `R/func_lipid_qc.R` | +7 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list; `as.vector(keep_rows)` is the identity on a logical |
+| `R/func_lipid_s4_normalization_methods.R` | +6 -1 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_metab_qc_filtering_helpers.R` | +8 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list; `as.vector(keep_rows)` identity |
+| `R/func_metab_s4_qc_methods.R` | +6 -1 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_omics_ruv_factors.R` | +25 -14 | no reach | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged; the new refusal fires only when a share is given with another design |
+| `R/func_prot_norm_optimization_helpers.R` | +55 -8 | no reach | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged (`protRuvFirstPassControls`); `dropProtSuppliedControls` and `dropLimpaSuppliedControls` run only for a supplied list |
+| `R/func_prot_qc_filtering_helpers.R` | +51 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_prot_qc_peptide_group_filters.R` | +28 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_prot_qc_peptide_methods.R` | +6 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_prot_qc_peptide_technical_replicate_filters.R` | +17 -3 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_prot_s4_qc_filter_methods.R` | +12 -3 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/func_ruv_first_pass.R` | +418 -0 | no reach | new file: the share table, rank rule, request, joint check and record fields; called only for first_pass_nulls (`ruvFirstPassRequest` returns every other request as it came) |
+| `R/func_trx_filter.R` | +12 -3 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list (`protected = character()` default) |
+| `R/func_trx_ruv.R` | +14 -8 | no reach | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged (`trxRuvDesignControls` first-pass branch; the all-features branch is untouched) |
+| `R/mod_omic_da.R` | +6 -2 | no reach | text of the association lines; adds the joint-check line only where the check outcome is warning or refusal |
+| `R/mod_omic_design.R` | +53 -5 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list (the design tab box for the control list; empty box = no list) |
+| `R/mod_omic_norm.R` | +39 -3 | cannot rule out (lipidomics, metabolomics) | KIT-315 (VAL-561) entry of lipidomics and metabolomics: the panel gate default, the single Skip entry, `omicNormRuvInput`, `omicNormEffectiveRuvMode`; the cells set the gate option explicitly so the same branch should run, but a change of the entry path cannot be ruled out by reading |
+| `R/mod_omic_norm_panels.R` | +143 -22 | cannot rule out (lipidomics, metabolomics) | KIT-315 (VAL-561) entry of lipidomics and metabolomics: the panel gate default, the single Skip entry, `omicNormRuvInput`, `omicNormEffectiveRuvMode`; the cells set the gate option explicitly so the same branch should run, but a change of the entry path cannot be ruled out by reading; the rest of the file is text and the read-only list box |
+| `R/mod_omic_qc_tabs.R` | +2 -1 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_prot_design_builder_helpers.R` | +5 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_prot_design_import_helpers.R` | +1 -1 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_prot_norm_workflow_helpers.R` | +2 -2 | no reach | `omicNormRuvInput` wraps the input: it adds the list only when one is entered; the choice is read as before |
+| `R/mod_prot_qc_peptide_intensity.R` | +3 -3 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_prot_qc_peptide_replicate.R` | +2 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_prot_qc_protein_intensity.R` | +4 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_prot_qc_protein_replicate.R` | +2 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/mod_trx_qc_filter.R` | +2 -2 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/utils_omic_gui_config.R` | +88 -26 | cannot rule out (lipidomics, metabolomics) | KIT-315 (VAL-561) entry of lipidomics and metabolomics: the panel gate default, the single Skip entry, `omicNormRuvInput`, `omicNormEffectiveRuvMode`; the cells set the gate option explicitly so the same branch should run, but a change of the entry path cannot be ruled out by reading; first-pass wording and the trx method name are text |
+| `R/utils_workflow_analysis_record.R` | +63 -9 | no reach | record, replay marker or text only: no value of a metric or a table changes (records, summary text, replay markers) |
+| `R/utils_workflow_dia_products.R` | +102 -18 | no reach | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged and supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list; two unconditional lines checked: the re-indented clean-up sets an absent protected list to NULL (no-op), the new `fixed` markers are record fields |
+| `R/utils_workflow_dia_qc_rollup.R` | +49 -17 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/utils_workflow_dia_sessions.R` | +3 -2 | no reach | saves and restores the control list field; absent without a list |
+| `R/utils_workflow_dia_state.R` | +2 -1 | no reach | keeps `protected_features` in provenance values; absent without a list |
+| `R/utils_workflow_execution.R` | +28 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list (parameter validation accepts an absent list); `ruvFirstPassRequest` returns non-first-pass requests unchanged |
+| `R/utils_workflow_lipid_declarations.R` | +4 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/utils_workflow_metab_declarations.R` | +4 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/utils_workflow_omics_actions.R` | +26 -1 | no reach | the new refusal asserts that a protected list matches the step; empty list and no list are identical, so it passes; the stopped-run text is a message |
+| `R/utils_workflow_omics_da.R` | +1 -0 | no reach | restores a saved list; absent without one |
+| `R/utils_workflow_omics_declarations.R` | +163 -39 | cannot rule out (lipidomics, metabolomics) | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged and supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list; one line changes the gate for lipidomics and metabolomics: `omicsRuvStep` reads `omicGuiRuvDesignEnabled(binding$omic_type)` instead of the option alone (KIT-315), see the entry note |
+| `R/utils_workflow_omics_design.R` | +24 -3 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/utils_workflow_operations.R` | +33 -4 | no reach | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged; `workflowRequestOperation` selects the first-pass variant only when the request carries the share; the protected filter operation only with a list |
+| `R/utils_workflow_prot_declarations.R` | +12 -4 | no reach | supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list |
+| `R/utils_workflow_saved_exports.R` | +13 -1 | cannot rule out (lipidomics, metabolomics) | the recorded `ruv_mode` is now `omicNormEffectiveRuvMode(...)` (a record field, KIT-315) and a saved list is stored when present; see the entry note |
+| `R/utils_workflow_trx_declarations.R` | +131 -30 | no reach | first-pass only (KIT-313): runs only under the design first_pass_nulls or its replay marker; groups_all_features and none take the earlier branch unchanged and supplied/protected list only (KIT-312): every new branch is gated by a non-empty protected or supplied list (`protected_ids`, `QC_PROTECTED_ARGS_KEY`, `supplied`); empty list = the old code; none and groups_all_features carry no list; one unconditional line checked: `trxRuviiiExportOperation` drops from `newY` the genes that are in the log-CPM but not in the counts, an empty set unless a supplied list was removed, and an export table, not a metric input |
+
+**Verdict.** No hunk reaches the `none` or `groups_all_features` cells of transcriptomics, classic and limpa proteomics or TMT: every new branch is gated by the first-pass design,
+a protected or supplied list (empty for these cells), or is a record, marker or text. Reuse stays allowed there under (i) and (ii) per unit; the lifecycle's own `none` cell, re-run,
+matched the counted one 118 of 118 (trx), which supports it. For lipidomics and metabolomics (T-L4, ST002402) five files change the entry path (KIT-315, VAL-561: the panel gate,
+the single Skip entry, the recorded RUV mode); the cells set the gate option explicitly, so the same branch should run, but it cannot be ruled out by reading. Their `none` and
+`groups_all_features` reference cells are therefore **re-run in the same request** (public cell count 7 instead of 6), and the projection below includes them.
+
+## F6.10 Public request drafts and projection (audit FZ-04; drafts not on run-tests, nothing sent)
+Drafts: `request-drafts-public/k313pub-<request>-39a84f88.json`, one per counted request of the declared sets (SEQC seqc units only, TMT R0-full only, no airway, cox, ion1 or `tmt_tech`),
+options `first_pass_nulls_s075, _s050, _s025, _s010, _legacy` and `none` (plus `groups_all_features` for lipidomics and metabolomics), package and tools commit 39a84f881. The counted
+requests' design-B (T-L4) and N2 (lipidomics) cells are not repeated: the declared 5.4 cells are the shares plus legacy on design A and N1 (stated assumption).
+Projection per request (`public-projection.tsv`): counted-plan script minutes (the counted run's own parallel gain; R4b planned 94.0 min, observed 88.5) times the public cells over the
+counted cells (transcriptomics: the lifecycle's measured 515 s per quartet unit against the plan's 507.4 s per unit gives 1.015 at six cells), plus scoring at the lifecycle's measured
+92/515 of the counting time, plus 13.8 min of fixed setup per request (lifecycle: scripts job 23.05 min against 10.2 min of scripts, plus plan and results 0.9 min), times 4 / 60.
+The last column of the TSV gives the serial cross-check (units x 515 s scaled by the plan's cost per cell).
+
+| request | set | units | counted cells | public cells | counted plan script min | projected script min | projected job min | core-h (all cells) | core-h without s050 | core-h also without lipid/metab s010 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| R1a-dia | p15 DIA | 1 | 6 | 6 | 63.9 | 63.9 | 89.1 | 5.94 | 5.1 | 5.1 |
+| R1b-limpa | p15 DIA with limpa | 1 | 6 | 6 | 70.7 | 70.7 | 97.1 | 6.48 | 5.55 | 5.55 |
+| R2-lfq-tmt | tmt | 1 | 6 | 6 | 21.2 | 21.2 | 38.8 | 2.59 | 2.31 | 2.31 |
+| R4a-trx-quartet-bal-pairs | Quartet RNA (qbal, qpair x12) | 13 | 5 | 6 | 88.2 | 89.5 | 119.3 | 7.95 | 6.78 | 6.78 |
+| R4b-trx-quartet-batch | Quartet RNA (qbatch x21) | 21 | 5 | 6 | 94.0 | 95.4 | 126.3 | 8.42 | 7.17 | 7.17 |
+| R5a-trx-airway-seqc | SEQC (6 sites) | 6 | 6 | 6 | 36.4 | 36.9 | 57.3 | 3.82 | 3.34 | 3.34 |
+| R5b-trx-schurch | Schurch (full + 10 draws) | 11 | 5 | 6 | 22.4 | 22.7 | 40.6 | 2.71 | 2.41 | 2.41 |
+| R6a-metab-a15-c0 | T-L4 A15 and C0 (designs A and B) | 11 | 8 | 7 | 73.0 | 63.9 | 89.1 | 5.94 | 5.22 | 4.51 |
+| R6c-metab-c2 | T-L4 C2 (designs A and B) | 10 | 8 | 7 | 37.7 | 33.0 | 52.7 | 3.51 | 3.14 | 2.77 |
+| R6b-metab-h | T-L4 H (20 half-units, design A) | 20 | 6 | 7 | 109.1 | 127.3 | 163.8 | 10.92 | 9.49 | 8.06 |
+| R7-lipid-s01 | ST002402 lipid_s0 and lipid_s1 (20 units, N1 and N2) | 20 | 11 | 7 | 152.1 | 96.8 | 127.9 | 8.53 | 7.44 | 6.35 |
+| R8-lipid-s23 | ST002402 lipid_s2 and lipid_s3 (20 units, N1 and N2) | 20 | 11 | 7 | 185.9 | 118.3 | 153.2 | 10.22 | 8.89 | 7.56 |
+| R9-lipid-full | ST002402 lipid_full (5 splits, N1 and N2) | 5 | 11 | 7 | 36.9 | 23.5 | 41.5 | 2.77 | 2.5 | 2.24 |
+| **TOTAL** |  |  |  |  |  |  |  | **79.8** | **69.34** | **64.15** |
+
+Remaining under the 5.4 ceiling: 75 - 11.09 = 63.91 core-h. **All three variants exceed it** (79.80 with every cell, 69.34 without the 0.50 cells, 64.15 without the 0.50 cells and the
+lipid/metab 0.10 cells; F4's omission order, never `s075`, legacy or TMT). The total is reported to the coordinator; nothing is sent.
+
+Group counts of the public designs (taken from the committed notes of the public data sets, `declaration-inputs.md`, `plan-config.tsv`, `PREP-NOTES.md`; no values copied, `data/benchmark/` not opened):
+- p15 DIA and limpa (`p15-full`): 16 runs, four mixes, so 4 groups and six pairwise contrasts; 4 per group if the 16 runs are balanced over the mixes (derived).
+- TMT (`R0-full`): 50 samples (5 plexes x 10 channels), 5 groups (`L0125`, `L05`, `L0667`, `L1`, `Norm`); `Norm` is on two channels per plex, so 10 per group if the other levels are balanced (derived).
+- Quartet RNA: 4 groups in the set (D5, D6, F7, M8; 3 per group, F3); the units are two-group, 6 samples (3 per group), as the lifecycle's own record shows (groups 2, samples per group 3).
+- Also, from F3 and the plan: SEQC 2 groups per site (8 per group at 16 samples); `schurch_n6` 2 groups of 6, Schurch full 2 groups (size not read); T-L4 design B 4 groups (15 per group); ST002402 2 groups, 12 samples per unit.

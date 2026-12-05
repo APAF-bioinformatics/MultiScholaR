@@ -7,3 +7,4 @@ k313pub-head4-aa4730df	47493964170	21.2	1.41	5.29	KIT-313 5.4 (ceiling 75 core-h
 k313pub-lifecycle-2-aa4730df	47498038497	24.0	1.60	6.89	KIT-313 5.4 (ceiling 75 core-h)
 k313pub-fp-base-489d7e7e	47500524105	29.7	1.98	8.87	KIT-313 5.4 (ceiling 75 core-h)
 k313pub-fp-head-39a84f88	47500526155	33.2	2.21	11.08	KIT-313 5.4 (ceiling 75 core-h)
+k313pub-lifecycle-quartet-batch-aa4730df	47497749721	0.15	0.01	11.09	KIT-313 5.4 (plan job only, 9 s; rejected before any script ran; listed after the freeze pair, cumulative includes it)
