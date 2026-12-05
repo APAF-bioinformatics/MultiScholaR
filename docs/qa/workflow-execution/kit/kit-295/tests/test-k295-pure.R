@@ -25,6 +25,7 @@ test_that("app messages map to classes by the pattern table (KIT-305, KIT-306; r
     expect_identical(k295ClassFromMessage("The normalisation is not finished: the correction for unwanted variation (RUV) could not be applied, so the data have not been corrected.", tab), "omics_ruv_manual_stop")
     expect_identical(k295ClassFromMessage("The normalisation is not finished: a step of the run failed (the error is shown above), so", tab), "omics_ruv_manual_stop")
     expect_identical(k295ClassFromMessage("The differential analysis cannot run yet: the RUV-III step did not run, so the RUV-III factors are not in the model.", tab), "limpa_ruv_failed_da_refused")
+    expect_identical(k295ClassFromMessage("Normalization error: k = <n> and at most <n> can be estimated (a residual degree of freedom beside the groups and the batch) (ruv_k_above_limit)", tab), "ruv_k_above_limit")      # X-04
     expect_identical(k295ClassFromMessage("This analysis cannot use the remove-then-test option, because the model includes \"batch\" besides the groups.", tab), "ruv_legacy_formula_outside_replicate_sets")
 })
 

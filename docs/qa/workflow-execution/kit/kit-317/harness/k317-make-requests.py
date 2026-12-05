@@ -57,7 +57,7 @@ JOBS = [
 BATCH3 = "batch_in_model,groups_all_features_batch,none"; BATCH2 = "batch_in_model,groups_all_features_batch"
 BD_PLAN = {
     ("r2-lfq-tmt", "R0-full"): (BATCH3, "", 6, 3),
-    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 3),      # available: the batch options carry no technical-replicate precondition (mod_omic_norm_panels.R, omicNormRuvUnavailableReason); the GUI check confirms
+    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 3),      # available: the batch options carry no technical-replicate precondition (mod_omic_norm_panels.R, omicNormRuvUnavailableReason); read from the code only, not yet run through the GUI (the Addendum 8 check covers it)
     ("r4a-trx-quartet-bal-pairs", "re:^qbal"): (BATCH3, "", 5, 3),
     ("r4a-trx-quartet-bal-pairs", "re:^qpair-"): (BATCH2, "", 60, 19.2),      # refusal-only: 24 cells at 0.8, no none (BD)
     ("r5a-trx-airway-seqc", "airway-full"): (BATCH3, "", 5, 3),
@@ -207,7 +207,7 @@ S3_OPEN_ITEMS = [
     "Landing pass at the KIT-314 landing (v0.9-staging 61a21c02, merge 9c44a281) DONE: U-01 raw arms for batch_in_model and groups_all_features_batch (k295Arm), U-03 applied ruv_design checked against the requested option (k295DesignReset: invalid_option_reset, never scored, exit and outcome both invalid_option_reset), U-05 replica-check gate, U-08 refusal-only bd groups omit none (BD) (declaration 1.3 gives them 2 cells), U-09 L0 ceiling = VAL-610 (26.5 core-h x 1.1 = 29.2), U-10 l0-cells.tsv read with git show at a real package commit, W-01 and W-03 fixtures, counted-job BD tokens and sizing (BD_PLAN)",
     "Still to come before the r0.5 freeze: KIT-316 and KIT-318 landing then one re-pin at the freeze head; the 7 frame digests and 4 trx norm UI checks that KIT-314 changed stay for the VAL-410 re-record (VAL-629); the 8.1 (j) sha256s at the freeze commit; the campaign ceiling rise of VAL-610 in the declaration text",
 ]
-L0_STOP_NOTE = "whichever binds first: the campaign total cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.2 at the 61a21c02 re-pin) or the per-job 1.5 x rule"
+L0_STOP_NOTE = "whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.2 at the 61a21c02 re-pin) or the per-job 1.5 x rule"
 L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are provisional until KIT-314 lands; final re-pin on the landed commit"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5

@@ -1285,3 +1285,39 @@ test_that("W-03: a metab_lc cell reads its design-correlation names as per-assay
     write_arec(uo, "m@fp", list(list(step = "ruv", outcomes = list(ruv_first_pass_control_share = 0.5, ruv_first_pass_control_min = 5))))
     expect_identical(k317L0UnitRows(uo, cells)$status$record_fields_all_present, "FALSE")      # the per-assay names are absent
 })
+
+# ---- Addendum 8 repair: F8 class and pairs from the saved design, X-01, X-04 ---------------------------------------------------------------------------
+
+test_that("F8: k295BatchDeclaration returns the class and the pairs (names only) of the landed omicBatchDeclaration; X-01: a hook failure is not a reset", {
+    env <- new.env(parent = globalenv()); src295(env)
+    ex <- parse(file.path(root, "R/func_omics_design_shared.R"))
+    fn_env <- new.env(parent = globalenv())
+    for (e in ex) if (is.call(e) && identical(as.character(e[[1L]]), "<-") && identical(as.character(e[[2L]]), "omicBatchDeclaration")) eval(e, fn_env)
+    declare <- fn_env$omicBatchDeclaration; expect_true(is.function(declare))      # the landed function itself, no package load
+    mk <- function(group, batch) list(design = list(rows = data.frame(sample = paste0("s", seq_along(group)), group = group, batch = batch, stringsAsFactors = FALSE), group_id = "group"))
+    al <- env$k295BatchDeclaration(mk(c("A", "A", "B", "B"), c("b1", "b1", "b2", "b2")), declare)      # the batch equals the group
+    expect_identical(al$class, "aliased"); expect_identical(al$inestimable_pairs, "A|B")
+    es <- env$k295BatchDeclaration(mk(c("A", "A", "B", "B", "A", "B"), c("b1", "b2", "b1", "b2", "b3", "b3")), declare)      # crossed
+    expect_identical(es$class, "estimable"); expect_length(es$inestimable_pairs, 0L)
+    nb <- env$k295BatchDeclaration(list(design = list(rows = data.frame(sample = c("s1", "s2"), group = c("A", "B")), group_id = "group")), declare)
+    expect_identical(nb$class, "not_declared"); expect_length(nb$inestimable_pairs, 0L)
+    expect_true(is.na(env$k295BatchDeclaration(list(), declare)$class))      # no design in the record: unknown, not a class
+    expect_false(any(c("n_levels", "residual_df") %in% names(al)))      # names and the class only, never a count
+    # X-01
+    expect_false(env$k295ResetCell("completed", NULL, "batch_in_model"))      # a planted NULL hook value is not a reset (the guard stops on it)
+    expect_true(env$k295ResetCell("completed", list(applied_design = "groups_all_features"), "batch_in_model"))
+    expect_true(env$k295ResetCell("completed", list(applied_design = NA_character_), "batch_in_model"))      # NA (no RUV step, the lipid Skip case) stays a reset
+    expect_false(env$k295ResetCell("refused", list(applied_design = "groups_all_features"), "batch_in_model"))
+    expect_false(env$k295ResetCell("completed", list(applied_design = "batch_in_model"), "batch_in_model"))
+    src <- readLines(file.path(root, "docs/qa/workflow-execution/kit/kit-295/k295-cell.R"))
+    expect_true(any(grepl('refusal_step <- "norm"; refusal_class <- res$value$batch_declaration$class', src, fixed = TRUE)))
+    expect_true(any(grepl("inestimable_pairs = if (design_reset)", src, fixed = TRUE)))
+})
+
+test_that("X-04: the ruv_k_above_limit pattern maps the observed refusal message, digits masked", {
+    env <- new.env(parent = globalenv()); src295(env)
+    tab <- utils::read.delim(file.path(root, "docs/qa/workflow-execution/kit/kit-295/message-patterns.tsv"), colClasses = "character", na.strings = character(), quote = "")
+    msg <- "Normalization error: the number of unwanted factors (k) is refused: k = <n> and at most <n> can be estimated (a residual degree of freedom beside the groups and the batch: <n> samples, <n> replicate sets, <n> groups, <n> controls) (ruv_k_above_limit)"
+    expect_identical(env$k295ClassFromMessage(msg, tab), "ruv_k_above_limit")
+    expect_true(is.na(env$k295ClassFromMessage("Normalization error: something else (aliased)", tab)))
+})

@@ -56,6 +56,22 @@ k295AppliedDesign <- function(arec) {
     NA_character_
 }
 
+#' X-01: a completed batch cell is a reset only when the hook returned a value; a hook failure (no value) is not a reset, and the guard stops on it
+k295ResetCell <- function(exit, value, option) identical(exit, "completed") && !is.null(value) && k295DesignReset(option, value$applied_design)
+
+#' F8 (Addendum 8): the batch declaration of the saved design, by the landed `omicBatchDeclaration(design, group_column)` (passed in as `declare`):
+#' the class (`not_declared` when no batch was entered) and the inestimable group pairs as "A|B" names. Never a count (`n_levels`, `residual_df`).
+k295BatchDeclaration <- function(arec, declare) {
+    none <- list(class = NA_character_, inestimable_pairs = character())
+    d <- arec$design
+    rows <- tryCatch(as.data.frame(d$rows, stringsAsFactors = FALSE), error = function(e) NULL)
+    if (is.null(rows) || !is.data.frame(rows) || !nrow(rows)) return(none)
+    bd <- tryCatch(declare(rows, d$group_id), error = function(e) NULL)
+    if (is.null(bd)) return(none)
+    list(class = if (isTRUE(bd$declared)) as.character(bd$class) else "not_declared",
+         inestimable_pairs = paste(bd$inestimable_pairs$group_a, bd$inestimable_pairs$group_b, sep = "|")[seq_len(nrow(bd$inestimable_pairs))])
+}
+
 #' U-03: a batch option whose applied design is not the requested one (or is not readable) was reset by the app; the cell is
 #' `invalid_option_reset`, never scored and reported. Any other option is not checked here.
 k295DesignReset <- function(option, applied) {
@@ -781,6 +797,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     }
     list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec),
+         batch_declaration = if (option %in% K295_BATCH_OPTIONS) k295BatchDeclaration(arec, ns$omicBatchDeclaration),
          no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
@@ -864,8 +881,11 @@ k295RunCell <- function(cell) {
         refusal_step <- mapped$step; refusal_class <- mapped$class
         if (!is.na(refusal_class)) outcome <- "refused"
     }
-    design_reset <- identical(res$exit, "completed") && k295DesignReset(cell$option, res$value$applied_design)
-    if (design_reset) outcome <- "invalid_option_reset"      # U-03: never scored; the stop below reports it
+    design_reset <- k295ResetCell(res$exit, res$value, cell$option)
+    if (design_reset) {
+        outcome <- "invalid_option_reset"      # U-03: never scored; the stop below reports it
+        refusal_step <- "norm"; refusal_class <- res$value$batch_declaration$class %||% NA_character_      # F8: the class read from the saved design
+    }
     if (!design_reset && identical(res$exit, "completed") && cell$option != "none" && is.null(res$value)) {
         # a completed RUV cell whose hook failed has no readable k either: the request stops (preview runs: the hook error was silent)
         k295GuardStop(run, cell$route, cell$option, list(k_proteomics = list(error = paste("hook", res$hook$class %||% "no value"))))
@@ -944,7 +964,7 @@ k295RunCell <- function(cell) {
         k295Write(cbind(data.frame(run = rep(run, nrow(counts)), stringsAsFactors = FALSE), counts), k295DaCountsPath(Sys.getenv("K295_SCORER"), rec_dir, cell_dir))
     }
     rec <- list(run = run, set = cell$set, unit = cell$unit, option = cell$option, route = cell$route,
-                induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, seed = as.integer(cell$seed), outcome = outcome,
+                induced = cell$induced, variant = variant, design = design_id, refusal_step = refusal_step, refusal_class = refusal_class, inestimable_pairs = if (design_reset) as.list(res$value$batch_declaration$inestimable_pairs), seed = as.integer(cell$seed), outcome = outcome,
                 exit = if (design_reset) "invalid_option_reset" else res$exit, reason = res$reason, steps = steps, hook = res$hook, ruv_record = k295RecordSanitise(res$value), schema_check = schema_check, contrast_map = contrast_map,
                 warning_classes = as.list(table(warn)), pre_ruv = fp,
                 matrix_pre_ruv_sha256 = tinfo$sha256[tinfo$table == "matrix_pre_ruv.tsv"],
