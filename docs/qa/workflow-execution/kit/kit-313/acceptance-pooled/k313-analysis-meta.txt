@@ -1,0 +1,10 @@
+ticket: tickets/kit/KIT-313.md r1.7 sha256 f46d366148e51950b7f217c9519d14349b315aa688666f38fab57d7382435b89
+script sha256 871101c2dbf5f9f19c55f803f000c28ba5e3c2302bfbcc43df08271b6b6cd6a2
+script git commit 66b95fcd063a0b641163a9e26b3262d3b1f90b51 (clean)
+seed table sha256 8c5b556ba4f41a6f41234305e74fc22f35e4ebb69f60c206324cd049edbb191c
+R: R version 4.6.1 (2026-06-24)
+no simulator cell is confounded (the S4 plate = group class is empty in the run copies)
+mode: accept; acceptance run k313-acceptance-pooled
+S4 share-runs with different k in the two assays (not pooled): 4728 runs
+refusal bound rule of the set step: pooled over the four shares (AN1, AN2)
+limits input sha256 c7ad6664566aff8904e90e034d0b4bceb77d7231d4946d262619e26ff0637ba6; selection input sha256 a6fb38f4b6e92dcbfc916ec1745a2ec0e55e56dc4df28c447fcbfae7fb751bbf; accepted limits sha256 bd12ff971764cdefd81d09f7e7aec9fab3c1e47c15cdb76ca2757bcb3d7f6469
