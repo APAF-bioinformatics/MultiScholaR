@@ -653,13 +653,16 @@ ruvDesignDaMethods <- function(method) {
         ruv_none_trend_robust = c(se = "contrasts_fit", test = "limma_treat_trend_robust"),
         ruv_factors_batch_exact_se_trend_robust = c(se = "exact_per_comparison", test = "limma_treat_trend_robust"),
         ruv_batch_trend_robust = c(se = "contrasts_fit", test = "limma_treat_trend_robust"),
+        ruv_batch_exact_se_trend_robust = c(se = "exact_per_comparison", test = "limma_treat_trend_robust"),
         dpcde_ruv_factors_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
         dpcde_ruv_none = c(se = "contrasts_fit", test = "limpa_dpcde"),
         dpcde_ruv_factors_batch_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
         dpcde_ruv_batch = c(se = "contrasts_fit", test = "limpa_dpcde"),
+        dpcde_ruv_batch_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
         limma_ruv_factors_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
         limma_ruv_factors_batch_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
         limma_ruv_batch = c(se = "contrasts_fit", test = "limma_da_settings"),
+        limma_ruv_batch_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
         edger_qlf_factors_in_model = c(se = "edger_contrast", test = "edger_qlf"),
         edger_qlf_none = c(se = "edger_contrast", test = "edger_qlf"),
         edger_qlf_factors_batch_in_model = c(se = "edger_contrast", test = "edger_qlf"),
@@ -782,6 +785,21 @@ ruvSuppliedControlsRemovedInForce <- function() {
     marker <- workflowReplayRuleMarkers$ruv_supplied_controls
     !identical(getOption(marker$option), marker$earlier)
 }
+
+#' Whether a RUV step declares the batch alone in the model as tested by the exact per-comparison step (KIT-320): TRUE
+#' except while a record made before is replayed under its earlier rule (`workflowReplayRuleMarkers$ruv_batch_se`).
+#' @noRd
+ruvBatchSeInForce <- function() {
+    marker <- workflowReplayRuleMarkers$ruv_batch_se
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The replay marker of the batch standard-error rule a RUV declaration fixes (KIT-320), listed by the registry's
+#' declaration and the variants of the classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: its DA
+#' is edgeR's contrast, already exact). `fixed` is not identity.
+#' @return A named list for a declaration's `fixed`.
+#' @noRd
+ruvBatchSeFixed <- function() list(ruv_batch_se = workflowReplayRuleMarkers$ruv_batch_se$current)
 
 #' The consistency rule at a RUV step (KIT-312, 3.4): the supplied controls the quality filters protected must be the
 #' supplied list of this step (both empty is the no-list run). Refused otherwise with `workflow_execution_invalid`.

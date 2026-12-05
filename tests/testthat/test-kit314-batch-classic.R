@@ -85,7 +85,13 @@ test_that("T6 the batch alone in the model tests the normalised table with the b
     expect_identical(resolved$formula_used, "~ 0 + group + batch")
     expect_null(resolved$matrix)
     expect_identical(resolved$w_terms, character())
-    expect_identical(workflowRuvDaMethodOfArgs(declared@args), "ruv_batch_trend_robust")
+    # KIT-320: the state declares the exact step; under the earlier rule it declares nothing and keeps the earlier code
+    expect_identical(declared@args$ruvCovariates$ruv_batch_se, "exact_per_comparison")
+    expect_identical(workflowRuvDaMethodOfArgs(declared@args), "ruv_batch_exact_se_trend_robust")
+    earlier <- withr::with_options(list(MultiScholaR.ruv_batch_se = "contrasts_fit"),
+        declareProtRuvNoFactors(kit314ClassicObject(fixture), list(ruv_design = "batch_in_model", ruv_batch_column = "batch")))
+    expect_null(earlier@args$ruvCovariates$ruv_batch_se)
+    expect_identical(workflowRuvDaMethodOfArgs(earlier@args), "ruv_batch_trend_robust")
     expect_false(any(grepl("^W[0-9]+$", names(declared@design_matrix))))
     aliased <- fixture$design
     aliased$batch <- aliased$group

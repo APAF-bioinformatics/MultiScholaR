@@ -605,7 +605,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
         # (`threshold_values_in_filter`; neither it nor strict mode was measured), a recorded step without the marker replays
         # with the earlier rule.
         fixed = c(list(missing_value_comparison = "counts", protein_normalisation_fallback = "remove",
-            threshold_values_in_filter = "present", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()))
+            threshold_values_in_filter = "present", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(), ruvBatchSeFixed()))
 }
 
 #' Today's normalisation declaration takes none of the new design's parameters (KIT-126 audit F-06, KIT-129 B1): its
@@ -1425,7 +1425,7 @@ diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared"), firs
             if (declared_rules) diaRuvCovariatesRuleParameters, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS,
             if (batch) c("ruv_design", "ruv_batch_column")),
         # KIT-313: the replay markers of the first-pass rule; the first-pass variant declares the share and the floor.
-        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()),
+        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(), ruvBatchSeFixed()),
         kernel = function(object, parameters, store) {
             if (declared_rules && (batch != isTRUE(parameters$ruv_design %in% RUV_BATCH_DESIGNS))) {
                 cli::cli_abort("the batch designs run under their own declaration, with ruv_batch_column = \"batch\"",
@@ -1826,7 +1826,9 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     with_w@args$ruvCovariates <- c(list(k = best_k, percentage_as_neg_ctrl = NA_real_, control_count = control_count,
         replicate_structure = result$replicate_structure, block_reason = result$block_reason, blocks = result$blocks,
         ruv_grouping_variable = parameters$ruv_grouping_variable, separation_score = NA_real_, composite_score = NA_real_,
-        max_acceptable_k = NA_integer_, ruv_mode = ruv_mode), rules, if (batch_design) list(ruv_batch_column = parameters$ruv_batch_column))
+        max_acceptable_k = NA_integer_, ruv_mode = ruv_mode), rules, if (batch_design) list(ruv_batch_column = parameters$ruv_batch_column),
+        # KIT-320 (VAL-651 (3)): the batch alone in the model takes the exact per-comparison step; absent under the earlier rule
+        if (batch_design && !isTRUE(best_k > 0L) && ruvBatchSeInForce()) list(ruv_batch_se = "exact_per_comparison"))
     # KIT-312 (VAL-553): the supplied controls leave the states the DA reads, after W is estimated and applied; the owned
     # DPC EList the limpa DA fits loses their rows with them.
     removed_controls <- NULL

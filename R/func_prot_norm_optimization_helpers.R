@@ -1641,7 +1641,11 @@ declareProtRuvNoFactors <- function(normalised, record) {
     ruv_k_rule = record$ruv_k_rule %||% NA_character_, ruv_k_estimate = record$ruv_k_estimate %||% NA_integer_,
     ruv_applied = FALSE, ruv_not_applied_reason = record$reason %||% NA_character_, tested_matrix = "normalised")
   # KIT-314: a batch design names the column the DA carries as a fixed term (absent for every earlier design).
-  if (!is.null(record$ruv_batch_column)) normalised@args$ruvCovariates$ruv_batch_column <- record$ruv_batch_column
+  if (!is.null(record$ruv_batch_column)) {
+    normalised@args$ruvCovariates$ruv_batch_column <- record$ruv_batch_column
+    # KIT-320 (VAL-651 (3)): the batch alone in the model takes the exact per-comparison step; absent under the earlier rule
+    if (ruvBatchSeInForce()) normalised@args$ruvCovariates$ruv_batch_se <- "exact_per_comparison"
+  }
   normalised
 }
 
@@ -1696,12 +1700,12 @@ refuseProtRuvModelObject <- function(theObject, caller) {
 #' values applies and no filter is added. `no_corrected_intensity` names the proteins tested without a corrected row.
 #' The test is refused (`omics_ruv_no_residual_df`) when the samples left at DA time minus the rank of the model
 #' matrix (groups, covariates of the formula, W) is below 1 (audit F-04).
-#' @return NULL, or `list(matrix, formula_used, w_terms, declaration, no_corrected_intensity)` (`matrix` NULL and `exact`
-#'   FALSE for a new design without factors: the object's own table is tested).
+#' @return NULL, or `list(matrix, formula_used, w_terms, declaration, no_corrected_intensity)` (`matrix` NULL for a new
+#'   design without factors: the object's own table is tested; `exact` TRUE there only when the state declares `ruv_batch_se`).
 #' @noRd
 resolveProtRuvModelInput <- function(theObject, formula_string) {
   # KIT-129 integration item 2: a new design without factors tests its own (normalised) table with the formula as given,
-  # by the new designs' test (`exact = FALSE`: no W in the model, decision M29; the TREAT settings, M30).
+  # by the new designs' test (`exact` only where the state declares the batch, `ruv_batch_se`; no W in the model, decision M29; the TREAT settings, M30).
   if (protRuvNoFactorsDeclared(theObject)) {
     if (!is.null(theObject@args$ruv_uncorrected_quant) || length(grep("^W[0-9]+$", names(theObject@design_matrix)))) {
       cli::cli_abort("the object declares a RUV design without factors but carries factors or a second matrix; the test is refused",
@@ -1710,8 +1714,9 @@ resolveProtRuvModelInput <- function(theObject, formula_string) {
     declaration <- theObject@args$ruvCovariates
     formula_used <- formula_string
     if (!is.null(declaration$ruv_batch_column)) formula_used <- protRuvBatchModel(theObject, formula_string, declaration$ruv_batch_column)
+    # KIT-320: the batch alone in the model is tested by the exact per-comparison step when the state declares it
     return(list(matrix = NULL, formula_used = formula_used, w_terms = character(), declaration = declaration,
-      no_corrected_intensity = character(), exact = FALSE))
+      no_corrected_intensity = character(), exact = identical(declaration[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")))
   }
   uncorrected <- theObject@args$ruv_uncorrected_quant
   declared <- protRuvModelDeclared(theObject)

@@ -847,7 +847,11 @@ workflowReplayRuleMarkers <- list(
     # KIT-312 (VAL-547, VAL-553): a RUV step under the design supplied_controls removes the listed controls from the
     # tables that go to the DA and to every other consumer, and refuses a protected list other than its own ("removed");
     # records made before tested them in transcriptomics and proteomics and checked nothing ("tested").
-    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"))
+    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"),
+    # KIT-320 (VAL-651 (3)): a RUV step of a batch design without factors declares the exact per-comparison standard
+    # error in the state ("exact_per_comparison"); records made before tested the batch alone with contrasts.fit
+    # ("contrasts_fit"). Classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: edgeR is exact).
+    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1594,6 +1598,8 @@ workflowRecordReportSources <- list(
     ruvcov_control_count = list(record = c("outcomes", "protein_ruv_covariates", "control_count")),
     ruvcov_replicate_structure = list(record = c("outcomes", "protein_ruv_covariates", "replicate_structure")),
     ruvcov_mode = list(record = c("outcomes", "protein_ruv_covariates", "ruv_mode")),
+    # KIT-320: the contrast step the RUV step names (the limpa report's contrast sentence)
+    ruvcov_se_method = list(record = c("outcomes", "protein_ruv_covariates", "ruv_se_method")),
     da_ruv_mode = list(record = c("model", "ruv_mode")),
     da_model = list(record = c("model", "model")),
     da_formula_used = list(record = c("model", "formula_used")),

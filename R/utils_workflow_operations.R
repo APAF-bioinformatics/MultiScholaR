@@ -294,6 +294,8 @@ workflowRuvDaMethodOfArgs <- function(args) {
     omics <- args[["ruvFactorsDeclaration", exact = TRUE]]
     if (is.list(omics)) {
         if (!is.null(omics[["ruv_batch_column", exact = TRUE]])) {
+            # KIT-320: the declaration's field, written when any assay has no W (absent under the earlier rule)
+            if (identical(omics[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) return("limma_ruv_batch_exact_se")
             return(if (isTRUE(any(unlist(omics$k) > 0L))) "limma_ruv_factors_batch_exact_se" else "limma_ruv_batch")
         }
         return("limma_ruv_factors_exact_se")
@@ -303,12 +305,14 @@ workflowRuvDaMethodOfArgs <- function(args) {
     factors <- isTRUE(declaration$k > 0) && identical(declaration$ruv_mode, "covariates")
     if (!is.null(declaration[["ruv_design", exact = TRUE]])) {
         if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) {
-            return(if (factors) "ruv_factors_batch_exact_se_trend_robust" else "ruv_batch_trend_robust")
+            return(if (factors) "ruv_factors_batch_exact_se_trend_robust" else
+                if (identical(declaration[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) "ruv_batch_exact_se_trend_robust" else "ruv_batch_trend_robust")
         }
         return(if (factors) "ruv_factors_exact_se_trend_robust" else "ruv_none_trend_robust")
     }
     if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) {
-        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_batch_exact_se" else "dpcde_ruv_batch")
+        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_batch_exact_se" else
+            if (identical(declaration[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) "dpcde_ruv_batch_exact_se" else "dpcde_ruv_batch")
         return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
     }
     NULL
