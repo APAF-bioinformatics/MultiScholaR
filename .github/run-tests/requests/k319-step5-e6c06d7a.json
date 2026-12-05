@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-319 mechanics re-send 2 (VAL-537) of the KIT-082 probe file: probe$reads clashed with the worker helper's field; renamed; base+probe versus head",
+  "label": "KIT-319 probe re-send 2, base+probe c89ba036 vs head e6c06d7a",
+  "package_commit": "e6c06d7a5c907baf09af89e684fbb5af2419a697",
+  "base_commit": "c89ba036217458fd9566f1f17ee384965e054ad4",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
