@@ -162,8 +162,8 @@ test_that("8.1 (i): as a script step the guard makes the script exit non-zero wi
     expect_identical(sort(list.files(good, recursive = TRUE)), c("started.txt"))
 })
 
-write_record <- function(unit_out, run, option, set = "s1", unit = "u1", fp = NULL, extra = list(), induced = "", variant = "N1", design = "A", outcome = "completed", parts = NULL) {
-    rec <- c(list(run = run, set = set, unit = unit, option = option, route = "prot_x", induced = induced, variant = variant, design = design,
+write_record <- function(unit_out, run, option, set = "s1", unit = "u1", fp = NULL, extra = list(), induced = "", variant = "N1", design = "A", outcome = "completed", parts = NULL, route = "prot_x") {
+    rec <- c(list(run = run, set = set, unit = unit, option = option, route = route, induced = induced, variant = variant, design = design,
                   refusal_class = NA, outcome = outcome,
                   pre_ruv = list(sha256 = fp %||% sha(paste(run, "fp")), parts = parts %||% list(partA = sha(paste(run, "A")), partB = sha(paste(run, "B")))),
                   matrix_pre_ruv_sha256 = sha(paste(run, "mat"))), extra)
@@ -365,8 +365,12 @@ test_that("7.4: a request whose design group holds no `none` is refused by the g
     good <- list(scripts = list(script("counted;units=re:^H;opts=legacy_automatic,none;designb=technical_replicates,none;replica=none"),
                                 list(path = "docs/qa/workflow-execution/kit/kit-295/score-job.R", args = list("o-score"))))
     expect_true(k317CheckRequestBaselines(good))
-    bad_bd <- good; bad_bd$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,none;bd=groups_all_features_batch,none")      # M-04: counted.R parses no bd token yet
+    bad_bd <- good; bad_bd$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,none;batch=groups_all_features_batch,none")      # M-04: an unknown token is refused
     expect_identical(refusal_class(k317CheckRequestBaselines(bad_bd)), "k317_unknown_token")
+    ok_bd <- good; ok_bd$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,none;bd=groups_all_features_batch,none;bdn2=none")      # S3: bd and bdn2 are tokens, each group with its own none
+    expect_true(k317CheckRequestBaselines(ok_bd))
+    no_none_bd <- good; no_none_bd$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,none;bd=groups_all_features_batch")
+    expect_identical(refusal_class(k317CheckRequestBaselines(no_none_bd)), "k317_baseline_not_in_plan")
     bad_b <- good; bad_b$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic;designb=technical_replicates")
     expect_identical(refusal_class(k317CheckRequestBaselines(bad_b)), "k317_baseline_not_in_plan")
     only_opts <- good; only_opts$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,supplied_controls")      # opts always gets its none
@@ -458,7 +462,8 @@ test_that("M-04: counted.R's token parser and the harness token list agree, and 
                        if (any(grepl('startsWith\\(t, "units="\\)', counted))) "units", if (any(grepl('"counted" %in%', counted))) "counted"))
     expect_setequal(parsed, K317_ONLY_TOKENS)
     expect_true(k317CheckOnlyTokens("counted;units=u;opts=a,none;replica=none"))
-    expect_identical(refusal_class(k317CheckOnlyTokens("counted;units=u;opts=a,none;bd=none")), "k317_unknown_token")
+    expect_identical(refusal_class(k317CheckOnlyTokens("counted;units=u;opts=a,none;batch=none")), "k317_unknown_token")
+    expect_true(k317CheckOnlyTokens("counted;units=u;opts=a,none;bd=none;bdn2=none"))
     expect_true(any(grepl("k317CheckOnlyTokens(only)", counted, fixed = TRUE)))
 })
 
@@ -617,7 +622,9 @@ test_that("N-04/P-02/P-04: the three per-job maps are the builder's output, hold
         m <- utils::read.delim(file.path(hdir, paste0("l0-map-", jb, ".tsv")), colClasses = "character", na.strings = character())
         expect_identical(digest::digest(file = file.path(hdir, paste0("l0-map-", jb, ".tsv")), algo = "sha256"), pins$V2[pins$V1 == jb])
         expect_true(all(lengths(strsplit(m$l0_key, "|", fixed = TRUE)) == 6L))
-        expect_true(all(grepl("^[0-9]+/[0-9]+/[^#]+#", m$ref_key)))
+        expect_true(all(grepl("^[0-9]+/[0-9]+/[^#]+#", m$ref_key[m$kind == "baseline"])))
+        expect_true(all(lengths(strsplit(m$ref_key[m$kind == "within"], "|", fixed = TRUE)) == 6L))      # S3: a within pair names an L0 cell of the same job
+        expect_false(any(grepl("call_counts", m$fields[grepl("\\|first_pass_nulls\\|", m$l0_key)])))      # S3 (r0.5 T-04): the first_pass_nulls pairs do not compare call counts
         expect_true(all(m$fields[grepl("\\|supplied_controls\\|", m$l0_key)] == "controls_matched"))
         mu <- unique(vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 2L))
         expect_setequal(mu, cells$units[cells$job == jb])      # only this job's units: a pair of another job is never "missing" here
@@ -637,7 +644,8 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     d <- withr::local_tempdir()
     msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
     base <- c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha)
-    expect_identical(gen(file.path(d, "g0"), c(base, "--inject", "over_ceiling"))$status, 1L)      # the gate still works (a 12 core-h ceiling in this fixture)
+    expect_identical(gen(file.path(d, "g0"), c(base, "--inject", "over_ceiling"))$status, 1L)
+    base <- c(base, "--accept-over-ceiling")      # the S3 projection is above 26 core-h until the coordinator decides; the flag is the recorded-decision switch      # the gate still works (a 12 core-h ceiling in this fixture)
     expect_identical(gen(file.path(d, "g1"), "--l0")$status, 1L)                                # the baseline root and manifest hash are required
     expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", strrep("0", 64L)))$status, 1L)
     expect_identical(gen(file.path(d, "g3"), c("--l0", "--baseline-root", "docs/qa/kit-317/no-such-folder", "--manifest-sha256", msha))$status, 1L)
@@ -752,7 +760,7 @@ test_that("N-06 and N-11: a missing import-ids file leaves a note and a FALSE ch
     write_record(uo, "lipid_s0-1@none", "none", unit = "lipid_s0-1")
     plant(file.path(cells, "lipid_s0-1@none", "private", "import-ids.tsv"), "assay\tid\nLCMS_Pos\ta\nLCMS_Neg\tb")
     st <- k317L0UnitRows(uo, cells)$status
-    expect_identical(st$lipid_assay_names_ok, "TRUE"); expect_identical(st$record_fields_all_present, "FALSE")
+    expect_identical(st$lipid_assay_names_ok, "TRUE"); expect_identical(st$record_fields_all_present, "not_applicable")      # a none cell: S3 rule 2
     plant(file.path(cells, "lipid_s0-1@none", "private", "import-ids.tsv"), "assay\tid\npos\ta")
     expect_identical(k317L0UnitRows(uo, cells)$status$lipid_assay_names_ok, "FALSE")
     expect_true("ruv_controls_removed_sha256" %in% K317_RECORD_FIELDS)      # N-07: the app's name
@@ -916,7 +924,7 @@ test_that("Q-05: the generator judges each map at the package commit, not in the
     skip_if(Sys.which("python3") == "" || Sys.which("git") == "")
     d <- withr::local_tempdir()
     msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
-    base <- c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha)
+    base <- c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha, "--accept-over-ceiling")
     head <- withr::with_dir(root, system2("git", c("rev-parse", "HEAD"), stdout = TRUE))
     r1 <- gen(file.path(d, "g1"), c(base, "--package-commit", head)); expect_identical(r1$status, 0L)
     r2 <- gen(file.path(d, "g2"), c(base, "--package-commit", strrep("0123456789", 4L))); expect_identical(r2$status, 1L)
@@ -930,14 +938,14 @@ test_that("N-09: the report filter drops replica runs and the replica-only none 
     plan <- data.frame(run = c("u1@none", "u1@first_pass_nulls"), option = c("none", "first_pass_nulls"), replica = c("TRUE", "FALSE"))
     tsv(plan, file.path(d, "plan.tsv"))
     tsv(data.frame(run = plan$run, option = plan$option, measure = "m", value = c("1", "2"), baseline_run = c("u1@none", "u1@none")), file.path(sc, "metrics.tsv"))
-    for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv")) tsv(data.frame(option = plan$option, median = c("0.1", "0.2")), file.path(sc, f))
+    for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv", "pair-concordance.tsv")) tsv(data.frame(option = plan$option, median = c("0.1", "0.2")), file.path(sc, f))
     tsv(data.frame(option_a = "none", option_b = "first_pass_nulls", jaccard = "0.5"), file.path(sc, "agreement.tsv"))
     writeLines("u1@none", file.path(sc, "replica-runs.txt"))
     k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "res"))
     rd <- function(f) utils::read.delim(file.path(d, "res", f), colClasses = "character")
     expect_identical(rd("metrics.tsv")$run, "u1@first_pass_nulls")            # replica run dropped; the other option kept, its baseline_run still names the replica
     expect_identical(rd("metrics.tsv")$baseline_run, "u1@none")
-    for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv")) expect_identical(rd(f)$option, "first_pass_nulls", info = f)
+    for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv", "pair-concordance.tsv")) expect_identical(rd(f)$option, "first_pass_nulls", info = f)      # S3: pair-concordance.tsv too
     expect_identical(rd("agreement.tsv")$option_a, "none")                     # the none-vs-X row stays
     note <- readLines(file.path(d, "res", "report-filter-note.txt"))
     expect_true(grepl("replica runs are excluded", note)); expect_false(grepl("[0-9]", note))
@@ -945,8 +953,10 @@ test_that("N-09: the report filter drops replica runs and the replica-only none 
     # job a: an empty list; the none aggregates are the reported ones and stay
     sa <- file.path(d, "scored-a"); dir.create(sa)
     tsv(data.frame(option = c("none", "x"), median = c("0.1", "0.2")), file.path(sa, "set-summary.tsv")); writeLines(character(), file.path(sa, "replica-runs.txt"))
-    k317ReportFilter(sa, file.path(d, "plan.tsv"), file.path(d, "res-a"))
+    tsv(data.frame(run = "u1@none", option = "none", replica = "FALSE"), file.path(d, "plan-a.tsv"))
+    k317ReportFilter(sa, file.path(d, "plan-a.tsv"), file.path(d, "res-a"))
     expect_identical(utils::read.delim(file.path(d, "res-a", "set-summary.tsv"), colClasses = "character")$option, c("none", "x"))
+    expect_false(grepl("tsv", readLines(file.path(d, "res-a", "report-filter-note.txt"))))      # T-05: no file lost a row in job a, so none is named
 })
 
 test_that("N-09: the report filter refuses with a class, and writes nothing, on a missing list, an unknown run or a plan without its columns", {
@@ -962,4 +972,146 @@ test_that("N-09: the report filter refuses with a class, and writes nothing, on 
     expect_false(any(dir.exists(file.path(d, c("o1", "o2", "o3")))))
     r <- run_script("k317-report-filter.R", c(shQuote(sc), shQuote(file.path(d, "plan2.tsv")), shQuote(file.path(d, "o4"))))
     expect_identical(r$status, 1L)
+})
+
+# ---- S3: the report filter's plan input (T-01 to T-05), BD replicas, the record fields per option, the BD design step, the S3 L0 cells ---------------------
+
+test_that("T-01, T-02: score-job.R uploads option and replica in plan-columns.tsv and writes replica-runs.txt in every job (the list is empty without a replica)", {
+    run_sj <- function(plan) {
+        tmp <- withr::local_tempdir(.local_envir = parent.frame())
+        job <- file.path(tmp, "val-private", "job"); dir.create(job, recursive = TRUE)
+        writeLines("class\tcolumn", file.path(job, "plan-check-u.tsv"))
+        tsv(plan, file.path(job, "plan-u.tsv"))
+        withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
+        file.path(tmp, "val-private", "l0-out", "o")
+    }
+    base <- data.frame(run = c("u_none", "u_fp"), set = "s", unit = "u", option = c("none", "first_pass_nulls"), route = "r", option_class = "bogus", baseline_run = "", design_file = "", primary = "", key_adapter = "none",
+                       pair_rule = "none", full_unit = "", variant = "", design = "", level = "", primary_ok = "TRUE", nuisance_missing = "", stringsAsFactors = FALSE)
+    pb <- run_sj(cbind(base, replica = c("TRUE", "FALSE")))      # the scorer refuses the bogus option class afterwards; both files are written before the scorer runs
+    pc <- utils::read.delim(file.path(pb, "plan-columns.tsv"), colClasses = "character", na.strings = character())
+    expect_identical(names(pc), c("run", "option", "replica", "primary_ok", "nuisance_missing"))
+    expect_identical(pc$replica, c("TRUE", "FALSE")); expect_identical(pc$option, c("none", "first_pass_nulls"))
+    expect_identical(readLines(file.path(pb, "replica-runs.txt")), "u_none")
+    pa <- run_sj(base)      # job a: no replica column in the plan
+    expect_identical(utils::read.delim(file.path(pa, "plan-columns.tsv"), colClasses = "character")$replica, c("FALSE", "FALSE"))
+    expect_true(file.exists(file.path(pa, "replica-runs.txt")))
+    expect_length(readLines(file.path(pa, "replica-runs.txt")), 0L)
+    # and the filter reads the uploaded file as its plan
+    d <- withr::local_tempdir(); sc <- file.path(d, "scored"); dir.create(sc)
+    file.copy(file.path(pb, c("plan-columns.tsv", "replica-runs.txt")), sc)
+    tsv(data.frame(run = c("u_none", "u_fp"), option = c("none", "first_pass_nulls"), measure = "m"), file.path(sc, "metrics.tsv"))
+    r <- run_script("k317-report-filter.R", c(shQuote(sc), shQuote(file.path(sc, "plan-columns.tsv")), shQuote(file.path(d, "res"))))
+    expect_identical(r$status, 0L)
+    expect_identical(utils::read.delim(file.path(d, "res", "metrics.tsv"), colClasses = "character")$run, "u_fp")
+})
+
+test_that("T-03, T-04, T-05: the filter refuses a list that differs from the plan, refuses a non-empty results folder, leaves no half-built folder, and names only files that lost rows", {
+    d <- withr::local_tempdir(); sc <- file.path(d, "scored"); dir.create(sc)
+    tsv(data.frame(run = c("u1@none", "u1@x"), option = c("none", "x"), replica = c("TRUE", "FALSE")), file.path(d, "plan.tsv"))
+    tsv(data.frame(run = c("u1@none", "u1@x"), measure = "m"), file.path(sc, "metrics.tsv"))
+    tsv(data.frame(unit = "u1", note = "n"), file.path(sc, "unit-note.tsv"))      # no run column: not filtered
+    writeLines("u1@x", file.path(sc, "replica-runs.txt"))      # the list names a run the plan does not flag
+    expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o1"))), "k317_report_filter_list_mismatch")
+    writeLines(character(), file.path(sc, "replica-runs.txt"))      # an empty list while the plan flags a replica
+    expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o1"))), "k317_report_filter_list_mismatch")
+    writeLines("u1@none", file.path(sc, "replica-runs.txt"))
+    dir.create(file.path(d, "o2")); writeLines("stale", file.path(d, "o2", "old.txt"))
+    expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o2"))), "k317_report_filter_out_dir_not_empty")
+    expect_identical(readLines(file.path(d, "o2", "old.txt")), "stale")
+    expect_false(dir.exists(file.path(d, "o1")))
+    k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o3"))
+    expect_identical(list.files(d, "k317-building"), character())      # the temporary folder is gone
+    note <- readLines(file.path(d, "o3", "report-filter-note.txt"))
+    expect_true(grepl("metrics.tsv", note, fixed = TRUE)); expect_false(grepl("unit-note", note, fixed = TRUE))
+    dir.create(file.path(d, "o4"))      # an empty existing folder is fine
+    expect_identical(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o4")), "metrics.tsv")
+})
+
+test_that("S3: counted.R marks the replicas by option in every design and variant, parses bd and bdn2 into design BD, and writes the replica cells from the cell specification", {
+    counted <- readLines(file.path(kit, "..", "kit-295", "counted.R"), warn = FALSE)
+    expect_true(any(grepl("plan$replica <- plan$option %in% ropts", counted, fixed = TRUE)))
+    expect_true(any(grepl("K295_SPECS$option %in% ropts", counted, fixed = TRUE)))
+    expect_true(any(grepl('mk(unit_id, bd_opts, design = "BD")', counted, fixed = TRUE)))
+    expect_true(any(grepl('mk(unit_id, bdn2_opts, variant = "N2", design = "BD")', counted, fixed = TRUE)))
+    expect_false(any(grepl("function(o) runname(unit_id, o)", counted, fixed = TRUE)))      # not by the design-A run name
+    env <- new.env(parent = globalenv()); src295(env)
+    expect_identical(env$k295CellRuv("trx_screen", "batch_in_model"), "off")
+})
+
+test_that("S3: record_fields_all_present is read over the fields the cell's option writes (three known-answer cases)", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp)); cells <- file.path(tmp, "cells")
+    flat <- list(ruv_first_pass_control_share = 0.5, ruv_first_pass_control_min = 5, ruv_first_pass_estimator = "x", ruv_design_correlation = 0.1, ruv_design_correlation_bound = 0.9,
+                 ruv_design_correlation_outcome = "ok", ruv_design_correlation_warning_domain = "w", ruv_design_correlation_refusal_domain = "r")
+    # 1. a two-assay lipid first_pass_nulls record: share and min flat, the five correlation names as <field>_per_assay, no estimator
+    uo1 <- file.path(tmp, "u1"); dir.create(uo1)
+    write_record(uo1, "l@fp", "first_pass_nulls", unit = "l", route = "lipid_canonical")
+    per <- list(LCMS_Neg = 1, LCMS_Pos = 2)
+    write_arec(uo1, "l@fp", list(list(step = "ruv", outcomes = c(flat[1:2], stats::setNames(rep(list(per), 5L), paste0(c("ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_outcome", "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain"), "_per_assay"))))))
+    st1 <- k317L0UnitRows(uo1, cells)$status
+    expect_identical(st1$has_ruv_design_correlation, "TRUE"); expect_identical(st1$has_ruv_first_pass_estimator, "not_written")
+    expect_identical(st1$record_fields_all_present, "TRUE")
+    # a per-assay field with one assay missing is not present
+    write_arec(uo1, "l@fp", list(list(step = "ruv", outcomes = c(flat[1:2], list(ruv_design_correlation_per_assay = list(LCMS_Neg = 1, LCMS_Pos = NULL))))))
+    expect_identical(k317L0UnitRows(uo1, cells)$status$has_ruv_design_correlation, "FALSE")
+    # 2. a none cell: the rule does not apply
+    uo2 <- file.path(tmp, "u2"); dir.create(uo2); write_record(uo2, "p@none", "none", unit = "p")
+    expect_identical(k317L0UnitRows(uo2, cells)$status$record_fields_all_present, "not_applicable")
+    # 3. a proteomics first_pass_nulls record missing one flat field reads FALSE; the complete one reads TRUE
+    uo3 <- file.path(tmp, "u3"); dir.create(uo3); write_record(uo3, "p@fp", "first_pass_nulls", unit = "p")
+    write_arec(uo3, "p@fp", list(list(step = "ruv", outcomes = flat[setdiff(names(flat), "ruv_first_pass_control_min")])))
+    expect_identical(k317L0UnitRows(uo3, cells)$status$record_fields_all_present, "FALSE")
+    write_arec(uo3, "p@fp", list(list(step = "ruv", outcomes = flat)))
+    expect_identical(k317L0UnitRows(uo3, cells)$status$record_fields_all_present, "TRUE")
+    # the batch options read their own two names
+    uo4 <- file.path(tmp, "u4"); dir.create(uo4); write_record(uo4, "p@b", "batch_in_model", unit = "p", design = "BD")
+    write_arec(uo4, "p@b", list(list(step = "ruv", outcomes = list(ruv_batch_column = "batch"))))
+    expect_identical(k317L0UnitRows(uo4, cells)$status$record_fields_all_present, "FALSE")
+    write_arec(uo4, "p@b", list(list(step = "ruv", outcomes = list(ruv_batch_column = "batch", ruv_batch_levels = 4))))
+    expect_identical(k317L0UnitRows(uo4, cells)$status$record_fields_all_present, "TRUE")
+})
+
+test_that("S3: the design BD step enters the declared batch level by level through the design tab, and refuses a design without the column", {
+    env <- new.env(parent = globalenv()); src295(env)
+    design <- data.frame(sample = c("s1", "s2", "s3", "s4"), group = c("a", "a", "b", "b"), batch = c("p1", "p2", "p1", "p2"), stringsAsFactors = FALSE)
+    calls <- character()
+    api <- list(design_overrides = function() calls <<- c(calls, "overrides"), set = function(values) calls <<- c(calls, paste0("set:", paste(names(values), collapse = "+"), "=", paste(unlist(values), collapse = ","))),
+                press = function(id) calls <<- c(calls, paste0("press:", id)), design = function(...) calls <<- c(calls, "design"))
+    script <- list(steps = list(list(id = "import", run = function(api) NULL), list(id = "design", run = function(api) stop("replaced"))))
+    out <- env$k295BatchDesignScript(script, design, "batch")
+    out$steps[[2L]]$run(api)
+    expect_identical(calls[[1L]], "overrides"); expect_identical(calls[[length(calls)]], "design")      # the batch is entered before the design is built
+    expect_identical(sum(grepl("^press:design-builder-assign_batch$", calls)), 2L)
+    expect_true(any(grepl("batch_value=s1,s3,p1", calls, fixed = TRUE)) || any(grepl("selected_runs+design-builder-batch_value=s1,s3,p1", calls, fixed = TRUE)))
+    expect_identical(out$steps[[1L]]$id, "import")
+    expect_identical(refusal_class(env$k295BatchDesignScript(script, design[, c("sample", "group")], "batch")), "simpleError")
+    expect_true(any(grepl("k317_bd_no_batch_column", tryCatch(env$k295BatchDesignScript(script, design, ""), error = function(e) conditionMessage(e)), fixed = TRUE)))
+})
+
+test_that("S3: the L0 cell list carries the design BD cells (TMT, SEQC, qpair, lipid_s3), the maps their within-job pairs, and the request record the sha256 of l0-cells.tsv and the provisional mark", {
+    skip_if(Sys.which("python3") == "")
+    cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    bd <- cells[nzchar(cells$bd), ]
+    expect_setequal(bd$l0_id, c("l0-tmt", "l0-seqc-site", "l0-qpair-refusal", "l0-lipid-s3-refusal"))
+    expect_true(all(bd$bd == "batch_in_model,groups_all_features_batch,none"))
+    expect_identical(cells$bdn2[cells$l0_id == "l0-lipid-s3-refusal"], "batch_in_model,groups_all_features_batch,none")
+    m <- do.call(rbind, lapply(c("a", "b", "c"), function(j) utils::read.delim(file.path(hdir, paste0("l0-map-", j, ".tsv")), colClasses = "character", na.strings = character())))
+    w <- m[m$kind == "within", ]
+    expect_identical(sum(grepl("l0-tmt:bd", w$pair_id)), 3L); expect_identical(sum(grepl("l0-seqc-site:bd", w$pair_id)), 3L)
+    expect_identical(sum(grepl("refusal:bd", w$pair_id)), 3L)      # qpair 1 (none against A), lipid_s3 2 (N1 and N2): a refusal-only unit has no batch cell to compare
+    expect_true(all(w$fields[grepl("none-vs-A", w$pair_id)] == "matrix_pre_ruv"))
+    expect_true(all(w$fields[!grepl("none-vs-A", w$pair_id)] == "fingerprint;matrix_pre_ruv"))
+    d <- withr::local_tempdir()
+    msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
+    r <- gen(file.path(d, "g"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha, "--accept-over-ceiling")); expect_identical(r$status, 0L)
+    rec <- jsonlite::read_json(list.files(file.path(d, "g", "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
+    expect_identical(rec$l0_cells_sha256, digest::digest(file = file.path(hdir, "l0-cells.tsv"), algo = "sha256"))
+    expect_match(rec$l0_provisional, "provisional until KIT-314 lands")
+    prj <- utils::read.delim(file.path(d, "g", "l0-projection.tsv"), colClasses = "character")
+    expect_identical(sum(prj$l0_id == "PROVISIONAL"), 1L)
+    reqs <- list.files(file.path(d, "g", "requests"), "[.]json$", full.names = TRUE)
+    args <- unlist(lapply(reqs, function(f) lapply(jsonlite::read_json(f, simplifyVector = FALSE)$scripts, function(s) if (basename(s$path) == "counted.R") s$args[[7L]])))
+    expect_identical(sum(grepl(";bd=batch_in_model,groups_all_features_batch,none", args, fixed = TRUE)), 4L)
+    expect_identical(sum(grepl(";bdn2=", args, fixed = TRUE)), 1L)
+    # the real S3 projection is above the 26 core-h ceiling: the generator refuses without the recorded decision
+    expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha))$status, 1L)
 })
