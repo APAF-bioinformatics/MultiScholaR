@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-318 r0.4 (VAL-643): fail-first pair of the corrected new test file after the registry-load correction (code defect, run 47547062934 had no head result); base = dbaa534c plus the file; predictions-selectable.md at 1697da04",
+  "label": "KIT-318 r0.4 new file 0f757425",
+  "package_commit": "0f75742559738b3f9b4228cb01a152cbb9810595",
+  "base_commit": "3b4854247f4fbc69812b5e51518262e93a07420b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit318-trx-legacy-estimation.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

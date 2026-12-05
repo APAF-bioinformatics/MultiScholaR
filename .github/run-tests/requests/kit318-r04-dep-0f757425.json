@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-318 r0.4 (VAL-643): head-only run of the dependents after the registry-load correction; compared with the base results of run 47547062934 (same base dbaa534c, valid); predictions-selectable.md at 1697da04",
+  "label": "KIT-318 r0.4 dependents head 0f757425",
+  "package_commit": "0f75742559738b3f9b4228cb01a152cbb9810595",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-trx-declarations.R",
+    "test-trx-norm-module.R",
+    "test-trx-norm-core.R",
+    "test-workflow-operation-registry.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R",
+    "test-trx-ruv-designs.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-module-ci-trx-norm.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
