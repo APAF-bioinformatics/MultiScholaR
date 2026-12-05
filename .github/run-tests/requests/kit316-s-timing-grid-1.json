@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637, audit I-05), timing grid of the two-variant shuffle request on fourteen shapes for the automatic size limit (prediction CP-T); seconds, megabytes, statuses only; simulator line",
+  "label": "KIT-316 timing grid at 41bb0b74",
+  "package_commit": "41bb0b748a84119d991a3c2da12dec0444d3902b",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_timing.R",
+      "args": [
+        "k316-timing",
+        "grid"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-timing",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
