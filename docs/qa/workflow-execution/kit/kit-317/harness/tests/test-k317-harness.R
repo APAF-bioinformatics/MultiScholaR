@@ -174,7 +174,7 @@ write_record <- function(unit_out, run, option, set = "s1", unit = "u1", fp = NU
 `%||%` <- function(a, b) if (is.null(a)) b else a
 write_arec <- function(unit_out, run, steps) {      # the app's analysis record as k295Hook writes it: records/<run>/analysis-record.json with steps[].outcomes.<field>
     dir.create(file.path(unit_out, "records", run), recursive = TRUE, showWarnings = FALSE)
-    jsonlite::write_json(list(steps = steps), file.path(unit_out, "records", run, "analysis-record.json"), auto_unbox = TRUE)
+    jsonlite::write_json(list(steps = steps), file.path(unit_out, "records", run, "analysis-record.json"), auto_unbox = TRUE, null = "null")      # a NULL entry stays a JSON null (S3 per-assay fixture)
 }
 
 test_that("8.1 (i): L0 finish exports the allowlist only, keeps hashes and counts private, and runs the guard", {

@@ -31,3 +31,6 @@ run_id	job_seconds	core_hours	note
 47486516747	794	0.88	head 14 (plan 27 s, scripts 739 s, results 28 s)
 total	21638	24.04	ceiling 26 core-h (coordinator decision 2026-12-05), 1.96 left; each run restored the 1.55 GB cache
 VAL-54 cap of 3 used by head 5b, probe b and the earlier re-send; instrument runs 4 and 5 (heads 11, 12) under VAL-537
+S3 lane (ceiling 20 core-h, separate from the closed 26 lane; started 2026-12-05):
+47491611910	683	0.76	S3 base 1
+47491614035	682	0.76	S3 head 1 (1 fixture slip: per-assay NULL written as {})
