@@ -1,6 +1,6 @@
 # KIT-316 (VAL-559 item 3, VAL-562): the statistics of the diagnostics beside the RUV choice (R/func_ruv_diagnostics.R).
 # Sequence A: T1 (scale), T2 (D1), T3 (D2), T4 (D3), T5 (D4), T6 (D5), rule L, and the function-level halves of T15
-# (technical replicates) and T16 (size and deadline). Then T7 (D7; the D6 half waits for KIT-313) and T8 (D8). Predictions: docs/qa/workflow-execution/kit/kit-316/predictions.md.
+# (technical replicates) and T16 (size and deadline). Then T7 (D6 and D7) and T8 (D8). Predictions: docs/qa/workflow-execution/kit/kit-316/predictions.md.
 # Every function called here is new, so on base (base + this file) each test fails because the function is absent,
 # except the tests named "guard", which hold on both.
 
@@ -855,6 +855,120 @@ test_that("T7 D7: statuses for a legacy option, technical replicates and terms t
     expect_identical(d7$q, 1L)
     expect_equal(d7$pairs$overlap, d1$pairs$overlap, tolerance = 1e-10)
     expect_equal(d7$pairs$overlap, sqrt(9 / 8), tolerance = 1e-10)
+})
+
+# ------------------------------------------------------------------------------------------------------------------
+# T7, the D6 half: the estimated factors against the groups and the batch (the reference's own property is KIT-313's
+# unit test; here the values and which reference stands beside which value).
+# ------------------------------------------------------------------------------------------------------------------
+
+test_that("T7 D6: a factor orthogonal to the groups gives 0 and one with correlation r gives r; the reference is KIT-313's at k = 1", {
+    group <- rep(c("A", "B"), each = 3L)
+    orthogonal <- matrix(c(1, 0, -1, 1, 0, -1), ncol = 1L, dimnames = list(paste0("s", 1:6), "W1"))
+    set.seed(31626)
+    stream <- .Random.seed
+    d6 <- ruvDiagD6(orthogonal, group)
+    expect_identical(.Random.seed, stream)
+    expect_identical(d6[c("status", "k", "groups", "association_source", "batch_declared", "first_pass_check")],
+        list(status = "ok", k = 1L, groups = 2L, association_source = "computed", batch_declared = FALSE, first_pass_check = FALSE))
+    expect_lt(abs(d6$factors$group), 1e-12)
+    expect_lt(abs(d6$joint), 1e-12)
+    expect_identical(d6$reference, list(seed = 20261204L, draws = 2000L, level = 0.95))
+    expect_identical(d6$factors$group_reference, ruvDesignCorrelationReference(group, 1L))
+    expect_identical(d6$joint_reference, ruvDesignCorrelationReference(group, 1L))
+    expect_identical(c(d6$factors$batch, d6$factors$batch_reference), c(NA_real_, NA_real_))
+    # the plot's values: the factor as it came, by sample, with the groups; no batch labels without a declared batch
+    expect_identical(d6[c("samples", "scores", "group", "labels")],
+        list(samples = paste0("s", 1:6), scores = unname(orthogonal), group = group, labels = list()))
+    group <- rep(c("A", "B"), each = 6L)
+    indicator <- (group == "B") * 1
+    w <- matrix(stats::rnorm(12) + 0.9 * indicator, ncol = 1L)
+    tied <- ruvDiagD6(w, group, first_pass_check = TRUE)
+    expect_equal(tied$factors$group, abs(stats::cor(w[, 1L], indicator)), tolerance = 1e-12)
+    # one factor: the joint value is the factor's own
+    expect_equal(tied$joint, tied$factors$group, tolerance = 1e-12)
+    expect_true(tied$first_pass_check)
+})
+
+test_that("T7 D6: k = 1 beside each factor and the run's k beside the joint value, over all group dimensions (K-13)", {
+    set.seed(31627)
+    group <- rep(c("A", "B", "C"), each = 4L)
+    contrast <- (group == "C") - (group == "A")
+    z <- stats::residuals(stats::lm(stats::rnorm(12) ~ group))
+    # w1 - w2 is a group contrast, so together the two factors hold a direction of the groups exactly; alone, the
+    # second has none of it and the first a part
+    W <- cbind(W1 = contrast + z, W2 = z)
+    d6 <- ruvDiagD6(W, group)
+    expect_identical(d6$k, 2L)
+    expect_identical(d6$groups, 3L)
+    expect_identical(d6$factors$factor, 1:2)
+    expect_identical(d6$factors$group, ruvFactorGroupAssociations(W, group))
+    expect_equal(d6$factors$group, c(sqrt(sum(contrast^2) / (sum(contrast^2) + sum(z^2))), 0), tolerance = 1e-10)
+    expect_identical(d6$joint, ruvFactorDesignCorrelation(W, group))
+    expect_equal(d6$joint, 1, tolerance = 1e-10)
+    expect_identical(d6$factors$group_reference, rep(ruvDesignCorrelationReference(group, 1L), 2L))
+    expect_identical(d6$joint_reference, ruvDesignCorrelationReference(group, 2L))
+    expect_gt(d6$joint_reference, d6$factors$group_reference[[1L]])
+    # the values the step recorded for UVR-070 are shown as recorded; a record of another length is not this run's
+    recorded <- ruvDiagD6(W, group, recorded = c(0.123, 0.456))
+    expect_identical(recorded$factors$group, c(0.123, 0.456))
+    expect_identical(recorded$association_source, "recorded")
+    expect_identical(recorded[c("joint", "joint_reference")], d6[c("joint", "joint_reference")])
+    expect_identical(ruvDiagD6(W, group, recorded = 0.123)[c("association_source", "factors")], d6[c("association_source", "factors")])
+})
+
+test_that("T7 D6: with a declared batch each factor is also read against the batch, with the reference on the batch column", {
+    set.seed(31628)
+    s8 <- kit316S8()
+    in_b2 <- (s8$batch == "b2") * 1
+    W <- cbind(stats::rnorm(12) + in_b2, stats::rnorm(12))
+    declaration <- omicBatchDeclaration(kit316Design(s8$group, s8$batch), "group")
+    d6 <- ruvDiagD6(W, s8$group, s8$batch, declaration)
+    expect_true(d6$batch_declared)
+    expect_equal(d6$factors$batch, abs(stats::cor(W, in_b2))[, 1L], tolerance = 1e-12)
+    expect_identical(d6$factors$batch, ruvFactorGroupAssociations(W, s8$batch))
+    expect_identical(d6$factors$batch_reference, rep(ruvDesignCorrelationReference(s8$batch, 1L), 2L))
+    expect_identical(d6$labels, list(batch = s8$batch))
+    # the group values do not depend on the batch
+    expect_identical(d6$factors$group, ruvDiagD6(W, s8$group)$factors$group)
+    # a batch column that is not a declared batch (one level) is not read
+    one_level <- ruvDiagD6(W, s8$group, rep("b1", 12L), omicBatchDeclaration(kit316Design(s8$group, rep("b1", 12L)), "group"))
+    expect_false(one_level$batch_declared)
+    expect_identical(one_level$factors$batch, c(NA_real_, NA_real_))
+})
+
+test_that("T7 D6: statuses for a legacy option, a run without a factor and a design of one group; with the after stage's cheap part", {
+    skip_if_not_installed("limma")
+    set.seed(31629)
+    s8 <- kit316S8()
+    w <- matrix(stats::rnorm(12), ncol = 1L)
+    expect_identical(ruvDiagD6(w, s8$group, legacy = TRUE), list(status = "legacy_option"))
+    expect_identical(ruvDiagD6(NULL, s8$group), list(status = "no_terms"))
+    expect_identical(ruvDiagD6(matrix(0, 12L, 0L), s8$group), list(status = "no_terms"))
+    expect_identical(ruvDiagD6(w, rep("A", 12L)), list(status = "not_computable", reason_code = "one_group"))
+    values <- kit316Names(matrix(stats::rnorm(20 * 12), 20, 12))
+    rownames(w) <- colnames(values)
+    design <- kit316Design(s8$group, s8$batch)
+    run <- list(legacy = FALSE, terms = w, test_values = values, all_features = FALSE, association_factors = 0.321,
+        first_pass_check = TRUE)
+    cheap <- computeRuvDiagnosticsOfRun("cheap", run, design, "group")
+    expect_identical(names(cheap), c("d6", "d7"))
+    expect_identical(cheap$d6, ruvDiagD6(w, s8$group, s8$batch, omicBatchDeclaration(design, "group"), recorded = 0.321,
+        first_pass_check = TRUE))
+    expect_identical(cheap$d6$factors$group, 0.321)
+    # the samples without a group are left out of the factors as they are of the design
+    design$group[[12L]] <- NA_character_
+    fewer <- computeRuvDiagnosticsOfRun("cheap", utils::modifyList(run, list(association_factors = NULL)), design, "group")
+    expect_identical(fewer$d6$samples, colnames(values)[1:11])
+    expect_identical(fewer$d6$factors$group, ruvFactorGroupAssociations(w[1:11, , drop = FALSE], s8$group[1:11]))
+    # declared technical replicates: D6 is shown as without them, D7 is not computed (ticket 3.5)
+    design <- kit316Design(s8$group, s8$batch)
+    technical <- computeRuvDiagnosticsOfRun("cheap", run, design, "group", units = rep(paste0("u", 1:6), each = 2L))
+    expect_identical(technical$d6, cheap$d6)
+    expect_identical(technical$d7, list(status = "technical_replicates"))
+    legacy <- list(status = "legacy_option")
+    expect_identical(computeRuvDiagnosticsOfRun("cheap", list(legacy = TRUE), design, "group"), list(d6 = legacy, d7 = legacy))
+    expect_identical(computeRuvDiagnosticsOfRun("shuffle", list(legacy = TRUE), design, "group"), list(d8 = legacy))
 })
 
 # ------------------------------------------------------------------------------------------------------------------

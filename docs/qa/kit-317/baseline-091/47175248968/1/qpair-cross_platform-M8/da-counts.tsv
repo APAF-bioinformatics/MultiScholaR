@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_platform-M8_first_pass_nulls	all	M8_vs_D6	22421	1	0	1	2
+qpair-cross_platform-M8_groups_all_features	all	M8_vs_D6	22421	10575	5467	5108	2
+qpair-cross_platform-M8_legacy_automatic	all	M8_vs_D6	22421	10152	5021	5131	1
+qpair-cross_platform-M8_legacy_manual	all	M8_vs_D6	22421	9825	4917	4908	2
+qpair-cross_platform-M8_none	all	M8_vs_D6	22421	10397	5123	5274	0

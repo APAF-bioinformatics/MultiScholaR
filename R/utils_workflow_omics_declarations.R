@@ -918,9 +918,10 @@ omicsRuvParameterNames <- c("ruv_mode", "ruv_grouping_variable", "percentage_min
 #' @param ruv_design KIT-129 integration item 1. `"legacy"` (the default): today's declaration, unchanged. `"declared"`:
 #'   the new design's declaration (`omicsRuvDesignOperation`).
 #' @param supplied KIT-129 fifth pass item 3: under `"declared"`, the declaration of the design `supplied_controls`.
+#' @param first_pass KIT-313: under `"declared"`, the first-pass variant, which declares the share and the floor.
 #' @noRd
-omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), supplied = FALSE) {
-    if (identical(match.arg(ruv_design), "declared")) return(omicsRuvDesignOperation(binding, supplied = supplied))
+omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), supplied = FALSE, first_pass = FALSE) {
+    if (identical(match.arg(ruv_design), "declared")) return(omicsRuvDesignOperation(binding, supplied = supplied, first_pass = first_pass))
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = omicsRuvParameterNames,
         product_type = paste0(binding$prefix, ".ruv_result"),
         kernel = function(object, parameters, store) {
@@ -990,8 +991,8 @@ omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), sup
         },
         # KIT-224: the rule marker of the feature levels after the correction (`workflowReplayRuleMarkers`).
         # KIT-190: the rule markers of the control selection and of the bound on k. KIT-242: the marker of the rule by cause.
-        fixed = list(ruv_feature_levels = "restored", ruv_control_grouping = "kept", ruv_k_bound = "sample_size",
-            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"))
+        fixed = c(list(ruv_feature_levels = "restored", ruv_control_grouping = "kept", ruv_k_bound = "sample_size",
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()))
 }
 
 #' The legacy RUV search's outcome per assay by cause (KIT-242 Part B; VAL-242 Q6.2 (c), VAL-290): an assay the search
@@ -1304,17 +1305,18 @@ omicsRuvAbsent <- function(value) is.null(value) || (length(value) == 1L && !is.
 #'   in a warning (`ruv_control_ids_unmatched`) and in the product. Too few controls in an assay are the kernel's
 #'   refusal (k below the controls observed in every sample, decision M32).
 #' @noRd
-omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
+omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALSE) {
     supplied <- isTRUE(supplied)
-    declared_names <- if (supplied) c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"), RUV_SUPPLIED_LIST_PARAMETERS) else
-        omicsRuvDesignParameterNames
+    first_pass_variant <- isTRUE(first_pass)
+    declared_names <- c(if (supplied) c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"), RUV_SUPPLIED_LIST_PARAMETERS) else
+        omicsRuvDesignParameterNames, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS)
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = declared_names,
         product_type = paste0(binding$prefix, ".ruv_result"),
         # KIT-129 fourth pass item 1: the replicate sets by design (`omicsRuvDesignReplicateSets`), not the groups alone.
         # KIT-242 Part B: the marker of the rule by cause (a sample with no value in an assay left out of its factors).
         fixed = list(replicate_sets = paste("the groups (RUV-III); under the design technical_replicates the declared",
             "technical replicates, the biological units (RUV-III)"), test = "the uncorrected values with W1..Wk in the limma model",
-            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"),
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed") |> utils::modifyList(ruvFirstPassMarkerFixed()),
         kernel = function(object, parameters, store) {
             invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
             design <- parameters$ruv_design
@@ -1329,6 +1331,11 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             seed <- if (omicsRuvAbsent(parameters$ruv_k_seed)) RUV_FACTOR_COUNT_SEED else parameters$ruv_k_seed
             # KIT-129 fifth pass item 3: the one supplied list, checked against the request's identity of it, then per
             # assay the listed features that assay holds.
+            # KIT-313: the first-pass variant's share and floor (NULL: the earlier rule).
+            first_pass_parameters <- ruvFirstPassParameters(parameters, identical(design, "first_pass_nulls"))
+            if (first_pass_variant != !is.null(first_pass_parameters$share)) {
+                invalid("the share of the first-pass controls runs under the first-pass variant of the declaration, with its parameters")
+            }
             listed <- if (!identical(design, "none")) ruvDeclaredSuppliedList(parameters)
             if (!is.null(listed) != supplied) invalid("the design supplied_controls runs under its own declaration, with its list")
             # KIT-312: the controls the quality filters kept are the supplied list, or none.
@@ -1374,13 +1381,15 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 # the technical-replicate design is the factors kernel's all-features design on the units (arm 16)
                 kernel_design <- if (identical(design, "technical_replicates")) "groups_all_features" else design
                 arguments <- list(theObject = object, ruv_design = kernel_design, ruv_k_rule = rule, ruv_control_ids = parameters$ruv_control_ids,
-                    ruv_grouping_variable = grouping, ruv_k_seed = seed)
+                    ruv_grouping_variable = grouping, ruv_k_seed = seed, ruv_first_pass_control_share = first_pass_parameters$share,
+                    ruv_first_pass_control_min = first_pass_parameters$min)
                 if (!counted) arguments$ruv_k <- parameters$ruv_k
                 # KIT-129 fifth pass item 4: the separation rule, computed here per assay on the design's own controls
                 # (`omicsRuvSeparationRuleK`; arms 22 and 5 of simulator S4), when the request gives no k under it.
                 if (identical(rule, "sweep_bounded") && omicsRuvAbsent(parameters$ruv_k) &&
                     design %in% c("supplied_controls", "first_pass_nulls")) {
-                    separated <- omicsRuvSeparationRuleK(object, design, parameters$ruv_control_ids, grouping)
+                    separated <- omicsRuvSeparationRuleK(object, design, parameters$ruv_control_ids, grouping,
+                        first_pass_parameters$share, first_pass_parameters$min)
                     arguments$ruv_k <- separated$k
                     separation_plots <- lapply(separated$plots, function(plot) {
                         if (inherits(plot, c("gg", "ggplot"))) ggplot2::ggplotGrob(stripProtNormQcPlotOwners(plot))
@@ -1411,13 +1420,23 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             omic <- binding$omic_type
             object <- NULL
             # KIT-129 third pass item 3: each record names the declared design and its replicate structure (section 1e)
-            records <- lapply(factors, function(record) {
+            records <- lapply(stats::setNames(names(factors), names(factors)), function(assay) {
+                record <- factors[[assay]]
                 record$k_estimate <- NULL
                 record$ruv_design <- design
                 record$ruv_replicate_structure <- sets$structure
-                record$ruv_group_association <- ruvGroupAssociationCheck(record$W, ruvFactorGroups(record$W, group_design$design,
-                    group_design$sample_id, group_design$group_id), omic, design, rule, record$k %||% NA_integer_,
+                group <- ruvFactorGroups(record$W, group_design$design, group_design$sample_id, group_design$group_id)
+                record$ruv_group_association <- ruvGroupAssociationCheck(record$W, group, omic, design, rule, record$k %||% NA_integer_,
                     record$ruv_k_estimate %||% NA_integer_)
+                # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
+                # stops the step, the message names the assay (no record is kept of a refused step).
+                if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) {
+                    check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III", assay = assay)
+                    ruvSignalDesignCorrelation(check, omic, first_pass_parameters$share %||% NA_real_, record$k %||% NA_integer_,
+                        assay = if (length(factors) > 1L) assay)
+                    record$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share, first_pass_parameters$min,
+                        "RUV-III")
+                }
                 record
             })
             k <- lapply(factors, `[[`, "k")
@@ -1445,7 +1464,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 tested_matrix = "uncorrected", ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping)
             final <- store$checkpoint(corrected, paste0(binding$prefix, "-ruv-corrected"))
             corrected <- assays <- NULL
-            list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
+            result <- list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
                 best_k = k, control_count = lapply(factors, `[[`, "control_count"),
                 percentage = lapply(factors, function(record) NA_real_), ruv_k_rule = rule, ruv_k_seed = seed_used,
                 ruv_k_estimate = lapply(factors, `[[`, "ruv_k_estimate"), k_estimate = lapply(factors, `[[`, "k_estimate"),
@@ -1464,6 +1483,11 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
+            # KIT-313: the first-pass variant's share and floor; a record made before the change (the earlier rule) has neither, so
+            # that its product is the one 0.9.1 wrote
+            if (ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) result[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
+                first_pass_parameters$share, first_pass_parameters$min)
+            result
         })
 }
 
@@ -2236,6 +2260,7 @@ omicsWorkflowTypes <- function() vapply(omicsDeclarationBindings(), function(bin
 #' their steps, in the worker too.
 #' @noRd
 omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAction"),
+    c("ruv_diagnostics", "computeWorkflowOmicsRuvDiagnosticsAction"),
     c("composite_figure", "computeWorkflowOmicsCompositeFigureAction"), c("da_publication", "computeWorkflowOmicsDaPublicationAction"),
     c("da_tab_results", "computeWorkflowOmicsDaTabResultsAction"), c("filtering_metrics", "computeWorkflowOmicsFilteringMetricsAction"),
     c("final_pca", "computeWorkflowOmicsFinalPcaAction"), c("volcano_page", "computeWorkflowOmicsVolcanoPageAction"),
@@ -2307,7 +2332,8 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
                 ruv_replicate_structure = saved$ruv_replicate_structure, ruv_grouping_variable = saved$ruv_grouping_variable,
                 ruv_k_rule = saved$ruv_k_rule, ruv_k_typed = if (identical(saved$ruv_k_rule, "user")) saved$parameters$ruv_k,
                 ruv_k_seed = saved$ruv_k_seed, ruv_control_rule = saved$ruv_control_rule %||% switch(saved$ruv_design %||% "",
-                    groups_all_features = , technical_replicates = "all_features", first_pass_nulls = "first_pass_drop_top_25", NULL),
+                    groups_all_features = , technical_replicates = "all_features",
+                    first_pass_nulls = if (is.null(saved$ruv_first_pass_control_share)) "first_pass_drop_top_25" else RUV_FIRST_PASS_RULE, NULL),
                 ruv_control_list_sha256 = saved$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = if (length(listed)) listed - length(saved$ruv_control_list_unmatched),
                 ruv_first_pass_rule = if (identical(saved$ruv_design, "first_pass_nulls")) "limma_smallest_pairwise_p",
@@ -2315,6 +2341,14 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
             outcomes$ruv_k_per_assay <- as.list(saved$best_k)
             outcomes$ruv_control_count_per_assay <- as.list(saved$control_count)
             outcomes$ruv_k_permutations_per_assay <- lapply(saved$k_estimate, function(estimate) estimate$permutations %||% NA_integer_)
+            # KIT-313: the first-pass rule's share and floor as their own fields, and the joint check per assay (this design only).
+            if (identical(saved$ruv_design, "first_pass_nulls") && !is.null(saved$ruv_first_pass_control_share)) {
+                outcomes[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
+                    saved$ruv_first_pass_control_share %||% RUV_FIRST_PASS_EARLIER_SHARE, saved$ruv_first_pass_control_min %||% 0L)
+                for (field in ruvDesignCorrelationFieldNames()) {
+                    outcomes[[paste0(field, "_per_assay")]] <- lapply(saved$factors, function(factor) factor$ruv_first_pass[[field]])
+                }
+            }
         }
     }
     if (identical(operation, paste0(binding$prefix, "_itsd_normalisation"))) {
@@ -2992,6 +3026,150 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
         stage = request$parameters$stage, grouping_variable = request$parameters$grouping_variable,
         shape_variable = request$parameters$shape_variable)
     list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = source)
+}
+
+#' KIT-316: the state that entered a step, as the head's history has it: the state before `source`, or NULL.
+#' @noRd
+ruvDiagnosticsEnteredState <- function(manager, source) {
+    snapshot <- manager$.context$snapshot
+    history <- as.character(unlist(snapshot$state_history))
+    at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
+    if (!length(at) || at[[1L]] < 2L) return(NULL)
+    snapshot$states[[history[[at[[1L]] - 1L]]]]
+}
+
+#' KIT-316: what the after stage reads of a lipidomics or metabolomics RUV state. Per assay: the matrix that entered
+#' the RUV step (the state before it in the history, supplied controls included), and what the run left: the factors
+#' and k (`args$ruv_factors`), the values the test uses (`args$ruv_uncorrected_assays`), the declared design
+#' (`args$ruvFactorsDeclaration`; a state without one ran a legacy option) and the saved estimate (the step's product).
+#' @return The `inputs` of `buildRuvDiagnosticsProduct`, each assay with `estimate` and `run`.
+#' @noRd
+omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
+    entered <- ruvDiagnosticsEnteredState(manager, source)
+    if (is.null(entered)) cli::cli_abort("the RUV diagnostics find no state before the RUV step", class = "workflow_execution_invalid")
+    object <- readWorkflowOmicsState(binding, manager, source)
+    inputs <- ruvDiagnosticsObjectInputs(readWorkflowOmicsState(binding, manager, entered))
+    declaration <- object@args$ruvFactorsDeclaration
+    if (is.null(declaration)) {
+        inputs$assays <- lapply(inputs$assays, function(assay) c(assay, list(run = list(legacy = TRUE))))
+        return(inputs)
+    }
+    product <- readWorkflowStateMetadata(manager, source)$data$products[[paste0(binding$prefix, "_ruv_science")]]
+    estimates <- if (isSavedWorkflowReference(product)) hydrateSavedWorkflowEntity(manager$.context$store, product)$value$k_estimate
+    id_column <- methods::slot(object, omicsRuvAssaySlots(object)$id)
+    samples <- as.character(as.data.frame(object@design_matrix)[[object@sample_id]])
+    design <- declaration$ruv_design
+    supplied <- identical(design, "supplied_controls")
+    grouping <- declaration$ruv_grouping_variable %||% object@group_id
+    inputs$assays <- lapply(stats::setNames(nm = names(inputs$assays)), function(name) {
+        assay <- inputs$assays[[name]]
+        runs <- colnames(assay$values)
+        record <- object@args$ruv_factors[[name]]
+        k <- as.integer(record$k %||% 0L)
+        assay$estimate <- estimates[[name]]
+        assay$run <- list(legacy = FALSE,
+            terms = if (is.matrix(record$W) && ncol(record$W) > 0L) record$W[runs, , drop = FALSE],
+            test_values = omicsRuvAssayValues(object@args$ruv_uncorrected_assays[[name]], id_column, samples, name)[, runs, drop = FALSE],
+            all_features = design %in% c("groups_all_features", "technical_replicates"), estimate = estimates[[name]],
+            supplied = supplied, k = k, ruv_values = assay$values,
+            kernel = if (supplied) {
+                replicates <- getRuvIIIReplicateMatrixHelper(assay$design, !!rlang::sym(object@sample_id), !!rlang::sym(grouping))
+                ruvDiagD8Kernel(assay$values, replicates[runs, , drop = FALSE], k, units = assay$units,
+                    groups = length(unique(as.character(assay$design[[object@group_id]]))))
+            })
+        assay
+    })
+    inputs
+}
+
+#' KIT-316: the RUV choice diagnostics of a state (`buildRuvDiagnosticsProduct`), saved as one value of numbers (the
+#' head keeps its reference once it is accepted, `acceptRuvDiagnosticsProduct`); commits nothing. Parameters: `stage` (`before`: the state as the tab finds it, on the diagnostic scale;
+#' `after`: the state the RUV step committed, with what the run saved), `part` (`cheap` or `shuffle`), `requested`
+#' (the analyst asked for the shuffle part), `control_ids` (the design's control list, of which the product keeps the
+#' count and the hash), `offset` (the panel's log2 offset), `state` (a state's name; the request's state when absent)
+#' and, from the record's replay only, `no_deadline` and `recorded_timeout`.
+#' @param inputs The `inputs` of `buildRuvDiagnosticsProduct`.
+#' @return The action's display: `product` (the saved product's reference) and `source` (the state's).
+#' @noRd
+ruvDiagnosticsActionDisplay <- function(manager, source, parameters, inputs) {
+    checkmate::assert_choice(parameters$stage, c("before", "after"))
+    checkmate::assert_choice(parameters$part, c("cheap", "shuffle"))
+    product <- buildRuvDiagnosticsProduct(parameters$stage, parameters$part, inputs,
+        control_ids = unlist(parameters$control_ids, use.names = FALSE), requested = isTRUE(parameters$requested),
+        state = source$entity_id, deadline = if (isTRUE(parameters$no_deadline)) NULL else ruvDiagnosticsDeadline(),
+        recorded_timeout = parameters$recorded_timeout)
+    list(product = saveWorkflowStateValue(manager$.context, product, "ruv-diagnostics", codec = "rds"), source = source)
+}
+
+#' KIT-316: accept a diagnostics product on the head: the head field `ruv_diagnostics` keeps, per stage and part, the
+#' references of the product and of the state it belongs to (as `snapshot$exports` keeps an export's), which the
+#' analysis record reads while that state is in the history. The worker's and the in-process action both end here.
+#' @param display The action's display (`ruvDiagnosticsActionDisplay`).
+#' @return The product.
+#' @noRd
+acceptRuvDiagnosticsProduct <- function(manager, display) {
+    if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the RUV diagnostics need the session's state owner", class = "saved_entity_scope")
+    withWorkflowStateScope(manager, function() {
+        context <- manager$.context
+        product <- resolveWorkflowStateValue(context, display$product)
+        snapshot <- context$snapshot
+        snapshot$ruv_diagnostics[[product$stage]][[product$part]] <- list(source = display$source, reference = display$product)
+        publishWorkflowStateHead(context, snapshot)
+        product
+    })
+}
+
+#' KIT-316: the operation that made a state of the head's history (its step provenance), or NULL.
+#' @noRd
+ruvDiagnosticsStateOperation <- function(manager, source) {
+    snapshot <- manager$.context$snapshot
+    state <- Find(function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id),
+        as.character(unlist(snapshot$state_history)))
+    if (is.null(state)) NULL else snapshot$step_provenance[[state]]$operation
+}
+
+#' KIT-316: the state the RUV step of the latest run committed: the latest state of the history made by the RUV
+#' operation (`<prefix>_ruv`, `trx_ruvs`), looked for no further back than the run's own earlier steps or a Reset.
+#' NULL when the latest run made none (it skipped RUV).
+#' @noRd
+ruvDiagnosticsRunState <- function(manager, prefix) {
+    snapshot <- manager$.context$snapshot
+    for (state in rev(as.character(unlist(snapshot$state_history)))) {
+        operation <- snapshot$step_provenance[[state]]$operation %||% ""
+        if (operation %in% paste0(prefix, c("_ruv", "_ruvs"))) return(snapshot$states[[state]])
+        if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)
+    }
+    NULL
+}
+
+#' KIT-316: the diagnostics action of the lipidomics, metabolomics and transcriptomics routes
+#' (`ruvDiagnosticsActionDisplay`). Stage `before` reads the request's state; stage `after` the state the latest run's
+#' RUV step committed, with what the run saved, or, when the run made no RUV step, the request's state as it is. A
+#' failure is the tab's to tell (`display$message`), as the final PCA's is: the diagnostics stop no step.
+#' @noRd
+computeWorkflowOmicsRuvDiagnosticsAction <- function(manager, request, variant) {
+    binding <- omicsDeclarationBindings()[[workflowActionSpec(request$operation)$omic_type]]
+    parameters <- request$parameters
+    head <- request$input_references$state
+    display <- tryCatch({
+        after <- identical(parameters$stage, "after")
+        source <- if (!is.null(parameters$state)) {
+            getWorkflowStateReference(manager, parameters$state) %||%
+                cli::cli_abort("no state {.val {parameters$state}}", class = "workflow_execution_invalid")
+        } else {
+            (if (after) ruvDiagnosticsRunState(manager, binding$prefix)) %||% head
+        }
+        ran <- after && isTRUE(ruvDiagnosticsStateOperation(manager, source) %in% paste0(binding$prefix, c("_ruv", "_ruvs")))
+        inputs <- if (!ran) {
+            ruvDiagnosticsObjectInputs(readWorkflowOmicsState(binding, manager, source), as.numeric(parameters$offset %||% 0))
+        } else if (identical(binding$omic_type, "transcriptomics")) {
+            trxRuvDiagnosticsRunInputs(binding, manager, source)
+        } else {
+            omicsRuvDiagnosticsRunInputs(binding, manager, source)
+        }
+        ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
+    }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
+    list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
 }
 
 #' The composite QC figure from the published per-assay files, staged and saved (its rasters are the application's largest

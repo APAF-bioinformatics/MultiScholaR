@@ -1513,12 +1513,14 @@ omicGuiRuvKRules <- function() {
 #' set exists; `k_rules_pending` are the combinations without a measured figure of their own: none since the new
 #' arms were scored). The two legacy designs' descriptions end with what their test reads (`omicGuiRuvTable`).
 #' @param features The omic's features in words (`proteins`, `genes`, `lipids`, `metabolites`).
-#' @param method The RUV method's name by kind of design: `replicates` and `controls`.
+#' @param method The RUV method's name by kind of design: `replicates` and `controls`, and `first_pass` where it differs
+#'   from `controls` (transcriptomics: RUVs for the first-pass design since KIT-313, RUVg for a supplied list).
 #' @return A named list of options without their figures.
 #' @noRd
 omicGuiRuvDesignCatalogue <- function(features, method) {
     in_model <- paste("The estimated factors are included as covariates in the differential model, which is fitted",
         "to the uncorrected values; the corrected values are used for plots and export only.")
+    first_pass_method <- if ("first_pass" %in% names(method)) method[["first_pass"]] else method[["controls"]]
     earlier <- sprintf(paste("The %s that differ least between the groups in a first test serve as controls; an",
         "automatic search chooses how many of them, and the number of factors."), features)
     list(
@@ -1549,11 +1551,10 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
             k_rules = c("num_sv_be", "sweep_bounded", "user"), k_rule = "num_sv_be"),
         first_pass_nulls = list(id = "first_pass_nulls", tier = "valid_with_conditions",
             label = sprintf("Estimate from control %s chosen from the data", features),
-            description = sprintf(paste("A first test of the groups is run; the 25%% most significant %s are set",
-                "aside and all the others serve as controls (%s)."), features, method[["controls"]]),
-            tooltip = sprintf(paste("%s with negative controls chosen from the data: a first test of the groups is",
-                "run and the 25%% most significant %s are left out. %s"), method[["controls"]], features, in_model),
-            replicate_structure = "group", control_rule = "first_pass_drop_top_25", test_form = "factors_in_model",
+            description = sprintf("%s (%s)", omicGuiRuvFirstPassAssumption(features), first_pass_method),
+            tooltip = sprintf("%s with negative controls chosen from the data. %s %s", first_pass_method,
+                omicGuiRuvFirstPassAssumption(features), in_model),
+            replicate_structure = "group", control_rule = "first_pass_least_changed", test_form = "factors_in_model",
             k_rules = c("num_sv_be", "sweep_bounded", "user"), k_rule = "num_sv_be"),
         legacy = list(id = "legacy", tier = "legacy", label = "Approach of earlier versions", description = earlier,
             tooltip = sprintf(paste("The approach of earlier versions: the least significant %s of a first test are",
@@ -1694,7 +1695,128 @@ omicGuiRuvTexts <- function(features) {
         association_legacy = paste("No detection limit exists for the approach of earlier versions: the association of its",
             "factors with your groups does not show this condition, so it is not checked."),
         # KIT-129 fifth pass item 5: the RUV QC tab's column heading of the check.
-        association_column = "Unwanted factors and your groups")
+        association_column = "Unwanted factors and your groups",
+        # KIT-316 (VAL-559 item 3, VAL-562): the diagnostics beside the RUV choice. DRAFTS for the owner (VAL-41, VAL-560 F),
+        # listed in docs/qa/workflow-execution/kit/kit-316/outcome.md. One template per diagnostic and status: only
+        # numbers and names are filled in (`ruvDiagnosticSentences`), every number by `formatRuvDiagnosticNumber`.
+        diag_heading = "What your data show",
+        diag_head = "These plots describe your data. They do not choose for you. No approach is best on every data set.",
+        diag_caption_before = paste("Before normalisation, on log2 values with each sample's median removed; some of what",
+            "stands out here may be removed by your normalisation."),
+        diag_caption_before_counts = paste("Before normalisation, on TMM log-CPM; some of what stands out here may be removed",
+            "by your normalisation."),
+        diag_caption_after = "After your normalisation.",
+        diag_assay = "Assay %s",
+        diag_d1_heading = "Groups and batches",
+        diag_d2_heading = "Variation the declared batch explains",
+        diag_d3_heading = "Patterns left after the groups",
+        diag_d3_batch_heading = "Patterns left after the groups and the batch",
+        diag_d4_heading = "What the patterns go with",
+        diag_d5_heading = "Your control features between the groups",
+        diag_d7_heading = "Effect on your comparisons",
+        diag_d8_heading = "Controls not used for the estimate, before and after",
+        # Rule L. %s: the labels rearranged, where, the level, the arrangements.
+        diag_level = "With the %s labels rearranged %s this was at most %s in 95 of 100 arrangements (%s).",
+        diag_level_within = "within your groups",
+        diag_level_among = "among your samples",
+        diag_level_enumerated = "all %s arrangements",
+        diag_level_drawn = "%s arrangements drawn at random, seed %s",
+        diag_level_too_few = "Too few samples for a chance level (%s distinct arrangements).",
+        diag_level_technical = "Chance level not available yet with technical replicates.",
+        diag_d1 = "Your %s groups and %s batches: the table gives the number of samples of each group in each batch.",
+        diag_d1_separable = "These comparisons can be separated from the batch: %s.",
+        diag_d1_inseparable = paste("%s cannot be separated from the batch: a difference between these groups could be a batch",
+            "difference. The options that use the batch cannot separate them. Removal without the batch sometimes did so on",
+            "one public data set and cannot be relied on."),
+        diag_d2 = sprintf(paste("The batch explains %%s %%%% of the variation left after the groups in a typical %s (median of %%s",
+            "measured in every sample)."), feature),
+        diag_d2_share = sprintf(paste("%%s %%%% of these %s are above the level one %s reaches 5 times in 100 when the batch has",
+            "no effect."), features, feature),
+        diag_d2_share_all = sprintf("Of all %%s %s with enough samples, %%s %%%% are above that level.", features),
+        diag_d2_nested = "Only differences between batches of the same group can be measured here.",
+        diag_d2_one_level = "Not computable: the batch has one level.",
+        diag_d2_same_as_groups = "Not computable: the batch is the same as the groups.",
+        diag_d2_too_few_df = "Not computable: too few samples to measure the batch beside the groups.",
+        diag_d2_no_feature = sprintf("Not computable: no %s has enough samples.", feature),
+        diag_d3_count = "After your groups are removed, the run's rule counts %s patterns.",
+        diag_d3_count_one = "After your groups are removed, the run's rule counts 1 pattern.",
+        diag_d3_count_units = "After your biological samples are removed, the run's rule counts %s patterns.",
+        diag_d3_count_units_one = "After your biological samples are removed, the run's rule counts 1 pattern.",
+        diag_d3_count_batch = "After your groups and the batch are removed, the run's rule counts %s patterns.",
+        diag_d3_count_batch_one = "After your groups and the batch are removed, the run's rule counts 1 pattern.",
+        diag_d3_pattern = paste("Pattern %s holds %s %% of the remaining variation (shuffled data: %s %% on average); in %s of",
+            "%s shuffles the pattern in this place was at least this large."),
+        diag_d3_rule = "A pattern is counted when at most %s of %s shuffles reach it and every pattern before it was counted.",
+        diag_d3_noise = sprintf(paste("If the counted patterns joined the statistical model, as the approach that uses all %s as",
+            "controls adds them, the noise of a typical %s would change by a factor of %%s (the same number of patterns in",
+            "shuffled data: %%s)."), features, feature),
+        diag_d3_overlap = "For %s the overlap with the comparison would be %s.",
+        diag_d3_approximate = paste("These two numbers are approximate here: the run estimates its factors after your",
+            "normalisation."),
+        diag_d3_approximate_counts = paste("These two numbers are approximate here: the run estimates its factors on another",
+            "scale of the counts."),
+        diag_d3_basis = sprintf("%%s %s measured in every sample; seed %%s.", features),
+        diag_d3_limit = paste("This shows how much variation there is beyond your groups. It does not show its cause, or",
+            "whether removing it lowers false discoveries. Patterns taken from the data lower the noise number even in",
+            "shuffled data."),
+        diag_not_computable = "Not computable: %s",
+        diag_d3_batch_nothing = "Not computable: the batch is the same as the groups, so nothing further is removed.",
+        diag_not_computed_size = sprintf(paste("Not computed automatically for a data set of this size (%%s %s measured in every",
+            "sample, %%s samples)."), features),
+        diag_compute = "Compute",
+        diag_timed_out = "Not computed: it took longer than %s s.",
+        diag_d4 = "The %s accounts for %s, after the groups.",
+        diag_d4_item = "%s %% of pattern %s",
+        diag_d4_missing = "The %s has missing entries: not computable.",
+        diag_d4_constant = "The %s is the same for every sample of a group: not computable.",
+        diag_d4_colour = "Colour the samples by",
+        diag_d5 = sprintf(paste("%%s of your %%s control %s (%%s %%%%) differ between the groups at p < 0.05; one control does so 5",
+            "times in 100 by chance."), features),
+        diag_d5_shift = "The largest shift is between %s and %s: the controls are %s log2 lower in %s (median).",
+        diag_d5_either = sprintf(paste("Either something unwanted differs between your groups, or some of these %s do change",
+            "with your groups; the data cannot tell these apart."), features),
+        diag_d5_normalisation = sprintf(paste("A shift of all controls in one direction can also come from the normalisation",
+            "when many %s change in the same direction."), features),
+        diag_d5_unreached = paste("Controls that the unwanted variation does not reach (for example standards added late)",
+            "show nothing here."),
+        diag_d5_none_in_data = sprintf("None of the %%s control %s of your list is in the data.", features),
+        diag_d5_none_usable = sprintf("None of your %%s control %s was measured in enough samples of every group.", features),
+        diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
+            "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
+            "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+        diag_d7_counts = sprintf(paste("For %%s %s the overlap on the samples where the %s was measured is above 2, for %%s above",
+            "5, for %%s above 10; %%s can no longer be compared."), features, feature),
+        diag_d7_moved = "%s fold changes differ by more than %s log2 between the two models.",
+        diag_d7_reference = "Random factors of the same number give an overlap of at most %s in 95 of 100.",
+        diag_d7_noise = "Unrelated factors leave the noise number at about 1.00.",
+        diag_d7_noise_shuffled = "Patterns taken from the data lower it even in shuffled data (%s here).",
+        diag_d7_limit = "A factor below 1 does not show that false discoveries fall.",
+        diag_d7_unweighted = "Computed without the measurement precision weights.",
+        diag_d7_counts_model = paste("Computed on log-CPM by least squares; the test itself uses a count model, for which this",
+            "number was not checked."),
+        diag_d7_technical = "Not available yet with technical replicates.",
+        diag_d7_not_computable = "Not computable: the terms of this approach add nothing to your groups.",
+        diag_legacy = paste("Not shown for this approach: it tests the corrected values, whose uncertainty does not include the",
+            "removal (see the simulation figures above)."),
+        diag_d8 = paste("Controls not used to estimate the factors: %s of %s (%s %%) differed between the groups before the",
+            "removal, %s of %s (%s %%) after; about 5 %% are expected after a removal that leaves no group difference in them."),
+        diag_d8_removal = sprintf("If some of these %s change with your groups, the removal can take that difference out as well.",
+            features),
+        diag_d8_size = paste("Not shown: this check is validated only with at least %s controls measured in every sample and",
+            "at most %s factors (here: %s controls, %s factors)."),
+        diag_d8_refused = "Not computable: %s",
+        diag_axis_share = "Share of the variation left after the groups that the batch explains",
+        diag_axis_features = sprintf("Number of %s", features),
+        diag_axis_expected = "Expected when the batch has no effect (one feature's chance law)",
+        diag_axis_p = "p-value of the difference between the groups",
+        diag_axis_controls = "Number of controls",
+        diag_axis_flat = "Expected when no control differs",
+        diag_axis_pattern = "Pattern %s (groups removed)",
+        diag_axis_group = "Group",
+        diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
+        diag_axis_before = "Before the removal",
+        diag_axis_after = "After the removal",
+        diag_table_group = "Group")
 }
 
 #' The new design's fields in words, for the saved study parameters, the report's methods paragraph and the record's
@@ -1709,7 +1831,8 @@ omicGuiRuvRecordTexts <- function() {
         design_groups_all_features = "all features as controls, the experimental groups as replicates (recommended)",
         design_technical_replicates = "all features as controls, the declared technical replicates as replicates",
         design_supplied_controls = "a supplied list of control features, the experimental groups as replicates",
-        design_first_pass_nulls = "controls chosen from the data: the features outside the 25% most significant of a first test",
+        design_first_pass_nulls = "controls chosen from the data: the features that changed least in a first test of the groups",
+        design_first_pass_nulls_earlier = "controls chosen from the data: the features outside the 25% most significant of a first test",
         design_none = "no correction for unwanted variation",
         replicates = "Replicates",
         # %s: the design's column
@@ -1731,6 +1854,10 @@ omicGuiRuvRecordTexts <- function() {
         # KIT-312 (a draft for the owner's wording): the listed controls the quality filters kept although they failed a rule.
         list_kept = "Supplied controls kept through the quality filters",
         first_pass = "First test for the controls",
+        first_pass_share = "Share of the features kept as controls",
+        # %s: the share in percent, the features, the fewest controls
+        first_pass_share_value = "at most %s%% of the %s kept as controls (fewest kept: %s)",
+        design_correlation = "Canonical correlation of the estimated factors with the groups",
         first_limma_f_test_groups = "limma F test of the groups",
         first_dpcde_f_test_groups = "limpa dpcDE F test of the groups",
         first_limma_smallest_pairwise_p = "limma, the smallest p-value over the pairwise comparisons of the groups",
@@ -1779,7 +1906,8 @@ omicGuiRuvRecordTexts <- function() {
         controls_all = "all %s",
         # %s: the number of listed controls found, the features
         controls_supplied = "a supplied list of %s %s",
-        controls_first_pass = "the %s outside the 25%% most significant of a first test")
+        controls_first_pass = "the %s that changed least in a first test of the groups",
+        controls_first_pass_earlier = "the %s outside the 25%% most significant of a first test")
 }
 
 #' The scenarios of KIT-124's simulations in words, for `fdp_where`: the condition only (the column heading says
@@ -1801,6 +1929,24 @@ omicGuiRuvCells <- function() {
 omicGuiRuvSuppliedNote <- function(features, contaminated) {
     sprintf(paste("Use when you have %s known not to differ between the groups. Only as good as the list: when one",
         "listed feature in five truly differed, false discoveries rose to %.1f%%."), features, 100 * contaminated)
+}
+
+#' The assumption of the design first_pass_nulls in plain words (KIT-313 3.5; DRAFT wording, the owner's, VAL-41): what the
+#' controls are, what goes wrong when many features change, and what the check does. The stopping sentence is part of the
+#' text only once the limits of the joint check hold a stratum whose refusal is accepted (`ruvDesignCorrelationLimits`).
+#' @param features The omic's features in words.
+#' @return One string.
+#' @noRd
+omicGuiRuvFirstPassAssumption <- function(features) {
+    shares <- unique(ruvFirstPassDefaults()$share)
+    kept <- if (length(shares) == 1L) sprintf("at most %s%% of the %s", format(100 * shares), features) else
+        sprintf("a share of the %s set for each omic", features)
+    paste0(sprintf(paste("Assumes that most %s do not change between your groups. The controls are the %s that changed least in a",
+        "first test of the groups (%s). If many %s do change, the factors can absorb the differences between your groups. The app",
+        "checks whether the estimated factors almost coincide with your groups"), features, features, kept, features),
+        if (any(ruvDesignCorrelationLimits()$refuse_acceptance_outcome %in% "accepted")) {
+            ", and may stop when they do for designs it has been checked on; for other designs it may show a warning."
+        } else ", and may show a warning when they do.")
 }
 
 #' The caution that leads the note of controls chosen from the data (ruling R3, the user, 2026-11-19), with the omic's
@@ -1974,7 +2120,7 @@ omicGuiRuvTableDiaLimpa <- function() {
 #' @noRd
 omicGuiRuvTableTrx <- function() {
     cell <- omicGuiRuvCells()
-    omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg"), list(
+    omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg", first_pass = "RUVSeq's RUVs"), list(
         groups_all_features = list(status = "measured", fdp = 0.055, fdp_where = cell[["c2"]], power = 0.77,
             # VAL-511 item 21 (the owner's sentence, verbatim).
             note = paste("The general-purpose choice. In simulation it matched an analysis given the true unwanted factor",

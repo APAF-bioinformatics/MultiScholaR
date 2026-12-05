@@ -1,0 +1,357 @@
+# KIT-316 outcome (in progress: engineering part verified on its base; origin/v0.9-staging with KIT-312 + KIT-315 merged; D6, T12 and the validation stages parked)
+
+Branch `kit-316` on 91d97960 (KIT-314 Part A head), with origin/v0.9-staging 53ab6227 (KIT-312 + KIT-315) merged at 41fe8400. Ticket r1.2, sha256 `7a2372f7...dc02`.
+
+## Parked, and why (coordinator, 2026-12-04: nothing is merged into kit-316 until it lands on v0.9-staging)
+
+| Item | Waits for | Reason |
+|---|---|---|
+| D6 (the estimated factors) | KIT-313 on staging | it calls `ruvFactorDesignCorrelation` and `ruvDesignCorrelationReference`, which exist only on branch kit-313 |
+| T12 (shipped gates in all four omics) | KIT-314 (coordinator, 2026-12-05: T12 waits with the batch options) | its second half reads the batch options; the section is on for all four omics since the merge of staging |
+| D1's cost clause and D7 for `batch_in_model` and `groups_all_features_batch` | KIT-314 Part B | the options do not exist yet |
+| Simulator lifecycle and pilot, `predictions.md` section 5, arms 61 to 65 | KIT-314 Part C (cells and seed table) and KIT-313's run copies | ticket 5.1: the predictions are frozen only after both tables are committed; no request before the freeze |
+| Public lifecycle and public stage | the coordinator's ledger row extending VAL-557 | ticket 5.1 |
+| P-R13 outcome | the public stage (IonStar) | OQ-11 is closed by ledger row VAL-563 (owner, 2026-12-04): "supported on this set" only if all three contrasts lead both by the count and by the share above an overlap of 5 among features with a missing value; "consistent with, not separated from the amount of missing values" if they lead by the count only; "not shown" otherwise. The rule is the one ticket 5.6 already tabulates, so no code or prediction changes; the ticket file (hash-pinned) is not edited, its "pending owner" on that row is read as closed. No outcome exists until the public stage is run |
+
+Released by the merge of origin/v0.9-staging and written (section "After the merge of origin/v0.9-staging"): the lipid/metab half of T9 and the T9 fixture "a control list held pre-selects `supplied_controls`".
+
+## Engineering decisions (recorded here; the coordinator's to confirm)
+
+1. **Automatic deadline inside the compute.** The registry's `worker_deadline` belongs to an operation name and has a floor of 60 s, and the in-process route has no worker deadline. The 300 s limit of the automatic shuffle request is therefore enforced inside `computeRuvDiagnostics` (`ruvDiagWithDeadline`; option `MultiScholaR.ruv_diagnostics_deadline`), the same on both routes; a request by the analyst runs without it under the policy deadline.
+2. **Seed constant of this ticket**: `RUV_DIAGNOSTICS_LABEL_SEED` = 20261205 (rule L case iv; the split of the controls in D8).
+3. **Rule L, case (iv)**: the observed arrangement is counted with the 999 drawn ones (1,000 values), as it is among the enumerated ones in case (iii).
+4. **Rule L, the distinct number** is the labelled number divided by the number of renamings that exchange labels with equal counts in every stratum (exact; 3 against 3 gives 10, 4 against 4 gives 35, 6 against 6 gives 462, the S8 layout 225).
+5. **D2's set level and the features it is drawn on.** Ticket 3.7 prices the set level as refits of the features measured in every sample. The share of features above their own 95 % point is therefore recorded twice: over every feature that can be read (`share_above`, the number of the draft sentence) and over the features measured in every sample (`share_above_complete`), and the rearranged-label level belongs to the second. See open question 1.
+6. **`estimateRuvFactorCount`** gains `additional_term` only; the removed model is built by the new helper `ruvFactorCountModel` (the same expression as before when the argument is NULL). `removed` reads "groups and the additional term" when the argument is given. No new field is returned.
+7. **Diagnostic scale for lipidomics and metabolomics** repeats the panel's log2 rule (`omicsLog2SampleColumns`) on a matrix; scale ids `log2_median`, `raw_log2_median`, `tmm_log_cpm`, version "1".
+8. **T6's "exactly one arrangement is strictly above the level"** is asserted on rule L itself with a continuous statistic (35 distinct values); D5's own statistic is a share of a few controls and has ties, so for D5 the test asserts the level against the 34th of the 35 hand-computed shares.
+
+9. **D7, "can no longer be compared".** Counted from an own check per pattern of measured samples (the comparison's weights against the row space of the model on those samples), because limma keeps the comparison when a factor is aliased with it on a feature's samples. A feature is "tested" for a pair in a fit when the pair can be estimated on its samples and a residual degree of freedom is left; `lost` counts the features tested without the terms and not with them, whichever of the two reasons applies.
+10. **D7, terms that add nothing.** Columns of the terms that add no rank to the groups on all samples are left out before the fits (one indicator of a batch; a term equal to the groups gives the status `terms_add_nothing`).
+11. **D7's overlap reference** is drawn here (`ruvDiagOverlapReference`): the same 2,000 draws as KIT-313's reference (seed 20261204, the same RNG kinds, `length(group) * q` standard normal numbers per draw), read as the overlap term per pair, 95th percentile by `quantile(type = 7)`. KIT-313's function returns a correlation, not an overlap, and is not on this base.
+12. **D7's fold-change amount** is the constant `RUV_DIAGNOSTICS_FOLD_CHANGE` = 1 (draft; the owner's).
+13. **D8, what "from one half" means.** RUV-III reads every feature of the matrix it is given (the directions come from all features, the factors from the controls), so the held-out half is removed from the matrix of the estimate, not only from the control list. The kernel is passed to `ruvDiagD8` as a function of (controls, excluded features), one per route.
+14. **D8's statuses**: `no_list`, `no_factor` (k = 0), `outside_validated_size` (`too_few_controls` below 50 controls measured in every sample, `k_above_limit` above 5), `not_computable` (the kernel refused a half).
+
+15. **Product and record section.** `buildRuvDiagnosticsProduct` returns one product per request (stage and part) for every assay; `ruvDiagnosticsRecordSection` turns it into plain lists (data frames as columns, matrices as rows, named vectors as named lists) and leaves the sample-level plot values (D4's scores and labels) and the estimate's shuffle-by-pattern matrix in the product.
+16. **After a run** D2 to D5 are computed on the matrix that entered the RUV step as it is (scale name `as_normalised`), so that D3 reads the run's own saved estimate; only the before stage is put on the diagnostic scale.
+17. **D7's shuffled-data noise value** is read from the run's saved estimate (`ruvDiagShuffledNoise`), so the cheap request needs no shuffle.
+18. **Sentences.** One function, `ruvDiagnosticSentences`; every word from a `diag_` entry of `omicGuiRuvTexts`, every number through `formatRuvDiagnosticNumber`. D4 has no sentence of its own when D3 has no values. D5 names the group in which the controls are lower, so "lower" never changes with the sign.
+19. **Plots** are drawn from the saved values alone (`plotRuvDiagnostic`); D7's axis is log2 with the labels in ratio units and the line at 1; D2's chance law is drawn as the count expected per bin.
+20. **Section**: one output per assay row (`ruv_diag_assay<n>`), one plot per diagnostic and row (`ruv_diag_<id>_assay<n>`), D4's colour choice `ruv_diag_d4_colour`, the control `ruv_diag_compute`.
+
+21. **One action per route, registered beside the QC figures.** `lipid_ruv_diagnostics`, `metab_ruv_diagnostics` and `trx_ruv_diagnostics` are publications of their bindings with one handler (`computeWorkflowOmicsRuvDiagnosticsAction`); proteomics has `normalization-ruv-diagnostics` (`computeWorkflowDiaRuvDiagnosticsAction`), registered as `normalization-qc-figures` is. Free-form parameters: `stage`, `part`, `requested`, `control_ids`, `offset`, and from the record's replay only `state`, `no_deadline`, `recorded_timeout`. The action commits nothing, saves one value of numbers and returns its reference; a failure is returned as `display$message` (the final PCA's idiom) and logged by the tab, so that the diagnostics never stop a step or leave the managed runner waiting for a retry.
+22. **Where the after stage reads from.** The state the RUV step committed is found in the head's history by its step provenance (`<prefix>_ruv`, `trx_ruvs`; `normalization-ruv`; on DIA with limpa `protein_ruv_covariates` only, since the normalisation before it holds no RUV). The matrix that entered RUV: lipid/metab the state before it in the history; transcriptomics the saved TMM log-CPM product of the step; proteomics the product's `normalized` checkpoint; limpa the state `correlation_filtered`. Factors, k, tested values and saved estimate come from the state's `args` and the step's product, as inventory (b) lists. A run without a RUV step (lipid/metab Skip, proteomics skip, a rule that found no factor on proteomics) gives D2 to D5 on the state's own values and no D7 or D8.
+23. **Transcriptomics has no legacy status in D7.** Its test puts the factors in the count model under every option, the grid included, so the legacy sentence ("it tests the corrected values") would be false there; D7 is computed with the run's factors. For the owner to confirm with the wording.
+24. **D8's kernel per route** is the run's own function on the entered matrix without the held-out rows: `computeOmicsRuvAssayFactors` (lipid/metab), `trxRuvFactors` on the counts of the state before the step (transcriptomics), `computeProtRuvModelFactors` (proteomics), `computeDiaRuvCovariatesByRule` (limpa). A kernel that refuses or errors gives the status `not_computable` with its reason, never a number.
+25. **The head field.** An accepted product is kept on the head as `ruv_diagnostics[[stage]][[part]] = list(source, reference)`, the shape of an entry of `exports` (references only; the head holds no values). The record lists an entry only while its state is in the history (`workflowRecordExportIsCurrent`), so a later normalisation or a changed design drops it. The session's saves reach the product through the head's references.
+26. **Triggers.** Frame omics: before on entry to the tab, once per head state and only while the history holds no step of a run after the last Reset; after when a run has finished (`normData$ruv_run_finished`, advanced where the run's completion is told); proteomics: from the head's state at each commit while the tab is shown (before while no RUV step has run, after for the RUV step's state, once per state). On every route a restored project first shows what its head holds. Two requests per stage, cheap then shuffle; under a managed session they are queued on the omic's runner, in process they are computed in place. "Compute" sends the shuffle part with `requested`.
+27. **Replay.** After the last analysis, each recorded stage and part is computed again on the state of the recorded name with `no_deadline`; a recorded timeout is passed as `recorded_timeout` and stays a status without computing. The control list is taken from the step of the record that holds it under the section's hash (a RUV step with supplied controls or a protected quality filter); a record whose diagnostics read a list no step holds is replayed without the list, with a warning of class `workflow_replay_ruv_diagnostics_list`. The section also records `state_name`, which the replay needs because a state's entity id is specific to a store.
+28. **Record workbook.** A record with the section gains one sheet `ruv_diagnostics` (one row per recorded value); a record without it has no such sheet.
+29. **D1 and a design of one group** (coordinator, 2026-12-04, KIT-314 Part A implementation audit IA-07): `omicBatchDeclaration` returns the class `estimable` for one group, where there is no comparison. D1 returns the status `no_group_contrast` without the class and shows no sentence.
+
+## Deviations from the ticket's text (for the coordinator)
+
+1. T9 lists "choose" and "best" among the words no diagnostics text may hold, and the ticket's own head sentence (3.6) holds both. The test covers every `diag_` entry except `diag_head`, which is kept as the ticket gives it.
+2. T9 lists "larger", and the ticket's D3 rule sentence reads "every larger pattern was counted". The draft here reads "every pattern before it was counted", so the test stays strict. The owner's to change.
+3. D2's share sentence follows open question 1 (the like-for-like pair first, the share over all readable features as a number without a level).
+4. D1's cost sentence (the batch in the statistical model) is not written: the options it describes are KIT-314 Part B (parked). D1 shows the table, the comparisons that can be separated and the sentence for those that cannot.
+5. Ticket 3.7 places the before stage "after them in `runOmicNormTabEntry`" and the after stage after the RUV step of the managed sequences. Here the frame omics' requests are observers of their own (tab entry; end of a run) and proteomics' follow the head's state, so that the run sequences and their action lists are not edited and a failed diagnostics request cannot stop a run. Under a managed session the after requests therefore start after the run's last action, not directly after its RUV step. Transcriptomics, which has no entry action, gains the before stage on entry.
+6. Ticket 3.7 gives the automatic request "its own `worker_deadline` entry (300 s)"; see engineering decision 1 (the limit is inside the compute, the same on both routes).
+7. T11's whole-journey replay (a record replayed on a prepared copy by `replayWorkflowAnalysisRecord`) is not in the test file; the test runs `replayWorkflowRuvDiagnostics`, which that function calls once after the last analysis, on the store the record was made on. T13's managed half is a stand-in runner (the same operation and parameters are queued as are computed in process); no worker process is started in the test file.
+
+8. Ticket 6.1 (c) asks for the dependents "base against head" and prices one full pass, run on the merged head before merge. On this base (before the merges of KIT-312, 315, 313 and KIT-314 Parts B and C) the dependents were run as the launching order asked, but adaptively: the head alone (112 files), then the base for the files not `ok` on the head, 5 of them from run 47317595517 (KIT-314 Part A's dependents, whose head is this base) and 23 from one base request. Both sides of all 112 files would have cost about 80 core-h. A file `ok` on the head has no base side. The pass on the merged head is still owed and is a second full pass in the ticket's sense: it goes to the coordinator before it is requested (see the budget below).
+9. On this base the existing test files are not edited: the 10 files whose head differs from the base through this ticket (`dependents.tsv`) hold hard-coded lists, counts and digests of what the ticket changes. Two of them are `ok` on the base and fail on the head: `test-prot-norm-worker-figures.R` (3 expectations) and `test-omic-norm-ruv-design.R` (16). **Coordinator, 2026-12-05: these two are made green on the merged head, test-only, as KIT-314 did for its catalogue enumerations, each changed line named in the predictions**: the two request names in three expected action lists, `ruv_diag_assay<n>` in four expected output lists, and the three disclosure assertions scoped to the k rule's own `<details class="ruv-design-k-why">`. Pending the merge of origin/v0.9-staging. The other eight fail on the base already and stay for the VAL-410 re-record.
+
+## Engineering verification on this base (head f8509a3ae; base 91d97960)
+
+| Step | Run | Result |
+|---|---|---|
+| New files, base + files against head | 47327201505, 47331802962, 47335801483, 47375559193, 47379881001 | base: every value test fails for the stated reason and the T4 guard passes; head: `test-kit316-ruv-diagnostics.R` 33 tests, 346 expectations; `test-kit316-ruv-diagnostics-panel.R` 15 tests, 359 expectations; none failed, none skipped. One correction of a test's own expectation (the after stage's scale name in the transcriptomics test) |
+| Dependents | 47339543118 (head, 112 files), 47360996745 and 47317595517 (base) | 84 `ok` on the head; 18 fail with the same failures on the base (not this ticket's); 10 differ through this ticket, every difference of predicted classes 1 to 4 (lists of registered operations and publications; UI digests and registered outputs; request, call and notice lists; counts of store entries). Per file in `dependents.tsv`. No state, table, existing figure, statistic or output hash differs between base and head; the lipidomics and metabolomics UI digests are the base's (the section is not shown for them on this base) |
+| R CMD check, base against head | 47339538165 | 0 ERRORs, 3 WARNINGs, 3 NOTEs on both sides; the 6 findings identical; build and install complete on both |
+
+The dependents and the check ran on 75fd4b94. The commits after it change the panel test file and this directory only (`git diff 75fd4b94 HEAD -- R DESCRIPTION NAMESPACE man NEWS.md` is empty), so their evidence is the final head's package code's.
+
+Predictions that missed, stated as they were: E9 placed `test-omic-da-module.R`, `test-omic-summary-module.R`, `test-workflow-trx-declarations.R` and `test-workflow-omics-declarations.R` among the files unchanged against the base; each carries differences of classes 1, 3 or 4. E6 expected further lines in the four `test-gui-entry-*.R` files; their counts and failures are the base's. E10 expected the scale name `tmm_log_cpm` after a transcriptomics run; the product records `as_normalised` on every route.
+
+Seen in the dependents and worth the owner's eye (no string of this ticket): under a managed session the two diagnostics requests after a run show the runner's ordinary notice "Applying transcriptomics step ..." twice more, after "Normalization complete!" (captured in `test-trx-norm-module.R`, `test-omic-da-module.R` and `test-omic-summary-module.R`). The notice is the managed runner's for every queued action.
+
+**The D7 noise term of 1.00 beside D3's 0.65 on the automatic grid's run (coordinator, 2026-12-05): a real property of the legacy grid's factors, not a defect of the diagnostics.** Read from the code and reproduced from the stored synthetic corpus without R (`d7-noise-reproduction.py`, output `d7-noise-reproduction.txt`; it gives the journey's own numbers: 187 genes, pattern shares 34.9, 26.1 and 13.6 %, 0.65 for three patterns, and for the grid's run noise 1.00, overlap 1.04, product 1.03).
+- Factor source. The legacy grid's kernel `trxRuvs` runs `RUVSeq::RUVs` on the raw filtered counts (`R/func_trx_ruv.R:150-155`: `newSeqExpressionSet(counts = round(filtered_counts))`, then `RUVs(set, cIdx, k, scIdx)`), with no depth normalisation before it. The declared designs run it on upper-quartile counts (`R/func_trx_ruv.R:372`, `trxRuvFactors`). The corpus's runs differ in depth up to four-fold (`library_factor_range` 0.5 to 2), so on raw counts the largest difference between runs of one group is depth, and the first factor is depth: its correlation with the log library size is 0.98 (0.98 within groups), and 2 % of its within-group variation lies in the four leading patterns of the log-CPM residuals. The second factor lies in those patterns (99 %).
+- Scale of the test. D7 fits the saved TMM log-CPM of the state's genes (`R/utils_workflow_trx_declarations.R:1271`, `test_values`), from which depth is already removed, as the count model's offsets remove it in the test itself (`trxDaFormula`, `R/utils_workflow_trx_declarations.R:591-596`: `~ 0 + group + W_1 + W_2` on the state's counts). So one of the two factors explains nothing of a typical gene there and costs one of its 10 residual degrees of freedom; the other removes about a fifth of the residual. The two cancel: 1.00.
+- Alignment. Not the cause: the factors carry the runs as row names from `pData` (`R/func_trx_ruv.R:156-157`) and the action reads them by name (`R/utils_workflow_trx_declarations.R:1270`); the reproduction, which aligns by name independently, gives the same three numbers; and for the declared design the route test compares D7 with direct `RUVSeq::RUVs` factors matched by sample name (run 47379881001).
+- D3's 0.65 is the same quantity for another set of factors: the three leading patterns of the log-CPM residuals themselves (the corpus's runs are pairs of technical replicates of three samples per group, not declared in that journey, so the residuals of every gene lie mostly in four directions). With the declared design's kernel on the same corpus the reproduction gives 0.84 for two factors, the value of the two leading patterns. D3's sentence already says for transcriptomics that the run estimates its factors on another scale of the counts.
+- Consequence outside this ticket (not changed here; for the legacy-pipeline change report): under the automatic grid the first transcriptomics factor can be sequencing depth, which the count model already has as an offset. D7 shows it as a noise number that does not fall.
+
+Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raised by 45 for the dependents pass on the merged head; the adaptive method is accepted as a recorded deviation). Spent 64.70 core-h in 8 runs (`spend.tsv`), of which the dependents 55.45 (head 43.19, base 12.26). The merged-head pass at this ticket's observed cost is about 43 core-h for the head side, more with a base side for the files that differ.
+
+## After the merge of origin/v0.9-staging (41fe8400: KIT-312 and KIT-315; coordinator, 2026-12-05)
+
+- **Conflict:** `NEWS.md` only (both sides added entries under the unreleased heading; the KIT-316 draft entry is kept first, then staging's KIT-315 and KIT-312 entries as they are). Every other file merged without a conflict.
+- **This ticket's R code:** no line changed for the merge. What staging brought and how the diagnostics meet it: the held control list on the bus is what D5 and D8 read before a run (`omicNormRuvInput`); under `supplied_controls` the listed controls are removed at the end of the RUV step (VAL-567), and the after-stage readers already read the matrix that entered the RUV step (controls in it) for D2 to D5 and D8 and the values the test uses (controls out) for D7; `omicGuiRuvDesignEnabled` is TRUE for every omic when the option is unset, so the section and its two requests are now on in lipidomics and metabolomics; the Skip entry, the pre-selection and the run settings are untouched by any diagnostic (T9).
+- **Observation, lipidomics and metabolomics:** with ITSD normalisation on, the listed internal standards are removed by that step before RUV (VAL-568), so the number of controls D5 finds can differ between the before stage and the after stage. The sentence prints the count it used at each stage.
+- **Tests written on the merged head:** the lipid/metab half of T9 (every `diag_` text is present in each omic's run table and holds no verdict word) and the T9 guard with a held control list (settings identical with the diagnostics absent, present and extreme, for Skip, the declared design, legacy and `supplied_controls` with a list); the two test files made green, test-only, each changed line named in prediction E11.
+- **Run 47431910208** (`kit316-h-merged-1`, head adc3d41a against base 063b89a2 = the same tree without this ticket's `R/`, `DESCRIPTION`, `NEWS.md` and docs): as predicted in 10 of 11 files. Statistics file 33 tests, 346 expectations; panel file 15 tests, 453 expectations; `test-prot-norm-worker-figures.R` base 68 passed and 3 failed, head 71 passed; `test-omic-norm-ruv-design.R` base 1,149 passed and 4 failed, head 1,153 passed; the KIT-315 panel file 224 on both sides; `test-kit312-audit-repairs.R` 26, `test-kit312-correction-pass.R` 44, `test-kit294-lipid-metab-ruv-default.R` 66 and `test-kit304-prot-ruv-default.R` 82 on both sides; `test-omic-norm-module.R` 550 passed and 89 failed on both sides, its 9 failing tests differing between the sides only by the `ruv_diag` output ids and the digests that hold them (classes 2 and 3; the file holds frozen lists that KIT-312 and KIT-315 already moved, re-recorded at VAL-410). **Not as predicted:** `test-kit312-trx-controls-removed.R`, 23 passed and 2 failed on both sides: both are the corpus manifest digest of `trxDeclReference`, which differs off the laptop unless the request sets `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`; my request did not. An instrument defect of the request, the same on both sides (VAL-54); the file is re-sent alone with the switch (E11 addendum).
+
+## After the merge of origin/v0.9-staging b51b7ba1 (d69c18d27: KIT-313; coordinator, 2026-12-05; parse check only)
+
+- **Merge.** A normal merge, no rebase. One conflict, `DESCRIPTION`: both sides added a file to Collate after `func_general_ruv_factor_count.R`; both are kept, `func_ruv_first_pass.R` before `func_ruv_diagnostics.R` (the diagnostics file will read the first-pass functions for D6, not the reverse). Nothing in it needed the coordinator's decision. `NEWS.md` and eight R files changed on both sides and merged without conflict (`func_general_ruv_factor_count.R`, `mod_omic_norm_panels.R`, `utils_omic_gui_config.R`, `utils_workflow_analysis_record.R`, `utils_workflow_dia_products.R`, `utils_workflow_omics_declarations.R`, `utils_workflow_operations.R`, `utils_workflow_trx_declarations.R`).
+- **Checked by reading:** no top-level name is defined twice in `R/`; every function signature KIT-313 changed only gained arguments with defaults, and no line this ticket added calls one of those functions; the five KIT-313 simulator files at the pin 4c4a3c10 are byte-identical on the merged head.
+- **Parse check** (run 47486132147 at 9f4d0101f, as predicted in L1 addendum C): the package installs and loads; the 8 R files of `sim/` parse; the dry runs apply 27, 22, 23 and 18 edits and the patched texts parse.
+- **Not verified on this head, and not claimed:** no test file ran. In particular the tests of this ticket and the dependents have not run beside KIT-313's code (its new control rule `first_pass_least_changed`, the first-pass parameters in the requests, its marker rows in the analysis record and its texts in the same list as this ticket's draft strings); the difference classes of the dependents (registered operations and outputs, request and notice lists, counts of publications) will move again. That is the merged-head engineering pass, after KIT-314 lands.
+- **How a first-pass run reads in the diagnostics today:** the run inputs class it as neither "all features" nor "supplied" nor legacy, so D7 is computed with its factors and D8 is not; D6 and D7's reading under the first pass are the parked work this merge releases on the KIT-313 side.
+- **Still as before this merge:** KIT-314's run copies pinned at 85f528d1 (item 14 below), the lipid/metab run copy, the lifecycle of record.
+- **VAL-597 (the legacy transcriptomics grid will estimate on upper-quartile counts, KIT-318) and D7.** D7's computation does not depend on that arm: it reads whatever factors the run put in the model. No mark of section 5 and no unit of the public stage depends on it either (arms 62 to 65 follow the script's arms 7, 8, 31, 51 and 52, which already estimate on upper-quartile counts; 6.3 runs the after diagnostics for `groups_all_features` and `supplied_controls` only). What does depend on it is description: (1) the explanation recorded above, "the D7 noise term of 1.00 beside D3's 0.65 on the automatic grid's run", rests on the grid running `RUVSeq::RUVs` on raw counts so that its first factor is sequencing depth; after KIT-318 that cause is gone, the noise term of the grid's run should fall towards D3's number, and the reproduction (`d7-noise-reproduction.py`: 1.00, 1.04, 1.03) describes the 0.9.1 kernel only; (2) the D3 and D7 sentences of the grid's run in the captured outputs of the module journeys will change (predicted drift, for the VAL-410 re-record; no test of this ticket compares those numbers); (3) the note for the legacy-pipeline change report ("under the automatic grid the first transcriptomics factor can be sequencing depth") becomes the before-state of that change. Nothing is edited now; the paragraph above is to be marked "as of 0.9.1's kernel" when KIT-318 is merged here.
+- **VAL-595 suspended (VAL-598): the lipid/metab pre-selection stays Skip.** No text, test or diagnostic of this ticket mentions or reads the pre-selection (searched: the two diagnostics files, the `diag_` strings, this file and `predictions.md`), so nothing changes here.
+
+## Simulator lifecycle, timing and timing-only pilot (prediction L1 and its addendum A; coordinator's direction, 2026-12-05)
+
+**Status of this evidence.** Run on kit-316 with origin/v0.9-staging 53ab6227 merged and without KIT-313 and KIT-314 Part B, blind (`K316_REDACT=1`): not counted evidence, not the lifecycle of record for arms 64 and 65, D6 and the batch options, and no magnitude of section 5 is derived from it. The section-5 freeze is still owed and waits for the two merges. No counted request and no public request was sent. Run copies: `sim/k316_s1.R` to `k316_s4.R` on `k316_common.R` (the KIT-313 scripts and KIT-314's wrappers read at their pins, never edited); requests and results per run in `runs.tsv`, minutes per job in `spend.tsv`; tables in `pilot/`.
+
+**Parse check** (run 47438624508; again as the first script of run 47446839100): the 8 R files parse; the four dry runs apply 27, 22, 23 and 17 edits and the patched texts parse.
+
+**Lifecycle** (5 runs per cell, seeds 9101 to 9105; cells C0, CR, T025, R6N12, S8, BN, BA; parts: complete, the unpatched script's fingerprints, forced failures, forced timeout, unknown cell):
+
+| Script | Run | Checks | Result |
+|---|---|---|---|
+| limpa | 47441913738 | 69 of 69 | as predicted |
+| transcriptomics | 47441917004 | 69 of 69 | as predicted |
+| lipid/metab | 47441921958 | 70 of 70 | as predicted; the unpatched script's identity check of the shared kernels did not stop on this head |
+| classic | 47441909199 | 55 of 69 | not as predicted, instrument defect: every arm 61 row crashed. The lifecycle-only comparison called `sweep`, which the classic script defines as a local function of its run. Corrected in the run copy (`base::sweep`); no package code involved |
+| classic, re-send 1 of 3 | 47446839100 | 69 of 69 | as predicted |
+
+In every script: arm 61's D2 and D5 and arm 62's D7 equal the direct calls of the statistics with difference 0; C0's and S8's data fingerprints equal the unpatched KIT-313 script's; T025, CR and R6N12 realise their settings; BN and BA are `aliased`; a run of 15 features ends `ok` with D3 and D4 `not_computable`; a forced error in arm 62 gives one crashed row and nothing else; a deadline of 0.002 s gives `ok` rows with `timed_out` for D3, D3 with the batch removed and D4 while D2 keeps its status; an unknown cell stops at the start.
+
+**Timing of the diagnostics** (ticket 5.2; runs 47441930307 and 47441926223; `pilot/k316-timing.tsv`; one core, reference BLAS, R's own peak):
+
+| Size | Cheap request | Estimate, 200 shuffles | Shuffle request, two variants | Automatic request | D7 | D8 | Peak |
+|---|---|---|---|---|---|---|---|
+| 1,000 by 12 | 0.2 s | 6.7 s | 7.5 s | 6.3 s, `ok` | 0.6 s | 0.1 s | 1.1 GB |
+| 20,000 by 100 | 3.8 s | 400 s | 782 s | stopped at 300 s, `timed_out` | 1.0 s | 1.0 s | 1.4 GB |
+| 20,000 by 500 (20 shuffles) | 15.0 s | 639 s for 20 | 12,785 s scaled by 10 (not a measurement) | not attempted (above the size limit) | 3.0 s | 14.1 s | 2.3 GB |
+
+So at the size limit itself (20,000 by 100) the automatic shuffle part does not finish inside the 300 s deadline and shows `timed_out`; the requested one takes 13 minutes; at 20,000 by 500 a requested one would take about 3.6 hours by the scaled figure.
+
+**Pilot** (20 runs per cell, seeds 9101 to 9120, arms 1, 2, 7, 8, 61, 62, 63; 23 requests; `pilot/pilot-seconds.tsv`): every request exited 0 and finished; the redaction held in every row.
+
+| Script | Cells | Seconds per run, all arms | Arm 61 | Arm 62 | Arm 63 | One shuffle request | Peak, new arms |
+|---|---|---|---|---|---|---|---|
+| classic | 27 | 9 to 26 (median 17) | 2 to 9 | 1 to 6 | 1 to 11 | 0.8 to 4.9 s | 0.9 GB |
+| limpa | 9 | 17 to 58 (median 37) | 7 to 23 | 1 to 3 | 5 to 39 (D8 through the route's kernel: 2 to 17 s per list) | 5.8 to 11.3 s | 0.9 GB |
+| transcriptomics | 27 | 21 to 107 (median 57) | 11 to 87 | 2 to 5 | 3 to 11 | 9 to 57 s | 1.8 GB |
+| lipid/metab | 22 | 8 to 24 (median 14) | 2 to 7 | 1 to 6 | 2 to 11 | 0.7 to 2.2 s | 1.1 GB |
+
+Not as predicted, one point ("no crashed row"): **BP50, run 9113** crashed in arm 7 and arm 62, in classic (run 47449825947) and in transcriptomics (47446319582) alike. KIT-314's 50 % relabelling left a single batch level at seed 439113 (`decl_levels` 1, `k_limit` missing), and KIT-314's guard `k > k_limit` then stops with "missing value where TRUE/FALSE needed" instead of treating the layout as not declared. Arm 61 of that run completed. This is KIT-314's harness, not this ticket's code, and not a timing failure; with 6 of 12 labels moved it happens when the six are one whole level (2 of the 924 draws when the true batch is six and six; the same draw in both scripts, since the seed is the same). At that rate a block of 300 counted BP50 runs meets it with probability about one half, and KIT-314's own BP50 runs can meet it too. For the coordinator: KIT-314's implementer should know; how such a run is counted here belongs to the section-5 freeze. Refusals: BM's arm 7 and arm 62 in classic, all 20 runs (k = E above the limit beside the batch: designed).
+
+**Projection of the counted simulator runs** (ticket 6.2's gate; arithmetic in `sim/k316_projection.py`; core-h). The table is the first projection, with two-hour jobs (`pilot/projection.tsv` and `pilot/projection-cuts.tsv` at commit 9d82f715e; `K316_JOB_CORE_H=8` reproduces it); the files now hold the four-hour version the coordinator decided on (below):
+
+| Script | Cell-seeds | Reference arms and shared work | Arm 61 | Arm 62 | Arm 63 | Not measurable on this head (extrapolated) | Idle cores | Job set-up | Total | Ticket's prior |
+|---|---|---|---|---|---|---|---|---|---|---|
+| classic | 8,940 | 13.5 | 11.2 | 6.7 | 8.9 | 4.6 | 1.2 | 4.5 | 50.6 | 60.8 |
+| transcriptomics | 8,940 | 24.2 | 105.7 | 7.0 | 11.4 | 10.0 | 3.9 | 15.8 | 178.3 | 55.4 |
+| lipid/metab | 7,440 | 7.4 | 6.4 | 5.9 | 10.9 | 4.4 | 2.7 | 3.8 | 41.5 | 84.9 |
+| limpa | 3,300 | 3.1 | 12.9 | 1.8 | 16.4 | 3.0 | 2.6 | 3.8 | 43.4 | 29.7 |
+| all four | 28,620 | 48.2 | 136.2 | 21.4 | 47.6 | 22.0 | 10.4 | 27.8 | **313.9** | 230.8 + 73.4 for the new arms = 304.2 |
+
+Extrapolated and labelled as such (KIT-313 and KIT-314 Part B are not on this head): arm 31 as arm 8 and arm 64 as arm 62 on H65; arm 51 as arm 1, arms 52 and 17 as arm 7 and arm 65 as twice arm 62 on the six declared-batch cells; D6 as 10 % of the after requests; the three medians per reference arm as one more arm 1. Idle cores: the measured ratio of script seconds times four to the sum of the run seconds (1.02 to 1.08). Job set-up: 0.75 core-h per job (the pilot's measured mean: 10.5 minutes of set-up, plus plan and results), one job per 8 core-h of work; with jobs of 16 core-h the total is 301.1. The reference arms cost a fifth of the prior; the new arms cost 205.5 against the prior's 73.4, and one arm in one script is half of that: arm 61 in transcriptomics, where one shuffle request on 5,000 genes takes 9 to 57 s and C0, C3 and CR (500 runs each) make it twice.
+
+**Against the ceilings.**
+
+| Simulator line | core-h |
+|---|---|
+| spent: parse 0.9, lifecycle 6.2, timing 5.1, pilot 32.8 | 45.0 |
+| counted runs as planned in 5.3 | 313.9 |
+| still to run before them on the merged head: the lifecycle again, and a pilot of the arms not measured here (allowance) | 11 |
+| the ticket's reserve (re-sends, H65 on head B, one correction pass) | 32.2 |
+| **total** | **402** |
+| ceiling | 355 |
+
+The projection is above the simulator ceiling by 47 core-h (by 15 without any reserve), so by the ticket it goes to the coordinator before any counted request. The cut order of 6.2 at the measured rates (`pilot/projection-cuts.tsv`): step 1 saves 9.9, step 2 19.0, step 3 41.3, step 4 22.3. Steps 1 to 3 bring the total to 332, inside 355 with the reserve whole; steps 1 and 2 alone leave 373. Against the ticket total of 495 (79 + 355 + 61): engineering spent 70.3 with the merged-head pass still to run (16 to 43 by the ticket's arithmetic), simulators 402, public 61 unspent, in all 550 to 577 without a cut (the total with the engineering ceiling raised to 124 is 540) and 480 to 507 with steps 1 to 3.
+
+**Decided by the coordinator on this projection (2026-12-05):** the simulator ceiling is raised from 355 to **405** core-h and the ticket total from 495 to **580**; no step of 6.2 is cut; the counted requests use four-hour jobs; the reuse of D3's saved estimate is not used. With four-hour jobs the counted runs project to **301.1** (`pilot/projection.tsv` as committed now; job set-up 15.0 instead of 27.8; the cut table at that job length saves 9.5, 18.2, 39.6 and 21.3 and is kept for the record only). The simulator line is then 45.0 + 301.1 + 11 + 32.2 = **389.3 of 405**, and the total 70.3 + (16 to 43) + 389.3 + 61 = **537 to 564 of 580**. A four-hour job with its set-up is about 250 of the 300 minutes a job may take; the shards of the counted requests are cut so that the expected work of a job is at most 3.75 hours.
+
+The lines of 6.2 that this stage overran: lifecycle with the timings 11.3 against the allowance of 4.0 (five lifecycle jobs and two timing jobs, each with ten minutes of set-up; the timing at 20,000 features alone is 55 minutes of script); pilot 32.8 against the prior of 13.8 (15.3 of work, 17.5 of set-up for 23 jobs: the price of the sharding the coordinator asked for: the longest pilot job took 28 minutes, where transcriptomics in one job would have taken about 2.4 hours).
+
+**A saving that cuts nothing, not taken (it changes the run copies and needs the merged-head lifecycle):** on C0, C3 and CR arm 61 makes the shuffle request twice, once per declared layout, and the second repeats the estimate of D3 on the same matrix; the product accepts a saved estimate for a matrix. Reusing it would save about half of the decoy request, about 14 core-h over the four scripts by the pilot's seconds. Not verified.
+
+**Deviations of this stage** (beside those L1 states):
+- The blind statement of L1 was not exact in one place: the unpatched lipid/metab script prints its own sharing check of the shared kernels (C0, run 1: the k recorded and applied per assay and row counts) to the console, and the console is uploaded with every script (in the lifecycle: the `.out` files of its parts). The meta file holds only the names of the checks with TRUE. One k of a run that is neither a pilot nor a counted seed was therefore visible (4 in both assays). No diagnostic value, measure or pilot-seed k left the runner. Accepted and recorded by the coordinator (2026-12-05); for the merged-head requests the run copy does not print the table under `K316_REDACT` and the lifecycle keeps the unpatched script's console on the runner (below).
+- The pilots were sent per script when that script's lifecycle had passed (transcriptomics, lipid/metab and limpa before the classic re-send), not after all four.
+- The parse check before the classic re-send ran as the first script of the same request, not as a request of its own; the pilots of the unchanged run copies rest on the parse check 47438624508.
+- `k316_lifecycle.R` gained a table of the crash lines of arms 61 to 65 with digits masked, after the classic failure could only be found by reading the patched text.
+- Shards: one request per about ten minutes of expected work (23 pilot requests), not one per cell.
+
+## Not verified on this base (stated so that no reader takes them as tested)
+
+- The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) has no test: no limpa store fixture is built in the file. It is written from the code it reads; nothing has executed it. `test-dia-limpa-ruv-rules.R` and `test-kit266-limpa-combined-qc-figure.R` fail or pass on the head exactly as on the base, which shows only that the existing limpa journeys are undisturbed.
+- The transcriptomics after stage is tested for the declared design `groups_all_features` with a user's k (before stage, D7, the saved estimate). The supplied-controls kernel of D8 on transcriptomics (`trxRuvFactors` on the counts without the held-out genes) and the legacy grid's run are executed by no test of this file; the legacy grid's after stage ran inside the existing module journeys (its D3 and D7 sentences are in their captured outputs); no test compares its numbers, and they were reproduced once outside R (`d7-noise-reproduction.py`: the same pattern shares, 0.65, 1.00, 1.04 and 1.03).
+- The requests' observers in the running application (tab entry, end of a run, proteomics' state observer, "Compute") are covered by `requestOmicNormRuvDiagnostics`' unit test and by the existing module journeys, which now show the after-stage requests of transcriptomics in process and managed, and the proteomics tab-entry requests managed (the lists that moved). No test drives "Compute" or the before stage on tab entry of the shared frame.
+- T9's decision guard covers the run settings of lipidomics and metabolomics and the arguments of the option table's marks, the availability key, the chosen design and the transcriptomics request. The proteomics run settings are not in it: they are built inside the proteomics normalisation module from its inputs and the head, and nothing this ticket adds is among those inputs.
+- T11's whole-journey replay through `replayWorkflowAnalysisRecord`, and T13 on a real worker process (deviation 7).
+
+## Decided by the coordinator, 2026-12-05 (no question is open)
+
+1. **D2's share.** The sentence prints the share on the features measured in every sample beside its level (consistent with K-40, where A1 for D7's overlap is judged on those features), and the share over all readable features as a separate number without a level. This is what the code and the draft texts already do (`diag_d2_share` with `share_above_complete` and the level's sentence; `diag_d2_share_all`); nothing changed.
+2. **P-R13's denominator.** The share and "lead by the share" use `pair_missing` (a missing value among the samples of the contrast's two groups), as VAL-563 reads ("among features with a missing value" in that contrast's pair); the reading's count stays as written (any sample). D7 records both. Frozen in `predictions.md` (P-R13 note) before any public request.
+3. **The second dependents pass** on the merged head is approved inside the raised ceiling (see the budget above).
+4. **The two files green on the base and red on the head** are edited on the merged head (deviation 9).
+5. **The D7 noise term of 1.00** is explained above (a property of the legacy grid's factors).
+6. **The two owner items** (transcriptomics has no legacy status in D7; the two further "Applying transcriptomics step ..." notices) are in the owner's list below and are not changed.
+
+### Decided by the coordinator after the simulator stop point, 2026-12-05
+
+7. **Ceilings.** Simulators 355 to 405 core-h, ticket total 495 to 580; no cut step; four-hour jobs; no reuse of D3's saved estimate in arm 61's decoy request (unverified, and it changes the run copies).
+8. **BP50 layouts with one batch level.** The guard is KIT-314's to correct (a classed "not applicable" outcome, not an error); it went to that implementer. The counting rule, to be written into the section-5 freeze: such a run is counted and reported as "not applicable" with the number of such runs, and no seed is redrawn. In the projection it is a counted run at the measured BP50 cost (expected 300 x 2 / 924 = 0.65 runs per script that runs BP50: classic and transcriptomics).
+9. **The automatic shuffle part timing out at exactly the size limit** (20,000 by 100) is a product engineering item outside this ticket. Nothing is changed here.
+10. **Three script facts, read as recorded and confirmed at the freeze** (`predictions.md`, L1 addendum B): in lipid/metab a T-cell's strength is the total of the unwanted part; CR in limpa is the centre's generator under its own seed index; lipid/metab defines no BP25, BP50, BU, BC or BM.
+11. **VAL-587** (staging afcf64a4) extends the transport fallback of VAL-557 to this ticket's public lifecycle and public stage; KIT-317's fetch-once cache does not apply to this ticket's public stage.
+12. **The blind deviation** (one k of a non-counted run on the lipid/metab console) is accepted; the print is silenced for the merged-head requests. Done in `sim/k316_s4.R` (edit 8: under `K316_REDACT` the table is not printed; the check runs as before) and in `sim/k316_lifecycle.R` (the unpatched script's console is written to `base.console`, which no request uploads). The meta file never held the k and is unchanged. Checked locally by the splice emulation and bracket balance only; the runner's parse check and the lipid/metab lifecycle on the merged head are their first execution.
+13. **Order from here.** Parked until KIT-313 and KIT-314 Part B are on v0.9-staging; then the merge, the lifecycle again on the merged head, the Fable implementation audit, and only then the counted requests.
+
+14. **For the merged-head step (coordinator's note, 2026-12-05; KIT-314 audit N-08; nothing done yet).** `sim/k316_common.R` pins KIT-314's run copies at 85f528d1, and four of them have changed since (the one-level fix, the VAL-590 change of arm 7, the package-route lipid/metab copy); `k314_s4.R` is not pinned at all. At the merge: re-pin every KIT-314 run copy, `k314_s4.R` included, to the commit that landed on v0.9-staging, record the sha256 of each, re-check every anchor (the lipid/metab run copy lists its own plumbing today and may have to be rebuilt on `k314_s4.R`), and update L1 addendum B 1(c) in `predictions.md` (whether lipid/metab now defines declared-batch cells). The lifecycle on the merged head is the first run of the re-pinned copies.
+15. **Request rule (KIT-129 121e526d3).** Every run-tests request that touches transcriptomics tests sets `env: {"MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"}`; without it the 23 transcriptomics test files stop on the corpus digest (this is what failed one file of run 47431910208).
+
+## Simulator-script facts that differ from the ticket's text (for the coordinator's correction of the ticket; scripts as read on origin/kit-313, base 35e5a25a; nothing was changed for them)
+
+| # | Ticket line and text | True fact in the scripts |
+|---|---|---|
+| 1 | `KIT-316.md:217` "CR 46 (the centre with the factor scores drawn without the orthogonalisation ...)" and `:25`, `:227`, `:237` (cells whose tie is fixed at exactly 0 leave A1; limpa runs C0, C3, CR) | The limpa script never orthogonalises its factor: the tie to the groups is random in every limpa cell. There CR is C0's generator, and the list of cells "fixed at exactly 0" does not apply to limpa |
+| 2 | `KIT-316.md:264` P6 "... in S8 and in BU alike (the centre's factor remains in both)" | The centre's factor remains in S8 in classic and limpa only. In transcriptomics the batch replaces the factor in S8; in lipid/metab S8 is drift plus a step with no factor. P6's reason holds for classic and limpa |
+| 3 | `KIT-316.md:258` A4 "D5 with the degraded list (10 changed among 50) in C3" (and derivation (ii) at `:263`) | Lipid/metab has no oracle 50 and no degraded 40 + 10 list: 5 internal standards per assay, and its arm 9 is contaminated standards. A4 with the degraded list cannot run there |
+| 4 | `KIT-316.md:217` "T025 43, T05 44, T1 45 (the centre with factor strength 0.25, 0.5, 1)" and `:230` | Strength is a cell parameter in classic and limpa only. In transcriptomics it is the global `RATIOS`, in lipid/metab the global `STRENGTH`, which the drift shares. The three cells need a per-cell strength field in those two run copies |
+| 5 | `KIT-316.md:217` "seed indexes beyond KIT-314's 30 to 42, the same in every script" (and `:28` "new cell indexes 43 to 47") | The limpa script's seed index is shifted by 3 against the others (S1 to S14 are 11 to 24 there, 8 to 21 elsewhere). "The same in every script" needs a stated rule for limpa |
+| 6 | `KIT-316.md:227` (CR in the null pools at 500 runs) and `:321` | Classic and limpa class a cell as "core" by its name, and the class decides the run count; a cell named CR is classed core there. The run count of CR has to be set explicitly in those run copies |
+
+## Draft strings for the owner (VAL-560 F)
+
+Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (91 entries, `R/utils_omic_gui_config.R`) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).
+
+### The list, as written in `omicGuiRuvTexts` (`R/utils_omic_gui_config.R`, at commit time lines 1687 to 1804)
+
+Each entry is one template; `%s` is a number or a name filled in by `ruvDiagnosticSentences`, `%%` a per cent sign; `feature` and `features` are the omic's words (protein, gene, lipid, metabolite). Two further drafts are outside this table: the NEWS sentence of this ticket (`NEWS.md`, first entry under the unreleased heading) and the tab's log line "RUV diagnostics not computed: <reason>".
+
+Two items for the owner beside the texts (coordinator, 2026-12-05: listed here, not changed now):
+- **Transcriptomics has no "legacy option" status in D7.** The transcriptomics test puts the factors in the count model under every option, the automatic grid included, so `diag_legacy` ("it tests the corrected values ...") is never shown there; D7 is shown with `diag_d7_counts_model` ("Computed on log-CPM by least squares; the test itself uses a count model, for which this number was not checked.").
+- **Two further notices under a managed session.** The two diagnostics requests after a run are queued actions of the managed runner, which shows its ordinary notice for each: "Applying transcriptomics step ..." appears twice more, after "Normalization complete! Proceeding to DE analysis." (the same notice text per omic on the other routes). The text is the runner's, not this ticket's.
+
+```r
+diag_heading = "What your data show",
+diag_head = "These plots describe your data. They do not choose for you. No approach is best on every data set.",
+diag_caption_before = paste("Before normalisation, on log2 values with each sample's median removed; some of what",
+    "stands out here may be removed by your normalisation."),
+diag_caption_before_counts = paste("Before normalisation, on TMM log-CPM; some of what stands out here may be removed",
+    "by your normalisation."),
+diag_caption_after = "After your normalisation.",
+diag_assay = "Assay %s",
+diag_d1_heading = "Groups and batches",
+diag_d2_heading = "Variation the declared batch explains",
+diag_d3_heading = "Patterns left after the groups",
+diag_d3_batch_heading = "Patterns left after the groups and the batch",
+diag_d4_heading = "What the patterns go with",
+diag_d5_heading = "Your control features between the groups",
+diag_d7_heading = "Effect on your comparisons",
+diag_d8_heading = "Controls not used for the estimate, before and after",
+# Rule L. %s: the labels rearranged, where, the level, the arrangements.
+diag_level = "With the %s labels rearranged %s this was at most %s in 95 of 100 arrangements (%s).",
+diag_level_within = "within your groups",
+diag_level_among = "among your samples",
+diag_level_enumerated = "all %s arrangements",
+diag_level_drawn = "%s arrangements drawn at random, seed %s",
+diag_level_too_few = "Too few samples for a chance level (%s distinct arrangements).",
+diag_level_technical = "Chance level not available yet with technical replicates.",
+diag_d1 = "Your %s groups and %s batches: the table gives the number of samples of each group in each batch.",
+diag_d1_separable = "These comparisons can be separated from the batch: %s.",
+diag_d1_inseparable = paste("%s cannot be separated from the batch: a difference between these groups could be a batch",
+    "difference. The options that use the batch cannot separate them. Removal without the batch sometimes did so on",
+    "one public data set and cannot be relied on."),
+diag_d2 = sprintf(paste("The batch explains %%s %%%% of the variation left after the groups in a typical %s (median of %%s",
+    "measured in every sample)."), feature),
+diag_d2_share = sprintf(paste("%%s %%%% of these %s are above the level one %s reaches 5 times in 100 when the batch has",
+    "no effect."), features, feature),
+diag_d2_share_all = sprintf("Of all %%s %s with enough samples, %%s %%%% are above that level.", features),
+diag_d2_nested = "Only differences between batches of the same group can be measured here.",
+diag_d2_one_level = "Not computable: the batch has one level.",
+diag_d2_same_as_groups = "Not computable: the batch is the same as the groups.",
+diag_d2_too_few_df = "Not computable: too few samples to measure the batch beside the groups.",
+diag_d2_no_feature = sprintf("Not computable: no %s has enough samples.", feature),
+diag_d3_count = "After your groups are removed, the run's rule counts %s patterns.",
+diag_d3_count_one = "After your groups are removed, the run's rule counts 1 pattern.",
+diag_d3_count_units = "After your biological samples are removed, the run's rule counts %s patterns.",
+diag_d3_count_units_one = "After your biological samples are removed, the run's rule counts 1 pattern.",
+diag_d3_count_batch = "After your groups and the batch are removed, the run's rule counts %s patterns.",
+diag_d3_count_batch_one = "After your groups and the batch are removed, the run's rule counts 1 pattern.",
+diag_d3_pattern = paste("Pattern %s holds %s %% of the remaining variation (shuffled data: %s %% on average); in %s of",
+    "%s shuffles the pattern in this place was at least this large."),
+diag_d3_rule = "A pattern is counted when at most %s of %s shuffles reach it and every pattern before it was counted.",
+diag_d3_noise = sprintf(paste("If the counted patterns joined the statistical model, as the approach that uses all %s as",
+    "controls adds them, the noise of a typical %s would change by a factor of %%s (the same number of patterns in",
+    "shuffled data: %%s)."), features, feature),
+diag_d3_overlap = "For %s the overlap with the comparison would be %s.",
+diag_d3_approximate = paste("These two numbers are approximate here: the run estimates its factors after your",
+    "normalisation."),
+diag_d3_approximate_counts = paste("These two numbers are approximate here: the run estimates its factors on another",
+    "scale of the counts."),
+diag_d3_basis = sprintf("%%s %s measured in every sample; seed %%s.", features),
+diag_d3_limit = paste("This shows how much variation there is beyond your groups. It does not show its cause, or",
+    "whether removing it lowers false discoveries. Patterns taken from the data lower the noise number even in",
+    "shuffled data."),
+diag_not_computable = "Not computable: %s",
+diag_d3_batch_nothing = "Not computable: the batch is the same as the groups, so nothing further is removed.",
+diag_not_computed_size = sprintf(paste("Not computed automatically for a data set of this size (%%s %s measured in every",
+    "sample, %%s samples)."), features),
+diag_compute = "Compute",
+diag_timed_out = "Not computed: it took longer than %s s.",
+diag_d4 = "The %s accounts for %s, after the groups.",
+diag_d4_item = "%s %% of pattern %s",
+diag_d4_missing = "The %s has missing entries: not computable.",
+diag_d4_constant = "The %s is the same for every sample of a group: not computable.",
+diag_d4_colour = "Colour the samples by",
+diag_d5 = sprintf(paste("%%s of your %%s control %s (%%s %%%%) differ between the groups at p < 0.05; one control does so 5",
+    "times in 100 by chance."), features),
+diag_d5_shift = "The largest shift is between %s and %s: the controls are %s log2 lower in %s (median).",
+diag_d5_either = sprintf(paste("Either something unwanted differs between your groups, or some of these %s do change",
+    "with your groups; the data cannot tell these apart."), features),
+diag_d5_normalisation = sprintf(paste("A shift of all controls in one direction can also come from the normalisation",
+    "when many %s change in the same direction."), features),
+diag_d5_unreached = paste("Controls that the unwanted variation does not reach (for example standards added late)",
+    "show nothing here."),
+diag_d5_none_in_data = sprintf("None of the %%s control %s of your list is in the data.", features),
+diag_d5_none_usable = sprintf("None of your %%s control %s was measured in enough samples of every group.", features),
+diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
+    "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
+    "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+diag_d7_counts = sprintf(paste("For %%s %s the overlap on the samples where the %s was measured is above 2, for %%s above",
+    "5, for %%s above 10; %%s can no longer be compared."), features, feature),
+diag_d7_moved = "%s fold changes differ by more than %s log2 between the two models.",
+diag_d7_reference = "Random factors of the same number give an overlap of at most %s in 95 of 100.",
+diag_d7_noise = "Unrelated factors leave the noise number at about 1.00.",
+diag_d7_noise_shuffled = "Patterns taken from the data lower it even in shuffled data (%s here).",
+diag_d7_limit = "A factor below 1 does not show that false discoveries fall.",
+diag_d7_unweighted = "Computed without the measurement precision weights.",
+diag_d7_counts_model = paste("Computed on log-CPM by least squares; the test itself uses a count model, for which this",
+    "number was not checked."),
+diag_d7_technical = "Not available yet with technical replicates.",
+diag_d7_not_computable = "Not computable: the terms of this approach add nothing to your groups.",
+diag_legacy = paste("Not shown for this approach: it tests the corrected values, whose uncertainty does not include the",
+    "removal (see the simulation figures above)."),
+diag_d8 = paste("Controls not used to estimate the factors: %s of %s (%s %%) differed between the groups before the",
+    "removal, %s of %s (%s %%) after; about 5 %% are expected after a removal that leaves no group difference in them."),
+diag_d8_removal = sprintf("If some of these %s change with your groups, the removal can take that difference out as well.",
+    features),
+diag_d8_size = paste("Not shown: this check is validated only with at least %s controls measured in every sample and",
+    "at most %s factors (here: %s controls, %s factors)."),
+diag_d8_refused = "Not computable: %s",
+diag_axis_share = "Share of the variation left after the groups that the batch explains",
+diag_axis_features = sprintf("Number of %s", features),
+diag_axis_expected = "Expected when the batch has no effect (one feature's chance law)",
+diag_axis_p = "p-value of the difference between the groups",
+diag_axis_controls = "Number of controls",
+diag_axis_flat = "Expected when no control differs",
+diag_axis_pattern = "Pattern %s (groups removed)",
+diag_axis_group = "Group",
+diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
+diag_axis_before = "Before the removal",
+diag_axis_after = "After the removal",
+diag_table_group = "Group")
+```

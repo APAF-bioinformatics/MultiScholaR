@@ -74,15 +74,18 @@ test_that("the product of the cheap request holds D1, D2 and D5 with what they w
     expect_identical(without_list$assays$proteins$d5, list(status = "no_list"))
 })
 
-test_that("the product after a run holds D2, D5 and D7 on the matrix as it is, then D3, D4 and D8; a legacy option is a status", {
+test_that("the product after a run holds D2, D5, D6 and D7 on the matrix as it is, then D3, D4 and D8; a legacy option is a status", {
     skip_if_not_installed("sva")
     skip_if_not_installed("ruv")
     inputs <- kit316AfterInputs()
     cheap <- buildRuvDiagnosticsProduct("after", "cheap", inputs, control_ids = kit316PanelControls())
-    expect_identical(names(cheap$assays$proteins), c("d2", "d5", "d7"))
+    expect_identical(names(cheap$assays$proteins), c("d2", "d5", "d6", "d7"))
     expect_identical(cheap$scale, list(name = "as_normalised", version = "1", offset = NA_real_))
     run <- inputs$assays$proteins$run
     expect_identical(cheap$assays$proteins$d7, ruvDiagD7(run$test_values, inputs$assays$proteins$design$group, run$terms))
+    expect_identical(cheap$assays$proteins$d6, ruvDiagD6(run$terms, inputs$assays$proteins$design$group,
+        inputs$assays$proteins$design$batch, omicBatchDeclaration(inputs$assays$proteins$design, "group")))
+    expect_identical(cheap$assays$proteins$d6$status, "ok")
     expect_identical(cheap$assays$proteins$d2, ruvDiagD2(inputs$assays$proteins$values, inputs$assays$proteins$design$group,
         inputs$assays$proteins$design$batch, omicBatchDeclaration(inputs$assays$proteins$design, "group")))
     shuffle <- buildRuvDiagnosticsProduct("after", "shuffle", inputs, control_ids = kit316PanelControls())
@@ -95,7 +98,8 @@ test_that("the product after a run holds D2, D5 and D7 on the matrix as it is, t
     expect_identical(buildRuvDiagnosticsProduct("after", "shuffle", not_supplied)$assays$proteins$d8,
         list(status = "not_supplied_controls"))
     legacy <- kit316AfterInputs(legacy = TRUE)
-    expect_identical(buildRuvDiagnosticsProduct("after", "cheap", legacy)$assays$proteins$d7, list(status = "legacy_option"))
+    expect_identical(buildRuvDiagnosticsProduct("after", "cheap", legacy)$assays$proteins[c("d6", "d7")],
+        list(d6 = list(status = "legacy_option"), d7 = list(status = "legacy_option")))
     expect_identical(buildRuvDiagnosticsProduct("after", "shuffle", legacy)$assays$proteins$d8, list(status = "legacy_option"))
 })
 
@@ -128,6 +132,15 @@ test_that("T11 the record section keeps every value at full precision through JS
     expect_identical(shuffle$d3$patterns$share, products[[2L]]$assays$proteins$d3$patterns$share)
     expect_identical(shuffle$d3[c("seed", "permutations", "rng_kind")], products[[2L]]$assays$proteins$d3[c("seed", "permutations", "rng_kind")])
     expect_identical(shuffle$d4$columns$batch$level$case, "enumerated")
+    # D6: the factors' sample values stay in the product; every number of its sentences is in the record
+    d6 <- products[[3L]]$assays$proteins$d6
+    recorded <- ruvDiagnosticsRecordSection(products[[3L]])$assays$proteins$d6
+    expect_true(is.matrix(d6$scores))
+    expect_identical(intersect(names(recorded), c("samples", "scores", "group", "labels")), character(0))
+    expect_identical(recorded[c("status", "k", "joint", "joint_reference", "first_pass_check", "association_source")],
+        d6[c("status", "k", "joint", "joint_reference", "first_pass_check", "association_source")])
+    expect_identical(recorded$factors, as.list(d6$factors))
+    expect_identical(recorded$reference, list(seed = 20261204L, draws = 2000L, level = 0.95))
     cheap <- ruvDiagnosticsRecordSection(products[[1L]])$assays$proteins
     expect_identical(cheap$d2$level$level, list(median = products[[1L]]$assays$proteins$d2$level$level[["median"]],
         share_above = products[[1L]]$assays$proteins$d2$level$level[["share_above"]]))
@@ -173,11 +186,12 @@ test_that("T9 no diagnostics text gives a verdict, and a sentence changes only i
     }
     one <- rendered(31631, 1)
     two <- rendered(31699, 2)
-    expect_identical(names(one$sentences), c("d1", "d2", "d3", "d3_batch", "d4", "d5", "d7", "d8"))
+    expect_identical(names(one$sentences), c("d1", "d2", "d3", "d3_batch", "d4", "d5", "d6", "d7", "d8"))
     expect_true(all(lengths(one$sentences) > 0L))
     # After a run, the values of the run's stage are shown; D1 is the design's and stays.
     expect_identical(vapply(one$view, function(entry) entry$stage, character(1)),
-        c(d1 = "before", d2 = "after", d3 = "after", d3_batch = "after", d4 = "after", d5 = "after", d7 = "after", d8 = "after"))
+        c(d1 = "before", d2 = "after", d3 = "after", d3_batch = "after", d4 = "after", d5 = "after", d6 = "after", d7 = "after",
+            d8 = "after"))
     for (id in names(one$sentences)) {
         # D1 is the layout's alone (the same in both; two layouts are compared below); the values of every other differ.
         if (!identical(id, "d1")) expect_false(identical(one$view[[id]]$value, two$view[[id]]$value), info = id)
@@ -225,8 +239,11 @@ test_that("T14 every sentence is a template of the texts table filled by the for
     expect_identical(ruvDiagnosticSentences("d5", list(status = "no_list"), texts), character(0))
     expect_identical(ruvDiagnosticSentences("d5", list(status = "no_control_in_data", listed = 12L, found = 0L), texts),
         sprintf(texts[["diag_d5_none_in_data"]], "12"))
+    # A legacy option: one sentence in place of D6, D7 and D8, under D7's heading.
     expect_identical(ruvDiagnosticSentences("d7", list(status = "legacy_option"), texts), texts[["diag_legacy"]])
-    expect_identical(ruvDiagnosticSentences("d8", list(status = "legacy_option"), texts), texts[["diag_legacy"]])
+    expect_identical(ruvDiagnosticSentences("d6", list(status = "legacy_option"), texts), character(0))
+    expect_identical(ruvDiagnosticSentences("d8", list(status = "legacy_option"), texts), character(0))
+    expect_identical(ruvDiagnosticSentences("d6", list(status = "no_terms"), texts), character(0))
     expect_identical(ruvDiagnosticSentences("d8", list(status = "outside_validated_size", usable = 49L, k = 1L,
         reason_code = "too_few_controls"), texts), sprintf(texts[["diag_d8_size"]], "50", "5", "49", "1"))
     expect_identical(ruvDiagnosticSentences("d3", list(status = "timed_out", seconds = 300), texts), sprintf(texts[["diag_timed_out"]], "300"))
@@ -277,6 +294,68 @@ test_that("T14 the section is a labelled region with one static output per assay
     })
 })
 
+test_that("T14 D6: one sentence per factor, the batch when declared, the joint value for several factors unless KIT-313's text reads it", {
+    skip_if_not_installed("limma")
+    texts <- kit316PanelTexts()
+    number <- function(x) vapply(x, formatRuvDiagnosticNumber, character(1), type = "correlation", USE.NAMES = FALSE)
+    set.seed(31641)
+    group <- rep(c("A", "B", "C"), each = 4L)
+    batch <- rep(c("b1", "b2"), 6L)
+    W <- matrix(stats::rnorm(24), 12L, 2L, dimnames = list(sprintf("s%02d", 1:12), c("W1", "W2")))
+    design <- data.frame(Run = rownames(W), group = group, batch = batch, stringsAsFactors = FALSE)
+    d6 <- ruvDiagD6(W, group, batch, omicBatchDeclaration(design, "group"))
+    per_factor <- sprintf(texts[["diag_d6"]], c("1", "2"), number(d6$factors$group), number(d6$factors$group_reference))
+    per_batch <- sprintf(texts[["diag_d6_batch"]], c("1", "2"), number(d6$factors$batch), number(d6$factors$batch_reference))
+    joint <- sprintf(texts[["diag_d6_joint"]], "2", number(d6$joint), number(d6$joint_reference))
+    expect_identical(ruvDiagnosticSentences("d6", d6, texts), c(per_factor, per_batch, joint))
+    expect_match(per_factor[[1L]], "^Factor 1 against your groups: [01][.][0-9]{3} \\(a factor unrelated to your groups: at most [01][.][0-9]{3} in 95 of 100\\)[.]$")
+    expect_match(joint, "^All 2 factors together: [01][.][0-9]{3} \\(unrelated factors: at most [01][.][0-9]{3}\\)[.]$")
+    # without a declared batch no batch sentence; under KIT-313's check its own text reads the joint value, so D6 adds
+    # no second reading of it; with one factor the joint value is the factor's own
+    expect_identical(ruvDiagnosticSentences("d6", ruvDiagD6(W, group), texts), c(per_factor, joint))
+    first_pass <- ruvDiagD6(W, group, first_pass_check = TRUE)
+    expect_identical(first_pass$joint, d6$joint)
+    expect_identical(ruvDiagnosticSentences("d6", first_pass, texts), per_factor)
+    expect_identical(ruvDiagnosticSentences("d6", ruvDiagD6(W[, 1L, drop = FALSE], group), texts), per_factor[[1L]])
+    expect_identical(ruvDiagnosticSentences("d6", list(status = "not_computable", reason_code = "one_group"), texts), character(0))
+    # the plot: every sample of every factor, one panel per factor, coloured by the batch only when one is declared
+    expect_true(ruvDiagnosticHasPlot("d6", d6))
+    expect_false(ruvDiagnosticHasPlot("d6", list(status = "no_terms")))
+    built <- ggplot2::ggplot_build(plotRuvDiagnostic("d6", list(value = d6), texts))
+    expect_identical(nrow(built$data[[1L]]), 24L)
+    expect_identical(length(unique(built$data[[1L]]$PANEL)), 2L)
+    expect_identical(length(unique(built$data[[1L]]$colour)), 2L)
+    plain <- ggplot2::ggplot_build(plotRuvDiagD6(ruvDiagD6(W, group), texts))
+    expect_identical(length(unique(plain$data[[1L]]$colour)), 1L)
+    # the section shows D6 after a run between D5 and D7, with its plot's slot and its sentences as alternative text
+    inputs <- kit316AfterInputs()
+    state <- list(after = list(cheap = buildRuvDiagnosticsProduct("after", "cheap", inputs, control_ids = kit316PanelControls())))
+    view <- ruvDiagnosticsView(state, 1L)
+    expect_identical(names(view), c("d2", "d5", "d6", "d7"))
+    tags <- as.character(ruvDiagnosticsAssayTags(view, shiny::NS("norm"), 1L, texts))
+    expect_match(tags, "norm-ruv_diag_d6_assay1", fixed = TRUE)
+    expect_match(tags, texts[["diag_d6_heading"]], fixed = TRUE)
+    shown <- ruvDiagnosticSentences("d6", view$d6$value, texts)
+    expect_length(shown, 2L)
+    for (sentence in shown) expect_match(tags, htmltools::htmlEscape(sentence), fixed = TRUE)
+    design_tables <- list(enabled = TRUE, tables = list(first = list(texts = texts)))
+    server <- function(input, output, session) {
+        normData <- shiny::reactiveValues(ruv_diagnostics = state)
+        registerOmicNormRuvDiagnosticsOutputs(input, output, session, normData, design_tables, 1L)
+    }
+    shiny::testServer(server, {
+        expect_identical(output$ruv_diag_d6_assay1$alt, paste(shown, collapse = " "))
+    })
+    # a legacy option: one sentence for D6, D7 and D8 together (the shuffle part's product stands in with its D8 status)
+    legacy <- kit316AfterInputs(legacy = TRUE)
+    legacy_view <- ruvDiagnosticsView(list(after = list(cheap = buildRuvDiagnosticsProduct("after", "cheap", legacy),
+        shuffle = list(assays = list(proteins = list(d8 = list(status = "legacy_option"))), scale = list(name = "as_normalised")))), 1L)
+    expect_identical(names(legacy_view), c("d2", "d5", "d6", "d7", "d8"))
+    legacy_tags <- as.character(ruvDiagnosticsAssayTags(legacy_view, shiny::NS("norm"), 1L, texts))
+    expect_identical(lengths(regmatches(legacy_tags, gregexpr(texts[["diag_legacy"]], legacy_tags, fixed = TRUE))), 1L)
+    expect_false(grepl(texts[["diag_d6_heading"]], legacy_tags, fixed = TRUE))
+})
+
 test_that("T15 with declared technical replicates the values are shown without a level, a curve or the flat line", {
     skip_if_not_installed("sva")
     texts <- kit316PanelTexts()
@@ -289,6 +368,9 @@ test_that("T15 with declared technical replicates the values are shown without a
     expect_true(texts[["diag_level_technical"]] %in% ruvDiagnosticSentences("d2", assay$d2, texts))
     expect_true(texts[["diag_level_technical"]] %in% ruvDiagnosticSentences("d5", assay$d5, texts))
     expect_identical(ruvDiagnosticSentences("d7", assay$d7, texts), texts[["diag_d7_technical"]])
+    # D6 is shown as without technical replicates (ticket 3.5)
+    expect_identical(assay$d6, buildRuvDiagnosticsProduct("after", "cheap", kit316AfterInputs())$assays$proteins$d6)
+    expect_length(ruvDiagnosticSentences("d6", assay$d6, texts), 2L)
     expect_length(plotRuvDiagD2(assay$d2, texts, technical_replicates = TRUE)$layers, 1L)
     expect_length(plotRuvDiagD2(assay$d2, texts)$layers, 2L)
     expect_length(plotRuvDiagD5(assay$d5, texts, technical_replicates = TRUE)$layers, 1L)
@@ -323,7 +405,7 @@ test_that("T16 above the size constant the product holds the status and the Comp
 
 # Two assays of 120 features, two groups of six, one sample-wise factor; features 11 to 80 of each assay are measured in
 # every sample and are the control list (70 usable controls per assay); other values under a detection limit are missing.
-kit316RouteObject <- function(seed = 316L, p = 120L) {
+kit316RouteObject <- function(seed = 316L, p = 120L, complete = FALSE) {
     set.seed(seed)
     design <- data.frame(Sample_ID = sprintf("S%02d", 1:12), group = rep(c("A", "B"), each = 6L), stringsAsFactors = FALSE)
     f <- stats::residuals(stats::lm(stats::rnorm(12L) ~ factor(design$group)))
@@ -336,7 +418,7 @@ kit316RouteObject <- function(seed = 316L, p = 120L) {
         kept <- rowSums(seen[, design$group == "A"]) >= 2L & rowSums(seen[, design$group == "B"]) >= 2L
         seen[!kept, ] <- TRUE
         seen[11:80, ] <- TRUE
-        y[!seen] <- NA_real_
+        if (!complete) y[!seen] <- NA_real_
         dimnames(y) <- list(sprintf("%s_f%03d", assay, seq_len(p)), design$Sample_ID)
         table <- tibble::as_tibble(as.data.frame(y, check.names = FALSE))
         table <- tibble::add_column(table, database_identifier = rownames(y), .before = 1L)
@@ -417,6 +499,14 @@ test_that("T13 the registered action gives the numbers of the statistics called 
     tested <- omicsRuvAssayValues(state@args$ruv_uncorrected_assays$pos, "database_identifier", fixture$object@design_matrix$Sample_ID, "pos")
     by_hand <- ruvDiagD7(tested, fixture$object@design_matrix$group, state@args$ruv_factors$pos$W[colnames(tested), , drop = FALSE])
     expect_equal(after$assays$pos$d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    # D6: per factor the value the step recorded for UVR-070, not computed again; the joint value is KIT-313's function
+    # on the run's factors; this design ran no KIT-313 check
+    d6 <- after$assays$pos$d6
+    expect_identical(d6[c("status", "k", "association_source", "first_pass_check")],
+        list(status = "ok", k = 1L, association_source = "recorded", first_pass_check = FALSE))
+    expect_identical(d6$factors$group, state@args$ruv_factors$pos$ruv_group_association$ruv_group_association_factors)
+    expect_equal(d6$joint, ruvFactorDesignCorrelation(state@args$ruv_factors$pos$W[fixture$object@design_matrix$Sample_ID, , drop = FALSE],
+        fixture$object@design_matrix$group), tolerance = 1e-12)
     expect_false(any(listed %in% rownames(tested)))
     # T16: the run saved its estimate, so the after stage repeats no shuffle (a stand-in for the estimate is never called)
     testthat::local_mocked_bindings(estimateRuvFactorCount = function(...) stop("the estimate was computed again"))
@@ -431,6 +521,53 @@ test_that("T13 the registered action gives the numbers of the statistics called 
     expect_identical(held$before$cheap$source$entity_id, start$entity_id)
     expect_identical(held$after$shuffle$source$entity_id, corrected$entity_id)
     expect_identical(names(readRuvDiagnosticsOfHead(owner)$after), c("cheap", "shuffle"))
+})
+
+test_that("T13 after a first-pass run D6 and D7 read the run's own factors, and D6 leaves the joint value to KIT-313's text", {
+    skip_if_not_installed("limma")
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    object <- kit316RouteObject(complete = TRUE)
+    fixture <- lipidDeclarationsOwner(withr::local_tempdir(), object = object)
+    owner <- fixture$owner
+    withr::defer(closeDIAStateAdapter(owner))
+    binding <- omicsDeclarationBindings()$lipidomics
+    parameters <- list(ruv_design = "first_pass_nulls", ruv_grouping_variable = "group", ruv_k = 2L, ruv_k_rule = "user", ruv_k_seed = NULL)
+    kit316Quiet(runWorkflowOmicsReferenceRuv(binding, owner, parameters, fixture$workflow$config_list))
+    corrected <- getWorkflowStateReference(owner)
+    after <- kit316RouteRequest(owner, "after", "cheap")
+    expect_identical(after$state, corrected$entity_id)
+    state <- readWorkflowOmicsState(binding, owner, corrected)
+    samples <- object@design_matrix$Sample_ID
+    group <- object@design_matrix$group
+    texts <- kit316PanelTexts()
+    for (assay in c("pos", "neg")) {
+        record <- state@args$ruv_factors[[assay]]
+        W <- record$W[samples, , drop = FALSE]
+        expect_identical(ncol(W), 2L)
+        # the step ran KIT-313's joint check and kept it
+        expect_false(is.na(record$ruv_first_pass$ruv_design_correlation))
+        d6 <- after$assays[[assay]]$d6
+        expect_identical(d6[c("status", "k", "association_source", "first_pass_check")],
+            list(status = "ok", k = 2L, association_source = "recorded", first_pass_check = TRUE))
+        expect_identical(d6$factors$group, record$ruv_group_association$ruv_group_association_factors)
+        # the same statistic as the step's own check, as a number of D6's product; its sentence leaves it to KIT-313's text
+        expect_equal(d6$joint, record$ruv_first_pass$ruv_design_correlation, tolerance = 1e-12)
+        expect_identical(d6$joint_reference, ruvDesignCorrelationReference(group, 2L))
+        expect_length(ruvDiagnosticSentences("d6", d6, texts), 2L)
+        expect_length(ruvDiagnosticSentences("d6", utils::modifyList(d6, list(first_pass_check = FALSE)), texts), 3L)
+        # D7 with the run's own factors, read against random factor sets; no shuffled-data value (not all features)
+        tested <- omicsRuvAssayValues(state@args$ruv_uncorrected_assays[[assay]], "database_identifier", samples, assay)
+        d7 <- after$assays[[assay]]$d7
+        by_hand <- ruvDiagD7(tested, group, W[colnames(tested), , drop = FALSE])
+        expect_identical(d7$status, "ok")
+        expect_identical(d7$q, 2L)
+        expect_equal(d7$pairs, by_hand$pairs, tolerance = 1e-12)
+        expect_false(is.na(d7$pairs$reference))
+        expect_identical(d7$noise_shuffled, NA_real_)
+    }
+    # no control list was used: no D8
+    expect_identical(kit316RouteRequest(owner, "after", "shuffle")$assays$pos$d8$status, "not_supplied_controls")
 })
 
 test_that("T8 T10 guard: the RUV step and the DA are the same with both stages of the diagnostics run as without them", {
@@ -597,6 +734,12 @@ test_that("T13 the proteomics action reads the head before a run and, after it, 
         noise_shuffled = d7$noise_shuffled %||% NA_real_)
     expect_identical(d7$status, by_hand$status)
     expect_equal(d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    # D6: the per-factor value the step saved for UVR-070
+    d6 <- after$assays$proteins$d6
+    expect_identical(d6[c("status", "k", "association_source", "first_pass_check")],
+        list(status = "ok", k = 1L, association_source = "recorded", first_pass_check = FALSE))
+    expect_equal(d6$factors$group, ruvFactorGroupAssociations(matrix(design$W1[rows], ncol = 1L), as.character(design[[object@group_id]])[rows]),
+        tolerance = 1e-12)
     shuffled <- request("after", "shuffle")
     expect_identical(shuffled$assays$proteins$d3$status, "ok")
     expect_identical(shuffled$assays$proteins$d8$status, "not_supplied_controls")
@@ -659,6 +802,14 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
     expect_identical(d7$status, "ok")
     expect_identical(d7$q, 2L)
     expect_equal(d7$pairs, by_hand$pairs, tolerance = 1e-12)
+    # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's own function on
+    # the run's factors; its largest value is the recorded one
+    d6 <- after$assays$genes$d6
+    expect_identical(d6[c("status", "k", "association_source", "first_pass_check")],
+        list(status = "ok", k = 2L, association_source = "computed", first_pass_check = FALSE))
+    expect_equal(d6$factors$group, ruvFactorGroupAssociations(W[colnames(log_cpm), , drop = FALSE], groups), tolerance = 1e-12)
+    expect_equal(max(d6$factors$group), withWorkflowStateScope(owner, function() trxStateRuvs(owner, corrected))$outcomes[["ruv_group_association"]],
+        tolerance = 1e-12)
     # the run saved the estimate beside the user's k, so the after stage repeats no shuffle; no list, so no D8
     testthat::local_mocked_bindings(estimateRuvFactorCount = function(...) stop("the estimate was computed again"))
     shuffled <- request("after", "shuffle")

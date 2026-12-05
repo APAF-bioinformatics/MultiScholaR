@@ -1,0 +1,148 @@
+run_id	run_name	job	conclusion	job_minutes	core_h
+47327201505	kit316-a-newfile-1	plan	success	0.63	0.04
+47327201505	kit316-a-newfile-1	tests head 1	success	10.65	0.71
+47327201505	kit316-a-newfile-1	tests base 1	success	10.62	0.71
+47327201505	kit316-a-newfile-1	results	success	0.50	0.03
+47331802962	kit316-b-newfile-1	plan	success	0.75	0.05
+47331802962	kit316-b-newfile-1	tests head 1	success	12.15	0.81
+47331802962	kit316-b-newfile-1	tests base 1	success	7.85	0.52
+47331802962	kit316-b-newfile-1	results	success	0.48	0.03
+47335801483	kit316-c-newfile-1	plan	success	0.63	0.04
+47335801483	kit316-c-newfile-1	tests head 1	success	13.08	0.87
+47335801483	kit316-c-newfile-1	tests base 1	success	9.17	0.61
+47335801483	kit316-c-newfile-1	results	success	0.50	0.03
+47339538165	kit316-d-check-1	plan	success	0.67	0.04
+47339538165	kit316-d-check-1	R CMD check head	success	16.12	1.07
+47339538165	kit316-d-check-1	R CMD check base	success	14.70	0.98
+47339538165	kit316-d-check-1	results	success	0.45	0.03
+47339543118	kit316-d-dependents-1	plan	success	0.33	0.02
+47339543118	kit316-d-dependents-1	tests head 1	success	110.45	7.36
+47339543118	kit316-d-dependents-1	tests head 2	success	63.63	4.24
+47339543118	kit316-d-dependents-1	tests head 3	success	65.27	4.35
+47339543118	kit316-d-dependents-1	tests head 4	success	56.37	3.76
+47339543118	kit316-d-dependents-1	tests head 5	success	49.22	3.28
+47339543118	kit316-d-dependents-1	tests head 6	success	49.37	3.29
+47339543118	kit316-d-dependents-1	tests head 7	success	44.67	2.98
+47339543118	kit316-d-dependents-1	tests head 8	success	34.75	2.32
+47339543118	kit316-d-dependents-1	tests head 9	success	47.77	3.18
+47339543118	kit316-d-dependents-1	tests head 10	success	58.48	3.90
+47339543118	kit316-d-dependents-1	tests head 11	success	35.05	2.34
+47339543118	kit316-d-dependents-1	tests head 12	success	31.82	2.12
+47339543118	kit316-d-dependents-1	results	success	0.72	0.05
+47360996745	kit316-e-dependents-base-1	plan (the base commit as the request's package)	success	0.50	0.03
+47360996745	kit316-e-dependents-base-1	tests head 1 (the base commit as the request's package)	success	62.00	4.13
+47360996745	kit316-e-dependents-base-1	tests head 2 (the base commit as the request's package)	success	32.02	2.13
+47360996745	kit316-e-dependents-base-1	tests head 3 (the base commit as the request's package)	success	33.03	2.20
+47360996745	kit316-e-dependents-base-1	tests head 4 (the base commit as the request's package)	success	25.88	1.73
+47360996745	kit316-e-dependents-base-1	tests head 5 (the base commit as the request's package)	success	29.87	1.99
+47360996745	kit316-e-dependents-base-1	results (the base commit as the request's package)	success	0.55	0.04
+47375559193	kit316-f-panel-1	plan	success	0.65	0.04
+47375559193	kit316-f-panel-1	tests head 1	success	13.28	0.89
+47375559193	kit316-f-panel-1	tests base 1	success	12.17	0.81
+47375559193	kit316-f-panel-1	results	success	0.82	0.05
+47379881001	kit316-g-panel-1	plan	success	0.48	0.03
+47379881001	kit316-g-panel-1	tests head 1	success	12.67	0.84
+47379881001	kit316-g-panel-1	results	success	0.42	0.03
+47431910208	kit316-h-merged-1	plan	success	0.58	0.04
+47431910208	kit316-h-merged-1	tests head 1	success	41.28	2.75
+47431910208	kit316-h-merged-1	tests base 1	success	28.93	1.93
+47431910208	kit316-h-merged-1	results	success	0.53	0.04
+47438624508	kit316-s-parse-1	plan	success	0.40	0.03
+47438624508	kit316-s-parse-1	scripts	success	12.47	0.83
+47438624508	kit316-s-parse-1	results	success	0.48	0.03
+47440702645	kit316-h-merged-resend1	plan	success	0.40	0.03
+47440702645	kit316-h-merged-resend1	tests head 1	success	11.27	0.75
+47440702645	kit316-h-merged-resend1	results	success	0.82	0.05
+47441909199	kit316-s-lc-s1-1	plan	success	0.45	0.03
+47441909199	kit316-s-lc-s1-1	scripts	success	11.60	0.77
+47441909199	kit316-s-lc-s1-1	results	success	0.43	0.03
+47441913738	kit316-s-lc-s2-1	plan	success	0.48	0.03
+47441913738	kit316-s-lc-s2-1	scripts	success	20.42	1.36
+47441913738	kit316-s-lc-s2-1	results	success	0.57	0.04
+47441917004	kit316-s-lc-s3-1	plan	success	0.43	0.03
+47441917004	kit316-s-lc-s3-1	scripts	success	19.95	1.33
+47441917004	kit316-s-lc-s3-1	results	success	0.65	0.04
+47441921958	kit316-s-lc-s4-1	plan	success	0.50	0.03
+47441921958	kit316-s-lc-s4-1	scripts	success	19.48	1.30
+47441921958	kit316-s-lc-s4-1	results	success	0.47	0.03
+47441926223	kit316-s-timing-large-1	plan	success	0.45	0.03
+47441926223	kit316-s-timing-large-1	scripts	success	32.58	2.17
+47441926223	kit316-s-timing-large-1	results	success	0.43	0.03
+47441930307	kit316-s-timing-sm-1	plan	success	0.32	0.02
+47441930307	kit316-s-timing-sm-1	scripts	success	42.32	2.82
+47441930307	kit316-s-timing-sm-1	results	success	0.63	0.04
+47446336138	kit316-s-pilot-s4-b-1	plan	success	0.38	0.03
+47446336138	kit316-s-pilot-s4-b-1	scripts	success	18.37	1.22
+47446336138	kit316-s-pilot-s4-b-1	results	success	0.50	0.03
+47446339964	kit316-s-pilot-s4-c-1	plan	success	0.32	0.02
+47446339964	kit316-s-pilot-s4-c-1	scripts	success	12.90	0.86
+47446339964	kit316-s-pilot-s4-c-1	results	success	0.50	0.03
+47446344045	kit316-s-pilot-s4-d-1	plan	success	0.37	0.02
+47446344045	kit316-s-pilot-s4-d-1	scripts	success	16.48	1.10
+47446344045	kit316-s-pilot-s4-d-1	results	success	0.55	0.04
+47446657814	kit316-s-pilot-s2-a-1	plan	success	0.38	0.03
+47446657814	kit316-s-pilot-s2-a-1	scripts	success	17.43	1.16
+47446657814	kit316-s-pilot-s2-a-1	results	success	0.55	0.04
+47446661296	kit316-s-pilot-s2-b-1	plan	success	0.43	0.03
+47446661296	kit316-s-pilot-s2-b-1	scripts	success	19.77	1.32
+47446661296	kit316-s-pilot-s2-b-1	results	success	0.50	0.03
+47446664751	kit316-s-pilot-s2-c-1	plan	success	0.40	0.03
+47446664751	kit316-s-pilot-s2-c-1	scripts	success	15.88	1.06
+47446664751	kit316-s-pilot-s2-c-1	results	success	0.60	0.04
+47446668423	kit316-s-pilot-s2-d-1	plan	success	0.50	0.03
+47446668423	kit316-s-pilot-s2-d-1	scripts	success	14.93	1.00
+47446668423	kit316-s-pilot-s2-d-1	results	success	0.45	0.03
+47446671756	kit316-s-pilot-s2-e-1	plan	success	0.42	0.03
+47446671756	kit316-s-pilot-s2-e-1	scripts	success	14.18	0.95
+47446671756	kit316-s-pilot-s2-e-1	results	success	0.35	0.02
+47446839100	kit316-s-lc-s1-2	plan	success	0.45	0.03
+47446839100	kit316-s-lc-s1-2	scripts	success	16.63	1.11
+47446839100	kit316-s-lc-s1-2	results	success	0.48	0.03
+47446295390	kit316-s-pilot-s3-a-1	plan	success	0.37	0.02
+47446295390	kit316-s-pilot-s3-a-1	scripts	success	20.55	1.37
+47446295390	kit316-s-pilot-s3-a-1	results	success	0.38	0.03
+47446299012	kit316-s-pilot-s3-b-1	plan	success	0.45	0.03
+47446299012	kit316-s-pilot-s3-b-1	scripts	success	25.25	1.68
+47446299012	kit316-s-pilot-s3-b-1	results	success	0.42	0.03
+47446303689	kit316-s-pilot-s3-c-1	plan	success	0.38	0.03
+47446303689	kit316-s-pilot-s3-c-1	scripts	success	28.93	1.93
+47446303689	kit316-s-pilot-s3-c-1	results	success	0.42	0.03
+47446307502	kit316-s-pilot-s3-d-1	plan	success	0.40	0.03
+47446307502	kit316-s-pilot-s3-d-1	scripts	success	25.28	1.69
+47446307502	kit316-s-pilot-s3-d-1	results	success	0.47	0.03
+47446311216	kit316-s-pilot-s3-e-1	plan	success	0.38	0.03
+47446311216	kit316-s-pilot-s3-e-1	scripts	success	24.05	1.60
+47446311216	kit316-s-pilot-s3-e-1	results	success	0.40	0.03
+47446315133	kit316-s-pilot-s3-f-1	plan	success	0.43	0.03
+47446315133	kit316-s-pilot-s3-f-1	scripts	success	24.32	1.62
+47446315133	kit316-s-pilot-s3-f-1	results	success	0.82	0.05
+47446319582	kit316-s-pilot-s3-g-1	plan	success	0.38	0.03
+47446319582	kit316-s-pilot-s3-g-1	scripts	success	24.33	1.62
+47446319582	kit316-s-pilot-s3-g-1	results	success	0.47	0.03
+47446323402	kit316-s-pilot-s3-h-1	plan	success	0.33	0.02
+47446323402	kit316-s-pilot-s3-h-1	scripts	success	27.65	1.84
+47446323402	kit316-s-pilot-s3-h-1	results	success	0.53	0.04
+47446327588	kit316-s-pilot-s3-i-1	plan	success	0.43	0.03
+47446327588	kit316-s-pilot-s3-i-1	scripts	success	26.77	1.78
+47446327588	kit316-s-pilot-s3-i-1	results	success	0.62	0.04
+47446332115	kit316-s-pilot-s4-a-1	plan	success	0.45	0.03
+47446332115	kit316-s-pilot-s4-a-1	scripts	success	21.25	1.42
+47446332115	kit316-s-pilot-s4-a-1	results	success	0.42	0.03
+47449819630	kit316-s-pilot-s1-c-1	plan	success	0.37	0.02
+47449819630	kit316-s-pilot-s1-c-1	scripts	success	19.08	1.27
+47449819630	kit316-s-pilot-s1-c-1	results	success	0.47	0.03
+47449822835	kit316-s-pilot-s1-d-1	plan	success	0.42	0.03
+47449822835	kit316-s-pilot-s1-d-1	scripts	success	18.55	1.24
+47449822835	kit316-s-pilot-s1-d-1	results	success	0.47	0.03
+47449825947	kit316-s-pilot-s1-e-1	plan	success	0.38	0.03
+47449825947	kit316-s-pilot-s1-e-1	scripts	success	12.70	0.85
+47449825947	kit316-s-pilot-s1-e-1	results	success	0.40	0.03
+47449812922	kit316-s-pilot-s1-a-1	plan	success	0.38	0.03
+47449812922	kit316-s-pilot-s1-a-1	scripts	success	21.55	1.44
+47449812922	kit316-s-pilot-s1-a-1	results	success	0.48	0.03
+47449816481	kit316-s-pilot-s1-b-1	plan	success	0.33	0.02
+47449816481	kit316-s-pilot-s1-b-1	scripts	success	21.57	1.44
+47449816481	kit316-s-pilot-s1-b-1	results	success	0.42	0.03
+47486132147	kit316-s-parse-2	plan	success	0.50	0.03
+47486132147	kit316-s-parse-2	scripts	success	9.60	0.64
+47486132147	kit316-s-parse-2	results	success	0.52	0.03

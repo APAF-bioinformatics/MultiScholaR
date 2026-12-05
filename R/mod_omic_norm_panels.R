@@ -442,6 +442,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
             shiny::uiOutput(ns("ruv_control_list_readonly")),
             shiny::uiOutput(ns("ruv_control_list_count"))),
         shiny::uiOutput(ns("ruv_design_summary")),
+        # KIT-316: what the data show, beside the choice (R/mod_omic_norm_ruv_diagnostics.R).
+        omicNormRuvDiagnosticsSection(ns, design, norm$assay_slots),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
             omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design))))
@@ -547,6 +549,10 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L) {
     if (!isTRUE(design$enabled)) return(invisible(NULL))
     if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input, workflowData)
+    if (!is.null(output) && !is.null(normData)) {
+        registerOmicNormRuvDiagnosticsOutputs(input, output, session, normData, design, slots,
+            route = function() ruvDiagnosticsRouteLabel(workflowData$state_manager))
+    }
     # KIT-129 fourth pass item 2: the table of the route and whether the session's design declares technical
     # replicates, read again on each state change; the options are shown again, with their default selection, only
     # when what is available changes.
@@ -683,6 +689,17 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         }
         line(paste(c(prefix, words), collapse = " "))
     })
+    # KIT-313: the joint check of the factors against the groups (the design first_pass_nulls only), per assay.
+    correlation_lines <- lapply(names(assays), function(name) {
+        words <- omicNormRuvDesignCorrelationText(assays[[name]]$design_correlation)
+        if (is.null(words)) return(NULL)
+        prefix <- if (several) paste(texts[["result_assay"]], name, "-") else NULL
+        text <- paste(c(prefix, words), collapse = " ")
+        if (isTRUE(assays[[name]]$design_correlation$ruv_design_correlation_outcome %in% c("warning", "refusal"))) {
+            return(shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(text)))
+        }
+        line(text)
+    })
     shiny::tags$div(class = "ruv-design-result", `aria-live` = "polite",
         shiny::tags$h5(texts[["result_heading"]]),
         line(texts[["result_design"]], label),
@@ -691,7 +708,25 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         if (!identical(result$design, "none") && !is.null(sets)) line(sets),
         if (!is.na(result$seed %||% NA) && result$k_rule %in% c("num_sv_be", "user")) line(texts[["result_seed"]], result$seed),
         association_lines,
+        correlation_lines,
         if (isTRUE(result$legacy)) line(texts[["association_legacy"]]))
+}
+
+#' The joint check of the estimated factors against the groups in the panel's words (KIT-313 3.2; DRAFT wording, the owner's,
+#' VAL-41): the canonical correlation to 3 decimals and, against the bound that applied, whether it is above it. NULL
+#' without a value.
+#' @param check The recorded check (`ruvDesignCorrelationFieldNames()`), or NULL.
+#' @noRd
+omicNormRuvDesignCorrelationText <- function(check) {
+    value <- check[["ruv_design_correlation", exact = TRUE]]
+    if (is.null(value) || is.na(value)) return(NULL)
+    bound <- check[["ruv_design_correlation_bound", exact = TRUE]] %||% NA_real_
+    outcome <- check[["ruv_design_correlation_outcome", exact = TRUE]] %||% ""
+    inside <- identical(check[["ruv_design_correlation_warning_domain", exact = TRUE]], "inside") ||
+        identical(check[["ruv_design_correlation_refusal_domain", exact = TRUE]], "inside")
+    sprintf("Together, the estimated factors have a correlation of %.3f with your groups%s.", value, if (is.na(bound)) "" else
+        switch(outcome, warning = , refusal = sprintf(", above %.3f%s", bound, if (inside) " (checked bound for this design)" else
+            " (what unrelated factors reach in about 5 in 100 cases)"), sprintf(", not above %.3f", bound)))
 }
 
 #' The check that a factor follows the groups in the panel's words (KIT-129 fourth pass item 4; fifth pass item 5: shared
@@ -793,7 +828,7 @@ protNormRuvDesignResult <- function(saved) {
     omicNormRuvDesignResult(design, r$ruv_k_rule, r$ruv_k_seed, saved$ruv_model$replicate_structure,
         list(all = list(k = if (applied) saved$best_k else 0L, k_estimate = r$ruv_k_estimate, k_estimate_reason = r$ruv_k_estimate_reason,
             applied = applied, reason = r$ruv_not_applied_reason, estimate = r$k_estimate, association = r$ruv_group_association,
-            control_count = if (!is.null(r$ruv_control_list_count)) saved$ruv_model$control_count)),
+            design_correlation = r$ruv_first_pass, control_count = if (!is.null(r$ruv_control_list_count)) saved$ruv_model$control_count)),
         separation_plot = if (identical(r$ruv_k_rule, "sweep_bounded")) r$best_cancor_plot, control_list = omicNormRuvControlList(r))
 }
 
@@ -807,7 +842,7 @@ diaRuvDesignResult <- function(saved, design) {
     omicNormRuvDesignResult(design %||% saved$ruv_control_rule, saved$ruv_k_rule, saved$parameters$ruv_k_seed,
         saved$replicate_structure, list(all = list(k = saved$best_k, k_estimate = saved$ruv_k_estimate,
             k_estimate_reason = r$ruv_k_estimate_reason, applied = applied, reason = saved$ruv_not_applied_reason, estimate = r$k_estimate,
-            association = r$ruv_group_association)),
+            association = r$ruv_group_association, design_correlation = r$ruv_first_pass)),
         separation_plot = r$k_sweep$cancor_plot, route = "dia_limpa")
 }
 
@@ -822,7 +857,7 @@ omicsRuvDesignResult <- function(value) {
         record <- value$factors[[assay]]
         list(k = record$k, k_estimate = record$ruv_k_estimate, k_estimate_reason = record$k_estimate_reason,
             applied = isTRUE(value$ruv_applied[[assay]]), reason = record$reason, estimate = value$k_estimate[[assay]],
-            association = record$ruv_group_association,
+            association = record$ruv_group_association, design_correlation = record$ruv_first_pass,
             control_count = if (!is.null(value$ruv_control_list_count)) value$control_count[[assay]],
             separation_plot = value$separation_plots[[assay]])
     })
@@ -842,7 +877,8 @@ trxRuvDesignResult <- function(value, outcomes = NULL) {
         if (identical(d$method, "RUVs")) "group", list(all = list(k = d$k, k_estimate = value$k_record$k_estimate,
             k_estimate_reason = value$k_record$k_estimate_reason, applied = isTRUE(d$applied), reason = d$reason,
             estimate = value$k_estimate, association = if (!is.null(outcomes$ruv_group_association_outcome))
-                outcomes[ruvGroupAssociationRecordFields])),
+                outcomes[ruvGroupAssociationRecordFields],
+            design_correlation = if (!is.null(outcomes$ruv_design_correlation_outcome)) outcomes[ruvDesignCorrelationFieldNames()])),
         # KIT-129 fifth pass item 4: the separation rule's plot, where the run computed the rule
         separation_plot = value[["separation_plot", exact = TRUE]],
         # KIT-312: the supplied list's counts, with the controls kept through the filters

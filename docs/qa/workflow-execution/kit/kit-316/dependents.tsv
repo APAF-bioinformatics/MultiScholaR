@@ -1,0 +1,113 @@
+file	base_run	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	failures_only_head	failures_only_base	failures_common	note
+test-ci-impact-audit.R	none (ok on the head)						38	0	0	0	ok				
+test-ci-impact-e2e.R	none (ok on the head)						10	0	0	0	ok				
+test-ci-impact-router.R	none (ok on the head)						27	0	0	0	ok				
+test-dia-limpa-ruv-rules.R	47360996745	345	1	0	0	failed	345	1	0	0	failed	0	0	1	not this ticket's: the same failures on the base
+test-e2e-browser-harness.R	none (ok on the head)						126	0	0	1	ok				
+test-e2e-proteomics-dia-limpa.R	none (ok on the head)						0	0	0	1	ok				
+test-e2e-proteomics-dia.R	none (ok on the head)						0	0	0	1	ok				
+test-e2e-proteomics-enrichment.R	none (ok on the head)						0	0	0	2	ok				
+test-e2e-proteomics-tmt-lfq.R	none (ok on the head)						0	0	0	3	ok				
+test-gui-entry-lipidomics.R	47317595517	15	20	0	0	failed	15	20	0	0	failed	0	0	20	not this ticket's: the same failures on the base
+test-gui-entry-metabolomics.R	47317595517	45	60	0	0	failed	45	60	0	0	failed	0	0	60	not this ticket's: the same failures on the base
+test-gui-entry-proteomics.R	47317595517	77	116	0	0	failed	77	116	0	0	failed	0	0	116	not this ticket's: the same failures on the base
+test-gui-entry-transcriptomics.R	47317595517	13	16	0	0	failed	13	16	0	0	failed	0	0	16	not this ticket's: the same failures on the base
+test-integration-enrichment.R	none (ok on the head)						349	0	0	0	ok				
+test-integration-input-lipid-metab.R	none (ok on the head)						208	0	0	0	ok				
+test-integration-model.R	none (ok on the head)						265	0	0	0	ok				
+test-integration-mofa-model.R	none (ok on the head)						0	0	0	4	ok				
+test-kit127-omics-ruv-factors.R	47360996745	425	1	0	0	failed	425	1	0	0	failed	0	0	1	not this ticket's: the same failures on the base
+test-kit129-run-path.R	47360996745	695	10	0	1	failed	695	10	0	1	failed	0	0	10	not this ticket's: the same failures on the base
+test-kit172-reopen.R	none (ok on the head)						14	0	0	0	ok				
+test-kit174-ruv-grouping.R	none (ok on the head)						77	0	0	0	ok				
+test-kit196-da-no-value-features.R	none (ok on the head)						540	0	0	0	ok				
+test-kit200-prot-da-no-value-proteins.R	none (ok on the head)						538	0	0	0	ok				
+test-kit201-treat-moderation.R	none (ok on the head)						89	0	0	0	ok				
+test-kit202-intensity-filter-samples.R	none (ok on the head)						163	0	0	0	ok				
+test-kit205-enrichment-background.R	none (ok on the head)						228	0	0	0	ok				
+test-kit207-summary-head-guard.R	none (ok on the head)						292	0	0	0	ok				
+test-kit212-da-current.R	none (ok on the head)						309	0	0	0	ok				
+test-kit213-study-parameters-labels.R	none (ok on the head)						56	0	0	0	ok				
+test-kit214-sample-columns.R	none (ok on the head)						176	0	0	0	ok				
+test-kit215-not-tested-lists.R	none (ok on the head)						112	0	0	0	ok				
+test-kit216-prot-session-after-enrichment.R	none (ok on the head)						152	0	0	1	ok				
+test-kit217-intensity-filter-missing.R	none (ok on the head)						344	0	0	0	ok				
+test-kit224-ruv-feature-levels.R	47360996745	65	1	0	0	failed	65	1	0	0	failed	0	0	1	not this ticket's: the same failures on the base
+test-kit228-integration-input-refused-save.R	none (ok on the head)						179	0	0	0	ok				
+test-kit242-normalisation-fallback.R	none (ok on the head)						571	0	0	0	ok				
+test-kit243-summary-current-outputs.R	none (ok on the head)						246	0	0	0	ok				
+test-kit247-design-resave.R	none (ok on the head)						190	0	0	0	ok				
+test-kit248-correlation-skip-record.R	none (ok on the head)						206	0	0	0	ok				
+test-kit252-managed-failure-text.R	none (ok on the head)						72	0	0	0	ok				
+test-kit254-omics-correlation-skip.R	47360996745	377	2	0	0	failed	377	2	0	0	failed	0	0	2	not this ticket's: the same failures on the base
+test-kit255-omics-correlation-assays.R	none (ok on the head)						360	0	0	0	ok				
+test-kit256-tech-rep-selection-cleared.R	none (ok on the head)						20	0	0	0	ok				
+test-kit257-norm-own-files.R	none (ok on the head)						133	0	0	0	ok				
+test-kit258-duplicate-completeness.R	none (ok on the head)						162	0	0	0	ok				
+test-kit259-pearson-histogram-figure-failure.R	none (ok on the head)						85	0	0	0	ok				
+test-kit259b-second-correction.R	none (ok on the head)						90	0	0	0	ok				
+test-kit260-itsd-default-pattern.R	none (ok on the head)						157	0	0	0	ok				
+test-kit261-norm-run-button.R	none (ok on the head)						105	0	0	0	ok				
+test-kit264-trx-export-current.R	none (ok on the head)						85	0	0	0	ok				
+test-kit266-limpa-combined-qc-figure.R	none (ok on the head)						210	0	0	0	ok				
+test-kit274-trx-no-ruv-export.R	47360996745	72	3	0	0	failed	72	3	0	0	failed	0	0	3	not this ticket's: the same failures on the base
+test-kit276-ruv-superseded.R	none (ok on the head)						230	0	0	0	ok				
+test-kit277-resave-carried-through.R	none (ok on the head)						252	0	0	1	ok				
+test-kit279-history-superseded.R	none (ok on the head)						207	0	0	0	ok				
+test-kit280-prot-threshold-values.R	none (ok on the head)						149	0	0	0	ok				
+test-kit294-lipid-metab-ruv-default.R	none (ok on the head)						60	0	0	0	ok				
+test-kit304-prot-ruv-default.R	none (ok on the head)						77	0	0	0	ok				
+test-kit305-ruv-failed-run-stops.R	none (ok on the head)						163	0	0	0	ok				
+test-kit307-ruv-control-list-lines.R	none (ok on the head)						11	0	0	0	ok				
+test-kit308-ruv-uncorrected-not-tested.R	none (ok on the head)						52	0	0	0	ok				
+test-kit309-lipid-metab-app-route.R	none (ok on the head)						171	0	0	0	ok				
+test-kit312-gui-control-list.R	none (ok on the head)						68	0	0	0	ok				
+test-kit312-qc-modules-control-list.R	none (ok on the head)						38	0	0	0	ok				
+test-kit312-supplied-controls-qc-exempt.R	none (ok on the head)						222	0	0	0	ok				
+test-kit314-batch-declaration.R	none (ok on the head)						122	0	0	0	ok				
+test-kit316-ruv-diagnostics-panel.R	none (ok on the head)						346	0	0	0	ok				
+test-kit316-ruv-diagnostics.R	none (ok on the head)						346	0	0	0	ok				
+test-lipid-12-norm-module-contracts.R	none (ok on the head)						0	0	0	0	ok				
+test-lipid-12a-norm-module-characterization.R	none (ok on the head)						5	0	0	5	ok				
+test-metab-03c-norm-module-seams.R	none (ok on the head)						0	0	0	0	ok				
+test-metab-03d-norm-module-characterization.R	none (ok on the head)						13	0	0	3	ok				
+test-module-ci-prot-import.R	none (ok on the head)						107	0	0	0	ok				
+test-module-ci-trx-norm.R	47360996745	59	2	0	0	failed	59	2	0	0	failed	0	0	2	not this ticket's: the same failures on the base
+test-module-ci-trx-qc.R	47360996745	34	1	1	0	failed	34	1	1	0	failed	0	0	2	not this ticket's: the same failures on the base
+test-module-ci-trx-summary.R	47360996745	83	2	0	0	failed	83	2	0	0	failed	0	0	2	not this ticket's: the same failures on the base
+test-omic-da-module.R	47360996745	1254	115	0	0	failed	1248	121	0	0	failed	9	3	112	this ticket inside journeys failing on the base (classes 3, 4): transcriptomics journeys count 4 more store entries in process and 6 more managed after a run; the managed run's operations gain two trx_ruv_diagnostics and its notices two lines; file not in E6's candidates, E9 predicted it unchanged
+test-omic-design-module.R	47317595517	148	12	0	0	failed	148	12	0	0	failed	0	0	12	not this ticket's: the same failures on the base
+test-omic-enrich-module.R	47360996745	1011	59	0	0	failed	1011	59	0	0	failed	0	0	59	not this ticket's: the same failures on the base
+test-omic-gui-config.R	none (ok on the head)						1911	0	0	0	ok				
+test-omic-norm-module.R	47360996745	572	67	0	0	failed	572	67	0	0	failed	5	5	62	this ticket inside expectations failing on the base (class 2): the transcriptomics UI digest moves again and its registered outputs gain ruv_diag_assay1; lipid and metab digests are the base's (section not shown for them on this base)
+test-omic-norm-ruv-design.R	47360996745	1159	0	0	0	ok	1143	16	0	0	failed	16	0	0	this ticket (class 2): registered outputs gain ruv_diag_assay<n> (4 expectations); the page holds two disclosures where the test counts one, the new one open as ticket 3.6 requires, and the test's first closing tag is no longer the k rule's (12 expectations, 3 per omic)
+test-omic-summary-module.R	47360996745	1672	31	0	0	failed	1664	39	0	0	failed	12	4	27	this ticket inside journeys failing on the base (classes 3, 4): as test-omic-da-module.R, and the managed run's calls gain the two requests; file not in E6's candidates, E9 predicted it unchanged
+test-omics-da-core.R	none (ok on the head)						129	0	0	2	ok				
+test-omics-norm-core.R	none (ok on the head)						63	0	0	14	ok				
+test-omics-norm-state-guards.R	none (ok on the head)						651	0	0	0	ok				
+test-prot-05b-norm-module-contracts.R	none (ok on the head)						440	0	0	22	ok				
+test-prot-05c-norm-module-seams.R	none (ok on the head)						0	0	0	4	ok				
+test-prot-05d-norm-module-characterization.R	none (ok on the head)						82	0	0	10	ok				
+test-prot-annotation-uniprot-empty.R	none (ok on the head)						327	0	0	0	ok				
+test-prot-design-core.R	none (ok on the head)						37	0	0	0	ok				
+test-prot-design-log2.R	none (ok on the head)						226	0	0	0	ok				
+test-prot-missing-value-counts.R	none (ok on the head)						67	0	0	0	ok				
+test-prot-norm-core.R	47360996745	1503	387	0	0	failed	1503	387	0	0	failed	0	0	387	not this ticket's: the same failures on the base
+test-prot-norm-worker-figures.R	47360996745	71	0	0	0	ok	68	3	0	0	failed	3	0	0	this ticket (class 3): the tab entry's and the run's action lists gain the two normalization-ruv-diagnostics requests
+test-prot-ruv-factors-in-model.R	47360996745	309	3	0	0	failed	309	3	0	0	failed	0	0	3	not this ticket's: the same failures on the base
+test-ruv-control-anova-grouping.R	none (ok on the head)						139	0	0	0	ok				
+test-ruv-factor-count.R	none (ok on the head)						236	0	0	0	ok				
+test-trx-da-without-ruv.R	47360996745	95	2	0	0	failed	95	2	0	0	failed	0	0	2	not this ticket's: the same failures on the base
+test-trx-norm-core.R	none (ok on the head)						58	0	0	0	ok				
+test-trx-norm-module.R	47360996745	93	16	0	0	failed	91	18	0	0	failed	18	16	0	this ticket inside expectations failing on the base (classes 2, 3): the outputs lists gain ruv_diag_*; the managed run's operations gain two trx_ruv_diagnostics and its notices two lines (the 2 added failures)
+test-workflow-analysis-record.R	none (ok on the head)						353	0	0	0	ok				
+test-workflow-figure-paths.R	none (ok on the head)						185	0	0	0	ok				
+test-workflow-lipid-declarations.R	none (ok on the head)						259	0	0	0	ok				
+test-workflow-metab-declarations.R	none (ok on the head)						259	0	0	0	ok				
+test-workflow-omics-application-reads.R	none (ok on the head)						230	0	0	0	ok				
+test-workflow-omics-binding-steps.R	47360996745	57	2	0	0	failed	56	3	0	0	failed	1	0	2	this ticket (class 1): the registry part gains the two publications (1 added failure)
+test-workflow-omics-declarations.R	47360996745	43	25	0	0	failed	43	27	0	0	failed	3	1	24	this ticket (class 1): the frozen registry lists lack lipid_ruv_diagnostics and metab_ruv_diagnostics (2 added failures, 1 changed message); E9 predicted it unchanged
+test-workflow-omics-worker.R	none (ok on the head)						265	0	0	0	ok				
+test-workflow-operation-registry.R	47360996745	1107	2	0	0	failed	1135	2	0	0	failed	2	2	0	this ticket inside expectations failing on the base (class 1): the lists gain the four diagnostics operations beside integration_mofa_model, which the base's list lacks already
+test-workflow-server-shared.R	none (ok on the head)						226	0	0	0	ok				
+test-workflow-trx-declarations.R	47360996745	289	37	0	0	failed	294	38	0	0	failed	1	0	37	this ticket (class 1): one hard-coded list of the binding's steps and publications lacks trx_ruv_diagnostics; 5 more expectations pass for the new publication; E9 predicted it unchanged

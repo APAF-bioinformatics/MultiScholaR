@@ -1,0 +1,260 @@
+# KIT-316 predictions
+
+This file holds the engineering predictions (what each test request is expected to show). The validation predictions of ticket section 5 (cells, seeds, marks, the three derivations, the evidence table) are **not frozen here yet**: ticket 5.1 allows that only after the cell and seed tables of KIT-313 and KIT-314 are committed on their branches, and KIT-314 has committed none (inventory, top table). No simulator or public request is sent before they are added to this file in a commit of their own.
+
+## E1. Sequence A, statistics file (committed before the request `kit316-a-newfile-1`)
+
+Request: `tests/testthat/test-kit316-ruv-diagnostics.R`, base `kit-316-base-file` (91d97960 plus only that file) against the head.
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | the test named "T4 guard" passes; every other test fails with an error | every other test calls a function that base does not define (`ruvDiagnosticScale`, `formatRuvDiagnosticNumber`, `ruvDiagArrangementCounts`, `ruvDiagLabelLevel`, `ruvDiagD1` to `ruvDiagD5`, `ruvDiagTermShare`, `computeRuvDiagnostics`, `ruvDiagWithDeadline`); the guard calls only `estimateRuvFactorCount`, `permuteRuvResidualShares` and `sva::num.sv` without the new argument |
+| head | all 25 tests pass, none skipped (`sva`, `ruv` and `edgeR` are installed on the runner) | |
+
+Not predicted with confidence, and what follows if it fails on head: "T4 D3: the previewed overlap is that of the RUV-III kernel's factors" holds the ticket's 3.1 derivation against `computeOmicsRuvAssayFactors` at 1e-8. It was derived by hand and by the plan audit, never run. A failure there is a result about the derivation's scope, reported to the coordinator, and not repaired by loosening the tolerance.
+
+## E2. Dependents of the statistics change (committed before the request)
+
+The only edit of existing code in sequence A's statistics is the optional argument `additional_term` of `estimateRuvFactorCount` and the helper `ruvFactorCountModel` it now calls for the removed model. Prediction: every dependent that calls the estimate is `same` on base and head (`test-ruv-factor-count.R`, `test-kit127-omics-ruv-factors.R`, `test-trx-ruv-designs.R`, `test-prot-ruv-factors-in-model.R`, `test-dia-limpa-ruv-rules.R`, `test-omic-norm-ruv-design.R`), because with the argument NULL the model matrix is built by the same expression and the returned list has the same fields and values.
+
+## E3. D7 and D8, statistics file (committed before the request that carries them)
+
+Seven tests are added to the same file (32 in all): five named "T7 D7" and two named "T8 D8".
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | all seven fail with an error | each calls a function base does not define (`ruvDiagD7Fits`, `ruvDiagD7`, `ruvDiagOverlapReference`, `ruvDiagD8`, `ruvDiagD8Kernel`) |
+| head | all seven pass, none skipped | |
+
+Not predicted with confidence (never run; the laptop runs no R):
+- "T8 D8: held-out controls differ ... before and not after": the counts are asserted against `stats::lm` on the same split, which holds whatever the values are; the three plain inequalities (share before at least 0.6, share after at most 0.2, median absolute difference after below a quarter of before) rest on the fixture's construction (one unwanted factor with a group difference of 2 and a within-group standard deviation of 0.5, noise 0.1, 30 controls per half). If one of them fails with the counts equal to the hand computation, the fixture is weaker than designed, and that is a fixture correction, not a change of D8.
+- "T7 D7: the overlap ... is exact": the value `sqrt(1.5)` for `limma::contrasts.fit` is the ticket's and was checked by hand for the orthogonal branch of `contrasts.fit`; a limma that takes another branch on this fixture would fail that line only.
+
+A finding made while writing D7 (reported, no prediction rests on it): `limma::contrasts.fit` and `ruvExactContrastsFit` keep a comparison for a feature whose own samples alias a factor with it, because `lm.fit` drops the aliased column for that feature and the comparison's weight on it is 0. D7 therefore counts "can no longer be compared" from its own check of each pattern of measured samples (`ruvDiagEstimable`), and takes every number from the two limma fits as the ticket states.
+
+## E4. The product, the record section, the sentences, the plots and the section (committed before the request)
+
+New file `tests/testthat/test-kit316-ruv-diagnostics-panel.R`, 8 tests; base is `kit-316-base-file` (91d97960 plus only the two test files).
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | all 8 tests fail | 7 call a function base does not define (`buildRuvDiagnosticsProduct`, `ruvDiagnosticSentences`, `omicNormRuvDiagnosticsSection`) and error; "T9" first fails its count of `diag_` templates (base has none), then errors |
+| head | all 8 pass, none skipped | |
+
+Not predicted with confidence (never run):
+- "T14 the section ...": the alternative text is read from `shiny::testServer`'s plot output, which draws the plot on the runner's graphics device. A failure to open a device there is an instrument matter of that expectation, not of the alternative text.
+- "T9 ... a sentence changes only in its numbers": rests on both fixtures having the same statuses in every diagnostic (the count of patterns is set by hand for that reason) and on the controls' median shift having the same sign in both.
+- "T14 every sentence is a template": the third D5 sentence names A as the group in which the controls are lower (20 of the 60 controls are shifted up in B); a fixture whose median shift is not positive fails that line only.
+
+## E5. The action of the lipidomics, metabolomics and transcriptomics routes, the head field, the record section and its replay (committed before the request)
+
+Four tests added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` (12 in the file); base is `kit-316-base-file` (91d97960 plus only the two test files). Fixture: a synthetic lipidomics store (two assays of 120 features, two groups of six, 70 listed controls per assay measured in every sample), the action run in process through `runWorkflowOmicsPublicationInProcess` and accepted by `acceptRuvDiagnosticsProduct`.
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | the four new tests fail | "T13 the registered action" fails at its first expectation (`workflowOperationEntry("lipid_ruv_diagnostics")` is not registered on base); "T8 T10 guard" and "T11 the record lists" error at the first request (the operation is unknown to the binding); "T13 a managed session" errors (`requestOmicNormRuvDiagnostics` absent) |
+| head | the four pass, none skipped (`sva` is an extra package of the request) | |
+
+Stated before the run, as numbers the tests assert: 70 usable controls in D5 before and after the run (the after stage reads the matrix that entered the RUV step, controls included); D7's pairs equal `ruvDiagD7` called on the uncorrected values with the run's W (1e-12), none of the 140 listed ids among the tested rows; D8 `ok` with 70 usable controls and k = 1; after the run the saved estimate is read and `estimateRuvFactorCount` is never called; with and without the four requests the RUV step's record (state, operation, variant, parameters, outcomes), the corrected tables, the `args` of the RUV state, the DA's record and its tables are identical; a forced deadline of 0.0001 s gives `timed_out` in a completed product, and computing the section again from the record under that deadline reproduces every recorded value and keeps the timeout as a status.
+
+Not predicted with confidence (never run):
+- "T8 T10 guard": identity of the record's RUV step between two stores rests on that step's recorded fields holding nothing specific to a store or a time. A field that is (an entity id, a timestamp) fails the comparison as a defect of the test, not of the guard; the correction is to name it and leave it out.
+- "T11": the equality of the section computed again with the first one rests on the same store (the state identities are compared too). A whole-journey replay through `replayWorkflowAnalysisRecord` on a prepared copy is not in this file: its call of `replayWorkflowRuvDiagnostics` is one line after the last analysis, and the function it calls is what this test runs.
+- "T13 the registered action": `expect_identical(before$assays, direct$assays)` rests on the tables read back from the store holding the doubles the fixture wrote.
+
+Dependents expected to move (to be confirmed by the dependents request, not by this one): the registered-operation lists gain `lipid_ruv_diagnostics`, `metab_ruv_diagnostics` and `trx_ruv_diagnostics` (`test-workflow-operation-registry.R`, `test-workflow-omics-declarations.R`, `test-workflow-trx-declarations.R` where they list a binding's publications); a transcriptomics run under a managed session queues two more requests after its last action and an in-process run makes two more calls (`test-trx-norm-module.R`, where it counts requests with the RUV design gate on).
+
+### E5 addendum (committed before the request): the proteomics action, and D1 for a design of one group
+
+Added before any request was sent for E5: (1) the proteomics action `normalization-ruv-diagnostics` (`computeWorkflowDiaRuvDiagnosticsAction`) with its requests in the proteomics tab, and one test of it in the panel file (13 tests in the file): "T13 the proteomics action reads the head before a run and, after it, the run's factors, tested matrix and saved estimate" on the small checkpoint fixture with a classic run of `groups_all_features`, k = 1 by the user; (2) after the coordinator's note on the KIT-314 Part A implementation audit (IA-07: `omicBatchDeclaration` returns the class `estimable` for a design of one group), D1 returns the status `no_group_contrast` without the class for such a design, and one test of it in the statistics file (33 tests in the file).
+
+| Side | Prediction |
+|---|---|
+| base | both new tests fail: the proteomics test at its first expectation (the operation is not registered), the D1 test errors (`ruvDiagD1` absent) |
+| head | both pass |
+
+Not predicted with confidence (never run): the proteomics test's D7 status on the small fixture is compared with `ruvDiagD7` called by hand on the stored uncorrected matrix and the design's W1, whatever the status is; the estimate saved beside a user's k is expected to let D3 read it (`ok`); the limpa half of the action (state `ruv_covariates`, product `ruv_covariates_science`) has no test in this file on this base and is unverified.
+
+Dependents expected to move, beyond E5's list: proteomics tab tests that open the normalisation tab on a session owner with the RUV design panel on now compute the before stage in process (two more head publications, log lines when a state holds no protein table); the registered-operation list gains `normalization-ruv-diagnostics`.
+
+## E6. Dependents (committed before the request)
+
+**Plan, and its difference from ticket 6.1 (c).** The dependents are 110 files: every test file that names a function, text table, registry list, server or run function this ticket edits, the files ticket section 4 names, and the consumers of `helper-gui-entry.R`. From the seconds recorded per file by earlier runs (63 of them known, about 6.5 h of job time for one side; 47 unknown) both sides would cost about 80 core-h, above what the 79 core-h engineering ceiling leaves. So the request runs the **head only** (`base_commit` "none"), and a file that is not `ok` on the head is then compared with the base: for a file that run 47317595517 (KIT-314 Part A dependents, whose head is this ticket's base 91d97960, same runner image, same extra package) holds, with that run's record; for any other, with one base request of those files alone. A file that is `ok` on the head with no skip it did not have before needs no base side to show that nothing failed. `test-kit247-design-resave.R` runs with a 90-minute limit (coordinator, 2026-12-04).
+
+**Known on the base (run 47317595517, head side at 91d97960), expected unchanged on the head:** `test-gui-entry-proteomics.R`, `test-gui-entry-lipidomics.R`, `test-gui-entry-metabolomics.R`, `test-gui-entry-transcriptomics.R` fail (stored recordings, moved by earlier tickets, VAL-410 re-record) and `test-omic-design-module.R` fails (KIT-314 Part A's own predicted digest differences); `test-kit247-design-resave.R` did not finish in 45 minutes there.
+
+**Expected to move because of this ticket (each a stored reference or a list, not a behaviour):**
+1. Lists of registered operations and of a binding's publications gain the four `*ruv_diagnostics` names: candidates `test-workflow-operation-registry.R`, `test-workflow-omics-declarations.R`, `test-workflow-trx-declarations.R`, `test-workflow-omics-binding-steps.R`.
+2. Text digests of `omicGuiRuvTexts` and UI digests of the normalisation tab where the RUV design section is shown (one new region): candidates `test-omic-norm-module.R`, `test-omic-norm-ruv-design.R`, `test-kit304-prot-ruv-default.R`, `test-kit312-gui-control-list.R`, and within the four `test-gui-entry-*.R` files additional lines of the same kind.
+3. Counts of requests or calls in a normalisation run or at tab entry on a session owner with the section shown (proteomics, transcriptomics): two more per stage; candidates `test-trx-norm-module.R`, `test-kit261-norm-run-button.R`, `test-prot-norm-worker-figures.R`, `test-prot-norm-core.R`, `test-kit266-limpa-combined-qc-figure.R`, `test-workflow-omics-worker.R`.
+4. Counts of head publications, saves or reads on a session owner while the normalisation tab is shown (each accepted product is one head publication): candidates `test-workflow-omics-application-reads.R`, `test-omics-norm-state-guards.R`.
+
+**Expected the same (`ok`):** every file that calls the estimate of the number of factors (E2), the record and replay files (`test-workflow-analysis-record.R`, `test-kit129-run-path.R`: no diagnostics run there, so no section), the KIT-312 and KIT-314 files other than the UI digest above, and all others.
+
+A failure outside classes 1 to 4, or in a file predicted `ok`, is a finding and is analysed before any correction (one correction pass per failure group).
+
+## E7. The T9 decision guard (committed before the request that runs it)
+
+One test added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` after request `kit316-c-newfile-1` was sent ("T9 guard: the option table, the chosen design and the run's settings are the same with the diagnostics absent, present and extreme"); it is run on the head with the dependents request, which lists both KIT-316 test files.
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base (not run for this test alone) | errors | its first statement calls `buildRuvDiagnosticsProduct`, which the base does not define; the same mechanism request `kit316-b-newfile-1` observed for the seven tests of this file that call it |
+| head | passes: 4 identity expectations (two omics, diagnostics present and extreme against absent) and 4 on the arguments of the functions that decide | `omicNormRunSettings` reads `norm_data$assay_names` only; none of the four deciding functions takes the tab's state |
+
+Not predicted with confidence (never run): `omicNormRunSettings` is called with a plain list for `input` and for the plot settings; a field it reads that the list lacks would error as a defect of the test's fixture, not of the guard.
+
+## E8. R CMD check, base against head (committed before the request)
+
+Request with no test files, `check` on, base 91d97960 (KIT-314 Part A head, this branch's base) against the head.
+
+Prediction: the same counts of ERRORs, WARNINGs and NOTEs on both sides, and the same texts except where a text lists the package's files or its size. Mechanism: the ticket exports nothing (no `NAMESPACE` or `man/` change; every new function is `@noRd`), the two new R files are in `Collate` in the order their callers need, every call into another package is `pkg::name` of a package already in `Imports` and already used by the base, the plots read columns through `.data` (imported on the base), and the head installs (the test jobs of three requests loaded it).
+
+Not predicted with confidence: a NOTE of the kind "no visible binding" or "no visible global function" for a name of the new files would be this ticket's and is corrected; a NOTE on non-ASCII characters in the new R files likewise.
+
+The dependents request (E6) also lists the two KIT-316 test files, so 112 files; it is ordered by the seconds earlier runs recorded, longest first, because the shards are dealt round-robin.
+
+## E9. The base side of the dependents that are not `ok` on the head (committed before the request)
+
+Run 47339543118 (head 75fd4b94, 112 files): 84 `ok`, 28 `failed`, no time-out, no crash; both KIT-316 files `ok`; `test-kit247-design-resave.R` `ok` under the 90-minute limit. Five of the 28 are in run 47317595517 at the base commit with the same counts (`test-gui-entry-{proteomics,lipidomics,metabolomics,transcriptomics}.R`, `test-omic-design-module.R`), as E6 expected; E6's "additional lines of the same kind" in the four GUI-entry files did not appear (same counts). The other 23 have no base record, so one request runs those 23 files on the base alone (`package_commit` 91d97960, no second side). Read from the head's failure messages before the base is seen:
+
+| Group | Files | Prediction for the base |
+|---|---|---|
+| A. Not this ticket's: stored references earlier tickets moved (the transcriptomics corpus manifest and its product digests; recorded states, provenance and outputs of the DA, enrichment, summary and declaration journeys; legacy DA digests; a run list of KIT-254) | `test-kit129-run-path.R`, `test-trx-da-without-ruv.R`, `test-kit274-trx-no-ruv-export.R`, `test-kit224-ruv-feature-levels.R`, `test-module-ci-trx-norm.R`, `test-module-ci-trx-summary.R`, `test-module-ci-trx-qc.R`, `test-workflow-trx-declarations.R`, `test-workflow-omics-declarations.R`, `test-omic-da-module.R`, `test-omic-enrich-module.R`, `test-omic-summary-module.R`, `test-prot-ruv-factors-in-model.R`, `test-kit254-omics-correlation-skip.R`, `test-dia-limpa-ruv-rules.R`, `test-kit127-omics-ruv-factors.R` | `failed` with the same failing tests, the same counts and the same messages as the head |
+| B. Failing on the base already, with differences added by this ticket inside the same expectations or beside them | `test-workflow-operation-registry.R` (the list lacks an earlier operation on the base too; the head adds the four diagnostics names: class 1), `test-workflow-omics-binding-steps.R` (the registry part gains two publications and the declarations file's hash moves: class 1), `test-omic-norm-module.R` (UI digests and registered outputs: class 2), `test-trx-norm-module.R` (the outputs list gains `ruv_diag_*`: class 2; the managed run's operations gain two `trx_ruv_diagnostics` and its notices two lines: class 3; base 16 failed expectations against the head's 18), `test-prot-norm-core.R` (recorded states and products differ on the base already; one count of calls, `skipped$calls`, may be this ticket's: class 3 or 4) | `failed` in the same tests; the counts equal or lower by the expectations named |
+| C. This ticket's alone | `test-prot-norm-worker-figures.R` (the tab entry's and the run's action lists gain the two diagnostics requests: class 3), `test-omic-norm-ruv-design.R` (the registered outputs gain `ruv_diag_assay*`; the page holds two disclosures where the test counts one, and the new one is open, as ticket 3.6 requires: class 2) | `ok` |
+
+A base result outside this table is analysed before anything is corrected. The assertions of group C and the class 1 to 3 parts of group B are hard-coded lists and counts in existing test files, not stored recordings; whether they are edited in this ticket or left to the VAL-410 re-record is stated in the outcome file after the base is read.
+
+## E10. The transcriptomics route test (committed before the request)
+
+Why it is added: the dependents run showed the transcriptomics after stage executing inside the existing module journeys (its D3 and D7 sentences are rendered with numbers in the captured outputs of `test-trx-norm-module.R`), but no test compared its numbers with a direct call, and D7's noise term there reads 1.00 for a run with two factors. That number is not explained by reading; the test below checks the wiring it rests on (which matrix is tested, which factors, matched to which samples).
+
+One test added to `tests/testthat/test-kit316-ruv-diagnostics-panel.R` (15 in the file): "T13 the transcriptomics action reads the TMM log-CPM before a run and, after it, the run's log-CPM, its factors by sample name and its saved estimate". Fixture: the KIT-040 corpus generator's small corpus (three biological samples per group, two runs each), filtered, QC finalised, then the declared design `groups_all_features` with k = 2 given by the user, as `test-trx-ruv-designs.R` runs it. Base is `kit-316-base-file` (91d97960 plus the two test files as of this commit), so the request also gives the T9 decision guard its base side (E7).
+
+| Side | Prediction | Mechanism |
+|---|---|---|
+| base | the new test errors at its first request; the T9 decision guard errors at its first statement; the other 13 tests as in run 47335801483 | "unknown transcriptomics publication"; `buildRuvDiagnosticsProduct` is not defined |
+| head | 15 tests pass, 359 expectations (346 + 13), none skipped | |
+
+Stated before the run, as the test asserts: the before stage equals `buildRuvDiagnosticsProduct` on the state's object (scale `tmm_log_cpm`); after the run D7 is `ok` with 2 terms and its pairs equal `ruvDiagD7` called on the saved log-CPM of the state's genes with the factors computed by direct calls of `RUVSeq::RUVs` on the upper-quartile counts, rows named by the counts' samples and matched to the log-CPM's columns by name (1e-12); the shuffle part reads the estimate saved beside the user's k (`estimateRuvFactorCount` replaced by a function that stops) and D8 has the status `not_supplied_controls`.
+
+Not predicted with confidence (never run): that the estimate saved beside a user's k on this corpus is one D3 can read (a refused estimate would give another status than `ok`); the fixture's mechanics outside `trxDeclReference` (the corpus is generated and used without the stored KIT-040 products' hash checks). If D7's pairs differ from the direct call, the after stage's inputs are wrong and that is a defect of this ticket's code, corrected in the one pass.
+
+**E10 addendum (after run 47375559193, before the re-run).** The head failed one expectation of the new test: it expected the scale name `tmm_log_cpm` after a run, and `buildRuvDiagnosticsProduct` names the after stage's scale `as_normalised` on every route (the lipidomics test asserts the same name). The expectation was this test's error, not the code's; it now reads `as_normalised`. Prediction for the re-run of the panel file on the head alone (the base side is run 47375559193's and does not depend on the changed line): 15 tests pass, 359 expectations, none skipped.
+
+## E11. After the merge of origin/v0.9-staging (53ab6227, KIT-312 + KIT-315): the T9 work it released, the two test files made green, and the files the merge brought (committed before the request)
+
+Merged head: 41fe8400 (merge of 3907cde3 and 53ab6227; one conflict, `NEWS.md`, both sides' entries kept). No `R/` line of this ticket changed in the merge or after it. What the merge changes for this ticket: with the option unset the RUV design section, and so the diagnostics section and its requests, are on for lipidomics and metabolomics too (`omicGuiRuvDesignEnabled`, VAL-574); their tab opens on the Skip entry (`none`, VAL-575); a held control list pre-selects `supplied_controls` (`omicNormRuvMarkTable(controls = TRUE)`).
+
+**Test changes of this ticket's own file** (`test-kit316-ruv-diagnostics-panel.R`, still 15 tests):
+
+- "T9 no diagnostics text gives a verdict ...": the verdict words are also read in every omic's own table (proteomics on both routes, transcriptomics, lipidomics, metabolomics; each must carry every `diag_` template). 5 tables x 12 = 60 expectations more.
+- "T9 guard ...": run under the shipped gate (option unset). For lipidomics and metabolomics the run's settings (`omicNormRunSettings` with `omicNormRuvDesignChoice(input, table, omic)` on the run's own input, `omicNormRuvInput`) are compared with the diagnostics absent, present and extreme for four entries of the panel: the Skip entry (mode `skip`), a declared design (`groups_all_features`), the legacy radio (`automatic`) and supplied controls with a held list of three identifiers (`supplied_controls`, the three ids in the request). The pre-selection is asserted from the table and the two flags alone: `none` without a list, `supplied_controls` with one, with and without technical replicates, and the availability key carries it. 42 expectations where there were 8.
+
+**Test-only edits of two existing files** (coordinator's decision 2 of 2026-12-05; outcome file, deviation 9). Each changed line, as numbered in the merged head's files before the edit:
+
+| File | Line | Was | Is |
+|---|---|---|---|
+| `test-prot-norm-worker-figures.R` | 116 (KIT-122 E1) | `tab_entry = figures` | `tab_entry = c(figures, diagnostics)`, with `diagnostics <- rep("normalization-ruv-diagnostics", 2L)` and a comment line added above |
+| `test-prot-norm-worker-figures.R` | 245 (KIT-122 composite) | `tab_entry = figures` | the same, with the same two added lines |
+| `test-prot-norm-worker-figures.R` | 351 (KIT-182 T8) | `list(tab_entry = figures, ...)` | `list(tab_entry = c(figures, rep("normalization-ruv-diagnostics", 2L)), ...)`, one comment line added above |
+| `test-omic-norm-ruv-design.R` | 417 (expected new outputs of the tab, one expectation per omic) | `slots)), info = omic)` | `slots, sub("ruv_k_estimate", "ruv_diag", slots))), info = omic)`, one comment line added above |
+| `test-omic-norm-ruv-design.R` | 458 | `closed <- regexpr("</details>", html, fixed = TRUE)` | the first closing tag after the k rule's own opening: `closed <- opened + regexpr("</details>", substring(html, opened), fixed = TRUE) - 1L`, one comment line added above |
+| `test-omic-norm-ruv-design.R` | 459 | `expect_length(gregexpr("<details", html, fixed = TRUE)[[1L]], 1L)` | counts `<details class="ruv-design-k-why"` |
+| `test-omic-norm-ruv-design.R` | 460 | `expect_false(grepl("<details[^>]* open", html), info = omic)` | reads `<details class="ruv-design-k-why"[^>]* open` |
+
+Nothing else in either file changes. What the edits assert is unchanged for the k rule's disclosure (one, closed, the rule panels inside it); what they no longer assert is that the page holds no other disclosure (the diagnostics' is open, ticket 3.6).
+
+**Base** is `kit-316-base-file` rebuilt for this head: its earlier head (91d97960 plus this ticket's two test files) merged with origin/v0.9-staging, then the four test files above as of this commit. It holds none of this ticket's `R/` code.
+
+| File | Base | Head | Mechanism |
+|---|---|---|---|
+| `test-kit316-ruv-diagnostics.R` | 32 tests error and the T4 guard passes (5 expectations), as in run 47335801483 | 33 tests, 346 expectations, 0 failed, 0 skipped (as run 47339543118) | unchanged file; the functions are absent on base |
+| `test-kit316-ruv-diagnostics-panel.R` | 71 passed, 1 failed, 15 errors: as run 47375559193 (11, 1, 15) with the 60 new expectations of the T9 texts test passing on an empty set of templates before that test errors; the T9 guard errors where it builds the planted products; no test passes as a whole | 15 tests, 453 expectations (359 + 60 + 34), 0 failed, 0 skipped | `buildRuvDiagnosticsProduct` and the `diag_` templates are absent on base |
+| `test-prot-norm-worker-figures.R` | 68 pass, 3 fail (the three edited lists: base requests no diagnostics) | 71 pass, 0 fail | the two requests of the tab's entry |
+| `test-omic-norm-ruv-design.R` | 1149 pass, 4 fail (line 417's list, once per omic: base has no `ruv_diag_assay<n>`); the three disclosure lines pass on base | 1153 pass, 0 fail | staging's count on its own tree is 1153 (run 47425093613) |
+| `test-kit315-lipid-metab-ruv-panel.R` | 224, ok | 224, ok, the same | its journeys run through the reference runners, which request no diagnostics; its HTML checks name single inputs |
+| `test-kit312-audit-repairs.R`, `test-kit312-correction-pass.R`, `test-kit312-trx-controls-removed.R` | ok (26, 44, 31) | the same | no tab is entered |
+| `test-kit294-lipid-metab-ruv-default.R`, `test-kit304-prot-ruv-default.R` | ok | ok, the same counts | they read single inputs of the rendered tab, or compare two renderings made under the same option |
+| `test-omic-norm-module.R` | failed (it fails on staging: 550 pass, 89 fail in run 47425093613; its stored digests wait for the VAL-410 re-record) | failed; the failures differ from base's only by classes 2 and 3 of E6, now also for lipidomics and metabolomics: the UI digest moves, the registered outputs gain `ruv_diag_assay<n>`, and the tab's entry and a finished run request the diagnostics | on this head the section is on for lipid and metab, so the drive of their tab enters this ticket's observer |
+
+Not predicted with confidence: the number of failing expectations of `test-omic-norm-module.R` on the head (the drive's in-process route computes the diagnostics inside the module for the first time for lipidomics and metabolomics; a failure there is logged by the tab and stops no step, so no new error is expected; a changed state, table or figure digest would be a defect of this ticket); whether `test-kit294` or `test-kit304` hold an expectation over the whole rendered tab that this section moves (none found by reading).
+
+A head failure in a file predicted `ok`, or a difference outside classes 2 and 3 in `test-omic-norm-module.R`, is investigated before anything else is sent (one correction pass).
+
+### E11 addendum (committed before the re-send): the one file of run 47431910208 that was not as predicted
+`test-kit312-trx-controls-removed.R` gave 23 passed and 2 failed on both sides. Both failures are the corpus manifest digest inside `trxDeclReference` (`helper-workflow-trx-declarations.R:34`), which differs off the laptop unless the request sets `MULTISCHOLAR_TRX_MANIFEST_NOTE=1` (the switch every request that runs a `trxDeclReference` file sets; request `kit316-h-merged-1` did not). An instrument defect of the request, the same on base and head, no result (VAL-54). Re-send 1 of at most 3: that file alone on the head with the switch set, no base side. Prediction: `ok`, 31 expectations, none failed.
+
+## Frozen ahead of section 5 (coordinator, 2026-12-05)
+
+**P-R13, the denominator.** Per contrast, the share above an overlap of 5 and the reading "lead by the share" are computed among the features with a missing value among the samples of that contrast's two groups (`pair_missing` and its count above 5 in D7's record), as ledger row VAL-563 reads. The reading's count (features above an overlap of 5) stays as ticket 5.5 writes it, over features with a missing value in any sample. This is fixed before any public request and is not changed by a result.
+
+**D2's share** is the share on the features measured in every sample, read against the level drawn on the same features (the share over all readable features is printed without a level and judged by no criterion). A1 for D2's set level uses that pair.
+
+**Engineering ceiling** 124 core-h (79 raised by 45 for the dependents pass on the merged head).
+
+**Owed on the merged head, each changed line named before the request that runs it:** the test-only edits of `test-prot-norm-worker-figures.R` and `test-omic-norm-ruv-design.R` (outcome file, deviation 9). Named in E11.
+
+## L1. Simulator lifecycle, timing and a timing-only pilot on a head without KIT-313 and KIT-314 Part B (coordinator's direction, 2026-12-05; committed before the first simulator request)
+
+**What this is, and what it is not.** The coordinator directed the simulator lifecycle and the pilot now, on the current head (kit-316 with origin/v0.9-staging 53ab6227 merged: KIT-312 and KIT-315 are in; KIT-313 and KIT-314 Part B are not). Ticket 5.1 names the merged head of all four as the run head, and 5.5 with K-07 freezes the section-5 predictions before any request and never from pilot results. That freeze is not possible yet (it needs KIT-313's and KIT-314's committed cell and seed tables and their package functions). So these requests are **not counted evidence**, they are **not the lifecycle of record** for the arms that need the missing merges, and they are **blind**: every run copy is called with `K316_REDACT=1`, under which no diagnostic value, no measure of the test, no k and no KIT-313 or KIT-314 statistic is written (run rows; `s2-data.tsv`; `E` in `s3-timing.tsv`; the digits of a refusal's message in `s3-events.tsv`). What leaves the runner: the row statuses, the seconds and megabytes, the generator record, the data fingerprint, the number of values an arm produced, in the lifecycle the status of each diagnostic and the largest difference between the product and the direct calls. The logs that can carry k in a refusal's text (`s1-runs.log`, `s2-errors.tsv`, `s4-notes.tsv`) are read on the runner by the lifecycle script and are not uploaded (`out_pattern`). The statuses of five lifecycle runs on pilot seeds are instrument observations; no magnitude of section 5 is derived from them or from the pilot.
+
+**What the missing merges take out of these runs (for the pilot record).**
+- **KIT-313 absent:** D6 (`ruvFactorDesignCorrelation`, `ruvDesignCorrelationReference` are not on this head; the diagnostic is not built yet); arm 64 and its reference arm 31 (`ruvFirstPassRankControls`, `ruvFirstPassKeepCount`), so D7 under `first_pass_nulls` and H65's A2 mark; the joint-check columns of the base scripts. H65 runs here with arms 1, 2, 7, 8, 61, 62, 63, for its time only. Head B does not exist yet.
+- **KIT-314 Part B absent:** arm 65 and its reference arms 51, 52 and 17 (the package's batch routes), so D1's cost clause (A3: D1 against arm 51) and D7 for `batch_in_model` and `groups_all_features_batch`. Part A is in the head, so D1's layout, D2, D3 with the batch removed and D4 on the declared cells (S8, BP25, BP50, BU, BC, BM, BN, BA) do run.
+- **KIT-314 has no lipid/metab run copy** (its header: "S4 follows the lipid/metab wiring"): BP25, BP50, BU, BC and BM do not exist in that script. Here S8's known batch is declared through `k314Setup`; the other five are "not checked" for lipidomics and metabolomics unless KIT-314 delivers them before the freeze.
+- **Not built yet in the run copies:** the three reference-arm medians of 5.1 (unmoderated and moderated standard-error ratio, interval half-width ratio); they read the fits of arms that are run anyway and add no estimate.
+- **Unaffected:** D1 (layout), D2, D3, D3 with the batch removed, D4, D5, D7 for the factors of arms 7, 8 and 9, D8: this ticket's own code on this ticket's own inputs.
+- **Repeated on the merged head before any counted request:** the lifecycle for arms 64 and 65 and the reference arms 31, 51, 52, 17, D6 and the batch options; the fingerprint and seed checks; the pilot seconds of those arms. Until then their cost in the projection is an extrapolation and is labelled so.
+
+**Scripts** (`sim/`, evidence tooling; nothing under `R/` changes): `k316_common.R` (pins of the KIT-313 scripts at 4c4a3c10 and of KIT-314's run copies at 85f528d1, by sha256), the run copies `k316_s1.R` (classic), `k316_s2.R` (limpa), `k316_s3.R` (transcriptomics), `k316_s4.R` (lipid/metab), `k316_lifecycle.R`, `k316_timing.R`, `k316_parse.R`. New arms 61 to 65, new cells T025 43, T05 44, T1 45, CR 46, R6N12 47, rule cells BN 37 and BA 38 (C0's generator, arms 1 and 61), as the header of `k316_common.R` lists them.
+
+**Script facts found while writing the run copies (each bears on the section-5 freeze; none is decided here).**
+1. **Limpa draws every factor without an orthogonalisation** (the tie to the groups is rho in expectation, random per run). CR there is the centre's generator under index 46, and no limpa cell has the tie fixed at exactly 0: the "not A1, predictions only" list and P8 have no limpa cell.
+2. **Lipid/metab: "strength" is the whole unwanted part** (drift and factor, split equally; 3 at the centre). T025, T05 and T1 set that total to 0.25, 0.5 and 1, so the drift is scaled with the factor. The alternative, the factor alone at those strengths with the drift left at 1.5, would leave D3's largest share dominated by the drift at every step. Recommendation: the total, as written; to be confirmed at the freeze.
+3. **Lipid/metab: the decoy layout follows the injection order** (the first half of each group is injected early), so it is tied to the drift: the decoy-layout D2 on C0 and CR is not a null there (C3 has no drift). The realised correlation is recorded per run (`drift_decoy_cor`). This goes into derivation (i).
+4. **S8 has no arm 63 in classic, limpa and transcriptomics** (KIT-314's declaration cells run no arm 8); in lipid/metab it has.
+5. **Transcriptomics draws its control lists inside arms 8 and 9**; arms 61 to 64 redraw them from those arms' streams (as arm 22 does) and then set their own stream, so no stream moves.
+6. **D8's kernel per script:** classic repeats arm 8's `computeRuvCovariates` on the complete proteins without the held-out rows; limpa uses the route's own `computeDiaRuvCovariatesByRule` (supplied list, the run's k), which also applies the route's k limit; transcriptomics repeats arm 8's RUVg with the upper-quartile normalisation recomputed on the kept genes (the package's route keeps the full-matrix log-CPM rows); lipid/metab repeats arm 8's `ruvW`, never called (5 controls per assay).
+7. **The forced "not computable" run** passes the first 15 features to arm 61 in every script (ticket 5.2 names this for transcriptomics and "a cell with fewer than 20 complete features" elsewhere: the same condition without another cell).
+8. **BN and BA run through the scripts themselves** (arms 1 and 61), not through KIT-314's assertion; no `k314-declarations` file is written, the declaration class is on the rows.
+
+**Order of requests (branch run-tests; each a new file; `fetch_refs` kit-313 and kit-314; `blas` reference; 4 cores).**
+1. `kit316-s-parse-1`: `k316_parse.R`. Prediction: every R file of `sim/` parses and the four dry runs exit 0 ("N edits applied ... patched text parses"). An anchor not found, a pin that does not match or a parse error is an instrument defect, corrected and re-sent (VAL-54).
+2. After 1 is green, together: `kit316-s-lc-s1-1` to `-s4-1` (`k316_lifecycle.R <s> <out> 4`) and `kit316-s-timing-1` (`k316_timing.R`).
+   Lifecycle prediction, every script: every row of `lifecycle-<s>-checks.tsv` passes. In detail: the run copy exits 0 and finishes; the k316 columns are present; no row crashed; arms 61, 62, 63 present for runs 9101 to 9105 in C0, CR, T025 and R6N12, arms 61 and 62 in S8 (and 63 in lipid/metab), arm 61 alone in BN and BA; each `ok` row holds a status for D1, D2, D5, D3, D4 (arm 61), D2, D5, D7 (arm 62) and D2, D5, D7, D8 (arm 63) in every assay; seeds equal the rule (S8 index 15, 18 in limpa); arm 61's D2 and D5 and arm 62's D7 equal the direct calls with difference 0 (limit 1e-12); T025 strength 0.25, C0 3; CR's factor not orthogonal in all five runs; R6N12 n 12 and rho 0.6, realised exactly in classic, transcriptomics and lipid/metab; BN and BA `aliased` for KIT-314's options; the redaction holds; C0's and S8's fingerprints equal the unpatched KIT-313 script's; forced run 9102: arm 61 `ok` with D3 and D4 `not_computable`; forced run 9103: arm 62 `crashed`, nothing else, message in the log; timeout: every arm 61 row `ok` with D3, D3 with the batch removed and D4 `timed_out`; unknown cell: non-zero exit.
+   Expected statuses that are not failures: `refused` rows of arms 62 and 63 where the script's own rule refuses k = E (counted); D8 `outside_validated_size` in lipid/metab (5 controls) and `no_factor` where E = 0; D7 `no_terms` where E = 0; D5 `no_control_in_data` for arm 62 in lipid/metab (arm 7's matrix holds the features alone).
+   Stated uncertainty, not a prediction: the unpatched lipid/metab script starts with its own identity check of the shared kernels (`checkSharedKernels`), written before KIT-312 and KIT-315 changed the ITSD step. If it stops on this head, the lipid/metab lifecycle fails at "exits 0": that is a finding about the KIT-313 script on a head with KIT-312, reported to the coordinator, not patched here.
+   Timing: a measurement, no number predicted. 20,000 by 100 is exactly at the automatic size limit (complete x n^2 = 2e8, not above), so the automatic request is attempted there and may end `timed_out` at 300 s; either outcome is recorded. A step above 1,500 s is stopped and recorded.
+3. After the lifecycle rows are read: the **timing-only pilot**, `K316_REDACT=1` and no `K316_LIFECYCLE` (statuses blank too), 20 runs per cell (seeds 9101 to 9120), arms 1, 2, 7, 8, 61, 62, 63: classic and transcriptomics the 27 run cells of 5.3 (C3, CR, S13, C0, S14, T025, T05, T1, C1, S1, S4, S7, C5, S3, S11, R6N12, C4, C7, G4, G6, H65, S8, BP25, BP50, BU, BC, BM), lipid/metab the 22 it defines, limpa its 9 (C0, C3, CR, C5, T05, R6N12, S8, BU, H65). Several requests per script in parallel, sized from the lifecycle's seconds so that each stays under half of the 300-minute job limit. Prediction: exit 0, finished, no crashed row; `refused` only by the designed refusals. Read: seconds per arm and cell, peak megabytes of the new arms. BN and BA carry no pilot (5.3).
+4. The projection per script (new arms separately; arms 64 and 65, D6 and the reference arms 31, 51, 52, 17 extrapolated and labelled) against the simulator ceiling of 355 core-h and the total of 495 is committed and reported. **No counted request follows without the coordinator's word.**
+
+**Budget.** Parse about 0.6 core-h; lifecycle about 1 to 2 per script; timing about 3; pilot prior 13.8 core-h for the base arms (ticket 6.2) plus the new arms, unknown until the lifecycle. All inside the 4.0 (lifecycle with timings) and 13.8 plus new-arm lines of 6.2; an overrun of the lifecycle line is reported with the spend. VAL-54: at most three re-sends per run, each recorded.
+
+### L1 addendum A (committed before the re-send `kit316-s-lc-s1-2`): the classic lifecycle, corrected
+
+Run 47441909199 (classic) was not as predicted: every arm 61 row crashed (35 rows) and 14 of 69 checks failed, all of them consequences. The other three lifecycles passed every check (limpa 69, transcriptomics 69, lipid/metab 70). Cause, found by reading the patched text (the log is not uploaded): the lifecycle-only comparison in arm 61 calls `sweep(values, 2L, ...)`, and the classic script defines `sweep` as a local function of its run, so R reached that one. Instrument defect in the run copy; no package code and no diagnostic is involved; the branch runs only under `K316_LIFECYCLE`. Correction: `base::sweep` in `k316_s1.R` (one line). The same line in `k316_s2.R` is left as it is: limpa's `sweep` is a value, not a function, and its lifecycle passed.
+
+Added to `k316_lifecycle.R` for the next such failure: `lifecycle-<s>-crashes.tsv`, the log lines of arms 61 to 65 (and of a whole-run failure) that are not refusals, with every digit of a text longer than 12 characters masked. The blind statement of L1 stands: no k and no value leaves the runner.
+
+The re-send is one request of two scripts in this order: `k316_parse.R` (the parse check of the changed files), then `k316_lifecycle.R s1`. Re-send 1 of 3 (VAL-54). **Prediction:** the parse script exits 0; every one of the 69 checks of `lifecycle-s1-checks.tsv` passes, as L1 item 2 says; the crash table holds the forced failure of arm 62 in run 9103 and nothing else.
+
+Order of the pilots, a deviation from "after the lifecycle rows are read" only in that it is per script: the transcriptomics, lipid/metab and limpa pilots were sent when their own lifecycle rows had been read and passed (their run copies are unchanged since the parse check 47438624508); the classic pilot waits for this re-send.
+
+Pilot shards (my choice; the coordinator asked for maximal sharding): one request per about ten minutes of expected run time, which is about the set-up time of a job; more shards than that add set-up cost and no wall time. Transcriptomics 9 requests of 3 cells, lipid/metab 4, limpa 5, classic 4.
+
+### L1 addendum B (coordinator's decisions on the pilot stop point, 2026-12-05; recorded before any counted request)
+
+1. **Three script facts, confirmed as read; they enter the section-5 freeze as written here.** (a) Lipid/metab: the "strength" of a cell is the variance of the whole unwanted part over the median residual variance (3 at the centre, split equally over the components present), so T025, T05 and T1 are totals of 0.25, 0.5 and 1. (b) Limpa draws every factor without the orthogonalisation, so CR in limpa is the centre's generator under its own seed index (46), and the realised tie is recorded per run. (c) Lipid/metab defines no BP25, BP50, BU, BC or BM: the marks that rest on those cells are "not checked" for lipidomics and metabolomics, and S8 is its only declared-batch cell beside the rule cells BN and BA.
+2. **BP50 (and any relabelled layout) left with one batch level.** Found in the pilot at seed 439113 (run 9113; classic and transcriptomics). Counting rule for the freeze: the run is counted, its outcome is the class "not applicable", the number of such runs is reported per script and cell, and no seed is redrawn or replaced. KIT-314 corrects its guard so that such a run ends in that class and not in an error; until that correction is merged the rows of arm 7 and arm 62 of such a run are `crashed` with "missing value where TRUE/FALSE needed", which is this case and no other failure. Expected number at 300 runs when the true batch is six and six: 300 x 2 / 924 = 0.65 per script that runs BP50.
+3. **Budget.** Simulator ceiling 405 core-h, ticket total 580; no cut step of 6.2; four-hour jobs; the saved-estimate reuse in arm 61's decoy request is not used. Projection of the counted runs with four-hour jobs: 301.1 core-h (`pilot/projection.tsv`).
+4. **The blind statement of L1** stands for the merged-head requests with one correction made now: under `K316_REDACT` the lipid/metab run copy does not print the table of the script's sharing check, and the lifecycle does not upload the console of the unpatched script. The one k seen on the pilot's and the first lifecycle's consoles (C0, run 1, lipid/metab) is recorded in `outcome.md`.
+5. **Public sets.** VAL-587 is the ledger row for the transport fallback in this ticket's public lifecycle and public stage.
+6. **Order.** Nothing is sent until KIT-313 and KIT-314 Part B are on v0.9-staging and merged here; then the parse check and the four lifecycles on the merged head (the lifecycle of record, with arms 64 and 65, D6 and the batch options), the section-5 freeze, the implementation audit, and then the counted requests.
+
+### L1 addendum C (committed before the request `kit316-s-parse-2`): the parse check after the merge of origin/v0.9-staging b51b7ba1 (KIT-313)
+
+Merge d69c18d27. One conflict, `DESCRIPTION` (Collate: both sides added a file after `func_general_ruv_factor_count.R`); both are kept, `func_ruv_first_pass.R` before `func_ruv_diagnostics.R`. Eight R files and `NEWS.md` changed on both sides and merged without conflict; no top-level name is defined twice in `R/`; every signature KIT-313 changed gained arguments with defaults. The five KIT-313 simulator files at the pin 4c4a3c10 are byte-identical on the merged head. KIT-314's pins stay at 85f528d1 until KIT-314 lands (outcome item 14).
+
+Request: `k316_parse.R` alone at the head that holds this text (the scripts job installs the package and loads it before the script). **Prediction:** the package installs and loads (the Collate order holds); the 8 R files of `sim/` parse; the dry runs exit 0 with 27 (classic), 22 (limpa), 23 (transcriptomics) and 18 (lipid/metab: one more than before, the sharing-check print of addendum B 4) edits applied and the patched texts parse. No test file and no lifecycle runs: nothing else is claimed for the merged head.

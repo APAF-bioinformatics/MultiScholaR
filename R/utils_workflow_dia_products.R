@@ -349,22 +349,26 @@ resolveDIAReferenceQcPlot <- function(reference, aesthetics, plot_type, build_pr
 #'   corrected matrix and it carries the factors and the normalised matrix for the DA (`attachProtRuvModelFactors`);
 #'   a count of 0 applies no RUV (the final state is the normalised one, `ruv_result$ruv_applied` FALSE with the
 #'   reason). The count's record is `ruv_result$k_estimate` (`plotRuvFactorCount`).
+#' @param first_pass KIT-313: under `"declared"`, the first-pass variant, which declares the share and the floor of the
+#'   first-pass controls (`RUV_FIRST_PASS_PARAMETERS`); selected by `workflowRequestOperation` when the request carries the share.
 #' @param supplied KIT-129 fifth pass item 3: the declared declaration of the design `supplied_controls`, whose identity
 #'   adds the list's hash and count (`RUV_SUPPLIED_LIST_PARAMETERS`); the list itself is the request's `ruv_control_ids`
 #'   (`ruvDeclaredSuppliedList`), and the controls are the listed proteins of the table (arm 8 of simulator S1: the
 #'   groups as replicate sets). Listed ids that are not proteins of the table are named in a warning
 #'   (`ruv_control_ids_unmatched`) and in `ruv_result`; a list that matches none is refused.
 #' @noRd
-diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supplied = FALSE) {
+diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supplied = FALSE, first_pass = FALSE) {
     ruv_design <- match.arg(ruv_design)
     factors_in_model <- identical(ruv_design, "declared")
     supplied <- factors_in_model && isTRUE(supplied)
+    first_pass_variant <- factors_in_model && isTRUE(first_pass)
     newWorkflowOperation("normalization-ruv", "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         output_class = "ProteinQuantitativeData", product_type = "dia-normalization-ruv",
         parameters = c("norm_method", "ruv_mode", "auto_percentage_min", "auto_percentage_max",
             "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_percentage", "ruv_k", "grouping",
-            if (factors_in_model) c("ruv_design", "ruv_k_rule", "ruv_k_seed"), if (supplied) RUV_SUPPLIED_LIST_PARAMETERS),
+            if (factors_in_model) c("ruv_design", "ruv_k_rule", "ruv_k_seed"), if (supplied) RUV_SUPPLIED_LIST_PARAMETERS,
+            if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS),
         kernel = function(object, parameters, store) {
             # The kernels record their arguments under the calling name; the legacy path calls them through
             # these aliases, so the aliases keep the recorded args (and every checkpoint hash) identical.
@@ -377,6 +381,13 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             if (factors_in_model) assertProtRuvModelKRule(parameters)
             # KIT-129 fifth pass item 3: the supplied list, checked against the request's identity of it.
             listed <- if (factors_in_model) ruvDeclaredSuppliedList(parameters)
+            # KIT-313: the first-pass variant's share and floor (NULL: the earlier rule).
+            first_pass_parameters <- if (factors_in_model) ruvFirstPassParameters(parameters, identical(parameters$ruv_design,
+                "first_pass_nulls")) else list(share = NULL, min = NULL)
+            if (first_pass_variant != !is.null(first_pass_parameters$share)) {
+                cli::cli_abort("the share of the first-pass controls runs under the first-pass variant of the declaration, with its parameters",
+                    class = "workflow_execution_invalid", call = NULL)
+            }
             if (!is.null(listed) && !supplied) {
                 cli::cli_abort("the design supplied_controls runs under its own declaration", class = "workflow_execution_invalid")
             }
@@ -445,7 +456,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         controls = list_controls,
                         ruv_grouping_variable = replicate_sets, ruv_k_seed = parameters$ruv_k_seed %||% RUV_FACTOR_COUNT_SEED,
                         ruv_design = switch(parameters$ruv_design, first_pass_nulls = "first_pass_nulls", supplied_controls = "supplied_controls",
-                            "groups_all_features"))
+                            "groups_all_features"),
+                        ruv_first_pass_control_share = first_pass_parameters$share, ruv_first_pass_control_min = first_pass_parameters$min)
                     applied <- identical(ruv_model$status, "ok")
                     resolved$k <- ruv_model$k
                     resolved$controls <- if (applied) ruv_model$controls else NA
@@ -504,6 +516,15 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     ruv_result$ruv_group_association <- ruvGroupAssociationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W,
                         normalized@design_matrix, normalized@sample_id, normalized@group_id), "proteomics", parameters$ruv_design,
                         ruv_model$ruv_k_rule, ruv_model$k, ruv_result$ruv_k_estimate %||% NA_integer_)
+                    # KIT-313: the joint check under the design first_pass_nulls at the current rule only (VAL-592: the earlier rule
+                    # runs no check and records none of its fields); a refusal stops the step before its checkpoint.
+                    if (identical(parameters$ruv_design, "first_pass_nulls") && ruvFirstPassCurrent()) {
+                        check <- ruvDesignCorrelationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W, normalized@design_matrix,
+                            normalized@sample_id, normalized@group_id), "proteomics", "RUV-III")
+                        ruvSignalDesignCorrelation(check, "proteomics", first_pass_parameters$share %||% NA_real_, ruv_model$k)
+                        ruv_result$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share,
+                            first_pass_parameters$min, "RUV-III")
+                    }
                     ruv_model$W <- ruv_model$controls <- ruv_model$k_estimate <- NULL
                 } else {
                 corrected <- ruvIII_C_VaryingFn(normalized,
@@ -555,8 +576,8 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
         # the normalisation's handling of a sample with no value, likewise. KIT-280 (VAL-354): the clean-up counts only an absent value as missing
         # (`threshold_values_in_filter`; neither it nor strict mode was measured), a recorded step without the marker replays
         # with the earlier rule.
-        fixed = list(missing_value_comparison = "counts", protein_normalisation_fallback = "remove",
-            threshold_values_in_filter = "present", ruv_supplied_controls = "removed"))
+        fixed = c(list(missing_value_comparison = "counts", protein_normalisation_fallback = "remove",
+            threshold_values_in_filter = "present", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()))
 }
 
 #' Today's normalisation declaration takes none of the new design's parameters (KIT-126 audit F-06, KIT-129 B1): its
@@ -1355,17 +1376,21 @@ subsetLimpaResultsToSamples <- function(object) {
 #'   controls and k; its ten parameters and identities are unchanged. `"declared"`: the declaration gains the
 #'   parameters of `diaRuvCovariatesRuleParameters` and the kernel is `diaRuvCovariatesByRuleKernel` (the control
 #'   rule and the k rule as declared; the sweep runs only when the k rule is today's estimate).
+#' @param first_pass KIT-313: under `"declared"`, the first-pass variant, which declares the share and the floor of the
+#'   first-pass controls (`RUV_FIRST_PASS_PARAMETERS`); selected by `workflowRequestOperation` when the request carries the share.
 #' @noRd
-diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared")) {
+diaRuvCovariatesOperation <- function(ruv_design = c("legacy", "declared"), first_pass = FALSE) {
     declared_rules <- identical(match.arg(ruv_design), "declared")
+    first_pass_variant <- declared_rules && isTRUE(first_pass)
     newWorkflowOperation("protein_ruv_covariates", "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         output_class = "ProteinQuantitativeData", product_type = "dia-ruv-covariates",
         # KIT-312 (VAL-553): the replay marker; a recorded step without it replays with the supplied controls tested.
-        fixed = list(ruv_supplied_controls = "removed"),
         parameters = c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            if (declared_rules) diaRuvCovariatesRuleParameters),
+            if (declared_rules) diaRuvCovariatesRuleParameters, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS),
+        # KIT-313: the replay markers of the first-pass rule; the first-pass variant declares the share and the floor.
+        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()),
         kernel = function(object, parameters, store) {
             if (declared_rules) return(diaRuvCovariatesByRuleKernel(object, parameters, store))
             assertDiaRuvSweepParameters(parameters)
@@ -1509,7 +1534,7 @@ resolveDiaRuvRuleParameters <- function(ruv_mode, ruv_control_rule, ruv_k_rule =
             paste(declared, collapse = ", "), "; today's sweep takes none of them"))
     }
     if (!identical(ruv_mode, "covariates")) invalid("a declared control rule is offered in the covariates mode only")
-    ruv_k_rule <- ruv_k_rule %||% if (identical(ruv_control_rule, "first_pass_drop_top_25")) "sweep_bounded" else "num_sv_be"
+    ruv_k_rule <- ruv_k_rule %||% if (ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE)) "sweep_bounded" else "num_sv_be"
     if (!checkmate::test_choice(ruv_k_rule, RUV_K_RULES)) {
         invalid(paste("ruv_k_rule must be one of", paste(RUV_K_RULES, collapse = ", ")))
     }
@@ -1629,8 +1654,13 @@ computeDiaRuvCovariatesByRule <- function(object, parameters) {
     } else {
         first_pass <- diaRuvFirstPassPValues(object, grouping)[ids]
         if (anyNA(first_pass)) invalid("the first-pass test gave no p-value for some proteins of the table")
-        # arm 5 of simulator S2: every protein outside the 25% most significant of the first pass
-        unname(rank(first_pass, ties.method = "first") > 0.25 * length(ids))
+        # arm 5 of simulator S2: every protein outside the 25% most significant of the first pass; KIT-313: the proteins with
+        # the largest p-values, at most the declared share of them (the earlier rule without the share)
+        first_pass_parameters <- ruvFirstPassParameters(parameters, TRUE)
+        if (identical(control_rule, RUV_FIRST_PASS_RULE) == is.null(first_pass_parameters$share)) {
+            invalid("the control rule first_pass_least_changed takes the share of the first-pass controls, and the earlier rule takes none")
+        }
+        ruvFirstPassRankControls(first_pass, first_pass_parameters$share, first_pass_parameters$min)
     }
 
     # --- k ---
@@ -1719,6 +1749,16 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     result <- computeDiaRuvCovariatesByRule(object, parameters)
     applied <- identical(result$status, "ok")
     factors <- result$factors
+    # KIT-313: the joint check under the first-pass control rule at the current rule only (VAL-592: the earlier rule runs no
+    # check and records none of its fields); a refusal stops the step before anything is saved. The limpa route passes the design its control rule names.
+    first_pass_check <- NULL
+    if (parameters$ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE) && ruvFirstPassCurrent()) {
+        first_pass_parameters <- ruvFirstPassParameters(parameters, TRUE)
+        first_pass_check <- ruvDesignCorrelationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix, object@sample_id,
+            object@group_id), "dia_limpa", "RUV-III")
+        ruvSignalDesignCorrelation(first_pass_check, "dia_limpa", first_pass_parameters$share %||% NA_real_,
+            if (applied) factors$k else 0L)
+    }
     sweep <- result$sweep
     best_k <- if (applied) factors$k else 0L
     ruv_mode <- if (applied) "covariates" else "none"
@@ -1772,14 +1812,17 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
             # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (no threshold validated on this
             # route, decision M27: the value without a verdict).
             ruv_group_association = ruvGroupAssociationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix,
-                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)))
+                object@sample_id, object@group_id), "dia_limpa", NA_character_, result$k$k_rule)),
+        # KIT-313 (VAL-592): the name exists only where the check ran; a product that did not run it has no such name
+        if (!is.null(first_pass_check)) list(ruv_first_pass = ruvFirstPassRecordFields(first_pass_check, first_pass_parameters$share,
+            first_pass_parameters$min, "RUV-III")))
     c(list(covariates = covariates_reference, adjusted = adjusted_reference, final = covariates_reference,
         ruv_mode = ruv_mode, ruv_result = ruv_result, W = factors$W, best_k = best_k, percentage = NA_real_,
         controls = controls, control_count = control_count, replicate_structure = result$replicate_structure,
         block_reason = result$block_reason, blocks = result$blocks,
         parameters = parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            diaRuvCovariatesRuleParameters)]),
+            diaRuvCovariatesRuleParameters, intersect(RUV_FIRST_PASS_PARAMETERS, names(parameters)))]),
         # KIT-312: the controls removed at the end of the step and their digest
         if (!is.null(removed_controls)) list(ruv_controls_removed = removed_controls,
             ruv_controls_removed_sha256 = trxControlListSha256(removed_controls)), rules)
@@ -2301,6 +2344,124 @@ computeWorkflowDiaQcFiguresAction <- function(manager, request, variant) {
         }
     }
     list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = source)
+}
+
+#' KIT-316: what the after stage reads of a proteomics state a RUV step committed, or NULL when the state holds no RUV
+#' (the run skipped it, or its rule found no factor): the values are then the state's own.
+#'
+#' DIA, label-free and TMT (`normalization-ruv`, product `normalization_science`): the matrix that entered RUV is the
+#' product's `normalized` checkpoint; a run with the factors in the model left `args$ruvCovariates`, the factors as the
+#' design's `W1..Wk` and the tested matrix `args$ruv_uncorrected_quant`; a run without them tested corrected values (a
+#' legacy option). DIA with limpa (`protein_ruv_covariates`, product `ruv_covariates_science`): the matrix that entered
+#' is the state `correlation_filtered`; the mode `covariates` left `W` in the product and tests the EList's values; the
+#' mode `correction` tested corrected values. With supplied controls the kernel is the run's own, on the entered object
+#' without the held-out rows.
+#' @param manager Session owner.
+#' @param source The state's reference.
+#' @return The `inputs` of `buildRuvDiagnosticsProduct` with `estimate` and `run`, or NULL.
+#' @noRd
+diaRuvDiagnosticsRunInputs <- function(manager, source) {
+    record <- readWorkflowStateMetadata(manager, source)$data
+    limpa <- !is.null(record$products$ruv_covariates_science)
+    product <- record$products$ruv_covariates_science %||% record$products$normalization_science
+    if (!isSavedWorkflowReference(product)) return(NULL)
+    value <- hydrateSavedWorkflowEntity(manager$.context$store, product)$value
+    object <- readWorkflowExecutionComponents(manager, source)
+    declared <- if (limpa) value$parameters else object@args$ruvCovariates
+    legacy <- if (limpa) identical(value$ruv_mode, "correction") else {
+        is.null(declared) && !identical(value$parameters$ruv_mode, "skip") && !identical(value$ruv_result$ruv_applied, FALSE)
+    }
+    if (!limpa && is.null(declared) && !legacy) return(NULL)
+    entered_reference <- if (limpa) getWorkflowStateReference(manager, "correlation_filtered") else value$normalized
+    if (!isSavedWorkflowReference(entered_reference)) cli::cli_abort("the RUV diagnostics find no state before the RUV step", class = "workflow_execution_invalid")
+    entered <- readWorkflowExecutionComponents(manager, entered_reference)
+    inputs <- ruvDiagnosticsObjectInputs(entered)
+    assay <- inputs$assays$proteins
+    assay$estimate <- value$ruv_result$k_estimate
+    if (legacy) {
+        assay$run <- list(legacy = TRUE)
+        inputs$assays$proteins <- assay
+        return(inputs)
+    }
+    runs <- colnames(assay$values)
+    final_design <- as.data.frame(object@design_matrix)
+    final_runs <- as.character(final_design[[object@sample_id]])
+    W <- if (limpa) value$W else {
+        columns <- grep("^W[0-9]+$", names(final_design), value = TRUE)
+        if (length(columns)) as.matrix(final_design[, columns, drop = FALSE])
+    }
+    # the design's columns are in the design's sample order; a product's W without sample names is too
+    if (is.matrix(W) && (!limpa || is.null(rownames(W)))) rownames(W) <- final_runs
+    tested <- if (limpa) object@args$limpa_dpc_quant_results$quantified_elist$E else object@args$ruv_uncorrected_quant
+    rule <- if (limpa) declared$ruv_control_rule else declared$ruv_design
+    supplied <- isTRUE(rule %in% c("supplied_list", "supplied_controls"))
+    k <- as.integer((if (limpa) value$best_k else declared$k) %||% 0L)
+    grouping <- declared$ruv_grouping_variable %||% object@group_id
+    ids <- as.character(entered@protein_quant_table[[entered@protein_id_column]])
+    kernel <- function(control_ids, excluded_ids) {
+        kept <- !ids %in% excluded_ids
+        subset <- entered
+        subset@protein_quant_table <- entered@protein_quant_table[kept, , drop = FALSE]
+        tryCatch({
+            estimated <- if (limpa) {
+                computeDiaRuvCovariatesByRule(subset, utils::modifyList(as.list(declared), list(ruv_control_rule = "supplied_list",
+                    ruv_control_ids = control_ids, ruv_k_rule = "user", ruv_k = k, ruv_mode = "covariates")))
+            } else {
+                computeProtRuvModelFactors(subset, ruv_k = k, ruv_k_rule = "user", controls = ids[kept] %in% control_ids,
+                    ruv_grouping_variable = grouping, ruv_design = "supplied_controls")
+            }
+            factors <- if (limpa) estimated$factors$W else estimated$W
+            if (!identical(estimated$status, "ok") || !is.matrix(factors)) {
+                list(status = "refused", reason = estimated$reason %||% "no factor was estimated", W = NULL)
+            } else {
+                list(status = "ok", reason = NA_character_, W = factors)
+            }
+        }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))
+    }
+    assay$run <- list(legacy = FALSE, terms = if (is.matrix(W) && ncol(W) > 0L) W[runs, , drop = FALSE],
+        test_values = as.matrix(tested)[, runs, drop = FALSE],
+        all_features = isTRUE(rule %in% c("all_features", "groups_all_features", "technical_replicates")),
+        estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel)
+    inputs$assays$proteins <- assay
+    inputs
+}
+
+#' KIT-316: the state the RUV step of the proteomics route committed, from the head's history: on DIA with limpa the
+#' RUV step is `protein_ruv_covariates` (the normalisation before it holds no RUV), on DIA, label-free and TMT it is
+#' `normalization-ruv`. NULL before any.
+#' @noRd
+diaRuvDiagnosticsRunState <- function(manager) {
+    snapshot <- manager$.context$snapshot
+    operation <- if (identical(manager$workflow_type, "DIA_LIMPA")) "protein_ruv_covariates" else "normalization-ruv"
+    state <- Find(function(state) identical(snapshot$step_provenance[[state]]$operation, operation),
+        rev(as.character(unlist(snapshot$state_history))))
+    if (!is.null(state)) snapshot$states[[state]]
+}
+
+#' KIT-316: the diagnostics action of the proteomics routes (`ruvDiagnosticsActionDisplay`; the frame omics' is
+#' `computeWorkflowOmicsRuvDiagnosticsAction`). Stage `before` reads the request's state; stage `after` the latest state
+#' of the history a RUV step committed (`diaRuvDiagnosticsRunState`), with what the run saved, or that state as it is
+#' when the run left no RUV. A failure is the tab's to tell (`display$message`).
+#' @noRd
+computeWorkflowDiaRuvDiagnosticsAction <- function(manager, request, variant) {
+    parameters <- request$parameters
+    head <- request$input_references$state
+    display <- tryCatch({
+        after <- identical(parameters$stage, "after")
+        ran <- diaRuvDiagnosticsRunState(manager)
+        source <- if (!is.null(parameters$state)) {
+            getWorkflowStateReference(manager, parameters$state) %||%
+                cli::cli_abort("no state {.val {parameters$state}}", class = "workflow_execution_invalid")
+        } else if (after && !is.null(ran)) {
+            ran
+        } else {
+            head
+        }
+        inputs <- (if (after) diaRuvDiagnosticsRunInputs(manager, source)) %||%
+            ruvDiagnosticsObjectInputs(readWorkflowExecutionComponents(manager, source))
+        ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
+    }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
+    list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
 }
 
 # ---------------------------------------------------------------------------------------------------------------

@@ -1,0 +1,39 @@
+size	features	samples	shuffles	step	seconds	peak_mb	status	note
+small	1000	12	200	D1	0.097	396.9	ok	
+small	1000	12	200	D2	0.059	444.9	ok	
+small	1000	12	200	D5	0.099	495.8	ok	
+small	1000	12	200	request: before, cheap	0.217	584.3	ok	
+small	1000	12	200	estimate, 200 shuffles	6.712	1112.8	ok	
+small	1000	12	200	estimate, batch removed, 200 shuffles	3.327	1127.4	ok	
+small	1000	12	200	D3 beside its estimate	0.004	600.1	ok	
+small	1000	12	200	D3, batch removed, beside its estimate	0.032	622.2	ok	
+small	1000	12	200	D4	0.023	617.7	ok	
+small	1000	12	200	request: before, shuffle, two variants (no limit)	7.478	1133.6	ok,ok,ok	
+small	1000	12	200	request: before, shuffle, automatic (size limit, 300 s)	6.306	1113.2	ok,ok,ok	
+small	1000	12	200	D7, two factors	0.559	1063.3	ok	
+small	1000	12	200	D8, two factors, 50 controls	0.093	693.7	ok	
+medium	20000	100	200	D1	0.002	632.4	ok	
+medium	20000	100	200	D2	2.819	846.9	ok	
+medium	20000	100	200	D5	0.257	837.5	ok	
+medium	20000	100	200	request: before, cheap	3.808	902.4	ok	
+medium	20000	100	200	estimate, 200 shuffles	399.797	1281.9	ok	
+medium	20000	100	200	estimate, batch removed, 200 shuffles	396.424	1289.2	ok	
+medium	20000	100	200	D3 beside its estimate	0.444	758.6	ok	
+medium	20000	100	200	D3, batch removed, beside its estimate	0.437	757.9	ok	
+medium	20000	100	200	D4	0.148	800	ok	
+medium	20000	100	200	request: before, shuffle, two variants (no limit)	781.586	1220.3	ok,ok,ok	
+medium	20000	100	200	request: before, shuffle, automatic (size limit, 300 s)	300.197	1206.2	timed_out,timed_out,timed_out	
+medium	20000	100	200	D7, two factors	1.034	1363.9	ok	
+medium	20000	100	200	D8, two factors, 50 controls	0.971	1118.3	ok	
+large	20000	500	20	D1	0.002	550.8	ok	
+large	20000	500	20	D2	12.989	1060.5	ok	
+large	20000	500	20	D5	0.824	1091.6	ok	
+large	20000	500	20	request: before, cheap	15.02	1149.8	ok	
+large	20000	500	20	estimate, 20 shuffles	639.395	2276.6	ok	
+large	20000	500	20	estimate, batch removed, 20 shuffles	636.853	2208.1	ok	
+large	20000	500	20	D3 beside its estimate	10.999	1379.4	ok	
+large	20000	500	20	D3, batch removed, beside its estimate	11.017	1401.1	ok	
+large	20000	500	20	D4	0.259	1163	ok	
+large	20000	500	20	request: before, shuffle, two variants, scaled by 10	12784.755	2276.6	scaled by 10	10 x the two 20-shuffle estimates + D3, D3 with the batch removed, D4; not a measurement of 200 shuffles
+large	20000	500	20	D7, two factors	3.038	1788.8	ok	
+large	20000	500	20	D8, two factors, 50 controls	14.084	1519.9	ok	

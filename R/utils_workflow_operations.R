@@ -231,12 +231,18 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         return(list(declaration = protectedFilterOperation(entry$name, binding), parameters = qcProtectedIdentity(parameters)))
     }
     supplied <- identical(parameters[["ruv_design", exact = TRUE]], "supplied_controls")
+    # KIT-313: a first-pass request carries the share and the floor (the omic's default unless a record made before
+    # replays) and runs the first-pass variant of the declaration, the KIT-129 `supplied` precedent: a request without
+    # the share runs today's declaration and the earlier rule.
+    parameters <- ruvFirstPassRequest(entry$name, parameters)
+    first_pass <- given("ruv_first_pass_control_share")
     declared <- switch(entry$name,
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
-        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied)),
-        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared")),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared")),
-        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied)),
+        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass)),
+        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass)),
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass)),
+        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
+            first_pass = first_pass)),
         NULL)
     if (!is.null(declared)) {
         # the identity of a supplied list (its hash and count), from the list the request carries
@@ -916,6 +922,13 @@ registerBuiltinWorkflowOperations <- function() {
     # metab and trx `qc_figures` below: no declaration, free-form named parameters); its input is a named checkpoint.
     registerWorkflowOperation(list(name = "normalization-qc-figures", input = "checkpoint", input_class = "ProteinQuantitativeData",
         compute = "omics", handler = "computeWorkflowDiaQcFiguresAction", validate = "validateWorkflowOmicsParameters",
+        resolve = NULL, parameter_limit = 65536, parameters = character(), completion = "omics", publication = "omics",
+        step_label = NULL, omic_type = "proteomics", variants = "whole", default_variant = "whole",
+        diagnostic_only = FALSE, inclusion_absence = FALSE, named_input = TRUE, section = NULL))
+    # KIT-316: the RUV choice diagnostics of the proteomics routes, a product that commits nothing, registered as the QC
+    # figures above are (the frame omics' are among their bindings' publications).
+    registerWorkflowOperation(list(name = "normalization-ruv-diagnostics", input = "checkpoint", input_class = "ProteinQuantitativeData",
+        compute = "omics", handler = "computeWorkflowDiaRuvDiagnosticsAction", validate = "validateWorkflowOmicsParameters",
         resolve = NULL, parameter_limit = 65536, parameters = character(), completion = "omics", publication = "omics",
         step_label = NULL, omic_type = "proteomics", variants = "whole", default_variant = "whole",
         diagnostic_only = FALSE, inclusion_absence = FALSE, named_input = TRUE, section = NULL))
