@@ -1,0 +1,43 @@
+{
+  "requested_by": "KIT-313 implementer: S4 run copy amendment A4 (per-assay k, statistic and bound columns; VAL-605 A2a), one 5-run S4 lifecycle probe re-send, same seeds as probe 47294912374; inside the 10 core-hour probe ceiling",
+  "label": "KIT-313 lifecycle probe S4 amendment A4 b1e7b96c",
+  "package_commit": "b1e7b96c3ad201730c5b91bb80855f26df4856ef",
+  "base_commit": "none",
+  "tools_ref": "b1e7b96c3ad201730c5b91bb80855f26df4856ef",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/k313_lifecycle.R",
+      "args": [
+        "s4",
+        "k313-probe-s4",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k313-probe-s4",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
