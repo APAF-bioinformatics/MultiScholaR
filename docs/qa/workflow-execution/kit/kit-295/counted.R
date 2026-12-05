@@ -10,7 +10,6 @@ source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
 k295Prelude()
 source(file.path(K317_DIR, "k317-cache-lib.R"))
 source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
-k317SetupCheck()   # KIT-317 F-02: before any cell, a missed or incomplete cache restore refuses (k317_cache_absent); no silent download
 # LC-10: the app's console output goes to a private file; only the summary at the end is printed
 k295_private_log <- file.path(k295Tmp(), "val-private", "console.log")
 dir.create(dirname(k295_private_log), recursive = TRUE, showWarnings = FALSE)
@@ -20,8 +19,12 @@ options(error = function() {      # a failed script still says what failed (the 
     try(sink(type = "message"), silent = TRUE); try(sink(type = "output"), silent = TRUE)
     if (k317L0Mode()) {       # KIT-317 8.1 (i): nothing of the failure leaves the job but the class; the allowlist and the guard still run
         cls <- regmatches(geterrmessage(), regexpr("k317_[a-z_]+", geterrmessage()))
-        try(k317L0Finish(get0("out_root"), get0("out_public"), failed = TRUE, error_class = if (length(cls)) cls else "script_error"), silent = TRUE)
-        cat("L0 script failed:", if (length(cls)) cls else "script_error", "\n")
+        if (!length(cls)) cls <- "script_error"
+        if (!identical(cls, "k317_export_violation")) {   # a guard violation is not repopulated: the allowlist copy has already refused
+            pub <- get0("out_public"); if (is.null(pub)) pub <- commandArgs(trailingOnly = TRUE)[[6L]]
+            try(k317L0Finish(get0("out_root"), pub, failed = TRUE, error_class = cls), silent = TRUE)
+        }
+        cat("L0 script failed:", cls, "\n")
         quit(status = 1L)
     }
     all_ln <- readLines(k295_private_log, warn = FALSE)
@@ -36,13 +39,15 @@ options(error = function() {      # a failed script still says what failed (the 
     }
     quit(status = 1L)
 })
+k317SetupCheck()   # KIT-317 F-02 (L-01: after the error handler, so a refusal here is classed in L0): a missed or incomplete cache restore refuses (k317_cache_absent); no silent download
 a <- commandArgs(trailingOnly = TRUE)
 family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]]; extra_s <- a[[5L]]; out <- a[[6L]]
 only <- if (length(a) >= 7L) a[[7L]] else ""
+k317CheckOnlyTokens(only)   # KIT-317 M-04: a token this script does not parse refuses (k317_unknown_token); it never runs as a different request
 counted <- "counted" %in% strsplit(only, ";", fixed = TRUE)[[1L]]   # a counted unit: no alone, induced failure, induced refusal or trace cell   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
 l0 <- k317L0Mode()      # KIT-317 8.1 (i): L0 export mode: every per-cell file stays under RUNNER_TEMP/val-private; only the allowlist is copied to `out_public` at the end
 out_public <- out
-if (l0) out <- k317L0Private(out_public)
+if (l0) { out <- k317L0Private(out_public); options(warn = -1L) }   # KIT-317 M-01: the console of an L0 job carries no warning text
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "started.txt"))
 root <- normalizePath(".")
@@ -124,10 +129,12 @@ for (unit_id in unit_ids) {
     if (length(tokval("opts"))) opts <- tokval("opts")
     n2_opts <- tokval("n2")
     designb_opts <- tokval("designb")
+    replica_opts <- tokval("replica")   # KIT-317 L-05: the options of job b that job a also runs (their pre-RUV state must be identical across the two jobs)
     wants_supplied <- (family %in% c("proteomics", "lipidomics", "metabolomics") || grepl("^seqc", unit_id)) && !identical(only, "core")   # SEQC (transcriptomics) has supplied controls: the ratio-1 ERCC subgroup (KIT-297 3.3)
     if (identical(only, "core")) opts <- c("legacy_automatic", "groups_all_features", "none")   # none, a legacy and a design cell: the k reader
     if (length(tokval("opts")) && !("supplied_controls" %in% opts)) wants_supplied <- FALSE
     opts <- setdiff(opts, "supplied_controls")
+    if (length(replica_opts)) k295Write(data.frame(unit = unit_id, run = vapply(unique(c("none", replica_opts)), function(o) gsub("[^A-Za-z0-9_.-]", "_", paste0(unit_id, "@", o)), ""), stringsAsFactors = FALSE), file.path(out, "replica-cells.tsv"))   # KIT-317 L-05: the cells job a also runs; k317-replica-check.R compares them
     seed <- 20261201L
     runname <- function(u, o, induced = "", variant = "N1", design = "A") {
         gsub("[^A-Za-z0-9_.-]", "_", paste0(u, "@", o, ifelse(nzchar(induced), paste0("@", induced), ""),
@@ -176,9 +183,11 @@ for (unit_id in unit_ids) {
     ctl_file <- ""
     cells2 <- NULL
     if (wants_supplied) {
-        pre <- file.path(cells_work, runname(unit_id, "none"), "matrix_pre_ruv.tsv")
+        # KIT-317 S5 (VAL-588): the list is built from the import-time identifiers of the none cell, not from the post-QC matrix
+        pre <- file.path(cells_work, runname(unit_id, "none"), "private", "import-ids.tsv")
         if (file.exists(pre)) {
-            ids <- utils::read.delim(pre, check.names = FALSE, stringsAsFactors = FALSE, quote = "")[[1L]]
+            imp <- utils::read.delim(pre, check.names = FALSE, stringsAsFactors = FALSE, quote = "", colClasses = "character")
+            ids <- unique(imp$id)
             sc <- tryCatch({
                 if (grepl("^seqc", unit_id)) {      # KIT-297 3.3: the ratio-1 ERCC subgroup of the pinned ExFold table, intersected with the unit's pre-RUV features
                     ex <- file.path(k295Tmp(), "val-private", "exfold.txt")
@@ -197,8 +206,8 @@ for (unit_id in unit_ids) {
             if (length(ctl)) {
                 ctl_file <- file.path(k295Tmp(), "val-private", "controls.txt")
                 writeLines(as.character(ctl), ctl_file)
-                k295Write(data.frame(matched = length(ctl), share = sc$share_matched %||% NA_real_,
-                                     list_sha256 = k295Sha256(ctl_file)), file.path(out, "controls-record.tsv"))
+                k295Write(data.frame(level = "import", n_import_ids = length(ids), matched = length(ctl), share = sc$share_matched %||% NA_real_,
+                                     n_unmatched = length(unlist(sc$unmatched %||% character())), list_sha256 = k295Sha256(ctl_file)), file.path(out, "controls-record.tsv"))
                 # KIT-295 4.6: unmatched controls are named, never dropped silently (the names are the ticket's public tables')
                 un <- as.character(unlist(sc$unmatched %||% character()))
                 # coordinator ruling (provisional): the unmatched names are resolved one-to-one and case-insensitively to the data's EXACT identifiers;
@@ -218,7 +227,7 @@ for (unit_id in unit_ids) {
                     cells2 <- rbind(cells2, mk(unit_id, "none", induced = "trace", ctl = all_file))
                 }
             } else {
-                k295Write(data.frame(note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else if (!is.null(sc$gate) && !identical(sc$gate, "applicable")) sc$gate else "no controls matched",
+                k295Write(data.frame(level = "import", n_import_ids = length(ids), note = if (inherits(sc, "error")) paste("error:", class(sc)[[1L]]) else if (!is.null(sc$gate) && !identical(sc$gate, "applicable")) sc$gate else "no controls matched",
                                      n_ratio1_after_filter = if (inherits(sc, "error")) NA_integer_ else sc$n_matched %||% NA_integer_),
                           file.path(out, "controls-record.tsv"))
             }
@@ -415,7 +424,15 @@ for (unit_id in unit_ids) {
                 f <- as.character(allx$controls_file[allx$run == run][1L])
                 if (is.na(f) || !nzchar(f) || !file.exists(f)) return("")
                 ids <- readLines(f, warn = FALSE)
-                keys <- if (identical(cfu$key_adapter, "featureKey") && exists("key_of")) { kk <- key_of(ids); as.character(kk$key[as.character(kk$status) %in% "ok"]) } else if (identical(cfu$key_adapter, "identity")) ids else return("")
+                keys <- if (identical(cfu$key_adapter, "featureKey") && exists("key_of")) { kk <- key_of(ids); as.character(kk$key[as.character(kk$status) %in% "ok"]) }
+                        else if (identical(cfu$key_adapter, "identity")) ids
+                        else if (identical(cfu$key_adapter, "assay_feature")) {      # H-01 f: <assay>:<feature_id> from the import-time rows of the none cell
+                            ip <- file.path(cells_work, runname(unit_id, "none"), "private", "import-ids.tsv")
+                            if (!file.exists(ip)) return("")
+                            ii <- utils::read.delim(ip, check.names = FALSE, stringsAsFactors = FALSE, quote = "", colClasses = "character")
+                            ii <- ii[ii$id %in% ids, , drop = FALSE]
+                            paste(ii$assay, ii$id, sep = ":")
+                        } else return("")
                 kf <- file.path(job, paste0("controls-keys-", gsub("[^A-Za-z0-9_.-]", "_", run), ".txt"))
                 writeLines(unique(keys[!is.na(keys) & nzchar(keys)]), kf)
                 kf
@@ -428,7 +445,13 @@ for (unit_id in unit_ids) {
             if (!is.null(plan)) {
                 ok2 <- vapply(strsplit(plan$primary, ",", fixed = TRUE), length, 1L) == 2L
                 n_drop <- sum(!ok2); plan <- plan[ok2, , drop = FALSE]
+                if (length(replica_opts)) plan$replica <- plan$run %in% vapply(unique(c("none", replica_opts)), function(o) runname(unit_id, o), "")   # KIT-317 L-05: job b's replica rows are marked; the report leaves them out
                 k295Write(plan, file.path(job, paste0("plan-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv")))
+                # KIT-317 H-01 (e): the scorer's plan check with --files semantics, inside the job where the files exist; classes and columns only.
+                # cox_frame_missing is the open item of H-01 (b) (plan-config cannot express a per-option Cox frame), reported, not refused here
+                pc <- tryCatch(k317InJobPlanCheck(plan), error = function(e) data.frame(class = paste0("plan_check_error:", class(e)[[1L]]), column = NA_character_))
+                k295Write(pc, file.path(out, "plan-check.tsv"))
+                checks <- rbind(checks, data.frame(check = "plan_check_files_clean", result = !any(setdiff(pc$class, "cox_frame_missing") != ""), n_cells_compared = nrow(pc)))
                 for (run in plan$run) {
                     src <- file.path(rec_out, run, "record.json")
                     if (file.exists(src)) { dir.create(file.path(job, "records", run), showWarnings = FALSE); file.copy(src, file.path(job, "records", run, "record.json"), overwrite = TRUE) }
@@ -479,4 +502,4 @@ for (unit_id in unit_ids) {
 }
 sink(type = "message"); sink(type = "output")
 if (l0) k317L0Finish(out_root, out_public)     # the allowlist to the uploaded folder, the identity rows to the private file, then the fail-closed guard (8.1 (i))
-cat(sprintf("counted request: %d unit(s)\n", length(unit_ids)))
+if (l0) cat("L0 request complete\n") else cat(sprintf("counted request: %d unit(s)\n", length(unit_ids)))   # KIT-317 M-01: an L0 console carries no count

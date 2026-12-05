@@ -18,11 +18,10 @@ if (!exists("k317CacheStatus", mode = "function")) source(file.path(K317_HARNESS
 
 #' Before the first cell of a counted script. Refuses (classed, no cell runs, no download):
 #'  - k317_download_allowed   a request declared K317_ALLOW_DOWNLOAD (counted requests must not)
-#'  - k317_cache_absent       the restore missed: env K317_RESTORE_HIT=false, or no COMPLETE marker in the cache folder
+#'  - k317_cache_absent       the restore missed: no COMPLETE marker in the cache folder (the workflow passes no hit flag; the marker is the proxy)
 #'  - k317_cache_manifest_differs, k317_cache_incomplete   (from k317CacheStatus)
 k317SetupCheck <- function(cache = k317CacheDir(), manifest_path = K317_MANIFEST) {
     if (nzchar(Sys.getenv("K317_ALLOW_DOWNLOAD"))) k317Halt("k317_download_allowed", "k317_download_allowed: a counted request must not set K317_ALLOW_DOWNLOAD")
-    if (identical(Sys.getenv("K317_RESTORE_HIT"), "false")) k317Halt("k317_cache_absent", "k317_cache_absent: the cache restore missed (K317_RESTORE_HIT=false)")
     tryCatch(k317CacheStatus(cache, manifest_path),
              k317_refusal = function(e) k317Halt(class(e)[[1L]], paste0(class(e)[[1L]], ": ", conditionMessage(e))))
     invisible(TRUE)
@@ -65,14 +64,23 @@ k317L0Guard <- function(out) {
 
 k317One <- function(x, default = NA) if (is.null(x) || !length(x)) default else unlist(x)[[1L]]
 
-# The records of 3.1 item 4 whose PRESENCE (never content) the status table reports. Names as the record carries them (top level or ruv_record);
-# fixed when KIT-312, 313 and 314 land (slots S1 to S3).
-K317_RECORD_FIELDS <- c("ruv_control_count_kept_by_exemption", "protected_kept_sha256", "ruv_controls_removed",
-                        "ruv_first_pass_control_share", "ruv_first_pass_control_min", "ruv_design_correlation",
-                        "ruv_design_correlation_bound", "ruv_design_correlation_outcome", "ruv_design_correlation_domain",
+# The records of 3.1 item 4 whose PRESENCE (never content) the status table reports. Names as the app's analysis record writes them in the
+# outcomes of its steps (KIT-312: R/utils_workflow_analysis_record.R and R/func_general_ruv_factor_count.R on v0.9-staging; KIT-313: branch kit-313
+# e6e1cbad; KIT-314: branch kit-314). The runner's own `ruv_record` does not carry them: the cell writes the app's record as
+# records/<run>/analysis-record.json (k295Hook), and that file is what is read.
+K317_RECORD_FIELDS <- c("ruv_control_count_kept_by_exemption", "protected_kept_sha256", "ruv_controls_removed", "ruv_controls_removed_sha",
+                        "ruv_first_pass_control_share", "ruv_first_pass_control_min", "ruv_first_pass_estimator",
+                        "ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_outcome",
+                        "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain",
                         "ruv_batch_column", "ruv_batch_levels")
 
-k317RecField <- function(r, name) {
+#' A field of a cell: the last step of the app's analysis record `arec` that holds it (steps[].outcomes), then the record's top level,
+#' then the runner's record `r` (top level, then ruv_record). NULL when absent.
+k317RecField <- function(r, name, arec = NULL) {
+    if (!is.null(arec)) {
+        for (st in rev(arec$steps)) { v <- st$outcomes[[name]]; if (!is.null(v)) return(v) }
+        if (!is.null(arec[[name]])) return(arec[[name]])
+    }
     v <- r[[name]]
     if (is.null(v)) v <- r$ruv_record[[name]]
     v
@@ -113,16 +121,26 @@ k317L0UnitRows <- function(unit_out, cells_work) {
     rec_out <- file.path(unit_out, "records")
     files <- list.files(rec_out, "^record[.]json$", recursive = TRUE, full.names = TRUE)
     recs <- lapply(files, jsonlite::read_json, simplifyVector = FALSE)
+    arecs <- lapply(files, function(f) {
+        a <- file.path(dirname(f), "analysis-record.json")
+        if (file.exists(a)) tryCatch(jsonlite::read_json(a, simplifyVector = FALSE), error = function(e) NULL)
+    })
+    names(arecs) <- vapply(recs, function(r) as.character(k317One(r$run, "")), "")
     cells <- if (file.exists(file.path(unit_out, "cells.tsv"))) utils::read.delim(file.path(unit_out, "cells.tsv"), colClasses = "character", na.strings = character(), quote = "") else NULL
     key_of <- function(r) paste(k317One(r$set, ""), k317One(r$unit, ""), k317One(r$route, ""), k317One(r$option, ""), k317One(r$variant, "N1"), k317One(r$design, "A"), sep = "|")
     ctl_rec <- file.path(unit_out, "controls-record.tsv")
-    n_matched <- if (file.exists(ctl_rec)) as.character(utils::read.delim(ctl_rec, colClasses = "character", quote = "")$matched[[1L]]) else ""
+    ctl_tab <- if (file.exists(ctl_rec)) utils::read.delim(ctl_rec, colClasses = "character", quote = "") else NULL
+    n_matched <- if (!is.null(ctl_tab) && "matched" %in% names(ctl_tab) && nrow(ctl_tab)) as.character(ctl_tab$matched[[1L]]) else ""     # a note-form record (no list built) has no matched column
     ctl_un <- file.path(unit_out, "controls-unmatched.tsv")
-    n_unmatched <- if (file.exists(ctl_un)) as.character(sum(!is.na(utils::read.delim(ctl_un, colClasses = "character", quote = "")$unmatched))) else ""
+    un_tab <- if (file.exists(ctl_un)) utils::read.delim(ctl_un, colClasses = "character", quote = "") else NULL
+    n_unmatched <- if (!is.null(ctl_tab) && "n_unmatched" %in% names(ctl_tab) && nrow(ctl_tab)) as.character(ctl_tab$n_unmatched[[1L]])      # H-03: the import-time count recorded by counted.R
+                   else if (!is.null(un_tab) && "unmatched" %in% names(un_tab)) as.character(sum(!is.na(un_tab$unmatched) & nzchar(un_tab$unmatched) & un_tab$unmatched != "NA")) else ""
+    n_import <- if (!is.null(ctl_tab) && "n_import_ids" %in% names(ctl_tab) && nrow(ctl_tab)) as.character(ctl_tab$n_import_ids[[1L]]) else ""
     ctl_list <- { f <- file.path(unit_out, "controls-list.txt"); if (file.exists(f)) readLines(f, warn = FALSE) else NULL }   # copied here by counted.R at the end of the unit
     by_key <- list()
     status <- lapply(recs, function(r) {
         run <- as.character(k317One(r$run, ""))
+        ar <- arecs[[run]]
         unit <- as.character(k317One(r$unit, ""))
         opt <- as.character(k317One(r$option, ""))
         sa <- sb <- ""
@@ -131,14 +149,14 @@ k317L0UnitRows <- function(unit_out, cells_work) {
             ni <- k317ReadIds(file.path(cells_work, none_run, "matrix_pre_ruv.tsv"))
             si <- k317ReadIds(file.path(cells_work, run, "matrix_pre_ruv.tsv"))
             if (!is.null(ni) && !is.null(si) && !is.null(ctl_list)) {
-                ck <- k317SuppliedChecks(ni, si, ctl_list, suppressWarnings(as.integer(k317One(k317RecField(r, "ruv_control_count_kept_by_exemption"), NA))))
+                ck <- k317SuppliedChecks(ni, si, ctl_list, suppressWarnings(as.integer(k317One(k317RecField(r, "ruv_control_count_kept_by_exemption", ar), NA))))
                 sa <- as.character(ck[["a"]]); sb <- as.character(ck[["b"]])
             }
         }
-        present <- vapply(K317_RECORD_FIELDS, function(f) !is.null(k317RecField(r, f)), logical(1L))
+        present <- vapply(K317_RECORD_FIELDS, function(f) !is.null(k317RecField(r, f, ar)), logical(1L))
         row <- data.frame(cell_key = key_of(r), outcome = as.character(k317One(r$outcome, "")), refusal_class = sub("^NA$", "", as.character(k317One(r$refusal_class, ""))),
-                          inestimable_pairs = if (grepl("^(qpair|lipid_s3)", unit)) k317Flat(k317RecField(r, "inestimable_pairs")) else "",
-                          ruv_batch_column = k317Flat(k317RecField(r, "ruv_batch_column")), ruv_batch_levels = k317Flat(k317RecField(r, "ruv_batch_levels")),
+                          inestimable_pairs = if (grepl("^(qpair|lipid_s3)", unit)) k317Flat(k317RecField(r, "inestimable_pairs", ar)) else "",
+                          ruv_batch_column = k317Flat(k317RecField(r, "ruv_batch_column", ar)), ruv_batch_levels = k317Flat(k317RecField(r, "ruv_batch_levels", ar)),
                           stringsAsFactors = FALSE)
         for (f in K317_RECORD_FIELDS) row[[paste0("has_", f)]] <- as.character(present[[f]])
         row$supplied_check_a <- sa; row$supplied_check_b <- sb
@@ -166,7 +184,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
                    matrix_pre_ruv_sha256 = as.character(k317One(r$matrix_pre_ruv_sha256, "")),
                    call_counts = k317DaCountsOf(run, rec_out, cells_work),
                    parts = if (length(parts)) paste(paste0(names(parts), "=", vapply(parts, function(x) paste(unlist(x), collapse = ","), "")), collapse = ";") else "",
-                   n_controls_matched = if (sup) n_matched else "", n_controls_unmatched = if (sup) n_unmatched else "", stringsAsFactors = FALSE)
+                   n_controls_matched = if (sup) n_matched else "", n_controls_unmatched = if (sup) n_unmatched else "", n_import_ids = if (sup) n_import else "", stringsAsFactors = FALSE)
     })
     list(status = status, identity = if (length(ident)) do.call(rbind, ident) else NULL)
 }
@@ -270,7 +288,7 @@ k317BaselineRecord <- function(reader, ref_key) {
     list(fingerprint = rs$pre_sha256, matrix_pre_ruv = rs$matrix_pre_sha256,
          call_counts = if (!is.null(da) && any(da$run == run)) { d <- da[da$run == run, ]; paste(sort(paste0(d$assay, ":", d$contrast, "=", d$significant)), collapse = ";") } else "",
          parts = if (!is.null(pp) && any(pp$run == run)) { d <- pp[pp$run == run, ]; paste0(d$part, "=", d$sha256) } else character(),
-         controls_matched = if (!is.null(cr) && nrow(cr)) cr$matched[[1L]] else "")
+         controls_matched = if (!is.null(cr) && nrow(cr) && "matched" %in% names(cr)) cr$matched[[1L]] else "")
 }
 
 k317PartsOf <- function(s) {
@@ -302,7 +320,9 @@ k317BlindCompare <- function(l0, map, reader = NULL) {
         for (f in fields) {
             va <- if (is.null(a)) "" else as.character(a[[f]]); vb <- if (is.null(b)) "" else as.character(b[[f]])
             va <- if (length(va)) va[[1L]] else ""; vb <- if (length(vb)) vb[[1L]] else ""
-            if (!nzchar(va) || is.na(va) || !nzchar(vb) || is.na(vb)) { res <- "missing"; pd <- "" }
+            both_blank <- !is.null(a) && !is.null(b) && f %in% c("call_counts", "controls_matched") && !nzchar(va) && !nzchar(vb)    # a refused carried cell has no call counts on either side
+            if (both_blank) { res <- "equal"; pd <- "" }
+            else if (!nzchar(va) || is.na(va) || !nzchar(vb) || is.na(vb)) { res <- "missing"; pd <- "" }
             else if (identical(va, vb)) { res <- "equal"; pd <- "" }
             else {
                 res <- "not equal"; pd <- ""
@@ -352,9 +372,22 @@ k317CheckBaselineInPlan <- function(plan) {
     invisible(TRUE)
 }
 
+# The tokens of a counted script's `only` argument that counted.R parses. A token outside this list is refused by counted.R (k317_unknown_token)
+# and by the request check. bd and bdn2 (the batch design cells) join only when slot S3 lands and counted.R parses them.
+K317_ONLY_TOKENS <- c("counted", "units", "opts", "n2", "designb", "replica")
+K317_ONLY_WHOLE <- c("", "-", "core", "supplied")
+
+#' Refuses (k317_unknown_token) an `only` argument with a token counted.R does not parse
+k317CheckOnlyTokens <- function(only) {
+    if (only %in% K317_ONLY_WHOLE) return(invisible(TRUE))
+    keys <- sub("=.*$", "", strsplit(only, ";", fixed = TRUE)[[1L]])
+    if (length(setdiff(keys, K317_ONLY_TOKENS))) k317Halt("k317_unknown_token", "k317_unknown_token: the `only` argument holds a token counted.R does not parse")
+    invisible(TRUE)
+}
+
 # Option groups a request token declares; each group is one (variant, design) and needs its own `none`. `opts` (N1, design A) always gets `none`
-# from counted.R; every other token is a list of options of its own group (n2 = N2, designb = design B, bd = design BD, bdn2 = BD under N2).
-K317_GROUP_TOKENS <- c("n2", "designb", "bd", "bdn2")
+# from counted.R; n2 = N2, designb = design B.
+K317_GROUP_TOKENS <- c("n2", "designb")
 
 #' The groups of one script's `only` token: a named list group -> options (`none` added for `opts`)
 k317TokenGroups <- function(only) {
@@ -376,6 +409,7 @@ k317CheckRequestBaselines <- function(req) {
         if (!grepl("counted[.]R$", s$path)) next
         args <- unlist(s$args)
         if (length(args) < 7L) next
+        k317CheckOnlyTokens(args[[7L]])
         for (g in names(gr <- k317TokenGroups(args[[7L]]))) if (!"none" %in% gr[[g]]) bad <- c(bad, sprintf("script %d group %s", i, g))
     }
     if (length(bad)) k317Halt("k317_baseline_not_in_plan", sprintf("k317_baseline_not_in_plan: no baseline `none` in the generated plan of %s", paste(bad, collapse = "; ")))
@@ -393,7 +427,36 @@ k317CheckInputCache <- function(lines, manifest_path) {
     m <- k317ReadManifest(manifest_path)
     b <- k317Blobs(m)
     ok <- c(TRUE, identical(kv("restore_hit"), "true"), identical(kv("will_save"), "false"), identical(kv("save_refused"), "none"),
-            identical(kv("blobs"), as.character(nrow(b))), { v <- kv("bytes"); isTRUE(suppressWarnings(as.numeric(v)) == sum(b$bytes)) || identical(v, sprintf("%.6g", sum(b$bytes))) },   # the workflow's awk may print a large sum in %.6g
+            identical(kv("blobs"), as.character(nrow(b))), identical(kv("bytes"), format(sum(b$bytes), scientific = FALSE, trim = TRUE)),
             identical(kv("marker_manifest_sha256"), k317Sha256(manifest_path)))
     data.frame(check = chk, ok = ok, stringsAsFactors = FALSE)
+}
+
+# ---- H-01 e: the scorer's no-compute plan check, run in the job on the plan the writer produced -----------------------------------
+
+#' The classes and columns (no run id, no value) that the scorer's `k317PlanCheck` (kit-317/scorer/k317-plan-check.R) finds in a plan, with
+#' the supplied-control files read (`--files`). Evaluated in its own environment so the scorer's functions do not enter the caller's.
+k317InJobPlanCheck <- function(plan, root = ".") {
+    e <- new.env(parent = globalenv())
+    for (f in c("scorer-lib.R", "scorer-cell.R", "scorer-set.R")) sys.source(file.path(root, "docs/qa/workflow-execution/kit/kit-295/scorer", f), envir = e)
+    sys.source(file.path(root, K317_HARNESS_KIT, "scorer", "k317-plan-check.R"), envir = e)
+    v <- e$k317PlanCheck(plan, check_files = TRUE)
+    unique(v[, c("class", "column"), drop = FALSE])
+}
+
+# ---- L-05: the R6b job-b baseline replicas must equal job a's ---------------------------------------------------------------------
+
+#' Compare the `none` replicas of job b with job a's cells of the same run name: pre-RUV fingerprint (`pre_sha256`) and `matrix_pre_sha256`
+#' of two `records-summary.tsv` tables. Returns run, field, result (equal, not equal, missing); no hash.
+k317ReplicaCompare <- function(a, b, replica_runs) {
+    rows <- list()
+    for (run in replica_runs) {
+        ra <- a[a$run == run, , drop = FALSE]; rb <- b[b$run == run, , drop = FALSE]
+        for (f in c("pre_sha256", "matrix_pre_sha256")) {
+            va <- if (nrow(ra) == 1L) as.character(ra[[f]]) else ""; vb <- if (nrow(rb) == 1L) as.character(rb[[f]]) else ""
+            res <- if (!nzchar(va) || is.na(va) || !nzchar(vb) || is.na(vb)) "missing" else if (identical(va, vb)) "equal" else "not equal"
+            rows[[length(rows) + 1L]] <- data.frame(run = run, field = f, result = res, stringsAsFactors = FALSE)
+        }
+    }
+    if (length(rows)) do.call(rbind, rows) else data.frame(run = character(), field = character(), result = character())
 }

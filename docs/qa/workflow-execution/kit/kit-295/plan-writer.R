@@ -148,8 +148,9 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    rep_from = if ("rep_from" %in% names(cf)) cf$rep_from else "", display_assay = cf$display_assay, bootstrap = cf$bootstrap, seed = cf$seed,
                    treat_lfc = k295TreatLfc(if (!is.null(records_dir)) file.path(records_dir, r$run, "record.json") else NA_character_),
                    pair_rule = cf$pair_rule, full_unit = cf$full_unit,
-                   controls_untested = if (r$route %in% c("lipid_canonical", "metab_lc") && identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
-                   controls_tested_label = if (!(r$route %in% c("lipid_canonical", "metab_lc")) && identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
+                   # KIT-317 (H-01 a, VAL-553): in every 0.9.2 supplied cell the controls are removed from the test, in every route
+                   controls_untested = if (identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
+                   controls_tested_label = "FALSE",
                    linear_label = if (identical(cf$linear_label, "TRUE") || r$route == "prot_dia_limpa" || identical(r$design, "B")) "TRUE" else "FALSE",
                    sens_exact = cf$sens_exact,
                    # KIT-317 plan columns (scorer plan-format.md, "KIT-317 additions"): the controls the cell took out of the test, as truth keys;

@@ -77,7 +77,7 @@ k295CellRuv <- function(route, option) {
     # KIT-317 (KIT-314 arms): the batch term alone leaves no W and the matrix is the pre-RUV one; the groups design with the batch keeps W in the model.
     # Provisional until KIT-314 lands and the cell tables are read once (slot S3).
     if (option == "batch_in_model") return("off")
-    if (option == "groups_all_features_batch") return("factors_in_model")
+    if (option == "groups_all_features_batch") option <- "groups_all_features"      # the same read as the groups design of the route (M-05), so A and BD cells are read alike
     if (omic == "transcriptomics") return("factors_in_model")
     if (route == "prot_dia_limpa") return(if (option == "legacy_correction") "correction" else "factors_in_model")
     if (omic %in% c("lipidomics", "metabolomics")) {
@@ -326,7 +326,7 @@ k295ControlsTrace <- function(manager, ns, ids, history) {
 #' transcriptomics legacy cells (the RUVs state keeps W_1..W_k in its design, R/utils_workflow_trx_declarations.R:498).
 k295WantsWFromDesign <- function(omic_tag, option) {
     omic_tag %in% c("proteomics", "transcriptomics") &&
-        (option %in% c("groups_all_features", "first_pass_nulls", "supplied_controls", "technical_replicates", "legacy_covariates") ||
+        (option %in% c("groups_all_features", "groups_all_features_batch", "first_pass_nulls", "supplied_controls", "technical_replicates", "legacy_covariates") ||
              (identical(omic_tag, "transcriptomics") && option %in% c("legacy_automatic", "legacy_manual")))
 }
 
@@ -527,6 +527,44 @@ k295RecordCheck <- function(record, max_len = 400L, max_values = 20000L) {
     list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n, where = where)
 }
 
+#' KIT-317 SC-7 (H-01 d): a `batch_in_model` cell applies no RUV, so every omic records k = 0 and not applied, in the shape the scorer reads
+#' (`scKFromRecord`: k_proteomics$best_k and ruv_applied, k_trx$k and applied, k_omics$k and applied).
+k295BatchInModelK <- function(omic_tag, route) {
+    list(k_prot = if (identical(omic_tag, "proteomics")) list(best_k = "0", ruv_applied = "FALSE"),
+         k_trx = if (identical(omic_tag, "transcriptomics")) list(k = "0", applied = "FALSE"),
+         k_omics = if (route %in% c("lipid_canonical", "metab_lc")) list(source = "batch_in_model", k = "0", applied = "FALSE"))
+}
+
+#' KIT-317 S5 (VAL-588): the feature identifiers of a state's object at import level, by omic: proteomics protein_quant_table (protein_id_column),
+#' transcriptomics count_data (gene_id_column), lipidomics lipid_data and metabolomics metabolite_data (their id columns, per assay). Returns a
+#' data frame (assay, id) of the unique identifiers, or NULL when the object holds none.
+k295StateFeatureIds <- function(obj, omic) {
+    if (!isS4(obj)) return(NULL)
+    get <- function(slot) if (methods::.hasSlot(obj, slot)) methods::slot(obj, slot) else NULL
+    one <- function(tab, col) if (is.data.frame(tab) && is.character(col) && length(col) == 1L && col %in% names(tab)) unique(as.character(tab[[col]][!is.na(tab[[col]])])) else NULL
+    per_assay <- function(lst, col) {
+        if (!is.list(lst) || is.data.frame(lst) || !length(lst)) return(NULL)
+        rows <- lapply(seq_along(lst), function(i) { v <- one(lst[[i]], col); if (length(v)) data.frame(assay = if (is.null(names(lst))) as.character(i) else names(lst)[[i]], id = v, stringsAsFactors = FALSE) })
+        rows <- Filter(Negate(is.null), rows)
+        if (length(rows)) do.call(rbind, rows)
+    }
+    switch(omic,
+           proteomics = { v <- one(get("protein_quant_table"), get("protein_id_column")); if (length(v)) data.frame(assay = "", id = v, stringsAsFactors = FALSE) },
+           transcriptomics = { cd <- get("count_data"); v <- one(if (is.list(cd) && !is.data.frame(cd)) cd[[1L]] else cd, get("gene_id_column")); if (length(v)) data.frame(assay = "", id = v, stringsAsFactors = FALSE) },
+           lipidomics = per_assay(get("lipid_data"), get("lipid_id_column")),
+           metabolomics = per_assay(get("metabolite_data"), get("metabolite_id_column")))
+}
+
+#' The first state of the history that holds feature identifiers (the import state), as a data frame (assay, id); NULL when none does.
+k295ImportIds <- function(manager, ns, history, omic) {
+    for (s in unique(history)) {
+        obj <- tryCatch(ns$withWorkflowStateScope(manager, function() manager$getState(s)), error = function(e) NULL)
+        ids <- tryCatch(k295StateFeatureIds(obj, omic), error = function(e) NULL)
+        if (!is.null(ids) && nrow(ids)) return(ids)
+    }
+    NULL
+}
+
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
 #' that an assay the kernel refused is read as "off" (LC-02), and records the k fields (LC-05).
 k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = NULL) {
@@ -643,6 +681,19 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     if (!is.null(runner_ids) && identical(route, "metab_lc") && identical(option, "none") && !is.null(rec_dir)) {
         tr <- tryCatch(k295ControlsTrace(ctx$manager, ns, unique(runner_ids), history), error = function(e) NULL)
         if (!is.null(tr)) k295Write(tr, file.path(rec_dir, "controls-trace.tsv"))
+    }
+    if (identical(option, "batch_in_model")) {      # KIT-317 SC-7: no RUV is applied, k = 0 in every omic
+        bk <- k295BatchInModelK(omic_tag, route)
+        if (!is.null(bk$k_prot)) k_prot <- bk$k_prot
+        if (!is.null(bk$k_trx)) k_trx <- bk$k_trx
+        if (!is.null(bk$k_omics)) k_omics <- bk$k_omics
+    }
+    if (identical(option, "none")) {      # KIT-317 S5 (VAL-588): the import-time identifiers of the unit, private; the supplied list is built from them
+        omic_full <- if (startsWith(route, "prot")) "proteomics" else if (route == "trx_screen") "transcriptomics" else if (route == "lipid_canonical") "lipidomics" else "metabolomics"
+        tryCatch({
+            ii <- k295ImportIds(ctx$manager, ns, history, omic_full)
+            if (!is.null(ii)) k295Write(ii, file.path(cell_dir, "private", "import-ids.tsv"))
+        }, error = function(e) NULL)
     }
     list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors,

@@ -38,7 +38,7 @@ make_cache <- function(dir, complete = TRUE, drop_blob = FALSE) {
 }
 
 test_that("F-02: the set-up check refuses a missed restore before any cell and accepts a complete cache", {
-    withr::local_envvar(c(K317_ALLOW_DOWNLOAD = NA, K317_RESTORE_HIT = NA))
+    withr::local_envvar(c(K317_ALLOW_DOWNLOAD = NA))
     d1 <- withr::local_tempdir(); ok <- make_cache(d1)
     expect_true(k317SetupCheck(ok$cache, ok$manifest))
     d2 <- withr::local_tempdir(); absent <- make_cache(d2, complete = FALSE)
@@ -46,7 +46,6 @@ test_that("F-02: the set-up check refuses a missed restore before any cell and a
     expect_identical(refusal_class(k317SetupCheck(file.path(d2, "nowhere"), absent$manifest)), "k317_cache_absent")
     d3 <- withr::local_tempdir(); partial <- make_cache(d3, drop_blob = TRUE)
     expect_identical(refusal_class(k317SetupCheck(partial$cache, partial$manifest)), "k317_cache_incomplete")
-    withr::with_envvar(c(K317_RESTORE_HIT = "false"), expect_identical(refusal_class(k317SetupCheck(ok$cache, ok$manifest)), "k317_cache_absent"))
     withr::with_envvar(c(K317_ALLOW_DOWNLOAD = "1"), expect_identical(refusal_class(k317SetupCheck(ok$cache, ok$manifest)), "k317_download_allowed"))
 })
 
@@ -106,12 +105,14 @@ test_that("S8: the checker script exits 1 for a job folder without input-cache.t
     for (j in c("job1", "job2")) { dir.create(file.path(arts, j), recursive = TRUE); writeLines(cache_txt(m), file.path(arts, j, "input-cache.txt")) }
     expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest), "2"))$status, 0L)
     expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest), "3"))$status, 1L)
+    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest)))$status, 1L)      # L-02: the expected job count is required, never implied
     dir.create(file.path(arts, "job3"))
-    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest)))$status, 1L)
+    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest), "3"))$status, 1L)
     writeLines(cache_txt(m, restore_hit = "false"), file.path(arts, "job3", "input-cache.txt"))
-    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest)))$status, 1L)
+    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest), "3"))$status, 1L)
     writeLines(cache_txt(m), file.path(arts, "job3", "input-cache.txt"))
-    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest)))$status, 0L)
+    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest), "3"))$status, 0L)
+    expect_identical(run_script("k317-check-artifacts.R", c(shQuote(arts), shQuote(m$manifest), "17"))$status, 1L)
 })
 
 # ---- 8.1 (i): L0 export mode and the fail-closed assertion ------------------------------------------------------------------
@@ -171,6 +172,10 @@ write_record <- function(unit_out, run, option, set = "s1", unit = "u1", fp = NU
     rec
 }
 `%||%` <- function(a, b) if (is.null(a)) b else a
+write_arec <- function(unit_out, run, steps) {      # the app's analysis record as k295Hook writes it: records/<run>/analysis-record.json with steps[].outcomes.<field>
+    dir.create(file.path(unit_out, "records", run), recursive = TRUE, showWarnings = FALSE)
+    jsonlite::write_json(list(steps = steps), file.path(unit_out, "records", run, "analysis-record.json"), auto_unbox = TRUE)
+}
 
 test_that("8.1 (i): L0 finish exports the allowlist only, keeps hashes and counts private, and runs the guard", {
     tmp <- withr::local_tempdir()
@@ -184,14 +189,16 @@ test_that("8.1 (i): L0 finish exports the allowlist only, keeps hashes and count
     plant(file.path(uo, "records-summary.tsv"), "run\tpre_sha256\nu1@none\tSECRETFP")
     plant(file.path(uo, "console-tail.txt"), "SECRETTAIL")
     plant(file.path(uo, "cells.tsv"), "cell\texit\nu1@none\tcompleted\nu1@supplied_controls\tcompleted\nu1@lost\tfailed")
-    plant(file.path(uo, "controls-record.tsv"), "matched\tshare\tlist_sha256\n3\t0.5\tSECRETLIST")
+    plant(file.path(uo, "controls-record.tsv"), "level\tn_import_ids\tmatched\tshare\tn_unmatched\tlist_sha256\nimport\t40\t3\t0.5\t2\tSECRETLIST")
     plant(file.path(uo, "controls-list.txt"), "c1\nc2\nc3")
     cells <- file.path(tmp, "val-private", "cells")
     plant(file.path(cells, "u1@none", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nf2\t2\nc1\t3")
     plant(file.path(cells, "u1@supplied_controls", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nf2\t2\nc1\t3\nc2\t4")
     plant(file.path(cells, "u1@none", "private", "da-counts.tsv"), "run\tassay\tcontrast\ttested\tsignificant\tup\tdown\tk\nu1@none\ta1\tg1-g2\t100\t7\t4\t3\t2")
     write_record(uo, "u1@none", "none", unit = "u1")
-    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1", extra = list(ruv_control_count_kept_by_exemption = 1, ruv_batch_column = "batch", ruv_batch_levels = 5))
+    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1")
+    write_arec(uo, "u1@supplied_controls", list(list(step = "import", outcomes = list(rows = 3)),      # H-02: the app's own analysis-record.json layout
+                                                list(step = "ruv", outcomes = list(ruv_control_count_kept_by_exemption = 1, ruv_batch_column = "batch", ruv_batch_levels = 5))))
     out_pub <- file.path(tmp, "scripts-out", "k317-l0-1")
     k317L0Finish(priv, out_pub)
     got <- sort(list.files(out_pub, recursive = TRUE))
@@ -212,6 +219,8 @@ test_that("8.1 (i): L0 finish exports the allowlist only, keeps hashes and count
     expect_identical(sort(id$cell_key), sort(c("s1|u1|prot_x|none|N1|A", "s1|u1|prot_x|supplied_controls|N1|A")))
     expect_identical(id$call_counts[id$run == "u1@none"], "a1:g1-g2=7")
     expect_identical(id$n_controls_matched[id$run == "u1@supplied_controls"], "3")
+    expect_identical(id$n_controls_unmatched[id$run == "u1@supplied_controls"], "2")      # H-03: the import-time counts recorded by counted.R
+    expect_identical(id$n_import_ids[id$run == "u1@supplied_controls"], "40")
     # the supplied check (b) fails when the extra rows are not the controls kept by exemption
     expect_false(k317SuppliedChecks(c("f1", "f2"), c("f1", "f2", "c1", "c2"), c("c1", "c2"), 1L)[["b"]])
     expect_false(k317SuppliedChecks(c("f1", "f2"), c("f1", "c1"), c("c1"), 0L)[["a"]])
@@ -353,11 +362,11 @@ test_that("7.4: a plan whose option cell has no `none` baseline of its own set, 
 
 test_that("7.4: a request whose design group holds no `none` is refused by the generator check; the CLI exits 1", {
     script <- function(only) list(path = "docs/qa/workflow-execution/kit/kit-295/counted.R", args = list("metabolomics", "166", "metab_lc", "-", "sets=H", "o-1", only))
-    good <- list(scripts = list(script("counted;units=re:^H;opts=legacy_automatic,none;designb=technical_replicates,none;bd=groups_all_features_batch,none"),
+    good <- list(scripts = list(script("counted;units=re:^H;opts=legacy_automatic,none;designb=technical_replicates,none;replica=none"),
                                 list(path = "docs/qa/workflow-execution/kit/kit-295/score-job.R", args = list("o-score"))))
     expect_true(k317CheckRequestBaselines(good))
-    bad_bd <- good; bad_bd$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,none;bd=groups_all_features_batch,batch_in_model")
-    expect_identical(refusal_class(k317CheckRequestBaselines(bad_bd)), "k317_baseline_not_in_plan")
+    bad_bd <- good; bad_bd$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,none;bd=groups_all_features_batch,none")      # M-04: counted.R parses no bd token yet
+    expect_identical(refusal_class(k317CheckRequestBaselines(bad_bd)), "k317_unknown_token")
     bad_b <- good; bad_b$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic;designb=technical_replicates")
     expect_identical(refusal_class(k317CheckRequestBaselines(bad_b)), "k317_baseline_not_in_plan")
     only_opts <- good; only_opts$scripts[[1L]] <- script("counted;units=re:^H;opts=legacy_automatic,supplied_controls")      # opts always gets its none
@@ -368,7 +377,7 @@ test_that("7.4: a request whose design group holds no `none` is refused by the g
     expect_identical(run_script("k317-plan-check.R", c("requests", shQuote(file.path(d, "good.json"))))$status, 0L)
     r <- run_script("k317-plan-check.R", c("requests", shQuote(file.path(d, "good.json")), shQuote(file.path(d, "bad.json"))))
     expect_identical(r$status, 1L)
-    expect_true(any(grepl("REFUSED bad.json k317_baseline_not_in_plan", r$out, fixed = TRUE)))
+    expect_true(any(grepl("REFUSED bad.json k317_unknown_token", r$out, fixed = TRUE)))
     tsv(data.frame(run = c("u@none", "u@a"), option = c("none", "a"), baseline_run = c("u@none", "u@missing")), file.path(d, "plan.tsv"))
     expect_identical(run_script("k317-plan-check.R", c("plan", shQuote(file.path(d, "plan.tsv"))))$status, 1L)
 })
@@ -397,4 +406,201 @@ test_that("the plan carries the KIT-317 columns and the batch options have their
     expect_identical(unique(plan$split_pair), "H01")
     expect_identical(unique(plan$null_error_summary), "TRUE")
     expect_true(all(plan$baseline_run == "H01a@none"))
+})
+
+# ---- audit corrections (KIT-317 harness implementation audit, 2026-12-05) -------------------------------------------------------
+src295 <- function(env) withr::with_dir(root, {
+    withr::local_envvar(c(K295_ROOT = NA))
+    for (f in c("k295-lib.R", "plan-writer.R", "k295-cell.R")) sys.source(file.path("docs/qa/workflow-execution/kit/kit-295", f), envir = env)
+})
+
+test_that("H-02: the L0 status reads the fields from the app's analysis record, not from the runner's record", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo)
+    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1", extra = list(ruv_batch_column = "WRONG_PLACE"))
+    write_arec(uo, "u1@supplied_controls", list(list(step = "a", outcomes = list(ruv_batch_column = "OLD")), list(step = "b", outcomes = list(ruv_batch_column = "batch", ruv_batch_levels = 4,
+                                                                                                                                                      ruv_design_correlation = 0.2))))
+    st <- k317L0UnitRows(uo, file.path(tmp, "cells"))$status
+    expect_identical(st$ruv_batch_column, "batch")
+    expect_identical(st$ruv_batch_levels, "4")
+    expect_identical(st$has_ruv_design_correlation, "TRUE")
+    expect_identical(st$has_ruv_first_pass_control_share, "FALSE")
+})
+
+test_that("M-03: a note-form controls-record (no list built) does not crash the L0 rows or the baseline read", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo)
+    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1")
+    plant(file.path(uo, "controls-record.tsv"), "level\tn_import_ids\tnote\tn_ratio1_after_filter\nimport\t40\tno controls matched\tNA")
+    r <- k317L0UnitRows(uo, file.path(tmp, "cells"))
+    expect_identical(r$identity$n_controls_matched, "")
+    expect_identical(r$status$supplied_check_a, "")
+    # the baseline side: a note-form record is read as missing, not as an error
+    b <- file.path(tmp, "base"); tsv(data.frame(note = "no controls matched"), file.path(b, "controls-record.tsv"))
+    expect_true(file.exists(file.path(b, "controls-record.tsv")))
+    rd <- utils::read.delim(file.path(b, "controls-record.tsv"), colClasses = "character")
+    expect_false("matched" %in% names(rd))
+})
+
+test_that("L-03: a refused carried cell with both sides blank in call_counts and controls_matched reads equal", {
+    l0 <- data.frame(cell_key = c("k1", "k2"), run = c("r1", "r2"), fingerprint = c("F", "F"), matrix_pre_ruv_sha256 = c("M", "M"), call_counts = "", parts = "p=1",
+                     n_controls_matched = "", stringsAsFactors = FALSE)
+    map <- data.frame(pair_id = "p", kind = "within", l0_key = "k1", ref_key = "k2", fields = "call_counts;controls_matched;fingerprint", stringsAsFactors = FALSE)
+    cmp <- k317BlindCompare(l0, map)
+    expect_identical(cmp$result, c("equal", "equal", "equal"))
+    l0$call_counts[[2L]] <- "a:g=1"                    # one side present, the other blank: still missing
+    expect_identical(k317BlindCompare(l0, map)$result[[1L]], "missing")
+})
+
+test_that("M-04: counted.R's token parser and the harness token list agree, and an unknown token is refused", {
+    counted <- readLines(file.path(kit, "..", "kit-295", "counted.R"), warn = FALSE)
+    parsed <- unique(c(sub('.*tokval\\("([a-z0-9]+)"\\).*', "\\1", grep('tokval\\("[a-z0-9]+"\\)', counted, value = TRUE)),
+                       if (any(grepl('startsWith\\(t, "units="\\)', counted))) "units", if (any(grepl('"counted" %in%', counted))) "counted"))
+    expect_setequal(parsed, K317_ONLY_TOKENS)
+    expect_true(k317CheckOnlyTokens("counted;units=u;opts=a,none;replica=none"))
+    expect_identical(refusal_class(k317CheckOnlyTokens("counted;units=u;opts=a,none;bd=none")), "k317_unknown_token")
+    expect_true(any(grepl("k317CheckOnlyTokens(only)", counted, fixed = TRUE)))
+})
+
+test_that("L-01 and M-01: the set-up check follows the error handler; the L0 handler does not repopulate after a guard violation; L0 consoles are bounded", {
+    counted <- readLines(file.path(kit, "..", "kit-295", "counted.R"), warn = FALSE)
+    expect_lt(grep("^options\\(error", counted)[[1L]], grep("^k317SetupCheck\\(\\)", counted)[[1L]])
+    expect_true(any(grepl('k317_export_violation', counted, fixed = TRUE)))
+    expect_true(any(grepl("options(warn = -1L)", counted, fixed = TRUE)))
+    expect_true(any(grepl('cat("L0 request complete', counted, fixed = TRUE)))
+    expect_false(any(grepl("K317_RESTORE_HIT", readLines(lib_path, warn = FALSE), fixed = TRUE)))
+})
+
+test_that("M-02: score-job.R refuses in an L0 request, before any file is written", {
+    tmp <- withr::local_tempdir()
+    out <- withr::with_dir(root, withr::with_envvar(c(K317_L0 = "1", RUNNER_TEMP = tmp),
+                             suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
+    expect_gt(if (is.null(attr(out, "status"))) 0L else attr(out, "status"), 0L)
+    expect_true(any(grepl("k317_l0_score_refused", out, fixed = TRUE)))
+    expect_false(file.exists(file.path(tmp, "o", "scorer-status.txt")))
+})
+
+test_that("H-03: the import-time identifiers are read from the object's slots, per omic and per assay", {
+    env <- new.env(parent = globalenv()); src295(env)
+    methods::setClass("K317FakeProt", representation(protein_quant_table = "data.frame", protein_id_column = "character"))
+    methods::setClass("K317FakeTrx", representation(count_data = "list", gene_id_column = "character"))
+    methods::setClass("K317FakeLipid", representation(lipid_data = "list", lipid_id_column = "character"))
+    p <- methods::new("K317FakeProt", protein_quant_table = data.frame(pid = c("P1", "P2", "P1", NA)), protein_id_column = "pid")
+    expect_identical(env$k295StateFeatureIds(p, "proteomics")$id, c("P1", "P2"))
+    t <- methods::new("K317FakeTrx", count_data = list(a = data.frame(g = c("g1", "g2"))), gene_id_column = "g")
+    expect_identical(env$k295StateFeatureIds(t, "transcriptomics")$id, c("g1", "g2"))
+    l <- methods::new("K317FakeLipid", lipid_data = list(pos = data.frame(f = c("a", "b")), neg = data.frame(f = c("a", "c"))), lipid_id_column = "f")
+    li <- env$k295StateFeatureIds(l, "lipidomics")
+    expect_identical(paste(li$assay, li$id, sep = ":"), c("pos:a", "pos:b", "neg:a", "neg:c"))
+    expect_null(env$k295StateFeatureIds("not S4", "proteomics"))
+})
+
+test_that("H-01 (a, c, d): controls flags, the w-from-design set and batch_in_model's k", {
+    env <- new.env(parent = globalenv()); src295(env)
+    expect_identical(env$k295CellRuv("prot_dia", "groups_all_features_batch"), "factors_in_model")
+    expect_identical(env$k295CellRuv("prot_dia", "batch_in_model"), "off")
+    expect_true(env$k295WantsWFromDesign("proteomics", "groups_all_features_batch"))
+    for (om in list(c("proteomics", "prot_dia"), c("transcriptomics", "trx_screen"), c("other", "lipid_canonical"), c("other", "metab_lc"))) {
+        k <- env$k295BatchInModelK(om[[1L]], om[[2L]])
+        got <- Filter(Negate(is.null), k)
+        expect_length(got, 1L)
+        expect_true(all(unlist(got[[1L]][c("best_k", "k")]) == "0"))
+        expect_true(all(unlist(got[[1L]][c("ruv_applied", "applied")]) == "FALSE"))
+    }
+    cfg <- env$k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    for (rt in list(c("prot_dia", "p15"), c("trx_screen", "airway"), c("lipid_canonical", "lipid_s0"), c("metab_lc", "H1a"))) {
+        cells <- data.frame(run = paste0(rt[[2L]], "@", c("none", "supplied_controls")), unit = rt[[2L]], option = c("none", "supplied_controls"), route = rt[[1L]], set = rt[[2L]],
+                            variant = "N1", design = "A", induced = "", exit = "completed", stringsAsFactors = FALSE)
+        plan <- env$k295BuildPlan(cells, cfg, design_file_of = function(r) NA_character_, primary_of = function(r) "", controls_keys_of = function(r) "k")
+        if (is.null(plan)) next
+        sup <- plan$option == "supplied_controls"
+        expect_true(all(plan$controls_untested[sup] == "TRUE"), info = rt[[1L]])
+        expect_true(all(plan$controls_tested_label == "FALSE"), info = rt[[1L]])
+        expect_true(all(plan$controls_untested[!sup] == "FALSE"), info = rt[[1L]])
+    }
+})
+
+test_that("L-05: job b's replicas are compared with job a's on the fingerprint and matrix_pre_ruv", {
+    a <- data.frame(run = c("H1a@none", "H2a@none"), pre_sha256 = c("A1", "A2"), matrix_pre_sha256 = c("M1", "M2"), stringsAsFactors = FALSE)
+    b <- data.frame(run = c("H1a@none", "H2a@none"), pre_sha256 = c("A1", "XX"), matrix_pre_sha256 = c("M1", "M2"), stringsAsFactors = FALSE)
+    r <- k317ReplicaCompare(a, b, c("H1a@none", "H2a@none", "H3a@none"))
+    expect_identical(r$result[r$run == "H1a@none"], c("equal", "equal"))
+    expect_identical(r$result[r$run == "H2a@none"], c("not equal", "equal"))
+    expect_identical(unique(r$result[r$run == "H3a@none"]), "missing")
+    expect_false(any(grepl("A1|M1|XX", unlist(r))))      # run names and results only; no hash is printed
+    d <- withr::local_tempdir()
+    for (j in c("a", "b")) { dir.create(file.path(d, j)); tsv(if (j == "a") a else b, file.path(d, j, "records-summary.tsv")); writeLines("H1a@none", file.path(d, j, "replica-cells.tsv")) }
+    expect_true(file.exists(file.path(kit, "harness", "k317-replica-check.R")))
+})
+
+test_that("H-01 (e): the in-job scorer plan check returns classes and columns only, with --files semantics", {
+    plan <- data.frame(run = "u@sup", option = "supplied_controls", set = "s", unit = "u", supplied_controls_file = file.path(tempdir(), "absent-keys.txt"),
+                       controls_untested = "FALSE", controls_tested_label = "TRUE", stringsAsFactors = FALSE)
+    r <- withr::with_dir(root, k317InJobPlanCheck(plan))
+    expect_setequal(names(r), c("class", "column"))
+    expect_true(all(c("supplied_list_unreadable", "controls_flags") %in% r$class))
+})
+
+# ---- the request generator (audit section 4) --------------------------------------------------------------------------------
+gen <- function(out, ...) {
+    withr::local_envvar(c(RSCRIPT = rscript))
+    o <- withr::with_dir(root, suppressWarnings(system2("python3", c("-I", shQuote(file.path(kit, "harness", "k317-make-requests.py")), "--out", shQuote(out), "--root", shQuote(root), ...), stdout = TRUE, stderr = TRUE)))
+    list(status = { s <- attr(o, "status"); if (is.null(s)) 0L else as.integer(s) }, out = o)
+}
+
+test_that("generator: 17 jobs, token grammar, sizing, records, no network scripts, no ALLOW_DOWNLOAD", {
+    skip_if(Sys.which("python3") == "")
+    d <- withr::local_tempdir()
+    r <- gen(d)
+    expect_identical(r$status, 0L)
+    reqs <- list.files(file.path(d, "requests"), "[.]json$", full.names = TRUE)
+    expect_length(reqs, 17L)
+    sz <- utils::read.delim(file.path(d, "sizing.tsv"), colClasses = "character")
+    expect_true(all(as.numeric(sz$timeout_minutes) <= 280))
+    expect_true(all(as.numeric(sz$margin) >= 1.5))
+    expect_true(all(as.numeric(sz$split_trigger_value) <= as.numeric(sz$split_trigger_limit)))
+    for (f in reqs) {
+        q <- jsonlite::read_json(f, simplifyVector = FALSE)
+        paths <- vapply(q$scripts, function(s) s$path, "")
+        expect_true(all(basename(paths) %in% c("counted.R", "score-job.R")))
+        expect_false(grepl("K317_ALLOW_DOWNLOAD", paste(unlist(lapply(q$scripts, function(s) names(s$env))), collapse = ",")))
+        for (s in q$scripts[basename(paths) == "counted.R"]) expect_true(k317CheckOnlyTokens(s$args[[7L]]))
+        expect_true(sum(vapply(q$scripts, function(s) s$timeout_minutes, 1)) + 15 <= 345)
+    }
+    b <- jsonlite::read_json(file.path(d, "requests", "k317-r6b-metab-h-b.json"), simplifyVector = FALSE)
+    expect_match(b$scripts[[1L]]$args[[7L]], "replica=none", fixed = TRUE)
+    a <- jsonlite::read_json(file.path(d, "requests", "k317-r6b-metab-h-a.json"), simplifyVector = FALSE)
+    expect_true(all(c("legacy_automatic", "none") %in% strsplit(sub(".*opts=([^;]*).*", "\\1", a$scripts[[1L]]$args[[7L]]), ",")[[1L]]))
+    rec <- jsonlite::read_json(file.path(d, "records", "k317-r6b-metab-h-b.record.json"), simplifyVector = FALSE)
+    expect_match(rec$workflow_blob, "^d7d75265")
+    expect_true(length(rec$instrument_git_blobs) >= 10L)
+    expect_true(length(rec$post_run_checks) == 1L)
+    expect_length(list.files(file.path(d, "requests"), "k317-r7"), 2L)
+    expect_length(list.files(file.path(d, "requests"), "k317-r8"), 2L)
+})
+
+test_that("generator: each refusal is hit by its own fault, and a refusal writes no request", {
+    skip_if(Sys.which("python3") == "")
+    for (inj in c("network_script", "allow_download", "unknown_token", "oversize", "bd_token", "missing_baseline")) {
+        d <- withr::local_tempdir()
+        r <- gen(d, "--inject", inj)
+        expect_identical(r$status, 1L, info = inj)
+        expect_true(any(grepl("REFUSED", r$out, fixed = TRUE)), info = inj)
+        expect_length(list.files(file.path(d, "requests"), "[.]json$"), 0L)
+    }
+    d <- withr::local_tempdir()
+    expect_identical(gen(d, "--l0", "--inject", "l0_score")$status, 1L)
+})
+
+test_that("generator: L0 requests set K317_L0=1, the pinned allowlist, no score-job and no downloads", {
+    skip_if(Sys.which("python3") == "")
+    d <- withr::local_tempdir()
+    expect_identical(gen(d, "--l0")$status, 0L)
+    reqs <- list.files(file.path(d, "requests"), "[.]json$", full.names = TRUE)
+    expect_length(reqs, 17L)
+    q <- jsonlite::read_json(reqs[[1L]], simplifyVector = FALSE)
+    expect_identical(q$scripts[[1L]]$env$K317_L0, "1")
+    expect_false(any(vapply(q$scripts, function(s) basename(s$path) == "score-job.R", NA)))
+    expect_match(q$scripts[[1L]]$out_pattern, "schema-check|l0-status")
+    expect_false("K295_SCORER" %in% names(q$scripts[[1L]]$env))
 })

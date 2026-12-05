@@ -4,6 +4,10 @@
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 k295Prelude()
 source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
+if (identical(Sys.getenv("K317_L0"), "1")) {   # KIT-317 M-02: the scorer reads truth; an L0 request never scores
+    cat("L0 refusal: k317_l0_score_refused\n")
+    stop("k317_l0_score_refused: score-job.R is not run in an L0 request", call. = FALSE)
+}
 out <- commandArgs(trailingOnly = TRUE)[[1L]]
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 Sys.setenv(K295_ROOT = normalizePath("."))
