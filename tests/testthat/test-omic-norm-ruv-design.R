@@ -99,12 +99,11 @@ test_that("every omic carries the preset table: every design once, in four tiers
             "valid_with_conditions", "legacy", "none"), info = name)
         # KIT-129 fourth pass item 2 (decision M2): the recommended design is the selected one (the section is shown only
         # with its gate on).
-        # KIT-315 (VAL-561): lipidomics and metabolomics pre-select their Skip entry, the `none` row, in every case.
-        skip_entry <- name %in% c("lipidomics.features", "metabolomics.features")
-        expect_identical(tables[[name]]$selected, if (skip_entry) "none" else "groups_all_features", info = name)
+        # KIT-315 (VAL-561), VAL-643 (3): lipidomics and metabolomics pre-select groups_all_features like the other omics.
+        expect_identical(tables[[name]]$selected, "groups_all_features", info = name)
         expect_identical(tables[[name]]$recommended, "groups_all_features", info = name)
         expect_identical(tables[[name]]$selected_with_technical_replicates,
-            if (startsWith(name, "transcriptomics")) NULL else if (skip_entry) "none" else "technical_replicates", info = name)
+            if (startsWith(name, "transcriptomics")) NULL else "technical_replicates", info = name)
         for (option in options) {
             for (field in c("label", "description", "tooltip", "note", "source")) {
                 expect_true(nzchar(option[[field]]), info = paste(name, option$id, field))
@@ -589,9 +588,7 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
             expect_identical(names(closed) %||% character(), names(expected) %||% character(), info = paste(name, technical))
             expect_identical(unname(unlist(closed)) %||% character(), unname(marked$texts[expected]), info = paste(name, technical))
             # the recommended design, or the technical-replicate design where the design declares them (not trx)
-            # (KIT-315: lipidomics and metabolomics pre-select their Skip entry, in every case)
-            expect_identical(marked$selected, if (name %in% c("lipidomics.features", "metabolomics.features")) "none" else
-                if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
+            expect_identical(marked$selected, if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
                 "groups_all_features", info = paste(name, technical))
         }
     }
@@ -783,14 +780,14 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         head$technical <- TRUE
         bus$state_update_trigger <- 1
         session$flushReact()
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
         shown <- vapply(updates[[1L]]$names, as.character, "")
         expect_match(shown[[1L]], htmltools::htmlEscape(paste("Not available:", table$texts[["technical_replicates_declared"]])),
             fixed = TRUE)
         expect_false(grepl("Not available", shown[[2L]], fixed = TRUE))
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
         expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
         # the same state again: nothing is shown again
         updates <<- list()
