@@ -1,6 +1,6 @@
 {
   "requested_by": "KIT-313 5.4 public lifecycle, quartet_batch unit qbatch-R_ILM_L1_B1, legacy first; audit READY; about 1.7 core-h; decision rule in kit-313-public F6.3 (VAL-537 re-send only for mechanics)",
-  "label": "k313pub-lifecycle-quartet-batch-aa4730df",
+  "label": "k313pub-lifecycle-2-aa4730df",
   "package_commit": "aa4730df731cf4efa0abf1ceb23c763a9f2b34cd",
   "base_commit": "none",
   "tools_ref": "",
