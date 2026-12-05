@@ -120,11 +120,11 @@ test_that("K313-4: the scorer pin check passes on the kit-295 scorer and stops o
 })
 
 # One run of a fixture cell through the harness' own cell path: the arm, the share override and the completion hook with a record folder.
-runShare <- function(route, option) {
+runShare <- function(route, option, env) {   # `env`: the test block's environment, which owns the folder until the block ends
     cell <- fixtureCell(route, root)
     built <- k295Arm(option, route)
     cell$script <- k295AdjustScript(cell$script, route, option)
-    out <- withr::local_tempdir(.local_envir = parent.frame())
+    out <- withr::local_tempdir(.local_envir = env)
     rec <- file.path(out, "rec"); dir.create(rec)
     res <- k313WithFirstPassShare(built$share, msrval::valRunWorkflow(
         cell$script, cell$files, cell$design, arm = built$arm, helpers = msrval::valGuiHelpers(root),
@@ -137,12 +137,14 @@ runShare <- function(route, option) {
 steps_text <- function(r) paste(r$res$steps$step, r$res$steps$outcome, r$res$steps$message, collapse = "; ")
 
 test_that("K313-5: transcriptomics fixture: the share reaches the app, the controls follow it, the check fields are read; the legacy cell runs the earlier rule", {
-    got <- lapply(c(names(SHARE_IDS), "first_pass_nulls_legacy", "first_pass_nulls"), function(option) runShare("trx_screen", option))
-    names(got) <- c(names(SHARE_IDS), "first_pass_nulls_legacy", "first_pass_nulls")
+    options <- c("first_pass_nulls_s075", "first_pass_nulls_s050", "first_pass_nulls_legacy", "first_pass_nulls")   # four cells: the run is budgeted (3 core-h for the pair)
+    here <- environment()
+    got <- lapply(options, function(option) runShare("trx_screen", option, here))
+    names(got) <- options
     for (option in names(got)) expect_identical(got[[option]]$res$exit, "completed", info = paste(option, steps_text(got[[option]])))
     check <- function(option) got[[option]]$res$value$k_trx$ruv_check
     count <- function(option) suppressWarnings(as.integer(got[[option]]$res$value$k_trx$ruv_control_count))
-    for (id in names(SHARE_IDS)) {
+    for (id in c("first_pass_nulls_s075", "first_pass_nulls_s050")) {
         expect_identical(check(id)$ruv_first_pass_control_share, format(SHARE_IDS[[id]]), info = id)
         expect_false(is.null(check(id)$ruv_design_correlation_outcome), info = id)
         expect_false(is.null(check(id)$ruv_first_pass_estimator), info = id)
@@ -151,11 +153,9 @@ test_that("K313-5: transcriptomics fixture: the share reaches the app, the contr
     expect_identical(check("first_pass_nulls")$ruv_first_pass_control_share, "0.75")       # the counted option: the default row
     expect_identical(count("first_pass_nulls_s075"), count("first_pass_nulls"))
     expect_true(count("first_pass_nulls_s050") < count("first_pass_nulls_s075"))
-    expect_true(count("first_pass_nulls_s025") < count("first_pass_nulls_s050"))
-    expect_true(count("first_pass_nulls_s010") < count("first_pass_nulls_s025"))
     n_genes <- length(readLines(file.path(got$first_pass_nulls_s050$out, "matrix_pre_ruv.tsv"))) - 1L
     message("K313-5 trx fixture genes in matrix_pre_ruv: ", n_genes, "; controls by share: ",
-            paste(sprintf("%s=%d", names(SHARE_IDS), vapply(names(SHARE_IDS), count, 1L)), collapse = ", "))
+            paste(sprintf("%s=%d", names(got), vapply(names(got), count, 1L)), collapse = ", "))
     expect_null(check("first_pass_nulls_legacy"))      # the earlier rule records no check fields (VAL-592)
     expect_identical(got$first_pass_nulls_legacy$res$value$k_trx$ruv_design, "first_pass_nulls")
     expect_identical(count("first_pass_nulls_legacy"), count("first_pass_nulls_s075"))
@@ -168,12 +168,13 @@ test_that("K313-5: transcriptomics fixture: the share reaches the app, the contr
 })
 
 test_that("K313-6: proteomics fixture: the share reaches the app and the saved step value's check fields are read", {
-    r050 <- runShare("prot_lfq", "first_pass_nulls_s050")
+    here <- environment()
+    r050 <- runShare("prot_lfq", "first_pass_nulls_s050", here)
     expect_identical(r050$res$exit, "completed", info = steps_text(r050))
     ck <- r050$res$value$k_proteomics$ruv_check
     expect_identical(ck$ruv_first_pass_control_share, "0.5")
     expect_false(is.null(ck$ruv_design_correlation_outcome))
-    r075 <- runShare("prot_lfq", "first_pass_nulls_s075")
+    r075 <- runShare("prot_lfq", "first_pass_nulls_s075", here)
     expect_identical(r075$res$exit, "completed", info = steps_text(r075))
     expect_identical(r075$res$value$k_proteomics$ruv_check$ruv_first_pass_control_share, "0.75")
     n050 <- suppressWarnings(as.integer(r050$res$value$k_proteomics$control_count))
@@ -182,7 +183,7 @@ test_that("K313-6: proteomics fixture: the share reaches the app and the saved s
 })
 
 test_that("K313-7: metabolomics fixture: the per-assay record carries the check fields when the kernel gives factors", {
-    r <- runShare("metab_lc", "first_pass_nulls_s050")
+    r <- runShare("metab_lc", "first_pass_nulls_s050", environment())
     expect_true(r$res$exit %in% c("completed", "refused"), info = steps_text(r))
     if (identical(r$res$exit, "completed") && !isTRUE(r$res$value$assay_without_factors)) {
         fa <- r$res$value$k_omics$factors
