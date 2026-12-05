@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-302 step 4: first targeted run of the implementation (new test file, the importer's own files) and the identity script (ID)",
+  "label": "KIT-302 targeted T1 + identity on 8f396837",
+  "package_commit": "8f396837f3c3cc22469b69a7ac60aff9941e0a48",
+  "base_commit": "1268515a07d96a8eaf3296283ffd14cfb24384ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-prot-import-core.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit265-organism-routes.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "data.table"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/identity.R",
+      "args": [
+        "id-out"
+      ],
+      "out": "id-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [
+    "kit-295"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
