@@ -17,3 +17,8 @@ The head run 47548941378 moved four tests, as predicted (the record outcome gain
 - "(b-trx) managed: an automatic run on the worker, its operations in order": outcomes (line 666) `ed69a6f3...` becomes `0973aaea...`.
 - "(KIT-116 AX-10) managed: a refused run, then an automatic run...": compares to the managed frozen outcomes, so it follows the previous one.
 Prediction for the I04 run: these four tests lose their new failing expectation; the 21 earlier failures of the file (stale output-name and states pins, present on base) stay identical.
+
+## Note 2 2026-12-06: states digests, found by the I04 run 47551083365
+
+The I04 run (reduced set, staging 322b4e76 against merged head 6f36262e) showed test-trx-norm-module.R at 88 passed / 21 failed on head against 93 / 16 on staging. The outcomes pins held; the five extra failures are the STATES digests of the same four tests (the legacy RUVs factors now come from upper-quartile counts, so the stored state digest changes). I had read these as stale on the earlier base: that was a misreading, they were moved by this change (r0.3), not stale. Pins updated to the values the run reported: automatic_reset run and manual run and managed run `bbcc8e91...` to `df988f28...`; automatic_reset reset `a87303d8...` to `7c18d701...` (lines 312, 388, 461, 665). The 16 failures that staging already has (output-name pins) are not touched.
+Prediction for the head-only re-run of test-trx-norm-module.R: 93 passed / 16 failed, identical to staging's failures.
