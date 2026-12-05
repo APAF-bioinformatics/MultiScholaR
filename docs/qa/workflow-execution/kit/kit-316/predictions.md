@@ -380,3 +380,63 @@ One correction pass if a prediction fails; a mechanics failure with no result is
 **Not predicted with confidence.** Where a test opens the proteomics normalisation tab on a managed session while the figures hold the application, the diagnostics were computed in the application before the repair and now wait for a timer that a test does not advance. A list of actions, a log or a count captured there may differ from E13 (fewer in-process lines, or a request that arrives later). Such a difference is this ticket's and is analysed before anything else is sent. If it is a hard-coded list in a test, it is corrected under the rule of outcome item 9; if the product does something the repair did not intend, the repair is corrected. One correction pass.
 
 **Budget.** About 5.1 core-h on the engineering line, which brings it to about 123 of 124. Nothing further can be sent on that line after it.
+
+## E16. ONDISK F-02 follow-up after taking staging: `control_ids` travels as a saved list (coordinator, 2026-12-05; written before any request; NOT SENT: the engineering line does not hold it)
+
+**Bounded item.** The coordinator: ondisk-f02 is in v0.9-staging (499bdf5a); when kit-316 takes staging, by merge, (1) add `control_ids` to `WORKFLOW_SUPPLIED_LIST_PARAMETERS` and (2) add one test, a managed diagnostics request with 2,000 control ids, after `test-ondisk-f02-request-path.R` P1. Files: `R/utils_workflow_execution.R` (one name and its comment), `tests/testthat/test-kit316-ruv-diagnostics-panel.R` (one test). Exit: the fail-first pair below as predicted.
+
+**Merge.** origin/v0.9-staging 3c77d97e9 into kit-316 (448269905), a normal merge, no conflict. It brings the supplied-list transport (`R/utils_workflow_execution.R`), one line of `helper-workflow-omics-worker.R`, the two `test-ondisk-f02-*.R` files and ledger rows. KIT-314 is not in staging yet.
+
+**Change.** `WORKFLOW_SUPPLIED_LIST_PARAMETERS` gains `control_ids`. Nothing else: the controller's stash, the worker's resolve and the size bound all read that vector; the diagnostics action already takes the list as characters; an absent list stays absent. By search, `control_ids` is a request parameter of the diagnostics alone.
+
+**Test** ("F-02 a managed diagnostics request with 2,000 control ids ..."): the lipidomics route, stage `before`, the cheap part (D5 reads the list); the fixture's 140 controls, one identifier with a non-ASCII letter and pads to 2,000. Through `runWorkflowAction` with an application and a stand-in for the service launch, as P1: the file the worker is launched with holds `supplied_list`, `sha256`, `count` (2,000) and no identifier; the controller's own request keeps the identifiers; the worker's entry point runs that file; the product equals the in-process product of a twin project (`assays`, stage, part, scale, control list); D5 finds 70 usable controls in the first assay.
+
+**This is the first test that runs the diagnostics action through the worker's entry point** (`workflowWorkerMain`); the earlier ones call the action in process or give a stub runner.
+
+**Request, when the line allows** (`kit316-m-f02-1`): the panel file, head against base + file (the tree of the merge 448269905 with the head's test file).
+
+**Predictions.**
+- Head: 19 tests, 566 expectations (552 + 14), none failed.
+- Base + file: the 18 earlier tests pass (552). The new test passes its first expectation and then stops with an error at submission, "unsupported execution parameters" (the 2,000 identifiers are about 128 KiB against the 64 KiB bound): 553 passed, 1 error.
+- The two `test-ondisk-f02-*.R` files, if they are added to the request: the status they have on staging (not seen by me).
+
+**Not predicted with confidence (never run, written without R).** The service stand-in and the acceptance for a product-only action (P1 is a state-producing step with a completion context; this action has none); whether D5's usable count stays 70 with identifiers the data do not hold. A failure in those mechanics with no result is an instrument defect of the test (VAL-54).
+
+**Budget.** About 1.9 core-h for the pair (two jobs). The engineering line stands at about 123 of 124 after E15, so this is not sent until the coordinator decides the line.
+
+### E16, addendum before the send (coordinator, 2026-12-05, ledger VAL-628: the engineering ceiling is 170 core-h; the staging merge was allowed)
+
+Request `kit316-m-f02-1`: head = the commit that holds this text (the successor of a535f515d; nothing under `R/` or `tests/` differs from it), base + file = cf77379b6 (the tree of the merge 448269905 with the head's panel test file; the two sides differ in the one name of `WORKFLOW_SUPPLIED_LIST_PARAMETERS` and its comment). Files: `test-kit316-ruv-diagnostics-panel.R`, `test-ondisk-f02-request-path.R`, `test-ondisk-f02-supplied-list-transport.R`; `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`. Predictions as E16; for the two ondisk files: `ok` on both sides with the same counts (their counts on staging are not known to me). A mechanics failure of the new test with no result is re-sent under VAL-537 after one correction of the test. Projection: about 2.1 core-h, to about 125.8 of 170.
+
+## E17. The files not repeated in E15, on the head after the staging merge (committed before the request `kit316-n-rest-1`)
+
+**Head** as E16's addendum (kit-316 with staging 3c77d97e9, origin/kit-314 d2978e775, the F-01 repair and `control_ids` as a saved list). Head only; read against run 47492537778 (E13, head 11d432439) and KIT-314's own pass of its N-10 change (its run 47493383381).
+
+**Files (7), three shards.** For F-01: `test-prot-norm-core.R`, `test-gui-entry-proteomics.R`. For KIT-314's N-10 change: `test-kit129-run-path.R`, `test-kit200-prot-da-no-value-proteins.R`, `test-trx-ruv-designs.R`, `test-prot-ruv-factors-in-model.R`, `test-workflow-analysis-record.R`. `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`.
+
+**Predictions.**
+- `test-prot-norm-core.R`: failed, 1503 passed and 387 failed, the failures and messages of E13. `test-gui-entry-proteomics.R`: failed, 77 and 116, the same.
+- `test-kit129-run-path.R`: `ok`, 831 expectations and 1 skipped (825 in E13 and KIT-314's N-12 test, as in its run).
+- `test-kit200-prot-da-no-value-proteins.R` 538, `test-trx-ruv-designs.R` 373, `test-workflow-analysis-record.R` 353: `ok`, the counts of E13. `test-prot-ruv-factors-in-model.R`: failed in the same 3 named expectations, 309 passed.
+
+**Not predicted with confidence.** The staging merge changed how every worker request's file is written (the supplied-list transport). These files run managed steps with supplied lists (`ruv_control_ids`, `protected_features`); a difference there would be the transport's or the merge's and is analysed before anything is corrected. In `test-prot-norm-core.R` a count or a log line could differ where a test opens the normalisation tab while another action holds the application (the F-01 repair); as E15.
+
+**Projection.** About 95 minutes of tests in three jobs, about 8.4 core-h, to about 134 of 170.
+
+## M2. On-disk audit F-03, second measurement: R's used memory at each reset and a fresh shuffle inside the action (coordinator, 2026-12-05, ledger VAL-628; committed before the request `kit316-s-memory-2`)
+
+**Why.** Run 47493307915 (M1) left two things open: whether the higher resident start of the diagnostics steps is live objects or memory R had freed, and the peak of a fresh shuffle inside the diagnostics action (after the run the action read the run's saved estimate; that was read from the code and the 18 seconds, not measured). The coordinator: one more run of the same script, extended; no code change for it; the implementation audit judges F-03.
+
+**What changed in the script** (`sim/k316_action_memory.R`; evidence tooling only). A column `gc_start_mb`: what R holds in use at each reset, after a full collection. The action is now also run **before** the RUV step, where no estimate is saved: the cheap part, the shuffle part as the tab asks, and the shuffle part as "Compute" asks, which runs a fresh shuffle inside the action. Each D3 status carries `d3_saved_estimate`. Order of steps: project; before: cheap, shuffle, shuffle requested; the RUV step; after: cheap, shuffle, shuffle requested. Same data, same seed, same size as M1.
+
+**Predictions.**
+- The script finishes; all eight steps have a row and a status; the resident reset takes.
+- Before the run, the shuffle part as the tab asks returns `not_computed_size` for D3 and D4 in both assays in a few seconds (14,000 features measured in every sample by 200 samples squared is 5.6e8, above the automatic limit of 2e8), and computes no shuffle.
+- Before the run, "Compute" gives D3 and D4 `ok` in both assays with `d3_saved_estimate=FALSE`, and takes about as long as the RUV step took in M1 (1705 s; between 800 and 2600 s), because both run the same count estimate once per assay.
+- After the run, both shuffle requests give D3 `ok` with `d3_saved_estimate=TRUE` in about 20 seconds each, as in M1; the cheap part as in M1.
+- The RUV step: about the seconds and peaks of M1 (1705 s; resident peak about 1.9 GB if it starts near 0.93 GB; it now starts after three diagnostics steps, so its start may be higher).
+- No number is predicted for the peaks of the diagnostics steps or for `gc_start_mb`.
+
+**Reading, fixed now.** For each diagnostics step, beside the RUV step: the resident peak, R's own peak, and each minus its start (`rss_start_mb`, `gc_start_mb`). If `gc_start_mb` before the after-stage steps is near the value before the RUV step, the higher resident start of M1 was memory R had freed; if it is higher by about the difference in resident start, it is live objects. Reported with the figures; nothing is changed (the coordinator's ruling); the audit judges.
+
+**Budget.** One job, about 70 minutes (4.7 core-h), limit 240 minutes; on the simulator line (54.27 of 405 before it).

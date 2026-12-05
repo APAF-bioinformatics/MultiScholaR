@@ -356,6 +356,120 @@ test_that("T14 D6: one sentence per factor, the batch when declared, the joint v
     expect_false(grepl(texts[["diag_d6_heading"]], legacy_tags, fixed = TRUE))
 })
 
+test_that("T14 the batch options' sentences: D1's cost of the batch in the model only while they are offered; D7 names the batch, or the factors and the batch", {
+    skip_if_not_installed("limma")
+    texts <- kit316PanelTexts()
+    ratio <- function(x) formatRuvDiagnosticNumber(x, "ratio")
+    count <- function(x) formatRuvDiagnosticNumber(x, "count")
+    d1 <- buildRuvDiagnosticsProduct("before", "cheap", kit316PanelInputs())$assays$proteins$d1
+    plain <- c(sprintf(texts[["diag_d1"]], "2", "2"), sprintf(texts[["diag_d1_separable"]], "B - A"))
+    expect_identical(ruvDiagnosticSentences("d1", d1, texts), plain)
+    expect_identical(ruvDiagnosticSentences("d1", d1, texts, list(batch_options = FALSE)), plain)
+    # the layout 4 + 2 against 2 + 4: 1.06 on the standard errors, 1 degree of freedom (10 to 9)
+    cost <- sprintf(texts[["diag_d1_cost"]], "B - A", "1.06", "1", "10", "9")
+    expect_identical(ruvDiagnosticSentences("d1", d1, texts, list(batch_options = TRUE)), c(plain[[1L]], cost, plain[[2L]]))
+    expect_match(cost, "^With the batch in the statistical model, the comparison B - A has standard errors 1[.]06 times as large")
+    # a comparison that cannot be separated from the batch has no cost: its own sentence stays, offered or not
+    group <- rep(c("A", "B"), each = 6L)
+    aliased <- ruvDiagD1(group, group, omicBatchDeclaration(data.frame(Run = paste0("s", 1:12), group = group, batch = group,
+        stringsAsFactors = FALSE), "group"))
+    expect_identical(ruvDiagnosticSentences("d1", aliased, texts, list(batch_options = TRUE)), ruvDiagnosticSentences("d1", aliased, texts))
+    expect_false(any(grepl("standard errors", ruvDiagnosticSentences("d1", aliased, texts, list(batch_options = TRUE)), fixed = TRUE)))
+    # the section tells the cost with test features on, and not with the option unset or off (T12)
+    before <- ruvDiagnosticsView(list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", kit316PanelInputs()))), 1L)
+    for (setting in list(NULL, FALSE)) {
+        withr::local_options(MultiScholaR.ruv_design_panel = setting)
+        expect_false(grepl(cost, as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), fixed = TRUE))
+    }
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    expect_match(as.character(ruvDiagnosticsAssayTags(before, shiny::NS("norm"), 1L, texts)), cost, fixed = TRUE)
+    # D7 after a run of a batch design: the factors with the batch, then the batch alone
+    after <- function(terms, batch_in_model) {
+        inputs <- kit316AfterInputs()
+        inputs$assays$proteins$run$terms <- terms
+        inputs$assays$proteins$run$batch_in_model <- batch_in_model
+        list(after = list(cheap = buildRuvDiagnosticsProduct("after", "cheap", inputs, control_ids = kit316PanelControls())))
+    }
+    factors <- kit316AfterInputs()$assays$proteins$run$terms
+    expected <- function(d7, lead, noise) {
+        pair <- d7$pairs
+        c(sprintf(texts[[lead]], "B - A", ratio(pair$product), ratio(d7$noise), ratio(pair$overlap), count(pair$features)),
+            sprintf(texts[["diag_d7_layout"]], "1.06"),
+            sprintf(texts[["diag_d7_counts"]], count(pair$above_2), count(pair$above_5), count(pair$above_10), count(pair$lost)),
+            sprintf(texts[["diag_d7_moved"]], count(pair$moved), ratio(d7$amount)), texts[[noise]], texts[["diag_d7_limit"]])
+    }
+    both <- ruvDiagnosticsView(after(factors, TRUE), 1L)
+    expect_identical(both$d7$value[c("status", "q", "batch_in_model", "k")], list(status = "ok", q = 2L, batch_in_model = TRUE, k = 1L))
+    expect_identical(ruvDiagnosticSentences("d7", both$d7$value, texts), expected(both$d7$value, "diag_d7_factors_batch", "diag_d7_noise_factors_batch"))
+    alone <- ruvDiagnosticsView(after(NULL, TRUE), 1L)
+    expect_identical(alone$d7$value[c("status", "q", "batch_in_model", "k")], list(status = "ok", q = 1L, batch_in_model = TRUE, k = 0L))
+    expect_identical(ruvDiagnosticSentences("d7", alone$d7$value, texts), expected(alone$d7$value, "diag_d7_batch", "diag_d7_noise_batch"))
+    # the batch alone in the model estimated no factor: D6 has nothing to say
+    expect_identical(alone$d6$value, list(status = "no_terms"))
+    expect_identical(ruvDiagnosticSentences("d6", alone$d6$value, texts), character(0))
+    # the same factor without the batch in the model keeps the sentences it had
+    plain_d7 <- ruvDiagnosticsView(after(factors, FALSE), 1L)$d7$value
+    plain_sentences <- ruvDiagnosticSentences("d7", plain_d7, texts)
+    expect_match(plain_sentences[[1L]], "with the factors in the statistical model", fixed = TRUE)
+    expect_identical(plain_sentences[[2L]], sprintf(texts[["diag_d7_reference"]], ratio(plain_d7$pairs$reference)))
+    expect_true(texts[["diag_d7_noise"]] %in% plain_sentences)
+    expect_false(any(grepl("layout", plain_sentences, fixed = TRUE)))
+    # the caption of every diagnostic after a run of a batch design says which values are read
+    batch_tags <- as.character(ruvDiagnosticsAssayTags(alone, shiny::NS("norm"), 1L, texts))
+    expect_match(batch_tags, texts[["diag_caption_after_batch"]], fixed = TRUE)
+    expect_false(grepl(texts[["diag_caption_after"]], batch_tags, fixed = TRUE))
+    plain_tags <- as.character(ruvDiagnosticsAssayTags(ruvDiagnosticsView(after(factors, FALSE), 1L), shiny::NS("norm"), 1L, texts))
+    expect_match(plain_tags, texts[["diag_caption_after"]], fixed = TRUE)
+    expect_false(grepl(texts[["diag_caption_after_batch"]], plain_tags, fixed = TRUE))
+    # the plot is drawn from the saved values as for any run
+    expect_no_error(ggplot2::ggplot_build(plotRuvDiagnostic("d7", alone$d7, texts)))
+})
+
+test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected Skip entry, and no batch option is offered", {
+    skip_if_not_installed("sva")
+    withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
+    expect_false(omicGuiRuvBatchOptionsEnabled())
+    for (omic in c("proteomics", "transcriptomics", "lipidomics", "metabolomics")) {
+        norm <- omicGuiConfig(omic)$norm
+        expect_true(isTRUE(norm$ruv_design$enabled), info = omic)
+        html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
+        expect_match(html, "<section class=\"ruv-diagnostics\"", fixed = TRUE, info = omic)
+        rows <- unique(regmatches(html, gregexpr("norm-ruv_diag_assay[0-9]+", html))[[1L]])
+        expect_identical(rows, sprintf("norm-ruv_diag_assay%d", seq_len(norm$assay_slots %||% 1L)), info = omic)
+        if (omic %in% c("lipidomics", "metabolomics")) expect_gt(length(rows), 1L)
+    }
+    # no batch option is offered with a declared, estimable batch, so no run of one and no D7 of one can arise
+    declared <- omicBatchDeclaration(kit316PanelInputs()$assays$proteins$design, "group")
+    expect_identical(declared[c("declared", "class")], list(declared = TRUE, class = "estimable"))
+    tables <- list(classic = omicNormRuvRunTable("proteomics"), limpa = omicNormRuvRunTable("proteomics", "DIA_LIMPA"),
+        transcriptomics = omicNormRuvRunTable("transcriptomics"), lipidomics = omicNormRuvRunTable("lipidomics"),
+        metabolomics = omicNormRuvRunTable("metabolomics"))
+    for (name in names(tables)) {
+        offered <- vapply(omicNormRuvMarkTable(tables[[name]], technical = FALSE, batch = declared)$options, `[[`, character(1), "id")
+        expect_false(any(RUV_BATCH_DESIGNS %in% offered), info = name)
+    }
+    for (omic in c("lipidomics", "metabolomics")) {
+        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "none", info = omic)
+    }
+    # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the model
+    texts <- omicNormRuvRunTable("lipidomics")$texts
+    object <- kit316RouteObject()
+    object@design_matrix$batch <- c(rep("b1", 4L), rep("b2", 2L), rep("b1", 2L), rep("b2", 4L))
+    inputs <- ruvDiagnosticsObjectInputs(object)
+    state <- list(before = list(cheap = buildRuvDiagnosticsProduct("before", "cheap", inputs, control_ids = kit316RouteListed()),
+        shuffle = buildRuvDiagnosticsProduct("before", "shuffle", inputs, control_ids = kit316RouteListed())))
+    expect_identical(names(state$before$cheap$assays), c("pos", "neg"))
+    for (slot in 1:2) {
+        view <- ruvDiagnosticsView(state, slot)
+        expect_true(all(c("d1", "d2", "d3", "d4", "d5") %in% names(view)), info = slot)
+        expect_false(any(c("d6", "d7", "d8") %in% names(view)), info = slot)
+        tags <- as.character(ruvDiagnosticsAssayTags(view, shiny::NS("norm"), slot, texts, titled = TRUE))
+        expect_match(tags, texts[["diag_d1_heading"]], fixed = TRUE, info = slot)
+        expect_match(tags, sprintf(texts[["diag_d1_separable"]], "B - A"), fixed = TRUE, info = slot)
+        expect_false(grepl("statistical model, the comparison", tags, fixed = TRUE), info = slot)
+    }
+})
+
 test_that("T15 with declared technical replicates the values are shown without a level, a curve or the flat line", {
     skip_if_not_installed("sva")
     texts <- kit316PanelTexts()
@@ -570,6 +684,53 @@ test_that("T13 after a first-pass run D6 and D7 read the run's own factors, and 
     expect_identical(kit316RouteRequest(owner, "after", "shuffle")$assays$pos$d8$status, "not_supplied_controls")
 })
 
+# The lipidomics object with a declared batch (4 + 2 against 2 + 4) and no control list held.
+kit316BatchOwner <- function(env = parent.frame()) {
+    object <- kit316RouteObject()
+    object@design_matrix$batch <- c(rep("b1", 4L), rep("b2", 2L), rep("b1", 2L), rep("b2", 4L))
+    fixture <- lipidDeclarationsOwner(withr::local_tempdir(.local_envir = env), object = object)
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    fixture$object <- object
+    fixture
+}
+
+test_that("T13 after a run of a batch design the lipidomics action's D7 describes the batch in the model, with the factors where the design estimated them", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    binding <- omicsDeclarationBindings()$lipidomics
+    designs <- list(batch_in_model = list(ruv_design = "batch_in_model", ruv_grouping_variable = "group", ruv_batch_column = "batch"),
+        groups_all_features_batch = list(ruv_design = "groups_all_features_batch", ruv_grouping_variable = "group", ruv_k = 1L,
+            ruv_k_rule = "user", ruv_k_seed = NULL, ruv_batch_column = "batch"))
+    for (name in names(designs)) {
+        fixture <- kit316BatchOwner()
+        owner <- fixture$owner
+        kit316Quiet(runWorkflowOmicsReferenceRuv(binding, owner, designs[[name]], fixture$workflow$config_list))
+        corrected <- getWorkflowStateReference(owner)
+        display <- kit316Quiet(runWorkflowOmicsPublicationInProcess(binding, owner, "lipid_ruv_diagnostics",
+            list(stage = "after", part = "cheap", offset = 0), list()))
+        if (!is.null(display$message)) stop(display$message)
+        after <- acceptRuvDiagnosticsProduct(owner, display)
+        expect_identical(after$state, corrected$entity_id, info = name)
+        state <- readWorkflowOmicsState(binding, owner, corrected)
+        expect_identical(state@args$ruvFactorsDeclaration$ruv_batch_column, "batch", info = name)
+        design <- fixture$object@design_matrix
+        tested <- omicsRuvAssayValues(state@args$ruv_uncorrected_assays$pos, "database_identifier", design$Sample_ID, "pos")
+        k <- if (identical(name, "batch_in_model")) 0L else 1L
+        d7 <- after$assays$pos$d7
+        expect_identical(d7[c("status", "q", "batch_in_model", "k")], list(status = "ok", q = k + 1L, batch_in_model = TRUE, k = k), info = name)
+        # D7 by hand: the two fits on the values the test uses, the terms the run's factor (where there is one) and the batch
+        terms <- cbind(if (k > 0L) state@args$ruv_factors$pos$W[colnames(tested), , drop = FALSE], ruvDiagIndicators(design$batch))
+        by_hand <- ruvDiagD7(tested, design$group, terms, random_reference = FALSE)
+        expect_equal(d7$pairs[names(by_hand$pairs)], by_hand$pairs, tolerance = 1e-12, info = name)
+        expect_equal(d7$pairs$layout, sqrt(9 / 8), tolerance = 1e-12, info = name)
+        expect_true(all(is.na(d7$pairs$reference)), info = name)
+        # D6 reads the estimated factors alone: none under the batch alone in the model
+        d6 <- after$assays$pos$d6
+        expect_identical(d6$status, if (k > 0L) "ok" else "no_terms", info = name)
+        if (k > 0L) expect_identical(d6[c("k", "batch_declared")], list(k = 1L, batch_declared = TRUE), info = name)
+    }
+})
+
 test_that("T8 T10 guard: the RUV step and the DA are the same with both stages of the diagnostics run as without them", {
     skip_if_not_installed("sva")
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
@@ -680,13 +841,16 @@ test_that("T13 a managed session queues the same two requests per stage as the i
 
 # ---- The proteomics route (DIA, label-free, TMT): the action before and after a run with the factors in the model --
 
-kit316ProtStore <- function(env = parent.frame()) {
+# `technical = FALSE`: every run its own biological unit, so that no technical replicates are declared (D7 is computed).
+kit316ProtStore <- function(env = parent.frame(), technical = TRUE) {
     manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = env), "kit-316-route", "DIA"),
         WorkflowState$new(audit_enabled = FALSE))
     withr::defer(closeDIAStateAdapter(manager), envir = env)
     manager$.context$reference_states <- TRUE
     setDIAStepProvenance(manager, "design_builder")
-    manager$saveState("protein_replicate_filtered", makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small")), list(), "source")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    if (!technical) object@design_matrix$tech_rep_group <- as.character(object@design_matrix$Run)
+    manager$saveState("protein_replicate_filtered", object, list(), "source")
     manager
 }
 
@@ -744,6 +908,58 @@ test_that("T13 the proteomics action reads the head before a run and, after it, 
     expect_identical(shuffled$assays$proteins$d3$status, "ok")
     expect_identical(shuffled$assays$proteins$d8$status, "not_supplied_controls")
     expect_identical(names(buildWorkflowAnalysisRecord(manager)$ruv_diagnostics), c("before", "after"))
+})
+
+test_that("T13 the proteomics action after a design without factors: `none` gives the values and no D6 or D7; the batch alone in the model gives D7 the batch", {
+    skip_if_not_installed("limma")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    skipped <- list(norm_method = "quantile", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
+        separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group")
+    designs <- list(none = c(skipped, list(ruv_design = "none", ruv_k_rule = NULL, ruv_k_seed = NULL)),
+        batch_in_model = c(skipped, list(ruv_design = "batch_in_model", ruv_k_rule = NULL, ruv_k_seed = NULL, ruv_batch_column = "batch")))
+    for (name in names(designs)) {
+        manager <- kit316ProtStore(technical = FALSE)
+        start <- getWorkflowStateReference(manager)
+        kit316Quiet(withDIAStateScope(manager, function() {
+            run <- computeDIAReferenceNormalization(manager, start, designs[[name]])
+            commit <- diaNormalizationCommit(manager, designs[[name]], run)
+            commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        }))
+        declared <- getWorkflowStateReference(manager)
+        expect_false(identical(declared$entity_id, start$entity_id), info = name)
+        display <- kit316Quiet(withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager,
+            list(operation = "normalization-ruv-diagnostics", parameters = list(stage = "after", part = "cheap"),
+                input_references = list(state = getWorkflowStateReference(manager))), NULL)$display))
+        # the action's own failure, if any, is the test's
+        if (!is.null(display$message)) stop(paste(name, display$message))
+        after <- acceptRuvDiagnosticsProduct(manager, display)
+        expect_identical(after[c("stage", "state")], list(stage = "after", state = declared$entity_id), info = name)
+        expect_false(isTRUE(after$technical_replicates), info = name)
+        expect_true(is.character(after$assays$proteins$d2$status), info = name)
+        expect_identical(after$assays$proteins$d6, list(status = "no_terms"), info = name)
+        d7 <- after$assays$proteins$d7
+        if (identical(name, "none")) {
+            expect_identical(d7, list(status = "no_terms"))
+            next
+        }
+        # the batch alone in the model: the test reads the state's own (normalised) table with the batch as a term
+        object <- withDIAStateScope(manager, function() readWorkflowExecutionComponents(manager, declared))
+        expect_identical(object@args$ruvCovariates[c("ruv_design", "ruv_batch_column")], list(ruv_design = "batch_in_model", ruv_batch_column = "batch"))
+        expect_null(object@args$ruv_uncorrected_quant)
+        design <- as.data.frame(object@design_matrix)
+        table <- as.data.frame(object@protein_quant_table)
+        runs <- as.character(design[[object@sample_id]])
+        runs <- runs[runs %in% names(table)]
+        rows <- match(runs, as.character(design[[object@sample_id]]))
+        tested <- as.matrix(table[, runs, drop = FALSE])
+        storage.mode(tested) <- "double"
+        rownames(tested) <- as.character(table[[object@protein_id_column]])
+        by_hand <- ruvDiagD7(tested, as.character(design[[object@group_id]])[rows], ruvDiagIndicators(as.character(design$batch)[rows]),
+            random_reference = FALSE)
+        expect_identical(d7[c("status", "q", "batch_in_model", "k")], list(status = "ok", q = 1L, batch_in_model = TRUE, k = 0L))
+        expect_equal(d7$pairs[names(by_hand$pairs)], by_hand$pairs, tolerance = 1e-12)
+        expect_equal(d7$pairs$layout, 1, tolerance = 1e-12)
+    }
 })
 
 # ---- On-disk audit F-01: on a managed proteomics session the diagnostics are the worker's alone ------------------------
@@ -816,13 +1032,19 @@ test_that("F-01 while another module's action holds a managed proteomics session
 
 # The KIT-040 corpus generator's small corpus (three biological samples per group, two runs each), filtered and with QC
 # finalised, as the transcriptomics design tests build it; the stored KIT-040 products are not read.
-kit316TrxOwner <- function(env = parent.frame()) {
+# `batch = TRUE`: the design carries the corpus's batch of each run (its `design.tsv`; three batches, each with both groups).
+kit316TrxOwner <- function(env = parent.frame(), batch = FALSE) {
     skipWithoutTrxDeclReference()
     corpus <- new.env(parent = globalenv())
     sys.source(file.path(trxDeclRoot(), "tools/profiling/kit_omics_corpus.R"), corpus)
     dir <- withr::local_tempdir(.local_envir = env)
     corpus$writeKitTrxCorpus(dir, corpus$kitOmicsRecipe("trx_screen", 3L))
-    fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), dir)
+    design <- if (batch) {
+        declared <- utils::read.delim(file.path(dir, "design.tsv"), stringsAsFactors = FALSE)
+        data.frame(Run = declared$sample, group = declared$group, replicates = declared$replicates, batch = declared$batch,
+            stringsAsFactors = FALSE)
+    }
+    fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), dir, design = design)
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
     kit316Quiet(runTrxReferenceExpressionFilter(fixture$owner, list()))
     commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
@@ -948,6 +1170,41 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
     expect_identical(shuffled$assays$genes$d3$status, "ok")
     expect_identical(shuffled$assays$genes$d8$status, "not_supplied_controls")
     expect_identical(names(readRuvDiagnosticsOfHead(owner)$after), c("cheap", "shuffle"))
+})
+
+test_that("T13 after a run of a batch design the transcriptomics action's D7 describes the batch in the model, with the run's factors where it estimated them", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    binding <- omicsDeclarationBindings()$transcriptomics
+    designs <- list(batch_in_model = c(trxRuvDesignParameters("batch_in_model"), list(ruv_batch_column = "batch")),
+        groups_all_features_batch = c(trxRuvDesignParameters("groups_all_features_batch", 1L, "user"), list(ruv_batch_column = "batch")))
+    for (name in names(designs)) {
+        fixture <- kit316TrxOwner(batch = TRUE)
+        owner <- fixture$owner
+        entered <- withWorkflowStateScope(owner, function() readTrxWorkflowState(owner, "trx_qc_complete"))
+        filtered <- trxAssayInputs(entered)
+        run <- kit316Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = designs[[name]]))
+        corrected <- getWorkflowStateReference(owner)
+        display <- kit316Quiet(runWorkflowOmicsPublicationInProcess(binding, owner, "trx_ruv_diagnostics",
+            list(stage = "after", part = "cheap", offset = 0), list()))
+        if (!is.null(display$message)) stop(paste(name, display$message))
+        after <- acceptRuvDiagnosticsProduct(owner, display)
+        expect_identical(after[c("stage", "state")], list(stage = "after", state = corrected$entity_id), info = name)
+        k <- if (identical(name, "batch_in_model")) 0L else 1L
+        d7 <- after$assays$genes$d7
+        # three batches: two columns of the batch beside the groups
+        expect_identical(d7[c("status", "q", "batch_in_model", "k")], list(status = "ok", q = k + 2L, batch_in_model = TRUE, k = k), info = name)
+        log_cpm <- withWorkflowStateScope(owner, function() trxSavedMatrix(owner, run$logcpm$value$log_cpm))
+        design <- as.data.frame(entered@design_matrix)
+        rows <- match(colnames(log_cpm), as.character(design[[entered@sample_id]]))
+        W <- as.matrix(withWorkflowStateScope(owner, function() trxStateRuvs(owner, corrected))$W)
+        terms <- cbind(if (k > 0L) W[colnames(log_cpm), , drop = FALSE], ruvDiagIndicators(as.character(design$batch)[rows]))
+        by_hand <- ruvDiagD7(log_cpm[rownames(log_cpm) %in% rownames(filtered$counts), , drop = FALSE],
+            as.character(design[[entered@group_id]])[rows], terms, random_reference = FALSE)
+        expect_equal(d7$pairs[names(by_hand$pairs)], by_hand$pairs, tolerance = 1e-12, info = name)
+        expect_true(all(is.na(d7$pairs$reference)), info = name)
+        expect_false(anyNA(d7$pairs$layout), info = name)
+        expect_identical(after$assays$genes$d6$status, if (k > 0L) "ok" else "no_terms", info = name)
+    }
 })
 
 # ---- T9 guard: no decision reads the diagnostics --------------------------------------------------------------------
