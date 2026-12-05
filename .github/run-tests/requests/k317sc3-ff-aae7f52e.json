@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-317 scorer correction pass: fail-first rerun after one SC-4 test-text defect (same group); expected about 0.7 core-h, budget 10",
+  "label": "k317sc3-ff-aae7f52e",
+  "package_commit": "aae7f52e5d69446bc2de8002e786844b1aa010bc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/scorer/run-scorer-tests-317.R",
+      "args": [
+        "k317sc3-ff-aae7f52e",
+        "new"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k317sc3-ff-aae7f52e",
+      "out_pattern": "\\.(tsv|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
