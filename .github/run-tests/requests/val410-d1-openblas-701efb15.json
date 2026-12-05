@@ -1,0 +1,24 @@
+{
+  "requested_by": "VAL-410 D1: Module CI BLAS diagnostic. Do the trx manifest and product digests under OpenBLAS equal the reference-BLAS values? Head only, env unset, decides nothing alone",
+  "label": "VAL-410 D1 trx digests under OpenBLAS at staging 701efb150",
+  "package_commit": "701efb15079a77ebf87d0c54e888bdf2b60a42a9",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-module-ci-trx-da.R",
+    "test-module-ci-trx-norm.R",
+    "test-module-ci-trx-summary.R",
+    "test-trx-kernels.R",
+    "test-trx-publication.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "openblas",
+  "os": "ubuntu-22.04"
+}
