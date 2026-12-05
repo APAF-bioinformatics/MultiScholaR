@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness (S10-harness, S15): synthetic fixtures for F-02, 8.1 (i), blind-compare, 7.4 and the artifact checker; no public unit, no L0 send",
+  "label": "KIT-317 harness fixtures on the head (expected: pass)",
+  "package_commit": "9138e61454cf27e3c4614ae3cdef28f9605ab5af",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
