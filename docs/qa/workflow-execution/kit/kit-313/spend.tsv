@@ -37,3 +37,4 @@ k313-headb2-dependents-check-af40a76f	47547368393	108.0	7.20	205.87
 # audit F5: the cancelled (b) is 47.22 job-minutes (3.15 core-h; the cumulative cells above keep the booked figures, 0.08 apart); the head B overrun of the 18 core-h ceiling was acknowledged by the coordinator, who then set the ceiling to 24 core-h in total for the audit repairs
 k313-headb3-small-bc3c0feb	47553308995	17.9	1.19	
 # head B total about 22.4 core-h (21.2 + 1.19), inside the 24 ceiling; kit129 (M36) not re-run after bc3c0feb6
+# head B ceiling raised to 25 core-h in total by the coordinator, 2026-12-06, for the kit129 head-only run on bc3c0feb6
