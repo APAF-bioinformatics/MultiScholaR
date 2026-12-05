@@ -334,3 +334,124 @@ loadProtImportOptionalMappings <- function(
     , uniparcMapping = workflowData$uniparc_mapping
   ))
 }
+
+# ----------------------------------------------------------------------------
+# Proteome Discoverer table kind: protein export or PSM export (KIT-302)
+# ----------------------------------------------------------------------------
+PD_PSM_REQUIRED_COLUMNS <- c("Spectrum File", "First Scan", "PSM Ambiguity", "# Proteins", "Protein Accessions")
+PD_PSM_MARKER_COLUMNS <- c("Spectrum File", "First Scan", "PSM Ambiguity")
+PD_PSM_REPORTER_PATTERN <- "^abundance: [0-9]+[nc]?$"
+
+#' Column names as the PSM check compares them: quotes removed, spaces and dots alike, case ignored.
+#' @param x Character vector of column names.
+#' @noRd
+normalizePdHeaderNames <- function(x) {
+    tolower(trimws(gsub("[ .]+", " ", gsub("\"", "", x, fixed = TRUE))))
+}
+
+#' The column names of a Proteome Discoverer table, read from its first line (text) or first row (.xlsx), with quotes
+#' removed. The shared header reader of the format scorer keeps quotes; this one is only for the PSM check.
+#' @param path A .xlsx, .csv, .tsv or .txt file.
+#' @return Character vector of column names.
+#' @noRd
+readPdTableHeader <- function(path) {
+    if (tolower(tools::file_ext(path)) == "xlsx") {
+        return(names(readxl::read_excel(path, n_max = 0L)))
+    }
+    first <- readLines(path, n = 1L, warn = FALSE)
+    first <- sub("^﻿", "", first)
+    delim <- if (grepl("\t", first, fixed = TRUE)) "\t" else ","
+    scan(text = first, what = "", sep = delim, quote = "\"", quiet = TRUE, strip.white = TRUE)
+}
+
+#' Tell a Proteome Discoverer PSM export from a protein export by its column names (ordered rule of KIT-302 section 3).
+#' @param header Column names.
+#' @return A list: `kind` is "protein" (none of Spectrum File, First Scan, PSM Ambiguity is present: the protein path
+#'   runs as before), "psm", "psm_incomplete" (`missing` names what is absent) or "psm_ambiguous" (a column that
+#'   normalises to Accession is also present).
+#' @noRd
+classifyPdTableHeader <- function(header) {
+    normalized <- normalizePdHeaderNames(header)
+    if (!any(normalizePdHeaderNames(PD_PSM_MARKER_COLUMNS) %in% normalized)) {
+        return(list(kind = "protein", missing = character()))
+    }
+    missing <- PD_PSM_REQUIRED_COLUMNS[!normalizePdHeaderNames(PD_PSM_REQUIRED_COLUMNS) %in% normalized]
+    if (sum(grepl(PD_PSM_REPORTER_PATTERN, normalized)) < 2L) {
+        missing <- c(missing, "at least two reporter columns named like 'Abundance: 126'")
+    }
+    if (length(missing)) {
+        return(list(kind = "psm_incomplete", missing = missing))
+    }
+    if ("accession" %in% normalized) {
+        return(list(kind = "psm_ambiguous", missing = character()))
+    }
+    list(kind = "psm", missing = character())
+}
+
+#' The kind of one Proteome Discoverer table file: "psm" or "protein". A PSM-like file that is incomplete or also has an
+#' Accession column is refused with a classed error; a file whose header cannot be read is left to the protein path
+#' (today's messages).
+#' @param path The file.
+#' @param label The name shown in a refusal.
+#' @noRd
+pdTableKind <- function(path, label = basename(path)) {
+    header <- tryCatch(readPdTableHeader(path), error = function(e) NULL)
+    if (is.null(header)) return("protein")
+    info <- classifyPdTableHeader(header)
+    if (identical(info$kind, "psm_incomplete")) {
+        rlang::abort(paste0("This file looks like a peptide-spectrum match table but these columns are missing: ",
+            paste(info$missing, collapse = ", "), " (", label, "). In Proteome Discoverer, export the PSMs table again ",
+            "with these columns."), class = "prot_import_psm_incomplete", call = NULL)
+    }
+    if (identical(info$kind, "psm_ambiguous")) {
+        rlang::abort(paste0("This file has the columns of a peptide-spectrum match table and also an 'Accession' column, ",
+            "so it cannot be told from a protein table (", label, "). Export either the PSMs table or the proteins ",
+            "table from Proteome Discoverer."), class = "prot_import_psm_ambiguous", call = NULL)
+    }
+    info$kind
+}
+
+#' The members of an unzipped Proteome Discoverer archive that are read: the .xlsx, .csv and .tsv members, or, only when
+#' there are none, the .txt members (the PSMs export is a .txt file).
+#' @param members File names or paths of the archive's members.
+#' @noRd
+selectPdZipMembers <- function(members) {
+    tables <- members[grepl("\\.(xlsx|csv|tsv)$", members, ignore.case = TRUE)]
+    if (length(tables)) tables else members[grepl("\\.txt$", members, ignore.case = TRUE)]
+}
+
+#' Whether a file the user selected is a Proteome Discoverer PSM export (the GUI's automatic detection), and how large it is.
+#' A zip is read with the members the importer would read. Anything else, or a file that cannot be read, is not a PSM
+#' export here: the format scorer's own result stands.
+#' @param filePath The selected file.
+#' @param logInfo Logger.
+#' @return NULL, or `list(kind = "psm", n_matches, n_plexes)` (counts NA when they could not be made).
+#' @noRd
+detectProtImportPsmFile <- function(filePath, logInfo = logger::log_info) {
+    if (is.null(filePath) || length(filePath) != 1L || is.na(filePath) || !file.exists(filePath)) return(NULL)
+    zipped <- tolower(tools::file_ext(filePath)) == "zip"
+    directory <- NULL
+    if (zipped) {
+        directory <- tempfile("psm-detect-")
+        dir.create(directory)
+        on.exit(unlink(directory, recursive = TRUE), add = TRUE)
+        names_in_zip <- tryCatch(utils::unzip(filePath, list = TRUE)$Name, error = function(e) character())
+        chosen <- selectPdZipMembers(names_in_zip)
+        if (!length(chosen)) return(NULL)
+        utils::unzip(filePath, files = chosen, exdir = directory)
+        paths <- file.path(directory, chosen)
+    } else {
+        paths <- filePath
+    }
+    kinds <- vapply(paths, function(path) {
+        header <- tryCatch(readPdTableHeader(path), error = function(e) NULL)
+        if (is.null(header)) "unreadable" else classifyPdTableHeader(header)$kind
+    }, character(1))
+    if (!length(kinds) || !all(kinds == "psm")) return(NULL)
+    counts <- tryCatch(Reduce(`+`, lapply(seq_along(paths), function(i) countPdPsmFile(paths[[i]]))),
+        error = function(e) {
+            logInfo(paste("PSM counts could not be made:", conditionMessage(e)))
+            c(matches = NA_real_, spectrum_files = NA_real_)
+        })
+    list(kind = "psm", n_matches = counts[["matches"]], n_plexes = counts[["spectrum_files"]])
+}

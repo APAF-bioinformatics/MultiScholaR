@@ -56,6 +56,7 @@ runProtImportFormatDetection <- function(
     , resetDetectionState = resetProtImportFormatDetectionState
     , logInfo = logger::log_info
     , logError = logger::log_error
+    , detectPsm = detectProtImportPsmFile
 ) {
   tryCatch({
     headers <- readHeaders(filePath)
@@ -75,6 +76,18 @@ runProtImportFormatDetection <- function(
       , formatInfo = format_info
       , logInfo = logInfo
     )
+
+    # KIT-302 (VAL-593): a Proteome Discoverer PSM export is told by its columns, whatever the scorer says (a quoted
+    # header is not scored as pd_tmt); the box then asks for the user's confirmation. Any other file: state as before.
+    psm_info <- detectPsm(filePath)
+    if (!is.null(psm_info)) {
+      localData$detected_format <- "pd_tmt"
+      localData$format_confidence <- 1
+      localData$psm_info <- psm_info
+      logInfo("Detected a Proteome Discoverer PSM export (peptide-spectrum matches).")
+    } else if (!is.null(localData$psm_info)) {
+      localData$psm_info <- NULL
+    }
   }, error = function(e) {
     resetDetectionState(
       localData = localData

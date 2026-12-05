@@ -4,16 +4,25 @@
 \alias{importProteomeDiscovererTMTData}
 \title{Import Proteome Discoverer TMT Data}
 \usage{
-importProteomeDiscovererTMTData(filepath)
+importProteomeDiscovererTMTData(filepath, psm_rollup = NULL)
 }
 \arguments{
-\item{filepath}{Path to the Proteome Discoverer exported .xlsx, .csv, or .tsv file.}
+\item{filepath}{Path to the Proteome Discoverer exported .xlsx, .csv, or .tsv file, or a .zip of such files (one per
+plex). A peptide-spectrum match (PSM) export (\verb{_PSMs.txt}) is recognised by its columns and combined into protein values
+by the declared roll-up (KIT-302).}
+
+\item{psm_rollup}{Required for a PSM export, refused for a protein export: the confirmed options of the roll-up as a list
+\code{list(q_threshold = 0.01, interference_cut = NULL, mapping = NULL)}. \code{q_threshold} is the largest Percolator q-value kept
+(a number in (0, 1]); \code{interference_cut} is NULL, 50 or 30 (percent isolation interference); \code{mapping} is NULL (each
+spectrum file is one plex) or a data frame with the columns \code{spectrum_file} and \code{plex} that says which spectrum files
+belong to one plex. A missing element takes the default.}
 }
 \value{
 A list containing three elements:
 \item{data}{A tibble with the processed and reshaped data.}
 \item{data_type}{A character string, hardcoded to "protein".}
 \item{column_mapping}{A list mapping standard column names to the names in the processed data.}
+A PSM import also returns \item{psm_rollup}{The options used and the count of every step (plex, step, n).}
 }
 \description{
 Imports and processes protein-level TMT data from Proteome Discoverer.

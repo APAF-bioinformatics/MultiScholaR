@@ -45,6 +45,7 @@ importProtImportDataByFormat <- function(
     , importMaxquant = importMaxQuantData
     , importPdTmt = importProteomeDiscovererTMTData
     , logError = logger::log_error
+    , psmRollup = NULL
 ) {
   # KIT-102 P2: the reading is the core's importProteomicsData; this GUI-side name maps the inputs to its options.
   importProteomicsData(
@@ -55,6 +56,7 @@ importProtImportDataByFormat <- function(
         , use_maxlfq = input$fragpipe_use_maxlfq
         , use_lfq = input$maxquant_use_lfq
         , filter_contaminants = input$maxquant_filter_contaminants
+        , psm_rollup = psmRollup
       )
     , readers = list(
         diann = importDiann
