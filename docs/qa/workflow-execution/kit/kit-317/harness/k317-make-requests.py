@@ -189,10 +189,10 @@ def skeleton_plan(name, jobs, path):
         bd, bdn2, _ = bd_of(j)
         for u in units:
             for variant, opts in (("N1", bd), ("N2", bdn2)):
-                if not opts: continue
+                if not opts or "none" not in opts.split(","): continue      # a refusal-only group (no none (BD)) writes no plan row: its cells are expected to end refused, never scored
                 vs = "" if variant == "N1" else "@N2"
                 for o in opts.split(","):
-                    base = f"{name}-{ji}-{u}@none@BD{vs}" if "none" in opts.split(",") else f"{name}-{ji}-{u}@none{vs}"
+                    base = f"{name}-{ji}-{u}@none@BD{vs}"
                     rows.append({"run": f"{name}-{ji}-{u}@{o}@BD{vs}", "option": o, "baseline_run": base, "set": j[0], "unit": u, "variant": variant, "design": "BD", "option_class": "",
                                  "supplied_controls_file": "", "controls_untested": "FALSE", "controls_tested_label": "FALSE", "null_error_summary": "TRUE",
                                  "batch_in_model": "TRUE" if o in ("batch_in_model", "groups_all_features_batch") else "FALSE", "split_pair": u[:-1] if re.match(r"^H[0-9]+[ab]$", u) else "",

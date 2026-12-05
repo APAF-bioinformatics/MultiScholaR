@@ -601,6 +601,8 @@ test_that("S3 landing: the counted jobs carry the design BD tokens of declaratio
     bdr <- pl[pl$design == "BD", ]
     expect_true(all(bdr$baseline_run %in% pl$run))      # every BD cell's baseline is in the plan
     expect_true(all(bdr$replica[bdr$option == "none"] == "TRUE"))      # job b's none (BD) is a replica
+    pq <- utils::read.delim(file.path(d, "plans", "k317-r8b-lipid-s3.skeleton.tsv"), colClasses = "character")
+    expect_false(any(pq$design == "BD"))      # a refusal-only group has no none (BD) and writes no plan row
 })
 
 test_that("generator: each refusal is hit by its own fault, and a refusal leaves --out and its neighbour folder unchanged (N-08)", {
