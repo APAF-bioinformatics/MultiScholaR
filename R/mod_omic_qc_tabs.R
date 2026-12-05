@@ -216,6 +216,7 @@ omicsConcentrationHint <- function(values) {
 #' @noRd
 omicQcConcentrationHints <- function(config, manager) {
     binding <- config$binding$binding
+    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     tryCatch({
         meta <- config$binding$read_metadata(manager)
         if (is.null(meta) || !identical(meta$class, binding$class)) return(NULL)
@@ -271,19 +272,16 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     # KIT-319: keyed on the head state's reference; it runs again after Apply or Revert (`stats` changes), not when a
     # slider moves.
     seen <- new.env(parent = emptyenv())
-    hint <- shiny::reactive({
+    output$concentration_hint <- shiny::renderUI({
         stats()
-        shiny::req(workflow_data$state_manager)
         manager <- workflow_data$state_manager
-        reference <- tryCatch(getWorkflowStateReference(manager), error = function(e) NULL)
+        reference <- getWorkflowStateReference(manager)
         if (is.null(reference) || !identical(reference, seen$reference)) {
             seen$assays <- omicQcConcentrationHints(config, manager)
             seen$reference <- reference
         }
-        seen$assays
+        omicQcConcentrationHintUi(seen$assays, input$intensity_cutoff_percentile %||% 10L)
     })
-    output$concentration_hint <- shiny::renderUI(omicQcConcentrationHintUi(hint(),
-        input$intensity_cutoff_percentile %||% 10L))
 
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
     shiny::observeEvent(input$apply_filter, {

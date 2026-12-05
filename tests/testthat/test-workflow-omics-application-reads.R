@@ -399,6 +399,8 @@ omicsAppJourney <- function(session, output, omic, prefix, assays, contrast) {
   do.call(session$setInputs, omicsTabInputs())
   # KIT-104 W5/W6: the intensity and duplicate sub-tabs run as their modules (omicsTabServer).
   apply_intensity <- list(`intensity-intensity_cutoff_percentile` = 1, `intensity-proportion_below_cutoff` = 0.5, `intensity-apply_filter` = 1)
+  # KIT-319: the intensity tab's concentration hint renders at the head before the filter runs (its one bounded read).
+  try(force(output[["intensity-concentration_hint"]]), silent = TRUE)
   do.call(session$setInputs, apply_intensity)
   session$flushReact()
   session$setInputs(detect = 1)
@@ -456,7 +458,17 @@ for (omic in c("lipidomics", "metabolomics")) local({
       assays <- names(methods::slot(fixture$object, binding$data_slot))
       # The selectors offer the results' comparison names.
       contrast <- fixture$workflow$contrasts_tbl$contrasts[[1L]]
-      if (managed) omicsManagedChainMocks(fixture, probe, window = FALSE) else {
+      if (managed) {
+        omicsManagedChainMocks(fixture, probe, window = FALSE)
+        # KIT-319: every bounded read of the store by `readSavedWorkflowTable` is recorded, with what it asked for.
+        saved_read <- readSavedWorkflowTable
+        testthat::local_mocked_bindings(readSavedWorkflowTable = function(store, reference, columns, ...) {
+          asked <- list(...)
+          probe$reads[[length(probe$reads) + 1L]] <- list(id = reference$entity_id, columns = columns, limit = asked$limit,
+            max_rows = asked$max_rows)
+          saved_read(store, reference, columns, ...)
+        }, .package = "MultiScholaR")
+      } else {
         table <- materializeWorkflowTable
         components <- readWorkflowExecutionComponents
         testthat::local_mocked_bindings(materializeWorkflowTable = function(context, reference, ...) {
@@ -477,6 +489,17 @@ for (omic in c("lipidomics", "metabolomics")) local({
         next
       }
       expect_length(materialised, 0L)
+      # KIT-319: the only read of an assay table through `readSavedWorkflowTable` is the concentration hint's: at most
+      # 5,000 rows, the design's sample columns only, one per assay at the head.
+      assay_reads <- Filter(function(read) read$id %in% omicsAssayTableIds(fixture$owner, binding), probe$reads)
+      hint_reads <- Filter(function(read) identical(read$max_rows, 5000L), assay_reads)
+      expect_gt(length(hint_reads), 0L)
+      expect_length(assay_reads, length(hint_reads))
+      design_samples <- as.character(fixture$object@design_matrix[[fixture$object@sample_id]])
+      for (read in hint_reads) {
+        expect_lte(read$limit, 5000L)
+        expect_true(all(read$columns %in% design_samples))
+      }
       expect_true(all(paste0(case$prefix, c("_da_tab_results", "_filtering_metrics", "_final_pca", "_volcano_page", "_session_export", "_integration_export")) %in% probe$operations),
         info = paste(omic, paste(probe$operations, collapse = " ")))
       # The tab holds the DA rows without reading a contrast's product; only the download, on the user's click, reads them.
