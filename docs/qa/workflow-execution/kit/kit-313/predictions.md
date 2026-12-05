@@ -60,7 +60,7 @@ Run copies and tooling (`docs/qa/workflow-execution/kit/kit-313/sim/`, this comm
 | `s1_classic.R` | `88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237` |
 | `s2_limpa.R` | `5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169` |
 | `s3_trx.R` | `772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c` (after A3; was `718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45`) |
-| `s4_lipid_metab.R` | `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff` (after A1, A2; was 60dd2f26...) |
+| `s4_lipid_metab.R` | `76f22f2eb48373c77da70a93cfdb4e08be9c0139bf0d0e872d2a66a61f17be76` (after A1, A2, A4; `5463f8d6e3b5...` after A1, A2, the pin of the pilot requests; was 60dd2f26...) |
 | `k313_lifecycle.R` | `5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69` (after A1; was 05e9ab82...) |
 
 Each run copy carries a header listing its differences from the base; `git diff --no-index` against the base shows only those
@@ -253,7 +253,7 @@ Base scripts (35e5a25a on `sim-k124-exact`; re-read 2026-12-05, all four equal t
 `88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237`, `s2_limpa.R`
 `5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169`, `s3_trx.R`
 `772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c (after A3)`, `s4_lipid_metab.R` (after A1 and A2)
-`5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`, `k313_lifecycle.R`
+`76f22f2eb48373c77da70a93cfdb4e08be9c0139bf0d0e872d2a66a61f17be76` (after A4; the pilot requests, sent before A4, ran `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`), `k313_lifecycle.R`
 `5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69`. (The table in S5.1 lists the pre-A1 S4 and lifecycle hashes.)
 S3 was changed by A3 and is re-pinned above.
 
@@ -278,3 +278,18 @@ Omission order if over: 0.50 cells of all sets, then 0.10 cells of lipid/metab; 
 Four drafts in `request-drafts/` (one per simulator; seeds 9001-9020, all cells, arms 1,2,7,23,31-34,41-43; not on run-tests). Projection to
 commit per simulator before the setting request (5.6): per-cell seconds per seed from `*-timing.tsv`, k distribution per cell, S and A of the
 single-cell strata.
+
+**A4 (2026-12-05, after the audit of the 5.3 analysis script, ruling A2(a) of VAL-605; the L-rows are unchanged).** The S4 run copy appends six columns
+to `s4-runs.tsv` and changes nothing else: `k_pos`, `k_neg` (the k of each assay, from the arm's per-assay k), `joint_corr_pos`,
+`joint_corr_neg`, `check_bound_pos`, `check_bound_neg` (each assay's own statistic and reference bound; NA where the assay has no W). The
+existing columns (`k` the mean over the assays, `joint_corr` and `check_bound` the larger over the assays) are computed as before; the data
+generation and every stream are untouched. Reason: with the mean k and the larger statistic, an S4 run whose assays differ in k has no single
+stratum (probe 47294912374: G4 run 9004 has k 1.5), and the analysis script (5.3) files S4 runs only where the two assays share k. New sha256:
+`s4_lipid_metab.R` `76f22f2eb48373c77da70a93cfdb4e08be9c0139bf0d0e872d2a66a61f17be76`; the other five files are unchanged. The pilot S4 request (sent at the freeze, before this amendment) runs
+`5463f8d6...`, so it carries no per-assay column; it is a projection only, and every setting and acceptance request uses the amended file.
+Predictions for the 5-run S4 probe re-send (VAL-54 class: an instrument change, 10 core-hour probe ceiling, one send): **AP1** every ok row
+of arms 23 and 31-34 with a recorded `k` has `k_pos` and `k_neg` filled, and `k` equals their mean; **AP2** `joint_corr` equals the larger of
+`joint_corr_pos` and `joint_corr_neg` (the one that exists where the other is NA) and `check_bound` the larger of the two bounds; **AP3** every
+column of the existing set other than `seconds` equals probe 47294912374's value for the same cell, run, arm and subset, or else the
+difference is stated and attributed (the R tree of that probe, fc43af95, is older than head A; a difference confined to the joint statistic and
+its bound would be that, not this amendment); **AP4** the run keeps the lifecycle checks that passed in the earlier re-send.
