@@ -163,8 +163,9 @@ S3_OPEN_ITEMS = [
     "U-09 (coordinator ruling): the stop rule is whichever binds first, the VAL-610 total cap or the per-job 1.5 x rule; at the re-pin set L0_CEILING_CORE_H and L0_CEILING_DECISION to the VAL-610 value (final projection x 1.1); the base est_min and the cell counts of each scaled row are in l0-cells.tsv (base_est_min, cells_before, cells_after) and est_min is checked against them",
     "U-10: l0_rows() and l0_cells_sha256 read l0-cells.tsv from the working tree: at the landing read it with git show <package-commit>:<path> (or refuse when the working-tree copy differs) as the maps are",
     "the design BD cells of the 17 counted jobs and their sizing wait for KIT-314 to land (N-10)",
+    "Addendum 6 section A6.5 (landing): re-read KIT-314 at the landed commit; the A6.3 (c) real-GUI batch check before L0; technical-replicate availability; the 8.1 (j) sha256s; VAL-610 campaign-ceiling rise; fixtures failing first: the original design step runs last (W-01), l0_est_check, the whichever-binds-first text and a metab_lc per-assay route (W-03)",
 ]
-L0_STOP_NOTE = "whichever binds first: the campaign total cap (VAL-610: the final projection x 1.1, set at the re-pin; until then the constant above) or the per-job 1.5 x rule"
+L0_STOP_NOTE = "whichever binds first: the campaign total cap (VAL-610: the final projection x 1.1, set at the re-pin; until then the L0 cap, L0_CEILING_CORE_H = 26) or the per-job 1.5 x rule"
 L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are provisional until KIT-314 lands; final re-pin on the landed commit"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
