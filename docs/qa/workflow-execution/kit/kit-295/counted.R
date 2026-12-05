@@ -32,6 +32,7 @@ family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]
 only <- if (length(a) >= 7L) a[[7L]] else ""
 counted <- "counted" %in% strsplit(only, ";", fixed = TRUE)[[1L]]   # a counted unit: no alone, induced failure, induced refusal or trace cell   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
+k295Write(k313CheckScorerPins(), file.path(out, "scorer-pins.tsv"))      # KIT-313 5.1: the scorer files equal the kit-295 pins, or the request stops here
 writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "started.txt"))
 root <- normalizePath(".")
 kit <- file.path(root, K295_KIT, sprintf("kit-%d", n))

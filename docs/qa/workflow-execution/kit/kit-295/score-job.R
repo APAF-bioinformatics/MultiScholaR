@@ -6,6 +6,7 @@ k295Prelude()
 source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
 out <- commandArgs(trailingOnly = TRUE)[[1L]]
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
+k295Write(k313CheckScorerPins(), file.path(out, "scorer-pins.tsv"))      # KIT-313 5.1: the scorer files equal the kit-295 pins, or the job stops here
 Sys.setenv(K295_ROOT = normalizePath("."))
 mode <- Sys.getenv("K295_SCORER", "score")
 job <- file.path(k295Tmp(), "val-private", "job")
