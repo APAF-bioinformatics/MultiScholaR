@@ -1,0 +1,25 @@
+{
+  "requested_by": "VAL-643 (3) implementer: new and changed test files for the lipid/metab groups_all_features pre-selection, base f96d72d3 (staging plus the head test files) versus head a586c4d1, with R CMD check on both; predictions val643-lm-a586c4d1.md",
+  "label": "VAL-643 lipid/metab default: new files and check",
+  "package_commit": "a586c4d19bdfd5e0acabfed59c9f331a8914087b",
+  "base_commit": "f96d72d3fbe78e433319cbfa1fac3ce26bcfd37f",
+  "tests": [
+    "test-val643-lipid-metab-default-ruv.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-options.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "check": true,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
