@@ -23,6 +23,8 @@ trxDeclOpen <- function(root) {
 }
 
 test_that("KIT-095: the journey's states and products are the KIT-040 reference's; the record is valid and replays exactly", {
+  # KIT-318 (F07): the notebook references pin the earlier rule (factors on raw counts); the current rule is pinned by test-kit318-trx-legacy-estimation.R.
+  withr::local_options(MultiScholaR.trx_ruv_estimation = "raw")
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
   fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir)
@@ -105,6 +107,8 @@ test_that("KIT-095: the journey's states and products are the KIT-040 reference'
 })
 
 test_that("KIT-095: the manual mode records its mode and outcomes; skip and a manual k above the cap are refused", {
+  # KIT-318 (F07): the notebook references pin the earlier rule (factors on raw counts); the current rule is pinned by test-kit318-trx-legacy-estimation.R.
+  withr::local_options(MultiScholaR.trx_ruv_estimation = "raw")
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
   fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir)
@@ -130,6 +134,8 @@ test_that("KIT-095: the manual mode records its mode and outcomes; skip and a ma
 })
 
 test_that("KIT-095: RUVIII with technical replicates is a distinct product with its M, recorded as such", {
+  # KIT-318 (F07): the notebook references pin the earlier rule (factors on raw counts); the current rule is pinned by test-kit318-trx-legacy-estimation.R.
+  withr::local_options(MultiScholaR.trx_ruv_estimation = "raw")
   skipWithoutTrxDeclReference()
   reference <- trxDeclReference("trx_edge_12")
   design <- trxDeclTechnicalDesign(reference$dir)
@@ -253,6 +259,8 @@ trxDeclSyncRunner <- function(fixture, controller, staged) {
 }
 
 test_that("KIT-095: every trx worker step and publication operation completes through the worker harness, as in process", {
+  # KIT-318 (F07): the notebook references pin the earlier rule (factors on raw counts); the current rule is pinned by test-kit318-trx-legacy-estimation.R.
+  withr::local_options(MultiScholaR.trx_ruv_estimation = "raw")
   skipWithoutTrxDeclReference()
   trxDeclMocks()
   reference <- trxDeclReference("trx_edge_12")

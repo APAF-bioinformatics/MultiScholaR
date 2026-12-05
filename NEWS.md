@@ -23,6 +23,10 @@
 
 ### Changes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-318, VAL-597). Transcriptomics: the legacy automatic and manual RUV step now estimates its factors on
+   upper-quartile-normalised counts, as the declared designs do, so the first factor no longer reproduces sequencing depth.
+   Differential expression is unchanged. Records made before this change replay as they were.
+
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
    "supplied controls" change. In every omic, a run with a supplied list is refused unless RUV uses that same list (the supplied

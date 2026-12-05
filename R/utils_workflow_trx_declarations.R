@@ -575,14 +575,21 @@ trxRuvsOperation <- function(binding) {
     # KIT-313: the replay markers of the first-pass rule are this step's (the replay reads the step's own declaration).
     newOmicsOperation(binding, "trx_ruvs", "whole_matrix", parameters = c("logcpm", "grid"), product_type = "trx.ruvs_result",
         # KIT-312: the rule marker of the supplied controls' removal at the end of the step (`workflowReplayRuleMarkers`).
-        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(TRUE)),
+        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(TRUE),
+            # KIT-318: the replay marker of the counts the factors are estimated on (every design; a record without it is raw).
+            list(trx_ruv_estimation_counts = "upper_quartile")),
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
             grid <- trxProductValue(store$manager, parameters$grid)
             log_cpm <- trxSavedMatrix(store$manager, trxProductValue(store$manager, parameters$logcpm)$log_cpm)
             declared <- grid[["ruv_design", exact = TRUE]]
-            s <- if (is.null(declared)) {
+            s <- if (is.null(declared) && !trxRuvEstimationCurrent()) {
                 trxRuvs(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k)
+            } else if (is.null(declared)) {
+                # KIT-318 (VAL-597): the legacy step estimates its factors on upper-quartile counts, as the declared designs do; the
+                # DE still fits the raw counts. A record made before (no marker) replays on raw counts (`trxRuvs`, above).
+                c(trxRuvFactors(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k, "RUVs"),
+                    list(control_source = grid$control_source))
             } else {
                 # Audit F-01: a source that already carries factors (a second RUV run on a head) gives them up, so the
                 # state's design, and the formula the DA realises from it, hold this design's factors and no other.

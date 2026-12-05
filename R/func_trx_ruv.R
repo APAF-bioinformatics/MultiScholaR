@@ -311,7 +311,7 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
 }
 
 #' Upper-quartile normalised counts, the scale RUVSeq's factors are estimated on (the vignette's
-#' `betweenLaneNormalization(which = "upper")`, as every RUV arm of the simulator but today's).
+#' `betweenLaneNormalization(which = "upper")`, as every RUV arm of the simulator; the legacy step uses it from KIT-318 unless a record made before replays).
 #' @param filtered_counts The filtered counts (genes by runs).
 #' @return The normalised counts, rounded. Refuses `trx_ruv_upper_quartile_invalid` when a run's upper quartile is 0.
 #' @noRd
@@ -323,6 +323,16 @@ trxUpperQuartileCounts <- function(filtered_counts) {
             c("trx_ruv_upper_quartile_invalid", "trx_error"))
     }
     uq
+}
+
+#' Whether the legacy RUV step estimates its factors on upper-quartile counts (KIT-318, VAL-597; the replay marker
+#' `trx_ruv_estimation_counts`, KIT-187 idiom): FALSE only while a record made before replays, which estimates them on the
+#' raw filtered counts. A live run has no option set and is current.
+#' @return One logical.
+#' @noRd
+trxRuvEstimationCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$trx_ruv_estimation_counts
+    !identical(getOption(marker$option), marker$earlier)
 }
 
 #' The RUV factors of a declared design (KIT-129 W4): `RUVSeq::RUVs` with the groups as replicate sets, or
