@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 Part C lifecycle S4 re-send 1 of 3 (instrument defect: the base script needs OMP_NUM_THREADS=1, exit at start, no result), not counted evidence",
+  "label": "KIT-314 simulator lifecycle s4 re-send 1 at 0dc035e0",
+  "package_commit": "0dc035e088d201147c0237e10965dd9745182459",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s4",
+        "k314-lc-s4",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s4",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
