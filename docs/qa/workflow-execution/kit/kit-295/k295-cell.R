@@ -634,6 +634,13 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             k295AppendW(wl, cell_dir, option, k295KValue(list(k_proteomics = k_prot, k_trx = k_trx)))
         }, error = function(e) list(n_factors = NA_integer_, n_samples = NA_integer_, note = paste("W:", class(e)[[1L]])))
     }
+    # cox-norm-test (VAL-651 (2)): the matrix before between-sample normalisation, to the private cell folder only (read by the scorer, aggregates only leave)
+    if (identical(Sys.getenv("K295_PRENORM"), "1") && identical(omic_tag, "proteomics")) {
+        tryCatch({
+            pn <- ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState(K295_PRE_STATE[[route]]))
+            k295Write(msrval:::valStateMatrix(pn, "proteomics"), file.path(cell_dir, "matrix_pre_norm.tsv"))
+        }, error = function(e) writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(cell_dir, "pre-norm-error.txt")))
+    }
     uncorrected_quant_present <- tryCatch(!is.null(obj@args$ruv_uncorrected_quant), error = function(e) NA)
     controls_check <- k295ControlsCheck(arec, runner_ids)
     if (!is.null(runner_ids) && identical(route, "metab_lc") && identical(option, "none") && !is.null(rec_dir)) {

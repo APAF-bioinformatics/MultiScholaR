@@ -336,6 +336,27 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 add("truth_rmse", e$rmse[[i]], status = e$status[[i]], assay = a, contrast = ct, detail = dd)
                 add("truth_error_n", e$n[[i]], assay = a, contrast = ct, detail = dd)
             }
+            # cox-norm-test (VAL-651 (2)): class means of log2(first group / second group) before between-sample normalisation, same keys, same rows (aggregates only)
+            pn_path <- file.path(cell_dir, "matrix_pre_norm.tsv")
+            if (file.exists(pn_path) && length(primary) == 2L) {
+                pn <- scMatrix(scReadTsv(pn_path))
+                pn <- pn[startsWith(rownames(pn), paste0(a, "\r")), , drop = FALSE]
+                gcol <- g_all[colnames(pn)]
+                m1 <- rowMeans(pn[, which(gcol == primary[[1L]]), drop = FALSE], na.rm = TRUE)
+                m2 <- rowMeans(pn[, which(gcol == primary[[2L]]), drop = FALSE], na.rm = TRUE)
+                lfc <- (m1 - m2)[paste(d_truth$assay, d_truth$feature_id, sep = "\r")]
+                d_pn <- d_truth
+                d_pn$log2fc <- as.numeric(lfc) * (if (identical(orient, -1L)) -1 else 1)
+                pn_t <- scTruthScore(d_pn, tr, NULL, ts$mode %||% "standard", ts$frame_rule %||% "uncentred")
+                if (identical(pn_t$status, "computed")) {
+                    for (i in seq_len(nrow(pn_t$error))) {
+                        add("truth_bias_prenorm", pn_t$error$bias[[i]], status = pn_t$error$status[[i]], assay = a, contrast = ct,
+                            detail = paste(id, pn_t$error$frame[[i]], pn_t$error$class[[i]]))
+                        add("truth_error_n_prenorm", pn_t$error$n[[i]], assay = a, contrast = ct,
+                            detail = paste(id, pn_t$error$frame[[i]], pn_t$error$class[[i]]))
+                    }
+                }
+            }
             fo <- sc_t$frame_offsets
             for (i in which(fo$frame != "uncentred")) {
                 add("frame_offset", fo$offset[[i]], status = fo$status[[i]], assay = a, contrast = ct, detail = paste(id, fo$frame[[i]]))
