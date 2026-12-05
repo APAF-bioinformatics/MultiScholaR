@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: parse check, then simulator lifecycle s1 on the landed head (KIT-314 merged, 61a21c02) with arms 64, 65, the reference arms and their medians (prediction L3); blind (K316_REDACT); the lifecycle of record if every check passes; simulator line",
+  "label": "KIT-316 L3 parse + lifecycle s1 at 2e17ab57",
+  "package_commit": "2e17ab57e2269988c51b1758eedb669c2dcc8d8f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s1",
+        "k316-lc-s1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s1",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
