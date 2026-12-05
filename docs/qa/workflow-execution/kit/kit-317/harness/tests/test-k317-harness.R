@@ -595,45 +595,70 @@ test_that("generator: each refusal is hit by its own fault, and a refusal leaves
     expect_identical(list.files(d), "stale.json")
 })
 
-l0_fixture <- function(d) {
-    cells <- utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())
-    u <- cells$units[cells$resolved == "TRUE"]
-    m <- data.frame(pair_id = paste0("p", seq_along(u)), kind = "baseline", l0_key = paste("set", u, "r", "none", "N1", "A", sep = "|"), ref_key = "x#y", fields = "fingerprint", stringsAsFactors = FALSE)
-    mp <- file.path(d, "l0-map.tsv"); utils::write.table(m, mp, sep = "\t", quote = FALSE, row.names = FALSE); mp
+bl_root <- "docs/qa/kit-317/baseline-091"
+make_map <- function(out) {
+    o <- withr::with_dir(root, suppressWarnings(system2("python3", c("-I", shQuote(file.path(kit, "harness", "k317-make-l0-map.py")), "--baseline-root", bl_root, "--out", shQuote(out)), stdout = TRUE, stderr = TRUE)))
+    list(status = { s <- attr(o, "status"); if (is.null(s)) 0L else as.integer(s) }, out = o)
 }
 
-test_that("N-04: --l0 builds the 8.1 L0 (cell list, sealed schema-check, blind-compare with the pinned map), not the 17 counted jobs; the projection gates it", {
+test_that("N-04: the real l0-map.tsv is built from the baseline store, one pair per L0 cell the 0.9.1 run also ran; every L0 unit is resolved with its source row", {
     skip_if(Sys.which("python3") == "")
-    d <- withr::local_tempdir(); mp <- l0_fixture(d); o <- file.path(d, "gen")
-    base <- c("--l0", "--l0-map", shQuote(mp), "--baseline-root", "docs/qa/kit-317/baseline-091", "--manifest-sha256", strrep("a", 64L))
+    d <- withr::local_tempdir(); mp <- file.path(d, "l0-map.tsv")
+    r <- make_map(mp)
+    expect_identical(r$status, 0L)
+    expect_match(r$out[[length(r$out)]], "^pairs=\\d+ manifest_sha256=[0-9a-f]{64} map_sha256=[0-9a-f]{64}$")
+    m <- utils::read.delim(mp, colClasses = "character", na.strings = character())
+    expect_true(all(c("pair_id", "kind", "l0_key", "ref_key", "fields") %in% names(m)))
+    expect_true(all(lengths(strsplit(m$l0_key, "|", fixed = TRUE)) == 6L))
+    expect_true(all(grepl("^[0-9]+/[0-9]+/[^#]+#", m$ref_key)))
+    expect_true(all(m$fields[grepl("\\|supplied_controls\\|", m$l0_key)] == "controls_matched"))
+    cells <- utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    expect_true(all(cells$resolved == "TRUE"))
+    for (id in c("l0-seqc-site", "l0-qpair-refusal", "l0-lipid-identity", "l0-lipid-s3-refusal")) {
+        row <- cells[cells$l0_id == id, ]
+        expect_identical(row$source_file, "docs/qa/kit-317/baseline-091/manifest.tsv", info = id)
+        man <- utils::read.delim(file.path(root, bl_root, "manifest.tsv"), colClasses = "character", na.strings = character())
+        expect_true(grepl(paste0("/", row$units, "/records-summary.tsv"), man$dest_path[[as.integer(row$source_row) - 1L]], fixed = TRUE), info = id)
+    }
+    expect_true(all(cells$units %in% unique(vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 2L))))
+})
+
+test_that("N-04: --l0 builds the 8.1 L0 (cell list, sealed schema-check, blind-compare with the pinned map), not the 17 counted jobs; the ceiling is 26; the baseline root and its manifest hash are checked", {
+    skip_if(Sys.which("python3") == "")
+    d <- withr::local_tempdir(); mp <- file.path(d, "l0-map.tsv"); expect_identical(make_map(mp)$status, 0L)
+    msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
+    base <- c("--l0", "--l0-map", shQuote(mp), "--baseline-root", bl_root, "--manifest-sha256", msha)
+    o <- file.path(d, "gen")
+    expect_identical(gen(file.path(d, "g0"), c(base, "--inject", "over_ceiling"))$status, 1L)      # the gate still works (a 12 core-h ceiling in this fixture)
+    expect_identical(gen(file.path(d, "g1"), "--l0")$status, 1L)                                # the map, baseline root and manifest hash are required
+    expect_identical(gen(file.path(d, "g2"), c("--l0", "--l0-map", shQuote(mp), "--baseline-root", bl_root, "--manifest-sha256", strrep("0", 64L)))$status, 1L)   # wrong manifest hash
+    expect_identical(gen(file.path(d, "g3"), c("--l0", "--l0-map", shQuote(mp), "--baseline-root", "docs/qa/kit-317/no-such-folder", "--manifest-sha256", msha))$status, 1L)   # absent root
+    for (x in c("g0", "g1", "g2", "g3")) expect_false(dir.exists(file.path(d, x)))
     r <- gen(o, base)
-    expect_identical(r$status, 1L)                                                       # the projection is above 12 core-h: a recorded decision first
-    expect_true(any(grepl("above the 12 core-h ceiling", r$out, fixed = TRUE)))
-    expect_false(dir.exists(o))
-    expect_identical(gen(o, "--l0")$status, 1L)                                          # the map, baseline root and manifest hash are required
-    r <- gen(o, c(base, "--accept-over-ceiling"))
     expect_identical(r$status, 0L)
     reqs <- list.files(file.path(o, "requests"), "[.]json$", full.names = TRUE)
     expect_length(reqs, 3L)
     all_scripts <- unlist(lapply(reqs, function(f) jsonlite::read_json(f, simplifyVector = FALSE)$scripts), recursive = FALSE)
     cnt <- Filter(function(s) basename(s$path) == "counted.R", all_scripts)
-    expect_length(cnt, sum(utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())$resolved == "TRUE"))
+    cells <- utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    expect_length(cnt, nrow(cells))
     expect_true(all(vapply(cnt, function(s) identical(s$env$K317_L0, "1") && identical(s$env$K295_SCORER, "schema-check"), NA)))
     expect_true(all(vapply(cnt, function(s) k317CheckOnlyTokens(s$args[[7L]]), NA)))
     sj <- Filter(function(s) basename(s$path) == "score-job.R", all_scripts)
     expect_length(sj, 3L); expect_true(all(vapply(sj, function(s) identical(s$env$K295_SCORER, "schema-check"), NA)))
-    expect_length(Filter(function(s) basename(s$path) == "k317-blind-compare.R", all_scripts), 3L)
+    bc <- Filter(function(s) basename(s$path) == "k317-blind-compare.R", all_scripts)
+    expect_length(bc, 3L); expect_identical(bc[[1L]]$args[[3L]], msha)
     prj <- utils::read.delim(file.path(o, "l0-projection.tsv"), colClasses = "character")
-    expect_true(any(prj$l0_id == "PROJECTION"))
-    expect_true(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")) >= 1L)      # the units the tree does not name are listed, not guessed
+    expect_true(any(grepl("L0 ceiling 26", prj$resolved, fixed = TRUE)))
+    expect_identical(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")), 0L)
     rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
     expect_identical(rec$map_sha256, digest::digest(file = mp, algo = "sha256"))
-    # an ordinary score-job in L0 is refused by the generator; a map that misses a cell is refused
+    expect_identical(rec$baseline_manifest_sha256, msha)
+    expect_identical(rec$l0_ceiling_decision, "DISPATCH-STATE 2026-12-05, L0 ceiling 26")
     d2 <- withr::local_tempdir()
-    expect_identical(gen(d2, c(base, "--accept-over-ceiling", "--inject", "l0_score"))$status, 1L)
+    expect_identical(gen(d2, c(base, "--inject", "l0_score"))$status, 1L)                      # an ordinary score-job in L0 is refused
     m <- utils::read.delim(mp, colClasses = "character"); utils::write.table(m[!grepl("|cox-full|", m$l0_key, fixed = TRUE), ], mp, sep = "\t", quote = FALSE, row.names = FALSE)
-    d3 <- withr::local_tempdir()
-    expect_identical(gen(file.path(d3, "g"), c(base, "--accept-over-ceiling"))$status, 1L)
+    expect_identical(gen(file.path(d2, "g"), c(base, "--accept-over-ceiling"))$status, 1L)      # a map that misses a cell is refused
 })
 
 # ---- the second repair pass (addendum 1: N-01, N-03, N-05..N-09, VAL-588) ----------------------------------------------------
