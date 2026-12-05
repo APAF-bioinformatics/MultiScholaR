@@ -242,16 +242,14 @@ test_that("KIT-319 T5b: the note follows a head change made elsewhere (state_upd
   plain <- k319Single("lipid", k319Ladder(1e3, 1e8))
   workflow <- module_ci_lipid_qc_workflow(flagged)
   owner <- workflow$state_manager
-  selectWorkflowStateReference(owner, "lipid_raw_data_s4")
   bus <- shiny::reactiveValues(state_update_trigger = 0L)
   for (name in ls(workflow)) bus[[name]] <- workflow[[name]]
-  owner$saveState("kit319_plain", plain, workflow$config_list, "KIT-319 T5b: a table of peak areas")
-  selectWorkflowStateReference(owner, "lipid_raw_data_s4")
-  seen <- list()
+  seen <- new.env(parent = emptyenv())
   k319Tab(bus, function(session) {
     session$flushReact()
     seen$before <- k319Html(session$getOutput("qc-intensity-concentration_hint"))
-    selectWorkflowStateReference(owner, "kit319_plain")
+    # The head moves to a table of peak areas (a step made elsewhere), and the bus announces it.
+    owner$saveState("kit319_plain", plain, workflow$config_list, "KIT-319 T5b: a table of peak areas")
     bus$state_update_trigger <- 1L
     session$flushReact()
     seen$after <- k319Html(session$getOutput("qc-intensity-concentration_hint"))
