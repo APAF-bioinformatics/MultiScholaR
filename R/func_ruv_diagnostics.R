@@ -55,10 +55,17 @@ RUV_DIAGNOSTICS_ENUMERATED <- 999L
 #' @noRd
 RUV_DIAGNOSTICS_DRAWS <- 999L
 
-#' D3 is computed without a request only up to this size (features measured in every sample times samples squared;
-#' ticket 3.7: 20,000 features by 100 samples), and the automatic request stops after this many seconds.
+#' D3 is computed without a request only up to this size (features measured in every sample times samples squared:
+#' 17,361 features by 24 samples, 4,340 by 48, 1,000 by 100), and the automatic request stops after this many seconds,
+#' per assay. The size is the ticket's 2e8 lowered by the measured timing (ticket 3.7; KIT-316 audit I-05, ledger
+#' VAL-637). Basis: the request of a design with a declared batch, which holds two count estimates, on one core with the
+#' reference BLAS (`docs/qa/workflow-execution/kit/kit-316/pilot/k316-timing-grid.tsv`): at 1e7 it took 212 s, 76 s and
+#' 43 s at 24, 48 and 100 samples, inside 270 s (the 300 s less a tenth for a slower machine) on all three; at 2e7 it
+#' took 434 s at 24 samples. The time follows the number of features more than this size (the estimate shuffles every
+#' row): below the size, 60,000 features by 12 samples took 694 s, so such a request still ends `timed_out`. Above the
+#' size the entry has the size status and the "Compute" control.
 #' @noRd
-RUV_DIAGNOSTICS_AUTO_SIZE <- 2e8
+RUV_DIAGNOSTICS_AUTO_SIZE <- 1e7
 
 #' @noRd
 RUV_DIAGNOSTICS_AUTO_DEADLINE <- 300

@@ -437,6 +437,20 @@ No counted request has been sent. What each finding got:
 
 ### Runs of the correction pass
 
+**CP-T, the timing grid (run 47525383089, `pilot/k316-timing-grid.tsv`; simulator line, 6.13 core-h against 4.7 projected).** Seconds of the two-variant shuffle request (a declared batch; one core, reference BLAS), measured and, in brackets, predicted:
+
+| samples | 1e7 | 2e7 | 3e7 | 5e7 |
+|---|---|---|---|---|
+| 24 | 212 (161) | 434 (321) | 680 (482) | 1,205 (803) |
+| 48 | 76 (71) | 156 (141) | 238 (212) | 403 (353) |
+| 100 | 43 (40) | 80 (80) | 118 (120) | 197 (200) |
+
+At 12 samples: 194 s for 20,000 features (predicted 133) and 694 s for 60,000 (predicted 400). Every status `ok`.
+- **The constant, by the rule committed before the run: `RUV_DIAGNOSTICS_AUTO_SIZE` = 1e7** (it was 2e8). Basis: 1e7 is the largest of the four candidates at which the request ended inside 270 s on all three shapes (212, 76, 43 s); at 2e7 it took 434 s at 24 samples. The predicted outcome was 1e7.
+- **The seconds were not as predicted on the shapes of few samples.** Within 30 % at 48 samples (7 to 14 % above) and at 100 (0 to 7 %); at 24 samples 32 to 50 % above, at 12 samples 46 and 74 % above. The three-point description underestimates the cost per feature: the request costs about 10 to 12 ms per feature measured in every sample at 12 and 24 samples (18 ms at 48, 43 ms at 100), so its time follows the number of features more than features times samples squared.
+- **Limit that follows, recorded and not repaired (the form of the size rule is the ticket's; for the coordinator).** Below the limit a design with a declared batch and more than about 25,000 features measured in every sample at 12 to 24 samples outlasts the 300 s (seen: 60,000 by 12, size 8.6e6, 694 s) and shows `timed_out`, with no "Compute" control after it; without a declared batch (one estimate) the same happens from about 50,000 such features. Proteomics, lipidomics and metabolomics tables rarely have that many features measured in every sample; transcriptomics after its expression filter can come near the first figure. A rule on the number of features, or "Compute" after `timed_out`, would close it; neither is in ticket 3.7, so nothing was changed.
+- **What the lower limit means for the validation.** Every simulator cell is far below it (largest: transcriptomics R6N12, 2.7e6), so no counted run changes. Public units above 1e7 (for example 5,000 features by 60 samples, 1.8e7) get the size status from the automatic request; freeze part 2 must ask for the shuffle part there (`requested = TRUE`, as "Compute" does). To be written into part 2 before any public request.
+
 ## Not verified on this base (stated so that no reader takes them as tested)
 
 - The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) has no test: no limpa store fixture is built in the file. It is written from the code it reads; nothing has executed it. `test-dia-limpa-ruv-rules.R` and `test-kit266-limpa-combined-qc-figure.R` fail or pass on the head exactly as on the base, which shows only that the existing limpa journeys are undisturbed.

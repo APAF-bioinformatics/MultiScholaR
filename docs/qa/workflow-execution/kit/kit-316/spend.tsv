@@ -220,3 +220,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47517420508	kit316-s-lc-s4-5	plan	success	0.53	0.04
 47517420508	kit316-s-lc-s4-5	scripts	success	19.33	1.29
 47517420508	kit316-s-lc-s4-5	results	success	0.43	0.03
+47525383089	kit316-s-timing-grid-1	plan	success	0.48	0.03
+47525383089	kit316-s-timing-grid-1	scripts	success	91.05	6.07
+47525383089	kit316-s-timing-grid-1	results	success	0.45	0.03
