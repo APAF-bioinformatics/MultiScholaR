@@ -1,0 +1,22 @@
+{
+  "requested_by": "ONDISK F-02: fail-first of the new test file on base+file against head (managed 2,000-id protected and RUV lists)",
+  "label": "ONDISK F-02 new tests, base+file vs head 666c569b",
+  "package_commit": "666c569b3d9bff850639ff790dfa36d71108df43",
+  "base_commit": "e350d03eec3f0efef28b147c3f13403a8ec9e6df",
+  "tools_ref": "",
+  "tests": [
+    "test-ondisk-f02-supplied-list-transport.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
