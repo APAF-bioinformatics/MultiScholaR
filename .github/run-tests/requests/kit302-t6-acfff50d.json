@@ -1,0 +1,54 @@
+{
+  "requested_by": "KIT-302 repair (K302I-13/14/17): one targeted base/head run on the merged head, with identity and the 240 MB scale case",
+  "label": "KIT-302 repair T6 on acfff50d",
+  "package_commit": "acfff50dfda0c4e3b1e376ff8afa8886a72ebc09",
+  "base_commit": "c400a63b75b29004347cf6ba0e61a2518fa5f7de",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-import-core.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-prot-design-log2.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "data.table"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/identity.R",
+      "args": [
+        "id-out"
+      ],
+      "out": "id-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/scale-case.R",
+      "args": [
+        "scale-240",
+        "240",
+        "no",
+        "ok",
+        "yes",
+        "sc-out"
+      ],
+      "out": "sc-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 45
+    }
+  ],
+  "fetch_refs": [
+    "kit-295"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
