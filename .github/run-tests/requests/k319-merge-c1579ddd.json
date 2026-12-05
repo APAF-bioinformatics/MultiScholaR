@@ -1,0 +1,28 @@
+{
+  "requested_by": "KIT-319 merge checkpoint: narrow dependents of the changed functions plus R CMD check, base (staging merge-base 3c77d97e) versus head c1579ddd",
+  "label": "KIT-319 merge checkpoint, base 3c77d97e vs head c1579ddd",
+  "package_commit": "c1579dddd0407172b779ed4a3f3a128e1f8661fc",
+  "base_commit": "3c77d97e9453a637ee3e4868ab75b41bb0fe54e6",
+  "tools_ref": "",
+  "tests": [
+    "test-kit319-concentration-hint.R",
+    "test-omic-qc-module.R",
+    "test-lipid-01k-qc-intensity-shared.R",
+    "test-metab-01q-qc-intensity-module-characterization.R",
+    "test-module-ci-lipid-qc.R",
+    "test-module-ci-metab-qc.R",
+    "test-kit312-qc-modules-control-list.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
