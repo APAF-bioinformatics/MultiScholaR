@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-313 section 5.2 pilot, simulator s3: 20 runs per cell, seeds 9001-9020, head A; instrument projection only, sets no limit",
+  "label": "KIT-313 pilot s3 head A 7815b1ed",
+  "package_commit": "7815b1edc2ef439f619bdd9722f640d983fb2f8e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/s3_trx.R",
+      "args": [
+        "k313-pilot-s3",
+        "20",
+        "20",
+        "4",
+        "all",
+        "9001"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,23,31,32,33,34,41,42,43"
+      },
+      "out": "k313-pilot-s3",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
