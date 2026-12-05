@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-314 closure re-check 4 (VAL-629): staging 64993307 vs the merge head 9c44a281; MULTISCHOLAR_TRX_MANIFEST_NOTE=1; no R CMD check; projected 5 core-h, ceiling 8",
+  "label": "KIT-314 landing contact points, base 64993307 vs head 9c44a281",
+  "package_commit": "9c44a2811c871daba7f01d19420922bdf1acd552",
+  "base_commit": "64993307c837b65daaf2a64e4d3d2d18a19233e8",
+  "tools_ref": "",
+  "tests": [
+    "test-ondisk-f02-supplied-list-transport.R",
+    "test-ondisk-f02-request-path.R",
+    "test-workflow-omics-application-reads.R",
+    "test-omic-qc-module.R",
+    "test-kit319-concentration-hint.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
