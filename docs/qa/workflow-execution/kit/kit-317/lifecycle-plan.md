@@ -13,3 +13,13 @@ beyond the instrument-defect rule. Reading the results: `.github/run-tests/fetch
 
 Not covered by the lifecycle: wiring `k317Download()` into the 0.9.2 counted scripts (done with that re-cut harness; the hook is two
 lines in `k295FetchTicket`), and sha-checking of the extracted members of cox (`valFetchInputs` does that downstream).
+
+## Outcome
+
+Pass 1 (2026-12-04): key `k317-inputs-v1-37534e19...`, fill run 47434122196, restore run 47440989004, both passed (superseded by the repair pass, F-01 ExFold row).
+
+Repair pass (2026-12-04/05), package commit `90ec5d6c`: fill run 47444694900 (scripts job 43.05 min, script 1,975 s, 45/45 rows ok, saved,
+`save_refused=none`); restore run 47450710368 (scripts job 11.1 min, script 36 s, `restore_hit=true`, no save, 10 of 10 checks TRUE incl. the
+ExFold row, 46 of 46 rows hash). Key `k317-inputs-v1-2f90d8d25de5eadfc35009b88d1b2f39`, manifest sha256
+`2f90d8d25de5eadfc35009b88d1b2f39644a5249b6b70b48ea7c7c4145196aa9`, 44 blobs, 1,877,289,251 bytes, 1.44 GiB stored. The pass-1 entry
+(1.44 GiB) still exists and expires unused.
