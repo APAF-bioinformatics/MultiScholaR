@@ -403,3 +403,22 @@ One correction pass if a prediction fails; a mechanics failure with no result is
 **Not predicted with confidence (never run, written without R).** The service stand-in and the acceptance for a product-only action (P1 is a state-producing step with a completion context; this action has none); whether D5's usable count stays 70 with identifiers the data do not hold. A failure in those mechanics with no result is an instrument defect of the test (VAL-54).
 
 **Budget.** About 1.9 core-h for the pair (two jobs). The engineering line stands at about 123 of 124 after E15, so this is not sent until the coordinator decides the line.
+
+### E16, addendum before the send (coordinator, 2026-12-05, ledger VAL-628: the engineering ceiling is 170 core-h; the staging merge was allowed)
+
+Request `kit316-m-f02-1`: head = the commit that holds this text (the successor of a535f515d; nothing under `R/` or `tests/` differs from it), base + file = cf77379b6 (the tree of the merge 448269905 with the head's panel test file; the two sides differ in the one name of `WORKFLOW_SUPPLIED_LIST_PARAMETERS` and its comment). Files: `test-kit316-ruv-diagnostics-panel.R`, `test-ondisk-f02-request-path.R`, `test-ondisk-f02-supplied-list-transport.R`; `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`. Predictions as E16; for the two ondisk files: `ok` on both sides with the same counts (their counts on staging are not known to me). A mechanics failure of the new test with no result is re-sent under VAL-537 after one correction of the test. Projection: about 2.1 core-h, to about 125.8 of 170.
+
+## E17. The files not repeated in E15, on the head after the staging merge (committed before the request `kit316-n-rest-1`)
+
+**Head** as E16's addendum (kit-316 with staging 3c77d97e9, origin/kit-314 d2978e775, the F-01 repair and `control_ids` as a saved list). Head only; read against run 47492537778 (E13, head 11d432439) and KIT-314's own pass of its N-10 change (its run 47493383381).
+
+**Files (7), three shards.** For F-01: `test-prot-norm-core.R`, `test-gui-entry-proteomics.R`. For KIT-314's N-10 change: `test-kit129-run-path.R`, `test-kit200-prot-da-no-value-proteins.R`, `test-trx-ruv-designs.R`, `test-prot-ruv-factors-in-model.R`, `test-workflow-analysis-record.R`. `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`.
+
+**Predictions.**
+- `test-prot-norm-core.R`: failed, 1503 passed and 387 failed, the failures and messages of E13. `test-gui-entry-proteomics.R`: failed, 77 and 116, the same.
+- `test-kit129-run-path.R`: `ok`, 831 expectations and 1 skipped (825 in E13 and KIT-314's N-12 test, as in its run).
+- `test-kit200-prot-da-no-value-proteins.R` 538, `test-trx-ruv-designs.R` 373, `test-workflow-analysis-record.R` 353: `ok`, the counts of E13. `test-prot-ruv-factors-in-model.R`: failed in the same 3 named expectations, 309 passed.
+
+**Not predicted with confidence.** The staging merge changed how every worker request's file is written (the supplied-list transport). These files run managed steps with supplied lists (`ruv_control_ids`, `protected_features`); a difference there would be the transport's or the merge's and is analysed before anything is corrected. In `test-prot-norm-core.R` a count or a log line could differ where a test opens the normalisation tab while another action holds the application (the F-01 repair); as E15.
+
+**Projection.** About 95 minutes of tests in three jobs, about 8.4 core-h, to about 134 of 170.
