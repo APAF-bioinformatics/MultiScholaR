@@ -293,3 +293,24 @@ of arms 23 and 31-34 with a recorded `k` has `k_pos` and `k_neg` filled, and `k`
 column of the existing set other than `seconds` equals probe 47294912374's value for the same cell, run, arm and subset, or else the
 difference is stated and attributed (the R tree of that probe, fc43af95, is older than head A; a difference confined to the joint statistic and
 its bound would be that, not this amendment); **AP4** the run keeps the lifecycle checks that passed in the earlier re-send.
+
+**AN1 (2026-12-05, amendment row for the 5.3 analysis script; before any setting request; rulings VAL-605 and VAL-608, provisional with them).**
+Script: `docs/qa/workflow-execution/kit/kit-313/analysis/k313_limits.R` on branch `kit-313-analysis` at `96b91956d32f7702639d4ee2fc5e15d5654fdde8`,
+sha256 `92224c3f6d9947099d9a72afdcfc370d811f0b37768885d60ecadeaa477853bf` (the meta files of both steps record it, and `accept` refuses a different
+script, seed table, limits file or selection file). Tests: `tests/testthat/test-kit313-analysis-limits.R` sha256
+`4cf49ed186f21f678303da44ef9a39a511d563cb3ca9e7c70926447054cd330d`; run 47494111817 head 283 passed 0 failed, base 9403f43e (11dd2cac plus the fixtures)
+196 passed 29 failed 9 errors (first pair 47493016701 held 6 head failures of one group, corrected once). Rulings enacted: A1 per-stratum seed table
+(simulator, cell, S, A; sha256 in both meta files); A2 S4 filed only where the two assays share k (amendment A4 columns), mixed-k runs counted not pooled,
+non-integer k and duplicate stratum keys refused; A3 limits and selection sha256 given to `accept` from the limits commit; A4 script sha256 and commit in
+the meta; A5 a warning bound exists only inside a refusal domain, and at acceptance a warning whose marks are met is "accepted" only when the refusal is
+"accepted", else "withheld" (VAL-608); A6 an S1 floor that binds nowhere takes arm 34's evidence, S2 and S3 ship floor 0; A7 every (rule, core cell, reference)
+pair and the S2, C5, H65 stress terms are required; A8 duplicate rows and a missing arm 2 stop the run; A10 reporting tables; A11 no limits row for a 2-group
+(simulator, k) whose null quantile rises with samples per group, reported (VAL-608); A12 citation. Readings kept as the auditor read them: R1 no simulator cell
+is confounded; R2 S4 limits are written for lipidomics and metabolomics (kernel identity); R3 the `full` subset only; R4 candidate bounds are the observed
+values; R5 an empty assumption-holding pool gives no warning domain; R6 a share qualifies only if compared with each named reference (strengthened by A7);
+R7 a floor outside any refusal domain has false refusal 0, the denominator is the floor runs inside a refusal domain; R8 a share the acceptance runs cannot
+evaluate is not confirmed (0.75 ships). Also stated: share comparisons are point estimates; arm 23 is reported beside the decisive references and does not decide.
+S4 probe (amendment A4, run 47493137575, same seeds 9001-9005): AP1-AP4 hold. All 30 existing columns other than `seconds` equal both pilot 47490516011 and
+probe 47294912374 on all 550 rows; the six new columns are filled on all 400 ok rows of arms 23, 31-34, 41-43 (k equals the mean, joint and bound equal the larger
+of the two assays); one arm 31 run (G4 9004) has different k per assay (2 and 1); 21 of 21 lifecycle checks passed.
+
