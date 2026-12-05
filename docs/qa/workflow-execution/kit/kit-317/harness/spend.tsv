@@ -37,4 +37,12 @@ S3 lane (ceiling 20 core-h, separate from the closed 26 lane; started 2026-12-05
 47492711628	809	0.90	S3 head 2 (VAL-537 instrument run 1 of the S3 lane)
 47496309001	662	0.74	S3 repair base 2
 47496310963	689	0.77	S3 repair head
-S3 lane total	3525	3.92	ceiling 20 core-h, 16.08 left
+47512384049	854	0.95	k317s3-failbase3-2f1e4b76
+47512388573	826	0.92	k317s3-head4-ca362f8b
+47512386410	724	0.80	k317s3-guicheck-ca362f8b
+47513758107	804	0.89	k317s3-head5-a51899da
+47513755845	1126	1.25	k317s3-guicheck2-a51899da
+47515487351	813	0.90	k317s3-head6-f4c0199f
+47515485348	1833	2.04	k317s3-guicheck3-f4c0199f
+47518283538	1227	1.36	k317s3-guicheck4-45943d07
+S3 lane total	11732	13.04	ceiling 20 core-h, 6.96 left
