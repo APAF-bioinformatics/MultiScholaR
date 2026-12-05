@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-313 head B audit repairs: test-kit129-run-path.R (M36, M42 changed) on head bc3c0feb only, no base run (base by-value failure shown by run 47547371384); predictions HB4",
+  "label": "KIT-313 head B4 kit129 head only, bc3c0feb",
+  "package_commit": "bc3c0feb6f55d52dc9c0222cc6fb9ff847738af0",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
