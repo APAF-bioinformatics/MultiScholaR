@@ -394,7 +394,7 @@ omicNormDrive <- function(omic, steps) {
             acc$captures[[step]] <- record
             acc$slots[[step]] <- slots
         }
-        ctx <- list(ruv_design = defaults$ruv_design, set = set, read = read, tab = tab, workflow = workflow, paths = paths, acc = acc,
+        ctx <- list(omic = omic, ruv_design = defaults$ruv_design, set = set, read = read, tab = tab, workflow = workflow, paths = paths, acc = acc,
             capture = capture, keep = function(name, value) acc$extra[[name]] <- value,
             flags = function() omicNormFlags(shiny::isolate(shiny::reactiveValuesToList(norm_data)), workflow$state_manager),
             closed = function() session$isClosed(),
@@ -436,6 +436,10 @@ omicNormScenarioSteps <- function(scenario) {
         # KIT-315: where the design radio's default is Skip (`none`), the legacy Automatic and Manual modes are reachable
         # only under the `legacy` design, as in the browser; the driver chooses it with the mode.
         if (identical(ctx$ruv_design, "none") && !is.null(args$ruv_mode) && !identical(args$ruv_mode, "skip")) args$ruv_design <- "legacy"
+        # VAL-643 (3): lipid and metab pre-select groups_all_features, so their scenarios choose the design by the mode: the
+        # Skip entry (`none`) for skip, `legacy` for Automatic and Manual. Transcriptomics is unchanged.
+        if (ctx$omic %in% c("lipid", "metab") && !is.null(args$ruv_mode))
+            args$ruv_design <- if (identical(args$ruv_mode, "skip")) "none" else "legacy"
         do.call(ctx$set, args)
         ctx$set(run_normalization = n)
     }
@@ -1751,6 +1755,8 @@ test_that("W5 (D7): the export's progress and summary time are each omic's", {
     export <- function(omic) {
         steps <- list(
             run = function(ctx) {
+                # VAL-643: no ruv_design is set, so this run uses the pre-selected groups_all_features, not Skip; the
+                # assertions (progress lines, summary time) do not depend on RUV.
                 ctx$set(apply_itsd = FALSE, norm_method = "cyclicloess", ruv_mode = "skip")
                 ctx$set(run_normalization = 1L)
             },

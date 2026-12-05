@@ -28,8 +28,9 @@
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
-   "Skip RUV" stays the pre-selected choice, and a default run is unchanged, unless you have supplied a control list: then the pre-selected
-   choice is the RUV that uses your list, and a default run is corrected.
+   The estimate from all features is the pre-selected choice, as in proteomics and transcriptomics (VAL-643), so a default run is corrected;
+   when the design declares technical replicates, the estimate from the technical replicates is pre-selected instead. "Skip RUV"
+   stays in the list. When you have supplied a control list, the pre-selected choice is the RUV that uses your list.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the

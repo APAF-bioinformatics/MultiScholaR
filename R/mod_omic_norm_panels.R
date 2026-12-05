@@ -936,11 +936,6 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NUL
         if (table$selected %in% ids[open]) table$selected else table$recommended
     if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
         table$selected <- "supplied_controls"
-        # KIT-315 (audit F-05): Skip is then not the default; its row drops the label's "(default)" (draft wording for the owner).
-        table$options <- lapply(table$options, function(option) {
-            if (identical(option$id, "none") && !is.null(option$label)) option$label <- sub(" \\(default\\)$", "", option$label)
-            option
-        })
     }
     table
 }

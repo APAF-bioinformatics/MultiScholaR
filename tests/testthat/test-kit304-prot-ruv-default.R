@@ -62,11 +62,11 @@ test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and
     expect_identical(shown, character())
 })
 
-test_that("KIT-304 T1c (KIT-315, VAL-561): lipidomics and metabolomics show the design section with the option unset and pre-select Skip (the `none` entry); the option overrides the per-omic default", {
+test_that("KIT-304 T1c (KIT-315, VAL-561): lipidomics and metabolomics show the design section with the option unset and pre-select groups_all_features (VAL-643); the option overrides the per-omic default", {
     kit304Unset()
     for (omic in c("lipidomics", "metabolomics")) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
-    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_design"]], "none")
-    expect_identical(omicsUiInputDefaults(mod_metab_norm_ui("norm"))[["norm-ruv_design"]], "none")
+    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
+    expect_identical(omicsUiInputDefaults(mod_metab_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
     withr::local_options(list(MultiScholaR.ruv_design_panel = TRUE))
     for (omic in c("lipidomics", "proteomics")) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
     withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
