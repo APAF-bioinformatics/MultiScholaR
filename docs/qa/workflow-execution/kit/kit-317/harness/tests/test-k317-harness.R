@@ -617,20 +617,25 @@ test_that("N-04/P-02/P-04: the three per-job maps are the builder's output, hold
     pins <- utils::read.delim(file.path(hdir, "l0-maps.sha256"), header = FALSE, colClasses = "character")
     cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
     expect_true(all(cells$resolved == "TRUE"))
-    all_units <- list()
+    all_units <- list(); fpn_n <- list()
     for (jb in pins$V1) {
         m <- utils::read.delim(file.path(hdir, paste0("l0-map-", jb, ".tsv")), colClasses = "character", na.strings = character())
         expect_identical(digest::digest(file = file.path(hdir, paste0("l0-map-", jb, ".tsv")), algo = "sha256"), pins$V2[pins$V1 == jb])
         expect_true(all(lengths(strsplit(m$l0_key, "|", fixed = TRUE)) == 6L))
         expect_true(all(grepl("^[0-9]+/[0-9]+/[^#]+#", m$ref_key[m$kind == "baseline"])))
         expect_true(all(lengths(strsplit(m$ref_key[m$kind == "within"], "|", fixed = TRUE)) == 6L))      # S3: a within pair names an L0 cell of the same job
-        expect_false(any(grepl("call_counts", m$fields[grepl("\\|first_pass_nulls\\|", m$l0_key)])))      # S3 (r0.5 T-04): the first_pass_nulls pairs do not compare call counts
+        fpn <- m[grepl("\\|first_pass_nulls\\|", m$l0_key) & m$kind == "baseline", ]      # U-04 (amended T-04): only the transcriptomics first_pass_nulls pairs drop call counts
+        is_trx <- vapply(strsplit(fpn$l0_key, "|", fixed = TRUE), `[`, "", 3L) == "trx_screen"
+        expect_false(any(grepl("call_counts", fpn$fields[is_trx])))
+        expect_true(all(grepl("call_counts", fpn$fields[!is_trx])))
+        fpn_n[[jb]] <- c(trx = sum(is_trx), other = sum(!is_trx))
         expect_true(all(m$fields[grepl("\\|supplied_controls\\|", m$l0_key)] == "controls_matched"))
         mu <- unique(vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 2L))
         expect_setequal(mu, cells$units[cells$job == jb])      # only this job's units: a pair of another job is never "missing" here
         all_units[[jb]] <- mu
     }
     expect_identical(sum(lengths(all_units)), length(unique(unlist(all_units))) + 0L + sum(duplicated(unlist(all_units))))
+    expect_identical(Reduce(`+`, fpn_n), c(trx = 5L, other = 10L))      # 15 first_pass_nulls pairs: 5 transcriptomics, 10 other omics
     for (id in c("l0-seqc-site", "l0-qpair-refusal", "l0-lipid-identity", "l0-lipid-s3-refusal")) {
         row <- cells[cells$l0_id == id, ]
         expect_identical(row$source_file, "docs/qa/kit-317/baseline-091/manifest.tsv", info = id)
@@ -941,7 +946,8 @@ test_that("N-09: the report filter drops replica runs and the replica-only none 
     for (f in c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv", "pair-split-summary.tsv", "pair-concordance.tsv")) tsv(data.frame(option = plan$option, median = c("0.1", "0.2")), file.path(sc, f))
     tsv(data.frame(option_a = "none", option_b = "first_pass_nulls", jaccard = "0.5"), file.path(sc, "agreement.tsv"))
     writeLines("u1@none", file.path(sc, "replica-runs.txt"))
-    k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "res"))
+    tsv(data.frame(run = rep("u1@none", 2L), field = c("pre_sha256", "matrix_pre_sha256"), result = "equal"), file.path(d, "rc.tsv"))
+    k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "res"), file.path(d, "rc.tsv"))
     rd <- function(f) utils::read.delim(file.path(d, "res", f), colClasses = "character")
     expect_identical(rd("metrics.tsv")$run, "u1@first_pass_nulls")            # replica run dropped; the other option kept, its baseline_run still names the replica
     expect_identical(rd("metrics.tsv")$baseline_run, "u1@none")
@@ -1000,7 +1006,8 @@ test_that("T-01, T-02: score-job.R uploads option and replica in plan-columns.ts
     d <- withr::local_tempdir(); sc <- file.path(d, "scored"); dir.create(sc)
     file.copy(file.path(pb, c("plan-columns.tsv", "replica-runs.txt")), sc)
     tsv(data.frame(run = c("u_none", "u_fp"), option = c("none", "first_pass_nulls"), measure = "m"), file.path(sc, "metrics.tsv"))
-    r <- run_script("k317-report-filter.R", c(shQuote(sc), shQuote(file.path(sc, "plan-columns.tsv")), shQuote(file.path(d, "res"))))
+    tsv(data.frame(run = rep("u_none", 2L), field = c("pre_sha256", "matrix_pre_sha256"), result = "equal"), file.path(d, "rc.tsv"))
+    r <- run_script("k317-report-filter.R", c(shQuote(sc), shQuote(file.path(sc, "plan-columns.tsv")), shQuote(file.path(d, "res")), shQuote(file.path(d, "rc.tsv"))))
     expect_identical(r$status, 0L)
     expect_identical(utils::read.delim(file.path(d, "res", "metrics.tsv"), colClasses = "character")$run, "u_fp")
 })
@@ -1019,12 +1026,13 @@ test_that("T-03, T-04, T-05: the filter refuses a list that differs from the pla
     expect_identical(refusal_class(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o2"))), "k317_report_filter_out_dir_not_empty")
     expect_identical(readLines(file.path(d, "o2", "old.txt")), "stale")
     expect_false(dir.exists(file.path(d, "o1")))
-    k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o3"))
+    tsv(data.frame(run = rep("u1@none", 2L), field = c("pre_sha256", "matrix_pre_sha256"), result = "equal"), file.path(d, "rc.tsv"))
+    k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o3"), file.path(d, "rc.tsv"))
     expect_identical(list.files(d, "k317-building"), character())      # the temporary folder is gone
     note <- readLines(file.path(d, "o3", "report-filter-note.txt"))
     expect_true(grepl("metrics.tsv", note, fixed = TRUE)); expect_false(grepl("unit-note", note, fixed = TRUE))
     dir.create(file.path(d, "o4"))      # an empty existing folder is fine
-    expect_identical(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o4")), "metrics.tsv")
+    expect_identical(k317ReportFilter(sc, file.path(d, "plan.tsv"), file.path(d, "o4"), file.path(d, "rc.tsv")), "metrics.tsv")
 })
 
 test_that("S3: counted.R marks the replicas by option in every design and variant, parses bd and bdn2 into design BD, and writes the replica cells from the cell specification", {
@@ -1070,21 +1078,76 @@ test_that("S3: record_fields_all_present is read over the fields the cell's opti
     expect_identical(k317L0UnitRows(uo4, cells)$status$record_fields_all_present, "TRUE")
 })
 
-test_that("S3: the design BD step enters the declared batch level by level through the design tab, and refuses a design without the column", {
+test_that("U-02: the design BD step enters the batch per omic (design_matrix-builder- for proteomics, design-builder- otherwise), through the sample-name match, then runs the original step", {
     env <- new.env(parent = globalenv()); src295(env)
     design <- data.frame(sample = c("s1", "s2", "s3", "s4"), group = c("a", "a", "b", "b"), batch = c("p1", "p2", "p1", "p2"), stringsAsFactors = FALSE)
-    calls <- character()
-    api <- list(design_overrides = function() calls <<- c(calls, "overrides"), set = function(values) calls <<- c(calls, paste0("set:", paste(names(values), collapse = "+"), "=", paste(unlist(values), collapse = ","))),
-                press = function(id) calls <<- c(calls, paste0("press:", id)), design = function(...) calls <<- c(calls, "design"))
-    script <- list(steps = list(list(id = "import", run = function(api) NULL), list(id = "design", run = function(api) stop("replaced"))))
-    out <- env$k295BatchDesignScript(script, design, "batch")
-    out$steps[[2L]]$run(api)
-    expect_identical(calls[[1L]], "overrides"); expect_identical(calls[[length(calls)]], "design")      # the batch is entered before the design is built
-    expect_identical(sum(grepl("^press:design-builder-assign_batch$", calls)), 2L)
-    expect_true(any(grepl("batch_value=s1,s3,p1", calls, fixed = TRUE)) || any(grepl("selected_runs+design-builder-batch_value=s1,s3,p1", calls, fixed = TRUE)))
-    expect_identical(out$steps[[1L]]$id, "import")
-    expect_identical(refusal_class(env$k295BatchDesignScript(script, design[, c("sample", "group")], "batch")), "simpleError")
-    expect_true(any(grepl("k317_bd_no_batch_column", tryCatch(env$k295BatchDesignScript(script, design, ""), error = function(e) conditionMessage(e)), fixed = TRUE)))
+    mk_api <- function(offered) {
+        calls <- character(); h <- new.env()
+        h$calls <- function() calls
+        list(h = h, api = list(
+            choices = function(id) { calls <<- c(calls, paste0("choices:", id)); offered },
+            helpers = list(e2e_match_available_values = function(declared, offered) { calls <<- c(calls, "match"); paste0("RUN_", declared) }),
+            set = function(values) calls <<- c(calls, paste0("set:", paste(names(values), collapse = "+"), "=", paste(unlist(values), collapse = ","))),
+            press = function(id) calls <<- c(calls, paste0("press:", id))), calls = function() calls)
+    }
+    for (pre in c("design_matrix-builder-", "design-builder-")) {
+        ran <- FALSE
+        script <- list(steps = list(list(id = "import", press = "import-save", run = function(api) NULL),
+                                    list(id = "design", press = paste0(pre, "save_results"), run = function(api) ran <<- TRUE)))
+        out <- env$k295BatchDesignScript(script, design, "batch")
+        m <- mk_api(c("RUN_s1", "RUN_s2", "RUN_s3", "RUN_s4"))
+        out$steps[[2L]]$run(m$api)
+        cl <- m$calls()
+        expect_true(ran, info = pre)      # the original step runs after the entries
+        expect_identical(sum(cl == paste0("press:", pre, "assign_batch")), 2L, info = pre)
+        expect_true(any(grepl(paste0("set:", pre, "selected_runs+", pre, "batch_value=RUN_s1,RUN_s3,p1"), cl, fixed = TRUE)), info = pre)      # the names are the matched ones, not the declared ones
+        expect_false(any(grepl("press:design-builder-assign_batch|press:design_matrix-builder-assign_batch", setdiff(cl, paste0("press:", pre, "assign_batch")))), info = pre)
+        expect_identical(out$steps[[1L]]$id, "import")
+    }
+    expect_identical(refusal_class(env$k295BatchDesignScript(list(steps = list()), design[, c("sample", "group")], "batch")), "simpleError")
+    expect_true(any(grepl("k317_bd_no_batch_column", tryCatch(env$k295BatchDesignScript(list(steps = list()), design, ""), error = function(e) conditionMessage(e)), fixed = TRUE)))
+})
+
+test_that("U-06: supplied-controls record fields: protected_kept_sha256 is required whenever a list was held (a null key = none kept), the exemption count only when a control was kept", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp)); cells <- file.path(tmp, "cells")
+    mk <- function(tag, si_extra, outcomes) {
+        uo <- file.path(tmp, tag); dir.create(uo)
+        writeLines(c("c1", "c2"), file.path(uo, "controls-list.txt"))
+        plant(file.path(uo, "cells.tsv"), "cell\texit\nu1@none\tcompleted\nu1@supplied_controls\tcompleted")
+        plant(file.path(cells, "u1@none", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nc1\t3")
+        plant(file.path(cells, "u1@supplied_controls", "matrix_pre_ruv.tsv"), paste0("feature_id\ts1\nf1\t1\nc1\t3", si_extra))
+        write_record(uo, "u1@none", "none", unit = "u1"); write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1")
+        write_arec(uo, "u1@supplied_controls", list(list(step = "ruv", outcomes = outcomes)))
+        k317L0UnitRows(uo, cells)$status
+    }
+    base <- list(ruv_controls_removed = 0, ruv_controls_removed_sha256 = "x")
+    # kept nothing: the sha is a JSON null (the landed writer, qcKeptByExemptionOutcomes), the count is 0 -> complete without the count being required
+    st0 <- mk("k0", "", c(base, list(protected_kept_sha256 = NULL, ruv_control_count_kept_by_exemption = 0)))
+    st0 <- st0[grepl("supplied_controls", st0$cell_key), ]
+    expect_identical(st0$has_protected_kept_sha256, "none_kept"); expect_identical(st0$record_fields_all_present, "TRUE")
+    st0b <- mk("k0b", "", c(base, list(protected_kept_sha256 = NULL)))
+    expect_identical(st0b$record_fields_all_present[grepl("supplied_controls", st0b$cell_key)], "TRUE")      # no count needed when nothing was kept
+    # the sha key absent while a list was held: missing
+    st0c <- mk("k0c", "", base)
+    expect_identical(st0c$record_fields_all_present[grepl("supplied_controls", st0c$cell_key)], "FALSE")
+    # kept one: both fields present -> TRUE, the count missing -> FALSE
+    st1 <- mk("k1", "\nc2\t4", c(base, list(protected_kept_sha256 = "abc", ruv_control_count_kept_by_exemption = 1)))
+    expect_identical(st1$record_fields_all_present[grepl("supplied_controls", st1$cell_key)], "TRUE")
+    st1b <- mk("k1b", "\nc2\t4", c(base, list(protected_kept_sha256 = "abc")))
+    expect_identical(st1b$record_fields_all_present[grepl("supplied_controls", st1b$cell_key)], "FALSE")
+})
+
+test_that("U-05: the report filter refuses a job-b replica list that is not covered by a passing replica check", {
+    tmp <- withr::local_tempdir()
+    sc <- file.path(tmp, "scored"); dir.create(sc)
+    writeLines("u_none", file.path(sc, "replica-runs.txt"))
+    plant(file.path(sc, "plan-columns.tsv"), "run\toption\treplica\tprimary_ok\tnuisance_missing\nu_none\tnone\tTRUE\tTRUE\tFALSE")
+    plant(file.path(sc, "metrics.tsv"), "run\tmetric\nu_none\t1")
+    expect_error(k317ReportFilter(sc, file.path(sc, "plan-columns.tsv"), file.path(tmp, "o1"), NULL), class = "k317_report_filter_replica_unchecked")
+    tsv(data.frame(run = "other", field = c("pre_sha256", "matrix_pre_sha256"), result = "equal"), file.path(tmp, "rc.tsv"))
+    expect_error(k317ReportFilter(sc, file.path(sc, "plan-columns.tsv"), file.path(tmp, "o2"), file.path(tmp, "rc.tsv")), class = "k317_report_filter_replica_unchecked")      # a run absent from the check
+    tsv(data.frame(run = "u_none", field = c("pre_sha256", "matrix_pre_sha256"), result = c("equal", "missing")), file.path(tmp, "rc2.tsv"))
+    expect_error(k317ReportFilter(sc, file.path(sc, "plan-columns.tsv"), file.path(tmp, "o3"), file.path(tmp, "rc2.tsv")), class = "k317_report_filter_replica_unchecked")      # a missing result is not a pass
 })
 
 test_that("S3: the L0 cell list carries the design BD cells (TMT, SEQC, qpair, lipid_s3), the maps their within-job pairs, and the request record the sha256 of l0-cells.tsv and the provisional mark", {

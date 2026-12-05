@@ -14,7 +14,7 @@ l0-schurch:schurch-full_groups_all_features	baseline	schurch_full|schurch-full|t
 l0-schurch:schurch-full_legacy_automatic	baseline	schurch_full|schurch-full|trx_screen|legacy_automatic|N1|A	47175266220/1/schurch-full#schurch-full_legacy_automatic	fingerprint;matrix_pre_ruv;call_counts
 l0-schurch:schurch-full_legacy_manual	baseline	schurch_full|schurch-full|trx_screen|legacy_manual|N1|A	47175266220/1/schurch-full#schurch-full_legacy_manual	fingerprint;matrix_pre_ruv;call_counts
 l0-schurch:schurch-full_none	baseline	schurch_full|schurch-full|trx_screen|none|N1|A	47175266220/1/schurch-full#schurch-full_none	fingerprint;matrix_pre_ruv;call_counts
-l0-tl4-lifecycle:A15_first_pass_nulls	baseline	A15|A15|metab_lc|first_pass_nulls|N1|A	47175272898/1/A15#A15_first_pass_nulls	fingerprint;matrix_pre_ruv
+l0-tl4-lifecycle:A15_first_pass_nulls	baseline	A15|A15|metab_lc|first_pass_nulls|N1|A	47175272898/1/A15#A15_first_pass_nulls	fingerprint;matrix_pre_ruv;call_counts
 l0-tl4-lifecycle:A15_groups_all_features	baseline	A15|A15|metab_lc|groups_all_features|N1|A	47175272898/1/A15#A15_groups_all_features	fingerprint;matrix_pre_ruv;call_counts
 l0-tl4-lifecycle:A15_legacy_automatic	baseline	A15|A15|metab_lc|legacy_automatic|N1|A	47175272898/1/A15#A15_legacy_automatic	fingerprint;matrix_pre_ruv;call_counts
 l0-tl4-lifecycle:A15_legacy_manual	baseline	A15|A15|metab_lc|legacy_manual|N1|A	47175272898/1/A15#A15_legacy_manual	fingerprint;matrix_pre_ruv;call_counts
@@ -32,8 +32,8 @@ l0-qpair-refusal:qpair-cross_laboratory-D5_groups_all_features	baseline	quartet_
 l0-qpair-refusal:qpair-cross_laboratory-D5_legacy_automatic	baseline	quartet_pairs|qpair-cross_laboratory-D5|trx_screen|legacy_automatic|N1|A	47175248968/1/qpair-cross_laboratory-D5#qpair-cross_laboratory-D5_legacy_automatic	fingerprint;matrix_pre_ruv;call_counts
 l0-qpair-refusal:qpair-cross_laboratory-D5_legacy_manual	baseline	quartet_pairs|qpair-cross_laboratory-D5|trx_screen|legacy_manual|N1|A	47175248968/1/qpair-cross_laboratory-D5#qpair-cross_laboratory-D5_legacy_manual	fingerprint;matrix_pre_ruv;call_counts
 l0-qpair-refusal:qpair-cross_laboratory-D5_none	baseline	quartet_pairs|qpair-cross_laboratory-D5|trx_screen|none|N1|A	47175248968/1/qpair-cross_laboratory-D5#qpair-cross_laboratory-D5_none	fingerprint;matrix_pre_ruv;call_counts
-l0-lipid-identity:lipid_s0-u001_first_pass_nulls_N2	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|first_pass_nulls|N2|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_first_pass_nulls_N2	fingerprint;matrix_pre_ruv
-l0-lipid-identity:lipid_s0-u001_first_pass_nulls	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|first_pass_nulls|N1|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_first_pass_nulls	fingerprint;matrix_pre_ruv
+l0-lipid-identity:lipid_s0-u001_first_pass_nulls_N2	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|first_pass_nulls|N2|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_first_pass_nulls_N2	fingerprint;matrix_pre_ruv;call_counts
+l0-lipid-identity:lipid_s0-u001_first_pass_nulls	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|first_pass_nulls|N1|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_first_pass_nulls	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-identity:lipid_s0-u001_groups_all_features_N2	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|groups_all_features|N2|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_groups_all_features_N2	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-identity:lipid_s0-u001_groups_all_features	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|groups_all_features|N1|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_groups_all_features	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-identity:lipid_s0-u001_legacy_automatic_N2	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|legacy_automatic|N2|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_legacy_automatic_N2	fingerprint;matrix_pre_ruv;call_counts
@@ -44,8 +44,8 @@ l0-lipid-identity:lipid_s0-u001_none_N2	baseline	lipid_s0|lipid_s0-u001|lipid_ca
 l0-lipid-identity:lipid_s0-u001_none	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|none|N1|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_none	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-identity:lipid_s0-u001_supplied_controls_N2	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|supplied_controls|N2|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_supplied_controls_N2	controls_matched
 l0-lipid-identity:lipid_s0-u001_supplied_controls	baseline	lipid_s0|lipid_s0-u001|lipid_canonical|supplied_controls|N1|A	47175291193/1/lipid_s0-u001#lipid_s0-u001_supplied_controls	controls_matched
-l0-lipid-s3-refusal:lipid_s3-u001_first_pass_nulls_N2	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|first_pass_nulls|N2|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_first_pass_nulls_N2	fingerprint;matrix_pre_ruv
-l0-lipid-s3-refusal:lipid_s3-u001_first_pass_nulls	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|first_pass_nulls|N1|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_first_pass_nulls	fingerprint;matrix_pre_ruv
+l0-lipid-s3-refusal:lipid_s3-u001_first_pass_nulls_N2	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|first_pass_nulls|N2|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_first_pass_nulls_N2	fingerprint;matrix_pre_ruv;call_counts
+l0-lipid-s3-refusal:lipid_s3-u001_first_pass_nulls	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|first_pass_nulls|N1|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_first_pass_nulls	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-s3-refusal:lipid_s3-u001_groups_all_features_N2	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|groups_all_features|N2|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_groups_all_features_N2	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-s3-refusal:lipid_s3-u001_groups_all_features	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|groups_all_features|N1|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_groups_all_features	fingerprint;matrix_pre_ruv;call_counts
 l0-lipid-s3-refusal:lipid_s3-u001_legacy_automatic_N2	baseline	lipid_s3|lipid_s3-u001|lipid_canonical|legacy_automatic|N2|A	47175297322/1/lipid_s3-u001#lipid_s3-u001_legacy_automatic_N2	fingerprint;matrix_pre_ruv;call_counts

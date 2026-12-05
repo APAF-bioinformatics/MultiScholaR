@@ -1,11 +1,11 @@
 pair_id	kind	l0_key	ref_key	fields
-l0-p15-dia:p15-full_first_pass_nulls	baseline	p15|p15-full|prot_dia|first_pass_nulls|N1|A	47175225372/1/p15-full#p15-full_first_pass_nulls	fingerprint;matrix_pre_ruv
+l0-p15-dia:p15-full_first_pass_nulls	baseline	p15|p15-full|prot_dia|first_pass_nulls|N1|A	47175225372/1/p15-full#p15-full_first_pass_nulls	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-dia:p15-full_groups_all_features	baseline	p15|p15-full|prot_dia|groups_all_features|N1|A	47175225372/1/p15-full#p15-full_groups_all_features	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-dia:p15-full_legacy_automatic	baseline	p15|p15-full|prot_dia|legacy_automatic|N1|A	47175225372/1/p15-full#p15-full_legacy_automatic	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-dia:p15-full_legacy_manual	baseline	p15|p15-full|prot_dia|legacy_manual|N1|A	47175225372/1/p15-full#p15-full_legacy_manual	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-dia:p15-full_none	baseline	p15|p15-full|prot_dia|none|N1|A	47175225372/1/p15-full#p15-full_none	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-dia:p15-full_supplied_controls	baseline	p15|p15-full|prot_dia|supplied_controls|N1|A	47175225372/1/p15-full#p15-full_supplied_controls	controls_matched
-l0-p15-limpa:p15-full_first_pass_nulls	baseline	p15|p15-full|prot_dia_limpa|first_pass_nulls|N1|A	47175231472/1/p15-full#p15-full_first_pass_nulls	fingerprint;matrix_pre_ruv
+l0-p15-limpa:p15-full_first_pass_nulls	baseline	p15|p15-full|prot_dia_limpa|first_pass_nulls|N1|A	47175231472/1/p15-full#p15-full_first_pass_nulls	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-limpa:p15-full_groups_all_features	baseline	p15|p15-full|prot_dia_limpa|groups_all_features|N1|A	47175231472/1/p15-full#p15-full_groups_all_features	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-limpa:p15-full_legacy_correction	baseline	p15|p15-full|prot_dia_limpa|legacy_correction|N1|A	47175231472/1/p15-full#p15-full_legacy_correction	fingerprint;matrix_pre_ruv;call_counts
 l0-p15-limpa:p15-full_legacy_covariates	baseline	p15|p15-full|prot_dia_limpa|legacy_covariates|N1|A	47175231472/1/p15-full#p15-full_legacy_covariates	fingerprint;matrix_pre_ruv;call_counts

@@ -125,10 +125,22 @@ k317RecField <- function(r, name, arec = NULL) {
 K317_PER_ASSAY_FIELDS <- c("ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_outcome", "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain")
 K317_PER_ASSAY_ROUTES <- c("lipid_canonical", "metab_lc")
 
-#' "TRUE", "FALSE" or "not_written" for one field of one cell (presence only, never content).
+#' Is the key `name` written in the cell's record (any value, a JSON null included)? `k317RecField` cannot tell a null from an absent key.
+k317RecKey <- function(r, name, arec = NULL) {
+    if (!is.null(arec)) {
+        for (st in arec$steps) if (name %in% names(st$outcomes)) return(TRUE)
+        if (name %in% names(arec)) return(TRUE)
+    }
+    name %in% names(r) || name %in% names(r$ruv_record)
+}
+
+#' "TRUE", "FALSE", "none_kept" or "not_written" for one field of one cell (presence only, never content). `none_kept` is the landed writer's form for a
+#' filter that kept no supplied control: `protected_kept_sha256` is written as NA (`qcKeptByExemptionOutcomes`, R/func_general_ruv_factor_count.R:827-832 on
+#' v0.9-staging 0ff3ca69d), which the record carries as a null; the key is there, so the field is written, not absent (U-06).
 k317FieldState <- function(r, f, ar = NULL) {
     route <- as.character(k317One(r$route, ""))
     if (!is.null(k317RecField(r, f, ar))) return("TRUE")
+    if (identical(f, "protected_kept_sha256") && k317RecKey(r, f, ar)) return("none_kept")
     if (route %in% K317_PER_ASSAY_ROUTES) {
         if (identical(f, "ruv_first_pass_estimator")) return("not_written")
         if (f %in% K317_PER_ASSAY_FIELDS) { v <- k317RecField(r, paste0(f, "_per_assay"), ar); return(as.character(is.list(v) && length(v) > 0L && !any(vapply(v, is.null, NA)))) }
@@ -137,8 +149,9 @@ k317FieldState <- function(r, f, ar = NULL) {
 }
 
 #' The fields an option writes (S3, predictions-092 section 7 rule 2): the eight KIT-313 names for `first_pass_nulls`; the KIT-312 names for
-#' `supplied_controls` (the exemption count only where the held list kept a control the filters would remove: `extra_kept`); the two KIT-314 names
-#' for the batch options. NULL for any other option (record_fields_all_present reads `not_applicable`).
+#' `supplied_controls` (`protected_kept_sha256` is required whenever a list was held, and `none_kept` satisfies it; the exemption count only where the held
+#' list kept a control the filters would remove: `extra_kept`; the landed writer cited at `k317FieldState`); the two KIT-314 names for the batch options.
+#' NULL for any other option (record_fields_all_present reads `not_applicable`).
 k317RequiredFields <- function(option, extra_kept = FALSE) {
     switch(option,
         first_pass_nulls = c("ruv_first_pass_control_share", "ruv_first_pass_control_min", "ruv_first_pass_estimator", K317_PER_ASSAY_FIELDS),
@@ -151,7 +164,8 @@ k317RequiredFields <- function(option, extra_kept = FALSE) {
 k317AllPresent <- function(option, state, extra_kept = FALSE) {
     req <- k317RequiredFields(option, extra_kept)
     if (is.null(req)) return("not_applicable")
-    as.character(all(state[req][state[req] != "not_written"] == "TRUE"))
+    x <- state[req]; x <- x[x != "not_written"]
+    as.character(all(x %in% c("TRUE", "none_kept")))
 }
 
 k317Flat <- function(v) if (is.null(v) || !length(v)) "" else paste(as.character(unlist(v)), collapse = ";")
@@ -559,8 +573,9 @@ K317_REPORT_SET_FILES <- c("set-summary.tsv", "ks-level.tsv", "pair-summary.tsv"
 #' it needs `run`, `option` and `replica`, and the list must equal the plan's replica runs (T-03).
 #' Refuses (classed, nothing written) when `replica-runs.txt` is missing (the file is written, possibly empty, in every job: T-02), the plan lacks a column,
 #' a listed run is not a plan run, the list differs from the plan's replica runs, or `out_dir` is not empty (T-04). The copy is built in a temporary
-#' folder beside `out_dir` and renamed at the end. Writes `report-filter-note.txt`: the files that lost rows (names only, no count; T-05).
-k317ReportFilter <- function(scored_dir, plan_file, out_dir) {
+#' folder beside `out_dir` and renamed at the end. A job with replica runs also needs the passing result of `k317-replica-check.R` (`replica_check`,
+#' its `replica-check.tsv`: every listed run `equal` in both fields), else it refuses with `k317_report_filter_replica_unchecked` (U-05). Writes `report-filter-note.txt`: the files that lost rows (names only, no count; T-05).
+k317ReportFilter <- function(scored_dir, plan_file, out_dir, replica_check = NULL) {
     rf <- file.path(scored_dir, "replica-runs.txt")
     if (!file.exists(rf)) k317Halt("k317_report_filter_no_replica_list", "replica-runs.txt is missing from the scored folder; nothing is copied")
     rd <- function(f) utils::read.delim(f, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
@@ -572,6 +587,14 @@ k317ReportFilter <- function(scored_dir, plan_file, out_dir) {
     if (!identical(sort(unique(replicas)), sort(unique(plan$run[plan$replica %in% "TRUE"])))) k317Halt("k317_report_filter_list_mismatch", "replica-runs.txt differs from the plan's replica runs; nothing is copied")
     if (dir.exists(out_dir) && length(list.files(out_dir, all.files = TRUE, no.. = TRUE))) k317Halt("k317_report_filter_out_dir_not_empty", "the results folder is not empty; nothing is copied")
     job_b <- length(replicas) > 0L
+    # U-05: a job-b replica is dropped only when `k317-replica-check.R` found it equal to job a's twin (both fields, no `missing`); without that result the filter refuses
+    if (job_b) {
+        rc <- if (!is.null(replica_check) && file.exists(replica_check)) rd(replica_check) else NULL
+        need <- expand.grid(run = unique(replicas), field = c("pre_sha256", "matrix_pre_sha256"), stringsAsFactors = FALSE)
+        ok_rc <- !is.null(rc) && all(c("run", "field", "result") %in% names(rc)) &&
+            all(vapply(seq_len(nrow(need)), function(i) { x <- rc$result[rc$run == need$run[[i]] & rc$field == need$field[[i]]]; length(x) >= 1L && all(x == "equal") }, NA))
+        if (!ok_rc) k317Halt("k317_report_filter_replica_unchecked", "job b's replica runs are not all equal to job a's in the replica check; nothing is copied")
+    }
     tmp <- paste0(sub("/+$", "", out_dir), ".k317-building")
     unlink(tmp, recursive = TRUE, force = TRUE); dir.create(tmp, recursive = TRUE)
     ok <- FALSE; on.exit(if (!ok) unlink(tmp, recursive = TRUE, force = TRUE), add = TRUE)

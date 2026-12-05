@@ -154,6 +154,17 @@ def skeleton_plan(name, jobs, path):
 
 L0_CEILING_CORE_H = 26.0      # DISPATCH-STATE 2026-12-05, L0 ceiling 26 (coordinator budget decision; was 12 in 8.1 (h))
 L0_CEILING_DECISION = "DISPATCH-STATE 2026-12-05, L0 ceiling 26"
+# Open at the KIT-314 landing (audit Addendum 6 of AUDIT-KIT-317-harness-impl-20261205.md; coordinator rulings recorded with them)
+S3_OPEN_ITEMS = [
+    "U-01: no arm exists for batch_in_model and groups_all_features_batch (k295Arm stops on them; msrval valArmRuvDesign refuses both): at the landing write raw arms list(options = MultiScholaR.ruv_design_panel TRUE, overrides = the norm-prefix ruv_design, design_overrides) with the ruv head expectation, per route family, from the landed option ids; fixture: k295Arm returns an arm for both ids on each family",
+    "U-03 (coordinator ruling): every batch arm checks the applied ruv_design against the requested option after the norm step; a mismatch makes the cell invalid_option_reset, never scored and reported; the expected refusal for qpair and lipid_s3 is observed as the GUI closure or reset, not as a completed cell (the class from omicBatchDeclaration() on the saved design, inestimable_pairs computed by the runner; message pattern added to message-patterns.tsv and re-pinned)",
+    "U-05: the report filter requires a passing k317-replica-check.R result (done in the S3 repair pass, k317_report_filter_replica_unchecked); at the landing add the bd/bdn2 tokens with none (BD) to both R6b jobs so the job-a twin exists",
+    "U-08: settle at the landing against declaration 1.3: either count the 32 refusal-only none (BD) cells in 1.3 and 7.1, or let a refusal-only bd group omit none in the generator and the request check",
+    "U-09 (coordinator ruling): the stop rule is whichever binds first, the VAL-610 total cap or the per-job 1.5 x rule; at the re-pin set L0_CEILING_CORE_H and L0_CEILING_DECISION to the VAL-610 value (final projection x 1.1); the base est_min and the cell counts of each scaled row are in l0-cells.tsv (base_est_min, cells_before, cells_after) and est_min is checked against them",
+    "U-10: l0_rows() and l0_cells_sha256 read l0-cells.tsv from the working tree: at the landing read it with git show <package-commit>:<path> (or refuse when the working-tree copy differs) as the maps are",
+    "the design BD cells of the 17 counted jobs and their sizing wait for KIT-314 to land (N-10)",
+]
+L0_STOP_NOTE = "whichever binds first: the campaign total cap (VAL-610: the final projection x 1.1, set at the re-pin; until then the constant above) or the per-job 1.5 x rule"
 L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are provisional until KIT-314 lands; final re-pin on the landed commit"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
@@ -169,6 +180,12 @@ def l0_only(r):
     if r.get("bd"): s += f";bd={r['bd']}"
     if r.get("bdn2"): s += f";bdn2={r['bdn2']}"
     return s
+
+def l0_est_check(rows):
+    """U-09: a row with a cell factor records its base est_min and its cell counts; est_min is the rounded product."""
+    for r in rows:
+        if r.get("cells_before"):
+            if round(float(r["base_est_min"]) * int(r["cells_after"]) / int(r["cells_before"])) != round(float(r["est_min"])): refuse(f"est_min of {r['l0_id']} is not base_est_min x cells_after / cells_before")
 
 def l0_map_check(path, job_rows):
     """The pinned map of one job: every l0_key must name a unit of that job's cells, and every resolved cell of the job must be in at least one pair."""
@@ -232,6 +249,7 @@ def build_l0(a, work):
     man_sha = sha256_file(bm)
     if man_sha != a.manifest_sha256: refuse("the sha256 of the baseline manifest.tsv differs from --manifest-sha256")
     rows = l0_rows()
+    l0_est_check(rows)
     res = [r for r in rows if r["resolved"] == "TRUE"]; unres = [r for r in rows if r["resolved"] != "TRUE"]
     jobs = collections.OrderedDict()
     for r in rows: jobs.setdefault(r["job"], []).append(r)
@@ -248,8 +266,8 @@ def build_l0(a, work):
         w.writerow(["PROVISIONAL", "", "", L0_PROVISIONAL])
         for jb, v in jobs.items():
             pm = sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN
-            w.writerow([f"STOP-RULE job {jb}", jb, round(pm, 1), f"cancelled by the coordinator if the run exceeds {1.5 * pm:.0f} min (1.5 x projected)"])
-        w.writerow(["STOP-RULE total", "", "", f"the coordinator cancels any L0 request still running once the cumulative L0 core-h across requests reaches {L0_CEILING_CORE_H:g}; the 1.5 x rule applies per request on top (Q-03, coordinator decision 2026-12-05)"])
+            w.writerow([f"STOP-RULE job {jb}", jb, round(pm, 1), f"cancelled by the coordinator if the run exceeds {1.5 * pm:.0f} min (1.5 x projected); {L0_STOP_NOTE}"])
+        w.writerow(["STOP-RULE total", "", "", f"the coordinator cancels any L0 request still running once the cumulative L0 core-h across requests reaches {L0_CEILING_CORE_H:g}; {L0_STOP_NOTE} (Q-03, coordinator decision 2026-12-05)"])
     with open(os.path.join(work, "l0-open.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "note"])
         for r in unres: w.writerow([r["l0_id"], r["note"]])
@@ -272,7 +290,7 @@ def build_l0(a, work):
         d = request(rq, scripts, a.package_commit, True, a.inject)
         d["_job_minutes"] = validate(d, True)
         reqs[rq] = d
-    return reqs, dict(l0_cells_sha256=sha256_file(os.path.join(HERE, "l0-cells.tsv")), l0_provisional=L0_PROVISIONAL, map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule="cancel a request whose run exceeds 1.5 x its projected minutes; no L0 request past 26 core-h", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
+    return reqs, dict(l0_cells_sha256=sha256_file(os.path.join(HERE, "l0-cells.tsv")), l0_provisional=L0_PROVISIONAL, map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule=f"cancel a request whose run exceeds 1.5 x its projected minutes, or any request still running once the cumulative L0 core-h reaches {L0_CEILING_CORE_H:g}; {L0_STOP_NOTE}", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
 
 def build_counted(a, work):
     prefix = "k317"
@@ -348,7 +366,7 @@ def main(argv=None):
                    "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
                    "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " (in the job, --files semantics; score-job.R refuses on its rows)"],
                    "post_run_checks": ([H + "/k317-replica-check.R <job a out folder> <job b out folder> <out dir> (R6b job b replica rows: instrument condition, never reported)"] if rq.endswith("-b") and "r6b" in rq else []),
-                   "open_items": ["the design BD cells of the 17 counted jobs and their sizing wait for KIT-314 to land (N-10)"] + ([L0_PROVISIONAL] if a.l0 else []), **extra_rec}
+                   "open_items": S3_OPEN_ITEMS + ([L0_PROVISIONAL] if a.l0 else []), **extra_rec}
             json.dump(rec, open(os.path.join(work, "records", f"{rq}.record.json"), "w"), indent=2)
         if os.path.isdir(outdir): os.rmdir(outdir)
         os.rename(work, outdir)      # N-08: moved into place only after every check passed

@@ -150,23 +150,29 @@ k295AdjustScript <- function(script, route, option) {
 
 #' KIT-317 S3 (PROVISIONAL until KIT-314 lands and one L0 run reads it): the design step of a design BD cell enters the declared batch (the unit's
 #' `batch_main` column of plan-config.tsv) through the design tab's own input, as KIT-314's tests do (`batch_value`, `assign_batch`; origin/kit-314
-#' `R/mod_omic_design_builder.R`), one level at a time before the design is built. An unnamed batch column or one the design lacks stops the cell
-#' with a classed message (nothing is run on an invented batch).
+#' `R/mod_omic_design_builder.R`), one level at a time, and then runs the route's own design step unchanged (its prefix, `tech_rep` and `match` stay the
+#' route's: U-02). The builder prefix is the step's own (`design-builder-` for DIA, trx, lipid and metabolomics; `design_matrix-builder-` for the
+#' proteomics LFQ and TMT routes: msrval `scripts.R`), read from the step's save button. The declared sample names are mapped to the names the builder
+#' offers (`e2e_match_available_values`, as the design step's `match` does) before they are entered. An unnamed batch column or one the design lacks stops
+#' the cell with a classed message (nothing is run on an invented batch).
 k295BatchDesignScript <- function(script, design, batch_col) {
     if (is.null(batch_col) || is.na(batch_col) || !nzchar(batch_col) || !(batch_col %in% names(design)))
         stop("k317_bd_no_batch_column: design BD needs the declared batch column of the unit's design", call. = FALSE)
-    lv <- split(as.character(design$sample), as.character(design[[batch_col]]))
     for (i in seq_along(script$steps)) {
         if (!identical(script$steps[[i]]$id, "design")) next
+        pre <- sub("save_results$", "", script$steps[[i]]$press[[1L]])
         script$steps[[i]]$run <- local({
-            levels_by_batch <- lv
+            run0 <- script$steps[[i]]$run; pre <- pre
             function(api) {
-                api$design_overrides()
-                for (k in seq_along(levels_by_batch)) {
-                    api$set(stats::setNames(list(levels_by_batch[[k]], names(levels_by_batch)[[k]]), c("design-builder-selected_runs", "design-builder-batch_value")))
-                    api$press("design-builder-assign_batch")
+                offered <- api$choices(paste0(pre, "selected_runs"))
+                samples <- as.character(design$sample)
+                if (length(offered)) samples <- as.character(api$helpers$e2e_match_available_values(samples, offered))
+                by_batch <- split(samples, as.character(design[[batch_col]]))
+                for (k in seq_along(by_batch)) {
+                    api$set(stats::setNames(list(by_batch[[k]], names(by_batch)[[k]]), paste0(pre, c("selected_runs", "batch_value"))))
+                    api$press(paste0(pre, "assign_batch"))
                 }
-                api$design(prefix = "design-builder-", tech_rep = TRUE, match = "design-builder-selected_runs")
+                run0(api)
             }
         })
     }
