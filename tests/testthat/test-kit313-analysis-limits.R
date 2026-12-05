@@ -635,6 +635,61 @@ test_that("S4 floor rows are filed under the k their two assays share; a mixed-k
     expect_equal(floor$table$mixed_k_rows, c(40L, 0L, 0L))
 })
 
+# --- AN3 (VAL-631 (2)): bounds on the shipped share only, the pooled rule stays available ---------------------------------
+
+# kitStratumA with the null of arms 32 to 34 lowered to i / 4000: arm 31 (the shipped share, 0.75) has the heavy null tail.
+# Shipped: warn 900 / 2000, refuse 975 / 2000 (as kitStratumA, arm 31 alone). Pooled over the four shares (4,000 null runs, 3,000
+# of them at most 0.25): refuse 900 / 2000 (100 of 4,000 above), warn 600 / 2000 (400 of 4,000 above).
+kitHeavyShipped <- function() {
+    rows <- kitStratumA(noise = FALSE)
+    low <- rows$cell == "C0" & rows$arm %in% c("32", "33", "34")
+    rows$joint_corr[low] <- rows$run[low] / 4000
+    rows
+}
+
+test_that("the bounds are set on the shipped share's runs by default and on the four shares pooled when asked (AN3)", {
+    k <- kitEnv()
+    work <- tempfile("k313-an3-")
+    kitWriteRuns(file.path(work, "setting"), kitHeavyShipped())
+    seeds <- file.path(work, "seeds.tsv")
+    writeLines(c("simulator\tcell\tS\tA", "S3\tG4\t1500\t500", "S3\tG6\t2100\t600"), seeds)
+    set <- \(...) suppressWarnings(k$k313SetLimits(file.path(work, "setting"), tempfile("out-"), "RUN", seeds, kitScript(), ...))
+    shipped <- set()
+    expect_identical(c(shipped$limits$warn_above, shipped$limits$refuse_above), c(900 / 2000, 975 / 2000))
+    expect_identical(c(shipped$strata$null_seeds, shipped$strata$null_runs), c(1000L, 1000L))
+    pooled <- set(bound = "pooled")
+    expect_identical(c(pooled$limits$warn_above, pooled$limits$refuse_above), c(600 / 2000, 900 / 2000))
+    expect_identical(pooled$strata$null_runs, 4000L)
+    expect_identical(set(bound = "shipped")$limits, shipped$limits)
+    expect_error(set(bound = "arm31"), class = "k313_bad_bound")
+})
+
+test_that("the set meta states the bound rule and the accept meta repeats it (AN3)", {
+    k <- kitEnv()
+    work <- tempfile("k313-an3b-")
+    dir.create(work)
+    rscript <- file.path(R.home("bin"), "Rscript")
+    kitWriteRuns(file.path(work, "setting"), kitHeavyShipped())
+    kitWriteRuns(file.path(work, "acceptance"), kitAcceptRows())
+    seeds <- file.path(work, "seeds.tsv")
+    writeLines(c("simulator\tcell\tS\tA", "S3\tG4\t1500\t500", "S3\tG6\t2100\t600"), seeds)
+    sha <- \(path) digest::digest(file = path, algo = "sha256", serialize = FALSE)
+    for (rule in c("shipped", "pooled")) {
+        out_dir <- file.path(work, paste0("set-", rule))
+        out <- system2(rscript, c(shQuote(kitScript()), "set", shQuote(out_dir), "RUN-SET", shQuote(file.path(work, "setting")),
+            paste0("seeds=", seeds), paste0("bound=", rule)), stdout = TRUE, stderr = TRUE)
+        expect_null(attr(out, "status"), info = paste(out, collapse = "\n"))
+        meta <- readLines(file.path(out_dir, "k313-analysis-meta.txt"))
+        expect_match(k$k313MetaValue(meta, "refusal bound rule"), if (rule == "shipped") "^shipped share only" else "^pooled over the four shares")
+        limits_file <- file.path(out_dir, "k313-limits.tsv")
+        selection_file <- file.path(out_dir, "k313-selection.tsv")
+        k$k313AcceptLimits(limits_file, selection_file, file.path(work, "acceptance"), file.path(work, paste0("acc-", rule)), "RUN-ACC",
+            seeds, kitScript(), file.path(out_dir, "k313-analysis-meta.txt"), sha(limits_file), sha(selection_file))
+        accept_meta <- readLines(file.path(work, paste0("acc-", rule), "k313-analysis-meta.txt"))
+        expect_identical(k$k313MetaValue(accept_meta, "refusal bound rule of the set step:"), k$k313MetaValue(meta, "refusal bound rule"))
+    }
+})
+
 # --- the limits file, its sha256 and the command line ----------------------------------------------------------------
 
 test_that("set and accept run from the command line; every frozen input is checked at acceptance (A1, A3, A4)", {
