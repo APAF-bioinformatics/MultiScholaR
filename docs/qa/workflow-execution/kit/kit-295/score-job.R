@@ -13,16 +13,23 @@ out <- commandArgs(trailingOnly = TRUE)[[1L]]
 if (l0) {   # N-04: every scored output stays in RUNNER_TEMP/val-private; only the allowlisted schema-check.tsv is exported
     source(file.path(K317_DIR, "k317-cache-lib.R")); source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
     out_public <- out; out <- k317L0Private(out_public); options(warn = -1L)
+    options(error = function() {      # P-07: a classed stop leaves its class (and nothing else) in the export
+        cls <- regmatches(geterrmessage(), regexpr("k317_[a-z_]+", geterrmessage())); if (!length(cls)) cls <- "script_error"
+        try({ dir.create(out_public, recursive = TRUE, showWarnings = FALSE); writeLines(cls, file.path(out_public, "error-class.txt")); k317L0Guard(out_public) }, silent = TRUE)
+        cat("L0 score-job failed:", cls, "\n"); quit(status = 1L)
+    })
 }
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 Sys.setenv(K295_ROOT = normalizePath("."))
 mode <- Sys.getenv("K295_SCORER", "score")
 job <- file.path(k295Tmp(), "val-private", "job")
 pf <- list.files(job, "^plan-.*[.]tsv$", full.names = TRUE)
+pf <- pf[!startsWith(basename(pf), "plan-check-")]      # P-08: the plan-check files are not plans
 # KIT-317 N-03: a plan the in-job check refused is not scored
 pcf <- list.files(job, "^plan-check-.*[.]tsv$", full.names = TRUE)
 if (any(vapply(pcf, function(f) nrow(utils::read.delim(f, colClasses = "character", quote = "")) > 0L, NA)))
     stop("k317_plan_check_failed: a plan-check file of the job has rows; nothing is scored", call. = FALSE)
+if (!length(pf) && l0) stop("k317_l0_no_plan: the job folder holds no plan file; an L0 schema-check without a plan checks nothing", call. = FALSE)      # P-07
 if (!length(pf)) { writeLines("no plan file in the job folder", file.path(out, "scorer-status.txt")); quit(status = 0L) }
 plan <- do.call(rbind, lapply(pf, utils::read.delim, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE))
 # R3-04: the pairing columns at job level and the safeguard; R3-11: the primary check; the nuisance columns a set declares but its design lacks
@@ -42,7 +49,7 @@ writeLines(res, file.path(out, "scorer-status.txt"))
 if (l0) {   # N-04: the sealed schema-check's counts, as the allowlisted file only
     sc <- file.path(out, "scorer-schema-check.tsv")
     dir.create(out_public, recursive = TRUE, showWarnings = FALSE)
-    if (file.exists(sc)) file.copy(sc, file.path(out_public, "schema-check.tsv"), overwrite = TRUE)
+    if (file.exists(sc)) k317L0ExportTable(sc, file.path(out_public, "schema-check.tsv"))      # P-01: no n_rows, no count column of any kind
     k317L0Guard(out_public)
     cat("L0 schema-check complete\n")
 }

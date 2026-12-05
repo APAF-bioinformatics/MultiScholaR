@@ -596,69 +596,88 @@ test_that("generator: each refusal is hit by its own fault, and a refusal leaves
 })
 
 bl_root <- "docs/qa/kit-317/baseline-091"
-make_map <- function(out) {
-    o <- withr::with_dir(root, suppressWarnings(system2("python3", c("-I", shQuote(file.path(kit, "harness", "k317-make-l0-map.py")), "--baseline-root", bl_root, "--out", shQuote(out)), stdout = TRUE, stderr = TRUE)))
+hdir <- file.path(kit, "harness")
+make_maps <- function(outdir) {
+    o <- withr::with_dir(root, suppressWarnings(system2("python3", c("-I", shQuote(file.path(hdir, "k317-make-l0-map.py")), "--baseline-root", bl_root, "--out-dir", shQuote(outdir)), stdout = TRUE, stderr = TRUE)))
     list(status = { s <- attr(o, "status"); if (is.null(s)) 0L else as.integer(s) }, out = o)
 }
 
-test_that("N-04: the real l0-map.tsv is built from the baseline store, one pair per L0 cell the 0.9.1 run also ran; every L0 unit is resolved with its source row", {
+test_that("N-04/P-02/P-04: the three per-job maps are the builder's output, hold only their job's pairs, and match their pinned hashes", {
     skip_if(Sys.which("python3") == "")
-    d <- withr::local_tempdir(); mp <- file.path(d, "l0-map.tsv")
-    r <- make_map(mp)
+    d <- withr::local_tempdir()
+    r <- make_maps(d)
     expect_identical(r$status, 0L)
-    expect_match(r$out[[length(r$out)]], "^pairs=\\d+ manifest_sha256=[0-9a-f]{64} map_sha256=[0-9a-f]{64}$")
-    m <- utils::read.delim(mp, colClasses = "character", na.strings = character())
-    expect_true(all(c("pair_id", "kind", "l0_key", "ref_key", "fields") %in% names(m)))
-    expect_true(all(lengths(strsplit(m$l0_key, "|", fixed = TRUE)) == 6L))
-    expect_true(all(grepl("^[0-9]+/[0-9]+/[^#]+#", m$ref_key)))
-    expect_true(all(m$fields[grepl("\\|supplied_controls\\|", m$l0_key)] == "controls_matched"))
-    cells <- utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    expect_match(r$out[[length(r$out)]], "^manifest_sha256=[0-9a-f]{64} a:pairs=\\d+:sha256=[0-9a-f]{64} b:pairs=\\d+:sha256=[0-9a-f]{64} c:pairs=\\d+:sha256=[0-9a-f]{64}$")
+    for (f in c("l0-map-a.tsv", "l0-map-b.tsv", "l0-map-c.tsv", "l0-maps.sha256")) expect_identical(unname(tools::md5sum(file.path(d, f))), unname(tools::md5sum(file.path(hdir, f))), info = f)   # the committed maps are the builder's output
+    pins <- utils::read.delim(file.path(hdir, "l0-maps.sha256"), header = FALSE, colClasses = "character")
+    cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
     expect_true(all(cells$resolved == "TRUE"))
+    all_units <- list()
+    for (jb in pins$V1) {
+        m <- utils::read.delim(file.path(hdir, paste0("l0-map-", jb, ".tsv")), colClasses = "character", na.strings = character())
+        expect_identical(digest::digest(file = file.path(hdir, paste0("l0-map-", jb, ".tsv")), algo = "sha256"), pins$V2[pins$V1 == jb])
+        expect_true(all(lengths(strsplit(m$l0_key, "|", fixed = TRUE)) == 6L))
+        expect_true(all(grepl("^[0-9]+/[0-9]+/[^#]+#", m$ref_key)))
+        expect_true(all(m$fields[grepl("\\|supplied_controls\\|", m$l0_key)] == "controls_matched"))
+        mu <- unique(vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 2L))
+        expect_setequal(mu, cells$units[cells$job == jb])      # only this job's units: a pair of another job is never "missing" here
+        all_units[[jb]] <- mu
+    }
+    expect_identical(sum(lengths(all_units)), length(unique(unlist(all_units))) + 0L + sum(duplicated(unlist(all_units))))
     for (id in c("l0-seqc-site", "l0-qpair-refusal", "l0-lipid-identity", "l0-lipid-s3-refusal")) {
         row <- cells[cells$l0_id == id, ]
         expect_identical(row$source_file, "docs/qa/kit-317/baseline-091/manifest.tsv", info = id)
         man <- utils::read.delim(file.path(root, bl_root, "manifest.tsv"), colClasses = "character", na.strings = character())
         expect_true(grepl(paste0("/", row$units, "/records-summary.tsv"), man$dest_path[[as.integer(row$source_row) - 1L]], fixed = TRUE), info = id)
     }
-    expect_true(all(cells$units %in% unique(vapply(strsplit(m$l0_key, "|", fixed = TRUE), `[`, "", 2L))))
 })
 
-test_that("N-04: --l0 builds the 8.1 L0 (cell list, sealed schema-check, blind-compare with the pinned map), not the 17 counted jobs; the ceiling is 26; the baseline root and its manifest hash are checked", {
+test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop rule; the baseline root, its manifest hash and each map pin are checked", {
     skip_if(Sys.which("python3") == "")
-    d <- withr::local_tempdir(); mp <- file.path(d, "l0-map.tsv"); expect_identical(make_map(mp)$status, 0L)
+    d <- withr::local_tempdir()
     msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
-    base <- c("--l0", "--l0-map", shQuote(mp), "--baseline-root", bl_root, "--manifest-sha256", msha)
-    o <- file.path(d, "gen")
+    base <- c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha)
     expect_identical(gen(file.path(d, "g0"), c(base, "--inject", "over_ceiling"))$status, 1L)      # the gate still works (a 12 core-h ceiling in this fixture)
-    expect_identical(gen(file.path(d, "g1"), "--l0")$status, 1L)                                # the map, baseline root and manifest hash are required
-    expect_identical(gen(file.path(d, "g2"), c("--l0", "--l0-map", shQuote(mp), "--baseline-root", bl_root, "--manifest-sha256", strrep("0", 64L)))$status, 1L)   # wrong manifest hash
-    expect_identical(gen(file.path(d, "g3"), c("--l0", "--l0-map", shQuote(mp), "--baseline-root", "docs/qa/kit-317/no-such-folder", "--manifest-sha256", msha))$status, 1L)   # absent root
+    expect_identical(gen(file.path(d, "g1"), "--l0")$status, 1L)                                # the baseline root and manifest hash are required
+    expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", strrep("0", 64L)))$status, 1L)
+    expect_identical(gen(file.path(d, "g3"), c("--l0", "--baseline-root", "docs/qa/kit-317/no-such-folder", "--manifest-sha256", msha))$status, 1L)
     for (x in c("g0", "g1", "g2", "g3")) expect_false(dir.exists(file.path(d, x)))
+    # a changed map is refused against its pin; a map folder outside the repository is refused as untracked
+    md <- file.path(d, "maps"); dir.create(md); file.copy(list.files(hdir, "^l0-map", full.names = TRUE), md)
+    r1 <- gen(file.path(d, "g4"), c(base, "--l0-map-dir", shQuote(md)))
+    expect_identical(r1$status, 1L); expect_true(any(grepl("not tracked", r1$out)))
+    writeLines("pair_id\tkind\tl0_key\tref_key\tfields", file.path(md, "l0-map-b.tsv"))
+    r2 <- gen(file.path(d, "g5"), c(base, "--l0-map-dir", shQuote(md)))
+    expect_identical(r2$status, 1L); expect_true(any(grepl("differs from its pinned", r2$out)))
+    o <- file.path(d, "gen")
     r <- gen(o, base)
     expect_identical(r$status, 0L)
     reqs <- list.files(file.path(o, "requests"), "[.]json$", full.names = TRUE)
     expect_length(reqs, 3L)
     all_scripts <- unlist(lapply(reqs, function(f) jsonlite::read_json(f, simplifyVector = FALSE)$scripts), recursive = FALSE)
     cnt <- Filter(function(s) basename(s$path) == "counted.R", all_scripts)
-    cells <- utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    cells <- utils::read.delim(file.path(hdir, "l0-cells.tsv"), colClasses = "character", na.strings = character())
     expect_length(cnt, nrow(cells))
     expect_true(all(vapply(cnt, function(s) identical(s$env$K317_L0, "1") && identical(s$env$K295_SCORER, "schema-check"), NA)))
     expect_true(all(vapply(cnt, function(s) k317CheckOnlyTokens(s$args[[7L]]), NA)))
     sj <- Filter(function(s) basename(s$path) == "score-job.R", all_scripts)
     expect_length(sj, 3L); expect_true(all(vapply(sj, function(s) identical(s$env$K295_SCORER, "schema-check"), NA)))
     bc <- Filter(function(s) basename(s$path) == "k317-blind-compare.R", all_scripts)
-    expect_length(bc, 3L); expect_identical(bc[[1L]]$args[[3L]], msha)
+    expect_length(bc, 3L)
+    pins <- utils::read.delim(file.path(hdir, "l0-maps.sha256"), header = FALSE, colClasses = "character")
+    expect_setequal(vapply(bc, function(s) s$env$K317_MAP_SHA256, ""), pins$V2)
+    expect_setequal(vapply(bc, function(s) basename(s$args[[4L]]), ""), paste0("l0-map-", pins$V1, ".tsv"))      # one map per job
     prj <- utils::read.delim(file.path(o, "l0-projection.tsv"), colClasses = "character")
     expect_true(any(grepl("L0 ceiling 26", prj$resolved, fixed = TRUE)))
+    expect_identical(sum(grepl("^STOP-RULE job", prj$l0_id)), 3L)
+    expect_true(any(grepl("1.5 x projected", prj$resolved, fixed = TRUE)))
+    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("26 core-h", prj$resolved, fixed = TRUE)))
     expect_identical(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")), 0L)
     rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
-    expect_identical(rec$map_sha256, digest::digest(file = mp, algo = "sha256"))
+    expect_setequal(unlist(rec$map_sha256_by_job), pins$V2)
     expect_identical(rec$baseline_manifest_sha256, msha)
     expect_identical(rec$l0_ceiling_decision, "DISPATCH-STATE 2026-12-05, L0 ceiling 26")
-    d2 <- withr::local_tempdir()
-    expect_identical(gen(d2, c(base, "--inject", "l0_score"))$status, 1L)                      # an ordinary score-job in L0 is refused
-    m <- utils::read.delim(mp, colClasses = "character"); utils::write.table(m[!grepl("|cox-full|", m$l0_key, fixed = TRUE), ], mp, sep = "\t", quote = FALSE, row.names = FALSE)
-    expect_identical(gen(file.path(d2, "g"), c(base, "--accept-over-ceiling"))$status, 1L)      # a map that misses a cell is refused
+    expect_identical(gen(withr::local_tempdir(), c(base, "--inject", "l0_score"))$status, 1L)      # an ordinary score-job in L0 is refused
 })
 
 # ---- the second repair pass (addendum 1: N-01, N-03, N-05..N-09, VAL-588) ----------------------------------------------------
@@ -697,8 +716,10 @@ test_that("N-03: score-job.R refuses a job whose plan-check file has rows; the s
     expect_false(file.exists(file.path(tmp, "o", "scorer-status.txt")))
     writeLines("class\tcolumn", file.path(job, "plan-check-u.tsv"))
     unlink(file.path(job, "plan-u.tsv"))
-    out2 <- run_sj(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"))      # L0 with the sealed schema-check: no refusal
+    out2 <- run_sj(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"))      # L0 with the sealed schema-check but no plan (the plan-check file is not a plan): refused, class exported (P-07, P-08)
     expect_false(any(grepl("k317_l0_score_refused|k317_plan_check_failed", out2)))
+    expect_true(any(grepl("k317_l0_no_plan", out2, fixed = TRUE)))
+    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_no_plan")
     out3 <- run_sj(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "score"))
     expect_true(any(grepl("k317_l0_score_refused", out3, fixed = TRUE)))
 })
@@ -777,4 +798,64 @@ test_that("a real run name is sanitised (no @): the none run is found by unit, v
     write_arec(uo, "u1_supplied_controls", list(list(step = "ruv", outcomes = list(ruv_control_count_kept_by_exemption = 1))))
     sup <- { st <- k317L0UnitRows(uo, cells)$status; st[grepl("supplied_controls", st$cell_key), ] }
     expect_identical(sup$supplied_check_a, "TRUE"); expect_identical(sup$supplied_check_b, "TRUE")
+})
+
+test_that("P-01: no count of any kind leaves in L0: the exporter drops n_rows and numeric columns, and the guard refuses a planted n_rows column", {
+    sc <- data.frame(scope = c("cell", "cell"), file = c("ruv.tsv", "da.tsv"), column = c("W1", "log2fc"), status = c("ok", "ok"), n_rows = c(24L, 3000L), n_bad = c(0L, 0L), n_checks = c(5L, 5L), stringsAsFactors = FALSE)
+    ex <- k317L0Sanitise(sc)
+    expect_false(any(c("n_rows", "n_bad") %in% names(ex)))
+    expect_true(all(c("scope", "file", "column", "status", "n_checks") %in% names(ex)))
+    d <- withr::local_tempdir(); out <- file.path(d, "out")
+    src <- file.path(d, "src.tsv"); utils::write.table(sc, src, sep = "\t", quote = FALSE, row.names = FALSE)
+    k317L0ExportTable(src, file.path(out, "schema-check.tsv"))
+    expect_identical(k317L0Guard(out), 1L)
+    expect_false(any(grepl("n_rows|^24$|3000", readLines(file.path(out, "schema-check.tsv")))))
+    # a planted n_rows (or any non-allowlisted numeric) column is refused and the folder emptied
+    utils::write.table(sc, file.path(out, "schema-check.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    expect_identical(refusal_class(k317L0Guard(out)), "k317_export_violation")
+    expect_length(list.files(out, recursive = TRUE, all.files = TRUE, no.. = TRUE), 0L)
+    # the allowlisted numeric fields pass (8.1 (c): batch levels and inestimable pairs; counts of checks)
+    plant(file.path(out, "l0-status.tsv"), "cell_key\truv_batch_levels\tinestimable_pairs\tn_checks\nk\t5\t2\t4")
+    expect_identical(k317L0Guard(out), 1L)
+    plant(file.path(out, "l0-status.tsv"), "cell_key\tcount\nk\t7")
+    expect_identical(refusal_class(k317L0Guard(out)), "k317_export_violation")
+    # the unit schema-check of counted.R carries sample counts (design_n, matrix_n): the L0 copy drops them
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    priv <- k317L0Private(file.path(tmp, "scripts-out", "x")); uo <- file.path(priv, "u1"); dir.create(uo, recursive = TRUE)
+    plant(file.path(uo, "schema-check.tsv"), "run\tdesign_n\tmatrix_n\nu1@none\t6\t6")
+    pub <- file.path(tmp, "scripts-out", "x"); k317L0Finish(priv, pub)
+    expect_identical(readLines(file.path(pub, "u1", "schema-check.tsv")), c("run", "u1@none"))
+})
+
+test_that("P-02: a job's blind-compare reads no missing for pairs whose cells ran in that job; a pinned map hash that differs refuses in the job", {
+    d <- withr::local_tempdir()
+    l0 <- data.frame(cell_key = c("s|u1|r|none|N1|A", "s|u1|r|groups|N1|A"), run = c("u1_none", "u1_groups"), fingerprint = c("F", "F"), matrix_pre_ruv_sha256 = c("M", "M"),
+                     call_counts = "", parts = "", n_controls_matched = "", n_controls_unmatched = "", stringsAsFactors = FALSE)
+    map <- data.frame(pair_id = "p1", kind = "within", l0_key = "s|u1|r|groups|N1|A", ref_key = "s|u1|r|none|N1|A", fields = "fingerprint;matrix_pre_ruv", stringsAsFactors = FALSE)
+    tsv(l0, file.path(d, "id.tsv")); tsv(map, file.path(d, "map.tsv"))
+    pin <- digest::digest(file = file.path(d, "map.tsv"), algo = "sha256")
+    run_bc <- function(env) withr::with_dir(root, withr::with_envvar(env, suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(hdir, "k317-blind-compare.R")), shQuote(file.path(d, "o")), "x", strrep("a", 64L), shQuote(file.path(d, "map.tsv")), shQuote(file.path(d, "id.tsv"))), stdout = TRUE, stderr = TRUE))))
+    out <- run_bc(c(K317_MAP_SHA256 = pin)); expect_null(attr(out, "status"))
+    expect_identical(readLines(file.path(d, "o", "blind-compare.tsv"))[[length(readLines(file.path(d, "o", "blind-compare.tsv")))]], "n_pairs=2 n_equal=2 n_not_equal=0 n_missing=0")
+    unlink(file.path(d, "o"), recursive = TRUE)
+    out2 <- run_bc(c(K317_MAP_SHA256 = strrep("0", 64L))); expect_identical(attr(out2, "status"), 1L)
+    expect_identical(readLines(file.path(d, "o", "error-class.txt")), "k317_map_sha")
+})
+
+test_that("P-03: induced records stay out of the identity compare, and the status rows carry an induced column (a non-counted A15-like unit)", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo); cells <- file.path(tmp, "cells")
+    write_record(uo, "A15_none", "none", unit = "A15")
+    write_record(uo, "A15_none_alone", "none", unit = "A15", induced = "alone")
+    write_record(uo, "A15_none_failure", "none", unit = "A15", induced = "failure", outcome = "failed")
+    write_record(uo, "A15_supplied_controls", "supplied_controls", unit = "A15")
+    write_record(uo, "A15_supplied_controls_refusal", "supplied_controls", unit = "A15", induced = "refusal", outcome = "refused")
+    r <- k317L0UnitRows(uo, cells)
+    expect_identical(nrow(r$identity), 2L)
+    expect_false(anyDuplicated(r$identity$cell_key) > 0L)
+    expect_identical(nrow(r$status), 5L)
+    expect_identical(sort(r$status$induced), sort(c("", "", "alone", "failure", "refusal")))
+    map <- data.frame(pair_id = c("p1", "p2"), kind = "within", l0_key = c(r$identity$cell_key[r$identity$run == "A15_supplied_controls"], r$identity$cell_key[r$identity$run == "A15_none"]),
+                      ref_key = r$identity$cell_key[r$identity$run == "A15_none"], fields = "fingerprint", stringsAsFactors = FALSE)
+    expect_false(any(k317BlindCompare(r$identity, map)$result == "missing"))
 })

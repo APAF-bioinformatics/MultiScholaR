@@ -108,6 +108,7 @@ def validate(d, l0):
         if s["path"] not in ALLOWED_SCRIPTS: refuse(f"{s['path']} is not a counted-run script")
         if any("K317_ALLOW_DOWNLOAD" in k for k in s.get("env", {})) or "K317_ALLOW_DOWNLOAD" in d.get("env", {}): refuse("K317_ALLOW_DOWNLOAD is never set")
         if s["path"] == SCORE_JOB and l0 and s["env"].get("K295_SCORER") != "schema-check": refuse("an ordinary score-job.R is not part of an L0 request (M-02); only the sealed schema-check is")
+        if s["path"] == BLIND and l0 and not re.fullmatch(r"[0-9a-f]{64}", s["env"].get("K317_MAP_SHA256", "")): refuse("an L0 blind-compare step carries the pinned map sha256 (K317_MAP_SHA256)")
         if s["path"] == COUNTED:
             check_only(s["args"][6])
             if l0 and s["env"].get("K317_L0") != "1": refuse("an L0 request sets K317_L0=1")
@@ -167,36 +168,55 @@ def l0_only(r):
     if r["designb"]: s += f";designb={r['designb']}"
     return s
 
-def l0_map_check(path, rows):
-    """The pinned l0-map.tsv: every l0_key must name a unit of the L0 cell list, and every resolved L0 cell must be in at least one pair."""
+def l0_map_check(path, job_rows):
+    """The pinned map of one job: every l0_key must name a unit of that job's cells, and every resolved cell of the job must be in at least one pair."""
     with open(path, newline="") as fh: m = list(csv.DictReader(fh, delimiter="\t"))
     need = {"pair_id", "kind", "l0_key", "ref_key", "fields"}
-    if not m or not need <= set(m[0].keys()): refuse("l0-map.tsv lacks a required column")
-    units = {r["units"] for r in rows if r["resolved"] == "TRUE"}
+    if not m or not need <= set(m[0].keys()): refuse("an l0 map lacks a required column")
+    units = {r["units"] for r in job_rows if r["resolved"] == "TRUE"}
     covered = set()
     for x in m:
         k = x["l0_key"].split("|")
-        if len(k) != 6 or k[1] not in units: refuse(f"l0-map.tsv names a cell outside the L0 cell list: {x['pair_id']}")
+        if len(k) != 6 or k[1] not in units: refuse(f"an l0 map names a cell outside its job: {x['pair_id']}")
         covered.add(k[1])
-    if covered != units: refuse(f"l0-map.tsv covers no pair for the L0 cell(s): {sorted(units - covered)}")
-    return sha256_file(path)
+    if covered != units: refuse(f"an l0 map covers no pair for the cell(s): {sorted(units - covered)}")
+
+def pinned_maps(map_dir):
+    """job -> (path, sha256, pairs) from <map_dir>/l0-maps.sha256; each map must exist, match its pinned hash and be tracked in git at the package root (P-02, P-04)."""
+    pf = os.path.join(map_dir, "l0-maps.sha256")
+    if not os.path.isfile(pf): refuse("no l0-maps.sha256 in the map folder")
+    out = {}
+    for ln in open(pf):
+        if not ln.strip(): continue
+        job, h, n = ln.rstrip("\n").split("\t")
+        path = os.path.join(map_dir, f"l0-map-{job}.tsv")
+        if not os.path.isfile(path): refuse(f"the map of job {job} is absent")
+        if sha256_file(path) != h: refuse(f"the map of job {job} differs from its pinned sha256")
+        rel = os.path.relpath(path, ROOT)
+        g = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True, text=True)
+        if g.returncode == 0 and subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=ROOT, capture_output=True).returncode != 0:
+            refuse(f"the map of job {job} is not tracked in git")
+        out[job] = (rel, h, int(n))
+    return out
 
 def sha256_file(path):
     import hashlib
     return hashlib.sha256(open(path, "rb").read()).hexdigest()
 
 def build_l0(a, work):
-    """N-04: the 8.1 L0: the pinned cell list, a projection against 12 core-h, sealed schema-check, blind-compare with the pinned map. Not the 17 counted jobs."""
-    if not a.l0_map or not a.baseline_root or not a.manifest_sha256: refuse("an L0 request needs --l0-map, --baseline-root and --manifest-sha256 (8.1 (d))")
+    """N-04: the 8.1 L0: the pinned cell list, a projection against the 26 core-h ceiling and a stop rule, sealed schema-check, blind-compare with the pinned map. Not the 17 counted jobs."""
+    if not a.baseline_root or not a.manifest_sha256: refuse("an L0 request needs --baseline-root and --manifest-sha256 (8.1 (d))")
     bm = os.path.join(ROOT, a.baseline_root, "manifest.tsv")
     if not os.path.isfile(bm): refuse("the baseline root has no manifest.tsv (8.1 (d), S16)")
     man_sha = sha256_file(bm)
     if man_sha != a.manifest_sha256: refuse("the sha256 of the baseline manifest.tsv differs from --manifest-sha256")
     rows = l0_rows()
     res = [r for r in rows if r["resolved"] == "TRUE"]; unres = [r for r in rows if r["resolved"] != "TRUE"]
-    map_sha = l0_map_check(a.l0_map, rows)
     jobs = collections.OrderedDict()
     for r in rows: jobs.setdefault(r["job"], []).append(r)
+    maps = pinned_maps(os.path.abspath(a.l0_map_dir) if a.l0_map_dir else HERE)
+    if set(maps) != set(jobs): refuse("the pinned maps do not cover exactly the L0 jobs")
+    for jb, v in jobs.items(): l0_map_check(os.path.join(ROOT, maps[jb][0]), v)
     total_min = sum(sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN for v in jobs.values())
     core_h = total_min * 4 / 60
     ceiling = 12.0 if a.inject == "over_ceiling" else L0_CEILING_CORE_H      # the hidden fault makes the gate testable
@@ -204,6 +224,10 @@ def build_l0(a, work):
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "job", "est_min", "resolved"])
         for r in rows: w.writerow([r["l0_id"], r["job"], r["est_min"], r["resolved"]])
         w.writerow(["PROJECTION", "", round(total_min, 1), f"{core_h:.1f} core-h against {L0_CEILING_CORE_H:g} ({L0_CEILING_DECISION})"])
+        for jb, v in jobs.items():
+            pm = sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN
+            w.writerow([f"STOP-RULE job {jb}", jb, round(pm, 1), f"cancelled by the coordinator if the run exceeds {1.5 * pm:.0f} min (1.5 x projected)"])
+        w.writerow(["STOP-RULE total", "", "", f"no further L0 request is sent once the L0 total reaches {L0_CEILING_CORE_H:g} core-h (P-05, coordinator decision 2026-12-05)"])
     with open(os.path.join(work, "l0-open.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "note"])
         for r in unres: w.writerow([r["l0_id"], r["note"]])
@@ -221,12 +245,12 @@ def build_l0(a, work):
         scripts.append({"path": SCORE_JOB, "args": [f"{rq}-schema"], "env": {"OMP_NUM_THREADS": "1", "K317_L0": "1", "K295_SCORER": "schema-check"}, "out": f"{rq}-schema",
                         "out_pattern": l0_out_pattern(), "timeout_minutes": 30})
         if a.inject == "l0_score": scripts[-1]["env"]["K295_SCORER"] = "score"
-        scripts.append({"path": BLIND, "args": [f"{rq}-blind", a.baseline_root, a.manifest_sha256, a.l0_map], "env": {"OMP_NUM_THREADS": "1"}, "out": f"{rq}-blind",
+        scripts.append({"path": BLIND, "args": [f"{rq}-blind", a.baseline_root, a.manifest_sha256, maps[jb][0]], "env": {"OMP_NUM_THREADS": "1", "K317_MAP_SHA256": maps[jb][1]}, "out": f"{rq}-blind",
                         "out_pattern": l0_out_pattern(), "timeout_minutes": 10})
         d = request(rq, scripts, a.package_commit, True, a.inject)
         d["_job_minutes"] = validate(d, True)
         reqs[rq] = d
-    return reqs, dict(map_sha256=map_sha, baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
+    return reqs, dict(map_sha256_by_job={jb: maps[jb][1] for jb in maps}, stop_rule="cancel a request whose run exceeds 1.5 x its projected minutes; no L0 request past 26 core-h", baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
 
 def build_counted(a, work):
     prefix = "k317"
@@ -269,7 +293,7 @@ def main(argv=None):
     ap.add_argument("--out", required=True); ap.add_argument("--package-commit", default="<FREEZE-COMMIT>"); ap.add_argument("--l0", action="store_true")
     ap.add_argument("--workflow-blob", default="d7d75265"); ap.add_argument("--root", default=".")
     ap.add_argument("--workflow-file", default="", help="the executed run-tests.yml; its git blob must start with --workflow-blob")
-    ap.add_argument("--l0-map", default=""); ap.add_argument("--baseline-root", default=""); ap.add_argument("--manifest-sha256", default="")
+    ap.add_argument("--l0-map-dir", default="", help="folder of l0-map-<job>.tsv and l0-maps.sha256 (default: the harness folder)"); ap.add_argument("--baseline-root", default=""); ap.add_argument("--manifest-sha256", default="")
     ap.add_argument("--accept-over-ceiling", action="store_true", help="only after the recorded decision of 8.1 (b)")
     ap.add_argument("--inject", default="", help=argparse.SUPPRESS)
     a = ap.parse_args(argv)

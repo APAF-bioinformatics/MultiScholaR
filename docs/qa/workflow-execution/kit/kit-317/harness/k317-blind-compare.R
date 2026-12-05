@@ -3,6 +3,7 @@
 #   baseline root     directory, or git:<ref>:<folder> (request fetch_refs: ["v0.9-staging"]); the folder is docs/qa/kit-317/baseline-091
 #   manifest sha256   the pinned sha256 of the folder's manifest.tsv; every file read is checked against that manifest
 #   l0-identity.tsv   default RUNNER_TEMP/val-private/l0-identity.tsv, written by counted.R in L0 mode
+#   K317_MAP_SHA256   (environment, set by the request generator) the pinned sha256 of the map; a different file refuses (k317_map_sha)
 # Writes <out dir>/blind-compare.tsv: pair_id, field, result (equal | not equal | missing), parts_differing (names only), then one count line.
 # Prints the count line only. No value, hash or count of a cell is printed or written, including in errors (a class and a fixed sentence).
 # Exit: 0 written; 2 written with missing > 0 (a mechanics fault under 7.2, not a result); 1 error (class in error-class.txt).
@@ -15,6 +16,8 @@ r <- tryCatch({
     ident <- if (length(a) >= 5L) a[[5L]] else k317L0IdentityPath()
     if (!file.exists(ident)) k317Halt("k317_identity_absent", "k317_identity_absent: no l0-identity.tsv")
     l0 <- utils::read.delim(ident, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
+    pin <- Sys.getenv("K317_MAP_SHA256")
+    if (nzchar(pin) && !identical(k317Sha256File(a[[4L]]), pin)) k317Halt("k317_map_sha", "k317_map_sha: the map is not the pinned one")
     map <- utils::read.delim(a[[4L]], colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
     reader <- if (any(map$kind == "baseline")) k317BaselineReader(a[[2L]], a[[3L]]) else NULL
     res <- k317BlindCompare(l0, map, reader)

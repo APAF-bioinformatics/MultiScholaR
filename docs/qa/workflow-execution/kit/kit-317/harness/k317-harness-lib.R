@@ -49,12 +49,41 @@ k317L0Allowed <- function(rel) {
     (length(p) == 1L && p %in% c(K317_L0_ALLOW_ROOT, K317_L0_ALLOW_UNIT)) || (length(p) == 2L && p[[2L]] %in% K317_L0_ALLOW_UNIT)
 }
 
+# P-01: no count of any kind leaves in an exported table. A numeric column is allowed only if it is one of these status or count-of-checks fields
+# (`ruv_batch_levels` and `inestimable_pairs` are named in 8.1 (c); `n_checks` and `n_not_ok` count checks, not rows or features).
+K317_L0_NUMERIC_OK <- c("ruv_batch_levels", "inestimable_pairs", "n_checks", "n_not_ok")
+
+k317IsNumericCol <- function(x) { x <- x[!is.na(x) & nzchar(as.character(x))]; length(x) > 0L && all(grepl("^-?[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$", as.character(x))) }
+
+#' The exported form of a table: every numeric column outside the allowlist is dropped, and `n_rows` always (a row count of any file).
+k317L0Sanitise <- function(df) {
+    keep <- vapply(names(df), function(n) !identical(n, "n_rows") && (n %in% K317_L0_NUMERIC_OK || !k317IsNumericCol(df[[n]])), logical(1L))
+    df[, keep, drop = FALSE]
+}
+
+#' The content check of the guard: a tsv in the export that holds a numeric column outside the allowlist (or an `n_rows` column) is a violation.
+#' blind-compare.tsv is exempt: its fixed contract (8.1 (d)) ends in the one count line.
+k317L0ContentBad <- function(path) {
+    if (!grepl("[.]tsv$", path) || identical(basename(path), "blind-compare.tsv")) return(FALSE)
+    d <- tryCatch(utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE), error = function(e) NULL)
+    if (is.null(d)) return(TRUE)
+    any(vapply(names(d), function(n) identical(n, "n_rows") || (!(n %in% K317_L0_NUMERIC_OK) && k317IsNumericCol(d[[n]])), logical(1L)))
+}
+
+#' Copies a table to the export through the sanitiser
+k317L0ExportTable <- function(from, to) {
+    d <- utils::read.delim(from, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)
+    dir.create(dirname(to), recursive = TRUE, showWarnings = FALSE)
+    utils::write.table(k317L0Sanitise(d), to, sep = "\t", quote = FALSE, row.names = FALSE)
+}
+
 #' Fail closed: any file outside the allowlist in `out` empties `out` and halts (class k317_export_violation; the message holds a count only).
 #' The script then exits non-zero, so run-tests records the script as failed and the run is red; what is uploaded is the emptied folder.
 k317L0Guard <- function(out) {
     if (!dir.exists(out)) return(invisible(0L))
     files <- list.files(out, recursive = TRUE, all.files = TRUE, include.dirs = FALSE, no.. = TRUE)
     bad <- files[!vapply(files, k317L0Allowed, logical(1L))]
+    bad <- c(bad, files[!(files %in% bad) & vapply(files, function(f) k317L0ContentBad(file.path(out, f)), logical(1L))])
     if (length(bad)) {
         unlink(list.files(out, full.names = TRUE, all.files = TRUE, no.. = TRUE), recursive = TRUE, force = TRUE)
         k317Halt("k317_export_violation", sprintf("k317_export_violation: %d file(s) outside the L0 allowlist; the output folder was emptied", length(bad)))
@@ -168,6 +197,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
                           stringsAsFactors = FALSE)
         for (f in K317_RECORD_FIELDS) row[[paste0("has_", f)]] <- as.character(present[[f]])
         row$supplied_check_a <- sa; row$supplied_check_b <- sb
+        row$induced <- as.character(k317One(r$induced, ""))      # P-03: the induced cells (alone, failure, refusal, trace) are distinguishable
         row$analysis_record <- arstat
         # N-11 (explicit checks of the L0 lifecycle): (1) the lipid assay names of the import ids are the truth's (LCMS_Neg, LCMS_Pos); (2) every record field of K317_RECORD_FIELDS
         # is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
@@ -193,7 +223,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
             status <- if (is.null(status)) add else rbind(status, add)
         }
     }
-    ident <- lapply(recs, function(r) {
+    ident <- lapply(Filter(function(r) !nzchar(as.character(k317One(r$induced, ""))), recs), function(r) {      # P-03: induced records never enter the identity compare
         run <- as.character(k317One(r$run, ""))
         parts <- r$pre_ruv$parts
         sup <- identical(as.character(k317One(r$option, "")), "supplied_controls") && identical(as.character(k317One(r$induced, "")), "")
@@ -226,7 +256,7 @@ k317L0Finish <- function(out_private, out_public, failed = FALSE, error_class = 
         cells_work <- file.path(dirname(dirname(out_private)), "cells")
         for (u in units) {
             sc <- file.path(u, "schema-check.tsv")
-            if (file.exists(sc)) { dir.create(file.path(out_public, basename(u)), showWarnings = FALSE); file.copy(sc, file.path(out_public, basename(u), "schema-check.tsv"), overwrite = TRUE) }
+            if (file.exists(sc)) tryCatch(k317L0ExportTable(sc, file.path(out_public, basename(u), "schema-check.tsv")), error = function(e) NULL)      # P-01: no count column leaves
             rows <- tryCatch(k317L0UnitRows(u, cells_work), error = function(e) NULL)
             if (!is.null(rows)) { st[[length(st) + 1L]] <- rows$status; id[[length(id) + 1L]] <- rows$identity }
         }

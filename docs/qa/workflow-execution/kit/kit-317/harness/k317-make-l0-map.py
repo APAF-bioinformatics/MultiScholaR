@@ -1,10 +1,12 @@
-# KIT-317 8.1 (d): builds the pinned l0-map.tsv from the committed 0.9.1 baseline store (file names and hashes only are read from manifest.tsv; the
-# per-cell fingerprints and counts are read inside the L0 job by blind-compare, never here). One baseline pair per L0 cell that the 0.9.1 run also ran.
-# Usage (package root): python3 <this file> --baseline-root docs/qa/kit-317/baseline-091 --out l0-map.tsv
-# Prints the sha256 of manifest.tsv and of the map. ref_key = <run id>/<script>/<unit>#<run name> (k317BaselineRecord).
+# KIT-317 8.1 (d): builds the pinned L0 maps, one per job (a, b, c), from the committed 0.9.1 baseline store. manifest.tsv, l0-cells.tsv, each unit's
+# records-summary.tsv and the metrics.tsv rows are PARSED from the 0.9.1 store only; only run, option, induced, variant, design, unit and set (names) are
+# used, and no hash, count or measure is used or printed. The fingerprints and counts are compared inside the L0 job by blind-compare.
+# One baseline pair per L0 cell that the 0.9.1 run also ran, in the map of the job that runs the cell.
+# Usage (package root): python3 <this file> --baseline-root docs/qa/kit-317/baseline-091 --out-dir <folder>
+# Writes <folder>/l0-map-<job>.tsv and <folder>/l0-maps.sha256 (job, sha256, pairs). ref_key = <run id>/<script>/<unit>#<run name> (k317BaselineRecord).
 import argparse, csv, hashlib, os, sys
 here = os.path.dirname(os.path.abspath(__file__))
-ap = argparse.ArgumentParser(); ap.add_argument("--baseline-root", required=True); ap.add_argument("--out", required=True); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument("--baseline-root", required=True); ap.add_argument("--out-dir", required=True); a = ap.parse_args()
 root = a.baseline_root
 mf = os.path.join(root, "manifest.tsv")
 if not os.path.isfile(mf): sys.exit("REFUSED: no manifest.tsv in the baseline root")
@@ -31,7 +33,7 @@ def find_set(run_id, unit):
             for r in csv.DictReader(open(f, newline=""), delimiter="\t"):
                 if r["unit"] == unit: return r["set"]
     return None
-rows = []
+rows = {}
 for c in cells:
     ud = find_unit_dir(c["units"], set(c["opts"].split(",")))
     if ud is None: sys.exit(f"REFUSED: unit {c['units']} is not in the baseline store")
@@ -43,7 +45,14 @@ for c in cells:
         if r["induced"]: continue
         key = "|".join([st, c["units"], c["route"], r["option"], r["variant"], r["design"]])
         fields = "controls_matched" if r["option"] == "supplied_controls" else "fingerprint;matrix_pre_ruv;call_counts"
-        rows.append(dict(pair_id=f"{c['l0_id']}:{r['run']}", kind="baseline", l0_key=key, ref_key=f"{ud}#{r['run']}", fields=fields))
-with open(a.out, "w", newline="") as fh:
-    w = csv.DictWriter(fh, fieldnames=["pair_id", "kind", "l0_key", "ref_key", "fields"], delimiter="\t", lineterminator="\n"); w.writeheader(); w.writerows(rows)
-print(f"pairs={len(rows)} manifest_sha256={sha(mf)} map_sha256={sha(a.out)}")
+        rows.setdefault(c["job"], []).append(dict(pair_id=f"{c['l0_id']}:{r['run']}", kind="baseline", l0_key=key, ref_key=f"{ud}#{r['run']}", fields=fields))
+os.makedirs(a.out_dir, exist_ok=True)
+pins = []
+for job in sorted({c["job"] for c in cells}):
+    path = os.path.join(a.out_dir, f"l0-map-{job}.tsv")
+    with open(path, "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["pair_id", "kind", "l0_key", "ref_key", "fields"], delimiter="\t", lineterminator="\n"); w.writeheader(); w.writerows(rows.get(job, []))
+    pins.append((job, sha(path), len(rows.get(job, []))))
+with open(os.path.join(a.out_dir, "l0-maps.sha256"), "w", newline="") as fh:
+    for p in pins: fh.write("\t".join(map(str, p)) + "\n")
+print("manifest_sha256=" + sha(mf) + " " + " ".join(f"{j}:pairs={n}:sha256={h}" for j, h, n in pins))
