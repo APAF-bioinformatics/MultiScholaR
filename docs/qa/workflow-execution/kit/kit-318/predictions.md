@@ -57,3 +57,27 @@ cell or rule of section 6.
 **Stop rule (frozen).** P4 fails: instrument fault, fix and re-send under VAL-54. P2 missed in the unfavourable direction in (a) or (d), or P3 missed: stop, do not merge, report to the owner with the cell numbers; **P5 missed (any run where H refuses and B completes): stop at once and go to the coordinator and owner (VAL-602 (1))**; the change is not weakened, not re-run, not given another threshold. P1 missed while P2, P3 and P5 hold: report; the change may merge and the change report says the mechanism was not confirmed. Ceiling reached before the confirming run completes: stop and return to the coordinator.
 
 **Outputs.** Per cell, base arm and head arm: mean FDP, mean TPR, W_1 correlation, runs, refusals, paired differences with the intervals of the Scoring paragraph; runs where B fails and H completes; committed to the ticket's evidence location; the ledger row states predicted against observed.
+
+## Addendum 1 (2026-12-05; VAL-619, implementation audit I01, I02, I03), committed before the decision request
+
+Changes nothing in section 6 above: no margin, cell, n, seed rule or stop rule moves. It fixes what the instrument and the summary do.
+
+- **Script.** `sim/k318_paired.R` after the VAL-619 edit, sha256 `f54ee3683fee9e19bb32f2a4adc6aa249476b03bf1c5986c864ce7397b91d52e`
+  (the `run` mode is unchanged from the pilot; only `summary` changed). Its lifecycle script `sim/k318_summary_lifecycle.R`
+  (sha256 `9f7547b8fd3afdfcc2a0667016a6442fc5d0bc58b457446cd264328af9af7506`) passed on the runner (run 47501128310): clean folder; pilot and lifecycle files in
+  the folder ignored; H-only crash flagged (P5 STOP, from the runs and the events); duplicate seeds refused; a short cell refused.
+- **VAL-619** (coordinator, under VAL-537, provisional with VAL-600 and VAL-602): P5 counts every run in which H's status is not `ok` while
+  B's is `ok` (classed refusal or crash), read from the runs files and the events files; the summary reads only decision-run files
+  (`paired-runs-confirm-*.tsv` and `paired-events-confirm-*.tsv`; never pilot or lifecycle files); it refuses unless each of the four cells
+  holds exactly 500 distinct seeds in one B row and one H row per seed (duplicates are refused, not double-counted). The outcome reports,
+  per cell, h_refused_b_ok, h_crashed_b_ok, b_failed_h_ok and both_failed, the files summarised and the seed count.
+- **Layout.** 8 jobs of 250 runs (per cell, runs 1-250 and 251-500; `run <out> confirm <first> <last> 4 <cell> 318000`), one request each.
+  Each job's confirm files are committed into one folder and a single summary request runs `summary` over that folder.
+- **500-seed rule.** Run i of cell c uses seed 318000 + 1000 c + i, i = 1..500 (c = 1..4 for a..d); the summary requires them all.
+- **Forecast (I03), dated 2026-12-05, before any decision result, information only:** (b) the pilot's paired TPR difference was -0.0115 with a
+  95 % t interval of (-0.0186, -0.0044), a real small effect, so a P3 stop is roughly as likely as not; (c) the +0.01 margin is about half its
+  standard error at n = 500. A stop goes to the owner with the paired intervals and this note; nothing is re-thresholded or re-run.
+- **Correction of wording in `outcome.md`:** "at n = 20 both are inside their intervals' noise" held for the margin breach, not for the effect;
+  see the corrected sentence and the forecast section in `outcome.md`.
+- **Projection (spend.tsv row):** 8 jobs, about 21 min each, 11.2 core-h, plus 10 percent = 12.3 core-h, booked to the 40 core-hour check budget
+  (5.30 used including this lifecycle re-send).
