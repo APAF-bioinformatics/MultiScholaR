@@ -1,0 +1,7 @@
+run	option	read_as	differs
+ion1-full_first_pass_nulls	first_pass_nulls	correction	TRUE
+ion1-full_groups_all_features	groups_all_features	correction	TRUE
+ion1-full_legacy_automatic	legacy_automatic	correction	TRUE
+ion1-full_legacy_manual	legacy_manual	correction	TRUE
+ion1-full_none	none	off	FALSE
+ion1-full_supplied_controls	supplied_controls	correction	TRUE

@@ -258,8 +258,9 @@ test_that("(T4) a refusal is classed with its fields, never applies to a record 
         list(omic = "lipidomics", share = 0.5, k = 1L, samples_per_group = 6L, groups = 2L))
     expect_gt(error$value, 0.4)
     expect_match(conditionMessage(error), "0.400", fixed = TRUE)
-    # defence only, a direct call under the earlier marker: this branch is not reached from package code, because a record
-    # at the current rule without its bounds is refused at replay (VAL-592, ruv_first_pass_recorded_bounds_missing)
+    # defence only, a direct call under the earlier marker: package code never calls this function at the earlier rule, because
+    # every call site runs the check only when `ruvFirstPassCurrent()` (VAL-592); if it were reached it would still warn,
+    # which G1 does not allow.
     withr::local_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"))
     expect_warning(ruvSignalDesignCorrelation(check, "lipidomics", NA_real_, 1L), class = "ruv_warning")
 })

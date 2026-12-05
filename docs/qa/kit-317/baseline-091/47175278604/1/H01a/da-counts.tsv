@@ -1,0 +1,16 @@
+run	assay	contrast	tested	significant	up	down	k
+H01a_first_pass_nulls	tl4	groupD5-groupD6	135	85	46	39	3
+H01a_first_pass_nulls	tl4	groupF7-groupD6	135	84	44	40	3
+H01a_first_pass_nulls	tl4	groupM8-groupD6	135	89	48	41	3
+H01a_groups_all_features	tl4	groupD5-groupD6	135	92	49	43	3
+H01a_groups_all_features	tl4	groupF7-groupD6	135	87	46	41	3
+H01a_groups_all_features	tl4	groupM8-groupD6	135	78	40	38	3
+H01a_legacy_automatic	tl4	groupD5-groupD6	135	67	35	32	5
+H01a_legacy_automatic	tl4	groupF7-groupD6	135	71	34	37	5
+H01a_legacy_automatic	tl4	groupM8-groupD6	135	95	47	48	5
+H01a_none	tl4	groupD5-groupD6	135	56	29	27	NA
+H01a_none	tl4	groupF7-groupD6	135	67	34	33	NA
+H01a_none	tl4	groupM8-groupD6	135	66	35	31	NA
+H01a_supplied_controls	tl4	groupD5-groupD6	131	62	31	31	3
+H01a_supplied_controls	tl4	groupF7-groupD6	131	74	38	36	3
+H01a_supplied_controls	tl4	groupM8-groupD6	131	76	39	37	3
