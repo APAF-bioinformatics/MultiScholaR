@@ -701,7 +701,7 @@ scTruthAccuracy <- function(da, truth, base_tested_keys = NULL, frame_rule = "un
          null_call_rate = if (sum(nul)) sum(null_call) / sum(nul) else NA_real_,
          null_class_complete = !any(role %in% c("other", "excluded", "absent")),
          frame_offsets = offsets, error = err, rows = rows, null_abs_error = null_abs_error,
-         n_truth_null_keys = sum(tp$table$role == "null"))
+         n_truth_null_keys = sum(tp$table$role == "null"), null_abs_error_status = stats::setNames(offsets$status, offsets$frame))
 }
 
 #' qPCR reference (SEQC): fold-change error only. Over the genes the option tested that carry a qPCR value:
@@ -855,7 +855,8 @@ scKFromRecord <- function(record, assays, option, ruv = NULL) {
     k <- stats::setNames(rep(NA_real_, length(assays)), assays)
     notes <- stats::setNames(rep("", length(assays)), assays)
     refused_note <- "refused assay: kept without RUV, scored with k = 0"
-    if (identical(option, "none")) return(list(k = replace(k, TRUE, 0), notes = notes))
+    # KIT-317 SC-7 (I-09): a batch_in_model cell applies no RUV, so k = 0 whatever the record holds
+    if (option %in% c("none", "batch_in_model")) return(list(k = replace(k, TRUE, 0), notes = notes))
     rr <- record$ruv_record
     kp <- rr$k_proteomics
     kt <- rr$k_trx
@@ -991,6 +992,8 @@ scRecallAtPrecision <- function(rows, target) {
 SC_SUPPLIED_NULL_READING <- "a"
 
 SC_VAL553_STATUS <- "not computable: the null class was the control list, removed from the test (VAL-553)"
+# I-03: the truth has nulls outside the list but the supplied cell tested none of them
+SC_VAL553_NONE_TESTED <- "not computable: no truth-null feature was tested in a cell that took the controls out (VAL-553)"
 
 #' SC-1, per (cell, truth set): is the null class of the truth the supplied list?
 #' @param truth The truth table of the truth set and contrast.
@@ -1012,8 +1015,8 @@ scSuppliedNullClass <- function(truth, control_keys, positive_classes = c("chang
     sp <- unique(left$species[!is.na(left$species)])
     csp <- unique(nulls$species[in_ctl & !is.na(nulls$species)])
     label <- if (length(sp) == 1L && !anyNA(left$species)) {
-        sprintf("nulls = %s only%s; the other nulls are controls, untested (%d of %d truth nulls tested)", sp,
-                if (length(csp)) paste0(" (controls = ", paste(csp, collapse = ", "), ")") else "", nrow(left), n_null)
+        sprintf("nulls = %s only%s; %d of %d truth nulls are outside the control list, the other %d are controls, untested", sp,
+                if (length(csp)) paste0(" (controls = ", paste(csp, collapse = ", "), ")") else "", nrow(left), n_null, sum(in_ctl))
     } else sprintf("nulls = the %d truth nulls outside the control list; the other %d are controls, untested", nrow(left), sum(in_ctl))
     c(list(kind = "partly_controls", label = label), out)
 }

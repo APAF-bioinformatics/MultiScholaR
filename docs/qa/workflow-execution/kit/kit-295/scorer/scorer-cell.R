@@ -72,6 +72,15 @@ SC_OPTION_CLASSES <- c("none", "correcting", "w_in_model", "batch_in_model")
 #' @param key_fn The preparation's `featureKey(feature_id, arm)`, for the adapter "featureKey".
 #' @return The long metrics data frame, with the keyed DA rows as the attribute `da`.
 scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, truth = NULL, key_fn = NULL) {
+    # KIT-317 I-01: an option whose scoring class or flag the producer did not set is a plan error, never a silent 0.9.1 reading
+    if (identical(plan$option, "batch_in_model") && !identical(plan$option_class, "batch_in_model")) {
+        stop(structure(class = c("sc_plan_inconsistent", "error", "condition"), list(call = NULL,
+            message = "option batch_in_model needs option_class batch_in_model")))
+    }
+    if (identical(plan$option, "groups_all_features_batch") && !isTRUE(plan$batch_in_model)) {
+        stop(structure(class = c("sc_plan_inconsistent", "error", "condition"), list(call = NULL,
+            message = "option groups_all_features_batch needs the plan flag batch_in_model")))
+    }
     record <- scReadRecord(rec_dir)
     acc <- list()
     add <- function(...) acc[[length(acc) + 1L]] <<- scRow(...)
@@ -354,7 +363,10 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             }
             # SC-1 (VAL-553, owner answer VAL-586): per (cell, truth set), where the cell took a control list out of the test
             sn <- if (!is.null(plan$supplied_controls)) scSuppliedNullClass(tr, plan$supplied_controls)
-            null_removed <- !is.null(sn) && identical(sn$kind, "all_controls")
+            # I-03: also "removed" when the truth has nulls outside the list but the cell tested none of them
+            null_removed <- !is.null(sn) && (identical(sn$kind, "all_controls") ||
+                                             (!identical(sn$kind, "no_null_class") && sc_t$n_nulls_tested == 0L))
+            if (null_removed && !identical(sn$kind, "all_controls")) sn$label <- SC_VAL553_NONE_TESTED
             if (null_removed) {
                 add("truth_fdp", NA_real_, status = sn$label, assay = a, contrast = ct, detail = id)
                 for (m in c("truth_n_null_calls", "truth_n_false_calls")) {
@@ -370,6 +382,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             if (!is.null(sn)) {
                 add("truth_n_null_tested", sc_t$n_nulls_tested, assay = a, contrast = ct, detail = id)
                 add("truth_n_null_truth", sn$n_null_truth, assay = a, contrast = ct, detail = id)
+                add("truth_n_null_in_list", sn$n_null_controls, assay = a, contrast = ct, detail = id)
                 if (null_removed) {
                     if (sc_t$n_nulls_tested > 0L) add("null_class_label", NA_real_, assay = a, contrast = ct,
                         detail = sprintf("%s: %d truth-null features were tested although the list names them", id, sc_t$n_nulls_tested))
@@ -377,7 +390,7 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                     add("null_class_label", NA_real_, assay = a, contrast = ct, detail = paste0(id, ": ", sn$label))
                 }
                 # F3: the BH family of a supplied cell is the non-control features
-                n_t <- sc_t$n_tested
+                n_t <- sum(is.finite(d$p))   # the BH family of the cell: one size, also in calls_family_label
                 add("truth_family_size", n_t, assay = a, contrast = ct, detail = id)
                 add("truth_family_positive_share", if (n_t) sc_t$n_positives_tested / n_t else NA_real_, assay = a, contrast = ct, detail = id)
                 add("truth_family_label", NA_real_, assay = a, contrast = ct, detail = sprintf(
@@ -393,11 +406,15 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 add("truth_error_n", e$n[[i]], assay = a, contrast = ct, detail = dd)
             }
             # SC-4: the null fold-change error summary, per frame (asked for by the plan)
-            if (isTRUE(plan$null_error_summary) && identical(sc_t$mode, "standard") && sc_t$n_truth_null_keys > 0L) {
-                for (fr in names(sc_t$null_abs_error)) {
+            if (isTRUE(plan$null_error_summary) && sc_t$mode %in% c("standard", "tl4", "all_null") && sc_t$n_truth_null_keys > 0L) {
+                for (fr in names(sc_t$null_abs_error_status)) {
                     dd <- paste(id, fr, "null")
                     if (null_removed) {
                         add("null_error_summary", NA_real_, status = sn$label, assay = a, contrast = ct, detail = dd)
+                        next
+                    }
+                    if (!identical(sc_t$null_abs_error_status[[fr]], "computed")) {   # I-04: the frame's own reason
+                        add("null_error_summary", NA_real_, status = sc_t$null_abs_error_status[[fr]], assay = a, contrast = ct, detail = dd)
                         next
                     }
                     ns <- scNullErrorSummary(sc_t$null_abs_error[[fr]])
