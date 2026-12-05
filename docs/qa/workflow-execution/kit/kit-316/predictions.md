@@ -358,3 +358,25 @@ One correction pass if a prediction fails; a mechanics failure with no result is
 
 **Budget.** One job, at most 4 hours (16 core-h), expected about 1.5 hours (6 core-h); on the simulator line, where the timing runs of ticket 5.2 are.
 
+
+## E15. Repeats on the head after the F-01 repair and KIT-314's N-10 change, and the one correction of E13 (committed before the request `kit316-l-repeat-1`)
+
+**Head.** The commit that holds this text: kit-316 with origin/kit-314 d2978e775 merged (79a153368), the F-01 repair (867a417b2) and the test-only line below. Head only; the record to read against is E13's own run 47492537778 at 11d432439 (before all three) and, for KIT-314's files, its record at 001e3a5e.
+
+**Why now, and why these files.** E13 ran before the F-01 repair. The repair changes one thing: on a managed proteomics session, while another module's action holds the application (the tab's figures are such an action), the diagnostics are no longer computed in the application; they are requested from the worker once it is free, on a 500 ms timer. So every test file that drives the proteomics normalisation server is repeated, except two (below). KIT-314's N-10 change is repeated in the files it changed and their light neighbours. The engineering line holds 6.1 core-h; this request is sized at about 5.1 (one shard, about 66 minutes of tests).
+
+**Files (16).**
+- F-01 (10): `test-prot-norm-worker-figures.R`, `test-kit266-limpa-combined-qc-figure.R`, `test-kit259-pearson-histogram-figure-failure.R`, `test-kit259b-second-correction.R`, `test-kit252-managed-failure-text.R`, `test-omic-norm-module.R`, `test-prot-05b-norm-module-contracts.R`, `test-prot-05c-norm-module-seams.R`, `test-prot-05d-norm-module-characterization.R`, `test-workflow-server-shared.R`.
+- The correction of E13 (1): `test-kit261-norm-run-button.R`, with one line added in the "G2, G3" test (lipidomics and metabolomics): the operations named `<prefix>_ruv_diagnostics` are left out of the list before its first entry is read. Test-only; the product is not changed.
+- KIT-314 N-10 (5): `test-kit314-batch-classic.R`, `test-kit314-batch-trx.R`, `test-kit314-batch-audit.R`, `test-kit313-first-pass-cap-and-check.R`, `test-kit313-replay-091-records.R`.
+
+**Not repeated, for the budget (reported to the coordinator).** For F-01: `test-prot-norm-core.R` (36 minutes; fails on the base in 387 expectations) and `test-gui-entry-proteomics.R` (18 minutes; fails on the base in 116). For N-10: `test-kit129-run-path.R` (27 minutes; holds KIT-314's new N-12 test), `test-kit200-prot-da-no-value-proteins.R`, `test-trx-ruv-designs.R`, `test-prot-ruv-factors-in-model.R`, `test-workflow-analysis-record.R`. `test-kit316-ruv-diagnostics-panel.R` ran on the repaired head in E14.
+
+**Predictions.**
+- The ten F-01 files: the status and counts of E13 (71, 210, 85, 90, 72, 440, 0, 82 and 226 expectations, all `ok`; `test-omic-norm-module.R` 550 passed and 89 failed, the same failures).
+- `test-kit261-norm-run-button.R`: `ok`, 105 expectations (103 + the 2 corrected).
+- The five KIT-314 and KIT-313 files: `ok`; `test-kit314-batch-audit.R` 90, `test-kit313-first-pass-cap-and-check.R` 250, `test-kit313-replay-091-records.R` 26 as at 001e3a5e; `test-kit314-batch-classic.R` and `test-kit314-batch-trx.R` with more expectations than the 52 and 37 at 001e3a5e (KIT-314's N-10 guards; its own run of them is not recorded on its branch yet, so no count is predicted).
+
+**Not predicted with confidence.** Where a test opens the proteomics normalisation tab on a managed session while the figures hold the application, the diagnostics were computed in the application before the repair and now wait for a timer that a test does not advance. A list of actions, a log or a count captured there may differ from E13 (fewer in-process lines, or a request that arrives later). Such a difference is this ticket's and is analysed before anything else is sent. If it is a hard-coded list in a test, it is corrected under the rule of outcome item 9; if the product does something the repair did not intend, the repair is corrected. One correction pass.
+
+**Budget.** About 5.1 core-h on the engineering line, which brings it to about 123 of 124. Nothing further can be sent on that line after it.

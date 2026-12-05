@@ -431,6 +431,8 @@ for (omic in c("lipidomics", "metabolomics")) {
                 k261Press(ctx, 2L)
                 k261Tick(ctx)
                 run <- k261Since(ctx$probe$operations, length(operations))
+                # KIT-316: the tab entry's diagnostics requests wait behind the held entry figures and run before the press's.
+                run <- run[run != paste0(ctx$prefix, "_ruv_diagnostics")]
                 expect_identical(run[[1L]], qc_figures, info = paste(run, collapse = " "))
                 expect_false(any(k261Errors(k261Since(ctx$rec$notes, notes)) == k261Refusal))
                 expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))

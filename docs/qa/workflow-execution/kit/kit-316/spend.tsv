@@ -169,3 +169,17 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47493307915	kit316-s-memory-1	plan	success	0.50	0.03
 47493307915	kit316-s-memory-1	scripts	success	39.75	2.65
 47493307915	kit316-s-memory-1	results	success	0.47	0.03
+47492537778	kit316-j-merged-1	plan	success	0.43	0.03
+47492537778	kit316-j-merged-1	R CMD check head	success	11.87	0.79
+47492537778	kit316-j-merged-1	tests head 6	success	77.57	5.17
+47492537778	kit316-j-merged-1	tests head 4	success	75.82	5.05
+47492537778	kit316-j-merged-1	tests head 2	success	82.95	5.53
+47492537778	kit316-j-merged-1	tests head 8	success	62.27	4.15
+47492537778	kit316-j-merged-1	tests head 7	success	83.77	5.58
+47492537778	kit316-j-merged-1	tests head 3	success	56.13	3.74
+47492537778	kit316-j-merged-1	tests head 1	success	65.27	4.35
+47492537778	kit316-j-merged-1	tests head 5	success	60.08	4.01
+47492537778	kit316-j-merged-1	results	success	0.50	0.03
+47492539943	kit316-j-resave-1	plan	success	0.40	0.03
+47492539943	kit316-j-resave-1	tests head 1	success	80.57	5.37
+47492539943	kit316-j-resave-1	results	success	0.42	0.03
