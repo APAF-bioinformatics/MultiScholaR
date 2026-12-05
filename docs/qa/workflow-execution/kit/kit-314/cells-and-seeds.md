@@ -23,3 +23,6 @@ Seeds are listed for the indexes as given; B1 shares S8's seeds (S1, S3, S4: 250
 Arm definitions, the declaration cells' questions, the lifecycle test, the decision table and the margins (FDP 0.02, power 0.05, point estimate decides) are those of ticket r2.2 section 5.2 and are not repeated or changed here.
 
 Refused seeds: a seed whose realised declaration the rule refuses, or for which the extended k limit refuses k, is scored as the fallback arm 1, counted and reported, not redrawn (ticket 5.2).
+
+
+Seed accounting (VAL-591): the S2 pilot ran run numbers 1-20, so S2 counted runs are 21 to 1,020 per cell (a 20-run deviation from the 1 to 1,000 above); S1, S3 and S4 are 1 to 1,000. BM and refused seeds: VAL-590. See counted-shard-plan.md.

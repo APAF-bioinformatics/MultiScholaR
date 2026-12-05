@@ -85,6 +85,12 @@ if (!is.null(runs)) {
     addCheck(if (simulator %in% c("s3", "s4")) "complete: arm 51 equals an independent direct call (within 1e-12)" else
         "complete: arm 51 equals a repeated call of the same route (same kernel, not independent; within 1e-12)", length(direct) > 0L && !anyNA(direct) && all(direct <= 1e-12),
         sprintf("%d rows, largest difference of a p-value %s", length(direct), format(suppressWarnings(max(direct, na.rm = TRUE)))))
+    if (simulator == "s4") {
+        fb <- readTable(file.path(complete$dir, "k314-fallback-check.tsv"))
+        addCheck("complete: the table a refused seed is scored with equals arm 1 row by row on the full subset (audit N-09)",
+            !is.null(fb) && nrow(fb) > 0L && all(fb$rows > 0L) && all(is.finite(fb$max_diff)) && all(fb$max_diff == 0),
+            if (is.null(fb)) "no fallback check table" else sprintf("%d runs, %d rows each at most, largest difference %s", nrow(fb), max(fb$rows), format(max(fb$max_diff))))
+    }
     addCheck("complete: BN has no arm row", !any(runs$cell == "BN"))
 }
 declarations <- readTable(file.path(complete$dir, sprintf("k314-declarations-%s.tsv", simulator)))

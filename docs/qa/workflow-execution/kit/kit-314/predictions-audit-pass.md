@@ -60,8 +60,14 @@ and the lifecycle of S1 to S4 with lifecycle seeds only (9001-9005). Predictions
 ## Results of the repair pass (heads 47b5ba45, 9214d9be, beb6e56d)
 - N-03: the rebuilt limpa test fails on the base and passes on the head (47461861679, 47463673466). The F5 limpa and trx variant-replay test passes on the base as well: it guards the replay, it is not fail-first evidence.
 - N-04: the unit df check sits on the factors path; the test builds a state that carries W (5 model columns on the head, 4 on the base); one test-mechanics correction (the first version never reached the check).
-- N-05: the radix test fails on the base and passes on the head. N-06: the check label is renamed; the two S4 lifecycle runs are in runs.tsv and spend.tsv.
+- N-05: the radix test fails on the base because the helper `ruvBatchLevelsText` is absent there (the base file has no helper), not because of locale order; on the head it passes under the default, C and en_US.UTF-8 collations. N-06: the check label is renamed; the two S4 lifecycle runs are in runs.tsv and spend.tsv.
 - N-01: S4's arms 1, 7 and 17 are package-route arms; B1 (arm 51 = arm 17) holds on the full subset in the S4 lifecycle (24 of 24). Pilot 47463676456: 4.4 core-s per cell-seed, no refusal, no crash. P1 on counted S4 is a result, not repaired.
 - N-07 (diagnosed, not fixed): with MULTISCHOLAR_TRX_MANIFEST_NOTE=1 the 23 trx tests reach their assertions and pass (47461847110).
 - VAL-590: refusal-rate files written by all four lifecycles; ticket 5.2 and the BM note corrected.
 - Pass spend: 21.3 core-h (runs.tsv), engineering total about 187 of 210.
+
+## Repair pass 2 (Addendum 2): N-09 and record lines
+- N-09: S4's `view$base` (the table a refused seed is scored with, and the first-pass source) is now the package-route arm 1 (`runLipidsDA` without factors), as S1, S2 and S3 score a refusal with their own arm 1. The S4 lifecycle checks, in `complete`, that the fallback table equals arm 1 row by row on the full subset (k314-fallback-check.tsv, difference 0). It is verified in the F9 lifecycle-of-record run; no separate request. The S4 pilot 47463676456 ran before 68b07cfd and before N-09: its rate stands, its lack of refusals in arms 7 and 17 proves nothing.
+- R-7: the refusal-rate file's non-zero path (a refused row, the one-level count) is not yet exercised: the lifecycles show 0 everywhere.
+- F6 request requirements: `MULTISCHOLAR_TRX_MANIFEST_NOTE=1` in the request env; name the three pre-existing failures of test-prot-ruv-factors-in-model.R ("an object without the declaration is tested exactly as today": `result$contrasts_results`, `result$da_model` and `w_result$contrasts_results` (row-name order), identical on base 53ab6227 and head); repeat that file on the merged head and compare.
+- Budget: engineering ceiling 235 core-h (F6 plus the F9 lifecycle); spent about 187.
