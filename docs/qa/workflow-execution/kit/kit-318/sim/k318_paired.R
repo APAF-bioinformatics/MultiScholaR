@@ -148,8 +148,21 @@ runCells <- function(out_dir, mode, first, last, cores, cells, s0) {
 # Paired differences H minus B on the runs where both arms completed; intervals as VAL-602 (2): paired t 95 percent for means,
 # Clopper-Pearson exact 95 percent for single proportions.
 summariseCells <- function(dir, out_dir) {
-    files <- list.files(dir, "^paired-runs-(pilot|confirm).*[.]tsv$", full.names = TRUE, recursive = TRUE)
+    # VAL-619: decision-run files only (never pilot or lifecycle files); each cell must hold exactly 500 distinct seeds, in one B row and
+    # one H row per seed; a duplicate or a missing seed is refused, never double-counted.
+    files <- list.files(dir, "^paired-runs-confirm-.*[.]tsv$", full.names = TRUE, recursive = TRUE)
+    if (!length(files)) stop("no decision-run files (paired-runs-confirm-*.tsv) in ", dir)
     all <- do.call(rbind, lapply(files, utils::read.delim, stringsAsFactors = FALSE))
+    event_files <- list.files(dir, "^paired-events-confirm-.*[.]tsv$", full.names = TRUE, recursive = TRUE)
+    events <- if (length(event_files)) do.call(rbind, lapply(event_files, utils::read.delim, stringsAsFactors = FALSE))
+    if (!setequal(unique(all$cell), names(CELLS))) stop("the decision files do not hold exactly the cells ", paste(names(CELLS), collapse = ", "))
+    for (cell in names(CELLS)) for (arm in c("B", "H")) {
+        seeds <- all$seed[all$cell == cell & all$arm == arm]
+        if (length(seeds) != 500L || length(unique(seeds)) != 500L) {
+            stop(sprintf("cell %s arm %s: %d rows and %d distinct seeds, exactly 500 of each are required", cell, arm, length(seeds), length(unique(seeds))))
+        }
+    }
+    cat("files summarised:", paste(basename(files), collapse = ", "), "\n")
     dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
     out <- do.call(rbind, lapply(split(all, all$cell), function(x) {
         b <- x[x$arm == "B", ]; h <- x[x$arm == "H", ]; h <- h[match(b$seed, h$seed), ]
@@ -158,8 +171,12 @@ summariseCells <- function(dir, out_dir) {
         tci <- function(v) if (length(v) > 2L && stats::sd(v) > 0) stats::t.test(v)$conf.int else c(NA_real_, NA_real_)
         cp <- function(s, n) if (n > 0) stats::binom.test(s, n)$conf.int else c(NA_real_, NA_real_)
         share <- sum(abs(h$r_w1[both]) < abs(b$r_w1[both]))
-        data.frame(cell = x$cell[[1L]], runs = nrow(b), both_ok = sum(both), h_refused_b_ok = sum(h$status == "refused" & b$status == "ok"),
-            b_failed_h_ok = sum(b$status != "ok" & h$status == "ok"), b_refused = sum(b$status == "refused"), h_refused = sum(h$status == "refused"),
+        # P5 (VAL-619): every H failure where B completes, refused or crashed, from the runs and from the events
+        h_events <- if (is.null(events)) 0L else sum(events$cell == x$cell[[1L]] & events$arm == "H" & events$seed %in% b$seed[b$status == "ok"])
+        data.frame(cell = x$cell[[1L]], runs = nrow(b), distinct_seeds = length(unique(b$seed)), both_ok = sum(both),
+            h_refused_b_ok = sum(h$status == "refused" & b$status == "ok"), h_crashed_b_ok = sum(h$status == "crashed" & b$status == "ok"),
+            h_events_b_ok = h_events, p5_stop = sum(h$status != "ok" & b$status == "ok") > 0L || h_events > 0L,
+            both_failed = sum(b$status != "ok" & h$status != "ok"), b_failed_h_ok = sum(b$status != "ok" & h$status == "ok"), b_refused = sum(b$status == "refused"), h_refused = sum(h$status == "refused"),
             mean_fdp_b = mean(b$fdp[both]), mean_fdp_h = mean(h$fdp[both]), mean_tpr_b = mean(b$tpr[both], na.rm = TRUE),
             mean_tpr_h = mean(h$tpr[both], na.rm = TRUE), diff_fdp = mean(diff("fdp")), fdp_lo = tci(diff("fdp"))[1L], fdp_hi = tci(diff("fdp"))[2L],
             diff_tpr = mean(diff("tpr"), na.rm = TRUE), tpr_lo = tci(diff("tpr")[!is.na(diff("tpr"))])[1L], tpr_hi = tci(diff("tpr")[!is.na(diff("tpr"))])[2L],
@@ -171,6 +188,7 @@ summariseCells <- function(dir, out_dir) {
     }))
     utils::write.table(out, file.path(out_dir, "paired-summary.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     print(out)
+    if (any(out$p5_stop)) cat("P5 STOP: an H failure with B complete in cell(s)", paste(out$cell[out$p5_stop], collapse = ", "), "\n")
 }
 
 if (identical(args[[1L]], "summary")) {
