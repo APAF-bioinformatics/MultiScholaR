@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-313 5.4 public harness, VAL-537 instrument re-send 1 for K313-6 (test read a field that is no control count; now reads the control set), head only; also the KIT-317 fetch layer, the lifecycle checker test K313-8",
+  "label": "k313pub-head3-8783a0d9",
+  "package_commit": "8783a0d9a396e448da4d717b0e06fe336973a36d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k313pub-head3",
+        "test-k313-public.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313pub-head3",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
