@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-319 mechanics re-send (VAL-537) of the KIT-082 probe file: its read list started NULL (no result in step 3); base+probe versus head",
+  "label": "KIT-319 probe re-send, base+probe 28a42a73 vs head 431de6e0",
+  "package_commit": "431de6e0c24ad0a58763133fb1197eb62f9f7723",
+  "base_commit": "28a42a73b9782e5f0932343f88043e10577b039e",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
