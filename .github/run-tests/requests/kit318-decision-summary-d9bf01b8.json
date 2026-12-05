@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-318 implementer: section 6 decision summary over the eight committed confirm files (VAL-619 summary: decision files only, exactly 500 seeds per cell); check budget",
+  "label": "KIT-318 decision summary d9bf01b8",
+  "package_commit": "d9bf01b8b13a79133af81b6c3a5f5d94eab2aa4e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-318/sim/k318_paired.R",
+      "args": [
+        "summary",
+        "docs/qa/workflow-execution/kit/kit-318/decision",
+        "k318-decision-summary"
+      ],
+      "env": {},
+      "out": "k318-decision-summary",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
