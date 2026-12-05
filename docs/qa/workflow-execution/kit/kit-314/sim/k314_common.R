@@ -35,7 +35,7 @@ K314_REFUSAL_CELLS <- c("BN", "BA")
 K314_RUN_CELLS <- names(K314_SPEC)
 K314_REFUSAL_CLASSES <- c("k314_refusal", "prot_ruv_batch_not_estimable", "ruv_k_above_limit", "prot_ruv_factors_unavailable",
     "omics_ruv_no_residual_df", "trx_ruv_k_unavailable")
-K314_COLUMNS <- c("decl_class", "decl_levels", "decl_residual_df", "mislabelled", "k_limit", "w_batch_cancor", "direct_diff")
+K314_COLUMNS <- c("decl_class", "decl_levels", "decl_residual_df", "mislabelled", "k_limit", "w_batch_cancor", "direct_diff", "n_untested")
 
 # ---- the anchored edits of a base script ---------------------------------------------------------------------------
 k314Splice <- function(text, from, to, all = FALSE) {
@@ -219,6 +219,7 @@ k314BatchTerms <- function(batch) {
 # The arms of a k314 cell (`labels` TRUE for S3's character arm labels), restricted by K124_ARMS where it is set.
 k314Arms <- function(cell, wanted, labels = FALSE) {
     arms <- c(1L, 2L, 7L, 51L, 52L, if (K314_SPEC[[cell]]$true_batch) 17L)
+    if (nzchar(Sys.getenv("K314_D1")) && K314_SPEC[[cell]]$true_batch) arms <- c(arms, 53L)   # the confirming run D-1 (audit R-04): S2 only, never set for a counted run
     if (labels) arms <- as.character(arms)
     if (is.null(wanted)) arms else intersect(arms, wanted)
 }
