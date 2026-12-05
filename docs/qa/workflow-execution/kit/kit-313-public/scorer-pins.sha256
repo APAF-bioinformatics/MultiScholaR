@@ -10,3 +10,9 @@ ab47add25799f75495161f3ebc4a76b689059b0f7489514b25b82e2d50c60b83  scorer/tests/t
 0d16d49735836d4759a97291b0093d8aa0777de43178fbbba326ad1e08253f93  scorer/tests/test-scorer-round2.R
 42ed286f0710af6a276356f2e234924bd075ca729e52986578fe0a0ec6b5aaab  scorer/tests/test-scorer-round3.R
 a7edb2f7201403bec67a0b2cbfa69452044a7c893df2a071a7a690b0bc141a4f  scorer/tests/test-scorer-truth.R
+926ea7dd901c3d3f5cf1af2a771ee33ba407f2316d14204618ef5a264cb38053  ../kit-159/harness/msrval/R/arms.R
+3f6a9da03ffcba9a68e909151fa4a337645320bbe3d0e887360a632ebb64286d  ../kit-159/harness/msrval/R/driver.R
+3c3980dd6284393583daf40b791cb80dabf3bbcd0086771093c6c70729cb0b54  ../kit-159/harness/msrval/R/scripts.R
+fb40e559ff8fe78b520b5dbc301d9789234c4627c8195046e76995ead0e76ebd  plan-writer.R
+81ab124e32520000299da3fe40eb6024b4f7b1f767f3c623ea5ee0c2fba93f3f  plan-config.tsv
+b5d93e34b2428d46209a0dcd03de4b809c9586918cae5140be624a4a2ef5d243  tests/test-k295-pure.R

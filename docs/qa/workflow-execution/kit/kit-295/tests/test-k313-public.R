@@ -99,6 +99,8 @@ test_that("K313-4: the scorer pin check passes on the kit-295 scorer and stops o
     expect_identical(nrow(tab), length(pins[nzchar(pins)]))
     expect_true(all(tab$status == "ok"))
     expect_true(all(c("scorer/scorer-cell.R", "scorer/scorer-lib.R", "scorer/scorer-run.R", "scorer/scorer-set.R") %in% tab$file))
+    expect_true(all(c("../kit-159/harness/msrval/R/arms.R", "../kit-159/harness/msrval/R/driver.R", "../kit-159/harness/msrval/R/scripts.R",
+                      "plan-writer.R", "plan-config.tsv") %in% tab$file))          # the msrval arms and the plan layer are pinned too (audit P-04, P-05)
     copy <- withr::local_tempdir()
     pin_rel <- "docs/qa/workflow-execution/kit/kit-313-public/scorer-pins.sha256"
     dir.create(file.path(copy, dirname(pin_rel)), recursive = TRUE)
@@ -120,7 +122,7 @@ test_that("K313-4: the scorer pin check passes on the kit-295 scorer and stops o
 })
 
 # One run of a fixture cell through the harness' own cell path: the arm, the share override and the completion hook with a record folder.
-runShare <- function(route, option, env) {   # `env`: the test block's environment, which owns the folder until the block ends
+runShare <- function(route, option, env, forced = list()) {   # `env`: the test block's environment, which owns the folder until the block ends
     cell <- fixtureCell(route, root)
     built <- k295Arm(option, route)
     cell$script <- k295AdjustScript(cell$script, route, option)
@@ -128,7 +130,7 @@ runShare <- function(route, option, env) {   # `env`: the test block's environme
     rec <- file.path(out, "rec"); dir.create(rec)
     res <- k313WithFirstPassShare(built$share, msrval::valRunWorkflow(
         cell$script, cell$files, cell$design, arm = built$arm, helpers = msrval::valGuiHelpers(root),
-        forced_inputs = cell$forced_inputs, uniprot_cache = cell$uniprot_cache,
+        forced_inputs = utils::modifyList(cell$forced_inputs, forced), uniprot_cache = cell$uniprot_cache,
         annotation = if (identical(cell$omic, "proteomics")) list(expected = "none"),
         tables_dir = NULL, work_dir = file.path(out, "work"), roles = list(), pkg_root = root,
         on_complete = function(ctx) k295Hook(ctx, route, option, out, rec), record_messages = TRUE))
@@ -191,7 +193,36 @@ test_that("K313-6: proteomics fixture: the share reaches the app, the saved step
         expect_lte(n$s075, keep(m$s075, 0.75, 0L, "ceiling"))
         expect_gt(n$s075, 0L)
     } else {
-        message("K313-6: share recorded, control count not observable on the classic proteomics route (RUV is not applied on this fixture: the saved value holds no control set)")
+        message("K313-6: share recorded, control count not observable on the classic proteomics route (RUV is not applied on this fixture: the saved value holds no control set; K313-9 runs the control-set check with k typed)")
+    }
+})
+
+test_that("K313-9: proteomics, classic and DIA with limpa, RUV applied (k typed as 1): the control set follows the share by ruvFirstPassKeepCount (audit P-03)", {
+    keep <- utils::getFromNamespace("ruvFirstPassKeepCount", "MultiScholaR")
+    here <- environment()
+    for (route in c("prot_lfq", "prot_dia_limpa")) {
+        got <- lapply(c(first_pass_nulls_s050 = "first_pass_nulls_s050", first_pass_nulls_s075 = "first_pass_nulls_s075"),
+                      function(o) runShare(route, o, here, forced = list(ruv_k_rule = "user", ruv_k_user = 1)))
+        kp <- lapply(got, function(g) g$res$value$k_proteomics)
+        for (o in names(got)) expect_identical(got[[o]]$res$exit, "completed", info = paste(route, o, steps_text(got[[o]])))
+        message("K313-9 ", route, ": ruv_applied ", paste(vapply(kp, function(k) as.character(k$ruv_applied), ""), collapse = "/"), "; reason ",
+                paste(vapply(kp, function(k) as.character(k$ruv_not_applied_reason), ""), collapse = "/"), "; control set n ",
+                paste(vapply(kp, function(k) as.character(k$control_set_n), ""), collapse = "/"), " of features ",
+                paste(vapply(kp, function(k) as.character(k$control_set_features), ""), collapse = "/"))
+        for (o in names(kp)) expect_identical(kp[[o]]$ruv_applied, "TRUE", info = paste(route, o, "RUV applied"))
+        n <- vapply(kp, function(k) suppressWarnings(as.integer(k$control_set_n)), 0L)
+        m <- vapply(kp, function(k) suppressWarnings(as.integer(k$control_set_features)), 0L)
+        if (!anyNA(c(n, m))) {
+            expect_identical(m[[1L]], m[[2L]], info = route)
+            # the tested proteins T (those with a first-pass p-value) are not observable; both counts must come from one T not above the features,
+            # and T equal to the features is the complete case
+            tested <- seq_len(m[[1L]])
+            fits <- tested[vapply(tested, function(t) keep(t, 0.5, 0L, "ceiling") == n[["first_pass_nulls_s050"]] && keep(t, 0.75, 0L, "ceiling") == n[["first_pass_nulls_s075"]], NA)]
+            message("K313-9 ", route, ": tested proteins consistent with both counts: ", if (length(fits)) paste(range(fits), collapse = " to ") else "none",
+                    "; features ", m[[1L]], "; complete case ", m[[1L]] %in% fits)
+            expect_true(length(fits) > 0L, info = route)
+            expect_gt(n[["first_pass_nulls_s075"]], n[["first_pass_nulls_s050"]])
+        }
     }
 })
 
@@ -217,18 +248,18 @@ test_that("K313-8: the lifecycle checker reads counts, check fields, refusals, t
     for (d in c(cd, sd, rd)) dir.create(d)
     counts <- c(first_pass_nulls_s075 = 150L, first_pass_nulls_s050 = 100L, first_pass_nulls_s025 = 50L, first_pass_nulls_s010 = 20L,
                 first_pass_nulls_legacy = 150L, none = NA_integer_)
-    mk <- function(option, count, check, outcome = "completed") {
+    mk <- function(option, count, check, outcome = "completed", stat = "0.01", pre = "m1") {
         d <- file.path(cd, unit, "records", k313LcRunName(unit, option)); dir.create(d, recursive = TRUE)
-        ck <- if (check) list(ruv_first_pass_control_share = format(K313_LC_SHARES[[option]]), ruv_design_correlation_outcome = "below_bound")
+        ck <- if (check) list(ruv_first_pass_control_share = format(K313_LC_SHARES[[option]]), ruv_design_correlation_outcome = "below_bound", ruv_design_correlation = stat)
         rec <- list(run = option, option = option, outcome = outcome, refusal_class = if (identical(outcome, "completed")) "NA" else "omics_ruv_factors_refused",
-                    matrix_pre_ruv_sha256 = "m1", pre_ruv = list(sha256 = "p1"), tables = list(list(table = "matrix_pre_ruv.tsv", rows = n)),
-                    ruv_record = list(k_trx = list(ruv_control_count = if (!is.na(count)) as.character(count), ruv_check = ck)))
+                    matrix_pre_ruv_sha256 = pre, pre_ruv = list(sha256 = "p1"), tables = list(list(table = "matrix_pre_ruv.tsv", rows = n)),
+                    ruv_record = list(k_trx = list(k = "2", ruv_applied = "TRUE", ruv_control_count = if (!is.na(count)) as.character(count), ruv_check = ck)))
         jsonlite::write_json(rec, file.path(d, "record.json"), auto_unbox = TRUE, null = "null", na = "string")
         if (check) writeLines("{}", file.path(d, "ruv-check.json"))
     }
-    build <- function(counts, checks, outcomes = list()) {
+    build <- function(counts, checks, outcomes = list(), stats = list(), pres = list()) {
         unlink(file.path(cd, unit), recursive = TRUE)
-        for (o in names(counts)) mk(o, counts[[o]], checks[[o]], outcomes[[o]] %||% "completed")
+        for (o in names(counts)) mk(o, counts[[o]], checks[[o]], outcomes[[o]] %||% "completed", stats[[o]] %||% "0.01", pres[[o]] %||% "m1")
     }
     checks <- stats::setNames(c(TRUE, TRUE, TRUE, TRUE, FALSE, FALSE), names(counts))
     build(counts, checks)
@@ -242,8 +273,8 @@ test_that("K313-8: the lifecycle checker reads counts, check fields, refusals, t
                       copy_sha256 = vapply(c(sprintf("metrics-%s.tsv", unit), sprintf("records-summary-%s.tsv", unit)), function(f) digest::digest(file = file.path(rd, f), algo = "sha256"), ""),
                       stringsAsFactors = FALSE)
     utils::write.table(src, file.path(rd, "reference-sources.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
-    writeNew <- function(legacy_value) {
-        new <- rbind(met(k313LcRunName(unit, "first_pass_nulls_legacy"), legacy_value), met(k313LcRunName(unit, "none"), "90"))
+    writeNew <- function(legacy_value, none_value = "90") {
+        new <- rbind(met(k313LcRunName(unit, "first_pass_nulls_legacy"), legacy_value), met(k313LcRunName(unit, "none"), none_value))
         new$value[new$measure == "seconds"] <- "99"      # a measurement of the runner: never compared
         utils::write.table(new, file.path(sd, "metrics.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     }
@@ -269,6 +300,33 @@ test_that("K313-8: the lifecycle checker reads counts, check fields, refusals, t
     expect_identical(r$check[r$verdict == "FAIL"], "legacy_metrics_exact")
     expect_identical(sum(!attr(r, "metrics")$equal), 1L)
     writeNew("100")
+    # audit P-07: a share cell without the joint-check statistic (no factor estimated) is a FAIL, and k is reported
+    build(counts, checks, stats = list(first_pass_nulls_s025 = "NA"))
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$check[r$verdict == "FAIL"], "check_fields_present")
+    expect_identical(r$item[r$verdict == "FAIL"], "first_pass_nulls_s025")
+    build(counts, checks)
+    expect_true(grepl("k=2 applied=TRUE", k313LifecycleCheck(cd, sd, rd, unit)$detail[k313LifecycleCheck(cd, sd, rd, unit)$check == "check_fields_present"][1L], fixed = TRUE))
+    # audit P-08: the none comparison is a FAIL when its metrics differ, and its per-metric table is returned
+    writeNew("100", "91")
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$check[r$verdict == "FAIL"], "none_metrics_exact")
+    expect_identical(sum(!attr(r, "metrics_none")$equal), 1L)
+    expect_identical(nrow(attr(r, "metrics_none")), 2L)
+    writeNew("100")
+    expect_identical(sum(attr(k313LifecycleCheck(cd, sd, rd, unit), "metrics_none")$equal), 2L)
+    # the pre-RUV state of a cell that differs from the counted one is a FAIL
+    build(counts, checks, pres = list(first_pass_nulls_s010 = "m2"))
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$check[r$verdict == "FAIL"], "pre_ruv_equals_counted")
+    expect_identical(r$item[r$verdict == "FAIL"], "first_pass_nulls_s010")
+    build(counts, checks)
+    # a pin that differs in the score job is a FAIL
+    utils::write.table(data.frame(file = "scorer/scorer-lib.R", sha256 = "x", status = "differs"), file.path(sd, "scorer-pins.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    r <- k313LifecycleCheck(cd, sd, rd, unit)
+    expect_identical(r$check[r$verdict == "FAIL"], "scorer_pins_ok")
+    expect_identical(r$item[r$verdict == "FAIL"], "score")
+    utils::write.table(data.frame(file = "scorer/scorer-lib.R", sha256 = "x", status = "ok"), file.path(sd, "scorer-pins.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
     unlink(file.path(cd, unit, "records", k313LcRunName(unit, "none"), "record.json"))
     r <- k313LifecycleCheck(cd, sd, rd, unit)
     expect_true(any(r$check == "cell_present" & r$verdict == "FAIL"))

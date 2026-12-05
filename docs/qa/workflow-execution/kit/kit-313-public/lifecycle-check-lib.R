@@ -44,7 +44,7 @@ k313LcMetricsEqual <- function(new_metrics, ref_metrics, new_run, ref_run) {
 }
 
 #' The lifecycle checks. `keep_fn(n, share)` gives the expected control count (default: the package's). Returns a table with
-#' `check`, `item`, `verdict` (PASS or FAIL) and `detail`, plus the per-metric table of the legacy comparison as attribute `metrics`.
+#' `check`, `item`, `verdict` (PASS or FAIL) and `detail`, plus the per-metric tables of the legacy and the `none` comparisons as attributes `metrics` and `metrics_none`.
 k313LifecycleCheck <- function(count_dir, score_dir, reference_dir, unit = "qbatch-R_ILM_L1_B1", keep_fn = k313LcKeep) {
     rows <- list()
     add <- function(check, item, pass, detail = "") rows[[length(rows) + 1L]] <<- data.frame(check = check, item = item,
@@ -63,8 +63,12 @@ k313LifecycleCheck <- function(count_dir, score_dir, reference_dir, unit = "qbat
     for (o in names(K313_LC_SHARES)) {
         rec <- recs[[o]]; if (is.null(rec)) next
         ck <- rec$ruv_record$k_trx$ruv_check
-        add("check_fields_present", o, !is.null(ck) && !k313LcIsNa(ck$ruv_design_correlation_outcome) && identical(ck$ruv_first_pass_control_share, format(K313_LC_SHARES[[o]])),
-            sprintf("outcome=%s share=%s", paste(unlist(ck$ruv_design_correlation_outcome), collapse = ","), paste(unlist(ck$ruv_first_pass_control_share), collapse = ",")))
+        # the joint-check statistic must be there (a cell that estimated no factor has none), and k is reported (audit P-07)
+        add("check_fields_present", o, !is.null(ck) && !k313LcIsNa(ck$ruv_design_correlation_outcome) && !k313LcIsNa(ck$ruv_design_correlation) &&
+                identical(ck$ruv_first_pass_control_share, format(K313_LC_SHARES[[o]])),
+            sprintf("outcome=%s statistic=%s share=%s k=%s applied=%s", paste(unlist(ck$ruv_design_correlation_outcome), collapse = ","),
+                    paste(unlist(ck$ruv_design_correlation), collapse = ","), paste(unlist(ck$ruv_first_pass_control_share), collapse = ","),
+                    paste(unlist(rec$ruv_record$k_trx$k), collapse = ","), paste(unlist(rec$ruv_record$k_trx$ruv_applied), collapse = ",")))
         sc <- file.path(count_dir, unit, "records", k313LcRunName(unit, o), "ruv-check.json")
         add("sidecar_present", o, file.exists(sc) && file.size(sc) <= 2048L)
     }
@@ -81,8 +85,9 @@ k313LifecycleCheck <- function(count_dir, score_dir, reference_dir, unit = "qbat
     if (file.exists(new_m) && file.exists(ref_m)) {
         metrics <- k313LcMetricsEqual(new_m, ref_m, k313LcRunName(unit, "first_pass_nulls_legacy"), k313LcRunName(unit, "first_pass_nulls"))
         add("legacy_metrics_exact", "all", nrow(metrics) > 0L && all(metrics$equal), sprintf("metrics=%d equal=%d different=%d", nrow(metrics), sum(metrics$equal), sum(!metrics$equal)))
-        add("none_metrics_exact", "none", {
-            m2 <- k313LcMetricsEqual(new_m, ref_m, k313LcRunName(unit, "none"), k313LcRunName(unit, "none")); nrow(m2) > 0L && all(m2$equal) }, "the reused reference cell (5.1 item 6)")
+        none <- k313LcMetricsEqual(new_m, ref_m, k313LcRunName(unit, "none"), k313LcRunName(unit, "none"))
+        add("none_metrics_exact", "none", nrow(none) > 0L && all(none$equal), sprintf("metrics=%d equal=%d different=%d; the reused reference cell (5.1 item 6)", nrow(none), sum(none$equal), sum(!none$equal)))
+        attr(metrics, "none") <- none
     } else add("legacy_metrics_exact", "all", FALSE, "the score job's metrics.tsv or the reference is absent")
     # (e) the pre-RUV state of every cell equals the counted unit's (5.1 item 6 (i))
     ref_s <- file.path(reference_dir, sprintf("records-summary-%s.tsv", unit))
@@ -111,5 +116,6 @@ k313LifecycleCheck <- function(count_dir, score_dir, reference_dir, unit = "qbat
     } else add("reference_hash", "all", FALSE, "reference-sources.tsv absent")
     out <- do.call(rbind, rows)
     attr(out, "metrics") <- metrics
+    attr(out, "metrics_none") <- attr(metrics, "none")
     out
 }

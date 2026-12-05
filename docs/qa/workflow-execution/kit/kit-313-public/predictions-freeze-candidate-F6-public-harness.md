@@ -22,6 +22,17 @@ the kit-160..168 preparations and these changes. Scorer files are not touched.
 | `scorer/tests/test-scorer-round3.R` | `42ed286f0710af6a276356f2e234924bd075ca729e52986578fe0a0ec6b5aaab` |
 | `scorer/tests/test-scorer-truth.R` | `a7edb2f7201403bec67a0b2cbfa69452044a7c893df2a071a7a690b0bc141a4f` |
 
+Added to the pin list (audit P-04, P-05), paths relative to `kit-295/`, sha256 of the files at the run commit (the msrval files equal head A's):
+
+| file | sha256 |
+|---|---|
+| `../kit-159/harness/msrval/R/arms.R` | `926ea7dd901c3d3f5cf1af2a771ee33ba407f2316d14204618ef5a264cb38053` |
+| `../kit-159/harness/msrval/R/driver.R` | `3f6a9da03ffcba9a68e909151fa4a337645320bbe3d0e887360a632ebb64286d` |
+| `../kit-159/harness/msrval/R/scripts.R` | `3c3980dd6284393583daf40b791cb80dabf3bbcd0086771093c6c70729cb0b54` |
+| `plan-writer.R` | `fb40e559ff8fe78b520b5dbc301d9789234c4627c8195046e76995ead0e76ebd` |
+| `plan-config.tsv` | `81ab124e32520000299da3fe40eb6024b4f7b1f767f3c623ea5ee0c2fba93f3f` |
+| `tests/test-k295-pure.R` | `b5d93e34b2428d46209a0dcd03de4b809c9586918cae5140be624a4a2ef5d243` |
+
 On-runner check: `k313CheckScorerPins()` (`kit-295/k295-lib.R`), called at the start of `counted.R` and `score-job.R`; it writes
 `scorer-pins.tsv` (file, sha256, status) into each script's output folder and stops with class `k313_scorer_pin` when a pinned
 file is missing or differs, or the pin list is absent or malformed.
@@ -40,6 +51,11 @@ file is missing or differs, or the pin list is absent or malformed.
 - Sidecar `ruv-check.json` (at most 2 KB) in the cell's record folder, first-pass cells only: the readers' fields and the analysis
   record's copy by step (the copy is dropped, then all but share and outcome, when over 2 KB).
 - `counted.R` and `score-job.R`: one line each, the pin check.
+- The msrval files `arms.R`, `driver.R` and `scripts.R` differ from the counted 0.9.1 ones by KIT-312's `design_overrides` (the supplied arm's list moves into
+  it; every route's design step calls `api$design_overrides()`, which returns early when the list is empty): a no-op for arms without a supplied list, as all
+  cells of the public run are. They equal head A's msrval and are pinned (F6.1).
+- Scope of the share swap: `k313WithFirstPassShare` replaces `ruvFirstPassDefaults` in the harness's own process, where every step runs in process (no worker).
+  In the application the worker evaluates `ruvFirstPassDefaults()` in its own process, so the swap would not reach a managed worker; the harness uses none.
 
 ## F6.3 One-unit lifecycle request (prepared, NOT sent): `request-drafts/k313pub-lifecycle-quartet-batch-aa4730df.json`
 Package commit aa4730df (run tree: R/ and tests/ equal head A). Projected about 25 min, about 1.7 core-h. Options run legacy first. Decision: PASS on every check = the public harness may go to its freeze candidate; FAIL from test mechanics with no result = fix and re-send under VAL-537, recorded; FAIL from a valid result = reported to the coordinator, never re-run, never weakened. The runner CPU model is recorded by run-tests in scripts/cpu.txt. Unit `qbatch-R_ILM_L1_B1` of `quartet_batch`, options s075, s050,
@@ -53,7 +69,7 @@ failure (VAL-54/VAL-537, max three).
 
 ## F6.4 Fetch layer and divergences
 - The run tree is head A with the kit-295 harness overlaid (kit-295's `R/` is older). The KIT-317 fetch-once cache and transport fallback
-  are carried in (`kit-317/`, `k295-lib.R`, `counted.R` from origin/kit-317-harness 091045462; scorer untouched); `git diff 7815b1edc <run
+  are carried in (`k295-lib.R` and `kit-317/` equal origin/kit-317-harness 091045462; `counted.R` is kit-295's plus three lines (cache source, cache status, pin check), not 091045462's counted.R; scorer untouched); `git diff 7815b1edc <run
   commit> -- R tests DESCRIPTION NAMESPACE src inst` is empty. The cache key `k317-inputs-v1-2f90d8d2...` exists. ExFold/seqc paths in
   `counted.R` still use `k295Download` (not relevant to quartet).
 - Pins: `predictions.md` and `runs.tsv` are records and stay out of the pin list.
