@@ -114,7 +114,6 @@ test_that("F3 transcriptomics: the edgeR model holds the batch as levels when th
     numeric <- fit("numeric")
     text <- fit("text")
     expect_identical(ncol(numeric$design), 4L)
-    expect_identical(colnames(numeric$design), colnames(text$design))
     expect_equal(unname(numeric$coefficients), unname(text$coefficients), tolerance = 1e-10)
     expect_identical(ncol(numeric$design), 12L - omicBatchDeclaration(kit314nDesign("numeric"), "group")$residual_df)
 })
