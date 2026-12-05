@@ -141,7 +141,7 @@ if (!is.null(runs)) {
     }
     # the scorer's instrument gate (I-03): arm 7's unmoderated ratio against arm 62's D7 product, judged in the run copy
     if (facts$gate) {
-        gates <- list()
+        gates <- list(); sizes <- list()
         for (cell in cells) {
             a62 <- rowsOf(runs, cell, "62"); a62 <- a62[a62$status == "ok" & hasStatuses(a62$dg_status, "d7"), , drop = FALSE]
             a7 <- rowsOf(runs, cell, "7"); a7 <- a7[a7$status == "ok", , drop = FALSE]
@@ -158,7 +158,6 @@ if (!is.null(runs)) {
         }
         tally <- paste(vapply(names(gates), function(cell) paste0(cell, " ", paste(names(table(gates[[cell]], useNA = "ifany")), table(gates[[cell]], useNA = "ifany"), collapse = ","),
             " (", sizes[[cell]], ")"), ""), collapse = "; ")
-        sizes <- list()
         addCheck("complete: the instrument gate is read on every run with arms 7 and 62 `ok` and D7 `ok`, and never fails",
             length(gates) > 0L && !anyNA(unlist(gates)) && !any(unlist(gates) == "fail"), tally)
         addCheck("complete: the instrument gate is `pass` on at least one run of every such cell (per feature, on the features measured in every sample)",

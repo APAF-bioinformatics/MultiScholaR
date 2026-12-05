@@ -235,3 +235,13 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47534659099	kit316-s-lc-s4-6	plan	success	0.45	0.03
 47534659099	kit316-s-lc-s4-6	scripts	success	14.15	0.94
 47534659099	kit316-s-lc-s4-6	results	success	0.73	0.05
+47534919712	kit316-p-pair-1	plan	success	0.60	0.04
+47534919712	kit316-p-pair-1	tests base 1	success	22.40	1.49
+47534919712	kit316-p-pair-1	tests head 1	success	26.78	1.79
+47534919712	kit316-p-pair-1	results	success	0.42	0.03
+47537841120	kit316-s-lc-s1-7	plan	success	0.50	0.03
+47537841120	kit316-s-lc-s1-7	scripts	success	14.35	0.96
+47537841120	kit316-s-lc-s1-7	results	failure	0.38	0.03
+47537843692	kit316-s-lc-s4-7	plan	success	0.90	0.06
+47537843692	kit316-s-lc-s4-7	scripts	success	14.72	0.98
+47537843692	kit316-s-lc-s4-7	results	failure	0.50	0.03

@@ -451,6 +451,23 @@ At 12 samples: 194 s for 20,000 features (predicted 133) and 694 s for 60,000 (p
 - **Limit that follows, recorded and not repaired (the form of the size rule is the ticket's; for the coordinator).** Below the limit a design with a declared batch and more than about 25,000 features measured in every sample at 12 to 24 samples outlasts the 300 s (seen: 60,000 by 12, size 8.6e6, 694 s) and shows `timed_out`, with no "Compute" control after it; without a declared batch (one estimate) the same happens from about 50,000 such features. Proteomics, lipidomics and metabolomics tables rarely have that many features measured in every sample; transcriptomics after its expression filter can come near the first figure. A rule on the number of features, or "Compute" after `timed_out`, would close it; neither is in ticket 3.7, so nothing was changed.
 - **What the lower limit means for the validation.** Every simulator cell is far below it (largest: transcriptomics R6N12, 2.7e6), so no counted run changes. Public units above 1e7 (for example 5,000 features by 60 samples, 1.8e7) get the size status from the automatic request; freeze part 2 must ask for the shuffle part there (`requested = TRUE`, as "Compute" does). To be written into part 2 before any public request.
 
+**CP-F, the fail-first pair (run 47534919712; head c37948d66 against `kit-316-base-file` 527663bbc; engineering line, 3.35 core-h against 5.5 projected).** Head: the three files pass, 1,252 expectations, none failing. Base: 8 failures in the four predicted tests, and the kit261 file and the two I-02 route tests pass on both sides, as predicted.
+- **I-01's cause is confirmed by the test.** On the base D8 of the limpa route is `not_computable` with the reason `estimate_refused` and the message "`.data` must be a data frame without row names" (`tibble::column_to_rownames` inside `computeRuvCovariates`, on the row subset). The count estimate was called 2 times on the base and is called 0 times on the head.
+- T16 (3 failures): the constant is 2e8 on the base and the 30 by 1,300 fixture is computed. T14 (1): the label after D1's cost sentence is missing.
+- **One stated reason was wrong.** The F-01 test fails on the base (1 failure) because the head mark of the dropped requests is not unset; the prediction named a missing `dropped` callback. The test and the side are as predicted, the reason is not.
+
+**CP-L, the four lifecycles (blind; package e7fb2a0da, which differs from the final tree by the constant, its test pin and records: no simulator cell reaches either value of the constant; simulator line, 5.29 core-h against 6.1 projected).**
+
+| script | run | checks | failing | D8 of the supplied lists (arm 63) |
+|---|---|---|---|---|
+| classic | 47534651130 | 96 | 2 (the gate) | `ok` |
+| limpa | 47534653820 | 94 | 0 | **`ok` in 5 of 5 rows on C0, CR, T025, R6N12 and H65, oracle and degraded list** (it was `not_computable` in 25 of 25) |
+| transcriptomics | 47534656602 | 93 | 0 | `ok` |
+| lipid/metab | 47534659099 | 96 | 1 (the gate) | `outside_validated_size` (5 standards per assay; reason `too_few_controls`) |
+
+- The limpa check rejects a column of `not_computable` (it requires the script's status on at least one `ok` row and `not_computable` on none, per cell and list). No row crashed in any script; the redaction held (`dg` and `se` hold keys alone).
+- **The gate as first built did not hold, in both gated scripts.** Classic: `fail` in all 30 runs read (the two medians cover the same number of features and differ beyond 1e-8). Lipid/metab: `sets_differ` in every run, so never `pass`. This was a defect of the gate, found before any counted send; see CP-G.
+
 ## Not verified on this base (stated so that no reader takes them as tested)
 
 - The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) has no test: no limpa store fixture is built in the file. It is written from the code it reads; nothing has executed it. `test-dia-limpa-ruv-rules.R` and `test-kit266-limpa-combined-qc-figure.R` fail or pass on the head exactly as on the base, which shows only that the existing limpa journeys are undisturbed.
