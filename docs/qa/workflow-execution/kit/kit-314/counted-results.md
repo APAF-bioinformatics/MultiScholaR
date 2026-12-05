@@ -24,3 +24,8 @@ The ticket names "the comparator" as the script's default comparator, arm 7. Arm
 | S4 | mixed / fragile | mixed / fragile |
 (Arm 51 cell by cell: see the file. Arm 51 reads F in BU in S2 on both comparators and in BM in S2, S3, S4. Arm 52 reads F in BM in S2, S3, S4 on both.)
 The readings never authorise a default (VAL-598 stands). Decision-bearing items for the coordinator: which comparator the table uses for arm 51; P1 failing in S2 on 81 rows; the predictions P2 to P5 that fail as valid results.
+
+## Rulings (VAL-632)
+- The comparator for arm 51 stays arm 7, as frozen in the ticket; the arm 1 rows are printed beside it as description only.
+- The S2 B1 mismatch (81 of 1,000 rows) is under a gold-standard results audit that reads code and data; no run is made for it until the coordinator sends a spec and budget.
+- P2 to P5 stand as valid missed predictions, not repaired.
