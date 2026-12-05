@@ -391,7 +391,8 @@ k313Strata <- function(runs) {
 }
 
 #' Null quantile check (:159): the 97.5th percentile (type 1: an observed value) of the statistic in the assumption-holding
-#' runs by samples per group at fixed groups = 2 and k; `rises` is TRUE where it rises with samples per group (the
+#' runs by samples per group at fixed groups = 2 and k, with the seeds behind each size; `rises` (VAL-614: any increase between sizes
+#' with at least 1,000 assumption-holding seeds; none where fewer than two sizes qualify) is TRUE where it rises (the
 #' adjacent-stratum rule is then not used there: k313Strata marks those strata and the limits table has no row for them).
 k313NullQuantiles <- function(runs) {
     null <- runs[runs$class == "assumption_holding" & runs$groups == 2L, , drop = FALSE]
@@ -400,8 +401,12 @@ k313NullQuantiles <- function(runs) {
         sizes <- sort(unique(d$samples_per_group))
         q <- vapply(sizes, \(n) as.numeric(stats::quantile(d$joint_corr[d$samples_per_group == n], probs = 0.975, type = 1)),
             numeric(1L))
-        data.frame(sim = d$sim[1L], groups = 2L, k = d$k[1L], samples_per_group = sizes, quantile_975 = q,
-            rises = any(diff(q) > 0), stringsAsFactors = FALSE)
+        # B2 (VAL-614): only sizes with at least 1,000 assumption-holding seeds of this (simulator, k) are compared, and a rise is
+        # any increase between two such sizes; with fewer than two such sizes nothing is withheld
+        seeds <- vapply(sizes, \(n) length(unique(d$seed[d$samples_per_group == n])), integer(1L))
+        counted <- seeds >= K313$min_null_seeds
+        data.frame(sim = d$sim[1L], groups = 2L, k = d$k[1L], samples_per_group = sizes, quantile_975 = q, seeds = seeds,
+            compared = counted, rises = sum(counted) >= 2L && any(diff(q[counted]) > 0), stringsAsFactors = FALSE)
     }))
     rownames(out) <- NULL
     out
@@ -558,12 +563,21 @@ k313SelectFloor <- function(rows, sim, strata) {
     result <- \(floor, outcome, table = NULL) list(floor = floor, outcome = outcome, table = table)
     if (!sim %in% K313_FLOOR_SIMS) return(result(0L, "not evaluated: floors are evaluated on S4 and S1 only (:187); floor 0 ships (no floor)"))
     d <- rows[rows$sim == sim, , drop = FALSE]
-    usable <- \(x) x[x$status == "ok" & is.finite(x$joint_corr) & x$k >= 1 & x$cell %in% K313_FLOOR_CELLS, , drop = FALSE]
-    floors <- usable(d[d$arm %in% K313_FLOOR_ARMS, , drop = FALSE])
-    if (!nrow(floors)) return(result(NA_integer_, "no floor-arm rows"))
     seen <- d[d$arm %in% c(K313_SHARE_ARMS, K313_FLOOR_ARMS) & d$status == "ok" & !is.na(d$k), , drop = FALSE]
     seen_k <- ifelse(seen$sim == "S4", pmax(seen$k_pos, seen$k_neg, na.rm = TRUE), seen$k)
     need <- max(K313$floor_minimum, max(c(0, seen_k), na.rm = TRUE) + 1L)
+    # B3 (VAL-605 A2): S4 floor rows are filed under the k their two assays share; a row whose assays differ in k has no single
+    # stratum, is counted (mixed_k_rows) and never pooled.
+    d$mixed_k <- FALSE
+    if (sim == "S4") {
+        shared <- is.finite(d$k_pos) & is.finite(d$k_neg) & d$k_pos == d$k_neg
+        d$mixed_k <- !shared
+        d$k <- ifelse(shared, d$k_pos, NA_real_)
+    }
+    usable <- \(x) x[x$status == "ok" & is.finite(x$joint_corr) & !is.na(x$k) & x$k >= 1 & x$cell %in% K313_FLOOR_CELLS, , drop = FALSE]
+    floors <- usable(d[d$arm %in% K313_FLOOR_ARMS, , drop = FALSE])
+    floors_all <- d[d$arm %in% K313_FLOOR_ARMS & d$status == "ok" & is.finite(d$joint_corr) & d$cell %in% K313_FLOOR_CELLS, , drop = FALSE]
+    if (!nrow(floors)) return(result(NA_integer_, "no floor-arm rows"))
     narrow <- d[d$arm == K313_SHARE_ARMS[["0.1"]], , drop = FALSE]
     key <- \(x) paste(x$cell, x$run, sep = "|")
     withheld <- if (is.null(strata$adjacent_rule_withheld)) rep(FALSE, nrow(strata)) else strata$adjacent_rule_withheld %in% TRUE
@@ -584,7 +598,8 @@ k313SelectFloor <- function(rows, sim, strata) {
         any_call <- k313ArmMeasures(rows, sim, arm)
         c4 <- \(m) if (is.null(m) || !"C4" %in% m$cell) NA_real_ else m$any_call[m$cell == "C4"]
         gap <- c(c4(any_call) - c4(seven), c4(any_call) - c4(base))
-        data.frame(sim = sim, floor = as.integer(f), binds = binds, evidence_arm = arm, rows = nrow(x), refusal_domain_rows = sum(inside),
+        data.frame(sim = sim, floor = as.integer(f), binds = binds, evidence_arm = arm, rows = nrow(x),
+            mixed_k_rows = sum(floors_all$mixed_k[floors_all$arm == K313_FLOOR_ARMS[[f]]]), refusal_domain_rows = sum(inside),
             false_refusal = false_refusal, rule7_gap_arm7 = gap[1L], rule7_gap_arm0.75 = gap[2L],
             eligible_floor = as.integer(f) >= need,
             ok = as.integer(f) >= need && false_refusal <= K313$floor_false_refusal + K313$tol &&
@@ -745,6 +760,11 @@ k313AcceptLimits <- function(limits_file, selection_file, acceptance_dirs, out_d
     id <- k313ScriptIdentity(script)
     if (!identical(k313MetaValue(set_meta, "script sha256"), id$sha256)) {
         k313Abort("this script differs from the one that set the limits (script sha256 of the set step's meta)", "k313_script_changed")
+    }
+    # B1: the set meta is tied to the limits commit through the two sha256 lines it holds
+    if (!identical(k313MetaValue(set_meta, "limits sha256"), tolower(limits_sha)) ||
+        !identical(k313MetaValue(set_meta, "selection sha256"), tolower(selection_sha))) {
+        k313Abort("the set meta's limits or selection sha256 differs from the limits commit's", "k313_meta_changed")
     }
     seeds <- k313ReadSeedTable(seed_file)
     if (!identical(k313MetaValue(set_meta, "seed table sha256"), seeds$sha256)) {
