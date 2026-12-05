@@ -347,7 +347,12 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                 i1 <- which(gcol == primary[[1L]]); i2 <- which(gcol == primary[[2L]])
                 m1 <- rowMeans(pn[, i1, drop = FALSE], na.rm = TRUE)
                 m2 <- rowMeans(pn[, i2, drop = FALSE], na.rm = TRUE)
-                lfc <- (m1 - m2)[paste(d_truth$assay, d_truth$feature_id, sep = "\r")]
+                dpn <- m1 - m2
+                at_pn <- match(as.character(d_truth$feature_id), sub("^[^\r]*\r", "", rownames(pn)))
+                lfc <- unname(dpn[at_pn])
+                add("prenorm_diag", NA_real_, assay = a, contrast = ct,
+                    detail = sprintf("matrix finite %d of %d; diff finite %d; matched by id %d of %d; first ids equal %s; mode %s", sum(is.finite(pn)), length(pn), sum(is.finite(dpn)), sum(!is.na(at_pn)), length(at_pn),
+                                     identical(as.character(d_truth$feature_id[[1L]]), sub("^[^\r]*\r", "", rownames(pn)[[1L]])), typeof(pn)))
                 add("prenorm_diag", NA_real_, assay = a, contrast = ct,
                     detail = sprintf("rows %d cols %d g1 %d g2 %d finite %d of %d primary %s", nrow(pn), ncol(pn), length(i1), length(i2), sum(is.finite(lfc)), length(lfc), paste(primary, collapse = ",")))
                 d_pn <- d_truth
