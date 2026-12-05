@@ -1,0 +1,11 @@
+script	ratios	cell_seeds	pilot_arms_and_outside	arms_17_51_52_65	arms_31_64	rule_cells	idle_cores	jobs	job_setup	total	of_it_C1_C7_G4_G6
+classic	as measured	8940	33.4	1.4	0.2	0.0	1.1 (x1.03)	3	2.2	38.4	6.4
+classic	floored	8940	41.2	1.4	0.2	0.0	1.3 (x1.03)	3	2.2	46.5	8.0
+transcriptomics	as measured	8940	179.6	4.3	0.5	0.5	3.7 (x1.02)	12	9.0	197.5	25.2
+transcriptomics	floored	8940	179.6	4.3	0.5	0.5	3.7 (x1.02)	12	9.0	197.5	25.2
+lipid/metab	as measured	8940	60.0	2.3	0.6	0.1	5.0 (x1.08)	5	3.8	71.8	14.9
+lipid/metab	floored	8940	61.9	2.3	0.6	0.1	5.2 (x1.08)	5	3.8	73.8	15.1
+limpa	as measured	3300	41.2	3.2	0.3	0.0	3.1 (x1.07)	3	2.2	50.1	0.0
+limpa	floored	3300	41.2	3.2	0.3	0.0	3.1 (x1.07)	3	2.2	50.1	0.0
+all	as measured									357.8	
+all	floored									367.9	

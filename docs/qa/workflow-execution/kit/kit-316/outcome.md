@@ -214,10 +214,42 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 | limpa | 47513666710 | ok (25) | 89 of 89 | 250, all `ok` | as predicted |
 | transcriptomics | 47513668986 | ok (23) | 88 of 88 | 250, all `ok` | as predicted |
 | lipid/metab | 47513671634 | ok (41) | no result | none | instrument defect, corrected once, re-sent |
+| lipid/metab, re-send 1 of 3 | 47517420508 (head 213baafb1) | ok (42) | 89 of 89 | 395, all `ok` | as the L3 addendum predicted |
 
 - **Lipid/metab gave no result.** Every start of the run copy stopped before its first run at the script's own start-up check ("lipid/metab sharing check failed: kernel_lipid_equals_metab"): that check compares the lipid kernel's table with the metabolomics kernel's by `identical`, and the attribute this copy adds to the lipid kernel's table (the fit's standard errors) made the objects differ. No value of a test changed. One anchored edit more in `k316_s4.R` (the comparison reads the table without the attribute); re-sent alone as `kit316-s-lc-s4-5` (L3 addendum; VAL-537, re-send 1 of at most 3).
 - **Seconds per run on S8, the arms first run here** (the lifecycle's five runs; for the projection, not a result): classic arm 17 0.07, arm 51 0.09, arm 52 0.87, arm 65 1.84; limpa 0.14, 1.38, 8.66, 8.82; transcriptomics 1.93, 1.55, 1.71, 3.32. On H65: arm 31 1.09, 0.50 and 2.01; arm 64 1.85, 2.72 and 3.71.
-- Spend: 0.80, 1.62, 2.28 and 1.01 core-h; simulator line 65.27 of 405 with M2.
+- **The lifecycles of record are 47513663931, 47513666710, 47513668986 and 47517420508.** The three that passed were not repeated: the correction changes `k316_s4.R` alone.
+- Lipid/metab on S8: arm 17 0.22, arm 51 0.24, arm 52 0.46, arm 65 3.75 seconds per run; on H65 arm 31 1.76 and arm 64 5.02.
+- Spend: 0.80, 1.62, 2.28, 1.01 and 1.36 core-h; simulator line **66.63 of 405** with M2.
+
+**The projection of the counted runs, redone on the lifecycles of record (ticket 6.2's gate; `sim/k316_projection2.py`, `pilot/lifecycle-seconds.tsv`, `pilot/projection-2.tsv`; core-h). It does not fit the simulator ceiling; no counted request is sent.**
+
+| Script | Cell-seeds | First projection | Now, ratios as measured | Now, no arm below its pilot seconds | Jobs of four hours |
+|---|---|---|---|---|---|
+| classic | 8,940 | 48.4 | 38.4 | 46.5 | 3 |
+| transcriptomics | 8,940 | 170.8 | 197.5 | 197.5 | 12 |
+| lipid/metab | 8,940 (7,440 before: the five batch cells are KIT-314's, added with its wrapper) | 40.0 | 71.8 | 73.8 | 5 |
+| limpa | 3,300 | 41.9 | 50.1 | 50.1 | 3 |
+| all four | 30,120 | 301.1 | **357.8** | **367.9** | 23 |
+
+- **Method.** Per cell: the pilot's seconds outside the arms, the pilot's seconds of each arm it measured times the arm's ratio (lifecycle of record over pilot, on the cells both ran), and the arms first run on the landed head (17, 51, 52, 65 on the declared-batch cells; 31 and 64 on H65) at the lifecycle's seconds; the pilot's occupancy; 0.75 core-h of set-up per four-hour job. A lifecycle is five runs per cell on one runner, so a ratio below 1 may be a faster runner (classic: every arm but 2 and 62); the second column takes no ratio below 1 and is the one the gate reads.
+- **Where the 57 to 67 core-h come from.** (1) The after request about doubled: 1.4 to 2.5 s in transcriptomics, 1.1 to 2.3 s in limpa, 1.4 to 4.2 s in lipid/metab (two assays), 1.7 to 1.3 s in classic on a faster runner. That is D6 with its label level, which the first projection put at 10 % of an after request because no head could run it. Arms 62 and 63 cost 2.1 and 1.5 times the pilot in transcriptomics, 2.6 and 2.0 times in lipid/metab. (2) Transcriptomics ran 15 % slower in every arm, the unchanged arm 1 included: arm 61 alone goes from 105.7 to 121.6. (3) Lipid/metab gained 1,500 cell-seeds and its reference arms run the package routes (arm 7 4.5 times the harness arm of the pilot). (4) The arms first measured here (17, 31, 51, 52, 64, 65) cost 12.8; the first projection's whole extrapolated part, D6 and the medians included, was 22.0.
+- **Against the ceiling.** Simulator line: 66.63 spent + 367.9 = **434.5** (424.4 with the ratios as measured) against **405**, before any reserve; with the ticket's reserve of 32.2 for re-sends and the correction pass, 466.7. Over by 29.5 without a reserve and by 61.7 with it.
+- **The cut order of 6.2 at these rates** (`pilot/projection-2-cuts.tsv`; for the record: the coordinator decided on the first projection that no step is cut): step 1 saves 12.1, step 2 23.2, step 3 49.9, step 4 25.6. Steps 1 and 2 leave 331.0 (397.6 with the spend, no reserve); steps 1 to 3 leave 281.1 (347.7, reserve 57).
+- **Not a lever I can size:** the reuse of D3's saved estimate in arm 61's decoy request (decided: not used). The decoy request's shuffle is about 62 s per run of transcriptomics' arm 61 on C0 and CR (at most about 26 core-h for the whole request on C0, C3 and CR); how much of it is the repeated count estimate was not measured.
+- **This is the coordinator's decision** (ceilings are theirs): raise the simulator ceiling by 65 to 470 and the ticket total by the same to 645 (434.5 and a reserve of about 35), or cut by 6.2's order, or allow the reuse. My recommendation is the raise: the cause is measured, the plan is the one frozen in S5.1, and no scope is cut.
+
+## Stop point before the counted runs (2026-12-05): what is open for the coordinator
+
+State: KIT-314's landing is merged (25635cef7), the run copies re-pinned, the harness items built, the four lifecycles of record passed, the freeze part 1 committed (`predictions.md` S5). No counted request has been sent. Engineering 140.18 of 170; simulators 66.63 of 405; public 0 of 61.
+
+1. **The simulator ceiling does not hold the frozen plan** (the projection above): 434.5 against 405 before any reserve. Nothing counted is sent until this is decided.
+2. **A3 for D1 in limpa** (S5.4, the one point of the freeze still marked open): the test's weights make the unscaled standard-error ratio a per-feature number, so the 1e-8 identity cannot hold there. Recommendation: "not checked" for limpa, the median and range reported, the sentence labelled "computed without the weights" as D7's is.
+3. **Where the implementation audit sits.** L1 addendum B put it between the freeze and the counted requests; the direction of the landing lists the counted sends before the report "before the Fable implementation audit". Read here as: audit first. To confirm.
+4. **Closed since the freeze was written, by the ticket's own rule:** the seed blocks of C1, C7, G4, G6 (S5.1 amended before any counted request; KIT-313's seed table of VAL-617).
+5. **Departures the audit should see** (each recorded where it was made): transcriptomics writes no `se` (no standard error of that form); the cells of the coverage table that are "not checked" (S5.2: lipid/metab's A2 D5 by the derivation, 0.86 below 0.90; lipid/metab's D8 and degraded-list marks; limpa's three orders); the batch options' provisional choices (no random-factor reference and no shuffled-data noise value when the batch is among D7's terms; seven draft strings; the classic no-factor repair, confirmed real by E18's base side; no store-level test of the limpa route; T12's base side unobserved).
+6. **Still to write, in this order after the answers:** the scorer of the counted rows (before the first counted row is read); the counted shard plan; freeze part 2 (before the first public request).
+7. **Staging moved by two ledger rows (VAL-630, VAL-631) since the merge; KIT-318 is not merged.** No merge was made for them. The D7 noise-term paragraph is marked "as of 0.9.1's kernel" when KIT-318 lands.
 
 ## On-disk audit F-01 and F-03 (coordinator, 2026-12-05; `tickets/kit/audits/AUDIT-ONDISK-20261205.md`; predictions E14 and M1)
 
