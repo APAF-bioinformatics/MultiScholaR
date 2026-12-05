@@ -123,3 +123,5 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47456975550	run-tests kit314-at-lc-s1-d375825c	all jobs	success	8.8	0.59
 47456979389	run-tests kit314-at-lc-s3-d375825c	all jobs	success	14.5	0.97
 47456981904	run-tests kit314-at-pilot-s4-d375825c	all jobs	success	18.3	1.22
+47449427553	run-tests kit314-lc-s4-first	all jobs	failed at start	12.9	0.86
+47451199663	run-tests kit314-lc-s4-resend1	all jobs	success	10.2	0.68

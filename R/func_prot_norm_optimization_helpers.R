@@ -1438,10 +1438,10 @@ ruvBatchFactorDesign <- function(design, batch_column) {
   design
 }
 
-#' The declared batch's levels as one string (KIT-314, ticket 3.6 `ruv_batch_levels`): the sorted trimmed labels joined by `;`.
+#' The declared batch's levels as one string (KIT-314, ticket 3.6 `ruv_batch_levels`): the trimmed labels sorted in the C locale (`method = "radix"`, the same string in every locale) joined by `;`.
 #' @noRd
 ruvBatchLevelsText <- function(design, batch_column = "batch") {
-  paste(sort(unique(trimws(as.character(design[[batch_column]])))), collapse = ";")
+  paste(sort(unique(trimws(as.character(design[[batch_column]]))), method = "radix"), collapse = ";")
 }
 
 #' The DA formula with the declared batch term (KIT-314): the named column appended; a formula that already holds that
@@ -1728,7 +1728,7 @@ resolveProtRuvModelInput <- function(theObject, formula_string) {
   if (!is.null(declaration$ruv_batch_column)) formula_used <- protRuvBatchModel(theObject, formula_used, declaration$ruv_batch_column)
   # Audit F-04: the residual degrees of freedom of the model that will be fitted (groups, any covariates of the
   # formula, W) on the samples left at DA time. The RUV step checked the groups-only model on its own samples.
-  model <- stats::model.matrix(stats::as.formula(formula_used), theObject@design_matrix)
+  model <- stats::model.matrix(stats::as.formula(formula_used), ruvBatchFactorDesign(theObject@design_matrix, declaration$ruv_batch_column))
   residual_df <- nrow(model) - qr(model)$rank
   if (residual_df < 1L) {
     cli::cli_abort(c("the model {formula_used} leaves no residual degree of freedom on {nrow(model)} sample{?s}; the test is refused",

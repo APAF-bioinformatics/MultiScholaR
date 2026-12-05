@@ -51,7 +51,8 @@ addCheck("complete: the run copy exits 0", identical(as.integer(complete$status)
 addCheck("complete: the run finished (the meta file says so)", finished(complete$dir), file.path(complete$dir, files$meta))
 if (!is.null(runs)) {
     addCheck("complete: the k314 columns are present", all(c("decl_class", "decl_levels", "decl_residual_df", "mislabelled", "k_limit", "w_batch_cancor", "direct_diff") %in% names(runs)))
-    for (cell in c("S8", "BP25")) for (arm in c("51", "52")) {
+    # Audit N-01: S4's comparators (arms 1, 7 and 17) are package-route arms: each is present with a status and none is a harness arm
+    for (cell in c("S8", "BP25")) for (arm in if (simulator == "s4") c("1", "7", "51", "52") else c("51", "52")) {
         rows <- runs[runs$cell == cell & as.character(runs$arm) == arm, , drop = FALSE]
         addCheck(sprintf("complete: %s arm %s present for runs 9001-9005 with a status", cell, arm),
             setequal(rows$run, 9001:9005) && !anyNA(rows$status), sprintf("%d rows, statuses %s", nrow(rows), paste(unique(rows$status), collapse = ",")))
@@ -63,10 +64,8 @@ if (!is.null(runs)) {
     b1 <- runs[runs$cell == "S8", , drop = FALSE]
     addCheck("complete: B1 (S8) declared labels equal the true ones (mislabelled 0)", nrow(b1) > 0L && all(b1$mislabelled == 0))
     # B1: arm 51 against arm 17 row by row
-    # S4 (audit finding of the S4 lifecycle): arm 17 is the harness's daKernel, which leaves out every feature that cannot estimate
-    # all coefficients; the package's rule keeps a feature whose contrast stays estimable. The two agree where no value is missing,
-    # so S4's B1 identity is read on the complete subset (the full subset differs by that rule, not by the route).
-    if (simulator == "s4") b1 <- b1[b1$subset == "complete", , drop = FALSE]
+    # Audit N-01: S4's arm 17 is the package batch_in_model route like arm 51 (it was the harness's daKernel, which leaves out features the
+    # package keeps), so B1 is read on every subset, the full one included. In S1 and S3 it holds by construction (same route).
     a51 <- b1[as.character(b1$arm) == "51", , drop = FALSE]
     a17 <- b1[as.character(b1$arm) == "17", , drop = FALSE]
     keys <- intersect(paste(a51$run, a51$subset), paste(a17$run, a17$subset))
@@ -81,7 +80,10 @@ if (!is.null(runs)) {
         sprintf("%d rows compared, largest absolute difference of a measure %s; statuses 51 %s, 17 %s", length(keys), format(worst),
             paste(unique(a51$status), collapse = ","), paste(unique(a17$status), collapse = ",")))
     direct <- runs$direct_diff[as.character(runs$arm) == "51" & runs$status == "ok"]
-    addCheck("complete: arm 51 equals an independent direct call (within 1e-12)", length(direct) > 0L && !anyNA(direct) && all(direct <= 1e-12),
+    # Audit N-06: the label says what the call is. S3 (a hand edgeR fit) and S4 (the metabolomics classes) are independent of the route; S1
+    # (the same DA route again) and S2 (the carrier's kernel state) run the same kernel: a consistency check, not an independent one.
+    addCheck(if (simulator %in% c("s3", "s4")) "complete: arm 51 equals an independent direct call (within 1e-12)" else
+        "complete: arm 51 equals a repeated call of the same route (same kernel, not independent; within 1e-12)", length(direct) > 0L && !anyNA(direct) && all(direct <= 1e-12),
         sprintf("%d rows, largest difference of a p-value %s", length(direct), format(suppressWarnings(max(direct, na.rm = TRUE)))))
     addCheck("complete: BN has no arm row", !any(runs$cell == "BN"))
 }

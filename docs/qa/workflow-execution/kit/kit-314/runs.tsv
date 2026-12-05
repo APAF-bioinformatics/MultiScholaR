@@ -37,3 +37,5 @@ run_id	request	package_commit	base_commit	purpose	result
 47456975550	kit314-at-lc-s1-d375825c	d375825c	none	lifecycle S1 at the head	20 checks, 0 failing
 47456979389	kit314-at-lc-s3-d375825c	d375825c	none	lifecycle S3 at the head	20 checks, 0 failing
 47456981904	kit314-at-pilot-s4-d375825c	d375825c	none	Part C pilot S4, seeds 9001-9020, 9 run cells	no crash, no refusal, 5.4 core-s per cell-seed; BN and BA aliased 20/20
+47449427553	kit314-lc-s4-first	0dc035e08	none	S4 lifecycle, first request	exit 1 at start: the base script requires OMP_NUM_THREADS=1 (instrument defect, no result); re-sent under VAL-54 as 47451199663
+47451199663	kit314-lc-s4-resend1	0dc035e08	none	S4 lifecycle (VAL-54 re-send 1)	19 of 20 rows: B1 arm 51 against arm 17 differed on the full subset (297 against 262 features tested: the harness daKernel rule against the package rule); read as an instrument finding, the audit's N-01 repairs it by package-route comparators
