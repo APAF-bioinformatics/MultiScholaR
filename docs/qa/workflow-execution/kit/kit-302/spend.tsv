@@ -1,0 +1,7 @@
+run_id	request	job	conclusion	job_minutes	core_h
+47495887128	run-tests kit302-ff1-1268515a	plan	success	0.7	0.04
+47495887128	run-tests kit302-ff1-1268515a	tests head 1	success	9.6	0.64
+47495887128	run-tests kit302-ff1-1268515a	scripts	success	12.0	0.80
+47495887128	run-tests kit302-ff1-1268515a	R CMD check ${{ matrix.side }}	skipped	0.0	0.00
+47495887128	run-tests kit302-ff1-1268515a	results	success	0.4	0.03
+47495887128	run-tests kit302-ff1-1268515a	TOTAL		22.7	1.51
