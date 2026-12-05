@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-314 closure re-check 3 repair (N-10, N-12): base 32bd37bd plus the new tests vs head 812a5729; MULTISCHOLAR_TRX_MANIFEST_NOTE=1; predictions-audit-pass.md",
+  "label": "KIT-314 N-10 repair pass base 2a55d263 vs head 812a5729",
+  "package_commit": "812a5729ea9f7399295809c12c48e318959c0009",
+  "base_commit": "2a55d263deab77298e25b32a37d0253bac295b5a",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R",
+    "test-kit314-batch-classic.R",
+    "test-kit314-batch-trx.R",
+    "test-kit129-run-path.R",
+    "test-trx-ruv-designs.R",
+    "test-workflow-analysis-record.R",
+    "test-prot-ruv-factors-in-model.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [
+    "kit-314-base-file-n10"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
