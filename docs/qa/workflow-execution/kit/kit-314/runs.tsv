@@ -51,3 +51,9 @@ run_id	request	package_commit	base_commit	purpose	result
 47464696129	kit314-aw-lc-s2-beb6e56d	beb6e56d	none	lifecycle S2	20 checks, 0 failing; refusal-rates file written
 47464699067	kit314-aw-lc-s3-beb6e56d	beb6e56d	none	lifecycle S3	20 checks, 0 failing; refusal-rates file written
 47464701498	kit314-aw-lc-s4-beb6e56d	beb6e56d	none	lifecycle S4	24 checks, 0 failing; refusal-rates file written
+47486036614	kit314-ax-merged-001e3a5e	001e3a5e	b51b7ba19	merged-head pass F6/F9, env MULTISCHOLAR_TRX_MANIFEST_NOTE=1, 49 files, R CMD check both sides	head 15081 passed 407 failed, base 14432/400; same 38, new-failure 0, message-changed 3, count-changed 1; 7 only-on-head files pass; 3 named prot-ruv-factors failures identical; R CMD check identical (0 E, 3 W, 3 N); open: 4 frozen builder digests fail on head only, correction pass approved 2026-12-05, applied, re-run pending
+47486038714	kit314-ax-newfile-001e3a5e	001e3a5e	2c0c0e62	new-file pair (audit test, fixtures) head vs base	head 90 passed 0 failed; base 4 passed 6 failed 12 errors
+47486027964	kit314-ax-lc-s1-001e3a5e	001e3a5e	none	lifecycle of record S1	20 of 20
+47486030075	kit314-ax-lc-s2-001e3a5e	001e3a5e	none	lifecycle of record S2	20 of 20
+47486032282	kit314-ax-lc-s3-001e3a5e	001e3a5e	none	lifecycle of record S3	20 of 20
+47486034575	kit314-ax-lc-s4-001e3a5e	001e3a5e	none	lifecycle of record S4	25 of 25 including N-09 (difference 0)
