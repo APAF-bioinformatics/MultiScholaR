@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_time-M8_first_pass_nulls	all	M8_vs_D6	26858	6419	2992	3427	2
+qpair-cross_time-M8_groups_all_features	all	M8_vs_D6	26858	12091	6646	5445	2
+qpair-cross_time-M8_legacy_automatic	all	M8_vs_D6	26858	14116	7989	6127	2
+qpair-cross_time-M8_legacy_manual	all	M8_vs_D6	26858	14240	8103	6137	2
+qpair-cross_time-M8_none	all	M8_vs_D6	26858	8469	4226	4243	0

@@ -1,0 +1,6 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+seqc-CNL_first_pass_nulls	240	16	0	0	240	16	0	16	0	0	0	0	0	FALSE
+seqc-CNL_groups_all_features	240	16	0	0	240	16	0	16	0	0	0	0	0	FALSE
+seqc-CNL_legacy_automatic	240	16	0	0	240	16	0	16	0	0	0	0	0	FALSE
+seqc-CNL_legacy_manual	240	16	0	0	240	16	0	16	0	0	0	0	0	FALSE
+seqc-CNL_none	240	16	0	0	240	16	0	16	0	0	0	0	0	FALSE

@@ -1,0 +1,13 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+lipid_full-sp5_first_pass_nulls_N2	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_first_pass_nulls	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_groups_all_features_N2	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_groups_all_features	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_legacy_automatic_N2	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_legacy_automatic	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_legacy_manual_N2	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_legacy_manual	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_none_N2	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_none	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_supplied_controls_N2	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE
+lipid_full-sp5_supplied_controls	64	64	0	64	0	0	64	64	0	0	0	0	0	FALSE

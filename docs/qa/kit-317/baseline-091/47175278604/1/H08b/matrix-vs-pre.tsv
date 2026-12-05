@@ -1,0 +1,6 @@
+run	option	read_as	differs
+H08b_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+H08b_groups_all_features	groups_all_features	factors_in_model	FALSE
+H08b_legacy_automatic	legacy_automatic	correction	TRUE
+H08b_none	none	off	FALSE
+H08b_supplied_controls	supplied_controls	factors_in_model	FALSE

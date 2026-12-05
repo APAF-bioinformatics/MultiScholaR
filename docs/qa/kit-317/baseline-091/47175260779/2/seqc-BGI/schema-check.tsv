@@ -1,0 +1,6 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+seqc-BGI_first_pass_nulls	256	16	0	0	256	16	0	16	0	0	0	0	0	FALSE
+seqc-BGI_groups_all_features	256	16	0	0	256	16	0	16	0	0	0	0	0	FALSE
+seqc-BGI_legacy_automatic	256	16	0	0	256	16	0	16	0	0	0	0	0	FALSE
+seqc-BGI_legacy_manual	256	16	0	0	256	16	0	16	0	0	0	0	0	FALSE
+seqc-BGI_none	256	16	0	0	256	16	0	16	0	0	0	0	0	FALSE

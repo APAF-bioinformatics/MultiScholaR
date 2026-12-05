@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_time-F7_first_pass_nulls	all	F7_vs_D6	26514	7319	3358	3961	2
+qpair-cross_time-F7_groups_all_features	all	F7_vs_D6	26514	12449	6967	5482	2
+qpair-cross_time-F7_legacy_automatic	all	F7_vs_D6	26514	14381	8327	6054	2
+qpair-cross_time-F7_legacy_manual	all	F7_vs_D6	26514	14381	8327	6054	2
+qpair-cross_time-F7_none	all	F7_vs_D6	26514	7971	4127	3844	0
