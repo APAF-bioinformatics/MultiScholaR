@@ -1791,7 +1791,7 @@ omicGuiRuvRecordTexts <- function() {
         first_edger_qlf_f_test_groups = "edgeR quasi-likelihood F test of the groups",
         se = "Standard errors of the comparisons",
         se_exact_per_comparison = "exact for each comparison (the comparison refitted as a model coefficient, limma contrastAsCoef)",
-        se_contrasts_fit = "limma contrasts.fit (exact when no factor is in the model)",
+        se_contrasts_fit = "limma contrasts.fit (exact when the model holds only the group means; with other terms in the model, such as a batch or a covariate, it is approximate for a feature with missing values or observation weights)",
         se_edger_contrast = "edgeR, each comparison tested as a contrast of one fit",
         test = "Test",
         test_limma_treat_trend_robust = "limma treat with the eBayes trend and robust settings",

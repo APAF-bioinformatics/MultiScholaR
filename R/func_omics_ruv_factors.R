@@ -651,8 +651,8 @@ withOmicsRuvKOnBlockFailure <- function(expr, assay_factors) {
 #' The kernel's two halves as `runTestsContrastsLipidDA` and `runTestsContrastsMetabDA` call them, with each
 #' comparison's standard error exact per feature (`ruvExactContrastsFit`, the exactness round's arm 25): with W in the
 #' model, `limma::contrasts.fit` only approximates it for a feature with missing values. The technical-replicate block
-#' (when the fit used one) is the fit half's, with its consensus correlation. An assay without factors keeps the
-#' exported kernel.
+#' (when the fit used one) is the fit half's, with its consensus correlation. An assay without factors and without the declared
+#' batch (`ruv_batch_se`) keeps the exported kernel.
 #' @param fitFn,applyFn The omic's fit and contrast halves (`fitLipidDaAssayModel` and `applyLipidDaContrasts`, or the
 #'   metabolomics pair).
 #' @param data,contrast_strings,design_matrix,formula_string,sample_id_col,treat_lfc_cutoff,eBayes_trend,eBayes_robust,group_id,technical_replicate_id

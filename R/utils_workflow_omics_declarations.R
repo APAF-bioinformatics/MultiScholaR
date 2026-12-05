@@ -993,7 +993,7 @@ omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), sup
         # KIT-224: the rule marker of the feature levels after the correction (`workflowReplayRuleMarkers`).
         # KIT-190: the rule markers of the control selection and of the bound on k. KIT-242: the marker of the rule by cause.
         fixed = c(list(ruv_feature_levels = "restored", ruv_control_grouping = "kept", ruv_k_bound = "sample_size",
-            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()))
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(), ruvBatchSeFixed()))
 }
 
 #' The legacy RUV search's outcome per assay by cause (KIT-242 Part B; VAL-242 Q6.2 (c), VAL-290): an assay the search
@@ -1319,7 +1319,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
         # KIT-242 Part B: the marker of the rule by cause (a sample with no value in an assay left out of its factors).
         fixed = list(replicate_sets = paste("the groups (RUV-III); under the design technical_replicates the declared",
             "technical replicates, the biological units (RUV-III)"), test = "the uncorrected values with W1..Wk in the limma model",
-            ruv_fallback = "by_cause", ruv_supplied_controls = "removed") |> utils::modifyList(ruvFirstPassMarkerFixed()),
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed") |> utils::modifyList(ruvFirstPassMarkerFixed()) |> utils::modifyList(ruvBatchSeFixed()),
         kernel = function(object, parameters, store) {
             invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
             design <- parameters$ruv_design
@@ -1440,6 +1440,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 record$k_estimate <- NULL
                 record$ruv_design <- design
                 record$ruv_replicate_structure <- sets$structure
+                # KIT-320: an assay of a batch design without factors takes the exact per-comparison step; absent under the earlier rule
+                if (batch_design && is.null(record$W) && ruvBatchSeInForce()) record$ruv_batch_se <- "exact_per_comparison"
                 group <- ruvFactorGroups(record$W, group_design$design, group_design$sample_id, group_design$group_id)
                 record$ruv_group_association <- ruvGroupAssociationCheck(record$W, group, omic, design, rule, record$k %||% NA_integer_,
                     record$ruv_k_estimate %||% NA_integer_)
@@ -1477,7 +1479,9 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
             seed_used <- if (rule %in% c("num_sv_be", "user")) as.integer(seed) else NA_integer_
             corrected@args$ruvFactorsDeclaration <- c(list(ruv_design = design, ruv_k_rule = rule, ruv_k_seed = seed_used, k = k,
                 tested_matrix = "uncorrected", ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping),
-                if (batch_design) list(ruv_batch_column = batch_column))
+                if (batch_design) list(ruv_batch_column = batch_column),
+                if (any(vapply(records, function(record) identical(record$ruv_batch_se, "exact_per_comparison"), logical(1))))
+                    list(ruv_batch_se = "exact_per_comparison"))
             final <- store$checkpoint(corrected, paste0(binding$prefix, "-ruv-corrected"))
             corrected <- assays <- NULL
             result_value <- list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
@@ -2106,8 +2110,10 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
                 }
-                # Decision M29: an assay with W in the model forms each comparison's standard error exactly.
-                contrasts_fit <- if (is.null(ruv_factors[[assay]]$W)) limma::contrasts.fit else omicsRuvExactContrastsFitFn(fit$fit,
+                # Decision M29: an assay with W in the model forms each comparison's standard error exactly; KIT-320: so does an
+                # assay whose entry declares the batch alone in the model (`ruv_batch_se`).
+                contrasts_fit <- if (is.null(ruv_factors[[assay]]$W) &&
+                    !identical(ruv_factors[[assay]][["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) limma::contrasts.fit else omicsRuvExactContrastsFitFn(fit$fit,
                     ruv_input$expr_matrix, ruv_input$design_matrix, object@sample_id, object@group_id, object@technical_replicate_id)
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE,

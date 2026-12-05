@@ -404,8 +404,10 @@ setMethod(
       }
       if (length(batch_lost)) limpa_adjustment$not_tested <- union(limpa_adjustment$not_tested, batch_lost)
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
-      # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before.
-      contrasts_results <- if (length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
+      # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before. KIT-320: so
+      # does a state that declares the batch alone in the model (`ruv_batch_se`).
+      contrasts_results <- if ((length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
+          !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
         moderateDpcDaContrastFit(ruvExactContrastsFit(dpc_fit, dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde),
           design_for_dpcde, \(design) dpcDEFn(elist, design, plot = FALSE, block = block)), contrast_strings_to_use,
           as.logical(eBayes_trend), as.logical(eBayes_robust))

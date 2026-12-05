@@ -562,7 +562,7 @@ test_that("the protein-stage declarations reproduce the in-memory kernels and th
         expect_identical(step$operation, "protein_ruv_covariates")
         expect_identical(step$outcomes$replicate_structure, value$replicate_structure)
         # KIT-312: the step also records the replay marker `ruv_supplied_controls` (a fixed row)
-        expect_setequal(vapply(step$parameters, `[[`, character(1), "name"), c(diaRuvCovariatesOperation()$parameters, "ruv_supplied_controls", "ruv_first_pass_controls")) # KIT-313 section 3.4: the first-pass replay marker is listed
+        expect_setequal(vapply(step$parameters, `[[`, character(1), "name"), c(diaRuvCovariatesOperation()$parameters, "ruv_supplied_controls", "ruv_first_pass_controls", "ruv_batch_se")) # KIT-320: the batch standard-error marker is listed; KIT-313 section 3.4: the first-pass replay marker is listed
         expect_true(validateWorkflowAnalysisRecord(record)$valid)
         expect_identical(step$outcomes$ruv_mode %||% covariates@args$ruvCovariates$ruv_mode, "covariates")
         # KIT-056: the correction mode on the same correlation state: the same sweep, k and controls; the state's

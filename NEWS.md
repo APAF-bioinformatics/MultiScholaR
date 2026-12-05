@@ -19,7 +19,8 @@
  * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
    the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
    batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
-   pre-selected choice of every omic is unchanged.
+   pre-selected choice of every omic is unchanged. With the batch in the model and no RUV factors, each comparison's standard
+   error is exact per feature (the comparison refitted as a model coefficient), as it is when factors are in the model.
 
  * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
    when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
