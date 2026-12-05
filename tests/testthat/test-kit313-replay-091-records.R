@@ -79,12 +79,13 @@ for (omic in c("lipidomics", "metabolomics")) {
             fixture <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner(root, object = object) else
                 metabDeclarationsOwner(root, object = object)
             withr::defer(closeDIAStateAdapter(fixture$owner))
+            # a bound that the current rule would refuse at (every design is inside this stratum): the run and its replay see the
+            # same limits table (the check's fields are recorded beside the factors and read the table), and neither refuses
+            planted <- kit313rLimits(omic, 3L, 2L, 1L, 0, 0)
+            local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
             withr::with_options(kit313rEarlier, kit313rQuiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit313rParameters(design),
                 fixture$workflow$config_list)))
             preconditions <- unlist(fixture$owner$.context$snapshot$state_history)[1:2]
-            # a bound that the current rule would refuse at (every design is inside this stratum): the replay must not refuse
-            planted <- kit313rLimits(omic, 3L, 2L, 1L, 0, 0)
-            local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
             saved <- kit313rReplay(fixture$owner, fixture$source_dir, preconditions, fixture$paths)
             expect_identical(saved$replay$states, unlist(fixture$owner$.context$snapshot$state_history))
             expect_identical(as.character(saved$replay$mismatches), character())

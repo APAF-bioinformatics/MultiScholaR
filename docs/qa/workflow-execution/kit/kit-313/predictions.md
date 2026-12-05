@@ -210,3 +210,12 @@ uncorrected (`ruvRecordedUncorrected(ruv_l@args, assay)`, KIT-308), and prints `
 `extra_equals_recorded` per assay in `s4-kernel-check.tsv`. The re-send showed 150 orchestrator rows against 141 (pos) and 130 (neg)
 kernel rows with identical p, q and significant sets, which implies those extras carry NA statistics; A2 makes the identity of the extras
 explicit. Not re-sent for this: it is exercised at the pilot. New sha256: `s4_lipid_metab.R` `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`.
+
+## Deviation D1 from section 5: T6b is an emulation (recorded 2026-12-05)
+For classic proteomics, DIA and transcriptomics (RUVg) the T6b check is an emulation in `test-kit129-run-path.R`, following KIT-312's
+accepted route (VAL-573): the record is made at the head under the earlier option (`MultiScholaR.ruv_first_pass_controls = "drop_top_25"`,
+and `MultiScholaR.ruv_first_pass_estimator = "ruvg"` for transcriptomics), the first-pass marker rows are stripped (`kit313StripMarker`),
+and it is replayed through `kitReplayJourney`, with a planted bound for non-vacuity. Reason: no 0.9.1 record of these omics exists as a
+corpus journey, and building one is out of scope. One test covers classic proteomics and DIA, both reached through the DIA adapter.
+Lipidomics and metabolomics: `test-kit313-replay-091-records.R`, the same route. Open point: a record written by 0.9.1 itself has no
+first-pass check fields in its science product; the emulated record, made at the head, has them (variant "earlier").

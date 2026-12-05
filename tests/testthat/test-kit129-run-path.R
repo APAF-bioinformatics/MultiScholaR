@@ -899,12 +899,13 @@ test_that("(third pass item 3) DIA with limpa and transcriptomics: first-pass nu
         ruv_k_rule = "user", ruv_k = 1L))
     expect_identical(dia[c("ruv_control_rule", "ruv_k_rule", "ruv_k")], list(ruv_control_rule = "first_pass_drop_top_25", ruv_k_rule = "user", ruv_k = 1L))
     expect_identical(workflowRequestOperation(NULL, workflowOperationEntry("protein_ruv_covariates"), NULL, dia)$declaration$parameters,
-        diaRuvCovariatesOperation("declared")$parameters)
+        # KIT-313 section 3.2 (predictions.md, (c)): a request carrying the first pass's share selects the first-pass variant
+        diaRuvCovariatesOperation("declared", first_pass = TRUE)$parameters)
     trx <- trxNormRuvRequest(c(trxRuvGridParameters(), list(ruv_design = "first_pass_nulls", ruv_k = 1L, ruv_k_rule = "user")))
     expect_null(trx$grid)
     expect_identical(trx$design$ruv_design, "first_pass_nulls")
     expect_identical(workflowRequestOperation(NULL, workflowOperationEntry("trx_ruv_grid"), NULL, c(list(logcpm = "x"), trx$design))$declaration$parameters,
-        c("logcpm", trxRuvDesignParameterNames))
+        c("logcpm", trxRuvDesignParameterNames, RUV_FIRST_PASS_PARAMETERS))
     # DIA with limpa end to end: the compute half equals the declared kernel called directly
     skip_if_not_installed("limpa")
     skip_if_not_installed("fastlimpadpc")
@@ -918,7 +919,8 @@ test_that("(third pass item 3) DIA with limpa and transcriptomics: first-pass nu
         da <- computeDIAReferenceDaContrast(manager, final, kit129DaStep(manager, final, contrast), "limpa")$run$value
         list(value = run$value, table = kit129DaTable(manager, da, "Protein.Ids"))
     }))
-    expect_identical(process$value$ruv_control_rule, "first_pass_drop_top_25")
+    # KIT-313 section 3.1: the current first-pass rule is named first_pass_least_changed; the earlier name is still accepted
+    expect_identical(process$value$ruv_control_rule, RUV_FIRST_PASS_RULE)
     saved <- list()
     store <- list(checkpoint = function(value, label, from = NULL) {
         saved[[label]] <<- value

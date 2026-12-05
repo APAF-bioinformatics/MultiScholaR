@@ -1733,6 +1733,7 @@ omicGuiRuvRecordTexts <- function() {
         # KIT-312 (a draft for the owner's wording): the listed controls the quality filters kept although they failed a rule.
         list_kept = "Supplied controls kept through the quality filters",
         first_pass = "First test for the controls",
+        first_pass_share = "Share of the features kept as controls",
         # %s: the share in percent, the features, the fewest controls
         first_pass_share_value = "at most %s%% of the %s kept as controls (fewest kept: %s)",
         design_correlation = "Canonical correlation of the estimated factors with the groups",

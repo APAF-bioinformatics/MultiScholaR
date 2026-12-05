@@ -15,3 +15,6 @@ figures are unchanged until the validation run; 5.1 harness changes not prepared
 - VAL-___ (engineering): the joint statistic is the first canonical correlation of the centred W with the centred group indicators; the limits table
   is empty in this code; outside the domain a warning only, against the 95th percentile of 2,000 fixed-seed random-subspace draws.
 - VAL-___ (engineering): the diagnostic "primary contrast" is the difference of the first two groups in sorted order.
+
+## T6b deviation (D1)
+T6b is an emulation for classic proteomics, DIA, transcriptomics (RUVg), lipidomics and metabolomics; see predictions.md, Deviation D1.
