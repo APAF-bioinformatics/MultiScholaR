@@ -1,0 +1,35 @@
+# KIT-319 r0.3: current decision record (implementer, 2026-12-05)
+
+**State.** Detector, reader, note, tests and NEWS draft are on branch kit-319 (code head 6e826f4d for the hint; later commits
+change `R/mod_omic_qc_tabs.R` once (1cd8b19a: the note renders in `renderUI`, no `shiny::reactive`) and tests only).
+Run table `runs.tsv`, spend `spend.tsv`. No merge; implementation audit follows.
+
+**Code.** `omicsConcentrationHint` (pure; M = 100, R = 100, 30 values, 5 features), `omicQcConcentrationHints` (reader:
+`readSavedWorkflowTable`, design sample columns, `max_columns` = their number, `limit = max_rows = 5000`, first rows in saved
+order, scope released, error logged and no hint, no hint for a non-owner manager), `omicQcConcentrationHintUi` (owner wording
+draft), `uiOutput(concentration_hint)` above the two sliders, keyed on the head reference in a per-session cache; re-run after
+Apply or Revert. Display only: nothing recorded, no filter change (T6).
+
+**Stop rule.** Not triggered: T-conf-1 and T-conf-2 pass on base and head (run 47489707822).
+
+**Cites corrected.** `R/mod_omic_qc_tabs.R` UI is at about :87-130 (not :93-127) and `omicQcHeadMetadata` at :77-83 (correct);
+the intensity-filter cites of section 2 were not otherwise relied on. The reader uses its own `duckdb` scope per assay, not
+`omicsVisitAssays` (that picks the `arrow` reader, which `readSavedWorkflowTable` cannot use).
+
+**Findings.**
+- First head (6e826f4d) broke 7 tests in `test-lipid-01k` and `test-metab-01q`, which fake shiny's calls: `shiny::reactive` outside a
+  real session. Fixed (render inside `renderUI`); both pass.
+- `test-omic-qc-module.R` part (b): the frozen digests (tabs, subtabs, ids, id_counts, and the proteomics ones) are already stale
+  on staging 343a78ce (they fail on base with other values). Head fails the same four parts; only the `outputs` part was mine and is
+  updated. Refreezing the four parts is not done here (not mine; needs a decision, the VAL-410 re-record).
+- KIT-082 probe (coordinator, AUDIT-ONDISK F-04): the journey makes 4 assay reads through `readSavedWorkflowTable` on base, none
+  the hint's, so "only the hint" would be false; the probe now counts the hint's reads (those with `max_rows` 5000, design sample
+  columns only, `limit` at most 5000, at least one) and pins the 4 earlier ones, so any further read fails. Fails first on base
+  (hint reads 0) in both omics, passes on head (run 47498977409).
+- Instrument defects (no result, VAL-537 re-sends): step 3 and 4, `probe$reads` is the worker helper's field.
+
+**Spend: 27.6 core-h, over the 8 core-h ceiling.** Step 2 (20 dependents incl. three long files kit207/212/243, ~5-10 min per
+file per side, plus check on both sides) cost 10.4 and step 3 (check again) 8.1; steps 4 to 6 are the probe file (about 2.5 each). The
+ceiling was set for one dependents request; my dependents list and the second check were wider than needed. Stated, not hidden.
+
+**Not done.** Local R (none). No documentation file, no ledger rows (coordinator). Note the `omicQcDigest` refresh above.
