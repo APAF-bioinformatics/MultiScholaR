@@ -1,0 +1,2 @@
+attempt	run_id	label	package_commit	scripts_job_minutes	result	note
+1	47569466286	cox-upstream-a1	8e5e14266a7ccf0ce8c7d13cba84ca0d95344b9a	16.3	valid for deposit, import reader and DA stages (both cells reproduce VAL-655); state-matrix stages returned no value	state matrices carry sample columns that are not named H1..L3 and one state was not written (instrument, no result); not re-sent: the deposit and the DA of the normalisation-none cell agree to three decimals, so the correction pass was not needed; dispatcher run 47569423551
