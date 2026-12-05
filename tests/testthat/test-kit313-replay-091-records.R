@@ -79,19 +79,22 @@ for (omic in c("lipidomics", "metabolomics")) {
             fixture <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner(root, object = object) else
                 metabDeclarationsOwner(root, object = object)
             withr::defer(closeDIAStateAdapter(fixture$owner))
-            # a bound that the current rule would refuse at (every design is inside this stratum): the run and its replay see the
-            # same limits table (the check's fields are recorded beside the factors and read the table), and neither refuses
-            planted <- kit313rLimits(omic, 3L, 2L, 1L, 0, 0)
-            local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
             withr::with_options(kit313rEarlier, kit313rQuiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit313rParameters(design),
                 fixture$workflow$config_list)))
             preconditions <- unlist(fixture$owner$.context$snapshot$state_history)[1:2]
+            # a bound that the current rule would refuse at (every design is inside this stratum), planted AFTER the record was made:
+            # the limits table changes after records exist, and such a record must replay identically and never be refused
+            planted <- kit313rLimits(omic, 3L, 2L, 1L, 0, 0)
+            local_mocked_bindings(ruvDesignCorrelationLimits = function() planted, .package = "MultiScholaR")
             saved <- kit313rReplay(fixture$owner, fixture$source_dir, preconditions, fixture$paths)
             expect_identical(saved$replay$states, unlist(fixture$owner$.context$snapshot$state_history))
             expect_identical(as.character(saved$replay$mismatches), character())
             # the record carries no first-pass marker (it was made at the earlier rule)
             step <- Filter(function(step) identical(step$operation, paste0(binding$prefix, "_ruv")), saved$record$steps)[[1L]]
             expect_length(Filter(function(p) identical(p$name, "ruv_first_pass_controls"), step$parameters), 0L)
+            # KIT-313 (decision of 2026-12-05): the earlier rule runs no check and records none of its fields, nor the share and floor
+            expect_identical(grep("^ruv_design_correlation|^ruv_design_se_inflation|^ruv_first_pass_control", names(step$outcomes), value = TRUE),
+                character())
             # non-vacuity: a first-pass run at the current rules does refuse at that bound
             if (identical(design, "first_pass_nulls")) {
                 current_root <- withr::local_tempdir()
@@ -103,4 +106,35 @@ for (omic in c("lipidomics", "metabolomics")) {
             }
         })
     }
+}
+
+# KIT-313 (decision of 2026-12-05): a step run at the current rule records the check's bounds; its replay uses the recorded bounds
+# and never reads the live limits table, so a table that changes after the record gives the same states and no refusal.
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(paste("(T6b)", omic, "first_pass_nulls: a record made under limits table A replays identically under table B, which would refuse"), {
+        skip_if_not_installed("ruv")
+        binding <- omicsDeclarationBindings()[[omic]]
+        object <- kit313rObject(omic)
+        fixture <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner(withr::local_tempdir(), object = object) else
+            metabDeclarationsOwner(withr::local_tempdir(), object = object)
+        withr::defer(closeDIAStateAdapter(fixture$owner))
+        table_a <- kit313rLimits(omic, 3L, 2L, 1L, 1, 1)
+        table_b <- kit313rLimits(omic, 3L, 2L, 1L, 0, 0)
+        live <- table_a
+        local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+        kit313rQuiet(runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit313rParameters("first_pass_nulls"), fixture$workflow$config_list))
+        preconditions <- unlist(fixture$owner$.context$snapshot$state_history)[1:2]
+        live <- table_b
+        saved <- kit313rReplay(fixture$owner, fixture$source_dir, preconditions, fixture$paths)
+        step <- Filter(function(step) identical(step$operation, paste0(binding$prefix, "_ruv")), saved$record$steps)[[1L]]
+        expect_true(length(grep("^ruv_design_correlation", names(step$outcomes))) > 0L)
+        expect_identical(saved$replay$states, unlist(fixture$owner$.context$snapshot$state_history))
+        expect_identical(as.character(saved$replay$mismatches), character())
+        # non-vacuity: a fresh run under table B refuses
+        other <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner(withr::local_tempdir(), object = object) else
+            metabDeclarationsOwner(withr::local_tempdir(), object = object)
+        withr::defer(closeDIAStateAdapter(other$owner))
+        expect_error(kit313rQuiet(runWorkflowOmicsReferenceRuv(binding, other$owner, kit313rParameters("first_pass_nulls"),
+            other$workflow$config_list)), "follow your groups")
+    })
 }
