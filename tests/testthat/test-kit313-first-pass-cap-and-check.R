@@ -494,7 +494,9 @@ test_that("(T5) lipidomics: other designs at the current rule never refuse, warn
         chosen <- workflowRequestOperation(NULL, workflowOperationEntry("lipid_ruv"), NULL, parameters)
         kernel <- if (identical(parameters$ruv_design, "supplied_controls")) chosen$declaration$kernel else base$kernel
         run_parameters <- if (identical(parameters$ruv_design, "supplied_controls")) chosen$parameters else parameters
-        utils::capture.output(withCallingHandlers(result <- kernel(object, run_parameters, store),
+        # KIT-312: the quality filters leave the supplied list in the state's args, and the step refuses a state without it
+        run_object <- if (identical(parameters$ruv_design, "supplied_controls")) qcSetProtected(object, supplied) else object
+        utils::capture.output(withCallingHandlers(result <- kernel(run_object, run_parameters, store),
             warning = function(w) {
                 classes <<- c(classes, class(w))
                 invokeRestart("muffleWarning")
