@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-319 audit fix pass, T5b construction corrected (result of 47502618787: error before its assertions); kit319 file, base f163ad80 plus files",
+  "label": "KIT-319 fix pass 2, base+files 319f7081 vs head e657329a",
+  "package_commit": "e657329a474665920a07857c68cc91695c646f7d",
+  "base_commit": "319f70810e046844a906571966f0f48bcfdf36d1",
+  "tools_ref": "",
+  "tests": [
+    "test-kit319-concentration-hint.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
