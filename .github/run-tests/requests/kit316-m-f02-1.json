@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-316 implementer: prediction E16: control_ids as a saved list (ONDISK F-02 follow-up), fail-first pair of the panel test file, base + file cf77379b (tree of 448269905) against the head; the two ondisk-f02 test files beside it",
+  "label": "KIT-316 E16 control_ids pair, base+file cf77379b vs head 45155279",
+  "package_commit": "45155279fc36213fef06f09b52546ab1fdf87647",
+  "base_commit": "cf77379b68a61bef16b70e27a02640dff3647c82",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-ondisk-f02-request-path.R",
+    "test-ondisk-f02-supplied-list-transport.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

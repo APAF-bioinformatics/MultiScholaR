@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-316 implementer: prediction E17: the seven files not repeated in E15 (F-01 dependents and KIT-314 N-10 neighbours) on the head after the staging merge; head only",
+  "label": "KIT-316 E17 rest, head 45155279",
+  "package_commit": "45155279fc36213fef06f09b52546ab1fdf87647",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R",
+    "test-kit129-run-path.R",
+    "test-gui-entry-proteomics.R",
+    "test-trx-ruv-designs.R",
+    "test-kit200-prot-da-no-value-proteins.R",
+    "test-workflow-analysis-record.R",
+    "test-prot-ruv-factors-in-model.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
