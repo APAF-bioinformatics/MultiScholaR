@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-313 merge check (integration item, ceiling 12 core-h): staging 71c7ea07 versus merge a644d0d5, changed and dependent test files, R CMD check both sides; predictions HB7",
+  "label": "KIT-313 merge check, base staging 71c7ea07 versus head a644d0d5",
+  "package_commit": "a644d0d50c44a1e337318eddfcd973dfaaeea542",
+  "base_commit": "71c7ea07efd764f82a0970e2cb6cf6bfa28c480c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omic-norm-module.R",
+    "test-kit127-omics-ruv-factors.R",
+    "test-kit174-ruv-grouping.R",
+    "test-kit201-treat-moderation.R",
+    "test-kit304-prot-ruv-default.R",
+    "test-kit313-replay-091-records.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-trx.R",
+    "test-kit314-batch-options.R",
+    "test-kit314-batch-audit.R",
+    "test-kit314-batch-classic.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-val643-lipid-metab-default-ruv.R",
+    "test-trx-ruv-designs.R",
+    "test-prot-ruv-factors-in-model.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
