@@ -152,7 +152,8 @@ def skeleton_plan(name, jobs, path):
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t"); w.writeheader(); w.writerows(rows)
 
-L0_CEILING_CORE_H = 12.0
+L0_CEILING_CORE_H = 26.0      # DISPATCH-STATE 2026-12-05, L0 ceiling 26 (coordinator budget decision; was 12 in 8.1 (h))
+L0_CEILING_DECISION = "DISPATCH-STATE 2026-12-05, L0 ceiling 26"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
 
@@ -187,6 +188,10 @@ def sha256_file(path):
 def build_l0(a, work):
     """N-04: the 8.1 L0: the pinned cell list, a projection against 12 core-h, sealed schema-check, blind-compare with the pinned map. Not the 17 counted jobs."""
     if not a.l0_map or not a.baseline_root or not a.manifest_sha256: refuse("an L0 request needs --l0-map, --baseline-root and --manifest-sha256 (8.1 (d))")
+    bm = os.path.join(ROOT, a.baseline_root, "manifest.tsv")
+    if not os.path.isfile(bm): refuse("the baseline root has no manifest.tsv (8.1 (d), S16)")
+    man_sha = sha256_file(bm)
+    if man_sha != a.manifest_sha256: refuse("the sha256 of the baseline manifest.tsv differs from --manifest-sha256")
     rows = l0_rows()
     res = [r for r in rows if r["resolved"] == "TRUE"]; unres = [r for r in rows if r["resolved"] != "TRUE"]
     map_sha = l0_map_check(a.l0_map, rows)
@@ -194,15 +199,16 @@ def build_l0(a, work):
     for r in rows: jobs.setdefault(r["job"], []).append(r)
     total_min = sum(sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN for v in jobs.values())
     core_h = total_min * 4 / 60
+    ceiling = 12.0 if a.inject == "over_ceiling" else L0_CEILING_CORE_H      # the hidden fault makes the gate testable
     with open(os.path.join(work, "l0-projection.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "job", "est_min", "resolved"])
         for r in rows: w.writerow([r["l0_id"], r["job"], r["est_min"], r["resolved"]])
-        w.writerow(["PROJECTION", "", round(total_min, 1), f"{core_h:.1f} core-h against {L0_CEILING_CORE_H}"])
+        w.writerow(["PROJECTION", "", round(total_min, 1), f"{core_h:.1f} core-h against {L0_CEILING_CORE_H:g} ({L0_CEILING_DECISION})"])
     with open(os.path.join(work, "l0-open.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "note"])
         for r in unres: w.writerow([r["l0_id"], r["note"]])
-    if core_h > L0_CEILING_CORE_H and not a.accept_over_ceiling:
-        refuse(f"the L0 projection is {core_h:.1f} core-h, above the {L0_CEILING_CORE_H:g} core-h ceiling (8.1 (b), (h)): a recorded decision precedes the send; rerun with --accept-over-ceiling once recorded")
+    if core_h > ceiling and not a.accept_over_ceiling:
+        refuse(f"the L0 projection is {core_h:.1f} core-h, above the {ceiling:g} core-h ceiling (8.1 (b), (h)): a recorded decision precedes the send; rerun with --accept-over-ceiling once recorded")
     reqs = {}
     for jb, v in jobs.items():
         rq = f"k317-l0-{jb}"; scripts = []
@@ -220,7 +226,7 @@ def build_l0(a, work):
         d = request(rq, scripts, a.package_commit, True, a.inject)
         d["_job_minutes"] = validate(d, True)
         reqs[rq] = d
-    return reqs, dict(map_sha256=map_sha, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
+    return reqs, dict(map_sha256=map_sha, baseline_manifest_sha256=man_sha, l0_ceiling_decision=L0_CEILING_DECISION, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
 
 def build_counted(a, work):
     prefix = "k317"

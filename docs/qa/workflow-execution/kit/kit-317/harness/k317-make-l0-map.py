@@ -1,0 +1,49 @@
+# KIT-317 8.1 (d): builds the pinned l0-map.tsv from the committed 0.9.1 baseline store (file names and hashes only are read from manifest.tsv; the
+# per-cell fingerprints and counts are read inside the L0 job by blind-compare, never here). One baseline pair per L0 cell that the 0.9.1 run also ran.
+# Usage (package root): python3 <this file> --baseline-root docs/qa/kit-317/baseline-091 --out l0-map.tsv
+# Prints the sha256 of manifest.tsv and of the map. ref_key = <run id>/<script>/<unit>#<run name> (k317BaselineRecord).
+import argparse, csv, hashlib, os, sys
+here = os.path.dirname(os.path.abspath(__file__))
+ap = argparse.ArgumentParser(); ap.add_argument("--baseline-root", required=True); ap.add_argument("--out", required=True); a = ap.parse_args()
+root = a.baseline_root
+mf = os.path.join(root, "manifest.tsv")
+if not os.path.isfile(mf): sys.exit("REFUSED: no manifest.tsv in the baseline root")
+man = list(csv.DictReader(open(mf, newline=""), delimiter="\t"))
+dest = {m["dest_path"]: m for m in man}
+cells = [r for r in csv.DictReader(open(os.path.join(here, "l0-cells.tsv"), newline=""), delimiter="\t") if r["resolved"] == "TRUE"]
+def sha(p): return hashlib.sha256(open(p, "rb").read()).hexdigest()
+def find_unit_dir(unit, want):
+    """The baseline folder of the unit that shares the most carried options (design A, N1, not induced) with the L0 row (limpa and DIA share a unit id;
+    SEQC had no supplied cell in 0.9.1, so it overlaps on the rest). The first folder wins a tie."""
+    best, best_n = None, 0
+    for m in man:
+        d = m["dest_path"]
+        if d.endswith(f"/{unit}/records-summary.tsv"):
+            ud = "/".join(d.split("/")[-4:-1])
+            have = {r["option"] for r in csv.DictReader(open(os.path.join(root, ud, "records-summary.tsv"), newline=""), delimiter="\t")
+                    if not r["induced"] and r["variant"] == "N1" and r["design"] == "A"}
+            if len(want & have) > best_n: best, best_n = ud, len(want & have)
+    return best
+def find_set(run_id, unit):
+    for m in man:
+        if m["run_id"] == run_id and m["dest_path"].endswith("/metrics.tsv"):
+            f = os.path.join(root, os.path.relpath(m["dest_path"], "docs/qa/kit-317/baseline-091"))
+            for r in csv.DictReader(open(f, newline=""), delimiter="\t"):
+                if r["unit"] == unit: return r["set"]
+    return None
+rows = []
+for c in cells:
+    ud = find_unit_dir(c["units"], set(c["opts"].split(",")))
+    if ud is None: sys.exit(f"REFUSED: unit {c['units']} is not in the baseline store")
+    run_id = ud.split("/")[0]
+    st = find_set(run_id, c["units"])
+    if st is None: sys.exit(f"REFUSED: no scored set name for unit {c['units']}")
+    rs = os.path.join(root, ud, "records-summary.tsv")
+    for r in csv.DictReader(open(rs, newline=""), delimiter="\t"):
+        if r["induced"]: continue
+        key = "|".join([st, c["units"], c["route"], r["option"], r["variant"], r["design"]])
+        fields = "controls_matched" if r["option"] == "supplied_controls" else "fingerprint;matrix_pre_ruv;call_counts"
+        rows.append(dict(pair_id=f"{c['l0_id']}:{r['run']}", kind="baseline", l0_key=key, ref_key=f"{ud}#{r['run']}", fields=fields))
+with open(a.out, "w", newline="") as fh:
+    w = csv.DictWriter(fh, fieldnames=["pair_id", "kind", "l0_key", "ref_key", "fields"], delimiter="\t", lineterminator="\n"); w.writeheader(); w.writerows(rows)
+print(f"pairs={len(rows)} manifest_sha256={sha(mf)} map_sha256={sha(a.out)}")
