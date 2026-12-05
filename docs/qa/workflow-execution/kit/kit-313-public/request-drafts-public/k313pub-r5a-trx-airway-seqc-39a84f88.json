@@ -1,5 +1,5 @@
 {
-  "requested_by": "KIT-313 5.4 public SEQC (6 sites): s075/s050/s025/s010 + legacy + none; about 3.8 core-h; ceiling 100, 88.91 left (VAL-622/623); run commit 39a84f88",
+  "requested_by": "KIT-313 5.4 public SEQC (6 sites): s075/s050/s025/s010 + legacy + none; about 3.8 core-h; ceiling 100, 88.91 left (VAL-622/623); run commit 39a84f881",
   "label": "k313pub-r5a-trx-airway-seqc-39a84f88",
   "package_commit": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
   "base_commit": "none",

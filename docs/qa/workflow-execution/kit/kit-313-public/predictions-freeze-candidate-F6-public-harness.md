@@ -173,7 +173,7 @@ R1a 47175225372, R1b 47175231472, R2 (TMT, script 3) 47175237252, R4a 4717524896
 R8 47175297322. Rule (ii): the in-run `first_pass_nulls_legacy` cell's metrics equal the counted `first_pass_nulls` rows exactly, per metric (`k313LcMetricsEqual`, `seconds` excluded), as in the lifecycle
 (125 of 125). Rule (i): the pre-RUV sha256 of every cell equals the counted unit's (`records-summary.tsv`). For lipidomics and metabolomics (ST002402, T-L4), (ii) is the actual test of the KIT-315 entry path,
 since the re-run of `none` and `groups_all_features` does not exercise the first-pass branch. On a rule (ii) failure, as 5.1 says, the in-run legacy cell becomes the reference for that set, or the set is
-reported not comparable; the failure is an unfavourable valid result, never re-run and never weakened.
+reported not comparable; diagnose first, as F6.3 does for the lifecycle: a harness cause (for example the legacy markers not reaching the lipidomics or metabolomics path) is an instrument failure, to be fixed, recorded and re-sent under VAL-54/VAL-537; a package cause (for example the KIT-315 entry path) is a valid result under that fallback and is never re-run.
 
 ## F6.10 Public request drafts and projection (audit FZ-04, G-01 to G-05; drafts not on run-tests, nothing sent)
 Scope (VAL-623 (a)): the public requests run only the units the ticket's set table names. The ST002402 requests R7 (lipid_s0, lipid_s1) and R9 (lipid_full) are dropped, and Quartet R4a runs the
@@ -194,20 +194,20 @@ results 0.9 min), times 4 / 60. The last column is the serial cross-check (units
 | R1a-dia | p15 DIA | 1 | 6 | 6 | 63.9 | 63.9 | 89.1 | 5.94 | 5.1 | 5.1 | 91.0 |
 | R1b-limpa | p15 DIA with limpa | 1 | 6 | 6 | 70.7 | 70.7 | 97.1 | 6.48 | 5.55 | 5.55 | 73.0 |
 | R2-lfq-tmt | tmt | 1 | 6 | 6 | 21.2 | 21.2 | 38.8 | 2.59 | 2.31 | 2.31 | 48.0 |
-| R4a-trx-quartet-bal-pairs | Quartet RNA balanced (qbal, one unit) | 1 | 5 | 6 | 28.056549407813325 | 28.5 | 47.4 | 3.16 | 2.78 | 2.78 | 72.0 |
+| R4a-trx-quartet-bal-pairs | Quartet RNA balanced (qbal, one unit) | 1 | 5 | 6 | 28.1 | 28.5 | 47.4 | 3.16 | 2.78 | 2.78 | 72.0 |
 | R4b-trx-quartet-batch | Quartet RNA (qbatch x21) | 21 | 5 | 6 | 94.0 | 95.4 | 126.3 | 8.42 | 7.17 | 7.17 | 180.0 |
 | R5a-trx-airway-seqc | SEQC (6 sites) | 6 | 6 | 6 | 36.4 | 36.9 | 57.3 | 3.82 | 3.34 | 3.34 | 114.0 |
 | R5b-trx-schurch | Schurch (full + 10 draws) | 11 | 5 | 6 | 22.4 | 22.7 | 40.6 | 2.71 | 2.41 | 2.41 | 189.0 |
 | R6a-metab-a15-c0 | T-L4 A15 and C0 (design A only) | 11 | 8 | 7 | 73.0 | 63.9 | 89.1 | 5.94 | 5.22 | 4.51 | 60.0 |
 | R6c-metab-c2 | T-L4 C2 (design A only) | 10 | 8 | 7 | 37.7 | 33.0 | 52.7 | 3.51 | 3.14 | 2.77 | 55.0 |
 | R6b-metab-h | T-L4 H (20 half-units, design A) | 20 | 6 | 7 | 109.1 | 127.3 | 163.8 | 10.92 | 9.49 | 8.06 | 150.0 |
-| R8-lipid-s23 | ST002402 lipid_s2 and lipid_s3 (20 units, N1 only; provisional) | 20 | 11 | 7 | 185.9 | 118.3 | 153.2 | 10.22 | 8.89 | 7.56 | 194.0 |
+| R8-lipid-s23 | ST002402 lipid_s2/s3 (N1 only; provisional) | 20 | 11 | 7 | 185.9 | 118.3 | 153.2 | 10.22 | 8.89 | 7.56 | 194.0 |
 | **TOTAL** |||||||| **63.71** | **55.4** | **51.56** | 1226.0 |
 
 Ceiling (VAL-622, in force): 100 core-h for the 5.4 public run; 11.09 spent, 88.91 left. All three variants are within it: 63.71 core-h with every cell, 55.40 without the 0.50 cells, 51.56 also without the lipidomics
-0.10 cells. No cell is dropped (VAL-622: the F4 omission order is not used). Nothing is sent before the independent audit.
+0.10 cells. No cell is dropped (VAL-622: the F4 omission order is not used). Quartet balanced (R4a) may run about 1 core-h over its projection (H-04: the balanced cells took up to 1,225 s each in the counted run and the public layout puts two cells in each of chunks 1 and 2, about 40 min; preparation also builds the three Quartet sets); its 97-minute timeout covers it. The independent audit (Addenda 1 to 3) is done and the requests are sent under this ceiling.
 
-`counted.R` timeouts (audit G-04): each is at least 1.5 x the counted run's own `counted.R` time (the drafts keep the larger of that and 1.6 x the projected script minutes); each request's sum is below the 360-minute job limit.
+`counted.R` timeouts (audit G-04): each is at least 1.5 x the counted run's own `counted.R` time (the drafts keep the larger of that and 1.6 x the projected script minutes); each request's sum is below the 300-minute limit of the `scripts` job (`run-tests.yml` `timeout-minutes`; the longest, R8, is about 13 min setup + 228 + 30 = 271 min).
 
 | request | counted run (baseline-091) | counted.R observed min | 1.5 x observed | draft timeout min |
 |---|---|---|---|---|
