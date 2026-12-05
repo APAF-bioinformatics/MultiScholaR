@@ -3,8 +3,40 @@
  * Only registration plumbing differs from the retained experimental extension.
  */
 #include <float.h>
-#if defined(__linux__) && defined(__x86_64__) && LDBL_MANT_DIG == 64 && LDBL_MAX_EXP == 16384
+#if (defined(__linux__) || defined(_WIN32)) && defined(__x86_64__) && LDBL_MANT_DIG == 64 && LDBL_MAX_EXP == 16384
+#ifdef _WIN32
+/* KIT-285: the same native route on Windows x86-64 (Rtools gcc). The engine is loaded by path as on Linux: the four
+ * loader calls below are the only difference, so the call sites stay unchanged. DUCKDB_STATIC_BUILD: the file only takes
+ * the C-API declarations' types and calls through its own pointers, so they must not be dllimport. */
+#define WIN32_LEAN_AND_MEAN
+#define NOGDI
+#define NOMINMAX
+#include <windows.h>
+#include <stdlib.h>
+#define DUCKDB_STATIC_BUILD
+#define RTLD_NOW 0
+#define RTLD_LOCAL 0
+static void *dia_dlopen(const char *utf8_path) {
+    int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8_path, -1, NULL, 0);
+    if (count <= 0) return NULL;
+    wchar_t *wide = (wchar_t *)malloc((size_t)count * sizeof(wchar_t));
+    if (!wide) return NULL;
+    HMODULE module = NULL;
+    if (MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, utf8_path, -1, wide, count) > 0) module = LoadLibraryW(wide);
+    free(wide);
+    return (void *)module;
+}
+static void *dia_dlsym(void *handle, const char *name) {
+    void (*symbol)(void) = (void (*)(void))GetProcAddress((HMODULE)handle, name);
+    return (void *)symbol;
+}
+static int dia_dlclose(void *handle) { return FreeLibrary((HMODULE)handle) ? 0 : 1; }
+#define dlopen(path, flags) dia_dlopen(path)
+#define dlsym(handle, name) dia_dlsym((handle), (name))
+#define dlclose(handle) dia_dlclose(handle)
+#else
 #include <dlfcn.h>
+#endif
 #include <math.h>
 #include "duckdb.h"
 static __typeof__(&duckdb_create_data_chunk) native_duckdb_create_data_chunk;
@@ -238,12 +270,47 @@ static void dia_apply_flat_list(duckdb_function_info info, duckdb_data_chunk inp
     duckdb_destroy_data_chunk(&normalized);
 }
 
+#ifdef _WIN32
+/* The exact sum is a long-double accumulation: it needs the x87 precision control at 64 bits on the thread that runs the
+ * callback. DuckDB runs it on its worker threads, and a Windows x64 thread may start at 53 bits (the 8 threads of the
+ * KIT-285 probe on windows-2025 started at 64, but that is a property of this runtime, not a guarantee). The wrappers
+ * therefore set 64 bits, check the word read back, and restore the entry word on every return; the callback body
+ * (dia_rsum, byte-identical to src/dia_rsum.c) is not touched. The instruction itself is the mechanism: the x64
+ * _controlfp_s does not honour a precision mask. */
+static inline unsigned short dia_fpu_get(void) {
+    unsigned short word = 0;
+    __asm__ __volatile__("fnstcw %0" : "=m"(word) : : "memory");
+    return word;
+}
+static inline void dia_fpu_set(unsigned short word) {
+    __asm__ __volatile__("fldcw %0" : : "m"(word) : "memory");
+}
+static void dia_guarded(duckdb_function_info info, duckdb_data_chunk input, duckdb_vector output,
+                        duckdb_scalar_function_t callback) {
+    unsigned short entry = dia_fpu_get();
+    dia_fpu_set((unsigned short)(entry | 0x0300));
+    if ((dia_fpu_get() & 0x0300) != 0x0300) {
+        dia_fpu_set(entry);
+        duckdb_scalar_function_set_error(info, "DIA exact sum requires 64-bit x87 precision, which this thread cannot set");
+        return;
+    }
+    dia_apply_flat_list(info, input, output, callback);
+    dia_fpu_set(entry);
+}
+#else
+/* Linux threads run at 64 bits: no guard, the accepted behaviour is unchanged. */
+static void dia_guarded(duckdb_function_info info, duckdb_data_chunk input, duckdb_vector output,
+                        duckdb_scalar_function_t callback) {
+    dia_apply_flat_list(info, input, output, callback);
+}
+#endif
+
 static void dia_rsum_flat_input(duckdb_function_info info, duckdb_data_chunk input, duckdb_vector output) {
-    dia_apply_flat_list(info, input, output, dia_rsum);
+    dia_guarded(info, input, output, dia_rsum);
 }
 
 static void dia_paired_rsum_flat_input(duckdb_function_info info, duckdb_data_chunk input, duckdb_vector output) {
-    dia_apply_flat_list(info, input, output, dia_paired_rsum);
+    dia_guarded(info, input, output, dia_paired_rsum);
 }
 
 const char *workflowRegisterDIAOrderedSum(void *connection, const char *engine_library) {

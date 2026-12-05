@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qbatch-R_ILM_L4_B3_first_pass_nulls	all	D5_vs_D6	24407	727	346	381	1
+qbatch-R_ILM_L4_B3_groups_all_features	all	D5_vs_D6	24407	8602	4108	4494	1
+qbatch-R_ILM_L4_B3_legacy_automatic	all	D5_vs_D6	24407	7758	3685	4073	2
+qbatch-R_ILM_L4_B3_legacy_manual	all	D5_vs_D6	24407	7792	3681	4111	2
+qbatch-R_ILM_L4_B3_none	all	D5_vs_D6	24407	8826	4265	4561	0

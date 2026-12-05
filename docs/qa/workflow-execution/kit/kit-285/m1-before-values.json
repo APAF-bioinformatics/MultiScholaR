@@ -1,0 +1,29 @@
+{
+ "source": "origin/kit-283, docs/qa/workflow-execution/kit/kit-283/m1-results (sizes/results.tsv, filter/results.tsv and their stores.tsv), package commit eec7adef; every repetition of a store gave one value",
+ "rollup_native": {
+  "S3": {
+   "page_hash_sha256": "0ca98a8501127472e94a299462c905fb71183d4c5ba4e714b5ad149a69415f7d",
+   "summary_sha256": "1cdc6229ea91bf85cab8d9f02887d88d55538a38c744ef3b3e3eca823a2cb5af"
+  },
+  "S5": {
+   "page_hash_sha256": "90257799c4af1aba83c577ab9e4a96d9eb08e473860ceda99a3ed33332c5195f",
+   "summary_sha256": "d1d69f3251343f521017c105f74f524296a107e9e591572c2e2ca7db338e012e"
+  }
+ },
+ "filter_physical": {
+  "F3": {
+   "page_hash_sha256": "0ca98a8501127472e94a299462c905fb71183d4c5ba4e714b5ad149a69415f7d",
+   "summary_sha256": "6d930ce60f901b633628c15589eab2c8a8a888a3c3a57acc485324edba97e9a0"
+  },
+  "F5": {
+   "page_hash_sha256": "90257799c4af1aba83c577ab9e4a96d9eb08e473860ceda99a3ed33332c5195f",
+   "summary_sha256": "a3c79ea4a2adfd255eef871c39650d48c6fa651ace61f463dd3f05a296a5304b"
+  }
+ },
+ "input_sha256": {
+  "S3": "f68904df5b83fed49542f4c9b4ce8726f96fe76397a0a9777d9cf739f1816baf",
+  "S5": "b82bb3173c36086f343910917facabfe24c2d3968f8e0023e07b0512228384f0",
+  "F3": "f68904df5b83fed49542f4c9b4ce8726f96fe76397a0a9777d9cf739f1816baf",
+  "F5": "b82bb3173c36086f343910917facabfe24c2d3968f8e0023e07b0512228384f0"
+ }
+}

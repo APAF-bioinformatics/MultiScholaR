@@ -1,0 +1,20 @@
+# KIT-285 diagnostic send: record of distributable run 46584244111 (stage full, platform both, `14946af3`), cancelled after the Windows e2e step
+
+Jobs: Windows 05:37 to 07:42 (cancelled by me after the e2e step had finished and its summary was read; 125 job-minutes), ubuntu-24.04 37 (failed at the lanes step, as before), ubuntu-22.04 70 (failed at the lanes step; the e2e step ran to the end): 232 job-minutes = 15.5 core-hours, plus the two run-tests requests of 4(b) (about 1.4 core-hours each). Line F's second run (expected 19, ceiling 26.4).
+
+## Instrument fault of mine: the DIAG and ROLLUP lines never reached the log (no result from them)
+The recorder printed them with `cat()` inside the lane's test, whose output the lane step does not capture; only the `TEXT` lines (printed by `run-lanes.R` itself) arrived. Fixed in the next commit: the recorder writes them to `records/<lane>.diag` and `run-lanes.R` prints that file after the lane. Not yet sent. So the outcomes A to D for `ruv_covariates` and the rollup `writeBin` sha256 lines (D-1) are STILL OPEN.
+
+## Session summary (TEXT lines, both DIA lanes, Windows against ubuntu-22.04): a recorder masking effect, not a product value
+Four of the six text leaves differ (the three summary steps of each lane that carry the report location); in the text compared, the only difference is the report's location: Linux `<ROOT>/project/prot_dia/results_summary/proteomics/DIANN_report_proteomics_prot_dia.docx`, Windows `C:/Users/runneradmin/AppData/Local/Temp/RtmpXXXXXX/gui-entry-prot_dia-<HEX>/project/prot_dia/...`: a Windows root in forward-slash form that `guiEntryMask` did not mask.
+This is outcome-C's recorder case ("a path, a time or a masking artefact: fix the mask; not a result") for these leaves. The mask now masks the backslash, forward-slash, long and 8.3 short forms of the root and of `tempdir()` on Windows only (no other platform's masked text changes). The "+2" Windows discrete differences per lane are the session-summary output of all nine lanes (named in `outcome.md`).
+
+## Windows enrichment lane: the second session's normalisation did not complete (read from the lane's observation column)
+Linux (ubuntu-22.04): `proteomics-enrichment` 98 passed in 426.7 s; both sessions' normalisation waits complete after 0 s (the export function already waits).
+Windows: 57 passed, 1 error, 1,417.2 s (the first run: 733 s). First session: the wait completes after 1 s. Second session: the wait starts with the status `pending` and it stays `pending` at every 30-second poll through 240 s (all printed polls, t=1 to 240); the app's R process (`Rterm.exe`) used 188 s of CPU at the wait's start and 207 s at 240 s (+19 s in 240 s: idle),
+while the test driver's own process (`Rscript.exe`) used 1,167 s, 1,426 s, 1,544 s (busy polling) and the browser process used 30 s then 65 s. The lane's 1,417 s total (a 900-second wait, as set, plus the first session and the second's earlier steps) means the status was still `pending` at the end; the observation text was cut at 3,000 characters (an instrument limit of mine), so the last sample at 900 s is not printed.
+Per the rule declared before the send ("hang: still pending at 900 s, or no CPU progress between samples"): **a hang of the second session's normalisation on Windows (a product or session-order defect, S-4 / S-6), not slowness.** The first session's app process is gone at the second's start (only one `Rterm.exe` listed); stale `chrome.exe` processes remain (about 25, mostly 0 CPU seconds) in both Windows sessions and Linux alike.
+NOT established: what the second session waits for. Candidates: a file or store lock left by the first session's project (a sharing violation, S-6), or a state of the second session's first normalisation request. This needs a Windows-only investigation (the app's own log of the second session), not a wait change.
+STOP (S-4): no fix, no rerun.
+
+## Comparison of the lane-level Linux outputs (4(b)): see outcome.md (identical: 1,751 rows, 218 groups)

@@ -1,0 +1,5 @@
+commit	recipe	threads	step	seconds	status	threshold
+d822129b2984930c572c8cc9cc21c74b226e61dc	representative	default	library_call	8.193	ok	NA
+d822129b2984930c572c8cc9cc21c74b226e61dc	representative	default	s4_method	8.966	ok	24.579
+d822129b2984930c572c8cc9cc21c74b226e61dc	wide	default	library_call	154.402	ok	NA
+d822129b2984930c572c8cc9cc21c74b226e61dc	wide	default	s4_method	330.024	ok	463.206

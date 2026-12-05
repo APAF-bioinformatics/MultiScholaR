@@ -347,6 +347,13 @@ omicNormRecordedOffsetUi <- function(workflowData, normData, prefix) {
 #' @return `settings`.
 #' @noRd
 omicNormApplyRuvDesign <- function(settings, choice, grouping) {
+    # KIT-315 (VAL-561): the Skip entry of lipidomics and metabolomics is today's legacy Skip request, whatever the legacy
+    # radio (hidden while another design is chosen) holds.
+    if (isTRUE(choice$skip)) {
+        settings$ruv_mode <- "skip"
+        settings$ruv_parameters$ruv_mode <- "skip"
+        return(settings)
+    }
     if (is.null(choice) || isTRUE(choice$legacy)) return(settings)
     settings$ruv_mode <- choice$ruv_design
     settings$ruv_parameters <- list(ruv_design = choice$ruv_design,
@@ -355,13 +362,33 @@ omicNormApplyRuvDesign <- function(settings, choice, grouping) {
     settings
 }
 
+#' The Skip entry of lipidomics and metabolomics at a run's start (KIT-315 audit F-03): the design `none` is the result, so an earlier
+#' run's summary and association table leave the tab, as proteomics' Skip does.
+#' @return TRUE when the choice is the Skip entry.
+#' @noRd
+omicNormSkipEntry <- function(choice, normData, omic) {
+    if (!isTRUE(choice$skip)) return(FALSE)
+    omicNormSetRuvDesignResult(normData, omicNormRuvDesignResult("none", NA, NA, NA, list()), omic)
+    TRUE
+}
+
+#' The RUV mode a run of the tab's inputs records (KIT-315 audit F-01): the run's own rule, so the Skip entry gives `skip`, a
+#' declared design its id, and the legacy design the radio. A choice the run would refuse gives the radio.
+#' @param input The tab's inputs (a list or the module's `input`).
+#' @param omic The omic (`binding$omic_type`).
+#' @noRd
+omicNormEffectiveRuvMode <- function(input, omic) {
+    choice <- tryCatch(omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic), omic), error = function(error) NULL)
+    omicNormApplyRuvDesign(list(ruv_mode = input[["ruv_mode"]], ruv_parameters = list()), choice, NULL)$ruv_mode
+}
+
 #' The RUV design section's choice when a run starts (KIT-129 fourth pass item 2), or NULL; a refusal is the tab's
 #' error notice and its log line, and the run does not start.
 #' @param omic The omic (`binding$omic_type`).
 #' @return `list(ok, choice)`.
 #' @noRd
 omicNormReadRuvDesign <- function(input, omic, addLog, route = NULL) {
-    tryCatch(list(ok = TRUE, choice = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic, route))),
+    tryCatch(list(ok = TRUE, choice = omicNormRuvDesignChoice(input, omicNormRuvRunTable(omic, route), omic)),
         omic_norm_ruv_design_invalid = function(error) {
             addLog(paste("ERROR:", conditionMessage(error)))
             shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
@@ -470,13 +497,14 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     shiny::req(workflowData$state_manager)
     addLog("Starting normalization pipeline...")
     finish <- function() {
+        workflowData$ruv_run_failed <- FALSE
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
         addLog("Normalization pipeline complete!")
         shiny::showNotification("Normalization pipeline complete!", type = "message")
     }
     binding <- config$binding$binding
     manager <- workflowData$state_manager
-    ruv_design <- omicNormReadRuvDesign(input, binding$omic_type, addLog)
+    ruv_design <- omicNormReadRuvDesign(omicNormRuvInput(input, workflowData), binding$omic_type, addLog)
     if (!ruv_design$ok) return(invisible(FALSE))
     # KIT-194: the run rule (a refusal, or the previous run's start selected), after every other refusal (7.3). KIT-257:
     # then the earlier RUV-corrected figures are removed; the assays are the tab's, else the head's (R1-03).
@@ -495,8 +523,22 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     choice <- ruv_design$choice
     new_design <- !is.null(choice) && !isTRUE(choice$legacy)
     ruv_mode <- if (new_design) choice$ruv_design else input$ruv_mode
+    # KIT-315 (audit F-01, F-03): the Skip entry is a Skip (the hidden legacy radio holds Automatic), and it takes an earlier
+    # run's RUV summary off the tab, as proteomics' Skip does.
+    if (omicNormSkipEntry(choice, normData, binding$omic_type)) ruv_mode <- "skip"
     omicNormWarnRuvGrouping(workflowData, input$ruv_grouping_variable, ruv_mode, choice$ruv_design,
         addLog = addLog)
+    # KIT-305: a run that asked for RUV and stopped puts the tab's normalisation status back to pending, so the DA tab (which
+    # reads it) refuses the uncorrected head.
+    # KIT-305 (VAL-497): and puts the "RUV failed in this run" marker on the shared state, which the Summary's saves read. A
+    # successful run (`finish`) or a Reset clears it; the data are not rolled back (KIT-252 G3).
+    on_stopped <- function() {
+        omicNormStatusSetter(workflowData)("normalization", "pending")
+        workflowData$ruv_run_failed <- TRUE
+    }
+    # KIT-305 (audit R1-03): the Summary's marker also clears where the RUV result of a later run is delivered, so a later run whose
+    # figure fails does not leave an earlier stop's marker on a corrected head.
+    on_delivered <- function() workflowData$ruv_run_failed <- FALSE
     runner <- workflowOmicsManagedActions(binding$omic_type)
     if (!is.null(runner)) {
         aesthetics <- getPlotAesthetics()
@@ -506,19 +548,26 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
             logOffset = config$norm$panels$log2$offset %||% 0)
         return(config$norm$run$managed(binding, runner, manager, settings, normData, workflowData$config_list, addLog,
             finish = finish, failed = function(error) {
-                addLog(paste("ERROR:", conditionMessage(error)))
+                addLog(paste("ERROR:", omicNormRuvControlListHint(conditionMessage(error))))
                 logger::log_error(paste("Normalization pipeline error:", conditionMessage(error)))
                 # KIT-129 fourth pass item 3: under the gate a refusal of the worker's RUV step is the tab's error notice,
-                # as in process.
-                if (omicGuiRuvDesignEnabled()) shiny::showNotification(paste("Error:", conditionMessage(error)), type = "error")
-            }))
+                # as in process. (KIT-305: the stop sentence is shown by the core, once.)
+                # KIT-315: lipidomics and metabolomics show the panel by default, and their step already shows the refusal once
+                # (KIT-305), so the tab adds its notice only where it adds the control list hint.
+                shown <- omicNormRuvControlListHint(conditionMessage(error))
+                if (omicGuiRuvDesignEnabled(binding$omic_type) &&
+                    (!isTRUE(binding$omic_type %in% OMIC_RUV_SKIP_ENTRY_OMICS) || !identical(shown, conditionMessage(error)))) {
+                    shiny::showNotification(paste("Error:", shown), type = "error")
+                }
+            }, on_stopped = on_stopped, on_delivered = on_delivered))
     }
     settings <- c(omicNormRunSettings(input, getPlotAesthetics(), normData, experimentPaths, binding, ruvDesign = ruv_design$choice,
         logOffset = config$norm$panels$log2$offset %||% 0), list(experiment_paths = experimentPaths))
     shiny::withProgress(message = "Running normalization pipeline...", value = 0, {
         config$norm$run$in_process(binding, manager, settings, normData, workflowData$config_list, addLog,
             advance = function(detail) shiny::incProgress(1 / 6, detail = detail),
-            notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table)
+            notify = function(...) shiny::showNotification(...), finish = finish, itsd_table = config$norm$itsd_table,
+            on_stopped = on_stopped, on_delivered = on_delivered)
     })
 }
 
@@ -556,6 +605,8 @@ resetOmicNorm <- function(workflowData, normData, addLog, config) {
         }
         normData$normalization_complete <- FALSE
         normData$ruv_complete <- FALSE
+        normData$ruv_run_stopped <- FALSE
+        workflowData$ruv_run_failed <- FALSE
         normData$correlation_filtering_complete <- FALSE
         normData$post_norm_obj <- NULL
         normData$ruv_corrected_obj <- NULL
@@ -595,7 +646,7 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
     run <- config$norm$run
     # KIT-129 fourth pass item 2: a refusal of the RUV design section's choice is the tab's error notice (trx's settings
     # read it, `trxNormGridParameters`).
-    settings <- tryCatch(run$settings(input), omic_norm_ruv_design_invalid = function(error) {
+    settings <- tryCatch(run$settings(omicNormRuvInput(input, workflowData)), omic_norm_ruv_design_invalid = function(error) {
         addLog(paste("ERROR:", conditionMessage(error)))
         shiny::showNotification(conditionMessage(error), type = "error", duration = 10)
         NULL
@@ -610,6 +661,25 @@ runOmicNormHandler <- function(input, workflowData, experimentPaths, normData, a
 resetOmicNormHandler <- function(workflowData, normData, addLog, config) {
     config$norm$reset(workflowData$state_manager, normData, workflowData$config_list, addLog,
         notify = function(...) shiny::showNotification(...), setStatus = omicNormStatusSetter(workflowData))
+}
+
+#' KIT-305 (VAL-494, O-4; DRAFT wording, VAL-41): why Apply and Skip refuse after a run that asked for RUV stopped.
+#' @noRd
+omicNormStoppedNotice <- function(normData) {
+    if (isTRUE(normData$ruv_run_stopped) && !isTRUE(normData$ruv_complete) && !isTRUE(normData$normalization_complete)) {
+        shiny::showNotification(paste("The last normalisation run stopped before the correction for unwanted variation was applied,",
+            "so this step is not available. Change the RUV settings and run the normalisation again."), type = "warning", duration = NULL)
+    }
+    invisible(NULL)
+}
+
+#' KIT-305 (VAL-497; DRAFT wording, VAL-41): why the Summary's saves (Save Workflow Arguments, the report, the session-state
+#' export) refuse after a run that asked for RUV stopped.
+#' @noRd
+omicsRuvFailedSummaryText <- function() {
+    paste("The last normalisation run asked for a correction for unwanted variation (RUV) that could not be applied, so the data",
+        "are not corrected and nothing was saved. Change the RUV settings (or choose Skip RUV) and run the normalisation again",
+        "before saving.")
 }
 
 #' The tab's completion after a correlation step: `quality_control` and `normalization` complete.
@@ -638,6 +708,7 @@ omicNormCorrelationNotice <- function(binding, manager, reference) {
 #' @noRd
 applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
+    omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
     threshold <- input$min_pearson_correlation_threshold
     addLog(paste("Applying correlation filter (threshold:", threshold, ")"))
@@ -707,6 +778,7 @@ applyOmicNormCorrelation <- function(input, workflowData, normData, addLog, conf
 #' @noRd
 skipOmicNormCorrelation <- function(workflowData, normData, addLog, config) {
     shiny::req(workflowData$state_manager)
+    omicNormStoppedNotice(normData)
     shiny::req(normData$ruv_complete || normData$normalization_complete)
     # KIT-194: only the last run's result, or a correlation-step state made from it (7.4); refused before any flag is set.
     # KIT-254: then, at a correlation-step state, the history returns to the run's result, so the Skip commits it.

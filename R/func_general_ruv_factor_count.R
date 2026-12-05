@@ -22,7 +22,7 @@ RUV_FACTOR_COUNT_RNG <- c(kind = "Mersenne-Twister", normal_kind = "Inversion", 
 RUV_K_RULES <- c("num_sv_be", "sweep_bounded", "user")
 
 #' @noRd
-RUV_CONTROL_RULES <- c("all_features", "supplied_list", "first_pass_drop_top_25", "sweep_least_significant")
+RUV_CONTROL_RULES <- c("all_features", "supplied_list", "first_pass_drop_top_25", "first_pass_least_changed", "sweep_least_significant")
 
 #' Whether `sva` can be loaded (a function of its own so a test can stand in for a library without it).
 #' @noRd
@@ -638,7 +638,7 @@ ruvDesignDaMethods <- function(method) {
 #' count, so the list is kept in the step's provenance and written to the analysis record). A legacy request names none.
 #' @noRd
 RUV_DESIGN_REQUEST_PARAMETERS <- c("ruv_design", "ruv_k_rule", "ruv_k_seed", "ruv_control_rule", "ruv_control_ids",
-    "ruv_control_list_sha256", "ruv_control_count", "ruv_k")
+    "ruv_control_list_sha256", "ruv_control_count", "ruv_k", "protected_features")
 
 #' Check a replayed request's supplied list against its recorded digest (KIT-129 sixth pass item 5): the list the record
 #' keeps must hash to the recorded `ruv_control_list_sha256` and count, else the replay is refused.
@@ -648,7 +648,8 @@ RUV_DESIGN_REQUEST_PARAMETERS <- c("ruv_design", "ruv_k_rule", "ruv_k_seed", "ru
 assertReplayRuvControlList <- function(parameters, step) {
     recorded <- parameters[["ruv_control_list_sha256", exact = TRUE]]
     if (is.null(recorded) || all(is.na(recorded))) return(invisible(parameters))
-    ids <- parameters[["ruv_control_ids", exact = TRUE]]
+    # KIT-312: a protected quality filter's recorded list is checked the same way.
+    ids <- parameters[["ruv_control_ids", exact = TRUE]] %||% parameters[["protected_features", exact = TRUE]]
     listed <- if (is.character(ids) && length(ids)) trxCanonicalControlIds(ids) else character()
     if (!length(listed) || !identical(trxControlListSha256(listed), recorded) ||
         !identical(as.integer(parameters[["ruv_control_count", exact = TRUE]]), length(listed))) {
@@ -675,6 +676,199 @@ ruvSuppliedListIdentity <- function(parameters) {
     listed <- if (length(ids)) trxCanonicalControlIds(ids) else character()
     parameters[RUV_SUPPLIED_LIST_PARAMETERS] <- list(if (length(listed)) trxControlListSha256(listed) else NA_character_,
         length(listed))
+    parameters
+}
+
+#' The key under which a protected filter step leaves the supplied controls in the object's `args` (KIT-312), for the
+#' exported methods to read (the generics take no argument for them) and for the RUV step's consistency check.
+#' @noRd
+QC_PROTECTED_ARGS_KEY <- "qc_protected_features"
+
+#' The identity parameters of a protected variant of a quality filter (KIT-312): the supplied list's hash and count
+#' (`RUV_SUPPLIED_LIST_PARAMETERS`), as the RUV step's declaration of the design `supplied_controls`; the list itself
+#' travels beside them as `protected_features`.
+#' @noRd
+QC_PROTECTED_IDENTITY_PARAMETERS <- RUV_SUPPLIED_LIST_PARAMETERS
+
+#' The operations whose protected variant exists (KIT-312): the feature-removing intensity, expression and missingness
+#' filters of every omic. Lipidomics, metabolomics and transcriptomics are declared by their bindings; the four
+#' proteomics filters (DIA peptide intensity and replicate, protein missingness and replicate; DIA, TMT and LFQ) run
+#' through their compute functions and the replay handler branch, which write the list into the object's `args`.
+#' @noRd
+QC_PROTECTED_OPERATIONS <- c("lipid_intensity_filter", "metab_intensity_filter", "trx_expression_filter",
+    "peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter")
+
+#' A proteomics quality filter's request split into the supplied controls it protects and its own parameters (KIT-312):
+#' the list and its identity (`RUV_SUPPLIED_LIST_PARAMETERS`) are not arguments of the exported methods, so they leave
+#' the parameters here; the compute function writes the list into the object's `args` (`qcSetProtected`).
+#' @param parameters A request's parameters.
+#' @return `list(protected, parameters)`; `protected` is empty for a request that carries no list.
+#' @noRd
+qcSplitProtectedRequest <- function(parameters) {
+    drop <- names(parameters) %in% c("protected_features", RUV_SUPPLIED_LIST_PARAMETERS)
+    list(protected = qcProtectedFeatures(parameters), parameters = parameters[!drop])
+}
+
+#' The parameters a protected variant's kernel hands to the compute function: the declared ones, and the list when the
+#' variant is the protected one (the unprotected declaration's kernel passes exactly what it did).
+#' @noRd
+qcProtectedKernelParameters <- function(parameters, declared, protected) {
+    selected <- parameters[declared]
+    if (protected && !is.null(parameters[["protected_features", exact = TRUE]])) selected["protected_features"] <- list(parameters[["protected_features", exact = TRUE]])
+    selected
+}
+
+#' The object with the protected list in its `args` (`QC_PROTECTED_ARGS_KEY`), for the exported methods and the RUV step's
+#' consistency check; no entry is written for an empty list (no-list checkpoints are what they were).
+#' @noRd
+qcSetProtected <- function(object, protected) {
+    if (length(protected)) object@args[[QC_PROTECTED_ARGS_KEY]] <- protected
+    object
+}
+
+#' Name the protected list in the pending step provenance of a proteomics quality filter (KIT-312), for the in-process
+#' steps, the worker's and the replay's alike: the registry's names, the list's identity and the list whole. Nothing for an
+#' empty list.
+#' @param manager The state owner. @param operation The registry name. @param variant The variant run.
+#' @param protected The protected list.
+#' @noRd
+qcRecordProtectedProvenance <- function(manager, operation, variant, protected) {
+    if (!length(protected)) return(invisible(NULL))
+    entry <- workflowActionSpec(operation)
+    setWorkflowStepProvenance(manager, operation, variant, union(entry$parameters, c(RUV_SUPPLIED_LIST_PARAMETERS, "protected_features")),
+        entry$declaration$fixed, values = qcProtectedIdentity(list(protected_features = protected)))
+}
+
+#' Whether a RUV step removes its supplied controls at its end and checks the filters' protected list (KIT-312): TRUE
+#' except while a record made before is replayed under its earlier rule (`workflowReplayRuleMarkers$ruv_supplied_controls`).
+#' @noRd
+ruvSuppliedControlsRemovedInForce <- function() {
+    marker <- workflowReplayRuleMarkers$ruv_supplied_controls
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The consistency rule at a RUV step (KIT-312, 3.4): the supplied controls the quality filters protected must be the
+#' supplied list of this step (both empty is the no-list run). Refused otherwise with `workflow_execution_invalid`.
+#' @param protected The protected list the filters left in the object (`QC_PROTECTED_ARGS_KEY`), or NULL.
+#' @param listed This step's supplied list (canonical), or NULL.
+#' @return `invisible(NULL)`.
+#' @noRd
+assertRuvProtectedListMatches <- function(protected, listed) {
+    if (!ruvSuppliedControlsRemovedInForce()) return(invisible(NULL))
+    protected <- if (length(protected)) trxCanonicalControlIds(protected) else character()
+    listed <- if (length(listed)) trxCanonicalControlIds(listed) else character()
+    if (identical(protected, listed)) return(invisible(NULL))
+    what <- if (!length(listed)) sprintf("the quality filters kept %d supplied control(s), and this step does not use a supplied list",
+        length(protected)) else if (!length(protected)) sprintf("this step's supplied list has %d control(s), and the quality filters were run without it",
+        length(listed)) else "this step's supplied list is not the list the quality filters kept"
+    cli::cli_abort(c(what, i = "run the quality filters again without the list, or choose the supplied controls approach for RUV"),
+        class = "workflow_execution_invalid", call = NULL)
+}
+
+#' A request's protected features (KIT-312), canonical (sorted, unique, no missing or empty id); empty when it carries none.
+#' @param parameters A request's parameters.
+#' @return Character vector.
+#' @noRd
+qcProtectedFeatures <- function(parameters) {
+    ids <- parameters[["protected_features", exact = TRUE]]
+    if (!length(ids)) return(character())
+    ids <- as.character(ids)
+    trxCanonicalControlIds(ids[!is.na(ids) & nzchar(ids)])
+}
+
+#' Where a protected quality filter leaves the controls it kept although they failed its rule (KIT-312): the object's `args`,
+#' by operation, so the state's record and the RUV step read them. Absent for a run without a list.
+#' @noRd
+QC_PROTECTED_KEPT_KEY <- "qc_protected_kept"
+
+#' What a protected filter kept by exemption: the controls that failed its rule and were kept, and which of them have a value
+#' in every sample (`complete`; NULL where the filter cannot tell, the peptide-level filters).
+#' @param kept Identifiers. @param complete The complete ones among `kept`, or NULL.
+#' @return `list(kept, complete)`, sorted and unique.
+#' @noRd
+qcKeptByExemption <- function(kept, complete = NULL) {
+    list(kept = sort(unique(as.character(kept))), complete = if (!is.null(complete)) sort(unique(as.character(complete))))
+}
+
+#' The object with one filter's kept-by-exemption entry in its `args` (`QC_PROTECTED_KEPT_KEY`); unchanged for a NULL entry.
+#' @param object A data object with an `args` slot. @param operation The registry name. @param entry `qcKeptByExemption()`.
+#' @noRd
+qcSetKeptByExemption <- function(object, operation, entry) {
+    object@args <- qcSetKeptByExemptionArgs(object@args, operation, entry)
+    object
+}
+
+#' `qcSetKeptByExemption` on a bare `args` list.
+#' @noRd
+qcSetKeptByExemptionArgs <- function(args, operation, entry) {
+    if (is.null(entry)) return(args)
+    held <- args[[QC_PROTECTED_KEPT_KEY]] %||% list()
+    held[[operation]] <- entry
+    args[[QC_PROTECTED_KEPT_KEY]] <- held
+    args
+}
+
+#' One kept-by-exemption entry from the entries of a filter's parts (assays, pages, batches); NULL when no part has one. The
+#' complete ones are unknown (NULL) when any part cannot tell.
+#' @param entries A list of `qcKeptByExemption()` entries or NULLs.
+#' @noRd
+qcCombineKeptByExemption <- function(entries) {
+    entries <- Filter(Negate(is.null), entries)
+    if (!length(entries)) return(NULL)
+    unknown <- any(vapply(entries, function(entry) is.null(entry$complete), logical(1)))
+    qcKeptByExemption(unlist(lapply(entries, `[[`, "kept"), use.names = FALSE),
+        if (!unknown) unlist(lapply(entries, `[[`, "complete"), use.names = FALSE))
+}
+
+#' A filter's record fields (KIT-312): `protected_kept` (count) and its hash, `kept_complete` and `kept_incomplete` apart
+#' (NA where the filter cannot tell).
+#' @param entry `qcKeptByExemption()`.
+#' @noRd
+qcKeptByExemptionOutcomes <- function(entry) {
+    list(protected_kept = length(entry$kept),
+        protected_kept_sha256 = if (length(entry$kept)) trxControlListSha256(entry$kept) else NA_character_,
+        kept_complete = if (is.null(entry$complete)) NA_integer_ else length(entry$complete),
+        kept_incomplete = if (is.null(entry$complete)) NA_integer_ else length(setdiff(entry$kept, entry$complete)))
+}
+
+#' The controls the quality filters kept by exemption, over every filter of a state's `args` (a control kept by two filters
+#' counts once); `NULL` when no filter recorded one.
+#' @param args A state's `args`.
+#' @noRd
+qcKeptByExemptionIds <- function(args) {
+    held <- args[[QC_PROTECTED_KEPT_KEY]]
+    if (is.null(held)) return(NULL)
+    sort(unique(unlist(lapply(held, function(entry) entry$kept), use.names = FALSE)))
+}
+
+#' The supplied controls the design tab left on the bus (`ruv_control_list`), as the protected list of a quality filter's
+#' request (KIT-312): `NULL` when there is none, so a request without a list is the request it always was.
+#' @param workflowData The workflow bus (a list, environment or `reactiveValues`; read inside a reactive context).
+#' @return Character identifiers, or NULL.
+#' @noRd
+qcBusControls <- function(workflowData) {
+    listed <- workflowData$ruv_control_list
+    if (length(listed)) as.character(listed) else NULL
+}
+
+#' A quality filter's request parameters with the bus list added as `protected_features` when the design tab saved one.
+#' @param parameters A request's parameters. @param workflowData The workflow bus.
+#' @return `parameters`.
+#' @noRd
+qcWithBusControls <- function(parameters, workflowData) {
+    listed <- qcBusControls(workflowData)
+    if (length(listed)) parameters[["protected_features"]] <- listed
+    parameters
+}
+
+#' A request's parameters with the identity of its protected list (KIT-312): the canonical list, its hash and count.
+#' @param parameters A request's parameters.
+#' @return `parameters`.
+#' @noRd
+qcProtectedIdentity <- function(parameters) {
+    listed <- qcProtectedFeatures(parameters)
+    parameters[["protected_features"]] <- listed
+    parameters[RUV_SUPPLIED_LIST_PARAMETERS] <- list(trxControlListSha256(listed), length(listed))
     parameters
 }
 

@@ -7,6 +7,12 @@
 #' \code{plotNumSigDiffExpBarPlot} counts features at q < 0.05; use the DA results'
 #' \code{significant} column for another threshold (KIT-220).
 #'
+#' \code{ruvIII_C_Varying} (all four methods) records the correction it applied in \code{args$ruv_correction_applied} (the number of
+#' factors removed, by assay for lipidomics and metabolomics, the replicate-set variable and the replicate structure); the legacy
+#' differential-abundance test reads that record to allow for the removed factors (KIT-303). Correcting an object that is already
+#' corrected overwrites the record: only the last k is recorded, so the factors of the earlier correction are not counted (the application
+#' always corrects from the state before RUV; this matters only to scripts that correct twice).
+#'
 #' @name MultiScholaR-legacy-api
 #' @aliases %||% add_node_label addColumnsToEvidenceTbl addPeptideStartAndEnd addPhosphositesPositionsString
 #' @aliases addXMerStrings allPhosphositesPivotLonger allPhosphositesPivotWider averageTechReps batchQueryEvidence

@@ -164,7 +164,9 @@ workflowFastWriterInfo <- function(backend = "fast_r") {
         class = "saved_entity_unsupported")
     if (!requireNamespace("fastduckdb", quietly = TRUE) ||
         !"parquet_writer_capabilities" %in% getNamespaceExports("fastduckdb")) fail()
-    path <- system.file("duckdb", "linux_amd64", "manifest.rds", package = "MultiScholaR")
+    folder <- diaNativePlatform(longdouble_digits = 64L) # the writer does not use long double
+    if (is.null(folder)) fail()
+    path <- system.file("duckdb", folder, "manifest.rds", package = "MultiScholaR")
     if (!nzchar(path) || file.size(path) > 65536) fail()
     manifest <- readRDS(path)
     actual <- fastduckdb::parquet_writer_capabilities()
@@ -3079,7 +3081,8 @@ workflowQueryDisconnect <- function(con) {
 workflowQueryWriteLookup <- function(con, name, value, temporary = TRUE) {
     if (!inherits(con, "workflow_fast_query")) return(DBI::dbWriteTable(con, name, value,
         temporary = temporary))
-    if (!isTRUE(temporary) || !is.data.frame(value) || nrow(value) > 10000L ||
+    if (is.data.frame(value) && nrow(value) > DIA_PROTEIN_CEILING) abortDIASizeLimit("groups")
+    if (!isTRUE(temporary) || !is.data.frame(value) ||
         !length(value) || anyNA(names(value)) || any(!nzchar(names(value))) || anyDuplicated(names(value)))
         cli::cli_abort("invalid native lookup table", class = "saved_entity_limit")
     value <- lapply(value, \(column) if (is.factor(column)) as.character(column) else column)
@@ -3091,12 +3094,15 @@ workflowQueryWriteLookup <- function(con, name, value, temporary = TRUE) {
     bytes <- sum(vapply(value, \(column) 32 * (length(column) + 1) +
         if (is.character(column)) 2 * sum(nchar(enc2utf8(column), type = "bytes",
             allowNA = TRUE), na.rm = TRUE) else 0, numeric(1)))
-    if (bytes > 67108864) cli::cli_abort("native lookup exceeds 64 MiB", class = "saved_entity_limit")
+    if (bytes > 67108864) abortDIASizeLimit("annotation_bytes")
     quote <- \(x) as.character(workflowQueryQuoteIdentifier(con, x))
     sql_types <- c(double = "DOUBLE", integer = "INTEGER", logical = "BOOLEAN", character = "VARCHAR")
     workflowQueryExecute(con, paste0("CREATE TEMP TABLE ", quote(name), " (",
         paste(paste(quote(names(value)), sql_types[types]), collapse = ","), ")"))
     table <- as.data.frame(value, stringsAsFactors = FALSE, check.names = FALSE)
-    fastduckdb::append_query_table_fast(con, name, table)
+    # fastduckdb accepts at most 10,000 rows per append call.
+    for (chunk in seq_len(ceiling(nrow(table) / 10000)))
+        fastduckdb::append_query_table_fast(con, name,
+            table[((chunk - 1L) * 10000L + 1L):min(nrow(table), chunk * 10000L), , drop = FALSE])
     invisible(TRUE)
 }

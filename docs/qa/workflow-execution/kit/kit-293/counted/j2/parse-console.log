@@ -1,0 +1,6 @@
+kit-293/sim-k293.R: ok
+kit-293/score-k293.R: ok
+kit-293/parse-check.R: ok
+X7' generate() equals sim-k188.R 192-337 except 2 D1 lines (replacing the 2 original effect lines) and 10 D3 lines: TRUE (D1 2, D3 10, block 156 lines)
+KIT-293 X6: 47 of 47 cases pass
+X6 scorer self-test exit status: 0

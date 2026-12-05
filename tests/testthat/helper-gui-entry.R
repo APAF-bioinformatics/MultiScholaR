@@ -48,12 +48,26 @@ guiEntryLane <- function(lane_id) {
 # Normalisation and digests.
 # --------------------------------------------------------------------------------------------------------------------
 
+#' KIT-285: the forms in which a folder can appear in text on Windows (backslashes or forward slashes, the long and the 8.3 short name), longest first.
+#' On every other platform it is the folder itself, so no Linux or macOS masked text changes.
+guiEntryRootForms <- function(root) {
+  forms <- root
+  if (identical(.Platform$OS.type, "windows") && length(root) == 1L && nzchar(root)) {
+    long <- tryCatch(normalizePath(root, winslash = "\\", mustWork = FALSE), error = function(e) root)
+    short <- tryCatch(utils::shortPathName(root), error = function(e) root)
+    forms <- c(root, long, short)
+    forms <- c(forms, gsub("\\", "/", forms, fixed = TRUE))
+  }
+  forms <- unique(forms[nzchar(forms)])
+  forms[order(-nchar(forms))]
+}
+
 guiEntryMask <- function(text, roots = character()) {
   text <- paste(as.character(text), collapse = "\n")
-  for (root in unique(roots[nzchar(roots)])) text <- gsub(root, "<ROOT>", text, fixed = TRUE)
+  for (root in unique(unlist(lapply(unique(roots[nzchar(roots)]), guiEntryRootForms)))) text <- gsub(root, "<ROOT>", text, fixed = TRUE)
   package_root <- system.file(package = "MultiScholaR")
   if (nzchar(package_root)) text <- gsub(package_root, "<PKG>", text, fixed = TRUE)
-  text <- gsub(normalizePath(tempdir(), mustWork = FALSE), "<TMP>", text, fixed = TRUE)
+  for (temporary in guiEntryRootForms(normalizePath(tempdir(), mustWork = FALSE))) text <- gsub(temporary, "<TMP>", text, fixed = TRUE)
   text <- gsub("/tmp/Rtmp[A-Za-z0-9]+", "<TMP>", text)
   text <- gsub("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "<UUID>", text)
   # Hexadecimal identifiers of 10 or more characters: tempfile suffixes in file names, htmlwidget and plotly ids.
@@ -114,6 +128,93 @@ guiEntryCanonical <- function(x, depth = 0L, widget = FALSE) {
 }
 
 guiEntryDigest <- function(x) digest::digest(guiEntryCanonical(x), algo = "sha256")
+
+# --------------------------------------------------------------------------------------------------------------------
+# KIT-285 diagnostics (test tooling only; nothing here changes a record, a digest or a product value). Printed as FPRINT lines,
+# which the workflow's lane step already prints, for the cross-platform comparison of two states and of the rollup's bytes:
+#   FPRINT <lane> DIAG <step> num <path> dim=<d1xd2|NA> n=<n> chunk=<k>/<K> <values at %.17g, NA kinds spelled out>
+#   FPRINT <lane> DIAG <step> big <path> n=<n> na=<n> min=<%.17g> max=<%.17g> sum=<%.17g>    (more than 5,000 values)
+#   FPRINT <lane> DIAG <step> txt <path> n=<n> <exact text, or sha256 and length when long>
+#   FPRINT <lane> DIAG <step> digest <path> <the rounded (signif 10) digest of that node>
+#   FPRINT <lane> ROLLUP <step> <column> n=<length> sha256 <sha256 of writeBin(column)>
+# ruv_covariates at the steps ruv_covariates and da of prot_dia_limpa; the rollup columns after qc_peptide_rollup of both DIA lanes.
+# --------------------------------------------------------------------------------------------------------------------
+#' Where the diagnostic lines go: the lane's `<lane>.diag` file in the record folder (run-lanes.R prints it after the lane, as FPRINT lines: output
+#' written by `cat` inside the lane's test is not reached by the log), or the console when no record folder is set.
+guiEntryDiagOut <- function(lane, text) {
+  dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
+  if (nzchar(dir)) {
+    dir.create(dir, recursive = TRUE, showWarnings = FALSE)
+    cat(text, file = file.path(dir, paste0(lane, ".diag")), append = TRUE)
+  } else cat(text)
+  invisible()
+}
+
+guiEntryDiagNumber <- function(v) ifelse(is.nan(v), "NaN", ifelse(is.na(v), "NA", ifelse(is.infinite(v), ifelse(v > 0, "Inf", "-Inf"), sprintf("%.17g", v))))
+
+guiEntryDiagValue <- function(lane, step, x, path = "", depth = 0L) {
+  line <- function(kind, text) guiEntryDiagOut(lane, sprintf("FPRINT %s DIAG %s %s %s %s\n", lane, step, kind, substr(path, 1L, 300L), text))
+  if (depth > 12L || is.null(x) || is.environment(x) || is.function(x)) return(invisible())
+  node_digest <- function() line("digest", tryCatch(guiEntryDigest(x), error = function(e) "error"))
+  child <- function(value, name) guiEntryDiagValue(lane, step, value, paste0(path, name), depth + 1L)
+  if (isS4(x)) {
+    for (slot_name in methods::slotNames(x)) child(methods::slot(x, slot_name), paste0("@", slot_name))
+    return(node_digest())
+  }
+  if (is.data.frame(x)) {
+    for (column in names(x)) child(x[[column]], paste0("$", column))
+    return(node_digest())
+  }
+  if (is.list(x)) {
+    keys <- if (is.null(names(x))) sprintf("[%d]", seq_along(x)) else ifelse(nzchar(names(x)), paste0("$", names(x)), sprintf("[%d]", seq_along(x)))
+    for (i in seq_along(x)) child(x[[i]], keys[[i]])
+    return(node_digest())
+  }
+  if (is.numeric(x) && !is.factor(x)) {
+    values <- as.numeric(x)
+    shape <- if (is.null(dim(x))) "NA" else paste(dim(x), collapse = "x")
+    if (length(values) > 5000L) {
+      finite <- values[is.finite(values)]
+      line("big", sprintf("n=%d na=%d min=%s max=%s sum=%s", length(values), sum(is.na(values)),
+        if (length(finite)) sprintf("%.17g", min(finite)) else "NA", if (length(finite)) sprintf("%.17g", max(finite)) else "NA",
+        if (length(finite)) sprintf("%.17g", sum(finite)) else "NA"))
+    } else if (!length(values)) {
+      line("num", sprintf("dim=%s n=0 chunk=1/1", shape))
+    } else {
+      text <- guiEntryDiagNumber(values)
+      groups <- cumsum(c(0L, nchar(text[-length(text)]) + 1L)) %/% 1300L
+      pieces <- split(text, groups)
+      for (k in seq_along(pieces)) line("num", sprintf("dim=%s n=%d chunk=%d/%d %s", shape, length(values), k, length(pieces), paste(pieces[[k]], collapse = " ")))
+    }
+    return(node_digest())
+  }
+  if (is.character(x) || is.logical(x) || is.factor(x)) {
+    text <- gsub("[\r\n]+", " ", as.character(x))
+    line("txt", if (length(text) <= 60L && sum(nchar(text), na.rm = TRUE) <= 1000L) sprintf("n=%d %s", length(text), paste(text, collapse = " | ")) else
+      sprintf("n=%d sha256:%s", length(text), digest::digest(text, algo = "sha256", serialize = FALSE)))
+    return(node_digest())
+  }
+  node_digest()
+}
+
+guiEntryDiagnose <- function(lane, step, manager) {
+  tryCatch({
+    if (identical(lane, "prot_dia_limpa") && step %in% c("ruv_covariates", "da")) {
+      state <- withWorkflowStateScope(manager, function() manager$getState("ruv_covariates"))
+      guiEntryDiagValue(lane, step, state, "ruv_covariates")
+    }
+    if (lane %in% c("prot_dia", "prot_dia_limpa") && identical(step, "qc_peptide_rollup")) {
+      state <- withWorkflowStateScope(manager, function() manager$getState("precursor_rollup"))
+      table <- methods::slot(state, "peptide_data")
+      for (column in c("Peptide.RawQuantity", "Peptide.Normalised")) {
+        values <- as.double(table[[column]])
+        guiEntryDiagOut(lane, sprintf("FPRINT %s ROLLUP %s %s n=%d sha256 %s\n", lane, step, column, length(values),
+          digest::digest(writeBin(values, raw()), algo = "sha256", serialize = FALSE)))
+      }
+    }
+  }, error = function(e) guiEntryDiagOut(lane, sprintf("FPRINT %s DIAG %s failed %s\n", lane, step, gsub("[\r\n]+", " ", conditionMessage(e)))))
+  invisible()
+}
 
 # --------------------------------------------------------------------------------------------------------------------
 # Captures.
@@ -274,7 +375,8 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
   root <- normalizePath(root)
   withr::local_envvar(MULTISCHOLAR_TEST_MODE = "true", http_proxy = "http://127.0.0.1:9", https_proxy = "http://127.0.0.1:9",
     HTTP_PROXY = "http://127.0.0.1:9", HTTPS_PROXY = "http://127.0.0.1:9", no_proxy = "", NO_PROXY = "")
-  withr::local_options(warn = 1)
+  # KIT-304: the lanes drive today's RUV radio; the design section is the default of the new route, not of the lanes.
+  withr::local_options(warn = 1, MultiScholaR.ruv_design_panel = FALSE)
   withr::local_seed(20261107L)
   project_dirs <- suppressMessages(setupDirectories(base_dir = file.path(root, "project", lane_id), omic_types = omic, label = NULL,
     force = TRUE, reuse_existing = TRUE))
@@ -346,6 +448,7 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
           refused = length(log$notes) > 0L)
       }
       log$notes <- list()
+      guiEntryDiagnose(lane_id, step$id, manager())
       acc$steps[[step$id]] <- c(list(step = step$id, tab = step$tab, kind = step$kind), record)
     }
     for (step in steps) {

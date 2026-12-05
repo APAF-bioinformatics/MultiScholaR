@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-303 stage 4 targeted: the new test file on the head (must pass); send 3 after the refusal message repair",
+  "label": "KIT-303 stage4 targeted head 1007b4ab send 3",
+  "package_commit": "1007b4abef65bb99f25a3a3c60eec9f81ae9901f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-legacy-da-adjustment.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

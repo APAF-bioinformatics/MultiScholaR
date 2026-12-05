@@ -16,7 +16,9 @@ if (!methods::isClass("MockProtCompatObject")) {
       sample_id = "character",
       group_id = "character",
       protein_id_column = "character",
-      protein_id_table = "data.frame"
+      protein_id_table = "data.frame",
+      technical_replicate_id = "character", # KIT-309: the wrapper reads the recorded RUV correction
+      args = "list"
     )
   )
 }

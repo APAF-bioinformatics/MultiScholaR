@@ -117,7 +117,11 @@ protein_deAnalysisWrapperFunction <- function(
   rownames(theObject@design_matrix) <- theObject@design_matrix |> pull(one_of(theObject@sample_id))
 
 
-  contrasts_results <- runTestsContrasts(as.matrix(column_to_rownames(theObject@protein_quant_table, theObject@protein_id_column)),
+  # KIT-309 (C-4; KIT-303, KIT-308): the exported entry point takes the factors RUV-III-C removed from the test's degrees of
+  # freedom, and lists the features it could not correct as rows without values, as `daAnalysisWrapperFunction` does
+  ruv_adjustment <- ruvEntryPointAdjustment(theObject, formula_string, "proteomics")
+  run_da <- function(...) runTestsContrasts(
+    ruvAddUncorrectedRows(as.matrix(column_to_rownames(theObject@protein_quant_table, theObject@protein_id_column)), ruv_adjustment$uncorrected),
     contrast_strings = as.character(contrasts_tbl[[1]]), # KIT-221: every row, as text
     design_matrix = theObject@design_matrix,
     group_id = theObject@group_id, technical_replicate_id = theObject@technical_replicate_id, # KIT-035
@@ -125,8 +129,10 @@ protein_deAnalysisWrapperFunction <- function(
     weights = NA,
     treat_lfc_cutoff = as.double(treat_lfc_cutoff),
     eBayes_trend = as.logical(eBayes_trend),
-    eBayes_robust = as.logical(eBayes_robust)
+    eBayes_robust = as.logical(eBayes_robust),
+    ...
   )
+  contrasts_results <- if (ruv_adjustment$k_apply > 0L) run_da(ruv_removed_k = ruv_adjustment$k_apply) else run_da()
 
   contrasts_results_table <- contrasts_results$results
 

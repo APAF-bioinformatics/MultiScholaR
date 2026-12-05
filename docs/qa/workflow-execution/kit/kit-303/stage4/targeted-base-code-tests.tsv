@@ -1,0 +1,2 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit303-legacy-da-adjustment.R	1	1	10	0	0	9.3	failed

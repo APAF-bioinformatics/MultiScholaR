@@ -477,6 +477,9 @@ omicsRuvCorrectByCause <- function(theObject, ruv_grouping_variable, ruv_number_
         theObject@args$ruv_grouping_variable <- ruv_grouping_variable
         theObject@args$ruv_number_k <- ruv_number_k
         theObject@args$ctrl <- ctrl
+        # KIT-303 (K303I-01): no assay was corrected
+        theObject@args$ruv_correction_applied <- list(k = stats::setNames(lapply(assay_names, function(a) 0L), assay_names),
+            grouping = ruv_grouping_variable, replicate_structure = NA_character_)
         return(theObject)
     }
     direct <- identical(to_correct, assay_names) && !any(vapply(plan, `[[`, logical(1L), "changed"))
@@ -511,6 +514,12 @@ omicsRuvCorrectByCause <- function(theObject, ruv_grouping_variable, ruv_number_
     final@args$ruv_grouping_variable <- ruv_grouping_variable
     final@args$ruv_number_k <- ruv_number_k
     final@args$ctrl <- ctrl
+    # KIT-303 (K303I-01): the correction applied by assay (0 for an assay left uncorrected), under a fixed key
+    final@args$ruv_correction_applied <- list(k = stats::setNames(lapply(assay_names, function(a) {
+        if (a %in% to_correct) as.integer(plan[[a]]$k) else 0L
+    }), assay_names), grouping = ruv_grouping_variable, replicate_structure = NA_character_,
+        # KIT-309 (F-02): the ids the inner method recorded as not correctable, as the direct branch keeps them (VAL-525)
+        uncorrected_features = result@args$ruv_correction_applied$uncorrected_features)
     tryCatch(cleanDesignMatrix(final), error = function(e) final)
 }
 

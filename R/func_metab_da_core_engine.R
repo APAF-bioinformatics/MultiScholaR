@@ -9,7 +9,7 @@
 #'   `technical_replicate_id` it also carries `block_reason`, `uses_duplicate_correlation` and `consensus_correlation`.
 #' @noRd
 fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_col = "Run", group_id = NULL,
-                                 technical_replicate_id = NULL) {
+                                 technical_replicate_id = NULL, ruv_removed_k = 0L) {
     # Prepare design matrix with sample IDs as rownames
     dm <- design_matrix
     if (sample_id_col %in% colnames(dm)) {
@@ -33,7 +33,12 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     logger::log_info(sprintf("   data_subset dims = %d x %d", nrow(data_subset), ncol(data_subset)))
 
     logger::log_info("   Running lmFit...")
-    if (is.null(technical_replicate_id)) return(limma::lmFit(data_subset, design = design_m))
+    # KIT-303 (VAL-499): the legacy route's removed RUV factors leave the residual degrees of freedom (0: unchanged)
+    if (is.null(technical_replicate_id)) {
+        early <- ruvAdjustFitForRemovedFactors(limma::lmFit(data_subset, design = design_m), ruv_removed_k)
+        if (length(early$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(early$ruv_not_tested)))
+        return(early)
+    }
     # KIT-128: the rule proteomics uses, on the design rows of the fitted samples.
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
     refuseNoBiologicalReplication(replicate, as.data.frame(dm)[common_samples, group_id])
@@ -54,7 +59,9 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     fit$block_reason <- replicate$reason
     fit$uses_duplicate_correlation <- isTRUE(replicate$technical)
     fit$consensus_correlation <- correlation
-    fit
+    adjusted <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
+    if (length(adjusted$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(adjusted$ruv_not_tested)))
+    adjusted
 }
 
 # KIT-076: the contrast half of `runTestsContrastsMetabDA`, moved unchanged: the terms checked against the model, then
@@ -268,6 +275,7 @@ applyMetabDaContrasts <- function(fit, contrast_strings, treat_lfc_cutoff = NA, 
 #' @importFrom dplyr mutate rename
 #' @importFrom rlang ensym as_name
 #' @importFrom purrr map
+#' @param ruv_removed_k The number of factors the RUV-III-C step removed from the corrected values being tested (the legacy route): the residual degrees of freedom are reduced by it and the variance rescaled before the empirical-Bayes step (KIT-303, VAL-499). `0` (the default) changes nothing.
 #' @export
 runTestsContrastsMetabDA <- function(
   data,
@@ -279,7 +287,8 @@ runTestsContrastsMetabDA <- function(
   eBayes_trend = TRUE,
   eBayes_robust = TRUE,
   group_id = NULL,
-  technical_replicate_id = NULL
+  technical_replicate_id = NULL,
+  ruv_removed_k = 0L
 ) {
     logger::log_info("--- Entering runTestsContrastsMetabDA ---")
     logger::log_info(sprintf(
@@ -289,7 +298,8 @@ runTestsContrastsMetabDA <- function(
     logger::log_info(sprintf("   contrasts = %s", paste(contrast_strings, collapse = ", ")))
 
     # KIT-076: the two halves, in the order they ran.
-    fit <- fitMetabDaAssayModel(data, design_matrix, formula_string, sample_id_col, group_id, technical_replicate_id)
+    fit <- fitMetabDaAssayModel(data, design_matrix, formula_string, sample_id_col, group_id, technical_replicate_id,
+        ruv_removed_k = ruv_removed_k)
     results <- applyMetabDaContrasts(fit, contrast_strings, treat_lfc_cutoff, eBayes_trend, eBayes_robust)
     logger::log_info("--- Exiting runTestsContrastsMetabDA ---")
 

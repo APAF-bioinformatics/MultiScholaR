@@ -1,0 +1,13 @@
+run_id	request	package_commit	base_commit	purpose	result
+47317519402	k315-newfile-1-70d47706	70d47706	31da716c	new file, base+file vs head	head 160/5/1, base 94/71/1; message-changed. Head: T5 preselect x2 and T5 Automatic/Manual refusal x2 expected (pending KIT-312 correction); T5 Skip refusal and T4b error are test defects (Skip never reaches the RUV step: match.arg(ruv_mode) in runLipidReferenceRuv, also on base). Base: T1,T2,T3,T6 and T5 by predicted mechanism; T4a failed on base on 4 expectations that are head behaviours mislabelled as guard (declared none, none after Automatic), a wrong prediction; T4b not yet evidence
+47377832659	k315-newfile-2-2a0097be	2a0097be	90dc6d65	new file, base+file (staging) vs head	head 187/0/0, base 105/69/2; fixed; clean (28 job-min)
+47377979850	k315-check-1-2a0097be	2a0097be	7eac7f07	R CMD check base vs head	identical, 6 findings both sides, 0 only on head (27 job-min)
+47377985059	k315-dependents-1-2a0097be	2a0097be	7eac7f07	dependents, 96 files	88 same, 8 new-failure; classified in dependents-classification.md (1034 job-min)
+47400556961	k315-dependents-2-059465cb	059465cb	7eac7f07	dependents re-run of the 8 and 13 neighbours, 21 files	kit294/kit304/ruv-design count-changed (a); kit305, residency cleared; omic-da-module and omic-norm-module (b) VAL-410, provenance and states identical, only outputs differ (290 job-min)
+47408126831	k315-newfile-3-f91def56	f91def56	86e72dd9	new file, base 7eac7f07+file vs head	head 187/0/0, base 115/72/0; fixed; clean (27 job-min)
+47408120888	k315-check-2-f91def56	f91def56	7eac7f07	R CMD check base vs head	identical, 6 findings both sides (30 job-min)
+47414754601	k315-newfile-4-9c3755b8	9c3755b8	34246b74	new file (repair pass: T8, T9, T10 added), base 7eac7f07+file vs head	head 220/0/0, base 126/85/1; fixed (26 job-min)
+47414749898	k315-dependents-3-9c3755b8	9c3755b8	7eac7f07	dependents, 32 files	26 same; count-changed kit294, kit304, MCI-030.4, omic-norm-ruv-design; omic-norm-module message-changed; omic-da-module new-failure (b) VAL-410; digests beyond outputs unchanged (393 job-min)
+47414744595	k315-check-3-9c3755b8	9c3755b8	7eac7f07	R CMD check base vs head	identical, 6/6, none only on head (46 job-min)
+47425099686	k315-newfile-5-5b733c81	5b733c81	ae9ffadc	new file (second pass: held-list T8 row), base 7eac7f07+file vs head	head 224/0/0, base 126/89/1; fixed (24 job-min)
+47425093613	k315-dependents-4-5b733c81	5b733c81	7eac7f07	dependents, 9 files	no new failure; test-workflow-kit-harness +7 expectations; omic-norm-module 550/89 as before (113 job-min)

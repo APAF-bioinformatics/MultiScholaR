@@ -639,7 +639,8 @@ setMethod(
           sample_id = sample_id_column,
           group_id = theObject@group_id,
           technical_replicate_id = theObject@technical_replicate_id,
-          args = theObject@args
+          # KIT-303 (R1-05): a peptide-level RUV record never reaches the protein level test
+          args = ruvClearCorrectionRecord(theObject@args)
         )
 
         # Store DPC-Quant results in args for future reference
