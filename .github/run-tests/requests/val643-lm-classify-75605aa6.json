@@ -1,0 +1,28 @@
+{
+  "requested_by": "VAL-643 implementer: classify the 7 files that failed in run B (47547068103): base 09975b0a7 versus head 75605aa65; predictions val643-lm-classify-75605aa6.md; ceiling raised to 19 core-h by the coordinator",
+  "label": "VAL-643 classification of run B failures",
+  "package_commit": "75605aa65f9c8ec1d0e6cf80be48233c92490ed9",
+  "base_commit": "09975b0a7dd00aadbf7c5af3637274e3eb2f2956",
+  "tests": [
+    "test-kit294-lipid-metab-ruv-default.R",
+    "test-omic-norm-module.R",
+    "test-gui-entry-lipidomics.R",
+    "test-gui-entry-metabolomics.R",
+    "test-kit129-run-path.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit224-ruv-feature-levels.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 7,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
