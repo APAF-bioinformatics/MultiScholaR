@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-319 step 1: T-conf-1, T-conf-2 and the fail-first new tests, base (staging + new test file only) versus head",
+  "label": "KIT-319 step 1 new test file, base+file 92a9f465 vs head 6e826f4d",
+  "package_commit": "6e826f4dd1c1afa5006f4a295365e156fbfedd5f",
+  "base_commit": "92a9f4659cec748526e672d76aff250b6ee7e9bd",
+  "tools_ref": "",
+  "tests": [
+    "test-kit319-concentration-hint.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
