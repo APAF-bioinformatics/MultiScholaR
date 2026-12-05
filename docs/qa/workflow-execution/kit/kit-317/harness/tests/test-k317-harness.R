@@ -671,7 +671,7 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     expect_true(any(grepl("L0 ceiling 26", prj$resolved, fixed = TRUE)))
     expect_identical(sum(grepl("^STOP-RULE job", prj$l0_id)), 3L)
     expect_true(any(grepl("1.5 x projected", prj$resolved, fixed = TRUE)))
-    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("26 core-h", prj$resolved, fixed = TRUE)))
+    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("reaches 26", prj$resolved, fixed = TRUE)))
     expect_identical(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")), 0L)
     rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
     expect_setequal(unlist(rec$map_sha256_by_job), pins$V2)
@@ -893,10 +893,14 @@ test_that("Q-02, Q-04: an L0 scorer error stops the job with a class and exit 1;
     job <- file.path(tmp, "val-private", "job"); dir.create(job, recursive = TRUE)
     writeLines("class\tcolumn", file.path(job, "plan-check-u.tsv"))
     run_sj <- function() withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
-    writeLines(c("run\tunit\tpair_rule\tfull_unit", "u@none\tu\tnone\t"), file.path(job, "plan-u.tsv"))      # a plan the scorer's schema-check refuses (it lacks required columns)
+    # the plan is complete (every required column), so the scorer's own schema-check is what refuses it: an unknown option_class
+    plan <- data.frame(run = "u_none", set = "s", unit = "u", option = "none", route = "r", option_class = "bogus", baseline_run = "", design_file = "", primary = "", key_adapter = "none",
+                       pair_rule = "none", full_unit = "", variant = "", design = "", level = "", stringsAsFactors = FALSE)
+    tsv(plan, file.path(job, "plan-u.tsv"))
+    logtxt <- function() { f <- file.path(tmp, "val-private", "score-job-console.log"); f <- if (file.exists(f)) paste(utils::tail(readLines(f, warn = FALSE), 12L), collapse = " | ") else "no private log"; e <- list.files(file.path(tmp, "val-private"), "^scorer-error[.]txt$", recursive = TRUE, full.names = TRUE); paste(c(f, if (length(e)) readLines(e[[1L]], warn = FALSE)), collapse = " || ") }      # the fixture's own synthetic log, shown when the test fails
     out <- run_sj()
-    expect_identical(attr(out, "status"), 1L)
-    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_scorer_error")
+    expect_identical(attr(out, "status"), 1L, info = logtxt())
+    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_scorer_error", info = logtxt())
     expect_false(any(grepl("L0 schema-check complete", out, fixed = TRUE)))
     expect_identical(list.files(file.path(tmp, "o"), recursive = TRUE, all.files = TRUE, no.. = TRUE), "error-class.txt")
     unlink(file.path(tmp, "o"), recursive = TRUE)
