@@ -93,3 +93,22 @@ Other files:
 - `test-workflow-omics-declarations.R`: `same` (failing on both sides, move not observed).
 - `test-kit318-trx-legacy-estimation.R`, `test-workflow-trx-declarations.R`: `same`.
 - Everything else (45 files): `same`. R CMD check: no finding only on head.
+
+## Run 5: the new test file only, after the test repairs of the Run 4 diagnosis (written before the send)
+Basis: tickets/kit/audits/DIAG-KIT-320-run-47577262372.md. Test-only change (commit 6a900092f), no R/ code. Head: kit-320 at 6a900092f. Base: staging 701efb150 plus
+the repaired test file only (branch kit-320-base). New file only, base and head, no R CMD check, `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`. Projection 1.6 core-h
+(Run 1's test jobs 23.4 job-min); ceiling: the 3.01 core-h left of Run 4's 34.
+Rulings: G-A and G-C are instrument defects with no result, re-sent under VAL-54. G-B (the config `list()` at the RUV commit; the fixture's design state carries
+`list(qc = list(mode = "declarations"))`) is a test-construction defect that appears on base too; ruling in the VAL-55 form: not a valid observation of shipped
+behaviour, the fix rides in this re-send. Added by the coordinator: the DA result tables of an earlier-rule record, replayed, must equal the original's
+(KIT-201 pattern; the state-only `mismatches` check does not cover them); its first observation is a result and is judged as it comes out. Nothing else changed:
+no expected value, threshold or other comparison.
+Head: 0 failed, 0 errors in all 12 blocks, including:
+- I-01 lipidomics and metabolomics: pass (the process route equals the kernel under both rules; the earlier rule writes no field; incomplete features change P.Value).
+- T4 lipidomics and metabolomics: replay mismatches `character()` for the earlier-rule and the current-rule record; DA tables of the replayed earlier-rule record
+  `identical` to the original's. Uncertainty: the first observation of the DA-table comparison.
+- T4 classic: pass; first time this path runs the classic `batch_in_model` declaration through `runSavedOperation` and the replay. The block has no DA, so no DA
+  comparison is added there (the states, fingerprinted by the replay, are its comparison).
+Base: the fixed I-01 blocks fail by value (method code and field, then the P.Value change); T4 omics and classic fail on the current-rule field/row and the exact code
+(the earlier-rule halves may pass, DA tables likely identical there); T1, T2, T3, T5, G2 fail as in Run 4; G1 passes.
+Verdict for the file: `fixed`.
