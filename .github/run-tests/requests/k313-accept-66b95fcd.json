@@ -1,0 +1,51 @@
+{
+  "requested_by": "KIT-313 5.3 acceptance step: script 871101c2, seed table 8c5b556b, acceptance data kit-313-acceptance-data 1b8216d2 (manifest ca2f672f); k313_limits.R accept under the shipped limits cf34af64 (primary) and the pooled limits c7ad6664 (comparison), selection a6fb38f4; ceiling 3 core-h, no re-run",
+  "label": "KIT-313 acceptance step run commit 66b95fcd",
+  "package_commit": "66b95fcd063a0b641163a9e26b3262d3b1f90b51",
+  "base_commit": "none",
+  "tools_ref": "66b95fcd063a0b641163a9e26b3262d3b1f90b51",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/analysis/run-accept.R",
+      "args": [
+        "k313-accept-shipped",
+        "k313-acceptance-shipped",
+        "shipped"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313-accept-shipped",
+      "out_pattern": "\\.(tsv|txt|sha256)$",
+      "timeout_minutes": 120
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/analysis/run-accept.R",
+      "args": [
+        "k313-accept-pooled",
+        "k313-acceptance-pooled",
+        "pooled"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313-accept-pooled",
+      "out_pattern": "\\.(tsv|txt|sha256)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "kit-313-acceptance-data"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
