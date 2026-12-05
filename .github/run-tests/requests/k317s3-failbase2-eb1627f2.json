@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 repair fail-first base 2: 59b50190e plus the repair test file only (expected: fail)",
+  "label": "S3 repair fail-first base 2: 59b50190e plus the repair test file only (expected: fail)",
+  "package_commit": "eb1627f231b5926cb40bb5d9884114f3778d54a7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
