@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-302 step 4: SC instrument proof re-sent after a test-mechanics failure with no result (VAL-537; helper lookup in scale.R)",
+  "label": "KIT-302 SC instrument proof, re-send",
+  "package_commit": "3ed27e6937340a5f690e432441ac42092b1fa9e9",
+  "base_commit": "1268515a07d96a8eaf3296283ffd14cfb24384ea",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/scale-case.R",
+      "args": [
+        "small-ok",
+        "8",
+        "no",
+        "ok",
+        "yes",
+        "sc-out"
+      ],
+      "out": "sc-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/scale-case.R",
+      "args": [
+        "small-fault",
+        "8",
+        "yes",
+        "fault",
+        "no",
+        "sc-out"
+      ],
+      "out": "sc-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
