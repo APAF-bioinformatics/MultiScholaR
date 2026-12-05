@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-313 head B audit repairs (F1-F7): two small test files, base head A plus the head-B test files versus head bc3c0feb; kit129 not re-run (ceiling); predictions HB3",
+  "label": "KIT-313 head B3 (b) small files, base db7eac0e versus head bc3c0feb",
+  "package_commit": "bc3c0feb6f55d52dc9c0222cc6fb9ff847738af0",
+  "base_commit": "db7eac0e5491565249c78f7ddc370c19c5be0fcd",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
