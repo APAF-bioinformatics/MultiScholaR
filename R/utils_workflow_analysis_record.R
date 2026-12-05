@@ -660,7 +660,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (is.null(value)) "not recorded" else value
     }
     step_defaults <- unique(vapply(steps, function(step) step$defaults_sha256, character(1)))
-    list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
+    record <- list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
         workflow = snapshot$workflow_type %||% NA_character_,
         omic_type = context$omic_type %||% "proteomics", # KIT-070: the owner's omic (the replay's directories)
         store_identity = list(project_id = context$store$identity$project_id %||% NA_character_,
@@ -684,6 +684,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         limits = list(
             external_resources = "services queried inside a worker process are not recorded (KIT-026); the list covers queries made by the controlling process",
             legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
+    # KIT-302: the options and step counts of a PSM roll-up at import, present only for a store that had one (a record
+    # without it is unchanged; never a NULL element, the record is written with null = "null").
+    psm_rollup <- workflowRecordPsmRollup(manager)
+    if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    record
+}
+
+#' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordPsmRollup <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$psm_rollup
 }
 
 #' Write the analysis record as JSON. Doubles are written with 17 significant digits so every value restores
@@ -834,7 +847,16 @@ workflowReplayRuleMarkers <- list(
     # KIT-312 (VAL-547, VAL-553): a RUV step under the design supplied_controls removes the listed controls from the
     # tables that go to the DA and to every other consumer, and refuses a protected list other than its own ("removed");
     # records made before tested them in transcriptomics and proteomics and checked nothing ("tested").
-    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"))
+    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"),
+    # KIT-318 (VAL-597, VAL-600 (3)): the legacy transcriptomics RUV step estimates its factors on upper-quartile counts
+    # ("upper_quartile", as the declared designs do); records made before estimated them on the raw filtered counts ("raw").
+    # Listed by the `trx_ruvs` declaration, declared designs included; there is no outcome field. A step run on raw counts (the
+    # request chose them, VAL-643) lists the marker with the value "raw", which replays as the earlier rule too.
+    trx_ruv_estimation_counts = list(option = "MultiScholaR.trx_ruv_estimation", current = "upper_quartile", earlier = "raw"),
+    # KIT-320 (VAL-651 (3)): a RUV step of a batch design without factors declares the exact per-comparison standard
+    # error in the state ("exact_per_comparison"); records made before tested the batch alone with contrasts.fit
+    # ("contrasts_fit"). Classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: edgeR is exact).
+    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -1441,6 +1463,12 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-302: the PSM roll-up's step counts, one sheet, only when the record has them.
+    psm_counts <- record$psm_rollup$counts
+    if (length(psm_counts)) {
+        if (is.data.frame(psm_counts)) psm_counts <- lapply(seq_len(nrow(psm_counts)), function(i) as.list(psm_counts[i, , drop = FALSE]))
+        out$psm_rollup <- frame(psm_counts, c("plex", "step", "n"))
+    }
     # KIT-142: an integration record's own sheets (none for an omic's record).
     if (identical(record$omic_type, "integration")) out <- c(out, integrationRecordTables(record))
     out
@@ -1452,7 +1480,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }
@@ -1575,6 +1603,8 @@ workflowRecordReportSources <- list(
     ruvcov_control_count = list(record = c("outcomes", "protein_ruv_covariates", "control_count")),
     ruvcov_replicate_structure = list(record = c("outcomes", "protein_ruv_covariates", "replicate_structure")),
     ruvcov_mode = list(record = c("outcomes", "protein_ruv_covariates", "ruv_mode")),
+    # KIT-320: the contrast step the RUV step names (the limpa report's contrast sentence)
+    ruvcov_se_method = list(record = c("outcomes", "protein_ruv_covariates", "ruv_se_method")),
     da_ruv_mode = list(record = c("model", "ruv_mode")),
     da_model = list(record = c("model", "model")),
     da_formula_used = list(record = c("model", "formula_used")),

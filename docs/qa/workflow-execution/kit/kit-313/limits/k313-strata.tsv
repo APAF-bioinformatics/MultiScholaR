@@ -1,0 +1,50 @@
+sim	samples_per_group	groups	k	null_seeds	null_runs	failing_seeds	failing_runs	nonfailing_failing_eligible_runs	nonfailing_above_warn	warn_above	warn_reason	warn_would_be	warn_outside_refusal_domain	warn_false_alarm	warn_detection	refuse_above	refuse_reason	refuse_false_refusal	refuse_detection	reference_false_alarm	reference_detection	domain	adjacent_rule_withheld
+S1	3	2	1	1102	4408	2	2	3994	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0504136548019397	set	0.0249546279491833	0	0	0	refusal_only	FALSE
+S1	3	2	2	8	32	0	0	4	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S1	3	2	3	1000	4000	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0391674662617134	set	0.025	NA	0	NA	refusal_only	FALSE
+S1	6	2	1	3097	12388	0	0	15964	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0277905168706709	set	0.0249434937035841	NA	0	NA	refusal_only	FALSE
+S1	6	2	2	13	52	0	0	4036	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S1	6	2	3	1000	4000	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0362353327351776	set	0.025	NA	0	NA	refusal_only	FALSE
+S1	6	2	4	1	4	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S1	12	2	1	1492	5968	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.020958833986901	set	0.0249664879356568	NA	0	NA	refusal_only	FALSE
+S1	12	2	2	8	32	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S1	6	3	1	1496	5984	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0340744651473449	set	0.0248997326203209	NA	0	NA	refusal_only	FALSE
+S1	6	3	2	4	16	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S1	3	4	1	1499	5996	0	0	4000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0443944646453847	set	0.0248498999332889	NA	0	NA	refusal_only	FALSE
+S1	3	4	2	1	4	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S1	3	6	1	1499	5996	0	0	3996	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0491794694314521	set	0.0248498999332889	NA	0	NA	refusal_only	FALSE
+S1	3	6	2	1	4	0	0	4	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S2	3	2	1	1699	6796	0	0	3988	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.370705819532834	set	0.0248675691583284	NA	0	NA	refusal_only	FALSE
+S2	3	2	2	418	1672	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S2	6	2	1	3106	12424	0	0	16060	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.365593241742463	set	0.0249517063747585	NA	0.00152929813264649	NA	refusal_only	FALSE
+S2	6	2	2	401	1604	0	0	3940	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S2	6	2	3	625	2500	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S2	6	2	4	1	4	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S2	12	2	1	1500	6000	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.277324532355028	set	0.025	NA	0.002	NA	refusal_only	FALSE
+S2	6	3	1	1500	6000	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.521938033088164	set	0.025	NA	0.0106666666666667	NA	refusal_only	FALSE
+S2	3	4	1	1500	6000	0	0	4000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.699719415406319	set	0.025	NA	0.00366666666666667	NA	refusal_only	FALSE
+S2	3	6	1	1500	6000	0	0	4000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.722356319680775	set	0.025	NA	0.0103333333333333	NA	refusal_only	FALSE
+S3	3	2	1	1368	5472	0	0	4000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0971220183826799	set	0.0248538011695906	NA	0	NA	refusal_only	FALSE
+S3	3	2	2	1100	4400	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.088627966553759	set	0.025	NA	0	NA	refusal_only	FALSE
+S3	3	2	3	3	12	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S3	6	2	1	3221	12884	0	0	20000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0585800089710688	set	0.0249922384352686	NA	0	NA	refusal_only	FALSE
+S3	6	2	2	216	864	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S3	6	2	3	1125	4500	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0880708310041455	set	0.0248888888888889	NA	0	NA	refusal_only	FALSE
+S3	6	2	4	57	228	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S3	6	2	5	15	60	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S3	6	2	6	4	16	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S3	12	2	1	1500	6000	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0349205490942483	set	0.025	NA	0	NA	refusal_only	FALSE
+S3	6	3	1	1500	6000	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.044200644651254	set	0.025	NA	0	NA	refusal_only	FALSE
+S3	3	4	1	1500	6000	0	0	4000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0612603184718265	set	0.025	NA	0	NA	refusal_only	FALSE
+S3	3	6	1	1500	6000	0	0	4000	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0556236121603927	set	0.025	NA	0	NA	refusal_only	FALSE
+S4	3	2	1	974	3896	295	974	758	NA	NA	no value meets both marks	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	0	none	FALSE
+S4	3	2	2	627	2508	38	44	1564	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	0	none	FALSE
+S4	6	2	1	134	536	219	381	4027	NA	NA	no value meets both marks	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	0	none	FALSE
+S4	6	2	2	3694	14776	225	225	14674	NA	NA	no value meets both marks	NA	FALSE	NA	NA	0.0831689932965266	set	0.0249729290741743	0.0666666666666667	0	0	refusal_only	FALSE
+S4	12	2	2	1498	5991	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.0685189948252318	set	0.0248706392922717	NA	0	NA	refusal_only	FALSE
+S4	6	3	1	4	16	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	NA	none	FALSE
+S4	6	3	2	1487	5948	0	0	0	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	0.371487277433541	set	0.0248823133826496	NA	0.000336247478143914	NA	refusal_only	FALSE
+S4	3	4	1	182	728	48	175	101	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	0	none	FALSE
+S4	3	4	2	2096	8384	170	177	3183	NA	NA	no value meets both marks	NA	FALSE	NA	NA	0.527422279522505	set	0.0249284351145038	0.00564971751412429	0	0	refusal_only	FALSE
+S4	3	6	1	19	76	5	16	24	NA	NA	fewer failing seeds than the minimum	NA	FALSE	NA	NA	NA	fewer assumption-holding seeds than the minimum	NA	NA	0	0	none	FALSE
+S4	3	6	2	1438	5752	159	165	3663	NA	NA	no value meets both marks	NA	FALSE	NA	NA	0.606895581354898	set	0.0248609179415855	0	0	0	refusal_only	FALSE
