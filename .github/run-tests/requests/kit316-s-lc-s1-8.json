@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: prediction CP-G addendum: simulator lifecycle classic, re-send 1 of 3 (VAL-537) of the run that gave no check table (a misplaced line of the check script, moved), blind; not counted evidence",
+  "label": "KIT-316 CP-G simulator lifecycle s1 at ccc0d76a (re-send 1)",
+  "package_commit": "ccc0d76a1f1c7e6c1fc7a920a9531f2f88eb2153",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s1",
+        "k316-lc-s1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s1",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
