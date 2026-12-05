@@ -166,3 +166,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47492546623	kit316-s-lc-s3-3	plan	success	0.42	0.03
 47492546623	kit316-s-lc-s3-3	scripts	success	32.85	2.19
 47492546623	kit316-s-lc-s3-3	results	success	0.50	0.03
+47493307915	kit316-s-memory-1	plan	success	0.50	0.03
+47493307915	kit316-s-memory-1	scripts	success	39.75	2.65
+47493307915	kit316-s-memory-1	results	success	0.47	0.03

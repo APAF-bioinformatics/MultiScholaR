@@ -160,7 +160,24 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **F-02** (supplied lists in request parameters, 64 KiB) is the coordinator's decision and is not touched here; this ticket's request carries `control_ids` the same way the RUV step's does.
 - **Open merge item (coordinator, 2026-12-05; no action now).** A repair on origin/ondisk-f02 (not merged, under audit) changes how supplied identifier lists reach the worker: in `runWorkflowAction`, `protected_features` and `ruv_control_ids` are saved as owned tables and passed by reference with their sha256, exempt from the 64 KiB parameter limit; the two names are listed in `WORKFLOW_SUPPLIED_LIST_PARAMETERS` (`R/utils_workflow_execution.R`). This ticket's diagnostics request carries `control_ids`, the same kind of list. **Whichever of kit-316 and ondisk-f02 merges second must add `control_ids` to that list and add a managed-session parity test of the diagnostics with 2,000 identifiers.** Not done here: the list does not exist on this branch.
 
-**F-03, bounded item.** One runner measurement of the action after a run, both parts, at the KIT-086 large size, beside the RUV step; script `sim/k316_action_memory.R`; prediction M1. Result recorded here and in `runs.tsv` when it is in.
+**F-03, bounded item.** One runner measurement of the action after a run, both parts, at the KIT-086 large size, beside the RUV step; script `sim/k316_action_memory.R`; prediction M1.
+
+**F-03, result (run 47493307915, head 32f91410d; one process on a 4-core runner, lipidomics route, 200 samples, two assays of 20,000 features, generated data).**
+
+| Step | Seconds | Resident MB at the reset | Resident peak MB | R's own peak MB | Statuses |
+|---|---|---|---|---|---|
+| Project and the state before the run | 21.5 | 877 | 933 | 791 | ok |
+| RUV step (supplied controls, k = 1) | 1705.4 | 933 | 1892 | 1738 | ok |
+| Diagnostics after the run, cheap part | 21.2 | 1848 | 2357 | 1771 | D5, D6, D7 `ok`; D2 `not_declared` (both assays) |
+| Diagnostics after the run, shuffle part as the tab asks | 18.1 | 2187 | 2480 | 1651 | D3, D4, D8 `ok` (both assays) |
+| Diagnostics after the run, shuffle part as "Compute" asks | 18.0 | 2161 | 2539 | 1567 | D3, D4, D8 `ok` (both assays) |
+
+- **Against the audit's rule ("no code change unless the action peaks above the step it explains"): it does, in resident memory.** The three diagnostics steps peak at 2.36 to 2.54 GB resident; the RUV step beside them peaks at 1.89 GB. In R's own accounting they are about level (1.77, 1.65 and 1.57 GB against 1.74 GB). **Nothing is changed; this is the coordinator's to decide** (M1's rule).
+- **What the figures do and do not say.** Each diagnostics step starts with 1.85 to 2.19 GB already resident, where the RUV step started with 0.93 GB; over its own start a diagnostics step adds 0.29 to 0.51 GB and the RUV step added 0.96 GB. The script cannot tell whether the higher start is live objects the process still holds after the run or memory R had freed and not returned to the system (it did not record R's used memory at the reset). In a worker that runs both in one process, as here, the resident peak is the one the slice sees.
+- **The question the audit asked** (may the "after" stage be refused at this size where the run succeeded): not at this size in this measurement. Both parts completed, in about 20 seconds each, at a resident peak of 2.5 GB, against a worker slice of 16 GiB.
+- **Not as M1 predicted, one point.** I predicted that the tab's shuffle part would be above the automatic size limit and return a size status. It returned D3, D4 and D8 `ok` in 18 seconds, as did "Compute". By reading the code: the run saves its count estimate also beside a manual k (`R/utils_workflow_omics_declarations.R:1427-1429`), and with a saved estimate of the same matrix the part repeats no shuffle at any size (`R/func_ruv_diagnostics.R:1028-1039`). The script did not record `saved_estimate`, so this is the reading of the 18 seconds, not a measured fact. It follows that **the peak of a fresh shuffle inside the diagnostics action at this size was not measured**: that happens before a run ("Compute" above the size limit) or after a run that saved no estimate. The same shuffle (`estimateRuvFactorCount`) is what the RUV step ran here, inside its 1705 seconds and its 1.89 GB.
+- **Seen beside it, not this ticket's:** the RUV step took 28 minutes at this size with k given by hand; by the same reading, most of that is the count estimate it computes beside a manual k. Recorded, not touched.
+- 2.71 core-h, on the simulator line. A valid result; not re-run.
 
 ## Simulator lifecycle, timing and timing-only pilot (prediction L1 and its addendum A; coordinator's direction, 2026-12-05)
 
