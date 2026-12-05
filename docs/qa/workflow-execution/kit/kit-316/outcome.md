@@ -94,6 +94,81 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **Tests written on the merged head:** the lipid/metab half of T9 (every `diag_` text is present in each omic's run table and holds no verdict word) and the T9 guard with a held control list (settings identical with the diagnostics absent, present and extreme, for Skip, the declared design, legacy and `supplied_controls` with a list); the two test files made green, test-only, each changed line named in prediction E11.
 - **Run 47431910208** (`kit316-h-merged-1`, head adc3d41a against base 063b89a2 = the same tree without this ticket's `R/`, `DESCRIPTION`, `NEWS.md` and docs): as predicted in 10 of 11 files. Statistics file 33 tests, 346 expectations; panel file 15 tests, 453 expectations; `test-prot-norm-worker-figures.R` base 68 passed and 3 failed, head 71 passed; `test-omic-norm-ruv-design.R` base 1,149 passed and 4 failed, head 1,153 passed; the KIT-315 panel file 224 on both sides; `test-kit312-audit-repairs.R` 26, `test-kit312-correction-pass.R` 44, `test-kit294-lipid-metab-ruv-default.R` 66 and `test-kit304-prot-ruv-default.R` 82 on both sides; `test-omic-norm-module.R` 550 passed and 89 failed on both sides, its 9 failing tests differing between the sides only by the `ruv_diag` output ids and the digests that hold them (classes 2 and 3; the file holds frozen lists that KIT-312 and KIT-315 already moved, re-recorded at VAL-410). **Not as predicted:** `test-kit312-trx-controls-removed.R`, 23 passed and 2 failed on both sides: both are the corpus manifest digest of `trxDeclReference`, which differs off the laptop unless the request sets `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`; my request did not. An instrument defect of the request, the same on both sides (VAL-54); the file is re-sent alone with the switch (E11 addendum).
 
+## Simulator lifecycle, timing and timing-only pilot (prediction L1 and its addendum A; coordinator's direction, 2026-12-05)
+
+**Status of this evidence.** Run on kit-316 with origin/v0.9-staging 53ab6227 merged and without KIT-313 and KIT-314 Part B, blind (`K316_REDACT=1`): not counted evidence, not the lifecycle of record for arms 64 and 65, D6 and the batch options, and no magnitude of section 5 is derived from it. The section-5 freeze is still owed and waits for the two merges. No counted request and no public request was sent. Run copies: `sim/k316_s1.R` to `k316_s4.R` on `k316_common.R` (the KIT-313 scripts and KIT-314's wrappers read at their pins, never edited); requests and results per run in `runs.tsv`, minutes per job in `spend.tsv`; tables in `pilot/`.
+
+**Parse check** (run 47438624508; again as the first script of run 47446839100): the 8 R files parse; the four dry runs apply 27, 22, 23 and 17 edits and the patched texts parse.
+
+**Lifecycle** (5 runs per cell, seeds 9101 to 9105; cells C0, CR, T025, R6N12, S8, BN, BA; parts: complete, the unpatched script's fingerprints, forced failures, forced timeout, unknown cell):
+
+| Script | Run | Checks | Result |
+|---|---|---|---|
+| limpa | 47441913738 | 69 of 69 | as predicted |
+| transcriptomics | 47441917004 | 69 of 69 | as predicted |
+| lipid/metab | 47441921958 | 70 of 70 | as predicted; the unpatched script's identity check of the shared kernels did not stop on this head |
+| classic | 47441909199 | 55 of 69 | not as predicted, instrument defect: every arm 61 row crashed. The lifecycle-only comparison called `sweep`, which the classic script defines as a local function of its run. Corrected in the run copy (`base::sweep`); no package code involved |
+| classic, re-send 1 of 3 | 47446839100 | 69 of 69 | as predicted |
+
+In every script: arm 61's D2 and D5 and arm 62's D7 equal the direct calls of the statistics with difference 0; C0's and S8's data fingerprints equal the unpatched KIT-313 script's; T025, CR and R6N12 realise their settings; BN and BA are `aliased`; a run of 15 features ends `ok` with D3 and D4 `not_computable`; a forced error in arm 62 gives one crashed row and nothing else; a deadline of 0.002 s gives `ok` rows with `timed_out` for D3, D3 with the batch removed and D4 while D2 keeps its status; an unknown cell stops at the start.
+
+**Timing of the diagnostics** (ticket 5.2; runs 47441930307 and 47441926223; `pilot/k316-timing.tsv`; one core, reference BLAS, R's own peak):
+
+| Size | Cheap request | Estimate, 200 shuffles | Shuffle request, two variants | Automatic request | D7 | D8 | Peak |
+|---|---|---|---|---|---|---|---|
+| 1,000 by 12 | 0.2 s | 6.7 s | 7.5 s | 6.3 s, `ok` | 0.6 s | 0.1 s | 1.1 GB |
+| 20,000 by 100 | 3.8 s | 400 s | 782 s | stopped at 300 s, `timed_out` | 1.0 s | 1.0 s | 1.4 GB |
+| 20,000 by 500 (20 shuffles) | 15.0 s | 639 s for 20 | 12,785 s scaled by 10 (not a measurement) | not attempted (above the size limit) | 3.0 s | 14.1 s | 2.3 GB |
+
+So at the size limit itself (20,000 by 100) the automatic shuffle part does not finish inside the 300 s deadline and shows `timed_out`; the requested one takes 13 minutes; at 20,000 by 500 a requested one would take about 3.6 hours by the scaled figure.
+
+**Pilot** (20 runs per cell, seeds 9101 to 9120, arms 1, 2, 7, 8, 61, 62, 63; 23 requests; `pilot/pilot-seconds.tsv`): every request exited 0 and finished; the redaction held in every row.
+
+| Script | Cells | Seconds per run, all arms | Arm 61 | Arm 62 | Arm 63 | One shuffle request | Peak, new arms |
+|---|---|---|---|---|---|---|---|
+| classic | 27 | 9 to 26 (median 17) | 2 to 9 | 1 to 6 | 1 to 11 | 0.8 to 4.9 s | 0.9 GB |
+| limpa | 9 | 17 to 58 (median 37) | 7 to 23 | 1 to 3 | 5 to 39 (D8 through the route's kernel: 2 to 17 s per list) | 5.8 to 11.3 s | 0.9 GB |
+| transcriptomics | 27 | 21 to 107 (median 57) | 11 to 87 | 2 to 5 | 3 to 11 | 9 to 57 s | 1.8 GB |
+| lipid/metab | 22 | 8 to 24 (median 14) | 2 to 7 | 1 to 6 | 2 to 11 | 0.7 to 2.2 s | 1.1 GB |
+
+Not as predicted, one point ("no crashed row"): **BP50, run 9113** crashed in arm 7 and arm 62, in classic (run 47449825947) and in transcriptomics (47446319582) alike. KIT-314's 50 % relabelling left a single batch level at seed 439113 (`decl_levels` 1, `k_limit` missing), and KIT-314's guard `k > k_limit` then stops with "missing value where TRUE/FALSE needed" instead of treating the layout as not declared. Arm 61 of that run completed. This is KIT-314's harness, not this ticket's code, and not a timing failure; with 6 of 12 labels moved it happens when the six are one whole level (2 of the 924 draws when the true batch is six and six; the same draw in both scripts, since the seed is the same). At that rate a block of 300 counted BP50 runs meets it with probability about one half, and KIT-314's own BP50 runs can meet it too. For the coordinator: KIT-314's implementer should know; how such a run is counted here belongs to the section-5 freeze. Refusals: BM's arm 7 and arm 62 in classic, all 20 runs (k = E above the limit beside the batch: designed).
+
+**Projection of the counted simulator runs** (ticket 6.2's gate; `pilot/projection.tsv`, arithmetic in `sim/k316_projection.py`; core-h):
+
+| Script | Cell-seeds | Reference arms and shared work | Arm 61 | Arm 62 | Arm 63 | Not measurable on this head (extrapolated) | Idle cores | Job set-up | Total | Ticket's prior |
+|---|---|---|---|---|---|---|---|---|---|---|
+| classic | 8,940 | 13.5 | 11.2 | 6.7 | 8.9 | 4.6 | 1.2 | 4.5 | 50.6 | 60.8 |
+| transcriptomics | 8,940 | 24.2 | 105.7 | 7.0 | 11.4 | 10.0 | 3.9 | 15.8 | 178.3 | 55.4 |
+| lipid/metab | 7,440 | 7.4 | 6.4 | 5.9 | 10.9 | 4.4 | 2.7 | 3.8 | 41.5 | 84.9 |
+| limpa | 3,300 | 3.1 | 12.9 | 1.8 | 16.4 | 3.0 | 2.6 | 3.8 | 43.4 | 29.7 |
+| all four | 28,620 | 48.2 | 136.2 | 21.4 | 47.6 | 22.0 | 10.4 | 27.8 | **313.9** | 230.8 + 73.4 for the new arms = 304.2 |
+
+Extrapolated and labelled as such (KIT-313 and KIT-314 Part B are not on this head): arm 31 as arm 8 and arm 64 as arm 62 on H65; arm 51 as arm 1, arms 52 and 17 as arm 7 and arm 65 as twice arm 62 on the six declared-batch cells; D6 as 10 % of the after requests; the three medians per reference arm as one more arm 1. Idle cores: the measured ratio of script seconds times four to the sum of the run seconds (1.02 to 1.08). Job set-up: 0.75 core-h per job (the pilot's measured mean: 10.5 minutes of set-up, plus plan and results), one job per 8 core-h of work; with jobs of 16 core-h the total is 301.1. The reference arms cost a fifth of the prior; the new arms cost 205.5 against the prior's 73.4, and one arm in one script is half of that: arm 61 in transcriptomics, where one shuffle request on 5,000 genes takes 9 to 57 s and C0, C3 and CR (500 runs each) make it twice.
+
+**Against the ceilings.**
+
+| Simulator line | core-h |
+|---|---|
+| spent: parse 0.9, lifecycle 6.2, timing 5.1, pilot 32.8 | 45.0 |
+| counted runs as planned in 5.3 | 313.9 |
+| still to run before them on the merged head: the lifecycle again, and a pilot of the arms not measured here (allowance) | 11 |
+| the ticket's reserve (re-sends, H65 on head B, one correction pass) | 32.2 |
+| **total** | **402** |
+| ceiling | 355 |
+
+The projection is above the simulator ceiling by 47 core-h (by 15 without any reserve), so by the ticket it goes to the coordinator before any counted request. The cut order of 6.2 at the measured rates (`pilot/projection-cuts.tsv`): step 1 saves 9.9, step 2 19.0, step 3 41.3, step 4 22.3. Steps 1 to 3 bring the total to 332, inside 355 with the reserve whole; steps 1 and 2 alone leave 373. Against the ticket total of 495 (79 + 355 + 61): engineering spent 70.3 with the merged-head pass still to run (16 to 43 by the ticket's arithmetic), simulators 402, public 61 unspent, in all 550 to 577 without a cut (the total with the engineering ceiling raised to 124 is 540) and 480 to 507 with steps 1 to 3.
+
+The lines of 6.2 that this stage overran: lifecycle with the timings 11.3 against the allowance of 4.0 (five lifecycle jobs and two timing jobs, each with ten minutes of set-up; the timing at 20,000 features alone is 55 minutes of script); pilot 32.8 against the prior of 13.8 (15.3 of work, 17.5 of set-up for 23 jobs: the price of the sharding the coordinator asked for: the longest pilot job took 28 minutes, where transcriptomics in one job would have taken about 2.4 hours).
+
+**A saving that cuts nothing, not taken (it changes the run copies and needs the merged-head lifecycle):** on C0, C3 and CR arm 61 makes the shuffle request twice, once per declared layout, and the second repeats the estimate of D3 on the same matrix; the product accepts a saved estimate for a matrix. Reusing it would save about half of the decoy request, about 14 core-h over the four scripts by the pilot's seconds. Not verified.
+
+**Deviations of this stage** (beside those L1 states):
+- The blind statement of L1 was not exact in one place: the unpatched lipid/metab script prints its own sharing check of the shared kernels (C0, run 1: the k recorded and applied per assay and row counts) to the console and the meta file, and both are uploaded. One k of a run that is neither a pilot nor a counted seed was therefore visible (4 in both assays). No diagnostic value, measure or pilot-seed k left the runner.
+- The pilots were sent per script when that script's lifecycle had passed (transcriptomics, lipid/metab and limpa before the classic re-send), not after all four.
+- The parse check before the classic re-send ran as the first script of the same request, not as a request of its own; the pilots of the unchanged run copies rest on the parse check 47438624508.
+- `k316_lifecycle.R` gained a table of the crash lines of arms 61 to 65 with digits masked, after the classic failure could only be found by reading the patched text.
+- Shards: one request per about ten minutes of expected work (23 pilot requests), not one per cell.
+
 ## Not verified on this base (stated so that no reader takes them as tested)
 
 - The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) has no test: no limpa store fixture is built in the file. It is written from the code it reads; nothing has executed it. `test-dia-limpa-ruv-rules.R` and `test-kit266-limpa-combined-qc-figure.R` fail or pass on the head exactly as on the base, which shows only that the existing limpa journeys are undisturbed.
