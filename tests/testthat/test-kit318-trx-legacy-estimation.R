@@ -27,8 +27,8 @@ kit318Parameters <- function(mode) {
 }
 
 # The legacy step on the fixture; `options` selects the rule the way a replay does (the earlier rule: "raw").
-kit318Legacy <- function(fixture, mode = "automatic", options = list()) {
-    withr::with_options(options, kit318Quiet(runTrxReferenceRuvs(fixture$owner, kit318Parameters(mode), list())))
+kit318Legacy <- function(fixture, mode = "automatic", options = list(), extra = list()) {
+    withr::with_options(options, kit318Quiet(runTrxReferenceRuvs(fixture$owner, c(kit318Parameters(mode), extra), list())))
 }
 
 kit318Inputs <- function(owner) trxAssayInputs(readTrxWorkflowState(owner, getWorkflowStateReference(owner)))
@@ -153,6 +153,9 @@ test_that("(T4, T7) a record without the marker replays on raw counts to the sam
         out <- kit318SaveReplay(fixture)
         # the record lists no marker row (workflowFixedInForce), the replay is under head code with no option set
         expect_length(kit318MarkerRows(out$record), 0L)
+        # VAL-643: the earlier rule's record gains no name (neither the marker row nor the counts outcome)
+        step <- Filter(function(step) identical(step$operation, "trx_ruvs"), out$record$steps)[[1L]]
+        expect_false("ruv_estimation_counts" %in% names(step$outcomes), info = mode)
         expect_identical(out$replay$states, unlist(fixture$owner$.context$snapshot$state_history), info = mode)
         expect_identical(as.character(out$replay$mismatches), character(), info = mode)
     }
@@ -221,4 +224,74 @@ test_that("(T8) the tab's grid parameters are unchanged: no control chooses the 
     expect_identical(marker[c("current", "earlier")], list(current = "upper_quartile", earlier = "raw"))
     expect_identical(workflowOperationEntry("trx_ruvs")$declaration$fixed$trx_ruv_estimation_counts, "upper_quartile")
     expect_identical(workflowReplayRule(list(parameters = list()), "trx_ruv_estimation_counts"), "raw")
+})
+
+test_that("(T9, VAL-643) raw counts are selectable: W is the earlier rule's, the record names the choice, k and controls are unchanged, a bad value is refused", {
+    default <- kit318Fixture()
+    raw <- kit318Fixture()
+    run_default <- kit318Legacy(default)
+    run_raw <- kit318Legacy(raw, extra = list(ruv_estimation_counts = "raw"))
+    x_default <- kit318Inputs(default$owner)
+    x_raw <- kit318Inputs(raw$owner)
+    k <- run_raw$grid$value$chosen$k
+    expect_identical(run_raw$grid$value$chosen, run_default$grid$value$chosen)
+    expect_identical(unname(kit318W(x_raw, k)), kit318Earlier(x_raw$counts, x_raw$design, run_raw$grid$value$chosen$control_genes, k))
+    expect_false(isTRUE(all.equal(unname(kit318W(x_raw, k)), unname(kit318W(x_default, k)), tolerance = 1e-6)))
+    outcome <- function(fixture) {
+        step <- Filter(function(step) identical(step$operation, "trx_ruvs"), buildWorkflowAnalysisRecord(fixture$owner)$steps)[[1L]]
+        list(outcome = unlist(step$outcomes$ruv_estimation_counts), marker = decodeWorkflowRecordValue(kit318MarkerRows(
+            buildWorkflowAnalysisRecord(fixture$owner))[[1L]]$value))
+    }
+    expect_identical(outcome(default), list(outcome = "upper_quartile", marker = "upper_quartile"))
+    expect_identical(outcome(raw), list(outcome = "raw", marker = "upper_quartile"))
+    # the choice is a parameter of the grid step in the record, and the record replays to the same states
+    grid_step <- Filter(function(p) identical(p$operation, "trx_ruv_grid"), Filter(function(step) identical(step$operation, "trx_ruvs"),
+        buildWorkflowAnalysisRecord(raw$owner)$steps)[[1L]]$preceded_by)[[1L]]
+    names_recorded <- vapply(grid_step$parameters, `[[`, "", "name")
+    expect_true("ruv_estimation_counts" %in% names_recorded)
+    out <- kit318SaveReplay(raw)
+    expect_identical(out$replay$states, unlist(raw$owner$.context$snapshot$state_history))
+    expect_identical(as.character(out$replay$mismatches), character())
+    # the default request does not name the parameter
+    default_grid <- Filter(function(p) identical(p$operation, "trx_ruv_grid"), Filter(function(step) identical(step$operation, "trx_ruvs"),
+        buildWorkflowAnalysisRecord(default$owner)$steps)[[1L]]$preceded_by)[[1L]]
+    expect_false("ruv_estimation_counts" %in% vapply(default_grid$parameters, `[[`, "", "name"))
+    expect_error(kit318Legacy(kit318Fixture(), extra = list(ruv_estimation_counts = "median")), "ruv_estimation_counts must be one of")
+})
+
+test_that("(T9, managed) the managed legacy step with raw counts gives the in-process raw W", {
+    skipWithoutTrxDeclReference()
+    local_mocked_bindings(workflowExecutionBuildIdentity = function() strrep("f", 64),
+        finishWorkflowExecutionJob = function(owner, status) { owner$job <- NULL; list(status = status) }, .package = "MultiScholaR")
+    in_process <- kit318Fixture()
+    kit318Legacy(in_process, extra = list(ruv_estimation_counts = "raw"))
+    reference <- trxDeclReference("trx_screen")
+    fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir)
+    withr::defer(closeDIAStateAdapter(fixture$owner))
+    controller <- omicsWorkerController(fixture)
+    act <- function(operation, parameters = list(), context = NULL) {
+        done <- suppressWarnings(suppressMessages(omicsWorkerAction(fixture, controller, operation, parameters, context)))
+        expect_identical(done$acceptance, "complete", info = operation)
+        done
+    }
+    act("trx_expression_filter", list(), list(state_name = "trx_expression_filtered", config = list(), description = "filter"))
+    commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
+    logcpm <- act("trx_tmm_logcpm")
+    grid <- act("trx_ruv_grid", c(list(logcpm = logcpm$reference$entity_id), trxRuvGridParameters(), list(ruv_estimation_counts = "raw")))
+    act("trx_ruvs", list(logcpm = logcpm$reference$entity_id, grid = grid$reference$entity_id),
+        list(state_name = "trx_ruvs", config = list(), description = "trx_ruvs"))
+    x <- kit318Inputs(fixture$owner)
+    k <- sum(startsWith(names(x$design), "W_"))
+    expect_gt(k, 0L)
+    expect_identical(unname(kit318W(x, k)), unname(kit318W(kit318Inputs(in_process$owner), k)))
+})
+
+test_that("(T8, VAL-643) the tab offers the choice and only raw travels with the grid's parameters", {
+    expect_identical(trxNormGridParameters(list(ruv_mode = "automatic", ruv_estimation_counts = "upper_quartile")), trxRuvGridParameters())
+    expect_identical(trxNormGridParameters(list(ruv_mode = "automatic", ruv_estimation_counts = "raw")),
+        c(trxRuvGridParameters(), list(ruv_estimation_counts = "raw")))
+    grid <- c(trxRuvGridParameters(), list(modes = c(Automatic = "automatic", Manual = "manual"), default = "automatic", percentage = 10, k = 2))
+    html <- as.character(shiny::tagList(omicNormRuvGridSection(shiny::NS("norm"), grid, "ruv-mode")))
+    expect_match(html, "norm-ruv_estimation_counts", fixed = TRUE)
+    expect_match(html, "Upper-quartile normalised counts", fixed = TRUE)
 })
