@@ -4,10 +4,23 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-302, VAL-487, VAL-593, VAL-594). Proteome Discoverer TMT import now accepts a table of
+   peptide-spectrum matches (the PSMs export) as well as a protein table. MultiScholaR recognises the PSMs table from its
+   columns, shows how the matches would be combined and asks you to confirm before it does anything. The matches are combined
+   into one value per protein and TMT channel: matches with a q-value above 0.01 (which you can change) or with no q-value,
+   matches marked as rejected, matches that could belong to more than one protein, and spectra with matches to different
+   proteins are left out; a match is used only if every channel has a measured value; the protein value is the sum of its
+   matches. You can also leave out matches with a high isolation interference (50 % or 30 %). Each spectrum file is treated as
+   its own experiment unless you supply a table that says which files belong together. The number of matches left out at every
+   step is shown, saved with the project and written to the analysis record. The validation in the paper uses a separate,
+   declared script for the same rule without the study-specific spike-in consistency step; the import here is checked against
+   that script on a synthetic data set.
+
  * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
    the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
    batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
    pre-selected choice of every omic is unchanged.
+
  * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
    when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
    removes compounds that are low compared with the rest of the table. Nothing is changed or removed.
@@ -30,6 +43,10 @@
    is claimed.
 
 ### Changes
+
+ * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
+   is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
+   design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
