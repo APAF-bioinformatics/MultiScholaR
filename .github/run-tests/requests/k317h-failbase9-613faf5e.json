@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness addendum-2 coordinator-sanctioned head run: fail-first base 9: 772042a3c plus the narrow class test (expected: fail)",
+  "label": "fail-first base 9: 772042a3c plus the narrow class test (expected: fail)",
+  "package_commit": "613faf5eecc885c74591f2f5a3fab8493a657aa4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
