@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_protocol-F7_first_pass_nulls	all	F7_vs_D6	25979	5	3	2	2
+qpair-cross_protocol-F7_groups_all_features	all	F7_vs_D6	25979	18807	10846	7961	2
+qpair-cross_protocol-F7_legacy_automatic	all	F7_vs_D6	25979	18664	10680	7984	1
+qpair-cross_protocol-F7_legacy_manual	all	F7_vs_D6	25979	18868	10855	8013	2
+qpair-cross_protocol-F7_none	all	F7_vs_D6	25979	18724	10642	8082	0

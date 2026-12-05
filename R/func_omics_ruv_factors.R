@@ -11,23 +11,22 @@
 #' @noRd
 omicsRuvFactorsDesigns <- c(groups_all_features = "arm 7", supplied_controls = "arm 8", first_pass_nulls = "arms 5 and 23")
 
-#' The share of the first pass's most significant features the first-pass control rule leaves out (arms 5 and 23).
-#' @noRd
-OMICS_RUV_FIRST_PASS_DROPPED_SHARE <- 0.25
-
 #' The controls of the design `first_pass_nulls` in one assay (decision M7; KIT-124 simulator S4, arms 5 and 23, its
 #' `first_pass` and `daKernel`): the omic's DA kernel without RUV (`~ 0 + group`, eBayes with trend and robust, the
 #' declared technical replicates as block) over every pairwise comparison of the groups, on the features whose observed
 #' samples estimate every group's coefficient (the others are not tested and are no control); per feature the smallest
-#' p-value over the comparisons; every feature outside the 25% most significant of those with a p-value is a control.
+#' p-value over the comparisons; the controls are the features with the largest p-values, at most the declared share of
+#' those with a p-value (KIT-313; no share: the earlier rule, every feature outside the 25% most significant).
 #' @param values Feature-by-sample matrix of the assay (missing values kept).
 #' @param assay_design The design rows of the assay's samples, in the order of `values`' columns.
 #' @param sample_id,group_id,technical_replicate_id The object's columns.
 #' @param fitFn,applyFn The omic's DA halves (`fitLipidDaAssayModel` and `applyLipidDaContrasts`, or the metabolomics
 #'   pair).
+#' @param share,floor KIT-313: the first-pass variant's share and floor (`ruvFirstPassParameters`); NULL is the earlier rule.
 #' @return The control feature ids, in the matrix's row order.
 #' @noRd
-omicsRuvFirstPassControls <- function(values, assay_design, sample_id, group_id, technical_replicate_id, fitFn, applyFn) {
+omicsRuvFirstPassControls <- function(values, assay_design, sample_id, group_id, technical_replicate_id, fitFn, applyFn,
+                                      share = NULL, floor = NULL) {
     groups <- sort(unique(as.character(assay_design[[group_id]])))
     if (length(groups) < 2L) abortOmicsRuvFactors("the first pass of the design first_pass_nulls needs two groups or more")
     design <- as.data.frame(assay_design)
@@ -51,8 +50,7 @@ omicsRuvFirstPassControls <- function(values, assay_design, sample_id, group_id,
     tables <- suppressMessages(applyFn(fit, contrasts, NA, TRUE, TRUE))$results
     p <- do.call(cbind, lapply(tables, function(table) table[rownames(values), "P.Value"]))
     smallest <- apply(p, 1L, min)
-    dropped <- rank(smallest, ties.method = "first", na.last = "keep") > OMICS_RUV_FIRST_PASS_DROPPED_SHARE * sum(is.finite(smallest))
-    rownames(values)[!is.na(dropped) & dropped & is.finite(smallest)]
+    rownames(values)[ruvFirstPassRankControls(smallest, share, floor)]
 }
 
 #' Stop for a wrong argument of the factors-in-the-model kernel.
@@ -127,6 +125,7 @@ boundOmicsRuvSweepK <- function(theObject, ruv_results) {
 #' @param k Number of factors, or `NA` when it could not be estimated.
 #' @param control_ids The supplied controls, or NULL for every feature observed in every sample.
 #' @param units The biological unit of each sample on a design with declared technical replicates, or NULL.
+#' @param batch_residual_df KIT-314: n - rank([groups, batch]) of the assay's declared batch, or NULL without a batch in the model.
 #' @param groups The number of groups of the test (the object's group column). With the groups as the replicate sets it
 #'   is the number of replicate sets; on the technical-replicate design (the biological units as the replicate sets,
 #'   arms 15 and 16 of simulator S4) it is smaller, and the limits count the groups across the units (decision M28).
@@ -135,7 +134,7 @@ boundOmicsRuvSweepK <- function(theObject, ruv_results) {
 #'   `ruv_k_above_limit` or `ruv_k_not_estimated`.
 #' @noRd
 computeOmicsRuvAssayFactors <- function(values, replicate_matrix, k, control_ids = NULL, units = NULL,
-                                        groups = ncol(replicate_matrix)) {
+                                        groups = ncol(replicate_matrix), batch_residual_df = NULL) {
     complete <- rowSums(is.na(values)) == 0L
     y <- t(values[complete, , drop = FALSE])
     ctl <- if (is.null(control_ids)) rep(TRUE, ncol(y)) else colnames(y) %in% control_ids
@@ -152,6 +151,12 @@ computeOmicsRuvAssayFactors <- function(values, replicate_matrix, k, control_ids
     if (k > nrow(y) - groups - 1L) {
         return(result("refused", sprintf("k = %d leaves no residual degree of freedom (%d samples in %d groups)",
             k, nrow(y), groups)))
+    }
+    # KIT-314: with the declared batch in the model the second limit is n - rank([groups, batch]) - 1 (`batch_residual_df` is
+    # n - rank), the same refusal class as the first.
+    if (!is.null(batch_residual_df) && k > batch_residual_df - 1L) {
+        return(result("refused", sprintf("k = %d leaves no residual degree of freedom beside the groups and the batch (%d samples)",
+            k, nrow(y))))
     }
     # The rank RUV-III's replicate sets leave (binding only when the replicate sets are not the groups).
     if (k > nrow(y) - ncol(replicate_matrix)) {
@@ -222,6 +227,12 @@ restoreOmicsRuvAssayLevels <- function(corrected_assay, original_values, id_colu
 #'   estimated is refused as any other (no RUV, the warning), with the count's reason. This kernel keeps its own limit
 #'   on k and its refusal mode (an assay refused, not the run): the resolver is given no limit.
 #' @param ruv_k_seed The estimated count's seed (recorded with it).
+#' @param ruv_batch_column KIT-314: `"batch"` when the DA carries the declared batch beside the factors (the design
+#'   `groups_all_features_batch`): the batch must be estimable beside the groups on each assay's samples (`omicBatchDeclaration`,
+#'   else `prot_ruv_batch_not_estimable`), and k is limited by n - rank([groups, batch]) - 1 (`ruv_k_above_limit`). W never
+#'   carries the batch. NULL: the designs as before.
+#' @param ruv_first_pass_control_share,ruv_first_pass_control_min KIT-313, `"first_pass_nulls"` only: the share of the
+#'   features kept as controls and the fewest kept; NULL is the earlier rule (75 percent, no floor).
 #' @param ruv_control_ids For `"supplied_controls"`: the control feature ids per assay, by assay name. A
 #'   supplied control with a missing value is used neither for W nor for the correction; it is named in a warning of
 #'   class `omics_ruv_controls_incomplete` and in `controls_left_out`, and is still not tested.
@@ -238,7 +249,8 @@ restoreOmicsRuvAssayLevels <- function(corrected_assay, original_values, id_colu
 #'   `parameters` the arguments.
 #' @noRd
 runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_control_ids = NULL,
-                               ruv_grouping_variable = NULL, ruv_k_seed = RUV_FACTOR_COUNT_SEED) {
+                               ruv_grouping_variable = NULL, ruv_k_seed = RUV_FACTOR_COUNT_SEED, ruv_batch_column = NULL,
+                               ruv_first_pass_control_share = NULL, ruv_first_pass_control_min = NULL) {
     slots <- omicsRuvAssaySlots(theObject)
     if (missing(ruv_design) || !is.character(ruv_design) || length(ruv_design) != 1L || !ruv_design %in% names(omicsRuvFactorsDesigns)) {
         abortOmicsRuvFactors(sprintf("ruv_design must be one of: %s", paste(names(omicsRuvFactorsDesigns), collapse = ", ")))
@@ -265,6 +277,9 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
     supplied <- identical(ruv_design, "supplied_controls")
     first_pass <- identical(ruv_design, "first_pass_nulls")
     if (!supplied && !is.null(ruv_control_ids)) abortOmicsRuvFactors("ruv_control_ids is for ruv_design = \"supplied_controls\" only")
+    if (!first_pass && !(is.null(ruv_first_pass_control_share) && is.null(ruv_first_pass_control_min))) {
+        abortOmicsRuvFactors("the first-pass share and floor are for ruv_design = \"first_pass_nulls\" only")
+    }
     if (supplied && !(is.list(ruv_control_ids) && all(names(assays) %in% names(ruv_control_ids)))) {
         abortOmicsRuvFactors("ruv_design = \"supplied_controls\" needs ruv_control_ids for every assay, by assay name")
     }
@@ -302,11 +317,17 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
         if (first_pass) {
             control_ids <- if (inherits(theObject, "LipidomicsAssayData")) {
                 omicsRuvFirstPassControls(values[[assay_name]], assay_design, sample_id, theObject@group_id,
-                    theObject@technical_replicate_id, fitLipidDaAssayModel, applyLipidDaContrasts)
+                    theObject@technical_replicate_id, fitLipidDaAssayModel, applyLipidDaContrasts, ruv_first_pass_control_share,
+                    ruv_first_pass_control_min)
             } else {
                 omicsRuvFirstPassControls(values[[assay_name]], assay_design, sample_id, theObject@group_id,
-                    theObject@technical_replicate_id, fitMetabDaAssayModel, applyMetabDaContrasts)
+                    theObject@technical_replicate_id, fitMetabDaAssayModel, applyMetabDaContrasts, ruv_first_pass_control_share,
+                    ruv_first_pass_control_min)
             }
+        }
+        batch_declaration <- if (!is.null(ruv_batch_column)) {
+            if (!identical(ruv_batch_column, "batch")) abortOmicsRuvFactors("the batch column is `batch`")
+            assertProtRuvBatchEstimable(assay_design, theObject@group_id)
         }
         replicate_matrix <- getRuvIIIReplicateMatrixHelper(assay_design, !!rlang::sym(sample_id), !!rlang::sym(grouping))
         technical <- resolveProtTechnicalReplicateBlock(assay_design, theObject@group_id, theObject@technical_replicate_id)
@@ -318,32 +339,40 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
         # KIT-129 item 3: the estimated count per assay by the shared resolver (no limit there: this kernel's own limit
         # refuses the assay below). An assay the count cannot be made on is refused with the count's reason.
         counted_k <- if (counted) tryCatch(resolveRuvFactorCount("num_sv_be",
-            if (supplied) "supplied_list" else if (first_pass) "first_pass_drop_top_25" else "all_features",
+            if (supplied) "supplied_list" else if (first_pass) {
+                if (is.null(ruv_first_pass_control_share)) "first_pass_drop_top_25" else RUV_FIRST_PASS_RULE
+            } else "all_features",
             list(k_max = .Machine$integer.max), estimate_count = \() estimateRuvFactorCount(values[[assay_name]],
                 assay_design[[grouping]], seed = ruv_k_seed, technical_replicates = isTRUE(technical$technical), units = units)),
             ruv_factor_count_unavailable = \(e) e)
         k_assay <- if (!counted) k_requested[[assay_name]] else if (inherits(counted_k, "condition")) NA_integer_ else counted_k$k
         record <- computeOmicsRuvAssayFactors(values[[assay_name]], replicate_matrix[samples, , drop = FALSE],
-            k_assay, control_ids, units = units, groups = groups)
+            k_assay, control_ids, units = units, groups = groups, batch_residual_df = batch_declaration$residual_df)
         if (inherits(counted_k, "condition")) {
             record$reason <- conditionMessage(counted_k)
             record$reason_class <- class(counted_k)[[1L]]
         }
         # Decision M31: a k the user typed above the assay's limit stops the run, as in classic proteomics and
         # transcriptomics; under an automatic rule the assay is analysed without RUV, with the warning below.
-        if (identical(ruv_k_rule, "user") && identical(record$status, "refused") && identical(record$reason_class, "ruv_k_above_limit")) {
+        # KIT-314 (ticket 3.3, audit F11): where the batch limit binds, an estimated k is refused as well, never replaced.
+        batch_limit_binds <- !is.null(batch_declaration) && isTRUE(k_assay > batch_declaration$residual_df - 1L)
+        if ((identical(ruv_k_rule, "user") || batch_limit_binds) && identical(record$status, "refused") &&
+            identical(record$reason_class, "ruv_k_above_limit")) {
             cli::cli_abort(c("the number of unwanted factors (k) is refused: assay {.val {assay_name}}: {record$reason}",
-                i = "give a smaller k, or choose the estimated count"), class = c("ruv_k_above_limit", "ruv_k_refused"), call = NULL)
+                i = if (identical(ruv_k_rule, "user")) "give a smaller k, or choose the estimated count" else
+                    "the batch leaves too few residual degrees of freedom: use the batch alone in the model, or give a smaller k"),
+                class = c("ruv_k_above_limit", "ruv_k_refused"), call = NULL)
         }
         if (counted && identical(record$status, "none")) record$reason <- counted_k$reason
-        factors[[assay_name]] <- list(assay = assay_name, status = record$status, reason = record$reason,
+        factors[[assay_name]] <- c(list(assay = assay_name, status = record$status, reason = record$reason,
             reason_class = record$reason_class, W = record$W, k = record$k,
             k_requested = k_requested[[assay_name]], ruv_k_rule = ruv_k_rule,
             ruv_k_estimate = if (counted && !inherits(counted_k, "condition")) counted_k$k_estimate else NA_integer_,
             k_estimate = if (counted && !inherits(counted_k, "condition")) counted_k$estimate, control_ids = record$control_ids,
             control_count = length(record$control_ids), controls_left_out = if (supplied) setdiff(control_ids, record$control_ids) else character(),
             complete_features = record$complete_features,
-            not_tested = if (supplied) control_ids else character(), ruv_design = ruv_design, ruv_grouping_variable = grouping)
+            not_tested = if (supplied) control_ids else character(), ruv_design = ruv_design, ruv_grouping_variable = grouping),
+            if (!is.null(ruv_batch_column)) list(ruv_batch_column = ruv_batch_column))
         if (length(excluded[[assay_name]])) factors[[assay_name]]$samples_excluded <- excluded[[assay_name]]
     }
     # Audit F9: a supplied control with a missing value is no control, for W and for the correction alike.
@@ -395,9 +424,10 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
         corrected@args$ctrl <- correction_controls
     }
     list(corrected = corrected, factors = factors,
-        parameters = list(ruv_design = ruv_design, ruv_k = k_requested, ruv_k_rule = ruv_k_rule,
+        parameters = c(list(ruv_design = ruv_design, ruv_k = k_requested, ruv_k_rule = ruv_k_rule,
             ruv_k_seed = if (counted) as.integer(ruv_k_seed) else NA_integer_,
-            ruv_control_ids = ruv_control_ids, ruv_grouping_variable = grouping))
+            ruv_control_ids = ruv_control_ids, ruv_grouping_variable = grouping),
+            if (!is.null(ruv_batch_column)) list(ruv_batch_column = ruv_batch_column)))
 }
 
 #' The separation rule for k per assay on a design's own controls (KIT-129 fifth pass item 4), as simulator S4 computes
@@ -409,9 +439,11 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
 #' @param ruv_design `"supplied_controls"` or `"first_pass_nulls"`.
 #' @param ruv_control_ids For `"supplied_controls"`: the controls per assay, by assay name.
 #' @param ruv_grouping_variable The grouping column of the plot (the replicate sets' column).
+#' @param first_pass_share,first_pass_min KIT-313: the first-pass variant's share and floor, NULL for the earlier rule.
 #' @return `list(k, plots, controls)`, each per assay: `k` a whole number or `NA`, `plots` the canonical-correlation plot.
 #' @noRd
-omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NULL, ruv_grouping_variable = NULL) {
+omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NULL, ruv_grouping_variable = NULL,
+                                    first_pass_share = NULL, first_pass_min = NULL) {
     if (!checkmate::test_choice(ruv_design, c("supplied_controls", "first_pass_nulls"))) {
         abortOmicsRuvFactors("the separation rule is defined for the designs supplied_controls and first_pass_nulls only")
     }
@@ -427,7 +459,8 @@ omicsRuvSeparationRuleK <- function(theObject, ruv_design, ruv_control_ids = NUL
         values <- omicsRuvAssayValues(assays[[assay_name]], id_column, design_samples, assay_name)
         assay_design <- design[match(colnames(values), design_samples), , drop = FALSE]
         omicsRuvFirstPassControls(values, assay_design, theObject@sample_id, theObject@group_id, theObject@technical_replicate_id,
-            if (lipid) fitLipidDaAssayModel else fitMetabDaAssayModel, if (lipid) applyLipidDaContrasts else applyMetabDaContrasts)
+            if (lipid) fitLipidDaAssayModel else fitMetabDaAssayModel, if (lipid) applyLipidDaContrasts else applyMetabDaContrasts,
+            first_pass_share, first_pass_min)
     })
     plots <- ruvCancor(prepareOmicsRuvCancorObject(theObject, slots$data, slots$id), ctrl = controls, ruv_grouping_variable = grouping)
     plots <- lapply(stats::setNames(names(assays), names(assays)), function(assay) {
@@ -477,13 +510,18 @@ findOmicsRuvUnobservedGroups <- function(expr_matrix, design_matrix, sample_id_c
 #' @param expr_matrix Feature-by-sample matrix of uncorrected values.
 #' @param design_matrix,formula_string,sample_id_col As the DA kernel reads them.
 #' @param group_col The design's group column, for `not_observed`; NULL lists nothing.
-#' @param assay_factors The assay's entry of `runOmicsRuvFactors()$factors`.
+#' @param assay_factors The assay's entry of `runOmicsRuvFactors()$factors`. KIT-314: an entry that names `ruv_batch_column`
+#'   adds that design column to the formula once, after W (`protRuvBatchFormula`), checks the declared batch estimable beside
+#'   the groups on the assay's samples, and, with `contrast_strings` (the DA's contrasts), leaves out and lists
+#'   (`not_tested$batch_not_estimable`) a feature whose observed samples lose contrast estimability under the batch
+#'   (`ruvBatchInestimableFeatures`); the batch is never a W column.
+#' @param contrast_strings KIT-314: the contrasts, for that per-feature rule (required with a batch).
 #' @param assay_name The assay's name; the factors of another assay are refused.
 #' @return `list(expr_matrix, design_matrix, formula_string, not_estimable, not_tested, not_observed)`: `not_tested`
 #'   is `list(supplied_controls, not_estimable)`, feature ids; `not_observed` a data frame of `feature` and `group`.
 #' @noRd
 applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_string, sample_id_col, assay_factors,
-                                          assay_name, group_col = NULL, technical_replicate_id = NULL) {
+                                          assay_name, group_col = NULL, technical_replicate_id = NULL, contrast_strings = NULL) {
     if (!is.list(assay_factors) || !all(c("assay", "status", "W", "not_tested") %in% names(assay_factors))) {
         abortOmicsRuvFactors(sprintf("ruv_factors holds no RUV factors for assay '%s'", assay_name))
     }
@@ -493,7 +531,8 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     supplied_controls <- intersect(rownames(expr_matrix), assay_factors$not_tested)
     expr_matrix <- expr_matrix[!rownames(expr_matrix) %in% assay_factors$not_tested, , drop = FALSE]
     w <- assay_factors$W
-    if (is.null(w)) {
+    batch_column <- assay_factors[["ruv_batch_column", exact = TRUE]]
+    if (is.null(w) && is.null(batch_column)) {
         return(list(expr_matrix = expr_matrix, design_matrix = design_matrix, formula_string = formula_string,
             not_estimable = character(), not_tested = list(supplied_controls = supplied_controls, not_estimable = character()),
             not_observed = findOmicsRuvUnobservedGroups(expr_matrix, design_matrix, sample_id_col, group_col)))
@@ -504,21 +543,32 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
         design_matrix <- design_matrix[!as.character(design_matrix[[sample_id_col]]) %in% assay_factors$samples_excluded, , drop = FALSE]
     }
     samples <- as.character(design_matrix[[sample_id_col]])
-    absent <- setdiff(intersect(colnames(expr_matrix), samples), rownames(w))
+    w_names <- colnames(w) %||% character()
+    if (!is.null(batch_column)) {
+        if (!batch_column %in% colnames(design_matrix)) {
+            abortOmicsRuvFactors(sprintf("assay '%s': the declared batch column `%s` is not in the design", assay_name, batch_column))
+        }
+        if (!is.null(group_col)) assertProtRuvBatchEstimable(design_matrix, group_col)
+    }
+    absent <- if (length(w_names)) setdiff(intersect(colnames(expr_matrix), samples), rownames(w))
     if (length(absent)) {
         abortOmicsRuvFactors(sprintf("assay '%s': the RUV factors have no row for sample(s): %s", assay_name,
             paste(utils::head(absent, 3L), collapse = ", ")))
     }
-    if (any(colnames(w) %in% colnames(design_matrix))) {
-        abortOmicsRuvFactors(sprintf("the design already has a column named %s", paste(intersect(colnames(w), colnames(design_matrix)), collapse = ", ")))
+    if (any(w_names %in% colnames(design_matrix))) {
+        abortOmicsRuvFactors(sprintf("the design already has a column named %s", paste(intersect(w_names, colnames(design_matrix)), collapse = ", ")))
     }
-    for (name in colnames(w)) design_matrix[[name]] <- unname(w[match(samples, rownames(w)), name])
-    formula_string <- paste(formula_string, "+", paste(colnames(w), collapse = " + "))
+    for (name in w_names) design_matrix[[name]] <- unname(w[match(samples, rownames(w)), name])
+    if (length(w_names)) formula_string <- paste(formula_string, "+", paste(w_names, collapse = " + "))
+    if (!is.null(batch_column)) formula_string <- protRuvBatchFormula(formula_string, batch_column)
+    design_matrix <- ruvBatchFactorDesign(design_matrix, batch_column)
     not_estimable <- character()
+    batch_not_estimable <- character()
     model_design <- as.data.frame(design_matrix)
     rownames(model_design) <- samples
     model_formula <- stats::as.formula(formula_string)
     x <- stats::model.matrix(model_formula, stats::model.frame(model_formula, model_design))
+    x_assign <- attr(x, "assign")
     common <- intersect(colnames(expr_matrix), rownames(x))
     x <- x[common, , drop = FALSE]
     # Audit F2: the kernel's bound on k counts the replicate sets; the fitted model can hold more (covariates).
@@ -537,7 +587,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
         rlang::abort(sprintf(paste("assay '%s': the model '%s' with the RUV factors leaves no residual degree of freedom between",
             "the biological units: the design has technical replicates, so its %d units, not its %d injections, carry the test;",
             "use fewer factors (at most %d with this formula) or a smaller model"), assay_name, formula_string,
-            length(unique(technical$block)), nrow(x), ncol(w) + unit_df - 1L),
+            length(unique(technical$block)), nrow(x), length(w_names) + unit_df - 1L),
             class = "omics_ruv_no_residual_df", call = NULL)
     }
     if (anyNA(expr_matrix)) {
@@ -548,7 +598,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
         estimable <- vapply(split(seq_len(nrow(seen)), pattern), function(rows) {
             x_seen <- x[seen[rows[[1L]], ], , drop = FALSE]
             rank_all <- qr(x_seen)$rank
-            all(vapply(colnames(w), function(name) qr(x_seen[, colnames(x_seen) != name, drop = FALSE])$rank < rank_all, logical(1L)))
+            all(vapply(w_names, function(name) qr(x_seen[, colnames(x_seen) != name, drop = FALSE])$rank < rank_all, logical(1L)))
         }, logical(1L))
         # Matched by name: a feature with no value at all has the empty pattern, which `[` never matches (KIT-127 found
         # and left: it was kept as an NA row and the fit failed the assay); it estimates nothing and is not tested.
@@ -561,9 +611,20 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
                 "and are not tested%s"), assay_name, length(not_estimable),
                 if (no_value) sprintf(" (%d with no value in any sample)", no_value) else ""), class = "omics_ruv_features_not_tested")
         }
+        # KIT-314 (ticket 3.3, missing values): a feature whose observed samples lose estimability of a contrast under the batch
+        # term is not tested, and is listed with the reason "batch not estimable for this feature".
+        if (!is.null(batch_column)) {
+            if (is.null(contrast_strings)) abortOmicsRuvFactors("the per-feature batch rule needs the contrasts of the test")
+            term <- match(batch_column, attr(stats::terms(model_formula), "term.labels"))
+            contrast_matrix <- limma::makeContrasts(contrasts = contrast_strings, levels = colnames(x))
+            batch_not_estimable <- ruvBatchInestimableFeatures(expr_matrix[, common, drop = FALSE], x, contrast_matrix,
+                colnames(x)[x_assign %in% term])
+            expr_matrix <- expr_matrix[!rownames(expr_matrix) %in% batch_not_estimable, , drop = FALSE]
+        }
     }
     list(expr_matrix = expr_matrix, design_matrix = design_matrix, formula_string = formula_string, not_estimable = not_estimable,
-        not_tested = list(supplied_controls = supplied_controls, not_estimable = not_estimable),
+        not_tested = c(list(supplied_controls = supplied_controls, not_estimable = not_estimable),
+            if (!is.null(batch_column)) list(batch_not_estimable = batch_not_estimable)),
         not_observed = findOmicsRuvUnobservedGroups(expr_matrix, design_matrix, sample_id_col, group_col))
 }
 
@@ -590,8 +651,8 @@ withOmicsRuvKOnBlockFailure <- function(expr, assay_factors) {
 #' The kernel's two halves as `runTestsContrastsLipidDA` and `runTestsContrastsMetabDA` call them, with each
 #' comparison's standard error exact per feature (`ruvExactContrastsFit`, the exactness round's arm 25): with W in the
 #' model, `limma::contrasts.fit` only approximates it for a feature with missing values. The technical-replicate block
-#' (when the fit used one) is the fit half's, with its consensus correlation. An assay without factors keeps the
-#' exported kernel.
+#' (when the fit used one) is the fit half's, with its consensus correlation. An assay without factors and without the declared
+#' batch (`ruv_batch_se`) keeps the exported kernel.
 #' @param fitFn,applyFn The omic's fit and contrast halves (`fitLipidDaAssayModel` and `applyLipidDaContrasts`, or the
 #'   metabolomics pair).
 #' @param data,contrast_strings,design_matrix,formula_string,sample_id_col,treat_lfc_cutoff,eBayes_trend,eBayes_robust,group_id,technical_replicate_id

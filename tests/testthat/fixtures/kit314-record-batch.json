@@ -1,0 +1,32 @@
+{
+  "omic_type": "proteomics",
+  "steps": [
+    {
+      "operation": "normalization-ruv",
+      "outcomes": {
+        "ruv_design": "groups_all_features_batch",
+        "ruv_replicate_structure": "group",
+        "ruv_grouping_variable": "group",
+        "ruv_k_rule": "user",
+        "ruv_k_typed": 1,
+        "ruv_k": 1,
+        "ruv_k_estimate": null,
+        "ruv_k_seed": null,
+        "ruv_k_permutations": null,
+        "ruv_control_rule": "all_features",
+        "ruv_control_list_sha256": null,
+        "ruv_control_list_count": null,
+        "ruv_control_list_found": null,
+        "ruv_control_count": null,
+        "ruv_first_pass_rule": null,
+        "ruv_da_method": "ruv_factors_batch_exact_se_trend_robust",
+        "ruv_se_method": "exact_se",
+        "ruv_test_method": "trend_robust",
+        "ruv_batch_column": "batch",
+        "ruv_batch_levels": "1;2;3",
+        "k": 1,
+        "ruv_applied": true
+      }
+    }
+  ]
+}

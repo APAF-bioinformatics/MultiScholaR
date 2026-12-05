@@ -1,0 +1,7 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+p15-full_first_pass_nulls	16	16	16	16	0	0	0	16	0	0	0	0	0	FALSE
+p15-full_groups_all_features	16	16	16	16	0	0	0	16	0	0	0	0	0	FALSE
+p15-full_legacy_correction	16	16	16	16	0	0	0	16	0	0	0	0	0	FALSE
+p15-full_legacy_covariates	16	16	16	16	0	0	0	16	0	0	0	0	0	FALSE
+p15-full_none	16	16	16	16	0	0	0	16	0	0	0	0	0	FALSE
+p15-full_supplied_controls	16	16	16	16	0	0	0	16	0	0	0	0	0	FALSE

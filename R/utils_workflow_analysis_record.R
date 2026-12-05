@@ -191,11 +191,16 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_k = if (isTRUE(result$ruv_applied)) saved$best_k else 0L, ruv_k_estimate = result$ruv_k_estimate,
                 ruv_k_seed = result$ruv_k_seed, ruv_k_permutations = result$k_estimate$permutations,
                 ruv_control_rule = switch(model$ruv_controls %||% "", all = "all_features", supplied = "supplied_list",
-                    first_pass = "first_pass_drop_top_25", NULL),
+                    first_pass = if (is.null(result$ruv_first_pass$ruv_first_pass_variant) ||
+                        !identical(result$ruv_first_pass$ruv_first_pass_variant, "least_changed")) "first_pass_drop_top_25" else
+                        RUV_FIRST_PASS_RULE, NULL),
                 ruv_control_list_sha256 = saved$parameters$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = listed - length(result$ruv_control_list_unmatched), ruv_control_count = model$control_count,
                 ruv_first_pass_rule = if (identical(saved$parameters$ruv_design, "first_pass_nulls")) "limma_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
+            # KIT-313: the first-pass rule's share, floor and estimator as their own fields, and the joint check (this design only).
+            if (!is.null(result$ruv_first_pass)) outcomes[names(result$ruv_first_pass)] <- result$ruv_first_pass
         }
     }
     # KIT-129 sixth pass item 4: DIA with limpa's declared rules, the same fields (today's product names no k rule).
@@ -208,7 +213,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
             control_rule <- saved$ruv_control_rule
             listed <- if (identical(control_rule, "supplied_list")) length(unique(saved$parameters$ruv_control_ids %||% character()))
             outcomes[RUV_DESIGN_RECORD_FIELDS] <- ruvDesignRecordFields(
-                ruv_design = switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = "first_pass_nulls",
+                ruv_design = saved$parameters$ruv_design %||% switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = ,
+                    first_pass_least_changed = "first_pass_nulls",
                     all_features = if (identical(saved$replicate_structure, "technical_replicates")) "technical_replicates" else
                         "groups_all_features", NULL),
                 ruv_replicate_structure = saved$replicate_structure, ruv_grouping_variable = saved$parameters$ruv_grouping_variable,
@@ -218,12 +224,15 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_sha256 = if (length(listed)) trxControlListSha256(trxCanonicalControlIds(saved$parameters$ruv_control_ids)),
                 ruv_control_list_count = listed, ruv_control_list_found = if (length(listed)) listed - length(result$controls_unmatched),
                 ruv_control_count = saved$control_count,
-                ruv_first_pass_rule = if (identical(control_rule, "first_pass_drop_top_25")) "dpcde_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_first_pass_rule = if (control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE)) "dpcde_f_test_groups",
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
             outcomes$ruv_applied <- isTRUE(saved$ruv_applied)
             outcomes$ruv_not_applied_reason <- saved$ruv_not_applied_reason %||% NA_character_
             association <- result$ruv_group_association
             if (!is.null(association)) outcomes[ruvGroupAssociationRecordFields] <- association[ruvGroupAssociationRecordFields]
+            # KIT-313: the first-pass rule's share, floor and estimator as their own fields, and the joint check.
+            if (!is.null(result$ruv_first_pass)) outcomes[names(result$ruv_first_pass)] <- result$ruv_first_pass
         }
     }
     # KIT-031/032 (KIT-094: the binding's hook): an omics step's own outcomes, from the binding whose prefix it carries.
@@ -305,7 +314,8 @@ workflowRuvDesignSummary <- function(record) {
     reasons <- unique(stats::na.omit(unlist(c(o$ruv_not_applied_reason_per_assay, o$ruv_not_applied_reason))))
     none <- identical(design, "none")
     rows <- list(
-        list(t[["approach"]], word("design_", design)),
+        list(t[["approach"]], word("design_", if (identical(design, "first_pass_nulls") &&
+            identical(one(o$ruv_control_rule), "first_pass_drop_top_25")) "first_pass_nulls_earlier" else design)),
         list(t[["replicates"]], if (!none && !is.null(one(o$ruv_replicate_structure)))
             sprintf(word("replicates_", o$ruv_replicate_structure), one(o$ruv_grouping_variable) %||% "not recorded")),
         list(t[["k_rule"]], if (!none) word("rule_", o$ruv_k_rule)),
@@ -318,6 +328,13 @@ workflowRuvDesignSummary <- function(record) {
             one(o$ruv_control_list_sha256) %||% "not recorded")),
         list(t[["list_kept"]], kept),
         list(t[["first_pass"]], word("first_", o$ruv_first_pass_rule)),
+        # KIT-313: the first-pass rule's share and floor, and the joint check of the factors against the groups
+        list(t[["first_pass_share"]], if (identical(one(o$ruv_control_rule), RUV_FIRST_PASS_RULE) && !is.null(one(o$ruv_first_pass_control_share)))
+            sprintf(t[["first_pass_share_value"]], 100 * one(o$ruv_first_pass_control_share), features, one(o$ruv_first_pass_control_min) %||% 0)),
+        list(t[["design_correlation"]], if (!is.null(o$ruv_design_correlation_per_assay) || !is.null(one(o$ruv_design_correlation)))
+            sprintf("%s (%s)", per_assay(lapply(o$ruv_design_correlation_per_assay, function(v) round(unlist(v), 3))) %||%
+                as.character(round(one(o$ruv_design_correlation), 3)), one(o$ruv_design_correlation_outcome) %||%
+                paste(unique(unlist(o$ruv_design_correlation_outcome_per_assay)), collapse = ", "))),
         list(t[["se"]], word("se_", o$ruv_se_method)),
         list(t[["test"]], word("test_", o$ruv_test_method)),
         list(t[["not_applied"]], if (length(reasons)) paste(reasons, collapse = "; ")),
@@ -331,7 +348,9 @@ workflowRuvDesignSummary <- function(record) {
         sprintf(t[["methods_not_applied"]], method, if (length(reasons)) paste(reasons, collapse = "; ") else "no factor was estimated")
     } else {
         control_words <- switch(one(o$ruv_control_rule) %||% "", supplied_list = sprintf(t[["controls_supplied"]], controls %||% listed, features),
-            first_pass_drop_top_25 = sprintf(t[["controls_first_pass"]], features), sprintf(t[["controls_all"]], features))
+            first_pass_drop_top_25 = sprintf(t[["controls_first_pass_earlier"]], features),
+            first_pass_least_changed = sprintf(t[["controls_first_pass"]], features),
+            sprintf(t[["controls_all"]], features))
         tail <- list(k, word("rule_", o$ruv_k_rule) %||% "not recorded", word("se_", o$ruv_se_method) %||% "not recorded",
             word("test_", o$ruv_test_method) %||% "not recorded")
         sentence <- if (identical(one(o$ruv_method), "RUVg")) do.call(sprintf, c(list(t[["methods_applied_ruvg"]], method, control_words), tail)) else
@@ -641,7 +660,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (is.null(value)) "not recorded" else value
     }
     step_defaults <- unique(vapply(steps, function(step) step$defaults_sha256, character(1)))
-    list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
+    record <- list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
         workflow = snapshot$workflow_type %||% NA_character_,
         omic_type = context$omic_type %||% "proteomics", # KIT-070: the owner's omic (the replay's directories)
         store_identity = list(project_id = context$store$identity$project_id %||% NA_character_,
@@ -665,6 +684,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         limits = list(
             external_resources = "services queried inside a worker process are not recorded (KIT-026); the list covers queries made by the controlling process",
             legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
+    # KIT-302: the options and step counts of a PSM roll-up at import, present only for a store that had one (a record
+    # without it is unchanged; never a NULL element, the record is written with null = "null").
+    psm_rollup <- workflowRecordPsmRollup(manager)
+    if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    record
+}
+
+#' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordPsmRollup <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$psm_rollup
 }
 
 #' Write the analysis record as JSON. Doubles are written with 17 significant digits so every value restores
@@ -802,10 +834,29 @@ workflowReplayRuleMarkers <- list(
     # counted such a value as missing and wrote no mark ("missing"). The row is the last one at the time of writing.
     threshold_values_in_filter = list(option = "MultiScholaR.missing_filter_threshold_rule", current = "present",
         earlier = "missing"),
+    # KIT-313 (VAL-550, VAL-554 O-5): the first-pass controls of the design first_pass_nulls are the features that changed
+    # least, at most the declared share of them, and the joint check of the factors against the groups may refuse
+    # ("least_changed_share"); records made before kept the 75 percent outside the 25 percent most significant and never
+    # refused ("drop_top_25"). Listed by every RUV step's base declaration; the first-pass variant carries the parameters.
+    ruv_first_pass_controls = list(option = "MultiScholaR.ruv_first_pass_controls", current = "least_changed_share",
+        earlier = "drop_top_25"),
+    # KIT-313 (VAL-554 O-1): transcriptomics estimates the first-pass factors by RUVs with the groups as replicate sets
+    # ("ruvs_groups"); records made before used RUVg with the controls alone ("ruvg"). Transcriptomics only.
+    ruv_first_pass_estimator = list(option = "MultiScholaR.ruv_first_pass_estimator", current = "ruvs_groups",
+        earlier = "ruvg"),
     # KIT-312 (VAL-547, VAL-553): a RUV step under the design supplied_controls removes the listed controls from the
     # tables that go to the DA and to every other consumer, and refuses a protected list other than its own ("removed");
     # records made before tested them in transcriptomics and proteomics and checked nothing ("tested").
-    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"))
+    ruv_supplied_controls = list(option = "MultiScholaR.ruv_supplied_controls", current = "removed", earlier = "tested"),
+    # KIT-318 (VAL-597, VAL-600 (3)): the legacy transcriptomics RUV step estimates its factors on upper-quartile counts
+    # ("upper_quartile", as the declared designs do); records made before estimated them on the raw filtered counts ("raw").
+    # Listed by the `trx_ruvs` declaration, declared designs included; there is no outcome field. A step run on raw counts (the
+    # request chose them, VAL-643) lists the marker with the value "raw", which replays as the earlier rule too.
+    trx_ruv_estimation_counts = list(option = "MultiScholaR.trx_ruv_estimation", current = "upper_quartile", earlier = "raw"),
+    # KIT-320 (VAL-651 (3)): a RUV step of a batch design without factors declares the exact per-comparison standard
+    # error in the state ("exact_per_comparison"); records made before tested the batch alone with contrasts.fit
+    # ("contrasts_fit"). Classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: edgeR is exact).
+    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).
@@ -880,6 +931,14 @@ workflowReplayRuleOptions <- function(step, declaration) {
     options <- list()
     for (marker in intersect(names(declaration$fixed), names(workflowReplayRuleMarkers)))
         options[[workflowReplayRuleMarkers[[marker]]$option]] <- workflowReplayRule(step, marker)
+    # KIT-313: a step recorded under the current first-pass rule replays with the check's bounds it recorded
+    if ("ruv_first_pass_controls" %in% names(declaration$fixed) && identical(workflowReplayRule(step, "ruv_first_pass_controls"),
+        workflowReplayRuleMarkers$ruv_first_pass_controls$current)) {
+        recorded <- ruvFirstPassRecordedCheck(step)
+        if (!is.null(recorded)) options[["MultiScholaR.ruv_first_pass_recorded_check"]] <- recorded else if (ruvFirstPassStepCurrent(step))
+            rlang::abort(sprintf("the recorded step %s ran the current first-pass rule but holds no check bounds; it is not replayed against the current limits table",
+                step$operation %||% "(unnamed)"), class = "ruv_first_pass_recorded_bounds_missing")
+    }
     options
 }
 
@@ -1023,7 +1082,7 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         if (is.null(entry)) cli::cli_abort("step {.val {step$state}} cannot be replayed: operation {.val {operation}}",
             class = "workflow_replay_unsupported")
         # KIT-129 sixth pass item 5: a new design's recorded request parameters replay with it (a legacy record names none).
-        parameters <- workflowReplayParameters(step$parameters, union(entry$parameters, RUV_DESIGN_REQUEST_PARAMETERS))
+        parameters <- workflowReplayParameters(step$parameters, union(entry$parameters, c(RUV_DESIGN_REQUEST_PARAMETERS, RUV_FIRST_PASS_PARAMETERS)))
         assertReplayRuvControlList(parameters, step)
         variant <- if (is.null(step$variant) || is.na(step$variant)) entry$default_variant else step$variant
         # KIT-187: a step whose declaration fixes a rule marker replays, for that step alone, with the rule it was made with.
@@ -1404,6 +1463,12 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-302: the PSM roll-up's step counts, one sheet, only when the record has them.
+    psm_counts <- record$psm_rollup$counts
+    if (length(psm_counts)) {
+        if (is.data.frame(psm_counts)) psm_counts <- lapply(seq_len(nrow(psm_counts)), function(i) as.list(psm_counts[i, , drop = FALSE]))
+        out$psm_rollup <- frame(psm_counts, c("plex", "step", "n"))
+    }
     # KIT-142: an integration record's own sheets (none for an omic's record).
     if (identical(record$omic_type, "integration")) out <- c(out, integrationRecordTables(record))
     out
@@ -1415,7 +1480,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }
@@ -1538,6 +1603,8 @@ workflowRecordReportSources <- list(
     ruvcov_control_count = list(record = c("outcomes", "protein_ruv_covariates", "control_count")),
     ruvcov_replicate_structure = list(record = c("outcomes", "protein_ruv_covariates", "replicate_structure")),
     ruvcov_mode = list(record = c("outcomes", "protein_ruv_covariates", "ruv_mode")),
+    # KIT-320: the contrast step the RUV step names (the limpa report's contrast sentence)
+    ruvcov_se_method = list(record = c("outcomes", "protein_ruv_covariates", "ruv_se_method")),
     da_ruv_mode = list(record = c("model", "ruv_mode")),
     da_model = list(record = c("model", "model")),
     da_formula_used = list(record = c("model", "formula_used")),

@@ -1,0 +1,7 @@
+run	assay	contrast	tested	significant	up	down	k
+cox-full_first_pass_nulls	all	H_vs_L	5011	3802	1567	2235	1
+cox-full_groups_all_features	all	H_vs_L	5011	3825	1572	2253	1
+cox-full_legacy_automatic	all	H_vs_L	5011	4034	1623	2411	1
+cox-full_legacy_manual	all	H_vs_L	4500	3874	1535	2339	3
+cox-full_none	all	H_vs_L	5011	3928	1604	2324	NA
+cox-full_supplied_controls	all	H_vs_L	5011	3841	1574	2267	1

@@ -32,12 +32,15 @@ trxNormGridParameters <- function(input) {
         trxRuvGridParameters("automatic", number(input$auto_percentage_min, 5), number(input$auto_percentage_max, 30),
             number(input$auto_percentage_step, 5), number(input$k_penalty_weight, 0.05))
     }
+    # KIT-318 (VAL-643): only the choice of raw counts travels (the default request keeps today's identity).
+    if (identical(input$ruv_estimation_counts, "raw")) grid$ruv_estimation_counts <- "raw"
     # KIT-129 fourth pass item 2: with the gate on, the RUV design section's choice travels with the grid's parameters,
     # and `trxNormRuvRequest` takes the design's alone; the seed only where the kernel estimates k (its canonical form).
     choice <- omicNormRuvDesignChoice(input, omicNormRuvRunTable("transcriptomics"), "transcriptomics")
     if (is.null(choice) || isTRUE(choice$legacy)) return(grid)
     c(grid, list(ruv_design = choice$ruv_design, ruv_k = choice$ruv_k, ruv_k_rule = choice$ruv_k_rule,
-        ruv_control_ids = choice$ruv_control_ids, ruv_k_seed = if (identical(choice$ruv_k_rule, "num_sv_be")) choice$ruv_k_seed))
+        ruv_control_ids = choice$ruv_control_ids, ruv_k_seed = if (identical(choice$ruv_k_rule, "num_sv_be")) choice$ruv_k_seed,
+        ruv_batch_column = choice$ruv_batch_column))
 }
 
 #' What the lipid RUV QC renderers show for the one count table, from the grid product: the CCA panels, k, percentage,

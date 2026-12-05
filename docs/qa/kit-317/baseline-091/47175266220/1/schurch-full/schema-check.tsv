@@ -1,0 +1,6 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+schurch-full_first_pass_nulls	86	86	86	86	0	0	0	86	0	0	0	0	0	FALSE
+schurch-full_groups_all_features	86	86	86	86	0	0	0	86	0	0	0	0	0	FALSE
+schurch-full_legacy_automatic	86	86	86	86	0	0	0	86	0	0	0	0	0	FALSE
+schurch-full_legacy_manual	86	86	86	86	0	0	0	86	0	0	0	0	0	FALSE
+schurch-full_none	86	86	86	86	0	0	0	86	0	0	0	0	0	FALSE

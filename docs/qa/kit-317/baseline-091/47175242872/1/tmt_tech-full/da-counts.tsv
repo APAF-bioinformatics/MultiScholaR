@@ -1,0 +1,13 @@
+run	assay	contrast	tested	significant	up	down	k
+tmt_tech-full_none	all	L05_vs_L0125	4633	21	21	0	NA
+tmt_tech-full_none	all	L0667_vs_L0125	4633	28	28	0	NA
+tmt_tech-full_none	all	L0667_vs_L05	4633	0	0	0	NA
+tmt_tech-full_none	all	L1_vs_L0125	4633	34	34	0	NA
+tmt_tech-full_none	all	L1_vs_L05	4633	7	7	0	NA
+tmt_tech-full_none	all	L1_vs_L0667	4633	0	0	0	NA
+tmt_tech-full_technical_replicates	all	L05_vs_L0125	4633	41	38	3	14
+tmt_tech-full_technical_replicates	all	L0667_vs_L0125	4633	43	39	4	14
+tmt_tech-full_technical_replicates	all	L0667_vs_L05	4633	25	25	0	14
+tmt_tech-full_technical_replicates	all	L1_vs_L0125	4633	58	48	10	14
+tmt_tech-full_technical_replicates	all	L1_vs_L05	4633	36	35	1	14
+tmt_tech-full_technical_replicates	all	L1_vs_L0667	4633	32	31	1	14

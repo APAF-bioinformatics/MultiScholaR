@@ -4,11 +4,34 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-302, VAL-487, VAL-593, VAL-594). Proteome Discoverer TMT import now accepts a table of
+   peptide-spectrum matches (the PSMs export) as well as a protein table. MultiScholaR recognises the PSMs table from its
+   columns, shows how the matches would be combined and asks you to confirm before it does anything. The matches are combined
+   into one value per protein and TMT channel: matches with a q-value above 0.01 (which you can change) or with no q-value,
+   matches marked as rejected, matches that could belong to more than one protein, and spectra with matches to different
+   proteins are left out; a match is used only if every channel has a measured value; the protein value is the sum of its
+   matches. You can also leave out matches with a high isolation interference (50 % or 30 %). Each spectrum file is treated as
+   its own experiment unless you supply a table that says which files belong together. The number of matches left out at every
+   step is shown, saved with the project and written to the analysis record. The validation in the paper uses a separate,
+   declared script for the same rule without the study-specific spike-in consistency step; the import here is checked against
+   that script on a synthetic data set.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
+   the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
+   batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
+   pre-selected choice of every omic is unchanged. With the batch in the model and no RUV factors, each comparison's standard
+   error is exact per feature (the comparison refitted as a model coefficient), as it is when factors are in the model.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
+   when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
+   removes compounds that are low compared with the rest of the table. Nothing is changed or removed.
+
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
-   "Skip RUV" stays the pre-selected choice, and a default run is unchanged, unless you have supplied a control list: then the pre-selected
-   choice is the RUV that uses your list, and a default run is corrected.
+   The estimate from all features is the pre-selected choice, as in proteomics and transcriptomics (VAL-643), so a default run is corrected;
+   when the design declares technical replicates, the estimate from the technical replicates is pre-selected instead. "Skip RUV"
+   stays in the list. When you have supplied a control list, the pre-selected choice is the RUV that uses your list.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
@@ -23,12 +46,38 @@
 
 ### Changes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-318, VAL-597, VAL-643). Transcriptomics: the automatic and manual RUV step now estimates its
+   unwanted-variation factors on upper-quartile-normalised counts by default, as the declared designs do, so the first factor no longer
+   reproduces sequencing depth. You can choose the raw filtered counts of earlier versions in the normalisation tab. The
+   differential-expression model is unchanged; its results on this path change because the factors change. Records made before this
+   change that carry no mark of it replay as they were.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
+   is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
+   design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
+
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-553). In transcriptomics, classic proteomics and DIA with limpa, the controls you supply are no
    longer tested for differential abundance and no longer enter the model's variance estimate: the results under
    "supplied controls" change. In every omic, a run with a supplied list is refused unless RUV uses that same list (the supplied
    controls approach), so any other approach is refused until you clear the list and run the quality control again (lipidomics
    and metabolomics also refuse skipping RUV). To use a list in a project made with 0.9.1, enter the list in the design tab and run the quality control again; other
    projects replay as recorded.
+
+ * RUV option "Estimate from control features chosen from the data" (`first_pass_nulls`) is now described by its assumption
+   (draft wording, the owner's): most features do not change between your groups, and the controls are the features that
+   changed least in a first test of the groups, at most a declared share of them (`ruv_first_pass_control_share`, with a
+   floor `ruv_first_pass_control_min`; declared parameters of a first-pass variant of each RUV declaration, not exposed in
+   the application; the validation run of KIT-313 found no share that kept the results of the 75 percent rule, so the shipped
+   share stays 75 percent, with a floor of 20 controls in classic proteomics, lipidomics and metabolomics). In transcriptomics the
+   first-pass factors are now estimated by RUVSeq's RUVs with the groups as replicate sets (the other omics already used
+   RUV-III), after the counted transcriptomics sets showed the earlier RUVg estimate following the groups. A new check
+   compares all estimated factors together with the groups (their first canonical correlation) and records the value, with a
+   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain: 29 limits (25 of the 27 combinations of samples per group, groups and
+   number of factors) were accepted on simulated data, and no design is warned about by a limit of its own. Analysis records made before this change replay as recorded (the earlier 75 percent
+   rule, RUVg in transcriptomics, with no check, no warning, no refusal and none of the new record fields, so that the
+   products are the ones the earlier version wrote); a record made with this change replays with the check's bounds it
+   recorded, never against the limits as they stand later; new records name the rule `first_pass_least_changed`
+   (KIT-313; VAL-550, VAL-554, VAL-555, VAL-592).
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 

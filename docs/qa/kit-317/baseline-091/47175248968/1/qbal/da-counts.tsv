@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qbal_first_pass_nulls	all	D5_vs_D6	25100	10507	5564	4943	8
+qbal_groups_all_features	all	D5_vs_D6	25100	16670	8984	7686	8
+qbal_legacy_automatic	all	D5_vs_D6	25100	15604	8001	7603	4
+qbal_legacy_manual	all	D5_vs_D6	25100	14411	7308	7103	2
+qbal_none	all	D5_vs_D6	25100	11729	5921	5808	0

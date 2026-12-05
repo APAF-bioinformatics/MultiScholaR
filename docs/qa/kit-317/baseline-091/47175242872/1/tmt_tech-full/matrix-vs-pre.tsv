@@ -1,0 +1,3 @@
+run	option	read_as	differs
+tmt_tech-full_none	none	off	FALSE
+tmt_tech-full_technical_replicates	technical_replicates	correction	TRUE

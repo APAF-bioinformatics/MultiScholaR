@@ -899,12 +899,13 @@ test_that("(third pass item 3) DIA with limpa and transcriptomics: first-pass nu
         ruv_k_rule = "user", ruv_k = 1L))
     expect_identical(dia[c("ruv_control_rule", "ruv_k_rule", "ruv_k")], list(ruv_control_rule = "first_pass_drop_top_25", ruv_k_rule = "user", ruv_k = 1L))
     expect_identical(workflowRequestOperation(NULL, workflowOperationEntry("protein_ruv_covariates"), NULL, dia)$declaration$parameters,
-        diaRuvCovariatesOperation("declared")$parameters)
+        # KIT-313 section 3.2 (predictions.md, (c)): a request carrying the first pass's share selects the first-pass variant
+        diaRuvCovariatesOperation("declared", first_pass = TRUE)$parameters)
     trx <- trxNormRuvRequest(c(trxRuvGridParameters(), list(ruv_design = "first_pass_nulls", ruv_k = 1L, ruv_k_rule = "user")))
     expect_null(trx$grid)
     expect_identical(trx$design$ruv_design, "first_pass_nulls")
     expect_identical(workflowRequestOperation(NULL, workflowOperationEntry("trx_ruv_grid"), NULL, c(list(logcpm = "x"), trx$design))$declaration$parameters,
-        c("logcpm", trxRuvDesignParameterNames))
+        c("logcpm", trxRuvDesignParameterNames, RUV_FIRST_PASS_PARAMETERS))
     # DIA with limpa end to end: the compute half equals the declared kernel called directly
     skip_if_not_installed("limpa")
     skip_if_not_installed("fastlimpadpc")
@@ -918,7 +919,8 @@ test_that("(third pass item 3) DIA with limpa and transcriptomics: first-pass nu
         da <- computeDIAReferenceDaContrast(manager, final, kit129DaStep(manager, final, contrast), "limpa")$run$value
         list(value = run$value, table = kit129DaTable(manager, da, "Protein.Ids"))
     }))
-    expect_identical(process$value$ruv_control_rule, "first_pass_drop_top_25")
+    # KIT-313 section 3.1: the current first-pass rule is named first_pass_least_changed; the earlier name is still accepted
+    expect_identical(process$value$ruv_control_rule, RUV_FIRST_PASS_RULE)
     saved <- list()
     store <- list(checkpoint = function(value, label, from = NULL) {
         saved[[label]] <<- value
@@ -1070,11 +1072,22 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
     expect_true(all(key(thresholds) %in% key(consequences)))
     expect_identical(anyDuplicated(key(consequences)), 0L)
     # the shipped arm of each calibrated combination (KIT-129 final figures, 2026-11-20): recommended 34 (calibrated on
-    # arm 7), supplied list 35 (arm 8), first-pass nulls with the separation rule 40 (arm 5)
+    # arm 7), supplied list 35 (arm 8); first-pass nulls with the separation rule (arm 5): KIT-124 arm 40 (the confirmation round's
+    # shipped-code figures; the harness's approximate contrast step is not used for classic, DIA-limpa, lipidomics and
+    # metabolomics, CHECK-classic-sim-contrasts-20261206); transcriptomics has its own rows (arm 31) and an NA sweep row
     expect_identical(consequences$arm[match(key(thresholds), key(consequences))],
         unname(c(`7` = 34L, `8` = 35L, `5` = 40L)[as.character(thresholds$arm)]))
+    expect_identical(consequences$arm[key(consequences) == "transcriptomics first_pass_nulls num_sv_be"], 31L)
     root <- testthat::test_path("..", "..")
     read <- function(path) {
+        # KIT-313 3.6: the first-pass rows read the validation run's own table (columns sim, arm, cell, fdp)
+        if (startsWith(path, "limits-shipped/")) {
+            file <- file.path(root, "docs/qa/workflow-execution/kit/kit-313", path)
+            if (!file.exists(file)) return(NULL)
+            table <- utils::read.delim(file, stringsAsFactors = FALSE)
+            return(data.frame(simulator = table$sim, cell = table$cell, arm = table$arm, mean_fdp = table$fdp, subset = "full",
+                void = FALSE, stringsAsFactors = FALSE))
+        }
         file <- file.path(root, "docs/qa/workflow-execution/kit/kit-124/scored", path)
         if (file.exists(file)) utils::read.delim(file, stringsAsFactors = FALSE)
     }
@@ -1101,7 +1114,7 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
     sources <- unlist(consequences[startsWith(names(consequences), "source_")], use.names = FALSE)
     sources <- sources[!is.na(sources)]
     # (M42) and, at association 0.6, the same binding's measurement of the shipped arms (No RUV in classic: arm 37)
-    expect_true(all(startsWith(sources, "confirm-gha/") | grepl("^exact-gha/k124-cells.tsv arm 3[12] C[05]$", sources) |
+    expect_true(all(startsWith(sources, "confirm-gha/") | grepl("^limits-shipped/k313-arm-measures.tsv arm 31 (C0|C5|S3)$", sources) | grepl("^exact-gha/k124-cells.tsv arm 3[12] C[05]$", sources) |
         grepl("^final-20261118/s2/k124-cells.tsv arm 1 S3$", sources) |
         grepl("^confirm06-gha/s[1-4]/k124-cells.tsv arm (34|35|37|40) S3$", sources)))
     # M36's quoted figures for the recommended design, as shipped after the confirmation round
@@ -1112,18 +1125,25 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
         c("0.072", "0.085", "0.148", "0.642"))
     # (M42) association 0.6 is measured for every approach, as final-figures.tsv rounds it; classic without correction
     # is the shipped "No RUV" (arm 37)
-    expect_false(anyNA(consequences[c("fdp_06", "uncorrected_06")]))
-    percent <- function(x) sprintf("%.1f%%", 100 * x)
+    # except the first-pass rows with the separation rule, which no arm measured (KIT-313 3.6)
+    unmeasured <- key(consequences) == "transcriptomics first_pass_nulls sweep_bounded"
+    expect_identical(is.na(consequences$fdp_06), unmeasured)
+    expect_false(anyNA(consequences[c("uncorrected_06", "source")]))
+    expect_true(all(is.na(consequences[unmeasured, c("arm", "fdp_0", "fdp_03", "fdp_06")])))
+    percent <- function(x) ifelse(is.na(x), NA_character_, sprintf("%.1f%%", 100 * x))
     expect_identical(stats::setNames(percent(consequences$fdp_06), key(consequences)), c(
         "proteomics groups_all_features num_sv_be" = "6.3%", "proteomics supplied_controls num_sv_be" = "6.0%",
-        "proteomics first_pass_nulls sweep_bounded" = "28.0%", "dia_limpa groups_all_features num_sv_be" = "6.6%",
-        "dia_limpa supplied_controls num_sv_be" = "7.3%", "dia_limpa first_pass_nulls sweep_bounded" = "30.2%",
+        "proteomics first_pass_nulls sweep_bounded" = "28.0%",
+        "dia_limpa groups_all_features num_sv_be" = "6.6%", "dia_limpa supplied_controls num_sv_be" = "7.3%",
+        "dia_limpa first_pass_nulls sweep_bounded" = "30.2%",
         "transcriptomics groups_all_features num_sv_be" = "5.2%", "transcriptomics supplied_controls num_sv_be" = "4.8%",
-        "transcriptomics first_pass_nulls sweep_bounded" = "9.6%", "lipidomics groups_all_features num_sv_be" = "14.8%",
-        "lipidomics supplied_controls num_sv_be" = "13.6%", "lipidomics first_pass_nulls sweep_bounded" = "56.2%",
+        "transcriptomics first_pass_nulls num_sv_be" = "19.7%", "transcriptomics first_pass_nulls sweep_bounded" = NA_character_,
+        "lipidomics groups_all_features num_sv_be" = "14.8%", "lipidomics supplied_controls num_sv_be" = "13.6%",
+        "lipidomics first_pass_nulls sweep_bounded" = "56.2%",
         "metabolomics groups_all_features num_sv_be" = "14.8%", "metabolomics supplied_controls num_sv_be" = "13.6%",
         "metabolomics first_pass_nulls sweep_bounded" = "56.2%"))
-    expect_identical(unique(percent(consequences$uncorrected_06[consequences$omic == "proteomics"])), "59.3%")
+    expect_identical(unique(percent(consequences$uncorrected_06[consequences$omic == "proteomics"])),
+        "59.3%")
     # a check against a limit records its approach's figures
     group <- rep(c("A", "B"), each = 6L)
     check <- ruvGroupAssociationCheck(cbind(W1 = rep(c(1, -1), 6L)), group, "transcriptomics", "groups_all_features", "num_sv_be")
@@ -1762,6 +1782,324 @@ test_that("(KIT-312 T6b) transcriptomics: a record without the marker replays un
     }
 })
 
+# KIT-313 T6b: a record as 0.9.1 wrote it: the first-pass replay markers are not there, and the earlier first-pass rule applies.
+kit313StripMarker <- function(record) {
+    markers <- c("ruv_first_pass_controls", "ruv_first_pass_estimator")
+    for (i in seq_along(record$steps)) {
+        record$steps[[i]]$parameters <- Filter(function(parameter) !(parameter$name %in% markers), record$steps[[i]]$parameters)
+    }
+    record
+}
+
+# A planted bound every small design is inside (refusal and warning at 0), so that a refusal would show.
+kit313PlantedLimits <- function(omic, estimators, bound = 0) {
+    grid <- expand.grid(estimator = estimators, groups = 2:6, k = 1:3, stringsAsFactors = FALSE)
+    data.frame(omic = omic, estimator = grid$estimator, samples_per_group = 1L, groups = grid$groups, k = grid$k, warn_above = bound,
+        refuse_above = bound, basis = "simulator", setting_run = "test", acceptance_run = "test", warn_acceptance_outcome = "accepted",
+        refuse_acceptance_outcome = "accepted", stringsAsFactors = FALSE)
+}
+
+# The check's and the first-pass variant's record fields (VAL-592: none of them exists in a record made at the earlier rule).
+kit313NewFieldNames <- function(record, operation) {
+    step <- Filter(function(step) identical(step$operation, operation), record$steps)[[1L]]
+    grep("^ruv_design_correlation|^ruv_design_se_inflation|^ruv_first_pass_(control|estimator|variant)", names(step$outcomes), value = TRUE)
+}
+
+test_that("(KIT-313 T6b) classic proteomics and DIA: a record without the first-pass markers replays under the earlier rule to the same states, past a planted bound", {
+    skip_if_not_installed("sva")
+    # the bound is planted AFTER the record is made (the limits table changes after records exist)
+    planted <- kit313PlantedLimits("proteomics", "RUV-III")
+    live <- planted[0L, ]
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
+    newManager <- function(root) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-t6b", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+        manager
+    }
+    normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    root <- withr::local_tempdir()
+    manager <- newManager(root)
+    withr::defer(closeDIAStateAdapter(manager))
+    # what 0.9.1 did: the earlier first-pass rule, the supplied-list rule untouched (no list here)
+    withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"), normalise(manager))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(manager, json)
+    record <- kit313StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+    # VAL-592: the earlier rule runs no check and records none of its fields
+    expect_identical(kit313NewFieldNames(record, "normalization-ruv"), character())
+    live <- planted
+    project <- kit129ReplayProject(root, c("initial", "protein_replicate_filtered"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin, kit129ReplayInputs(record, root),
+        list(), withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    # non-vacuity: the current rule refuses at that bound
+    other <- newManager(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(other))
+    expect_error(normalise(other), "follow your groups")
+})
+
+test_that("(KIT-313 T6b) transcriptomics: a record without the first-pass markers replays under the earlier rule and RUVg to the same states, past a planted bound", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    # the bound is planted AFTER the record is made
+    planted <- kit313PlantedLimits("transcriptomics", c("RUVs", "RUVg"))
+    live <- planted[0L, ]
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    preconditions <- c("initial", "trx_raw_data_s4")
+    design <- trxRuvDesignParameters("first_pass_nulls", 2L, "user")
+    fixture <- kit129TrxOwner()
+    owner <- fixture$owner
+    # what 0.9.1 did: the first pass takes the controls outside the top 25 per cent and estimates the factors with RUVg
+    withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25", MultiScholaR.ruv_first_pass_estimator = "ruvg"),
+        kit129Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = design)))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(owner, json)
+    record <- kit313StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+    expect_identical(kit313NewFieldNames(record, "trx_ruvs"), character())
+    live <- planted
+    project <- kit129ReplayProject(fixture$source_dir, preconditions)
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin,
+        kit129ReplayInputs(record, fixture$source_dir), fixture$paths, withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(owner$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    # non-vacuity: the current rule (RUVs, least changed) refuses at that bound
+    current <- kit129TrxOwner()
+    expect_error(kit129Quiet(runTrxReferenceRuvs(current$owner, NULL, list(), design_parameters = design)), "follow your groups")
+})
+
+# KIT-313 (decision of 2026-12-05): a step run at the current rule records the check's bounds, and its replay uses them, never the
+# live limits table: a record made under table A (a bound no design exceeds) replays under table B (bound 0, which refuses a live run)
+# to the same states, with no mismatch and the recorded check fields; a fresh run under table B refuses.
+kit313CheckFields <- function(record, operation) {
+    step <- Filter(function(step) identical(step$operation, operation), record$steps)[[1L]]
+    grep("^ruv_design_correlation", names(step$outcomes), value = TRUE)
+}
+
+test_that("(KIT-313 T3, table A to B) classic proteomics and DIA: a record under one limits table replays identically under another, which refuses a fresh run", {
+    skip_if_not_installed("sva")
+    live <- kit313PlantedLimits("proteomics", "RUV-III", 1)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
+    newManager <- function(root) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-ab", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+        manager
+    }
+    normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    root <- withr::local_tempdir()
+    manager <- newManager(root)
+    withr::defer(closeDIAStateAdapter(manager))
+    normalise(manager)
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(manager, json)
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    expect_true(length(kit313CheckFields(record, "normalization-ruv")) > 0L)
+    live <- kit313PlantedLimits("proteomics", "RUV-III", 0)
+    project <- kit129ReplayProject(root, c("initial", "protein_replicate_filtered"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin, kit129ReplayInputs(record, root),
+        list(), withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    other <- newManager(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(other))
+    expect_error(normalise(other), "follow your groups")
+})
+
+test_that("(KIT-313 T3, table A to B) DIA with limpa: a record under one limits table replays identically under another, which refuses a fresh run", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    skip_if_not_installed("fastlimpadpc")
+    live <- kit313PlantedLimits("dia_limpa", "RUV-III", 1)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    sim <- kit129LimpaSimulate(129L, proteins = 120L, per_group = 5L)
+    quantified <- kit129Quiet(kit129LimpaQuantify(sim, "fastlimpadpc"))
+    parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "first_pass_drop_top_25", ruv_k_rule = "user",
+        ruv_k = 1L, ruv_k_seed = 5L)
+    newManager <- function(root) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-ab-limpa", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA_LIMPA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("correlation_filtered", quantified, list(), "fixture")
+        manager
+    }
+    runStep <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceRuvCovariates(manager, getDIAStateReference(manager), parameters)
+        commit <- diaRuvCovariatesCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run
+    }))
+    root <- withr::local_tempdir()
+    manager <- newManager(root)
+    withr::defer(closeDIAStateAdapter(manager))
+    runStep(manager)
+    expect_true(length(kit313CheckFields(buildWorkflowAnalysisRecord(manager), "protein_ruv_covariates")) > 0L)
+    live <- kit313PlantedLimits("dia_limpa", "RUV-III", 0)
+    saved <- kit129SaveReopenReplay(manager, root, c("initial", "correlation_filtered"))
+    expect_identical(saved$replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(saved$replay$mismatches), character())
+    other <- newManager(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(other))
+    expect_error(runStep(other), "follow your groups")
+})
+
+test_that("(KIT-313 T3, table A to B) transcriptomics: a record under one limits table replays identically under another, which refuses a fresh run", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    live <- kit313PlantedLimits("transcriptomics", "RUVs", 1)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    design <- trxRuvDesignParameters("first_pass_nulls", 2L, "user")
+    fixture <- kit129TrxOwner()
+    owner <- fixture$owner
+    kit129Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = design))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(owner, json)
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    expect_true(length(kit313CheckFields(record, "trx_ruvs")) > 0L)
+    live <- kit313PlantedLimits("transcriptomics", "RUVs", 0)
+    project <- kit129ReplayProject(fixture$source_dir, c("initial", "trx_raw_data_s4"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin,
+        kit129ReplayInputs(record, fixture$source_dir), fixture$paths, withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(owner$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    current <- kit129TrxOwner()
+    expect_error(kit129Quiet(runTrxReferenceRuvs(current$owner, NULL, list(), design_parameters = design)), "follow your groups")
+})
+
+# The classes of the warnings an expression raises (raised ones are muffled, the output is dropped).
+kit313WarningClasses <- function(expr) {
+    classes <- character()
+    utils::capture.output(withCallingHandlers(expr, warning = function(w) {
+        classes <<- c(classes, class(w))
+        invokeRestart("muffleWarning")
+    }, message = function(m) invokeRestart("muffleMessage")))
+    classes
+}
+
+test_that("(KIT-313 T6b) DIA with limpa: a record without the first-pass markers replays at the earlier rule, with no check and no new name in the product", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    skip_if_not_installed("fastlimpadpc")
+    # the bound is planted AFTER the record is made
+    planted <- kit313PlantedLimits("dia_limpa", "RUV-III")
+    live <- planted[0L, ]
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    sim <- kit129LimpaSimulate(129L, proteins = 120L, per_group = 5L)
+    quantified <- kit129Quiet(kit129LimpaQuantify(sim, "fastlimpadpc"))
+    root <- withr::local_tempdir()
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-t6b-limpa", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA_LIMPA")
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("correlation_filtered", quantified, list(), "fixture")
+    # what 0.9.1 did: the earlier first-pass rule
+    run <- withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"), {
+        parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "first_pass_drop_top_25", ruv_k_rule = "user",
+            ruv_k = 1L, ruv_k_seed = 5L)
+        kit129Quiet(withDIAStateScope(manager, function() {
+            run <- computeDIAReferenceRuvCovariates(manager, getDIAStateReference(manager), parameters)
+            commit <- diaRuvCovariatesCommit(manager, parameters, run)
+            commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+            run
+        }))
+    })
+    # VAL-592: no check, no new name in the product, none of the fields in the record
+    expect_false("ruv_first_pass" %in% names(run$value$ruv_result))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(manager, json)
+    record <- kit313StripMarker(jsonlite::read_json(json, simplifyVector = FALSE))
+    expect_identical(kit313NewFieldNames(record, "protein_ruv_covariates"), character())
+    live <- planted
+    project <- kit129ReplayProject(root, c("initial", "correlation_filtered"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin, kit129ReplayInputs(record, root),
+        list(), withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+})
+
+# KIT-313 T5 (guard, N-09): a design other than first_pass_nulls, at the current rule and under a bound that a first-pass run would
+# be refused at, is not refused, raises no joint-check warning and writes no check field (and, where the product is read, no new name).
+test_that("(KIT-313 T5) classic proteomics and DIA: another design gains no field, no warning and no refusal", {
+    skip_if_not_installed("sva")
+    live <- kit313PlantedLimits("proteomics", "RUV-III")
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    root <- withr::local_tempdir()
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-t5", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features", ruv_k_rule = "user", ruv_k_seed = NULL))
+    classes <- kit313WarningClasses(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+    }))
+    expect_false(any(c("ruv_factors_follow_groups_warning", "ruv_warning") %in% classes))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(manager, json)
+    expect_identical(kit313NewFieldNames(jsonlite::read_json(json, simplifyVector = FALSE), "normalization-ruv"), character())
+})
+
+test_that("(KIT-313 T5) DIA with limpa: another control rule gains no field, no warning, no refusal and no name in the product", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    skip_if_not_installed("fastlimpadpc")
+    live <- kit313PlantedLimits("dia_limpa", "RUV-III")
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    sim <- kit129LimpaSimulate(129L, proteins = 120L, per_group = 5L)
+    quantified <- kit129Quiet(kit129LimpaQuantify(sim, "fastlimpadpc"))
+    manager <- kit129LimpaManager(quantified)
+    parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "all_features", ruv_k_rule = "user", ruv_k = 1L,
+        ruv_k_seed = 5L)
+    run <- NULL
+    classes <- kit313WarningClasses(withDIAStateScope(manager, function() {
+        run <<- computeDIAReferenceRuvCovariates(manager, getDIAStateReference(manager), parameters)
+        commit <- diaRuvCovariatesCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+    }))
+    expect_false(any(c("ruv_factors_follow_groups_warning", "ruv_warning") %in% classes))
+    expect_false("ruv_first_pass" %in% names(run$value$ruv_result))
+    expect_identical(kit313NewFieldNames(buildWorkflowAnalysisRecord(manager), "protein_ruv_covariates"), character())
+})
+
+test_that("(KIT-313 T5) transcriptomics: another design gains no field, no warning and no refusal", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    live <- kit313PlantedLimits("transcriptomics", c("RUVs", "RUVg"))
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    fixture <- kit129TrxOwner()
+    owner <- fixture$owner
+    classes <- kit313WarningClasses(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("groups_all_features", 2L, "user")))
+    expect_false(any(c("ruv_factors_follow_groups_warning", "ruv_warning") %in% classes))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(owner, json)
+    expect_identical(kit313NewFieldNames(jsonlite::read_json(json, simplifyVector = FALSE), "trx_ruvs"), character())
+})
+
 test_that("(sixth pass items 4 and 5) DIA with limpa: the record carries the declared rules; save, reopen and replay give the same states", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     skip_if_not_installed("sva")
@@ -1896,4 +2234,39 @@ test_that("(seventh pass item 3) classic proteomics: the integration input names
     testthat::local_mocked_bindings(workflowRecordStepOutcomes = function(...) list(), .package = "MultiScholaR")
     without <- write_manifest(file.path(root, "without", "proteomics"))
     expect_identical(head_bytes, without)
+})
+
+# KIT-314 (closure re-check 3, N-12): the batch design is replayed through the journey, not only selected. The record of a classic
+# `groups_all_features_batch` step is saved, reopened and replayed on a copy; the states and their fingerprints are the same.
+test_that("(KIT-314 N-12) classic proteomics: the record of groups_all_features_batch saves, reopens and replays to the same states", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    # a batch that crosses the groups: within every group the samples alternate between the two batches
+    object@design_matrix$batch <- stats::ave(seq_len(nrow(object@design_matrix)), object@design_matrix[[object@group_id]],
+        FUN = function(i) rep(c("b1", "b2"), length.out = length(i)))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features_batch", ruv_k_rule = "user", ruv_k_seed = 11L,
+        ruv_batch_column = "batch"))
+    root <- withr::local_tempdir()
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit314-n12", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+    value <- kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    expect_identical(value$ruv_model$ruv_batch_column, "batch")
+    record <- buildWorkflowAnalysisRecord(manager)
+    step <- Filter(function(step) identical(step$operation, "normalization-ruv"), record$steps)[[1L]]
+    expect_identical(step$outcomes$ruv_design, "groups_all_features_batch")
+    expect_identical(step$outcomes$ruv_batch_column, "batch")
+    expect_identical(kit129StepParameter(step, "ruv_batch_column"), "batch")
+    saved <- kit129SaveReopenReplay(manager, root, c("initial", "protein_replicate_filtered"))
+    expect_identical(saved$replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(saved$replay$mismatches), character())
 })

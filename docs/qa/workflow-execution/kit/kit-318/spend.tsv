@@ -1,0 +1,20 @@
+run_name	run_id	job_minutes	core_hours	cumulative_core_hours	ceiling_core_hours
+kit318-new-file-a2fa962a	47491167363	47.2	3.14	3.14	30 (engineering)
+kit318-dependents-check-a2fa962a	47492451247	541.2	36.08	39.22	30 (engineering): EXCEEDED by 9.22 core-h
+kit318-lifecycle-21c5e5ec	47496608847	13.1	0.87	0.87	40 (check budget)
+kit318-pilot-a-21c5e5ec	47497831242	13.5	0.90	1.77	40 (check budget)
+kit318-pilot-b-21c5e5ec	47497833680	11.5	0.77	2.54	40 (check budget)
+kit318-pilot-c-21c5e5ec	47497836119	14.7	0.98	3.52	40 (check budget)
+kit318-pilot-d-21c5e5ec	47497838698	14.3	0.95	4.47	40 (check budget)
+kit318-summary-lifecycle-fda07e7d	47501128310	12.4	0.83	5.30	40 (check budget)
+projection-decision-8x250	-	168	12.3	17.6	40 (check budget; projected, 8 jobs x about 21 min x 4 / 60 plus 10 percent)
+kit318-decision-8-jobs	8 runs	163.6	10.91	16.21	40 (check budget)
+kit318-decision-summary-d9bf01b8	47504530246	11.0	0.73	16.94	40 (check budget)
+kit318-r04-pair-1697da04 (failed at load)	47547062934	143.97	9.60	(r0.4 pass total 14.1 of 15)
+kit318-r04-new-file-0f757425	47548943897	26.95	1.80	
+kit318-r04-dependents-0f757425	47548941378	40.85	2.72	
+ceiling-I04 (coordinator)	-	-	-	20 core-h on top of the 14.1 already spent (34.1 cumulative this item)
+kit318-i04-6f36262e	47551083365	208.5	13.90	I04 cumulative 14.8 of 20
+kit318-i04b-23c90d64	47555410483	13.6	0.91	
+kit318-s03-e2842cfe	47559822037	163.55	10.90	I04 cumulative 25.71 of 29
+kit318-omicnorm-7aaad96d	47563023051	33.35	2.22	I04 cumulative 27.93 of 29

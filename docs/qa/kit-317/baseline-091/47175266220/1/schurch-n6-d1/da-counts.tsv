@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+schurch-n6-d1_first_pass_nulls	all	Snf2_vs_WT	6131	511	167	344	3
+schurch-n6-d1_groups_all_features	all	Snf2_vs_WT	6131	3603	1778	1825	3
+schurch-n6-d1_legacy_automatic	all	Snf2_vs_WT	6131	2392	1179	1213	1
+schurch-n6-d1_legacy_manual	all	Snf2_vs_WT	6131	3061	1520	1541	2
+schurch-n6-d1_none	all	Snf2_vs_WT	6131	2905	1429	1476	0

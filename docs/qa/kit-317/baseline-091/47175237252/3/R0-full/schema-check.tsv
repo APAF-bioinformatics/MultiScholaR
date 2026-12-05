@@ -1,0 +1,7 @@
+run	design_n	matrix_n	matched_exact	matched_lowercased	unmatched_design	unmatched_matrix	case_only	matched_after_collapse	unmatched_after_collapse	unmatched_matrix_after_collapse	key_collisions	nonconstant_units	na_cells	collapse_refused
+R0-full_first_pass_nulls	50	50	50	50	0	0	0	50	0	0	0	0	0	FALSE
+R0-full_groups_all_features	50	50	50	50	0	0	0	50	0	0	0	0	0	FALSE
+R0-full_legacy_automatic	50	50	50	50	0	0	0	50	0	0	0	0	0	FALSE
+R0-full_legacy_manual	50	50	50	50	0	0	0	50	0	0	0	0	0	FALSE
+R0-full_none	50	50	50	50	0	0	0	50	0	0	0	0	0	FALSE
+R0-full_supplied_controls	50	50	50	50	0	0	0	50	0	0	0	0	0	FALSE

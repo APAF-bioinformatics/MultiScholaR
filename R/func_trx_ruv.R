@@ -208,11 +208,11 @@ trxRuviiiM <- function(design, m_source, technical_replicate_id) {
 #' The declared RUV designs (KIT-129 section 1c): the recommended one (arm 7), a supplied control list (arm 8), the
 #' first-pass nulls (arm 5) and no RUV (arm 1). Today's grid is not one of them: it is the default path.
 #' @noRd
-TRX_RUV_DESIGNS <- c("groups_all_features", "supplied_controls", "first_pass_nulls", "none")
+TRX_RUV_DESIGNS <- c("groups_all_features", "supplied_controls", "first_pass_nulls", "none", "batch_in_model", "groups_all_features_batch")
 
-#' The share of the first pass's most significant genes the first-pass control rule leaves out (arm 5).
+#' The designs that take no k and no factors: no RUV (arm 1) and the batch alone in the model (KIT-314).
 #' @noRd
-TRX_FIRST_PASS_DROPPED_SHARE <- 0.25
+TRX_RUV_DESIGNS_WITHOUT_FACTORS <- c("none", "batch_in_model")
 
 #' The fewest supplied control ids that must be genes of the filtered counts (KIT-129 audit F-06). The ticket states no
 #' share; the rule is the conservative one: every unmatched id is warned of, and a list that leaves fewer than two
@@ -254,7 +254,10 @@ trxRuvCheckAlignment <- function(filtered_counts, design, log_cpm_tmm = NULL) {
 #' @param design The validated design (`Run`, `group`).
 #' @param ruv_design One of `TRX_RUV_DESIGNS`.
 #' @param control_ids The supplied control gene ids, for `supplied_controls`.
-#' @return A list: `control_genes`, `control_rule` (`all_features`, `supplied_list`, `first_pass_drop_top_25` or NA),
+#' @param first_pass_share,first_pass_min KIT-313: the first-pass variant's share and floor (`ruvFirstPassParameters`); NULL
+#'   is the earlier rule (share 0.75, RUVg).
+#' @return A list: `control_genes`, `control_rule` (`all_features`, `supplied_list`, `first_pass_least_changed`,
+#'   `first_pass_drop_top_25` or NA),
 #'   `method` (`RUVs`, `RUVg` or NA), `unmatched` (supplied ids that are not in the matrix) and `list_sha256`
 #'   (`trxControlListSha256` of the supplied list; NA for the other designs). The controls of every rule are in the
 #'   matrix's row order, so the order a list was given in, or the first pass's ranking, changes nothing. A supplied
@@ -263,14 +266,15 @@ trxRuvCheckAlignment <- function(filtered_counts, design, log_cpm_tmm = NULL) {
 #'   `TRX_MIN_SUPPLIED_CONTROLS` supplied ids in the matrix). Warns `trx_ruv_controls_unmatched` whenever a supplied
 #'   id is not in the matrix, with their number and the first of them.
 #' @noRd
-trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_ids = character()) {
+trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_ids = character(), first_pass_share = NULL,
+                                 first_pass_min = NULL) {
     trxRuvCheckAlignment(filtered_counts, design)
     genes <- rownames(filtered_counts)
     controls <- function(control_genes, control_rule, method, unmatched = character(), list_sha256 = NA_character_) {
         list(control_genes = control_genes, control_rule = control_rule, method = method, unmatched = unmatched, list_sha256 = list_sha256)
     }
     switch(ruv_design,
-        groups_all_features = controls(genes, "all_features", "RUVs"),
+        groups_all_features = , groups_all_features_batch = controls(genes, "all_features", "RUVs"),
         supplied_controls = {
             refuse <- function(message) trxAbort(message, c("trx_ruv_controls_invalid", "trx_error"))
             ids <- as.character(control_ids)
@@ -293,15 +297,21 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
         first_pass_nulls = {
             requireOptionalPackage("edgeR", "the first pass of the RUV controls")
             first_p <- trxPrelimPValues(trxFilteredDge(filtered_counts, design$group), stats::model.matrix(~ group, data = design))
-            dropped <- seq_len(ceiling(TRX_FIRST_PASS_DROPPED_SHARE * length(genes)))
-            controls(genes[sort(order(first_p)[-dropped])], "first_pass_drop_top_25", "RUVg")
+            # KIT-313: the controls are the genes with the largest first-pass p-values, at most the declared share of
+            # them (`N - ceiling((1 - share) N)`, the earlier rule's rounding), RUVs with the groups as replicate sets;
+            # without the share (a record made before) the earlier rule: share 0.75, no floor, RUVg.
+            current <- !is.null(first_pass_share)
+            keep <- ruvFirstPassKeepCount(length(genes), first_pass_share %||% RUV_FIRST_PASS_EARLIER_SHARE, first_pass_min %||% 0L,
+                "complement")
+            controls(genes[sort(utils::tail(order(first_p), keep))], if (current) RUV_FIRST_PASS_RULE else "first_pass_drop_top_25",
+                if (current) "RUVs" else "RUVg")
         },
-        none = controls(character(), NA_character_, NA_character_),
+        none = , batch_in_model = controls(character(), NA_character_, NA_character_),
         trxAbort(sprintf("RUV design '%s' has no control rule", ruv_design), c("trx_ruv_design_unsupported", "trx_error")))
 }
 
 #' Upper-quartile normalised counts, the scale RUVSeq's factors are estimated on (the vignette's
-#' `betweenLaneNormalization(which = "upper")`, as every RUV arm of the simulator but today's).
+#' `betweenLaneNormalization(which = "upper")`, as every RUV arm of the simulator; the legacy step uses it from KIT-318 unless a record made before replays or the request chose raw counts).
 #' @param filtered_counts The filtered counts (genes by runs).
 #' @return The normalised counts, rounded. Refuses `trx_ruv_upper_quartile_invalid` when a run's upper quartile is 0.
 #' @noRd
@@ -315,6 +325,17 @@ trxUpperQuartileCounts <- function(filtered_counts) {
     uq
 }
 
+#' Whether the replay rule of the legacy RUV step's counts is the current one (KIT-318, VAL-597; the replay marker
+#' `trx_ruv_estimation_counts`, KIT-187 idiom): FALSE only while a record made before replays, which estimates them on the
+#' raw filtered counts. A live run has no option set and is current. It does not say which counts a current run uses:
+#' a request can choose raw counts (`ruv_estimation_counts`, VAL-643).
+#' @return One logical.
+#' @noRd
+trxRuvEstimationCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$trx_ruv_estimation_counts
+    !identical(getOption(marker$option), marker$earlier)
+}
+
 #' The RUV factors of a declared design (KIT-129 W4): `RUVSeq::RUVs` with the groups as replicate sets, or
 #' `RUVSeq::RUVg`, on upper-quartile counts with the given controls and k.
 #' @param filtered_counts The filtered counts (genes by runs); the test's input, returned unchanged.
@@ -324,6 +345,8 @@ trxUpperQuartileCounts <- function(filtered_counts) {
 #' @param control_genes The control genes (`trxRuvDesignControls`).
 #' @param k The number of factors, a whole number; 0 gives no factor.
 #' @param method `"RUVs"` or `"RUVg"`; not read when k is 0.
+#' @param batch_column KIT-314: `"batch"` when the DA carries the declared batch beside the factors; the limit on k then counts
+#'   it (`assertProtRuvBatchEstimable`). NULL otherwise.
 #' @return `trxRuvs`' list without `control_source`: `W` (`W_1..W_k`, a data frame by run, no column when k is 0),
 #'   `ruvs_counts` (the filtered counts), `log_cpm_ruvs` (visualisation and export only: `removeBatchEffect` with W;
 #'   the TMM logCPM itself when k is 0) and `pdata` (the design with W, the DA kernel's input). Refuses
@@ -333,7 +356,7 @@ trxUpperQuartileCounts <- function(filtered_counts) {
 #'   group are identical under RUVs, or RUVSeq returned fewer factors: k is never reduced). The first two are a k
 #'   above the limit and also carry `ruv_k_above_limit` and `ruv_k_refused` (KIT-129 item 2).
 #' @noRd
-trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k, method = c("RUVs", "RUVg")) {
+trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k, method = c("RUVs", "RUVg"), batch_column = NULL) {
     validateTrxCounts(filtered_counts)
     trxRuvCheckAlignment(filtered_counts, design, log_cpm_tmm)
     if (!checkmate::test_count(k)) {
@@ -354,9 +377,12 @@ trxRuvFactors <- function(filtered_counts, log_cpm_tmm, design, control_genes, k
             c("trx_ruv_controls_invalid", "trx_error"))
     }
     residual_limit <- ncol(filtered_counts) - length(unique(as.character(design$group))) - 1L
+    # KIT-314: with the declared batch in the model the limit is n - rank([groups, batch]) - 1, the same refusal class.
+    if (!is.null(batch_column)) residual_limit <- assertProtRuvBatchEstimable(design, "group")$residual_df - 1L
     if (k > residual_limit) {
-        refuse_k(sprintf("%d runs in %d groups leave a residual degree of freedom for at most %d factor(s)", ncol(filtered_counts),
-            length(unique(as.character(design$group))), max(residual_limit, 0L)), above_limit = TRUE)
+        refuse_k(sprintf("%d runs in %d groups%s leave a residual degree of freedom for at most %d factor(s)", ncol(filtered_counts),
+            length(unique(as.character(design$group))), if (is.null(batch_column)) "" else " and the batch", max(residual_limit, 0L)),
+            above_limit = TRUE)
     }
     if (k >= length(control_genes)) {
         refuse_k(sprintf("there are %d control gene(s) and k must be below their number", length(control_genes)), above_limit = TRUE)

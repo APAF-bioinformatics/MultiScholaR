@@ -1,0 +1,1982 @@
+level	variant	design	option	measure	assay	contrast	detail	n_units	median	lower	upper	basis
+tl4_c2			first_pass_nulls	calls_call_rate	tl4	D5-D6		10	0.479711328976035	0.463235294117647	0.62761165577342	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_call_rate	tl4	F7-D6		10	0.540441176470588	0.442095588235294	0.627962962962963	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_call_rate	tl4	M8-D6		10	0.546132897603486	0.490257352941176	0.592279411764706	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_calls	tl4	D5-D6		10	65	63	84.85	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_calls	tl4	F7-D6		10	73.5	60.125	84.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_calls	tl4	M8-D6		10	74	66.45	80.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_down	tl4	D5-D6		10	32	30	40.425	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_down	tl4	F7-D6		10	37	32.45	45.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_down	tl4	M8-D6		10	34.5	30.45	39.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_tested	tl4	D5-D6		10	136	134.225	136	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_tested	tl4	F7-D6		10	136	134.225	136	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_tested	tl4	M8-D6		10	136	134.225	136	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_up	tl4	D5-D6		10	34	31.225	44.425	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_up	tl4	F7-D6		10	34.5	27.675	43.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	calls_up	tl4	M8-D6		10	37.5	36	44.1	p2.5-p97.5
+tl4_c2			first_pass_nulls	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			first_pass_nulls	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			first_pass_nulls	chance_level	tl4		option	10	0.156004251315615	0.153103621138265	0.164070211399643	p2.5-p97.5
+tl4_c2			first_pass_nulls	chance_level	tl4		option [side]	10	0.0111691691235914	0.0109617644667077	0.0117458558621641	p2.5-p97.5
+tl4_c2			first_pass_nulls	control_call_share	tl4	D5-D6		10	1	0.55625	1	p2.5-p97.5
+tl4_c2			first_pass_nulls	control_call_share	tl4	F7-D6		10	0	0	0.44375	p2.5-p97.5
+tl4_c2			first_pass_nulls	control_call_share	tl4	M8-D6		10	0.125	0	0.5	p2.5-p97.5
+tl4_c2			first_pass_nulls	control_calls	tl4	D5-D6		10	4	2.225	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	control_calls	tl4	F7-D6		10	0	0	1.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	control_calls	tl4	M8-D6		10	0.5	0	2	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_full	tl4		option	10	5.25625178753655	4.57828823139466	5.45121848263882	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_mean	tl4		option	10	5.24417030600148	4.89465820494354	5.44264277745761	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_primary	tl4		option	10	5.2227657030766	4.53650289667429	5.43540867903485	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_b_primary	tl4		sensitivity	10	5.2285030332729	4.63266499287822	5.44555559593739	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_w	tl4		option	10	0.858548986180777	0.710984163393246	1.03469757587457	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_w	tl4		sensitivity	10	0.868025607399851	0.704222890043683	1.03379420850269	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2			first_pass_nulls	D_w_df	tl4		option	10	3.05413018871252	2.67852423297558	3.38800565738147	p2.5-p97.5
+tl4_c2			first_pass_nulls	k_assay	tl4			10	2	1.225	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	ks_distance	tl4	D5-D6	this cell	10	0.459334354977106	0.408401892223539	0.50455260364778	p2.5-p97.5
+tl4_c2			first_pass_nulls	ks_distance	tl4	F7-D6	this cell	10	0.489951802500857	0.424895053420336	0.545622953660861	p2.5-p97.5
+tl4_c2			first_pass_nulls	ks_distance	tl4	M8-D6	this cell	10	0.49491473776908	0.464732558306857	0.533163537994195	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_batch	tl4		option	10	6.04901318827965	5.69729155355333	6.34342119047849	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_batch_full_space	tl4		option	10	4.9542960846977	4.53647417105719	5.74931216545399	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_group	tl4		option	10	1.16751439741837	1.15566020797321	1.17631535190023	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2			first_pass_nulls	lisi_group_full_space	tl4		option	10	1.31232687307452	1.21176597246392	1.42450430373338	p2.5-p97.5
+tl4_c2			first_pass_nulls	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2			first_pass_nulls	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2			first_pass_nulls	null_rate_p01	tl4	D5-D6		10	0.415441176470588	0.349497549019608	0.44594362745098	p2.5-p97.5
+tl4_c2			first_pass_nulls	null_rate_p01	tl4	F7-D6		10	0.404411764705882	0.376654411764706	0.432879901960784	p2.5-p97.5
+tl4_c2			first_pass_nulls	null_rate_p01	tl4	M8-D6		10	0.424346405228758	0.370220588235294	0.471511885019348	p2.5-p97.5
+tl4_c2			first_pass_nulls	null_rate_p05	tl4	D5-D6		10	0.492592186128183	0.450183823529412	0.535110294117647	p2.5-p97.5
+tl4_c2			first_pass_nulls	null_rate_p05	tl4	F7-D6		10	0.494471677559913	0.455372036874451	0.529411764705882	p2.5-p97.5
+tl4_c2			first_pass_nulls	null_rate_p05	tl4	M8-D6		10	0.522223441615452	0.48125	0.568549836601307	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin01	10	66.5	61.225	72.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin02	10	7	2.45	8.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin03	10	5	2.225	8	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin04	10	4	2	6.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin05	10	4.5	3	8.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin06	10	4	1	9.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin07	10	5	1.225	7.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin08	10	3	1	6.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin09	10	2.5	0	4.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin10	10	2.5	1	5	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin11	10	3	1	4.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin12	10	3	1	3.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin13	10	4	0.225	7.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin14	10	3.5	1.225	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin15	10	3	2	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin16	10	3	0.225	6	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin17	10	3	1	8.65	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin18	10	3	2	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin19	10	2	1.225	3.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	D5-D6	bin20	10	3.5	1.225	6.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin01	10	67	61.225	72	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin02	10	8.5	5.225	15.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin03	10	5.5	3.225	10.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin04	10	3.5	2.225	6.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin05	10	3	1.225	7.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin06	10	2.5	1	9.65	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin07	10	2	2	3.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin08	10	4	2.225	7	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin09	10	4.5	3	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin10	10	3.5	1.225	4.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin11	10	3	1	8.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin12	10	2	1	4.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin13	10	1	0.225	5	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin14	10	2.5	0	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin15	10	2.5	0.225	6.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin16	10	2.5	1	5.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin17	10	4	2.225	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin18	10	2	2	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin19	10	2	0	5.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	F7-D6	bin20	10	2	0.225	3.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin01	10	70.5	65.45	76.875	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin02	10	8.5	5	10	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin03	10	5.5	0.675	7	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin04	10	4.5	0.675	6	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin05	10	4	1.225	8	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin06	10	4	1.225	7	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin07	10	3	2.225	5	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin08	10	4	2.225	6.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin09	10	3	0.45	5.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin10	10	1.5	1	3	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin11	10	2	0.225	6.1	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin12	10	2.5	1	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin13	10	3	1	6.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin14	10	2	0.225	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin15	10	2	0	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin16	10	3	1.225	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin17	10	2.5	0.225	4.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin18	10	3	1.225	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin19	10	2	0.225	6.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	p_hist	tl4	M8-D6	bin20	10	3	1.225	6	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_df_resid	tl4		option	10	35	33	35.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_df_resid	tl4		option [side]	10	41	39	41.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_group	tl4		option	10	0.569429225652365	0.533549518754838	0.605965875557506	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_nuisance	tl4		option	10	0.33992408714161	0.299694977762419	0.389747671350429	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_nuisance	tl4		option [side]	10	0.0263089426451309	0.0123999092931925	0.0372800552178703	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2			first_pass_nulls	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			first_pass_nulls	pi0	tl4	D5-D6		10	0.441009221876429	0.208427438660883	0.758220351803892	p2.5-p97.5
+tl4_c2			first_pass_nulls	pi0	tl4	F7-D6		9	0.333977470714061	0.26642339966377	0.481240637416517	min-max
+tl4_c2			first_pass_nulls	pi0	tl4	M8-D6		10	0.429310019828772	0.249375487225679	0.663005192633308	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_batch	tl4		option	10	0.0694539665689536	0.000526536678147614	0.138544954293657	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_batch	tl4		sensitivity	10	0.0359041283762401	0.000496350858951975	0.126055278068847	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_group	tl4		option	10	0.856348504069379	0.766267441344907	0.966294523418511	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_group	tl4		sensitivity	10	0.899804383742643	0.766841776083252	0.966826162858376	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_residual	tl4		option	10	0.0555309152937013	0.0309434617625666	0.108173159908209	p2.5-p97.5
+tl4_c2			first_pass_nulls	pvca_residual	tl4		sensitivity	10	0.0559712552521267	0.0302436736842637	0.108988180309188	p2.5-p97.5
+tl4_c2			first_pass_nulls	ratio_D_b_primary	tl4			10	1.27367329223662	1.0341097618988	1.81033778475541	p2.5-p97.5
+tl4_c2			first_pass_nulls	ratio_D_w	tl4			10	0.244093307815949	0.206258698946967	0.295692386177847	p2.5-p97.5
+tl4_c2			first_pass_nulls	ratio_S	tl4			10	5.362727862056	3.88487875099863	8.67103379717621	p2.5-p97.5
+tl4_c2			first_pass_nulls	ratio_S_df	tl4			10	1.59494735788591	1.35029679840682	1.70792161523242	p2.5-p97.5
+tl4_c2			first_pass_nulls	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2			first_pass_nulls	rle_abs_median	tl4		option	10	0.0171642509489459	0.012144747914575	0.02482176343626	p2.5-p97.5
+tl4_c2			first_pass_nulls	rle_abs_median	tl4		sensitivity	10	0.0174149021940778	0.0125211815047043	0.0246164807245781	p2.5-p97.5
+tl4_c2			first_pass_nulls	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2			first_pass_nulls	rle_iqr	tl4		option	10	0.239507863085629	0.214738504472418	0.256247081658024	p2.5-p97.5
+tl4_c2			first_pass_nulls	rle_iqr	tl4		sensitivity	10	0.238654463885582	0.215916222631904	0.259830809735332	p2.5-p97.5
+tl4_c2			first_pass_nulls	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2			first_pass_nulls	S	tl4		option	10	5.59316598607332	4.82548197719058	7.46959751234219	p2.5-p97.5
+tl4_c2			first_pass_nulls	S	tl4		sensitivity	10	5.60911220508515	4.82604573312441	7.52053126656019	p2.5-p97.5
+tl4_c2			first_pass_nulls	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2			first_pass_nulls	S_df	tl4		option	10	1.63811739793167	1.51554660972374	1.97935835585861	p2.5-p97.5
+tl4_c2			first_pass_nulls	S_df	tl4		sensitivity	10	1.70054284244392	1.51779738526609	1.99199205305486	p2.5-p97.5
+tl4_c2			first_pass_nulls	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2			first_pass_nulls	S_mean	tl4		option	10	5.8253962554715	5.00932477729179	7.61506054380399	p2.5-p97.5
+tl4_c2			first_pass_nulls	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2			first_pass_nulls	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2			first_pass_nulls	seconds				10	115.174423575402	112.770432329178	116.066134792567	p2.5-p97.5
+tl4_c2			first_pass_nulls	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2			first_pass_nulls	silhouette_batch	tl4		option	10	-0.237584065567074	-0.282080473898931	-0.204002080325807	p2.5-p97.5
+tl4_c2			first_pass_nulls	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2			first_pass_nulls	silhouette_group	tl4		option	10	0.754663436688358	0.732607601570942	0.816399968929393	p2.5-p97.5
+tl4_c2			first_pass_nulls	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2			first_pass_nulls	techrep_median_pearson	tl4		option	10	0.759643990287606	0.728410012824788	0.813750938486373	p2.5-p97.5
+tl4_c2			first_pass_nulls	techrep_median_pearson	tl4		sensitivity	10	0.769284686567094	0.724750692565068	0.815715500928436	p2.5-p97.5
+tl4_c2			first_pass_nulls	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2			first_pass_nulls	techrep_median_sd	tl4		option	10	0.086720421015074	0.0772421091400698	0.104042158517229	p2.5-p97.5
+tl4_c2			first_pass_nulls	techrep_median_sd	tl4		sensitivity	10	0.0869483328417524	0.0773946839091311	0.103899886302969	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_bias	tl4	D5-D6	k166 uncentred null	10	0.194949590695379	0.0803243142851371	0.312458841855974	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.166373067947186	0.135635175795792	0.198273728426987	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_bias	tl4	F7-D6	k166 uncentred null	10	-0.00122240270248879	-0.0608898723327272	0.0206054450377239	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.273056719219746	-0.305457755897999	-0.243775048894866	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_bias	tl4	M8-D6	k166 uncentred null	10	-0.0210943392898471	-0.0785136757387617	0.0316427338306205	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.296482787110308	-0.324525295900359	-0.264354767412982	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	46.5	43.45	65.075	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	59	47.675	69.1	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	51.5	46.225	56.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_calls_outside_reference	tl4	D5-D6	k166	10	5	3.45	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_calls_outside_reference	tl4	F7-D6	k166	10	1	1	3.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_calls_outside_reference	tl4	M8-D6	k166	10	1.5	1	3	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_error_n	tl4	D5-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_error_n	tl4	F7-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_error_n	tl4	M8-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_calls	tl4	D5-D6	k166	10	18	15.45	18.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_calls	tl4	F7-D6	k166	10	13	10.225	16.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_calls	tl4	M8-D6	k166	10	21.5	19.225	23	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_false_calls	tl4	D5-D6	k166	10	5	3.225	5.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_false_calls	tl4	F7-D6	k166	10	0	0	3.325	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_false_calls	tl4	M8-D6	k166	10	1	0	2	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_null_calls	tl4	D5-D6	k166	10	4	2.225	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_null_calls	tl4	F7-D6	k166	10	0	0	1.775	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_null_calls	tl4	M8-D6	k166	10	0.5	0	2	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_nulls_tested	tl4	D5-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_nulls_tested	tl4	F7-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_nulls_tested	tl4	M8-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_scored	tl4	D5-D6	k166	10	19	18.225	19	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_scored	tl4	F7-D6	k166	10	21	21	21	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_scored	tl4	M8-D6	k166	10	27	27	27	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_tested	tl4	D5-D6	k166	10	136	134.225	136	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_tested	tl4	F7-D6	k166	10	136	134.225	136	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_tested	tl4	M8-D6	k166	10	136	134.225	136	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls	tl4	D5-D6	k166	10	13	12.225	13	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls	tl4	F7-D6	k166	10	13	10.225	14	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls	tl4	M8-D6	k166	10	21	19	21	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	13	12.225	13	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	13	10.225	14	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	21	19	21	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	1	1	2	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	1.55	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_null_call_rate	tl4	D5-D6	k166	10	1	0.55625	1	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_null_call_rate	tl4	F7-D6	k166	10	0	0	0.44375	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_null_call_rate	tl4	M8-D6	k166	10	0.125	0	0.5	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_rmse	tl4	D5-D6	k166 uncentred null	10	0.198816596934786	0.117037250574863	0.31717341730384	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.426444894208036	0.406572845801298	0.474184521030419	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_rmse	tl4	F7-D6	k166 uncentred null	10	0.0559023430295475	0.0206535331464647	0.0842617195614032	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.326189041156921	0.302871008236383	0.371063599999505	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_rmse	tl4	M8-D6	k166 uncentred null	10	0.0622825535625539	0.0412396963820383	0.0983489100588413	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.374019887284483	0.332633761629671	0.402096531596045	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_tpr	tl4	D5-D6	k166	10	0.866666666666667	0.859285714285714	0.866666666666667	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_tpr	tl4	F7-D6	k166	10	0.764705882352941	0.601470588235294	0.823529411764706	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_tpr	tl4	M8-D6	k166	10	0.91304347826087	0.826086956521739	0.91304347826087	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			first_pass_nulls	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			groups_all_features	calls_call_rate	tl4	D5-D6		10	0.494471677559913	0.420036764705882	0.612009803921569	p2.5-p97.5
+tl4_c2			groups_all_features	calls_call_rate	tl4	F7-D6		10	0.5625	0.424901229148376	0.640925925925926	p2.5-p97.5
+tl4_c2			groups_all_features	calls_call_rate	tl4	M8-D6		10	0.5625	0.474705882352941	0.628587962962963	p2.5-p97.5
+tl4_c2			groups_all_features	calls_calls	tl4	D5-D6		10	67	57.125	83.1	p2.5-p97.5
+tl4_c2			groups_all_features	calls_calls	tl4	F7-D6		10	76.5	57.575	86.525	p2.5-p97.5
+tl4_c2			groups_all_features	calls_calls	tl4	M8-D6		10	76.5	64.45	85	p2.5-p97.5
+tl4_c2			groups_all_features	calls_down	tl4	D5-D6		10	32	29.45	38	p2.5-p97.5
+tl4_c2			groups_all_features	calls_down	tl4	F7-D6		10	38.5	31	47.875	p2.5-p97.5
+tl4_c2			groups_all_features	calls_down	tl4	M8-D6		10	33.5	30.225	43.55	p2.5-p97.5
+tl4_c2			groups_all_features	calls_tested	tl4	D5-D6		10	136	134.225	136	p2.5-p97.5
+tl4_c2			groups_all_features	calls_tested	tl4	F7-D6		10	136	134.225	136	p2.5-p97.5
+tl4_c2			groups_all_features	calls_tested	tl4	M8-D6		10	136	134.225	136	p2.5-p97.5
+tl4_c2			groups_all_features	calls_up	tl4	D5-D6		10	35.5	27.675	45.1	p2.5-p97.5
+tl4_c2			groups_all_features	calls_up	tl4	F7-D6		10	35	25.675	42.55	p2.5-p97.5
+tl4_c2			groups_all_features	calls_up	tl4	M8-D6		10	38.5	33.225	44.55	p2.5-p97.5
+tl4_c2			groups_all_features	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			groups_all_features	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			groups_all_features	chance_level	tl4		option	10	0.156004251315615	0.153103621138265	0.164070211399643	p2.5-p97.5
+tl4_c2			groups_all_features	chance_level	tl4		option [side]	10	0.0111691691235914	0.0109617644667077	0.0117458558621641	p2.5-p97.5
+tl4_c2			groups_all_features	control_call_share	tl4	D5-D6		10	1	0.55625	1	p2.5-p97.5
+tl4_c2			groups_all_features	control_call_share	tl4	F7-D6		10	0.125	0	0.25	p2.5-p97.5
+tl4_c2			groups_all_features	control_call_share	tl4	M8-D6		10	0.125	0	0.6375	p2.5-p97.5
+tl4_c2			groups_all_features	control_calls	tl4	D5-D6		10	4	2.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	control_calls	tl4	F7-D6		10	0.5	0	1	p2.5-p97.5
+tl4_c2			groups_all_features	control_calls	tl4	M8-D6		10	0.5	0	2.55	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_full	tl4		option	10	5.25324256420671	4.5541623865533	5.44366008963148	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_mean	tl4		option	10	5.23183294439442	4.87484565764411	5.42616569922262	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_primary	tl4		option	10	5.21974706824875	4.5150364567158	5.42789548193834	p2.5-p97.5
+tl4_c2			groups_all_features	D_b_primary	tl4		sensitivity	10	5.22623889961847	4.62713139121645	5.43601630308192	p2.5-p97.5
+tl4_c2			groups_all_features	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2			groups_all_features	D_w	tl4		option	10	0.858556994415327	0.709307131049015	1.03443770280286	p2.5-p97.5
+tl4_c2			groups_all_features	D_w	tl4		sensitivity	10	0.867785463985986	0.705534516237327	1.03322391751143	p2.5-p97.5
+tl4_c2			groups_all_features	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2			groups_all_features	D_w_df	tl4		option	10	3.05346769810914	2.67059682670089	3.38765977775937	p2.5-p97.5
+tl4_c2			groups_all_features	k_assay	tl4			10	2	1.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	ks_distance	tl4	D5-D6	this cell	10	0.457739876570994	0.397396480159434	0.515009551095249	p2.5-p97.5
+tl4_c2			groups_all_features	ks_distance	tl4	F7-D6	this cell	10	0.482818460790472	0.43626566882656	0.527247200044251	p2.5-p97.5
+tl4_c2			groups_all_features	ks_distance	tl4	M8-D6	this cell	10	0.488177724980944	0.470221248829185	0.556637476905774	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_batch	tl4		option	10	6.05012085624904	5.69495047651376	6.35061143024571	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_batch_full_space	tl4		option	10	4.94387861281759	4.53556993757166	5.74174280237822	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_group	tl4		option	10	1.16747097599294	1.15554513262173	1.17629447225902	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2			groups_all_features	lisi_group_full_space	tl4		option	10	1.31297196514103	1.212132879721	1.4252491782454	p2.5-p97.5
+tl4_c2			groups_all_features	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2			groups_all_features	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2			groups_all_features	null_rate_p01	tl4	D5-D6		10	0.413289760348584	0.34546568627451	0.446875	p2.5-p97.5
+tl4_c2			groups_all_features	null_rate_p01	tl4	F7-D6		10	0.405909586056645	0.370955882352941	0.431213235294118	p2.5-p97.5
+tl4_c2			groups_all_features	null_rate_p01	tl4	M8-D6		10	0.4375	0.377573529411765	0.4789317302377	p2.5-p97.5
+tl4_c2			groups_all_features	null_rate_p05	tl4	D5-D6		10	0.492592186128183	0.438786764705882	0.557904411764706	p2.5-p97.5
+tl4_c2			groups_all_features	null_rate_p05	tl4	F7-D6		10	0.496323529411765	0.459092405618964	0.561154684095861	p2.5-p97.5
+tl4_c2			groups_all_features	null_rate_p05	tl4	M8-D6		10	0.522058823529412	0.494301470588235	0.568549836601307	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin01	10	66.5	59.675	75.875	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin02	10	7.5	1.675	10	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin03	10	5.5	1.45	9.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin04	10	4	0.225	9.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin05	10	5	3.225	6.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin06	10	3	1	7.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin07	10	3.5	1	6	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin08	10	4	0.45	6.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin09	10	1.5	0	5.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin10	10	2.5	0.225	5.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin11	10	3	0	5.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin12	10	3	0.225	6	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin13	10	2.5	1	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin14	10	3	0.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin15	10	3	1	6.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin16	10	3.5	2	6.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin17	10	3	1.225	6.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin18	10	3	1.225	7.325	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin19	10	3	0	5.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	D5-D6	bin20	10	3.5	1	5.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin01	10	67.5	62.225	75.875	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin02	10	10	5.675	14.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin03	10	3.5	1.225	9.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin04	10	4	3	9	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin05	10	3	1.225	6	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin06	10	3	2	5.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin07	10	4	2	5	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin08	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin09	10	3.5	1.225	5	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin10	10	4	1.225	6.55	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin11	10	2.5	0.225	5.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin12	10	2.5	0	7.65	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin13	10	3	1	6.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin14	10	2	1	7.325	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin15	10	3.5	0.225	8.325	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin16	10	2	0	5	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin17	10	2.5	0	6	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin18	10	2	0.225	4.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin19	10	2.5	1	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	F7-D6	bin20	10	1.5	0.225	6.1	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin01	10	71	67.225	76.875	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin02	10	7.5	5	13.325	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin03	10	5	3.225	8.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin04	10	4	2.225	9.325	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin05	10	2.5	1.225	7	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin06	10	4	2.225	6	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin07	10	3	1	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin08	10	3.5	2	6	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin09	10	3	1	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin10	10	3	0.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin11	10	3	1	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin12	10	2.5	0.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin13	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin14	10	2	1	3.775	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin15	10	2	0	7.325	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin16	10	1.5	0.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin17	10	3	2	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin18	10	3	1	4	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin19	10	3	0	5	p2.5-p97.5
+tl4_c2			groups_all_features	p_hist	tl4	M8-D6	bin20	10	2.5	1	6	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_df_resid	tl4		option	10	35	33	35.775	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_df_resid	tl4		option [side]	10	41	39	41.775	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_group	tl4		option	10	0.5806454649545	0.531797757568292	0.603543832484104	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_nuisance	tl4		option	10	0.33630116547944	0.289242230571328	0.386090775599929	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_nuisance	tl4		option [side]	10	0.025403360485903	0.0127197667160353	0.035986557615027	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2			groups_all_features	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			groups_all_features	pi0	tl4	D5-D6		10	0.546128880937016	0.255721824447866	0.703731322301633	p2.5-p97.5
+tl4_c2			groups_all_features	pi0	tl4	F7-D6		9	0.274314452000925	0.229171718969657	0.657526073314918	min-max
+tl4_c2			groups_all_features	pi0	tl4	M8-D6		10	0.408707469331615	0.23232573525852	0.791771205032463	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_batch	tl4		option	10	0.0694918435863859	0.000610525348385863	0.13928275883886	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_batch	tl4		sensitivity	10	0.0359031551821913	0.000520115415853065	0.126189087027394	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_group	tl4		option	10	0.856231484801853	0.765787206528038	0.966254605972519	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_group	tl4		sensitivity	10	0.899699014672884	0.766566918138131	0.966472697513924	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_residual	tl4		option	10	0.055556930101056	0.0308892948164319	0.108277630383085	p2.5-p97.5
+tl4_c2			groups_all_features	pvca_residual	tl4		sensitivity	10	0.0560377717740664	0.0305664170722295	0.109113170154552	p2.5-p97.5
+tl4_c2			groups_all_features	ratio_D_b_primary	tl4			10	1.27028563292799	1.03233713693782	1.80776780334505	p2.5-p97.5
+tl4_c2			groups_all_features	ratio_D_w	tl4			10	0.243453695438547	0.205656346249632	0.29563743401914	p2.5-p97.5
+tl4_c2			groups_all_features	ratio_S	tl4			10	5.36138595444427	3.88444224794292	8.65492460196029	p2.5-p97.5
+tl4_c2			groups_all_features	ratio_S_df	tl4			10	1.5943971155301	1.34887056262291	1.70552145830378	p2.5-p97.5
+tl4_c2			groups_all_features	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2			groups_all_features	rle_abs_median	tl4		option	10	0.0173416652566277	0.012708274427916	0.0238707918116568	p2.5-p97.5
+tl4_c2			groups_all_features	rle_abs_median	tl4		sensitivity	10	0.0166784494267677	0.0131233833020142	0.02342780176851	p2.5-p97.5
+tl4_c2			groups_all_features	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2			groups_all_features	rle_iqr	tl4		option	10	0.235526911637218	0.216763987382638	0.25661380346356	p2.5-p97.5
+tl4_c2			groups_all_features	rle_iqr	tl4		sensitivity	10	0.236649780932067	0.216673859281492	0.261376213712718	p2.5-p97.5
+tl4_c2			groups_all_features	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2			groups_all_features	S	tl4		option	10	5.59193978570787	4.82625062941561	7.46271179061879	p2.5-p97.5
+tl4_c2			groups_all_features	S	tl4		sensitivity	10	5.60954516462679	4.82843774081956	7.50294443273704	p2.5-p97.5
+tl4_c2			groups_all_features	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2			groups_all_features	S_df	tl4		option	10	1.63837365961458	1.51428942327046	1.97862673702127	p2.5-p97.5
+tl4_c2			groups_all_features	S_df	tl4		sensitivity	10	1.69983898316258	1.51690659016574	1.99576417614479	p2.5-p97.5
+tl4_c2			groups_all_features	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2			groups_all_features	S_mean	tl4		option	10	5.82036485497606	5.00837399827256	7.60977367949249	p2.5-p97.5
+tl4_c2			groups_all_features	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2			groups_all_features	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2			groups_all_features	seconds				10	115.002728819848	112.844487071037	116.197941201925	p2.5-p97.5
+tl4_c2			groups_all_features	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2			groups_all_features	silhouette_batch	tl4		option	10	-0.237338351433012	-0.281907239901307	-0.204010172670882	p2.5-p97.5
+tl4_c2			groups_all_features	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2			groups_all_features	silhouette_group	tl4		option	10	0.75478452151983	0.732633471399832	0.816256183981846	p2.5-p97.5
+tl4_c2			groups_all_features	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2			groups_all_features	techrep_median_pearson	tl4		option	10	0.75888618424505	0.730043418545259	0.813575984183332	p2.5-p97.5
+tl4_c2			groups_all_features	techrep_median_pearson	tl4		sensitivity	10	0.769107701638036	0.729235920320545	0.815039797733362	p2.5-p97.5
+tl4_c2			groups_all_features	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2			groups_all_features	techrep_median_sd	tl4		option	10	0.0866773493268587	0.0771375791078931	0.104056162819513	p2.5-p97.5
+tl4_c2			groups_all_features	techrep_median_sd	tl4		sensitivity	10	0.0866794455812778	0.0774244643601659	0.103694329217247	p2.5-p97.5
+tl4_c2			groups_all_features	truth_bias	tl4	D5-D6	k166 uncentred null	10	0.200175671708506	0.0743340942282253	0.32761034163627	p2.5-p97.5
+tl4_c2			groups_all_features	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.168581070632171	0.143640374276783	0.199851607065245	p2.5-p97.5
+tl4_c2			groups_all_features	truth_bias	tl4	F7-D6	k166 uncentred null	10	-0.0114358936819296	-0.0669943134500241	0.0150452605565625	p2.5-p97.5
+tl4_c2			groups_all_features	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.278396678777293	-0.316884735833077	-0.250009522674776	p2.5-p97.5
+tl4_c2			groups_all_features	truth_bias	tl4	M8-D6	k166 uncentred null	10	-0.019247126962107	-0.0940718547852318	0.0387397677826684	p2.5-p97.5
+tl4_c2			groups_all_features	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.295314679359447	-0.317868462554384	-0.261986791254901	p2.5-p97.5
+tl4_c2			groups_all_features	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	47.5	41.225	63.1	p2.5-p97.5
+tl4_c2			groups_all_features	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	60	46.9	71.3	p2.5-p97.5
+tl4_c2			groups_all_features	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	53.5	44.225	61.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_calls_outside_reference	tl4	D5-D6	k166	10	5	3.45	5.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_calls_outside_reference	tl4	F7-D6	k166	10	1.5	1	3	p2.5-p97.5
+tl4_c2			groups_all_features	truth_calls_outside_reference	tl4	M8-D6	k166	10	1.5	1	3.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_error_n	tl4	D5-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2			groups_all_features	truth_error_n	tl4	F7-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2			groups_all_features	truth_error_n	tl4	M8-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_calls	tl4	D5-D6	k166	10	18	14.675	19	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_calls	tl4	F7-D6	k166	10	14	9.45	15.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_calls	tl4	M8-D6	k166	10	21	19.225	23.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_false_calls	tl4	D5-D6	k166	10	5	2.45	6	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_false_calls	tl4	F7-D6	k166	10	1	0	2.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_false_calls	tl4	M8-D6	k166	10	1	0	2.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_null_calls	tl4	D5-D6	k166	10	4	2.225	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_null_calls	tl4	F7-D6	k166	10	0.5	0	1	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_null_calls	tl4	M8-D6	k166	10	0.5	0	2.55	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_nulls_tested	tl4	D5-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_nulls_tested	tl4	F7-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_nulls_tested	tl4	M8-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_scored	tl4	D5-D6	k166	10	19	18.225	19	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_scored	tl4	F7-D6	k166	10	21	21	21	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_scored	tl4	M8-D6	k166	10	27	27	27	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_tested	tl4	D5-D6	k166	10	136	134.225	136	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_tested	tl4	F7-D6	k166	10	136	134.225	136	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_tested	tl4	M8-D6	k166	10	136	134.225	136	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls	tl4	D5-D6	k166	10	13	12.225	13	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls	tl4	F7-D6	k166	10	13	9.45	14	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls	tl4	M8-D6	k166	10	21	19	21	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	13	12.225	13	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	13	9.45	14	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	21	19	21	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	1	0.225	2	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	1.775	p2.5-p97.5
+tl4_c2			groups_all_features	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			groups_all_features	truth_null_call_rate	tl4	D5-D6	k166	10	1	0.55625	1	p2.5-p97.5
+tl4_c2			groups_all_features	truth_null_call_rate	tl4	F7-D6	k166	10	0.125	0	0.25	p2.5-p97.5
+tl4_c2			groups_all_features	truth_null_call_rate	tl4	M8-D6	k166	10	0.125	0	0.6375	p2.5-p97.5
+tl4_c2			groups_all_features	truth_rmse	tl4	D5-D6	k166 uncentred null	10	0.201886844140171	0.120654018551702	0.338016771120196	p2.5-p97.5
+tl4_c2			groups_all_features	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.437687903572712	0.407065264556701	0.46975357323643	p2.5-p97.5
+tl4_c2			groups_all_features	truth_rmse	tl4	F7-D6	k166 uncentred null	10	0.0729144981341145	0.0282733507542953	0.104674116138942	p2.5-p97.5
+tl4_c2			groups_all_features	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.333264474331757	0.307013826099151	0.376589560607871	p2.5-p97.5
+tl4_c2			groups_all_features	truth_rmse	tl4	M8-D6	k166 uncentred null	10	0.0685886551365543	0.0431868892313234	0.114319486636452	p2.5-p97.5
+tl4_c2			groups_all_features	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.361775427613746	0.333425798437201	0.396238371855918	p2.5-p97.5
+tl4_c2			groups_all_features	truth_tpr	tl4	D5-D6	k166	10	0.866666666666667	0.859285714285714	0.866666666666667	p2.5-p97.5
+tl4_c2			groups_all_features	truth_tpr	tl4	F7-D6	k166	10	0.764705882352941	0.555882352941176	0.823529411764706	p2.5-p97.5
+tl4_c2			groups_all_features	truth_tpr	tl4	M8-D6	k166	10	0.91304347826087	0.826086956521739	0.91304347826087	p2.5-p97.5
+tl4_c2			groups_all_features	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			groups_all_features	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			groups_all_features	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_call_rate	tl4	D5-D6		10	0.431808278867102	0.194127178649238	0.667697440087146	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_call_rate	tl4	F7-D6		10	0.462960930640913	0.295	0.620994008714597	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_call_rate	tl4	M8-D6		10	0.466911764705882	0.207362472766885	0.561296296296296	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_calls	tl4	D5-D6		10	58.5	26.275	90.25	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_calls	tl4	F7-D6		10	62.5	39.825	83.95	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_calls	tl4	M8-D6		10	63.5	28.075	75.775	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_down	tl4	D5-D6		10	27.5	15.125	43.625	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_down	tl4	F7-D6		10	31.5	21.025	39.325	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_down	tl4	M8-D6		10	29	14.475	34.775	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_tested	tl4	D5-D6		10	135	134.225	136	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_tested	tl4	F7-D6		10	135	134.225	136	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_tested	tl4	M8-D6		10	135	134.225	136	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_up	tl4	D5-D6		10	30	11.15	46.625	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_up	tl4	F7-D6		10	30.5	18.35	44.85	p2.5-p97.5
+tl4_c2			legacy_automatic	calls_up	tl4	M8-D6		10	33.5	13.6	41.55	p2.5-p97.5
+tl4_c2			legacy_automatic	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			legacy_automatic	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			legacy_automatic	chance_level	tl4		option	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			legacy_automatic	chance_level	tl4		option [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			legacy_automatic	control_call_share	tl4	D5-D6		10	0.75	0.05625	0.75	p2.5-p97.5
+tl4_c2			legacy_automatic	control_call_share	tl4	F7-D6		10	0	0	0.25	p2.5-p97.5
+tl4_c2			legacy_automatic	control_call_share	tl4	M8-D6		10	0	0	0.25	p2.5-p97.5
+tl4_c2			legacy_automatic	control_calls	tl4	D5-D6		10	3	0.225	3	p2.5-p97.5
+tl4_c2			legacy_automatic	control_calls	tl4	F7-D6		10	0	0	1	p2.5-p97.5
+tl4_c2			legacy_automatic	control_calls	tl4	M8-D6		10	0	0	1	p2.5-p97.5
+tl4_c2			legacy_automatic	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2			legacy_automatic	D_b_full	tl4		option	10	5.43016318593214	4.6976063342931	6.15925538082792	p2.5-p97.5
+tl4_c2			legacy_automatic	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2			legacy_automatic	D_b_mean	tl4		option	10	4.75913290640316	4.4661288315501	6.49914154924821	p2.5-p97.5
+tl4_c2			legacy_automatic	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2			legacy_automatic	D_b_primary	tl4		option	10	4.75764354920729	3.83519038987071	5.53025621733244	p2.5-p97.5
+tl4_c2			legacy_automatic	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2			legacy_automatic	D_w	tl4		option	10	2.8464187336776	0.886535440773951	9.86129044922941	p2.5-p97.5
+tl4_c2			legacy_automatic	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2			legacy_automatic	D_w_df	tl4		option	10	4.28364827478649	2.93259651692167	10.8724736071071	p2.5-p97.5
+tl4_c2			legacy_automatic	k_assay	tl4			10	4	3.225	4	p2.5-p97.5
+tl4_c2			legacy_automatic	ks_distance	tl4	D5-D6	this cell	10	0.420769648711596	0.235701301773266	0.544528253751551	p2.5-p97.5
+tl4_c2			legacy_automatic	ks_distance	tl4	F7-D6	this cell	10	0.435538641735436	0.302926338360717	0.533240618865311	p2.5-p97.5
+tl4_c2			legacy_automatic	ks_distance	tl4	M8-D6	this cell	10	0.44247379118151	0.260119179243037	0.540634531637648	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_batch	tl4		option	10	5.2607985564301	4.68523520017702	6.34644237471035	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_batch_full_space	tl4		option	10	4.82490911499949	4.50243361301403	5.61865653770131	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_group	tl4		option	10	1.70202187408758	1.1670424541101	2.79596979297925	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2			legacy_automatic	lisi_group_full_space	tl4		option	10	1.51336509608773	1.23148278280083	2.61887314769199	p2.5-p97.5
+tl4_c2			legacy_automatic	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2			legacy_automatic	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2			legacy_automatic	null_rate_p01	tl4	D5-D6		10	0.346868191721133	0.183385848535102	0.454074074074074	p2.5-p97.5
+tl4_c2			legacy_automatic	null_rate_p01	tl4	F7-D6		10	0.366666666666667	0.237707296849088	0.446141067538126	p2.5-p97.5
+tl4_c2			legacy_automatic	null_rate_p01	tl4	M8-D6		10	0.365332244008715	0.196559095860566	0.450925925925926	p2.5-p97.5
+tl4_c2			legacy_automatic	null_rate_p05	tl4	D5-D6		10	0.448529411764706	0.272942538126362	0.576851851851852	p2.5-p97.5
+tl4_c2			legacy_automatic	null_rate_p05	tl4	F7-D6		10	0.460889994472084	0.300868736383442	0.546481481481482	p2.5-p97.5
+tl4_c2			legacy_automatic	null_rate_p05	tl4	M8-D6		10	0.472331154684096	0.28585682697623	0.539814814814815	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin01	10	61	36.925	77.875	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin02	10	8	6.225	11.325	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin03	10	6	5	7	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin04	10	5.5	3	7.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin05	10	5	2.45	6	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin06	10	3	0.45	4	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin07	10	5	1.225	10	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin08	10	4	1.45	8.325	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin09	10	4.5	1.45	6.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin10	10	3	0.45	4.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin11	10	4	2.225	5.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin12	10	3	0	6.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin13	10	3	1	6.325	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin14	10	4	1	6.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin15	10	3	0	6.325	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin16	10	3.5	1	5.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin17	10	3.5	1.225	6.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin18	10	2	1	3.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin19	10	3.5	2	6.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	D5-D6	bin20	10	2.5	0.225	8.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin01	10	62	40.7	73.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin02	10	8.5	5.45	11	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin03	10	6	3.225	7	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin04	10	5.5	2.45	10	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin05	10	6.5	2.225	9	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin06	10	5.5	2	8	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin07	10	4.5	1.45	6	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin08	10	3	0.225	6	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin09	10	3.5	1.225	5	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin10	10	2.5	1.225	6	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin11	10	2	2	5.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin12	10	3	1.225	4.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin13	10	3	0.45	8.1	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin14	10	3	1	5	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin15	10	3	1	5.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin16	10	2	1	7	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin17	10	3	1	4	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin18	10	3	1	6.325	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin19	10	3	0.225	5	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	F7-D6	bin20	10	2.5	0.225	6.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin01	10	64	38.5	72.875	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin02	10	8	3.45	11	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin03	10	6.5	4	9.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin04	10	4	1	9.1	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin05	10	4	2.225	8.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin06	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin07	10	4	0.225	7.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin08	10	4	0.45	9.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin09	10	3.5	1	5	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin10	10	4	1	5.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin11	10	3.5	1	5.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin12	10	4.5	0.675	6.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin13	10	2	1	4.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin14	10	2	1	4.55	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin15	10	2	0.225	4.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin16	10	4	0.225	4.775	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin17	10	2.5	0.225	8	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin18	10	2.5	1	10.425	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin19	10	3	1.225	5	p2.5-p97.5
+tl4_c2			legacy_automatic	p_hist	tl4	M8-D6	bin20	10	3	2	11.975	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_df_resid	tl4		option	10	37	37	37	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_df_resid	tl4		option [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_group	tl4		option	10	0.495968617902402	0.239524157226767	0.590728388024389	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_nuisance	tl4		option	10	0.185684500352898	0.114546764245651	0.301493877381209	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_nuisance	tl4		option [side]	10	0.0276643284253941	0.00398866805633054	0.0625644879142166	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2			legacy_automatic	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			legacy_automatic	pi0	tl4	D5-D6		9	0.485630727482399	0.185487638165874	1	min-max
+tl4_c2			legacy_automatic	pi0	tl4	F7-D6		9	0.396330492015342	0.235280232981001	0.86088336734873	min-max
+tl4_c2			legacy_automatic	pi0	tl4	M8-D6		10	0.48300159141801	0.282123228888685	0.918733641299513	p2.5-p97.5
+tl4_c2			legacy_automatic	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2			legacy_automatic	pvca_batch	tl4		option	10	0.0608651792306209	0.000616104210913632	0.241299270637305	p2.5-p97.5
+tl4_c2			legacy_automatic	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2			legacy_automatic	pvca_group	tl4		option	10	0.536615073746201	0.105787613945775	0.950395821314013	p2.5-p97.5
+tl4_c2			legacy_automatic	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2			legacy_automatic	pvca_residual	tl4		option	10	0.339656347947094	0.0489880744750739	0.701210036649537	p2.5-p97.5
+tl4_c2			legacy_automatic	ratio_D_b_primary	tl4			10	1.19105987894565	0.970492322126544	1.57896123315845	p2.5-p97.5
+tl4_c2			legacy_automatic	ratio_D_w	tl4			10	0.878501796520891	0.278002758855386	2.6280531299914	p2.5-p97.5
+tl4_c2			legacy_automatic	ratio_S	tl4			10	1.5007574766872	0.539058305875062	4.0851485135524	p2.5-p97.5
+tl4_c2			legacy_automatic	ratio_S_df	tl4			10	1.10371871578312	0.596237566282989	1.5559522915643	p2.5-p97.5
+tl4_c2			legacy_automatic	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2			legacy_automatic	rle_abs_median	tl4		option	10	0.018129217947362	0.0103826054286653	0.0326970683042634	p2.5-p97.5
+tl4_c2			legacy_automatic	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2			legacy_automatic	rle_iqr	tl4		option	10	0.272719124766921	0.230275433358375	0.545724460912868	p2.5-p97.5
+tl4_c2			legacy_automatic	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2			legacy_automatic	S	tl4		option	10	1.61781214022112	0.57542334942051	6.34492105695751	p2.5-p97.5
+tl4_c2			legacy_automatic	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2			legacy_automatic	S_df	tl4		option	10	1.27086041416835	0.622997793726678	1.89164394856029	p2.5-p97.5
+tl4_c2			legacy_automatic	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2			legacy_automatic	S_mean	tl4		option	10	1.61178253064112	0.71463032422724	6.26076723164778	p2.5-p97.5
+tl4_c2			legacy_automatic	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2			legacy_automatic	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2			legacy_automatic	seconds				10	112.24197602272	110.489434552193	113.486126476526	p2.5-p97.5
+tl4_c2			legacy_automatic	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2			legacy_automatic	silhouette_batch	tl4		option	10	-0.232650682827872	-0.261458258138058	-0.208260606886477	p2.5-p97.5
+tl4_c2			legacy_automatic	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2			legacy_automatic	silhouette_group	tl4		option	10	0.278380757046587	0.00519857256918824	0.774576378492172	p2.5-p97.5
+tl4_c2			legacy_automatic	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2			legacy_automatic	techrep_median_pearson	tl4		option	10	0.70270000056306	0.518621265375543	0.781135695981264	p2.5-p97.5
+tl4_c2			legacy_automatic	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2			legacy_automatic	techrep_median_sd	tl4		option	10	0.124296786428167	0.0875955790796498	0.236240357979489	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_bias	tl4	D5-D6	k166 uncentred null	10	0.162826839364577	0.0887686339595409	0.31542527230564	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.145099420828135	0.0418629764797938	0.226757266880181	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_bias	tl4	F7-D6	k166 uncentred null	10	-0.0098376736206536	-0.0630414579699229	0.0817746898773647	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.260005272589213	-0.295536348554874	-0.183798220362718	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_bias	tl4	M8-D6	k166 uncentred null	10	-0.0330553314207448	-0.0580758572967324	0.053286188200684	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.303310175665753	-0.397510719071972	-0.262500398657995	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	41.5	16.15	71.475	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	51	28.375	67.625	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	42	15.5	52.775	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_calls_outside_reference	tl4	D5-D6	k166	10	4	1.225	4.775	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_calls_outside_reference	tl4	F7-D6	k166	10	1	1	2	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_calls_outside_reference	tl4	M8-D6	k166	10	1	1	2	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_error_n	tl4	D5-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_error_n	tl4	F7-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_error_n	tl4	M8-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_calls	tl4	D5-D6	k166	10	17	9.125	18	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_calls	tl4	F7-D6	k166	10	12	9.225	15.325	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_calls	tl4	M8-D6	k166	10	20	11.575	22	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_false_calls	tl4	D5-D6	k166	10	4	0.225	5	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_false_calls	tl4	F7-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_false_calls	tl4	M8-D6	k166	10	0	0	2	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_null_calls	tl4	D5-D6	k166	10	3	0.225	3	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_null_calls	tl4	F7-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_null_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_nulls_tested	tl4	D5-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_nulls_tested	tl4	F7-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_nulls_tested	tl4	M8-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_scored	tl4	D5-D6	k166	10	19	18.225	19	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_scored	tl4	F7-D6	k166	10	21	21	21	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_scored	tl4	M8-D6	k166	10	27	27	27	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_tested	tl4	D5-D6	k166	10	135	134.225	136	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_tested	tl4	F7-D6	k166	10	135	134.225	136	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_tested	tl4	M8-D6	k166	10	135	134.225	136	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls	tl4	D5-D6	k166	10	13	8.675	13	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls	tl4	F7-D6	k166	10	11.5	9.225	14.55	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls	tl4	M8-D6	k166	10	20	11.575	21	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	13	8.675	13	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	11.5	9.225	14.55	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	20	11.575	21	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	1	0	2	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_null_call_rate	tl4	D5-D6	k166	10	0.75	0.05625	0.75	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_null_call_rate	tl4	F7-D6	k166	10	0	0	0.25	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_null_call_rate	tl4	M8-D6	k166	10	0	0	0.25	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_rmse	tl4	D5-D6	k166 uncentred null	10	0.191386045757815	0.10547142374777	0.332064391580321	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.440619516429474	0.381556841849963	0.519350293786758	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_rmse	tl4	F7-D6	k166 uncentred null	10	0.0800941187281217	0.0309325005604769	0.142489835412423	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.336886966803184	0.288201441953117	0.381917629019099	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_rmse	tl4	M8-D6	k166 uncentred null	10	0.0707700613901451	0.0403007133164213	0.150719493198246	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.371302744840083	0.353572672407262	0.494810857759087	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_tpr	tl4	D5-D6	k166	10	0.866666666666667	0.578333333333333	0.866666666666667	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_tpr	tl4	F7-D6	k166	10	0.676470588235294	0.542647058823529	0.855882352941177	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_tpr	tl4	M8-D6	k166	10	0.869565217391304	0.503260869565217	0.91304347826087	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			legacy_automatic	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			legacy_manual	calls_call_rate	tl4	D5-D6		8	0.42072440087146	0.0882352941176471	0.622222222222222	min-max
+tl4_c2			legacy_manual	calls_call_rate	tl4	F7-D6		8	0.424455337690632	0.308823529411765	0.518518518518518	min-max
+tl4_c2			legacy_manual	calls_call_rate	tl4	M8-D6		8	0.457570806100218	0.132352941176471	0.562962962962963	min-max
+tl4_c2			legacy_manual	calls_calls	tl4	D5-D6		8	57	12	84	min-max
+tl4_c2			legacy_manual	calls_calls	tl4	F7-D6		8	57.5	42	70	min-max
+tl4_c2			legacy_manual	calls_calls	tl4	M8-D6		8	62	18	76	min-max
+tl4_c2			legacy_manual	calls_down	tl4	D5-D6		8	28.5	6	40	min-max
+tl4_c2			legacy_manual	calls_down	tl4	F7-D6		8	28	23	38	min-max
+tl4_c2			legacy_manual	calls_down	tl4	M8-D6		8	29	10	41	min-max
+tl4_c2			legacy_manual	calls_tested	tl4	D5-D6		8	135.5	135	136	min-max
+tl4_c2			legacy_manual	calls_tested	tl4	F7-D6		8	135.5	135	136	min-max
+tl4_c2			legacy_manual	calls_tested	tl4	M8-D6		8	135.5	135	136	min-max
+tl4_c2			legacy_manual	calls_up	tl4	D5-D6		8	28.5	6	44	min-max
+tl4_c2			legacy_manual	calls_up	tl4	F7-D6		8	28	19	33	min-max
+tl4_c2			legacy_manual	calls_up	tl4	M8-D6		8	33	8	39	min-max
+tl4_c2			legacy_manual	chance_level	tl4		baseline	8	0.148694113309962	0.148694113309962	0.148694113309962	min-max
+tl4_c2			legacy_manual	chance_level	tl4		baseline [side]	8	0.0106464546517548	0.0106464546517548	0.0106464546517548	min-max
+tl4_c2			legacy_manual	chance_level	tl4		option	8	0.148694113309962	0.148694113309962	0.148694113309962	min-max
+tl4_c2			legacy_manual	chance_level	tl4		option [side]	8	0.0106464546517548	0.0106464546517548	0.0106464546517548	min-max
+tl4_c2			legacy_manual	control_call_share	tl4	D5-D6		8	0.75	0	1	min-max
+tl4_c2			legacy_manual	control_call_share	tl4	F7-D6		8	0	0	0.25	min-max
+tl4_c2			legacy_manual	control_call_share	tl4	M8-D6		8	0	0	0.25	min-max
+tl4_c2			legacy_manual	control_calls	tl4	D5-D6		8	3	0	4	min-max
+tl4_c2			legacy_manual	control_calls	tl4	F7-D6		8	0	0	1	min-max
+tl4_c2			legacy_manual	control_calls	tl4	M8-D6		8	0	0	1	min-max
+tl4_c2			legacy_manual	D_b_full	tl4		baseline	8	5.21606935743299	4.68007027380002	5.93213164718147	min-max
+tl4_c2			legacy_manual	D_b_full	tl4		option	8	5.42338192707678	4.72973157762186	7.18783944071466	min-max
+tl4_c2			legacy_manual	D_b_mean	tl4		baseline	8	4.2934948541878	3.15558634839012	4.92375408664919	min-max
+tl4_c2			legacy_manual	D_b_mean	tl4		option	8	5.10746865159892	4.51467914925903	12.9916791515541	min-max
+tl4_c2			legacy_manual	D_b_primary	tl4		baseline	8	3.87044939105886	2.49393099647971	5.22501604427526	min-max
+tl4_c2			legacy_manual	D_b_primary	tl4		option	8	5.07093872359162	4.3634361351258	6.46963538981663	min-max
+tl4_c2			legacy_manual	D_w	tl4		baseline	8	3.86725922173964	2.90327952681258	4.12706824027284	min-max
+tl4_c2			legacy_manual	D_w	tl4		option	8	2.82213474730397	0.849550766334879	25.3080007522773	min-max
+tl4_c2			legacy_manual	D_w_df	tl4		baseline	8	4.97248907015685	4.41122973226261	5.38781967003548	min-max
+tl4_c2			legacy_manual	D_w_df	tl4		option	8	4.4812178959605	3.07322216153038	26.0460208298609	min-max
+tl4_c2			legacy_manual	k_assay	tl4			8	2	2	2	min-max
+tl4_c2			legacy_manual	ks_distance	tl4	D5-D6	this cell	8	0.402125079070912	0.108462024932933	0.531485446984792	min-max
+tl4_c2			legacy_manual	ks_distance	tl4	F7-D6	this cell	8	0.46483189841273	0.331225492607467	0.52448982761053	min-max
+tl4_c2			legacy_manual	ks_distance	tl4	M8-D6	this cell	8	0.431636599941831	0.319697274284436	0.493810080925488	min-max
+tl4_c2			legacy_manual	lisi_batch	tl4		baseline	8	4.47060287345245	3.38488392151226	5.36563198314046	min-max
+tl4_c2			legacy_manual	lisi_batch	tl4		option	8	5.50930381855436	3.63458640851982	6.29024322909688	min-max
+tl4_c2			legacy_manual	lisi_batch_full_space	tl4		baseline	8	3.47056722164692	3.0810113173879	3.95298462045423	min-max
+tl4_c2			legacy_manual	lisi_batch_full_space	tl4		option	8	4.62030942597466	3.24122918053934	5.0379880158395	min-max
+tl4_c2			legacy_manual	lisi_batch_perfect_mixing	tl4		baseline	8	7.4563887725178	7.11111111111111	7.73154362416107	min-max
+tl4_c2			legacy_manual	lisi_batch_perfect_mixing	tl4		option	8	7.4563887725178	7.11111111111111	7.73154362416107	min-max
+tl4_c2			legacy_manual	lisi_group	tl4		baseline	8	1.99571595055775	1.49118196261339	2.53950560138373	min-max
+tl4_c2			legacy_manual	lisi_group	tl4		option	8	1.41122712849009	1.1674068195026	3.23561345688539	min-max
+tl4_c2			legacy_manual	lisi_group_full_space	tl4		baseline	8	1.87998705732606	1.61052412082543	2.32737366841684	min-max
+tl4_c2			legacy_manual	lisi_group_full_space	tl4		option	8	1.47516698226314	1.32794358848171	3.23727257311092	min-max
+tl4_c2			legacy_manual	n_common_features	tl4			8	93.5	90	98	min-max
+tl4_c2			legacy_manual	n_unmapped_keys				8	9	9	9	min-max
+tl4_c2			legacy_manual	null_rate_p01	tl4	D5-D6		8	0.332216775599129	0.0955882352941176	0.437037037037037	min-max
+tl4_c2			legacy_manual	null_rate_p01	tl4	F7-D6		8	0.348148148148148	0.183823529411765	0.4	min-max
+tl4_c2			legacy_manual	null_rate_p01	tl4	M8-D6		8	0.355555555555556	0.132352941176471	0.422222222222222	min-max
+tl4_c2			legacy_manual	null_rate_p05	tl4	D5-D6		8	0.431835511982571	0.154411764705882	0.57037037037037	min-max
+tl4_c2			legacy_manual	null_rate_p05	tl4	F7-D6		8	0.430147058823529	0.345588235294118	0.511111111111111	min-max
+tl4_c2			legacy_manual	null_rate_p05	tl4	M8-D6		8	0.448148148148148	0.198529411764706	0.525925925925926	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin01	8	58.5	21	77	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin02	8	7	3	10	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin03	8	6.5	3	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin04	8	4.5	3	8	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin05	8	4	2	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin06	8	4.5	2	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin07	8	3	0	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin08	8	3.5	2	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin09	8	3.5	1	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin10	8	3	1	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin11	8	4.5	2	11	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin12	8	3.5	0	10	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin13	8	2.5	0	14	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin14	8	3.5	0	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin15	8	3	1	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin16	8	4	1	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin17	8	3.5	1	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin18	8	3	1	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin19	8	3.5	1	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	D5-D6	bin20	8	4	2	8	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin01	8	58.5	47	69	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin02	8	9	7	23	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin03	8	5	3	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin04	8	6	1	8	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin05	8	6.5	4	11	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin06	8	2.5	1	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin07	8	5	1	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin08	8	3	1	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin09	8	2.5	2	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin10	8	3	1	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin11	8	4.5	2	8	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin12	8	1.5	0	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin13	8	1.5	0	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin14	8	1.5	1	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin15	8	3	0	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin16	8	3	1	4	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin17	8	2.5	0	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin18	8	2.5	0	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin19	8	3	2	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	F7-D6	bin20	8	4.5	0	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin01	8	60.5	27	71	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin02	8	9	6	16	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin03	8	5.5	2	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin04	8	4.5	2	10	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin05	8	4	1	11	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin06	8	6.5	2	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin07	8	5	3	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin08	8	3.5	2	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin09	8	3.5	2	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin10	8	3.5	2	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin11	8	3	3	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin12	8	3.5	0	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin13	8	3	0	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin14	8	3	1	7	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin15	8	3	1	5	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin16	8	2.5	0	4	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin17	8	3.5	0	9	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin18	8	3	1	4	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin19	8	2	1	6	min-max
+tl4_c2			legacy_manual	p_hist	tl4	M8-D6	bin20	8	3.5	1	8	min-max
+tl4_c2			legacy_manual	partial_r2_df_resid	tl4		baseline	8	37	37	37	min-max
+tl4_c2			legacy_manual	partial_r2_df_resid	tl4		baseline [side]	8	43	43	43	min-max
+tl4_c2			legacy_manual	partial_r2_df_resid	tl4		option	8	37	37	37	min-max
+tl4_c2			legacy_manual	partial_r2_df_resid	tl4		option [side]	8	43	43	43	min-max
+tl4_c2			legacy_manual	partial_r2_group	tl4		baseline	8	0.413123565454309	0.404933922721233	0.520974814342672	min-max
+tl4_c2			legacy_manual	partial_r2_group	tl4		option	8	0.444315714915798	0.140174606488672	0.583164053298221	min-max
+tl4_c2			legacy_manual	partial_r2_nuisance	tl4		baseline	8	0.581612357959924	0.398696940295128	0.657748967137639	min-max
+tl4_c2			legacy_manual	partial_r2_nuisance	tl4		baseline [side]	8	0.0468810198246672	0.0216820500917989	0.0987353555996928	min-max
+tl4_c2			legacy_manual	partial_r2_nuisance	tl4		option	8	0.313317228757021	0.187144968392137	0.672027587787082	min-max
+tl4_c2			legacy_manual	partial_r2_nuisance	tl4		option [side]	8	0.0167161259758991	0.00587564298495591	0.031691751424686	min-max
+tl4_c2			legacy_manual	partial_r2_q	tl4		baseline	8	7	7	7	min-max
+tl4_c2			legacy_manual	partial_r2_q	tl4		baseline [side]	8	1	1	1	min-max
+tl4_c2			legacy_manual	partial_r2_q	tl4		option	8	7	7	7	min-max
+tl4_c2			legacy_manual	partial_r2_q	tl4		option [side]	8	1	1	1	min-max
+tl4_c2			legacy_manual	pi0	tl4	D5-D6		8	0.683515904817321	0.277104440282266	0.931920028079207	min-max
+tl4_c2			legacy_manual	pi0	tl4	F7-D6		7	0.593262249383341	0.383643108791983	0.7323903927602	min-max
+tl4_c2			legacy_manual	pi0	tl4	M8-D6		8	0.483262136975432	0.236080784928362	0.999382023752812	min-max
+tl4_c2			legacy_manual	pvca_batch	tl4		baseline	8	0.619032020801271	0.410527202612371	0.772610953306121	min-max
+tl4_c2			legacy_manual	pvca_batch	tl4		option	8	0.118279782775049	0.000927606263244574	0.736101389234144	min-max
+tl4_c2			legacy_manual	pvca_group	tl4		baseline	8	0.344048035512875	0.209608366283229	0.549772394947324	min-max
+tl4_c2			legacy_manual	pvca_group	tl4		option	8	0.50772024507109	0.0198994390289255	0.856722381074024	min-max
+tl4_c2			legacy_manual	pvca_residual	tl4		baseline	8	0.0304826661576126	0.0177806804106505	0.0482892534043657	min-max
+tl4_c2			legacy_manual	pvca_residual	tl4		option	8	0.15830683468246	0.0579590810168315	0.85393404272292	min-max
+tl4_c2			legacy_manual	ratio_D_b_primary	tl4			8	1.27490709963936	0.997320423060612	2.59415172230057	min-max
+tl4_c2			legacy_manual	ratio_D_w	tl4			8	0.876369129251122	0.213240014471021	6.18286504405973	min-max
+tl4_c2			legacy_manual	ratio_S	tl4			8	2.16602880235481	0.419571137945658	8.21565818085145	min-max
+tl4_c2			legacy_manual	ratio_S_df	tl4			8	1.14919866293291	0.295587130326832	1.60471345865709	min-max
+tl4_c2			legacy_manual	rle_abs_median	tl4		baseline	8	0.0222785080641744	0.0147254896366491	0.0337135315105552	min-max
+tl4_c2			legacy_manual	rle_abs_median	tl4		option	8	0.0176016987742154	0.0107718163060323	0.12041810058874	min-max
+tl4_c2			legacy_manual	rle_iqr	tl4		baseline	8	0.272345174775221	0.246948212330544	0.330790247438599	min-max
+tl4_c2			legacy_manual	rle_iqr	tl4		option	8	0.293175042635904	0.219114882342823	1.08462464908254	min-max
+tl4_c2			legacy_manual	S	tl4		baseline	8	1.12406918580264	0.609279212979475	1.62836792105487	min-max
+tl4_c2			legacy_manual	S	tl4		option	8	2.68595537769539	0.255635972716433	5.81709701327947	min-max
+tl4_c2			legacy_manual	S_df	tl4		baseline	8	1.06707856538343	0.933622829216586	1.23028336952508	min-max
+tl4_c2			legacy_manual	S_df	tl4		option	8	1.26607591667142	0.275966892895748	1.76443266333589	min-max
+tl4_c2			legacy_manual	S_mean	tl4		baseline	8	1.10837187607981	0.792062470260923	1.59298691975617	min-max
+tl4_c2			legacy_manual	S_mean	tl4		option	8	2.82680559470836	0.513342767716848	5.86410355582503	min-max
+tl4_c2			legacy_manual	samples_matched			exact	8	48	48	48	min-max
+tl4_c2			legacy_manual	samples_retained				8	48	48	48	min-max
+tl4_c2			legacy_manual	seconds				8	106.751600146293	104.179439544678	107.941341161728	min-max
+tl4_c2			legacy_manual	silhouette_batch	tl4		baseline	8	-0.0264271379295101	-0.160195588252026	0.0105755511846497	min-max
+tl4_c2			legacy_manual	silhouette_batch	tl4		option	8	-0.197094379787215	-0.291308940467818	-0.0739192473995154	min-max
+tl4_c2			legacy_manual	silhouette_group	tl4		baseline	8	0.156940964372606	0.0509805936412899	0.372326734593393	min-max
+tl4_c2			legacy_manual	silhouette_group	tl4		option	8	0.501301951735441	-0.116008109032504	0.758096886168033	min-max
+tl4_c2			legacy_manual	techrep_median_pearson	tl4		baseline	8	0.842087418476866	0.790724435312555	0.905236964099146	min-max
+tl4_c2			legacy_manual	techrep_median_pearson	tl4		option	8	0.780388587616559	0.422714484557688	0.967216200878321	min-max
+tl4_c2			legacy_manual	techrep_median_sd	tl4		baseline	8	0.0818569897856101	0.0736191299578543	0.0975286335161978	min-max
+tl4_c2			legacy_manual	techrep_median_sd	tl4		option	8	0.100263945551736	0.0797817623507095	0.166593306620926	min-max
+tl4_c2			legacy_manual	truth_bias	tl4	D5-D6	k166 uncentred null	8	0.176337301220565	0.0753404959493971	0.382468525910126	min-max
+tl4_c2			legacy_manual	truth_bias	tl4	D5-D6	k166 uncentred positive	8	0.16825067386821	0.0862220530417877	0.222591166459833	min-max
+tl4_c2			legacy_manual	truth_bias	tl4	F7-D6	k166 uncentred null	8	-0.000400590582951342	-0.0551793118283477	0.0896208101173265	min-max
+tl4_c2			legacy_manual	truth_bias	tl4	F7-D6	k166 uncentred positive	8	-0.258200646723407	-0.294698032032336	0.188480798449904	min-max
+tl4_c2			legacy_manual	truth_bias	tl4	M8-D6	k166 uncentred null	8	-0.032146767801683	-0.0858380092071293	0.0890959150744007	min-max
+tl4_c2			legacy_manual	truth_bias	tl4	M8-D6	k166 uncentred positive	8	-0.302156796997377	-0.48146583844752	-0.243038408165053	min-max
+tl4_c2			legacy_manual	truth_calls_on_excluded_reference	tl4	D5-D6	k166	8	39.5	6	65	min-max
+tl4_c2			legacy_manual	truth_calls_on_excluded_reference	tl4	F7-D6	k166	8	46	31	59	min-max
+tl4_c2			legacy_manual	truth_calls_on_excluded_reference	tl4	M8-D6	k166	8	40.5	11	54	min-max
+tl4_c2			legacy_manual	truth_calls_outside_reference	tl4	D5-D6	k166	8	4	1	5	min-max
+tl4_c2			legacy_manual	truth_calls_outside_reference	tl4	F7-D6	k166	8	1	1	2	min-max
+tl4_c2			legacy_manual	truth_calls_outside_reference	tl4	M8-D6	k166	8	1	0	2	min-max
+tl4_c2			legacy_manual	truth_error_n	tl4	D5-D6	k166 uncentred null	8	4	4	4	min-max
+tl4_c2			legacy_manual	truth_error_n	tl4	D5-D6	k166 uncentred positive	8	15	14	15	min-max
+tl4_c2			legacy_manual	truth_error_n	tl4	F7-D6	k166 uncentred null	8	4	4	4	min-max
+tl4_c2			legacy_manual	truth_error_n	tl4	F7-D6	k166 uncentred positive	8	17	17	17	min-max
+tl4_c2			legacy_manual	truth_error_n	tl4	M8-D6	k166 uncentred null	8	4	4	4	min-max
+tl4_c2			legacy_manual	truth_error_n	tl4	M8-D6	k166 uncentred positive	8	23	23	23	min-max
+tl4_c2			legacy_manual	truth_n_calls	tl4	D5-D6	k166	8	16	5	18	min-max
+tl4_c2			legacy_manual	truth_n_calls	tl4	F7-D6	k166	8	10.5	9	14	min-max
+tl4_c2			legacy_manual	truth_n_calls	tl4	M8-D6	k166	8	20	7	22	min-max
+tl4_c2			legacy_manual	truth_n_false_calls	tl4	D5-D6	k166	8	3.5	0	5	min-max
+tl4_c2			legacy_manual	truth_n_false_calls	tl4	F7-D6	k166	8	0	0	1	min-max
+tl4_c2			legacy_manual	truth_n_false_calls	tl4	M8-D6	k166	8	0.5	0	2	min-max
+tl4_c2			legacy_manual	truth_n_null_calls	tl4	D5-D6	k166	8	3	0	4	min-max
+tl4_c2			legacy_manual	truth_n_null_calls	tl4	F7-D6	k166	8	0	0	1	min-max
+tl4_c2			legacy_manual	truth_n_null_calls	tl4	M8-D6	k166	8	0	0	1	min-max
+tl4_c2			legacy_manual	truth_n_nulls_tested	tl4	D5-D6	k166	8	4	4	4	min-max
+tl4_c2			legacy_manual	truth_n_nulls_tested	tl4	F7-D6	k166	8	4	4	4	min-max
+tl4_c2			legacy_manual	truth_n_nulls_tested	tl4	M8-D6	k166	8	4	4	4	min-max
+tl4_c2			legacy_manual	truth_n_positive_direction_only	tl4	D5-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_positive_direction_only	tl4	F7-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_positive_direction_only	tl4	M8-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_positive_no_sign	tl4	D5-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_positive_no_sign	tl4	F7-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_positive_no_sign	tl4	M8-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_positives_tested	tl4	D5-D6	k166	8	15	14	15	min-max
+tl4_c2			legacy_manual	truth_n_positives_tested	tl4	F7-D6	k166	8	17	17	17	min-max
+tl4_c2			legacy_manual	truth_n_positives_tested	tl4	M8-D6	k166	8	23	23	23	min-max
+tl4_c2			legacy_manual	truth_n_scored	tl4	D5-D6	k166	8	19	18	19	min-max
+tl4_c2			legacy_manual	truth_n_scored	tl4	F7-D6	k166	8	21	21	21	min-max
+tl4_c2			legacy_manual	truth_n_scored	tl4	M8-D6	k166	8	27	27	27	min-max
+tl4_c2			legacy_manual	truth_n_tested	tl4	D5-D6	k166	8	135.5	135	136	min-max
+tl4_c2			legacy_manual	truth_n_tested	tl4	F7-D6	k166	8	135.5	135	136	min-max
+tl4_c2			legacy_manual	truth_n_tested	tl4	M8-D6	k166	8	135.5	135	136	min-max
+tl4_c2			legacy_manual	truth_n_true_calls	tl4	D5-D6	k166	8	13	5	13	min-max
+tl4_c2			legacy_manual	truth_n_true_calls	tl4	F7-D6	k166	8	10.5	8	14	min-max
+tl4_c2			legacy_manual	truth_n_true_calls	tl4	M8-D6	k166	8	20	7	20	min-max
+tl4_c2			legacy_manual	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	8	13	5	13	min-max
+tl4_c2			legacy_manual	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	8	10.5	8	14	min-max
+tl4_c2			legacy_manual	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	8	20	7	20	min-max
+tl4_c2			legacy_manual	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	8	0	0	0	min-max
+tl4_c2			legacy_manual	truth_n_truth_not_scored	tl4	D5-D6	k166	8	918	918	918	min-max
+tl4_c2			legacy_manual	truth_n_truth_not_scored	tl4	F7-D6	k166	8	920	920	920	min-max
+tl4_c2			legacy_manual	truth_n_truth_not_scored	tl4	M8-D6	k166	8	913	913	913	min-max
+tl4_c2			legacy_manual	truth_n_unmapped	tl4	D5-D6	k166	8	3	3	3	min-max
+tl4_c2			legacy_manual	truth_n_unmapped	tl4	F7-D6	k166	8	3	3	3	min-max
+tl4_c2			legacy_manual	truth_n_unmapped	tl4	M8-D6	k166	8	3	3	3	min-max
+tl4_c2			legacy_manual	truth_n_wrong_sign_calls	tl4	D5-D6	k166	8	0.5	0	2	min-max
+tl4_c2			legacy_manual	truth_n_wrong_sign_calls	tl4	F7-D6	k166	8	0	0	1	min-max
+tl4_c2			legacy_manual	truth_n_wrong_sign_calls	tl4	M8-D6	k166	8	0	0	1	min-max
+tl4_c2			legacy_manual	truth_null_call_rate	tl4	D5-D6	k166	8	0.75	0	1	min-max
+tl4_c2			legacy_manual	truth_null_call_rate	tl4	F7-D6	k166	8	0	0	0.25	min-max
+tl4_c2			legacy_manual	truth_null_call_rate	tl4	M8-D6	k166	8	0	0	0.25	min-max
+tl4_c2			legacy_manual	truth_rmse	tl4	D5-D6	k166 uncentred null	8	0.198695521310618	0.097605173252328	0.425355605547261	min-max
+tl4_c2			legacy_manual	truth_rmse	tl4	D5-D6	k166 uncentred positive	8	0.460659734922232	0.406823199114298	0.559785489565754	min-max
+tl4_c2			legacy_manual	truth_rmse	tl4	F7-D6	k166 uncentred null	8	0.102461823738883	0.0419362347946387	0.199841477641974	min-max
+tl4_c2			legacy_manual	truth_rmse	tl4	F7-D6	k166 uncentred positive	8	0.313879987982112	0.263199134506917	1.52417963944289	min-max
+tl4_c2			legacy_manual	truth_rmse	tl4	M8-D6	k166 uncentred null	8	0.065257066857656	0.050788112018587	0.201876425613412	min-max
+tl4_c2			legacy_manual	truth_rmse	tl4	M8-D6	k166 uncentred positive	8	0.376544426584798	0.329101020768022	1.02707328620554	min-max
+tl4_c2			legacy_manual	truth_tpr	tl4	D5-D6	k166	8	0.866666666666667	0.357142857142857	0.866666666666667	min-max
+tl4_c2			legacy_manual	truth_tpr	tl4	F7-D6	k166	8	0.617647058823529	0.470588235294118	0.823529411764706	min-max
+tl4_c2			legacy_manual	truth_tpr	tl4	M8-D6	k166	8	0.869565217391304	0.304347826086957	0.869565217391304	min-max
+tl4_c2			legacy_manual	truth_tpr_denominator	tl4	D5-D6	k166	8	15	14	15	min-max
+tl4_c2			legacy_manual	truth_tpr_denominator	tl4	F7-D6	k166	8	17	17	17	min-max
+tl4_c2			legacy_manual	truth_tpr_denominator	tl4	M8-D6	k166	8	23	23	23	min-max
+tl4_c2			none	calls_call_rate	tl4	D5-D6		10	0.405909586056645	0.293382352941176	0.472977941176471	p2.5-p97.5
+tl4_c2			none	calls_call_rate	tl4	F7-D6		10	0.435375816993464	0.361213235294118	0.546507352941176	p2.5-p97.5
+tl4_c2			none	calls_call_rate	tl4	M8-D6		10	0.413262527233115	0.35625	0.511397058823529	p2.5-p97.5
+tl4_c2			none	calls_calls	tl4	D5-D6		10	55	39.9	64.325	p2.5-p97.5
+tl4_c2			none	calls_calls	tl4	F7-D6		10	59	49.125	74.325	p2.5-p97.5
+tl4_c2			none	calls_calls	tl4	M8-D6		10	56	48.45	69.55	p2.5-p97.5
+tl4_c2			none	calls_down	tl4	D5-D6		10	28	20.9	31.775	p2.5-p97.5
+tl4_c2			none	calls_down	tl4	F7-D6		10	29.5	26.225	37.325	p2.5-p97.5
+tl4_c2			none	calls_down	tl4	M8-D6		10	26	23.225	32.55	p2.5-p97.5
+tl4_c2			none	calls_tested	tl4	D5-D6		10	136	135	136	p2.5-p97.5
+tl4_c2			none	calls_tested	tl4	F7-D6		10	136	135	136	p2.5-p97.5
+tl4_c2			none	calls_tested	tl4	M8-D6		10	136	135	136	p2.5-p97.5
+tl4_c2			none	calls_up	tl4	D5-D6		10	25.5	19	32.775	p2.5-p97.5
+tl4_c2			none	calls_up	tl4	F7-D6		10	29	22.35	37	p2.5-p97.5
+tl4_c2			none	calls_up	tl4	M8-D6		10	30.5	25.225	37.775	p2.5-p97.5
+tl4_c2			none	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			none	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			none	chance_level	tl4		option	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			none	chance_level	tl4		option [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			none	control_call_share	tl4	D5-D6		10	0.75	0.05625	0.75	p2.5-p97.5
+tl4_c2			none	control_call_share	tl4	F7-D6		10	0	0	0	p2.5-p97.5
+tl4_c2			none	control_call_share	tl4	M8-D6		10	0	0	0.25	p2.5-p97.5
+tl4_c2			none	control_calls	tl4	D5-D6		10	3	0.225	3	p2.5-p97.5
+tl4_c2			none	control_calls	tl4	F7-D6		10	0	0	0	p2.5-p97.5
+tl4_c2			none	control_calls	tl4	M8-D6		10	0	0	1	p2.5-p97.5
+tl4_c2			none	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2			none	D_b_full	tl4		option	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2			none	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2			none	D_b_mean	tl4		option	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2			none	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2			none	D_b_primary	tl4		option	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2			none	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2			none	D_w	tl4		option	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2			none	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2			none	D_w_df	tl4		option	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2			none	k_assay	tl4			10	0	0	0	p2.5-p97.5
+tl4_c2			none	ks_distance	tl4	D5-D6	this cell	10	0.397153754788095	0.308882847078238	0.477126598550317	p2.5-p97.5
+tl4_c2			none	ks_distance	tl4	F7-D6	this cell	10	0.409171973324532	0.344153199892115	0.464514829465866	p2.5-p97.5
+tl4_c2			none	ks_distance	tl4	M8-D6	this cell	10	0.422745284649101	0.367484097462947	0.461161977075161	p2.5-p97.5
+tl4_c2			none	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2			none	lisi_batch	tl4		option	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2			none	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2			none	lisi_batch_full_space	tl4		option	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2			none	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			none	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			none	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2			none	lisi_group	tl4		option	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2			none	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2			none	lisi_group_full_space	tl4		option	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2			none	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2			none	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2			none	null_rate_p01	tl4	D5-D6		10	0.324754901960784	0.275845588235294	0.389705882352941	p2.5-p97.5
+tl4_c2			none	null_rate_p01	tl4	F7-D6		10	0.339488017429194	0.294117647058824	0.389705882352941	p2.5-p97.5
+tl4_c2			none	null_rate_p01	tl4	M8-D6		10	0.354193899782135	0.290073529411765	0.395404411764706	p2.5-p97.5
+tl4_c2			none	null_rate_p05	tl4	D5-D6		10	0.422794117647059	0.347830882352941	0.511820533769063	p2.5-p97.5
+tl4_c2			none	null_rate_p05	tl4	F7-D6		10	0.42431917211329	0.378308823529412	0.479436274509804	p2.5-p97.5
+tl4_c2			none	null_rate_p05	tl4	M8-D6		10	0.442783224400871	0.391360294117647	0.495036764705882	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin01	10	57.5	47.225	69.2	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin02	10	7.5	2.675	12	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin03	10	3.5	1.45	8.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin04	10	4.5	2	7.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin05	10	4	0.675	5	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin06	10	3.5	1.225	8.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin07	10	6	1.225	8.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin08	10	3	1.225	5.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin09	10	3	1.225	4.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin10	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin11	10	5	2.225	5.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin12	10	3	2	6.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin13	10	3	1	5.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin14	10	4	2	7	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin15	10	3	0.225	5.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin16	10	3	1.225	7.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin17	10	3	0.45	7.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin18	10	4.5	1.45	8.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin19	10	4	1	5.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	D5-D6	bin20	10	4	0.45	8.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin01	10	57.5	51.45	65.1	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin02	10	8	5	13.875	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin03	10	5.5	1.225	10	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin04	10	4	1	9.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin05	10	5.5	3	7	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin06	10	5	3	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin07	10	5	3.225	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin08	10	5	2.225	7.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin09	10	5	2	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin10	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin11	10	3.5	0.225	7.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin12	10	3	1.45	4.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin13	10	4	0.225	7.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin14	10	3	0.45	6.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin15	10	4	1.225	6	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin16	10	3	2	5	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin17	10	2	0	3	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin18	10	4	2	7	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin19	10	2	0	5.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	F7-D6	bin20	10	3	1	6.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin01	10	60	53.225	67.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin02	10	7	4.225	11.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin03	10	5	2.45	10.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin04	10	5	1.675	8.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin05	10	5.5	1.45	7	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin06	10	3	2	7.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin07	10	3	0.225	10.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin08	10	3	2	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin09	10	5	2.225	6.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin10	10	2	1	7.325	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin11	10	4.5	1.225	7	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin12	10	4	1.45	5	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin13	10	2.5	1.225	6	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin14	10	3	1.225	4.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin15	10	3	1	5.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin16	10	3	1.225	7.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin17	10	2	1	4.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin18	10	2.5	1	4.775	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin19	10	2	0.225	6.55	p2.5-p97.5
+tl4_c2			none	p_hist	tl4	M8-D6	bin20	10	4	0.45	6	p2.5-p97.5
+tl4_c2			none	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2			none	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			none	partial_r2_df_resid	tl4		option	10	37	37	37	p2.5-p97.5
+tl4_c2			none	partial_r2_df_resid	tl4		option [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			none	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2			none	partial_r2_group	tl4		option	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2			none	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2			none	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2			none	partial_r2_nuisance	tl4		option	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2			none	partial_r2_nuisance	tl4		option [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2			none	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2			none	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			none	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2			none	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			none	pi0	tl4	D5-D6		9	0.575168185534169	0.373781936751733	1	min-max
+tl4_c2			none	pi0	tl4	F7-D6		10	0.418103102995172	0.193228219992729	0.61775993965207	p2.5-p97.5
+tl4_c2			none	pi0	tl4	M8-D6		9	0.534816168729617	0.323428506011303	0.823437045935822	min-max
+tl4_c2			none	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2			none	pvca_batch	tl4		option	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2			none	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2			none	pvca_group	tl4		option	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2			none	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2			none	pvca_residual	tl4		option	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2			none	ratio_D_b_primary	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2			none	ratio_D_w	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2			none	ratio_S	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2			none	ratio_S_df	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2			none	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2			none	rle_abs_median	tl4		option	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2			none	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2			none	rle_iqr	tl4		option	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2			none	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2			none	S	tl4		option	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2			none	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2			none	S_df	tl4		option	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2			none	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2			none	S_mean	tl4		option	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2			none	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2			none	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2			none	seconds				10	68.8543835878372	66.3826968669892	76.5176999568939	p2.5-p97.5
+tl4_c2			none	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2			none	silhouette_batch	tl4		option	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2			none	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2			none	silhouette_group	tl4		option	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2			none	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2			none	techrep_median_pearson	tl4		option	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2			none	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2			none	techrep_median_sd	tl4		option	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2			none	truth_bias	tl4	D5-D6	k166 uncentred null	10	0.194832454877619	0.093255366412534	0.359812052343663	p2.5-p97.5
+tl4_c2			none	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.165309332550038	0.0998601521502373	0.207940680779753	p2.5-p97.5
+tl4_c2			none	truth_bias	tl4	F7-D6	k166 uncentred null	10	0.0183302170620193	-0.0342963354204413	0.12490768984057	p2.5-p97.5
+tl4_c2			none	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.244023615423635	-0.315694823980272	-0.179084753154416	p2.5-p97.5
+tl4_c2			none	truth_bias	tl4	M8-D6	k166 uncentred null	10	-0.00200428410263818	-0.0847357960638841	0.116982302981344	p2.5-p97.5
+tl4_c2			none	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.289984567704687	-0.321203535659059	-0.262189176155685	p2.5-p97.5
+tl4_c2			none	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	38	26.225	46.1	p2.5-p97.5
+tl4_c2			none	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	44	36.9	61.325	p2.5-p97.5
+tl4_c2			none	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	35	28.9	47.55	p2.5-p97.5
+tl4_c2			none	truth_calls_outside_reference	tl4	D5-D6	k166	10	4	1.225	4.775	p2.5-p97.5
+tl4_c2			none	truth_calls_outside_reference	tl4	F7-D6	k166	10	1	1	2	p2.5-p97.5
+tl4_c2			none	truth_calls_outside_reference	tl4	M8-D6	k166	10	1	1	2	p2.5-p97.5
+tl4_c2			none	truth_error_n	tl4	D5-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			none	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2			none	truth_error_n	tl4	F7-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			none	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2			none	truth_error_n	tl4	M8-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2			none	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2			none	truth_n_calls	tl4	D5-D6	k166	10	16	12.45	17	p2.5-p97.5
+tl4_c2			none	truth_n_calls	tl4	F7-D6	k166	10	12	10.225	13.775	p2.5-p97.5
+tl4_c2			none	truth_n_calls	tl4	M8-D6	k166	10	20.5	17.225	21	p2.5-p97.5
+tl4_c2			none	truth_n_false_calls	tl4	D5-D6	k166	10	3	0.225	4	p2.5-p97.5
+tl4_c2			none	truth_n_false_calls	tl4	F7-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2			none	truth_n_false_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			none	truth_n_null_calls	tl4	D5-D6	k166	10	3	0.225	3	p2.5-p97.5
+tl4_c2			none	truth_n_null_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_null_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			none	truth_n_nulls_tested	tl4	D5-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			none	truth_n_nulls_tested	tl4	F7-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			none	truth_n_nulls_tested	tl4	M8-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2			none	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			none	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			none	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			none	truth_n_scored	tl4	D5-D6	k166	10	19	18.225	19	p2.5-p97.5
+tl4_c2			none	truth_n_scored	tl4	F7-D6	k166	10	21	21	21	p2.5-p97.5
+tl4_c2			none	truth_n_scored	tl4	M8-D6	k166	10	27	27	27	p2.5-p97.5
+tl4_c2			none	truth_n_tested	tl4	D5-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2			none	truth_n_tested	tl4	F7-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2			none	truth_n_tested	tl4	M8-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls	tl4	D5-D6	k166	10	13	12	13	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls	tl4	F7-D6	k166	10	12	10.225	13	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls	tl4	M8-D6	k166	10	19.5	17.225	21	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	13	12	13	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	12	10.225	13	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	19.5	17.225	21	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2			none	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2			none	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2			none	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			none	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			none	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			none	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	0.5	0	1	p2.5-p97.5
+tl4_c2			none	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2			none	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2			none	truth_null_call_rate	tl4	D5-D6	k166	10	0.75	0.05625	0.75	p2.5-p97.5
+tl4_c2			none	truth_null_call_rate	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			none	truth_null_call_rate	tl4	M8-D6	k166	10	0	0	0.25	p2.5-p97.5
+tl4_c2			none	truth_rmse	tl4	D5-D6	k166 uncentred null	10	0.211253471078415	0.109032510970418	0.409763853480251	p2.5-p97.5
+tl4_c2			none	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.42085397004192	0.400271397186663	0.518573254714241	p2.5-p97.5
+tl4_c2			none	truth_rmse	tl4	F7-D6	k166 uncentred null	10	0.109048671212727	0.0379994719418637	0.27277502249855	p2.5-p97.5
+tl4_c2			none	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.322075610001498	0.283460349217665	0.383188016536967	p2.5-p97.5
+tl4_c2			none	truth_rmse	tl4	M8-D6	k166 uncentred null	10	0.140438832746572	0.0509580637446957	0.287646575323329	p2.5-p97.5
+tl4_c2			none	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.361499565369736	0.343815850288525	0.400108521067455	p2.5-p97.5
+tl4_c2			none	truth_tpr	tl4	D5-D6	k166	10	0.866666666666667	0.812857142857143	0.866666666666667	p2.5-p97.5
+tl4_c2			none	truth_tpr	tl4	F7-D6	k166	10	0.705882352941177	0.601470588235294	0.764705882352941	p2.5-p97.5
+tl4_c2			none	truth_tpr	tl4	M8-D6	k166	10	0.847826086956522	0.748913043478261	0.91304347826087	p2.5-p97.5
+tl4_c2			none	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			none	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			none	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			supplied_controls	calls_call_rate	tl4	D5-D6		10	0.395471894517696	0.338714434420541	0.527255244755245	p2.5-p97.5
+tl4_c2			supplied_controls	calls_call_rate	tl4	F7-D6		10	0.473282442748092	0.373863636363636	0.542045454545454	p2.5-p97.5
+tl4_c2			supplied_controls	calls_call_rate	tl4	M8-D6		10	0.47146079111728	0.36875	0.54375	p2.5-p97.5
+tl4_c2			supplied_controls	calls_calls	tl4	D5-D6		10	52	44.45	68.775	p2.5-p97.5
+tl4_c2			supplied_controls	calls_calls	tl4	F7-D6		10	62	49.35	71.55	p2.5-p97.5
+tl4_c2			supplied_controls	calls_calls	tl4	M8-D6		10	62	48.675	71.775	p2.5-p97.5
+tl4_c2			supplied_controls	calls_down	tl4	D5-D6		10	27	26	36.325	p2.5-p97.5
+tl4_c2			supplied_controls	calls_down	tl4	F7-D6		10	31.5	25.9	37.325	p2.5-p97.5
+tl4_c2			supplied_controls	calls_down	tl4	M8-D6		10	29	22.45	34.325	p2.5-p97.5
+tl4_c2			supplied_controls	calls_tested	tl4	D5-D6		10	132	130.225	132	p2.5-p97.5
+tl4_c2			supplied_controls	calls_tested	tl4	F7-D6		10	132	130.225	132	p2.5-p97.5
+tl4_c2			supplied_controls	calls_tested	tl4	M8-D6		10	132	130.225	132	p2.5-p97.5
+tl4_c2			supplied_controls	calls_up	tl4	D5-D6		10	24	17.45	33.55	p2.5-p97.5
+tl4_c2			supplied_controls	calls_up	tl4	F7-D6		10	30	23.45	36.55	p2.5-p97.5
+tl4_c2			supplied_controls	calls_up	tl4	M8-D6		10	32	26.225	39.55	p2.5-p97.5
+tl4_c2			supplied_controls	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2			supplied_controls	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2			supplied_controls	chance_level	tl4		option	10	0.156004251315615	0.148694113309962	0.159935612970107	p2.5-p97.5
+tl4_c2			supplied_controls	chance_level	tl4		option [side]	10	0.0111691691235914	0.0106464546517548	0.0114502567055759	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_full	tl4		option	10	9.11396910893954	5.29108738525265	27.4078639457357	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_mean	tl4		option	10	7.65078880167463	4.56233897850222	18.7419213919446	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_primary	tl4		option	10	8.6752069749775	4.2742374688808	27.1922602013474	p2.5-p97.5
+tl4_c2			supplied_controls	D_b_primary	tl4		sensitivity	8	4.92988636344615	3.59634933972999	5.76470056448678	min-max
+tl4_c2			supplied_controls	D_b_primary	tl4		sensitivity k 0	2	4.6116105117627	3.99820497925015	5.22501604427526	min-max
+tl4_c2			supplied_controls	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2			supplied_controls	D_w	tl4		option	10	4.79950089774086	1.41111321345132	15.4503087494893	p2.5-p97.5
+tl4_c2			supplied_controls	D_w	tl4		sensitivity	8	2.2679081624324	0.89340686646303	3.0639159981073	min-max
+tl4_c2			supplied_controls	D_w	tl4		sensitivity k 0	2	3.17421413796885	3.13968412376203	3.20874415217567	min-max
+tl4_c2			supplied_controls	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2			supplied_controls	D_w_df	tl4		option	10	5.83172217475662	3.7382130950357	16.3111687699629	p2.5-p97.5
+tl4_c2			supplied_controls	k_assay	tl4			10	2	0	3	p2.5-p97.5
+tl4_c2			supplied_controls	ks_distance	tl4	D5-D6	this cell	10	0.385034158449299	0.31847345643392	0.467586332441613	p2.5-p97.5
+tl4_c2			supplied_controls	ks_distance	tl4	F7-D6	this cell	10	0.440924367482796	0.391343291733636	0.481527741178111	p2.5-p97.5
+tl4_c2			supplied_controls	ks_distance	tl4	M8-D6	this cell	10	0.447549350701472	0.387703931651102	0.49353185995532	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_batch	tl4		option	10	5.12888321779651	4.51722379973	6.01600507253199	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_batch_full_space	tl4		option	10	4.76480252034934	3.46129018265345	5.68530723828573	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_group	tl4		option	10	2.04126371896723	1.26168420834115	2.70633863852952	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2			supplied_controls	lisi_group_full_space	tl4		option	10	1.9215084331355	1.51697022972201	2.48166480819224	p2.5-p97.5
+tl4_c2			supplied_controls	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2			supplied_controls	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2			supplied_controls	null_rate_p01	tl4	D5-D6		10	0.290151515151515	0.259735715938006	0.383712121212121	p2.5-p97.5
+tl4_c2			supplied_controls	null_rate_p01	tl4	F7-D6		10	0.34469696969697	0.306985889428638	0.429166666666667	p2.5-p97.5
+tl4_c2			supplied_controls	null_rate_p01	tl4	M8-D6		10	0.380262549155679	0.304734848484848	0.434280303030303	p2.5-p97.5
+tl4_c2			supplied_controls	null_rate_p05	tl4	D5-D6		10	0.40530303030303	0.345836758661186	0.506267349063151	p2.5-p97.5
+tl4_c2			supplied_controls	null_rate_p05	tl4	F7-D6		10	0.462121212121212	0.414204545454545	0.502462121212121	p2.5-p97.5
+tl4_c2			supplied_controls	null_rate_p05	tl4	M8-D6		10	0.482765707574868	0.424242424242424	0.529356060606061	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin01	10	53.5	45.225	66.425	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin02	10	7	5	11.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin03	10	4.5	1.45	11.1	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin04	10	6	4.225	7.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin05	10	5	3	7.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin06	10	4	2.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin07	10	4	2	8.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin08	10	4.5	2.225	7.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin09	10	2.5	1.225	5.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin10	10	3.5	0.225	6.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin11	10	4	1.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin12	10	4	0.225	8	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin13	10	3.5	1.225	7.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin14	10	3	2	6.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin15	10	3.5	0.45	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin16	10	3	1	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin17	10	3	0.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin18	10	3.5	1.225	6	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin19	10	2.5	0.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	D5-D6	bin20	10	2.5	0.225	5	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin01	10	61	54.675	66.325	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin02	10	8	5	11.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin03	10	7	4	10.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin04	10	3.5	1.225	8.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin05	10	3.5	1.45	8.875	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin06	10	3	2.225	7.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin07	10	3	1.225	6	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin08	10	3	2	7.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin09	10	2.5	1	7	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin10	10	3	0.225	6	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin11	10	2.5	0	4	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin12	10	3	1.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin13	10	3	0.45	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin14	10	3	0.225	8.1	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin15	10	4	2.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin16	10	2	1	6.325	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin17	10	3	2	4	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin18	10	3	0.45	4	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin19	10	2	0	4.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	F7-D6	bin20	10	2.5	0.225	6.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin01	10	63	56	69.875	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin02	10	6.5	2.225	11.325	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin03	10	6	2.225	10.325	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin04	10	4	3	6.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin05	10	5.5	2	8.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin06	10	4.5	0.225	7.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin07	10	3.5	1.225	4.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin08	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin09	10	3.5	1.225	5	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin10	10	2.5	2	4.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin11	10	4	1	8.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin12	10	4	0.45	7	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin13	10	2.5	0.225	5	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin14	10	2.5	0.225	4	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin15	10	3	1.225	5.325	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin16	10	2.5	1.225	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin17	10	2.5	1	4	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin18	10	3	1	4.775	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin19	10	3	1.225	5.55	p2.5-p97.5
+tl4_c2			supplied_controls	p_hist	tl4	M8-D6	bin20	10	3	0.45	5.775	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_df_resid	tl4		option	10	35	34	37	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_df_resid	tl4		option [side]	10	41	40	43	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_group	tl4		option	10	0.431183127719904	0.395299820797448	0.535989724189671	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_nuisance	tl4		option	10	0.491465447875081	0.335330514170017	0.595817931476783	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_nuisance	tl4		option [side]	10	0.0353966509022393	0.0175035114146696	0.0891878516607141	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2			supplied_controls	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2			supplied_controls	pi0	tl4	D5-D6		9	0.464695554450796	0.137815154198731	0.662698617475901	min-max
+tl4_c2			supplied_controls	pi0	tl4	F7-D6		9	0.408701509800545	0.24557722602794	0.666745920277535	min-max
+tl4_c2			supplied_controls	pi0	tl4	M8-D6		9	0.48008673189809	0.332624533717853	0.71060845108034	min-max
+tl4_c2			supplied_controls	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_batch	tl4		option	10	0.0527055557244306	4.90470741720779e-18	0.532705414157124	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_batch	tl4		sensitivity	10	0.335781068645187	0.0557597825610114	0.532705414157124	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_group	tl4		option	10	0.489375588319978	0.266244387058075	0.723729451458023	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_group	tl4		sensitivity	10	0.598026848785136	0.437912466102928	0.876581869721939	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_residual	tl4		option	10	0.434382927062544	0.0242079614284681	0.676304974015503	p2.5-p97.5
+tl4_c2			supplied_controls	pvca_residual	tl4		sensitivity	10	0.0742620366334415	0.0242079614284681	0.11575296548905	p2.5-p97.5
+tl4_c2			supplied_controls	ratio_D_b_primary	tl4			10	2.54748406567845	1	6.43231721168677	p2.5-p97.5
+tl4_c2			supplied_controls	ratio_D_w	tl4			10	1.37096314362684	0.467720096048937	3.86624370285041	p2.5-p97.5
+tl4_c2			supplied_controls	ratio_S	tl4			10	1.82303508562926	1	3.53854251682469	p2.5-p97.5
+tl4_c2			supplied_controls	ratio_S_df	tl4			10	1.41668778626518	0.99298314968313	1.89569627797156	p2.5-p97.5
+tl4_c2			supplied_controls	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2			supplied_controls	rle_abs_median	tl4		option	10	0.0218508530460827	0.0153031149143175	0.0385398401892199	p2.5-p97.5
+tl4_c2			supplied_controls	rle_abs_median	tl4		sensitivity	10	0.0149967021965819	0.0120842951136163	0.0202068460353507	p2.5-p97.5
+tl4_c2			supplied_controls	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2			supplied_controls	rle_iqr	tl4		option	10	0.398731755339591	0.269522700220448	0.646878213444956	p2.5-p97.5
+tl4_c2			supplied_controls	rle_iqr	tl4		sensitivity	10	0.271036762960122	0.233389779096816	0.310000086619328	p2.5-p97.5
+tl4_c2			supplied_controls	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2			supplied_controls	S	tl4		option	10	1.83246746322377	0.966617218763967	5.0246116395447	p2.5-p97.5
+tl4_c2			supplied_controls	S	tl4		sensitivity	8	2.05103428767964	1.37388052033636	5.83935887351506	min-max
+tl4_c2			supplied_controls	S	tl4		sensitivity k 0	2	1.45090485690529	1.27344179275571	1.62836792105487	min-max
+tl4_c2			supplied_controls	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2			supplied_controls	S_df	tl4		option	10	1.58505905954544	0.979087800205233	2.11054216013431	p2.5-p97.5
+tl4_c2			supplied_controls	S_df	tl4		sensitivity	8	1.40531842359681	1.21281797709561	1.73754002579351	min-max
+tl4_c2			supplied_controls	S_df	tl4		sensitivity k 0	2	1.19754434966788	1.16480532981068	1.23028336952508	min-max
+tl4_c2			supplied_controls	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2			supplied_controls	S_mean	tl4		option	10	1.47868882904486	1.10223932433964	4.77754147685583	p2.5-p97.5
+tl4_c2			supplied_controls	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2			supplied_controls	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2			supplied_controls	seconds				10	73.4068565368652	72.5028534412384	74.1687763869763	p2.5-p97.5
+tl4_c2			supplied_controls	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2			supplied_controls	silhouette_batch	tl4		option	10	-0.234276307546992	-0.313573302560897	-0.027511691783565	p2.5-p97.5
+tl4_c2			supplied_controls	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2			supplied_controls	silhouette_group	tl4		option	10	0.220437461754632	0.0346585459828584	0.654318022071306	p2.5-p97.5
+tl4_c2			supplied_controls	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2			supplied_controls	techrep_median_pearson	tl4		option	10	0.746989706548549	0.560954169218267	0.891447938409205	p2.5-p97.5
+tl4_c2			supplied_controls	techrep_median_pearson	tl4		sensitivity	10	0.76836220080588	0.716569431133801	0.84770640784292	p2.5-p97.5
+tl4_c2			supplied_controls	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2			supplied_controls	techrep_median_sd	tl4		option	10	0.154893766128749	0.0791380772017496	0.363860804880692	p2.5-p97.5
+tl4_c2			supplied_controls	techrep_median_sd	tl4		sensitivity	10	0.0909454737539713	0.0770779580673094	0.102502542573398	p2.5-p97.5
+tl4_c2			supplied_controls	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.150581233059428	0.0978286245497714	0.237150166533169	p2.5-p97.5
+tl4_c2			supplied_controls	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.259067039651889	-0.325527186055136	-0.213308635638938	p2.5-p97.5
+tl4_c2			supplied_controls	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.283872386013453	-0.31608487619215	-0.260003061168582	p2.5-p97.5
+tl4_c2			supplied_controls	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	37.5	30.45	53.55	p2.5-p97.5
+tl4_c2			supplied_controls	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	49.5	37.35	58.325	p2.5-p97.5
+tl4_c2			supplied_controls	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	40.5	29.45	49.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_calls_outside_reference	tl4	D5-D6	k166	10	1	1	2	p2.5-p97.5
+tl4_c2			supplied_controls	truth_calls_outside_reference	tl4	F7-D6	k166	10	1	1	1.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_calls_outside_reference	tl4	M8-D6	k166	10	1	1	1	p2.5-p97.5
+tl4_c2			supplied_controls	truth_error_n	tl4	D5-D6	k166 uncentred null	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2			supplied_controls	truth_error_n	tl4	F7-D6	k166 uncentred null	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2			supplied_controls	truth_error_n	tl4	M8-D6	k166 uncentred null	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_calls	tl4	D5-D6	k166	10	14	13	14.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_calls	tl4	F7-D6	k166	10	11.5	10	12.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_calls	tl4	M8-D6	k166	10	20.5	18.225	21	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_false_calls	tl4	D5-D6	k166	10	1	0.225	2	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_false_calls	tl4	F7-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_false_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_null_calls	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_null_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_null_calls	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_nulls_tested	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_nulls_tested	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_nulls_tested	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_scored	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_scored	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_scored	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_tested	tl4	D5-D6	k166	10	132	130.225	132	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_tested	tl4	F7-D6	k166	10	132	130.225	132	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_tested	tl4	M8-D6	k166	10	132	130.225	132	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls	tl4	D5-D6	k166	10	13	12	13	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls	tl4	F7-D6	k166	10	11	10	12.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls	tl4	M8-D6	k166	10	19.5	18.225	21	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	13	12	13	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	11	10	12.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	19.5	18.225	21	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	1	0.225	2	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2			supplied_controls	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2			supplied_controls	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.457497922087673	0.412311836729297	0.559863058325092	p2.5-p97.5
+tl4_c2			supplied_controls	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.311858720528922	0.285247783707205	0.389150939396181	p2.5-p97.5
+tl4_c2			supplied_controls	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.363929178806362	0.329963746510405	0.411575018944803	p2.5-p97.5
+tl4_c2			supplied_controls	truth_tpr	tl4	D5-D6	k166	10	0.866666666666667	0.8	0.866666666666667	p2.5-p97.5
+tl4_c2			supplied_controls	truth_tpr	tl4	F7-D6	k166	10	0.647058823529412	0.588235294117647	0.751470588235294	p2.5-p97.5
+tl4_c2			supplied_controls	truth_tpr	tl4	M8-D6	k166	10	0.847826086956522	0.792391304347826	0.91304347826087	p2.5-p97.5
+tl4_c2			supplied_controls	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2			supplied_controls	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2			supplied_controls	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2		B	none	calls_call_rate	tl4	D5-D6		10	0.2619825708061	0.208860294117647	0.39375	p2.5-p97.5
+tl4_c2		B	none	calls_call_rate	tl4	F7-D6		10	0.269362745098039	0.250416666666667	0.349632352941177	p2.5-p97.5
+tl4_c2		B	none	calls_call_rate	tl4	M8-D6		10	0.296296296296296	0.197058823529412	0.427205882352941	p2.5-p97.5
+tl4_c2		B	none	calls_calls	tl4	D5-D6		10	35.5	28.35	53.55	p2.5-p97.5
+tl4_c2		B	none	calls_calls	tl4	F7-D6		10	36.5	34	47.55	p2.5-p97.5
+tl4_c2		B	none	calls_calls	tl4	M8-D6		10	40	26.8	58.1	p2.5-p97.5
+tl4_c2		B	none	calls_down	tl4	D5-D6		10	19.5	15.675	27.55	p2.5-p97.5
+tl4_c2		B	none	calls_down	tl4	F7-D6		10	20.5	17.225	25.775	p2.5-p97.5
+tl4_c2		B	none	calls_down	tl4	M8-D6		10	18	11.9	26.1	p2.5-p97.5
+tl4_c2		B	none	calls_tested	tl4	D5-D6		10	136	135	136	p2.5-p97.5
+tl4_c2		B	none	calls_tested	tl4	F7-D6		10	136	135	136	p2.5-p97.5
+tl4_c2		B	none	calls_tested	tl4	M8-D6		10	136	135	136	p2.5-p97.5
+tl4_c2		B	none	calls_up	tl4	D5-D6		10	16.5	12.45	27.1	p2.5-p97.5
+tl4_c2		B	none	calls_up	tl4	F7-D6		10	17	13.45	21.775	p2.5-p97.5
+tl4_c2		B	none	calls_up	tl4	M8-D6		10	22.5	14.675	32	p2.5-p97.5
+tl4_c2		B	none	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2		B	none	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2		B	none	chance_level	tl4		option	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2		B	none	chance_level	tl4		option [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2		B	none	control_call_share	tl4	D5-D6		10	0.125	0	0.75	p2.5-p97.5
+tl4_c2		B	none	control_call_share	tl4	F7-D6		10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	control_call_share	tl4	M8-D6		10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	control_calls	tl4	D5-D6		10	0.5	0	3	p2.5-p97.5
+tl4_c2		B	none	control_calls	tl4	F7-D6		10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	control_calls	tl4	M8-D6		10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2		B	none	D_b_full	tl4		option	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2		B	none	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2		B	none	D_b_mean	tl4		option	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2		B	none	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2		B	none	D_b_primary	tl4		option	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2		B	none	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2		B	none	D_w	tl4		option	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2		B	none	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2		B	none	D_w_df	tl4		option	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2		B	none	k_assay	tl4			10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	ks_distance	tl4	D5-D6	this cell	10	0.309609211876748	0.24835932236816	0.371289119501042	p2.5-p97.5
+tl4_c2		B	none	ks_distance	tl4	F7-D6	this cell	10	0.310050279887498	0.288291539814065	0.375096409374207	p2.5-p97.5
+tl4_c2		B	none	ks_distance	tl4	M8-D6	this cell	10	0.353143756703819	0.276962543390205	0.391592586861927	p2.5-p97.5
+tl4_c2		B	none	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2		B	none	lisi_batch	tl4		option	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2		B	none	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2		B	none	lisi_batch_full_space	tl4		option	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2		B	none	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2		B	none	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2		B	none	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2		B	none	lisi_group	tl4		option	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2		B	none	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2		B	none	lisi_group_full_space	tl4		option	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2		B	none	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2		B	none	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2		B	none	null_rate_p01	tl4	D5-D6		10	0.239842047930283	0.205526960784314	0.332352941176471	p2.5-p97.5
+tl4_c2		B	none	null_rate_p01	tl4	F7-D6		10	0.244444444444444	0.210373093681917	0.294117647058824	p2.5-p97.5
+tl4_c2		B	none	null_rate_p01	tl4	M8-D6		10	0.273066448801743	0.188786764705882	0.346323529411765	p2.5-p97.5
+tl4_c2		B	none	null_rate_p05	tl4	D5-D6		10	0.343218954248366	0.284178921568627	0.410110294117647	p2.5-p97.5
+tl4_c2		B	none	null_rate_p05	tl4	F7-D6		10	0.334558823529412	0.281892701525054	0.401102941176471	p2.5-p97.5
+tl4_c2		B	none	null_rate_p05	tl4	M8-D6		10	0.381481481481481	0.303125	0.428860294117647	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin01	10	46.5	38.575	55.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin02	10	5	3	9	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin03	10	6.5	3.225	8.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin04	10	4.5	2.225	8	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin05	10	4	2.225	7	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin06	10	4.5	1	6.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin07	10	4.5	0.225	7.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin08	10	4	0.225	6.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin09	10	3	1	8.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin10	10	4	2.225	6.55	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin11	10	3.5	1.45	10	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin12	10	4.5	2.225	6	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin13	10	4.5	2.225	6	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin14	10	3.5	2.225	10	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin15	10	4	1.225	5.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin16	10	5.5	1.45	7	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin17	10	4	2.225	8.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin18	10	6	1.45	8	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin19	10	5	1.45	9.55	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	D5-D6	bin20	10	5.5	3	13.875	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin01	10	45.5	38.125	54.55	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin02	10	7	5	10	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin03	10	6	3.225	8	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin04	10	4	2.225	8.55	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin05	10	5	1.225	9.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin06	10	6	2	9	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin07	10	4.5	1.225	6.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin08	10	4	1	10.1	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin09	10	3.5	2.225	5	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin10	10	4.5	2.225	6	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin11	10	3	1	6	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin12	10	4	3	9.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin13	10	4	2.225	7.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin14	10	4	2	7.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin15	10	4.5	2.225	7	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin16	10	4	2	5.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin17	10	4	2	7	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin18	10	4	1.225	7.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin19	10	5	2.225	8.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	F7-D6	bin20	10	5.5	3	9	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin01	10	51.5	41.225	58.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin02	10	7.5	5.225	11	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin03	10	4	1	8.55	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin04	10	4.5	1	5.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin05	10	4.5	1.225	7.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin06	10	4.5	2.225	6	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin07	10	5.5	2.225	7	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin08	10	4	2	8.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin09	10	3.5	2	6	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin10	10	3	1	7.875	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin11	10	4	1.225	8.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin12	10	5	3.45	8.325	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin13	10	4	1.225	6.55	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin14	10	4	1.45	5	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin15	10	4	1.225	5.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin16	10	4	3	7.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin17	10	5	0.675	7	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin18	10	4.5	0.9	6.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin19	10	4.5	2.225	9.775	p2.5-p97.5
+tl4_c2		B	none	p_hist	tl4	M8-D6	bin20	10	5	2	6.55	p2.5-p97.5
+tl4_c2		B	none	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2		B	none	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2		B	none	partial_r2_df_resid	tl4		option	10	37	37	37	p2.5-p97.5
+tl4_c2		B	none	partial_r2_df_resid	tl4		option [side]	10	43	43	43	p2.5-p97.5
+tl4_c2		B	none	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2		B	none	partial_r2_group	tl4		option	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2		B	none	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2		B	none	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2		B	none	partial_r2_nuisance	tl4		option	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2		B	none	partial_r2_nuisance	tl4		option [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2		B	none	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2		B	none	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2		B	none	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	pi0	tl4	D5-D6		10	0.745501759883879	0.555453944029497	1	p2.5-p97.5
+tl4_c2		B	none	pi0	tl4	F7-D6		10	0.709243894356598	0.440934274341501	1	p2.5-p97.5
+tl4_c2		B	none	pi0	tl4	M8-D6		10	0.713764026826164	0.408516785408845	0.903786711165414	p2.5-p97.5
+tl4_c2		B	none	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2		B	none	pvca_batch	tl4		option	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2		B	none	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2		B	none	pvca_group	tl4		option	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2		B	none	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2		B	none	pvca_residual	tl4		option	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2		B	none	ratio_D_b_primary	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	ratio_D_w	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	ratio_S	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	ratio_S_df	tl4			10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2		B	none	rle_abs_median	tl4		option	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2		B	none	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2		B	none	rle_iqr	tl4		option	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2		B	none	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2		B	none	S	tl4		option	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2		B	none	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2		B	none	S_df	tl4		option	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2		B	none	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2		B	none	S_mean	tl4		option	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2		B	none	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2		B	none	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2		B	none	seconds				10	73.2455211877823	67.0817762851715	76.0670351028442	p2.5-p97.5
+tl4_c2		B	none	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2		B	none	silhouette_batch	tl4		option	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2		B	none	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2		B	none	silhouette_group	tl4		option	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2		B	none	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2		B	none	techrep_median_pearson	tl4		option	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2		B	none	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2		B	none	techrep_median_sd	tl4		option	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2		B	none	truth_bias	tl4	D5-D6	k166 uncentred null	10	0.176280663969043	0.086249421692137	0.278574520791071	p2.5-p97.5
+tl4_c2		B	none	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.165444768146291	0.118183662131206	0.192123576747589	p2.5-p97.5
+tl4_c2		B	none	truth_bias	tl4	F7-D6	k166 uncentred null	10	0.000784719147457632	-0.0494403217630059	0.08137644606613	p2.5-p97.5
+tl4_c2		B	none	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.260856061875441	-0.298259561705392	-0.20559346860348	p2.5-p97.5
+tl4_c2		B	none	truth_bias	tl4	M8-D6	k166 uncentred null	10	-0.0219881833462873	-0.0863722739965439	0.041401111170345	p2.5-p97.5
+tl4_c2		B	none	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.283565863005732	-0.317346536389246	-0.259443643022089	p2.5-p97.5
+tl4_c2		B	none	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	22	15.9	35.55	p2.5-p97.5
+tl4_c2		B	none	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	25	24	37.1	p2.5-p97.5
+tl4_c2		B	none	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	23	12.35	36.875	p2.5-p97.5
+tl4_c2		B	none	truth_calls_outside_reference	tl4	D5-D6	k166	10	1.5	1	4	p2.5-p97.5
+tl4_c2		B	none	truth_calls_outside_reference	tl4	F7-D6	k166	10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	truth_calls_outside_reference	tl4	M8-D6	k166	10	1	1	1	p2.5-p97.5
+tl4_c2		B	none	truth_error_n	tl4	D5-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2		B	none	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2		B	none	truth_error_n	tl4	F7-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2		B	none	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2		B	none	truth_error_n	tl4	M8-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2		B	none	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2		B	none	truth_n_calls	tl4	D5-D6	k166	10	13	11.225	17	p2.5-p97.5
+tl4_c2		B	none	truth_n_calls	tl4	F7-D6	k166	10	9.5	8.225	11	p2.5-p97.5
+tl4_c2		B	none	truth_n_calls	tl4	M8-D6	k166	10	16	13.225	20.775	p2.5-p97.5
+tl4_c2		B	none	truth_n_false_calls	tl4	D5-D6	k166	10	1	0	4	p2.5-p97.5
+tl4_c2		B	none	truth_n_false_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_false_calls	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_null_calls	tl4	D5-D6	k166	10	0.5	0	3	p2.5-p97.5
+tl4_c2		B	none	truth_n_null_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_null_calls	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_nulls_tested	tl4	D5-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2		B	none	truth_n_nulls_tested	tl4	F7-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2		B	none	truth_n_nulls_tested	tl4	M8-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2		B	none	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2		B	none	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2		B	none	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2		B	none	truth_n_scored	tl4	D5-D6	k166	10	19	18.225	19	p2.5-p97.5
+tl4_c2		B	none	truth_n_scored	tl4	F7-D6	k166	10	21	21	21	p2.5-p97.5
+tl4_c2		B	none	truth_n_scored	tl4	M8-D6	k166	10	27	27	27	p2.5-p97.5
+tl4_c2		B	none	truth_n_tested	tl4	D5-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2		B	none	truth_n_tested	tl4	F7-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2		B	none	truth_n_tested	tl4	M8-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls	tl4	D5-D6	k166	10	12.5	11	13	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls	tl4	F7-D6	k166	10	9.5	8.225	11	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls	tl4	M8-D6	k166	10	16	13.225	20.775	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	12.5	11	13	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	9.5	8.225	11	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	16	13.225	20.775	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2		B	none	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2		B	none	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2		B	none	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2		B	none	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2		B	none	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2		B	none	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2		B	none	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_null_call_rate	tl4	D5-D6	k166	10	0.125	0	0.75	p2.5-p97.5
+tl4_c2		B	none	truth_null_call_rate	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_null_call_rate	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	none	truth_rmse	tl4	D5-D6	k166 uncentred null	10	0.180186121723732	0.0989664739362527	0.296880876146227	p2.5-p97.5
+tl4_c2		B	none	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.413277692752734	0.399629420151374	0.469369668316093	p2.5-p97.5
+tl4_c2		B	none	truth_rmse	tl4	F7-D6	k166 uncentred null	10	0.0534152969047869	0.0207818712024907	0.1699717381049	p2.5-p97.5
+tl4_c2		B	none	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.311665363824516	0.290532675185214	0.360799801788347	p2.5-p97.5
+tl4_c2		B	none	truth_rmse	tl4	M8-D6	k166 uncentred null	10	0.0849521377445456	0.0507218185337659	0.170698049260022	p2.5-p97.5
+tl4_c2		B	none	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.362893115089665	0.32652622045018	0.383986848937221	p2.5-p97.5
+tl4_c2		B	none	truth_tpr	tl4	D5-D6	k166	10	0.833333333333333	0.745119047619048	0.866666666666667	p2.5-p97.5
+tl4_c2		B	none	truth_tpr	tl4	F7-D6	k166	10	0.558823529411765	0.483823529411765	0.647058823529412	p2.5-p97.5
+tl4_c2		B	none	truth_tpr	tl4	M8-D6	k166	10	0.695652173913043	0.575	0.903260869565217	p2.5-p97.5
+tl4_c2		B	none	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2		B	none	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2		B	none	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_call_rate	tl4	D5-D6		10	0.265659041394335	0.20719362745098	0.379044117647059	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_call_rate	tl4	F7-D6		10	0.269362745098039	0.230126633986928	0.349632352941177	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_call_rate	tl4	M8-D6		10	0.311111111111111	0.225551470588235	0.432904411764706	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_calls	tl4	D5-D6		10	36	28.125	51.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_calls	tl4	F7-D6		10	36.5	31.125	47.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_calls	tl4	M8-D6		10	42	30.675	58.875	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_down	tl4	D5-D6		10	20	15.45	27.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_down	tl4	F7-D6		10	20.5	16.225	25.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_down	tl4	M8-D6		10	19	13.45	26.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_tested	tl4	D5-D6		10	136	135	136	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_tested	tl4	F7-D6		10	136	135	136	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_tested	tl4	M8-D6		10	136	135	136	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_up	tl4	D5-D6		10	16.5	12.225	23.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_up	tl4	F7-D6		10	17	14	21.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	calls_up	tl4	M8-D6		10	23	17	32.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	chance_level	tl4		baseline	10	0.148694113309962	0.148694113309962	0.148694113309962	p2.5-p97.5
+tl4_c2		B	technical_replicates	chance_level	tl4		baseline [side]	10	0.0106464546517548	0.0106464546517548	0.0106464546517548	p2.5-p97.5
+tl4_c2		B	technical_replicates	chance_level	tl4		option	10	0.148694113309962	0.148694113309962	0.159051056597847	p2.5-p97.5
+tl4_c2		B	technical_replicates	chance_level	tl4		option [side]	10	0.0106464546517548	0.0106464546517548	0.0113870119996294	p2.5-p97.5
+tl4_c2		B	technical_replicates	control_call_share	tl4	D5-D6		10	0.125	0	0.69375	p2.5-p97.5
+tl4_c2		B	technical_replicates	control_call_share	tl4	F7-D6		10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	control_call_share	tl4	M8-D6		10	0	0	0.19375	p2.5-p97.5
+tl4_c2		B	technical_replicates	control_calls	tl4	D5-D6		10	0.5	0	2.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	control_calls	tl4	F7-D6		10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	control_calls	tl4	M8-D6		10	0	0	0.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_full	tl4		baseline	10	5.28761988065199	4.69135865315494	5.91107524331731	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_full	tl4		option	10	5.23573118404246	4.69135865315494	5.86978737302391	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_mean	tl4		baseline	10	4.43362263866267	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_mean	tl4		option	10	4.3539819943392	3.20939966359129	4.85650883704	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_primary	tl4		baseline	10	4.16376525021587	2.53866391508844	5.17404865759369	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_primary	tl4		option	10	3.96271220146653	2.53866391508844	5.14068655829863	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_b_primary	tl4		sensitivity k 0	6	3.22882020555986	2.49393099647971	4.4741000812734	min-max
+tl4_c2		B	technical_replicates	D_b_primary	tl4		sensitivity linear approximation of the test's model	4	5.09922333206204	4.0419856123271	5.31514297310329	min-max
+tl4_c2		B	technical_replicates	D_w	tl4		baseline	10	3.64427432755672	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_w	tl4		option	10	3.61399971904938	2.95647056112621	4.11945871446571	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_w	tl4		sensitivity k 0	6	3.86725922173964	2.90327952681258	4.12706824027284	min-max
+tl4_c2		B	technical_replicates	D_w	tl4		sensitivity linear approximation of the test's model	4	3.06849300519492	2.60667556559077	3.41287267484877	min-max
+tl4_c2		B	technical_replicates	D_w_df	tl4		baseline	10	4.97248907015685	4.43113814076582	5.33693413966816	p2.5-p97.5
+tl4_c2		B	technical_replicates	D_w_df	tl4		option	10	4.95884109378447	4.34378083732043	5.22005518253764	p2.5-p97.5
+tl4_c2		B	technical_replicates	k_assay	tl4			10	0	0	2.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	ks_distance	tl4	D5-D6	this cell	10	0.310431836630783	0.24835932236816	0.380008718793392	p2.5-p97.5
+tl4_c2		B	technical_replicates	ks_distance	tl4	F7-D6	this cell	10	0.31171507021253	0.279338471689288	0.36481857472231	p2.5-p97.5
+tl4_c2		B	technical_replicates	ks_distance	tl4	M8-D6	this cell	10	0.353400295292807	0.287966428701654	0.395721928024751	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_batch	tl4		baseline	10	4.47709607098683	3.40368082028587	5.19506227538229	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_batch	tl4		option	10	4.48618895537407	3.40368082028587	5.21318076157644	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_batch_full_space	tl4		baseline	10	3.47056722164692	3.08583305877652	3.95150118569503	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_batch_full_space	tl4		option	10	3.5202431511278	3.08279247629278	3.95150118569503	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_batch_perfect_mixing	tl4		baseline	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_batch_perfect_mixing	tl4		option	10	7.43225806451613	7.12104899930987	7.68606395578366	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_group	tl4		baseline	10	1.92075405625725	1.51045333615438	2.48479164644693	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_group	tl4		option	10	1.93367412028528	1.51045333615438	2.51815489658666	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_group_full_space	tl4		baseline	10	1.85922185775365	1.63883624221939	2.27909663924802	p2.5-p97.5
+tl4_c2		B	technical_replicates	lisi_group_full_space	tl4		option	10	1.85690739562801	1.63406110565039	2.28230702482325	p2.5-p97.5
+tl4_c2		B	technical_replicates	n_common_features	tl4			10	94	90	98	p2.5-p97.5
+tl4_c2		B	technical_replicates	n_unmapped_keys				10	9	9	9	p2.5-p97.5
+tl4_c2		B	technical_replicates	null_rate_p01	tl4	D5-D6		10	0.239842047930283	0.20219362745098	0.327389705882353	p2.5-p97.5
+tl4_c2		B	technical_replicates	null_rate_p01	tl4	F7-D6		10	0.243545751633987	0.198891612200436	0.294117647058824	p2.5-p97.5
+tl4_c2		B	technical_replicates	null_rate_p01	tl4	M8-D6		10	0.269362745098039	0.200183823529412	0.340625	p2.5-p97.5
+tl4_c2		B	technical_replicates	null_rate_p05	tl4	D5-D6		10	0.345588235294118	0.282512254901961	0.397794117647059	p2.5-p97.5
+tl4_c2		B	technical_replicates	null_rate_p05	tl4	F7-D6		10	0.338235294117647	0.281892701525054	0.397794117647059	p2.5-p97.5
+tl4_c2		B	technical_replicates	null_rate_p05	tl4	M8-D6		10	0.350544662309368	0.303125	0.434558823529412	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin01	10	47	38.35	54.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin02	10	6.5	3	12.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin03	10	7	3.225	7.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin04	10	4	2.225	8	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin05	10	3.5	2	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin06	10	3.5	1.225	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin07	10	3	0.225	8.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin08	10	4	1.225	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin09	10	3	0.225	8.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin10	10	4	2.225	6.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin11	10	4	3	10	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin12	10	4.5	2.225	6	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin13	10	4	1.225	9.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin14	10	5	2	10	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin15	10	3	0.225	5	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin16	10	5.5	0.45	7	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin17	10	4	3.225	6	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin18	10	5.5	1.225	8.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin19	10	5	1.45	9.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	D5-D6	bin20	10	6	2	13.2	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin01	10	46	38.125	54.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin02	10	7	5	11.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin03	10	5.5	3	9.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin04	10	4.5	2	8.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin05	10	4	1.225	7	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin06	10	5.5	2.225	8.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin07	10	4.5	1.225	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin08	10	4	1.225	10.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin09	10	4	2.225	6	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin10	10	4.5	2.225	7.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin11	10	3	1.225	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin12	10	4.5	2.225	8.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin13	10	6.5	2.225	8	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin14	10	4	2	7.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin15	10	3	2	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin16	10	4	2	5.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin17	10	2.5	2	5.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin18	10	4	1.45	7.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin19	10	4.5	2.225	8.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	F7-D6	bin20	10	5.5	3.225	8.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin01	10	47.5	41.225	59.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin02	10	9	5.225	16.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin03	10	4	1	8.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin04	10	4.5	1.225	5	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin05	10	5	3	6.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin06	10	4.5	2	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin07	10	4	2.225	7	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin08	10	5	2	8.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin09	10	3.5	2	7.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin10	10	3	1	7.65	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin11	10	4	1.675	8.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin12	10	5	3	8.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin13	10	4	2	8.875	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin14	10	3	0.225	6.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin15	10	4	3	6.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin16	10	4	1.45	7.1	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin17	10	5	2.45	7	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin18	10	4	0.45	5.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin19	10	5	2.225	11.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	p_hist	tl4	M8-D6	bin20	10	3	2	6.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_df_resid	tl4		baseline	10	37	37	37	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_df_resid	tl4		baseline [side]	10	43	43	43	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_df_resid	tl4		option	10	37	34.225	37	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_df_resid	tl4		option [side]	10	43	40.225	43	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_group	tl4		baseline	10	0.413123565454309	0.402209456973985	0.517830104891747	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_group	tl4		option	10	0.422862704599324	0.387957620634617	0.517830104891747	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_nuisance	tl4		baseline	10	0.581612357959924	0.3687385841569	0.654111952879892	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_nuisance	tl4		baseline [side]	10	0.0425959930743732	0.0232794044160868	0.0962828793845677	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_nuisance	tl4		option	10	0.554082192118529	0.402932224856805	0.652265165531167	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_nuisance	tl4		option [side]	10	0.0401656487781791	0.0232794044160868	0.0833300337731621	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_q	tl4		baseline	10	7	7	7	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_q	tl4		baseline [side]	10	1	1	1	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_q	tl4		option	10	7	7	7	p2.5-p97.5
+tl4_c2		B	technical_replicates	partial_r2_q	tl4		option [side]	10	1	1	1	p2.5-p97.5
+tl4_c2		B	technical_replicates	pi0	tl4	D5-D6		10	0.728874784489039	0.418750006566416	1	p2.5-p97.5
+tl4_c2		B	technical_replicates	pi0	tl4	F7-D6		10	0.709243894356598	0.467829647199872	1	p2.5-p97.5
+tl4_c2		B	technical_replicates	pi0	tl4	M8-D6		10	0.606838823237246	0.399929729875424	0.817069219946097	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_batch	tl4		baseline	10	0.618063544809506	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_batch	tl4		option	10	0.614267289526108	0.432885975173837	0.742103520394648	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_batch	tl4		sensitivity	10	0.529465566296433	0.23693750529048	0.742103520394648	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_group	tl4		baseline	10	0.346011630731005	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_group	tl4		option	10	0.352424776337465	0.237486487211331	0.531375679367192	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_group	tl4		sensitivity	10	0.418314866490076	0.237486487211331	0.610820259364453	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_residual	tl4		baseline	10	0.0270137089067294	0.0176812439849821	0.046356761937452	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_residual	tl4		option	10	0.0261725288481445	0.0161810635917849	0.0425930754650299	p2.5-p97.5
+tl4_c2		B	technical_replicates	pvca_residual	tl4		sensitivity	10	0.0357409464251944	0.0187505608859891	0.159301604126627	p2.5-p97.5
+tl4_c2		B	technical_replicates	ratio_D_b_primary	tl4			10	1	0.911152595824155	1.02901522856408	p2.5-p97.5
+tl4_c2		B	technical_replicates	ratio_D_w	tl4			10	1	0.962265919463386	1.00080890237676	p2.5-p97.5
+tl4_c2		B	technical_replicates	ratio_S	tl4			10	1	0.932881421091269	1.06626774328833	p2.5-p97.5
+tl4_c2		B	technical_replicates	ratio_S_df	tl4			10	1	0.989099055983009	1.02431922638279	p2.5-p97.5
+tl4_c2		B	technical_replicates	rle_abs_median	tl4		baseline	10	0.0218263175448563	0.0147869083886583	0.0321371509765239	p2.5-p97.5
+tl4_c2		B	technical_replicates	rle_abs_median	tl4		option	10	0.019735826514579	0.0148720481454652	0.0316760651220121	p2.5-p97.5
+tl4_c2		B	technical_replicates	rle_abs_median	tl4		sensitivity	10	0.019735826514579	0.0126637405656157	0.0316760651220121	p2.5-p97.5
+tl4_c2		B	technical_replicates	rle_iqr	tl4		baseline	10	0.273372350442091	0.24855462100298	0.326126133883303	p2.5-p97.5
+tl4_c2		B	technical_replicates	rle_iqr	tl4		option	10	0.272345174775221	0.24855462100298	0.332491282366423	p2.5-p97.5
+tl4_c2		B	technical_replicates	rle_iqr	tl4		sensitivity	10	0.272345174775221	0.248401860002177	0.312061691237873	p2.5-p97.5
+tl4_c2		B	technical_replicates	S	tl4		baseline	10	1.23693576905884	0.62020517400766	1.60872147921796	p2.5-p97.5
+tl4_c2		B	technical_replicates	S	tl4		option	10	1.23088673811356	0.62020517400766	1.55073167783149	p2.5-p97.5
+tl4_c2		B	technical_replicates	S	tl4		sensitivity k 0	6	0.836902210148513	0.609279212979475	1.54105040177973	min-max
+tl4_c2		B	technical_replicates	S	tl4		sensitivity linear approximation of the test's model	4	1.71262465714972	1.18433530852604	1.91927348848813	min-max
+tl4_c2		B	technical_replicates	S_df	tl4		baseline	10	1.07415568818663	0.939345827408195	1.22479393571173	p2.5-p97.5
+tl4_c2		B	technical_replicates	S_df	tl4		option	10	1.0948515529511	0.939345827408195	1.21139676405676	p2.5-p97.5
+tl4_c2		B	technical_replicates	S_df	tl4		sensitivity k 0	6	1.00773709683604	0.933622829216586	1.16480532981068	min-max
+tl4_c2		B	technical_replicates	S_df	tl4		sensitivity linear approximation of the test's model	4	1.26962212820337	1.13010843863594	1.57644981494689	min-max
+tl4_c2		B	technical_replicates	S_mean	tl4		baseline	10	1.20290451233511	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2		B	technical_replicates	S_mean	tl4		option	10	1.21705045740987	0.800453335570148	1.58741713260199	p2.5-p97.5
+tl4_c2		B	technical_replicates	samples_matched			exact	10	48	48	48	p2.5-p97.5
+tl4_c2		B	technical_replicates	samples_retained				10	48	48	48	p2.5-p97.5
+tl4_c2		B	technical_replicates	seconds				10	88.289154291153	85.1901907980442	102.760093921423	p2.5-p97.5
+tl4_c2		B	technical_replicates	silhouette_batch	tl4		baseline	10	-0.0295781487947411	-0.202742385456234	0.0093093044601202	p2.5-p97.5
+tl4_c2		B	technical_replicates	silhouette_batch	tl4		option	10	-0.0295781487947411	-0.194189473035617	0.0252787270379015	p2.5-p97.5
+tl4_c2		B	technical_replicates	silhouette_group	tl4		baseline	10	0.216919644195763	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2		B	technical_replicates	silhouette_group	tl4		option	10	0.217548671030982	0.0511854143861266	0.365466100868073	p2.5-p97.5
+tl4_c2		B	technical_replicates	techrep_median_pearson	tl4		baseline	10	0.836996194602914	0.795117483928859	0.895926548086068	p2.5-p97.5
+tl4_c2		B	technical_replicates	techrep_median_pearson	tl4		option	10	0.853537814170103	0.797793092345185	0.903629021554354	p2.5-p97.5
+tl4_c2		B	technical_replicates	techrep_median_pearson	tl4		sensitivity	10	0.837848399714614	0.784477034000405	0.895926548086068	p2.5-p97.5
+tl4_c2		B	technical_replicates	techrep_median_sd	tl4		baseline	10	0.0834354557027876	0.0737688580471196	0.0988554725557948	p2.5-p97.5
+tl4_c2		B	technical_replicates	techrep_median_sd	tl4		option	10	0.0846871254286384	0.070704529007112	0.096337390231616	p2.5-p97.5
+tl4_c2		B	technical_replicates	techrep_median_sd	tl4		sensitivity	10	0.0876797990552955	0.0737688580471196	0.104070541931177	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_bias	tl4	D5-D6	k166 uncentred null	10	0.172665483680207	0.0816336733078324	0.311338913117198	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_bias	tl4	D5-D6	k166 uncentred positive	10	0.166371579540149	0.125168529334706	0.192123576747589	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_bias	tl4	F7-D6	k166 uncentred null	10	0.00763764285336029	-0.0494403217630059	0.0891201341760216	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_bias	tl4	F7-D6	k166 uncentred positive	10	-0.260977331142394	-0.304065306765695	-0.19643226741362	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_bias	tl4	M8-D6	k166 uncentred null	10	-0.0309967463565293	-0.0902033099585596	0.0432874604799499	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_bias	tl4	M8-D6	k166 uncentred positive	10	-0.286481839681001	-0.321108103245708	-0.264751542686385	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_calls_on_excluded_reference	tl4	D5-D6	k166	10	22	15.675	34	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_calls_on_excluded_reference	tl4	F7-D6	k166	10	25	21.125	36.325	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_calls_on_excluded_reference	tl4	M8-D6	k166	10	24	14.675	36.875	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_calls_outside_reference	tl4	D5-D6	k166	10	1.5	1	3.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_calls_outside_reference	tl4	F7-D6	k166	10	1	1	1	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_calls_outside_reference	tl4	M8-D6	k166	10	1	1	1.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_error_n	tl4	D5-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_error_n	tl4	D5-D6	k166 uncentred positive	10	15	14.225	15	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_error_n	tl4	F7-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_error_n	tl4	F7-D6	k166 uncentred positive	10	17	17	17	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_error_n	tl4	M8-D6	k166 uncentred null	10	4	4	4	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_error_n	tl4	M8-D6	k166 uncentred positive	10	23	23	23	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_calls	tl4	D5-D6	k166	10	13	11	16.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_calls	tl4	F7-D6	k166	10	10	8.225	11	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_calls	tl4	M8-D6	k166	10	17	14.225	21	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_false_calls	tl4	D5-D6	k166	10	0.5	0	3.55	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_false_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_false_calls	tl4	M8-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_null_calls	tl4	D5-D6	k166	10	0.5	0	2.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_null_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_null_calls	tl4	M8-D6	k166	10	0	0	0.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_nulls_tested	tl4	D5-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_nulls_tested	tl4	F7-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_nulls_tested	tl4	M8-D6	k166	10	4	4	4	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positive_direction_only	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positive_direction_only	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positive_direction_only	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positive_no_sign	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positive_no_sign	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positive_no_sign	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positives_tested	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positives_tested	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_positives_tested	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_scored	tl4	D5-D6	k166	10	19	18.225	19	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_scored	tl4	F7-D6	k166	10	21	21	21	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_scored	tl4	M8-D6	k166	10	27	27	27	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_tested	tl4	D5-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_tested	tl4	F7-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_tested	tl4	M8-D6	k166	10	136	135	136	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls	tl4	D5-D6	k166	10	12.5	11	13	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls	tl4	F7-D6	k166	10	10	8.225	11	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls	tl4	M8-D6	k166	10	17	14.225	20.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls_in_denominator	tl4	D5-D6	k166	10	12.5	11	13	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls_in_denominator	tl4	F7-D6	k166	10	10	8.225	11	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls_in_denominator	tl4	M8-D6	k166	10	17	14.225	20.775	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls_outside_denominator	tl4	D5-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls_outside_denominator	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_true_calls_outside_denominator	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_truth_not_scored	tl4	D5-D6	k166	10	918	918	918	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_truth_not_scored	tl4	F7-D6	k166	10	920	920	920	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_truth_not_scored	tl4	M8-D6	k166	10	913	913	913	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_unmapped	tl4	D5-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_unmapped	tl4	F7-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_unmapped	tl4	M8-D6	k166	10	3	3	3	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_wrong_sign_calls	tl4	D5-D6	k166	10	0	0	1	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_wrong_sign_calls	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_n_wrong_sign_calls	tl4	M8-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_null_call_rate	tl4	D5-D6	k166	10	0.125	0	0.69375	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_null_call_rate	tl4	F7-D6	k166	10	0	0	0	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_null_call_rate	tl4	M8-D6	k166	10	0	0	0.19375	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_rmse	tl4	D5-D6	k166 uncentred null	10	0.179766520420413	0.0984656337738088	0.371597963210784	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_rmse	tl4	D5-D6	k166 uncentred positive	10	0.413709563193306	0.370293544203621	0.441790132446952	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_rmse	tl4	F7-D6	k166 uncentred null	10	0.0654353866020693	0.0217858996987708	0.192672881979727	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_rmse	tl4	F7-D6	k166 uncentred positive	10	0.325023955857977	0.290532675185214	0.385680005214378	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_rmse	tl4	M8-D6	k166 uncentred null	10	0.08774307110326	0.0507218185337659	0.219186608067513	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_rmse	tl4	M8-D6	k166 uncentred positive	10	0.366272986233136	0.32722186397168	0.387706415407982	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_tpr	tl4	D5-D6	k166	10	0.833333333333333	0.745119047619048	0.866666666666667	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_tpr	tl4	F7-D6	k166	10	0.588235294117647	0.483823529411765	0.647058823529412	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_tpr	tl4	M8-D6	k166	10	0.739130434782609	0.618478260869565	0.903260869565217	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_tpr_denominator	tl4	D5-D6	k166	10	15	14.225	15	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_tpr_denominator	tl4	F7-D6	k166	10	17	17	17	p2.5-p97.5
+tl4_c2		B	technical_replicates	truth_tpr_denominator	tl4	M8-D6	k166	10	23	23	23	p2.5-p97.5

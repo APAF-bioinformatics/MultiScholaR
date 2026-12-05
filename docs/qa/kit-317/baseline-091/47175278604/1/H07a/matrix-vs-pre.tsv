@@ -1,0 +1,7 @@
+run	option	read_as	differs
+H07a_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+H07a_groups_all_features	groups_all_features	factors_in_model	FALSE
+H07a_legacy_automatic	legacy_automatic	correction	TRUE
+H07a_legacy_manual	legacy_manual	correction	TRUE
+H07a_none	none	off	FALSE
+H07a_supplied_controls	supplied_controls	factors_in_model	FALSE

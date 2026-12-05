@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_time-D5_first_pass_nulls	all	D5_vs_D6	26032	7542	3674	3868	2
+qpair-cross_time-D5_groups_all_features	all	D5_vs_D6	26032	12671	6927	5744	2
+qpair-cross_time-D5_legacy_automatic	all	D5_vs_D6	26032	14014	7815	6199	2
+qpair-cross_time-D5_legacy_manual	all	D5_vs_D6	26032	14134	7887	6247	2
+qpair-cross_time-D5_none	all	D5_vs_D6	26032	8666	4357	4309	0

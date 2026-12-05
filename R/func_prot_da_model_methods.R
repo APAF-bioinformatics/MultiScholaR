@@ -326,11 +326,28 @@ setMethod(
       if (identical(ruv_mode, "correction") && length(w_terms))
         stop("The quantified matrix was corrected by RUV-III and the design carries W columns; refusing a double correction.", call. = FALSE)
       formula_used <- if (length(w_terms)) paste(formula_string, "+", paste(w_terms, collapse = " + ")) else formula_string
-      design_for_dpcde <- model.matrix(as.formula(formula_used), theObject@design_matrix)
+      # KIT-314: a state that declares a batch carries it in the model as a fixed term (the named column, never a W).
+      batch_column <- theObject@args$ruvCovariates$ruv_batch_column
+      if (!is.null(batch_column)) formula_used <- protRuvBatchModel(theObject, formula_used, batch_column)
+      design_for_dpcde <- model.matrix(as.formula(formula_used), ruvBatchFactorDesign(theObject@design_matrix, batch_column))
       samples_in_model <- rownames(design_for_dpcde)
       elist <- limpa_results$quantified_elist
       if (!all(samples_in_model %in% colnames(elist$E))) stop("The quantified EList does not carry every sample of the design.", call. = FALSE)
       elist <- elist[, samples_in_model]
+      # KIT-314: a feature whose observed samples lose estimability under the batch is not tested (KIT-314.md 3.3, Missing
+      # values): observed is where the DPC quantification counted an observation; it leaves the fit and is listed below.
+      batch_lost <- character()
+      if (!is.null(batch_column)) {
+        counted <- limpa_results$n_observations
+        usable <- is.matrix(counted) && all(rownames(elist$E) %in% rownames(counted)) && all(samples_in_model %in% colnames(counted))
+        observed <- elist$E
+        if (usable) observed[counted[rownames(elist$E), samples_in_model, drop = FALSE] <= 0] <- NA_real_
+        batch_lost <- ruvBatchInestimableFeatures(observed, design_for_dpcde,
+          dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde),
+          colnames(design_for_dpcde)[attr(design_for_dpcde, "assign") %in%
+            match(batch_column, attr(stats::terms(as.formula(formula_used)), "term.labels"))])
+        if (length(batch_lost)) elist <- elist[!rownames(elist$E) %in% batch_lost, ]
+      }
       replicate <- resolveProtTechnicalReplicateBlock(theObject@design_matrix[samples_in_model, , drop = FALSE],
         theObject@group_id, theObject@technical_replicate_id)
       refuseNoBiologicalReplication(replicate, theObject@design_matrix[samples_in_model, theObject@group_id]) # KIT-128 K128-1
@@ -385,9 +402,12 @@ setMethod(
             "The default covariates mode puts the unwanted factors into the test itself and is better.")
         }
       }
+      if (length(batch_lost)) limpa_adjustment$not_tested <- union(limpa_adjustment$not_tested, batch_lost)
       # Decision M29: a state of the declared RUV rules with factors in the model forms each comparison's standard
-      # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before.
-      contrasts_results <- if (length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
+      # error exactly (dpcDE fits with per-observation weights); today's covariates and no RUV are as before. KIT-320: so
+      # does a state that declares the batch alone in the model (`ruv_batch_se`).
+      contrasts_results <- if ((length(w_terms) > 0L || identical(theObject@args$ruvCovariates[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) &&
+          !is.null(theObject@args$ruvCovariates$ruv_k_rule)) {
         moderateDpcDaContrastFit(ruvExactContrastsFit(dpc_fit, dpcDaContrastMatrix(contrast_strings_to_use, design_for_dpcde),
           design_for_dpcde, \(design) dpcDEFn(elist, design, plot = FALSE, block = block)), contrast_strings_to_use,
           as.logical(eBayes_trend), as.logical(eBayes_robust))
@@ -410,6 +430,8 @@ setMethod(
       da_model <- list(model = "dpcDE", formula_used = formula_used, w_terms = w_terms, k = length(w_terms), ruv_mode = ruv_mode,
         block_reason = replicate$reason, uses_duplicate_correlation = isTRUE(replicate$technical),
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
+      if (length(batch_lost)) da_model$batch_not_estimable <- list(count = length(batch_lost),
+        reason = "batch not estimable for this feature", not_tested = batch_lost)
       if (limpa_adjustment$k_recorded > 0L) {
         limpa_adjustment$not_tested_by_ruv <- limpa_adjustment$not_tested # VAL-531: every one is a protein the correction left no degree of freedom
         da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested", "not_tested_by_ruv")]
@@ -447,7 +469,8 @@ setMethod(
       runProtRuvModelContrasts(protein_quant_matrix, contrast_strings_to_use, theObject@design_matrix, formula_string,
         treat_lfc_cutoff = as.double(treat_lfc_cutoff), eBayes_trend = as.logical(eBayes_trend),
         eBayes_robust = as.logical(eBayes_robust), group_id = theObject@group_id,
-        technical_replicate_id = theObject@technical_replicate_id, exact = !isFALSE(ruv_model$exact))
+        technical_replicate_id = theObject@technical_replicate_id, exact = !isFALSE(ruv_model$exact),
+        batch_column = ruv_model$declaration$ruv_batch_column)
     } else {
       # KIT-308 (VAL-525): the features RUV-III-C could not correct are rows without values: not tested, listed
       runTestsContrasts(ruvAddUncorrectedRows(protein_quant_matrix, ruvRecordedUncorrected(theObject@args)),
@@ -461,6 +484,11 @@ setMethod(
         eBayes_robust = as.logical(eBayes_robust),
         ruv_removed_k = ruv_adjustment$k_apply # KIT-303 (VAL-499): 0 unless the legacy RUV-III-C route removed factors
       )
+    }
+    # KIT-314: the features the batch term made untestable, counted as not tested, with the reason.
+    if (length(contrasts_results$features_batch_not_estimable)) {
+      da_model$batch_not_estimable <- list(count = length(contrasts_results$features_batch_not_estimable),
+        reason = "batch not estimable for this feature", not_tested = contrasts_results$features_batch_not_estimable)
     }
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).

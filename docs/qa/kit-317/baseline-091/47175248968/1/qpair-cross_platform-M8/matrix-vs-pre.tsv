@@ -1,0 +1,6 @@
+run	option	read_as	differs
+qpair-cross_platform-M8_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+qpair-cross_platform-M8_groups_all_features	groups_all_features	factors_in_model	FALSE
+qpair-cross_platform-M8_legacy_automatic	legacy_automatic	factors_in_model	FALSE
+qpair-cross_platform-M8_legacy_manual	legacy_manual	factors_in_model	FALSE
+qpair-cross_platform-M8_none	none	off	FALSE

@@ -1,0 +1,47 @@
+run_name	run_id	job_minutes	core_hours	cumulative_core_hours
+k313-new-file-b596fe6f	47246084101	311.7	20.78	20.78
+k313-new-file-b596fe6f-resend1	47284363534	22.5	1.5	22.28
+k313-new-file-51e075d8	47287498661	23.9	1.59	23.87
+k313-probe-326351e6	47291586166	17.4	1.16	25.03
+k313-probe-s4-resend1-fc43af95	47294912374	16.7	1.11	26.14
+k313-new-files-79a15f48	47430434626	22.7	1.52	27.65
+k313-dependents-check-79a15f48	47430430103	230.4	15.36	43.01
+k313-new-files-6a2c5ffa	47440398412	21.2	1.42	44.43
+k313-dependents-check-6a2c5ffa	47440394333	403.7	26.91	71.34
+k313-new-files-fab26c2b	47452138834	21.9	1.46	72.8
+k313-dependents-check-fab26c2b	47452135120	413.7	27.58	100.38
+k313-new-files-e6e1cbad	47464538843	71.4	4.76	105.14
+k313-dependents-check-e6e1cbad	47464536125	440.9	29.4	134.53
+k313-new-files-e6e1cbad-env-resend1	47466566587	79.1	5.27	139.8
+k313-new-files-5f0e3534	47473701627	60.5	4.03	143.83
+k313-dependents-check-5f0e3534	47473699323	410.0	27.33	171.16
+k313-new-files-54d3f09f-n04-resend2	47481672651	19.7	1.32	172.48
+k313-new-files-0fc70f99-run5	47483692634	21.6	1.44	173.92
+k313-probe-s3-a3-ecdb3c8d	47488077315	16.9	1.12	175.04
+k313-probe-s4-a4-b1e7b96c	47493137575	17.2	1.14	176.18
+k313-analysis-rem1-ee1d7789	47493016701	19.4	1.29	177.47
+k313-analysis-rem1-96b91956	47494111817	20.8	1.39	178.86
+k313-analysis-rem2-ad8dfe48	47497645004	20.5	1.37	180.23
+k313-set-limits-ec16b825	47514341725	11.3	0.75	180.98
+k313-an3-pair-73726063	47518074008	21.0	1.40	182.38
+k313-set-an3-8eeba204	47519364701	12.3	0.82	183.20
+k313-accept-66b95fcd	47528887122	9.3	0.62	183.82
+k313-accept-bycell-0be3681c	47529931671	13.4	0.89	184.71
+# note: KIT-313 engineering ceiling is 215 core-h under VAL-631 (3) (190 under VAL-612, 176 under VAL-604); cumulative 184.71 after the acceptance step and its by-cell description
+k313-headb-new-files-e35a831f	47544736318	47.22	3.15	187.78
+k313-headb-dependents-check-e35a831f	47544733253	87.0	5.80	193.58
+# head B ceiling raised from 15 to 18 core-h in total by the coordinator, 2026-12-06: the owner restriction VAL-644 (2) changed the lookup, so (b) to (d) run again on af40a76f6 (the first (b) was cancelled, (c)(d) of e35a831fa are superseded for (c))
+k313-headb2-new-files-af40a76f	47547371384	76.4	5.09	198.67
+k313-headb2-dependents-check-af40a76f	47547368393	108.0	7.20	205.87
+# head B total about 21.2 core-h (8.9 before the revised pass, 12.3 for it): OVER the 18 ceiling by about 3.2; the revised pass projected about 9 and cost 12.3 (the dependents tests ran 18 to 20 min per shard side and the check 14 to 17 min per side)
+# audit F5: the cancelled (b) is 47.22 job-minutes (3.15 core-h; the cumulative cells above keep the booked figures, 0.08 apart); the head B overrun of the 18 core-h ceiling was acknowledged by the coordinator, who then set the ceiling to 24 core-h in total for the audit repairs
+k313-headb3-small-bc3c0feb	47553308995	17.9	1.19	207.06
+# head B total about 22.4 core-h (21.2 + 1.19), inside the 24 ceiling; kit129 (M36) not re-run after bc3c0feb6
+# head B ceiling raised to 25 core-h in total by the coordinator, 2026-12-06, for the kit129 head-only run on bc3c0feb6
+k313-headb4-kit129-bc3c0feb	47555490436	2.23	0.15	207.21
+# head B ceiling raised to 28 core-h in total by the coordinator, 2026-12-06: four omics restored to head-A figures (CHECK-classic-sim-contrasts-20261206), kit129 and omic-norm head-only on the new commit; the kit129 request of bc3c0feb6 (47555490436) cancelled, superseded
+k313-headb5-kit129-omicnorm-8d7e86b8	47555827764	37.0	2.47	209.68
+# head B total about 24.9 core-h (22.4 + 2.47), plus the cancelled kit129 request 47555490436 (job-minutes not read), inside the 28 ceiling
+# audit A1-02, A1-03: the cancelled kit129 request 47555490436 is booked at 2.23 job-minutes (0.15 core-h); cumulative cells recomputed on the booked basis (205.87 + 1.19 = 207.06; + 0.15 = 207.21; + 2.47 = 209.68)
+k313-headb6-omicnorm-f2942d43	47561009437	11.8	0.79	210.47
+# merge check (integration item, ceiling 12): k313-mergecheck-a644d0d5 47563341921 164.9 job-minutes, 10.99 core-h; not added to the KIT-313 cumulative (210.47 of 215)

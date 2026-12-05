@@ -149,10 +149,16 @@ registerProtImportOutputs <- function(
   })
 
   output$format_specific_options <- renderUiFn({
-    buildFormatSpecificOptionsUiFn(
+    options_arguments <- list(
       format = activeFormatReactive(),
       ns = session$ns
     )
+    # KIT-302: the PSM confirmation box needs the detection result; other formats are called as before.
+    if (!is.null(localData$psm_info)) {
+      options_arguments$psmInfo <- localData$psm_info
+      options_arguments$psmRollup <- localData$psm_rollup
+    }
+    do.call(buildFormatSpecificOptionsUiFn, options_arguments)
   })
 
   output$organism_dist_table <- renderDtFn({
@@ -275,7 +281,9 @@ registerProtImportObservers <- function(
     )
   })
 
-  observeEventFn(input$process_data, {
+  # KIT-302 (VAL-593): the import is one function with two triggers. The Import button passes no roll-up options, so a
+  # PSM export is refused by the reader; only the confirmation box's button passes the confirmed options.
+  runImport <- function(psmRollup = NULL) {
     search_results_path <- searchResultsPathReactive()
     fasta_path <- fastaPathReactive()
     format <- activeFormatReactive()
@@ -300,7 +308,7 @@ registerProtImportObservers <- function(
         input_files <- c(search_results_path, fasta_path)
         names(input_files) <- c(paste0(format, "_report"), "fasta")[seq_along(input_files)]
         registerDIAInputFiles(workflowData$state_manager, input_files)
-        data_import_result <- readDataWithStatusFn(
+        read_arguments <- list(
           format = format,
           searchResultsPath = search_results_path,
           input = input,
@@ -317,6 +325,11 @@ registerProtImportObservers <- function(
           captureCheckpoint = .capture_checkpoint,
           messageFn = messageFn
         )
+        if (!is.null(psmRollup)) read_arguments$psmRollup <- psmRollup
+        data_import_result <- do.call(readDataWithStatusFn, read_arguments)
+        if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
+          recordProtImportPsmRollup(localData, data_import_result$psm_rollup, experimentPaths$source_dir, logInfo)
+        }
 
         apply_arguments <- list(
           workflowData = workflowData,
@@ -430,6 +443,22 @@ registerProtImportObservers <- function(
       localData = localData,
       logError = logError
     )
+  }
+  observeEventFn(input$process_data, {
+    # A PSM export is imported from the box's button, which says how the matches are combined; the Import button only
+    # points to it.
+    if (!is.null(localData$psm_info) && identical(activeFormatReactive(), "pd_tmt")) {
+      showNotificationFn(paste0("This file lists peptide-spectrum matches. Use the button 'Combine the matches and ",
+        "import' in the box above to choose how they are combined."), type = "warning")
+      return(invisible(NULL))
+    }
+    runImport()
+  })
+
+  # KIT-302: the box's button confirms the roll-up and starts the import with the options shown in the box.
+  observeEventFn(input$psm_confirm, {
+    reqFn(!is.null(localData$psm_info))
+    runImport(psmRollup = readProtImportPsmRollupOptions(input))
   })
 
   observeEventFn(input$confirm_organism, {
@@ -454,4 +483,34 @@ registerProtImportObservers <- function(
   })
 
   invisible(TRUE)
+}
+
+#' The roll-up options the confirmation box shows, as the reader takes them (KIT-302).
+#' @param input The module's input.
+#' @param readTable Reader of the optional mapping table.
+#' @noRd
+readProtImportPsmRollupOptions <- function(input, readTable = vroom::vroom) {
+  mapping_path <- input$psm_mapping_standard$datapath
+  list(
+    q_threshold = input$psm_q_threshold %||% 0.01,
+    interference_cut = if (isTRUE(input$psm_interference %in% c("50", "30"))) as.numeric(input$psm_interference),
+    mapping = if (!is.null(mapping_path)) as.data.frame(readTable(mapping_path, show_col_types = FALSE,
+      trim_ws = FALSE, col_types = vroom::cols(.default = "c")))
+  )
+}
+
+#' Keep the counts of a PSM roll-up for the import tab and write them beside the project's source files (KIT-302).
+#' @param localData The module's local state.
+#' @param rollup The reader's `psm_rollup` element.
+#' @param sourceDir The project's source folder, or NULL.
+#' @param logInfo Logger.
+#' @noRd
+recordProtImportPsmRollup <- function(localData, rollup, sourceDir, logInfo = logger::log_info) {
+  localData$psm_rollup <- rollup
+  if (!is.null(sourceDir) && dir.exists(sourceDir)) {
+    path <- file.path(sourceDir, "psm_rollup_counts.tsv")
+    utils::write.table(rollup$counts, path, sep = "\t", quote = FALSE, row.names = FALSE)
+    logInfo(paste("PSM roll-up counts written to", path))
+  }
+  invisible(rollup)
 }

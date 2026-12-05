@@ -1,0 +1,7 @@
+run	option	read_as	differs
+R0-full_first_pass_nulls	first_pass_nulls	correction	TRUE
+R0-full_groups_all_features	groups_all_features	correction	TRUE
+R0-full_legacy_automatic	legacy_automatic	correction	TRUE
+R0-full_legacy_manual	legacy_manual	correction	TRUE
+R0-full_none	none	off	FALSE
+R0-full_supplied_controls	supplied_controls	correction	TRUE

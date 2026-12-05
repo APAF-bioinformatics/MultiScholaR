@@ -545,7 +545,7 @@ runLipidsDA <- function(
         da_formula <- formula_string
         if (!is.null(ruv_factors)) {
             da_input <- applyOmicsRuvFactorsToDaInput(expr_matrix, design_matrix, formula_string, sample_id_col,
-                ruv_factors[[assay_name]], assay_name, group_col, theObject@technical_replicate_id)
+                ruv_factors[[assay_name]], assay_name, group_col, theObject@technical_replicate_id, contrast_strings)
             ruv_not_tested[[assay_name]] <- da_input$not_tested
             ruv_not_observed[[assay_name]] <- da_input$not_observed
             expr_matrix <- da_input$expr_matrix
@@ -575,8 +575,10 @@ runLipidsDA <- function(
         tryCatch(
             {
                 # KIT-129 B1: with RUV factors, a technical-replicate correlation that cannot be estimated names k.
-                # Decision M29: an assay with W in the model forms each comparison's standard error exactly.
-                limma_results <- withOmicsRuvKOnBlockFailure(if (!is.null(ruv_factors[[assay_name]]$W)) {
+                # Decision M29: an assay with W in the model forms each comparison's standard error exactly; KIT-320: so does an
+                # assay whose entry declares the batch alone in the model (`ruv_batch_se`).
+                limma_results <- withOmicsRuvKOnBlockFailure(if (!is.null(ruv_factors[[assay_name]]$W) ||
+                    identical(ruv_factors[[assay_name]][["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) {
                     runOmicsRuvFactorsDaKernel(fitLipidDaAssayModel, applyLipidDaContrasts, expr_matrix, contrast_strings, da_design, da_formula,
                         sample_id_col, if (treat_lfc_cutoff > 0) treat_lfc_cutoff else NA, eBayes_trend, eBayes_robust,
                         group_col, theObject@technical_replicate_id)

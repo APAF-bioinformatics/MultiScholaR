@@ -231,12 +231,25 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         return(list(declaration = protectedFilterOperation(entry$name, binding), parameters = qcProtectedIdentity(parameters)))
     }
     supplied <- identical(parameters[["ruv_design", exact = TRUE]], "supplied_controls")
+    # KIT-313: a first-pass request carries the share and the floor (the omic's default unless a record made before
+    # replays) and runs the first-pass variant of the declaration, the KIT-129 `supplied` precedent: a request without
+    # the share runs today's declaration and the earlier rule.
+    parameters <- ruvFirstPassRequest(entry$name, parameters)
+    first_pass <- given("ruv_first_pass_control_share")
+    # KIT-314: a request of the batch designs runs the variant that declares `ruv_batch_column`.
+    batch <- parameters[["ruv_design", exact = TRUE]] %in% RUV_BATCH_DESIGNS
     declared <- switch(entry$name,
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
-        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied)),
-        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared")),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared")),
-        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied)),
+        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass, batch = batch)),
+        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass, batch = batch)),
+        # KIT-318 (VAL-643): a legacy request that names the counts runs the variant that declares `ruv_estimation_counts`.
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)) %||%
+            if (given("ruv_estimation_counts") && !given("ruv_design")) trxRuvGridOperation(binding, "legacy", estimation = TRUE),
+        # KIT-318 (VAL-643, audit S05): a legacy RUVs step whose grid chose raw counts runs the variant that records "raw".
+        trx_ruvs = if (given("grid") && identical(trxProductValue(manager, parameters$grid)[["ruv_estimation_counts", exact = TRUE]], "raw"))
+            trxRuvsOperation(binding, raw = TRUE),
+        lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
+            first_pass = first_pass, batch = batch)),
         NULL)
     if (!is.null(declared)) {
         # the identity of a supplied list (its hash and count), from the list the request carries
@@ -284,14 +297,29 @@ workflowSourceRuvDaMethod <- function(manager, source) {
 #' @noRd
 workflowRuvDaMethodOfArgs <- function(args) {
     omics <- args[["ruvFactorsDeclaration", exact = TRUE]]
-    if (is.list(omics)) return("limma_ruv_factors_exact_se")
+    if (is.list(omics)) {
+        if (!is.null(omics[["ruv_batch_column", exact = TRUE]])) {
+            # KIT-320: the declaration's field, written when any assay has no W (absent under the earlier rule)
+            if (identical(omics[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) return("limma_ruv_batch_exact_se")
+            return(if (isTRUE(any(unlist(omics$k) > 0L))) "limma_ruv_factors_batch_exact_se" else "limma_ruv_batch")
+        }
+        return("limma_ruv_factors_exact_se")
+    }
     declaration <- args[["ruvCovariates", exact = TRUE]]
     if (!is.list(declaration)) return(NULL)
     factors <- isTRUE(declaration$k > 0) && identical(declaration$ruv_mode, "covariates")
     if (!is.null(declaration[["ruv_design", exact = TRUE]])) {
+        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) {
+            return(if (factors) "ruv_factors_batch_exact_se_trend_robust" else
+                if (identical(declaration[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) "ruv_batch_exact_se_trend_robust" else "ruv_batch_trend_robust")
+        }
         return(if (factors) "ruv_factors_exact_se_trend_robust" else "ruv_none_trend_robust")
     }
-    if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
+    if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) {
+        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_batch_exact_se" else
+            if (identical(declaration[["ruv_batch_se", exact = TRUE]], "exact_per_comparison")) "dpcde_ruv_batch_exact_se" else "dpcde_ruv_batch")
+        return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
+    }
     NULL
 }
 

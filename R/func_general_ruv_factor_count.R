@@ -22,7 +22,7 @@ RUV_FACTOR_COUNT_RNG <- c(kind = "Mersenne-Twister", normal_kind = "Inversion", 
 RUV_K_RULES <- c("num_sv_be", "sweep_bounded", "user")
 
 #' @noRd
-RUV_CONTROL_RULES <- c("all_features", "supplied_list", "first_pass_drop_top_25", "sweep_least_significant")
+RUV_CONTROL_RULES <- c("all_features", "supplied_list", "first_pass_drop_top_25", "first_pass_least_changed", "sweep_least_significant")
 
 #' Whether `sva` can be loaded (a function of its own so a test can stand in for a library without it).
 #' @noRd
@@ -229,13 +229,18 @@ recordRuvFactorCountBesideUserK <- function(values, groups, seed = RUV_FACTOR_CO
 #' @param samples,replicate_sets,groups,controls Counts.
 #' @param units The number of biological units when the design declares technical replicates; NULL otherwise (the
 #'   limit is then as before).
+#' @param batch_residual_df KIT-314: `n - rank(X1)` of the groups and the declared batch (`omicBatchDeclaration`), for the
+#'   option that carries the batch in the model; NULL otherwise.
 #' @param between_unit_rank The rank of the design between units (the groups and any covariate between units).
 #' @return `list(k_max, binding, samples, replicate_sets, groups, controls, units, between_unit_rank, k_max_units)`;
 #'   `binding` names the limit that binds; `k_max_units` the units' limit alone (NA without technical replicates).
 #' @noRd
-ruvFactorCountLimit <- function(samples, replicate_sets, groups, controls, units = NULL, between_unit_rank = groups) {
+ruvFactorCountLimit <- function(samples, replicate_sets, groups, controls, units = NULL, between_unit_rank = groups,
+    batch_residual_df = NULL) {
+    # KIT-314: with a batch in the model the residual degree of freedom beside the groups is n - rank([groups, batch]) - 1.
     limits <- c(`samples minus replicate sets` = samples - replicate_sets,
-        `a residual degree of freedom beside the groups` = samples - groups - 1L,
+        if (is.null(batch_residual_df)) c(`a residual degree of freedom beside the groups` = samples - groups - 1L) else
+            c(`a residual degree of freedom beside the groups and the batch` = batch_residual_df - 1L),
         `fewer factors than controls observed in every sample` = controls - 1L)
     k_max_units <- NA_integer_
     if (!is.null(units)) {
@@ -453,18 +458,37 @@ ruvFactorGroupAssociations <- function(W, group) {
 #' measured on the same binding in `scored/confirm06-gha` (decision M42). Without correction is arm 1, which the shipped
 #' "No RUV" equals except in classic proteomics (M30's test, arm 37, measured at 0.6 in `scored/confirm06-gha`). NA
 #' where the shipped method was not measured in the cell (never another method's figure). `source_*` name each figure's
-#' table (under `scored/`), arm and cell, NA with the figure.
+#' table (under `scored/`; for the transcriptomics first-pass row of KIT-313 the table `limits-shipped/k313-arm-measures.tsv`
+#' under `docs/qa/workflow-execution/kit/kit-313/`), arm and cell, NA with the figure. The transcriptomics first-pass rows
+#' are KIT-313's (3.6): the new first-pass rule at share 0.75 with the estimated number of factors (arm 31 of its run, set
+#' run 47519364701), and NA with the separation rule (no figure, no arm; only the No RUV figure). The other omics' first-pass
+#' rows are the confirmation round's (arm 40), the shipped code's own figures.
 #' @return A data frame: `omic`, `ruv_design`, `ruv_k_rule`, `simulator`, `arm` (the shipped arm), `fdp_0`, `fdp_03`,
 #'   `fdp_06`, `uncorrected_06`, `source_0`, `source_03`, `source_06`, `source_uncorrected_06`, `source`.
 #' @noRd
 ruvGroupAssociationConsequences <- function() {
     scored <- "docs/qa/workflow-execution/kit/kit-124/scored/"
     # figures: c(fdp_0, fdp_03, fdp_06, uncorrected_06); sources: the same four, "<table> arm <n> <cell>" or NA
+    kit313 <- "docs/qa/workflow-execution/kit/kit-313/"
+    measures <- "limits-shipped/k313-arm-measures.tsv"
     row <- function(omic, ruv_design, ruv_k_rule, simulator, arm, figures, sources) {
         names(sources) <- c("source_0", "source_03", "source_06", "source_uncorrected_06")
+        where <- sources[!is.na(sources)]
         data.frame(omic = omic, ruv_design = ruv_design, ruv_k_rule = ruv_k_rule, simulator = simulator, arm = arm,
             fdp_0 = figures[[1L]], fdp_03 = figures[[2L]], fdp_06 = figures[[3L]], uncorrected_06 = figures[[4L]], as.list(sources),
-            source = paste0(scored, paste(stats::na.omit(sources), collapse = paste0("; ", scored))), stringsAsFactors = FALSE)
+            source = if (length(where)) paste0(ifelse(startsWith(where, measures), kit313, scored), where, collapse = "; ") else
+                NA_character_, stringsAsFactors = FALSE)
+    }
+    # KIT-313 3.6 (transcriptomics only): the first-pass rule at share 0.75 (arm 31, estimated number of factors, edgeR's
+    # glmQLFTest, an exact test) in the cells C0, C5 and S3 (rho 0.6); uncorrected is the shipped No RUV's figure at 0.6, unchanged. With
+    # the separation rule no arm measured it (the estimator changed): figures and arm NA, the No RUV figure stays. The
+    # other omics keep the confirmation round's shipped-code figures: the harness scores S1, S2 and S4 with an approximate
+    # contrast step where the shipped test is exact (CHECK-classic-sim-contrasts-20261206, coordinator ruling).
+    first_pass <- function(omic, simulator, figures, uncorrected, uncorrected_source) {
+        rbind(row(omic, "first_pass_nulls", "num_sv_be", simulator, 31L, c(figures, uncorrected),
+            c(sprintf("%s arm 31 %s", measures, c("C0", "C5", "S3")), uncorrected_source)),
+            row(omic, "first_pass_nulls", "sweep_bounded", simulator, NA_integer_,
+                c(rep(NA_real_, 3L), uncorrected), c(rep(NA_character_, 3L), uncorrected_source)))
     }
     at <- function(table, arm, cells) sprintf("%s arm %d %s", table, arm, cells)
     confirm <- function(simulator) sprintf("confirm-gha/%s/k124-cells.tsv", tolower(simulator))
@@ -497,8 +521,7 @@ ruvGroupAssociationConsequences <- function() {
             c(at(exact, 31L, c("C0", "C5")), at(confirm("S3"), 34L, "S3"), at(confirm("S3"), 1L, "S3"))),
         row("transcriptomics", "supplied_controls", "num_sv_be", "S3", 35L, c(0.0484711, 0.0475697, 0.0479324, 0.450032),
             c(at(confirm("S3"), 35L, c("C0", "C5")), at06("S3", 35L), at(confirm("S3"), 1L, "S3"))),
-        row("transcriptomics", "first_pass_nulls", "sweep_bounded", "S3", 40L, c(0.0467308, 0.0643636, 0.0960328, 0.450032),
-            c(at(confirm("S3"), 40L, c("C0", "C5")), at06("S3", 40L), at(confirm("S3"), 1L, "S3"))),
+        first_pass("transcriptomics", "S3", c(0.04816706, 0.08274131, 0.196809), 0.450032, at(confirm("S3"), 1L, "S3")),
         lipid_metab("lipidomics"), lipid_metab("metabolomics"))
 }
 
@@ -592,7 +615,30 @@ ruvGroupAssociationRecordFields <- c("ruv_group_association", "ruv_group_associa
 #' @noRd
 RUV_DESIGN_RECORD_FIELDS <- c("ruv_design", "ruv_replicate_structure", "ruv_grouping_variable", "ruv_k_rule", "ruv_k_typed", "ruv_k",
     "ruv_k_estimate", "ruv_k_seed", "ruv_k_permutations", "ruv_control_rule", "ruv_control_list_sha256", "ruv_control_list_count",
-    "ruv_control_list_found", "ruv_control_count", "ruv_first_pass_rule", "ruv_da_method", "ruv_se_method", "ruv_test_method")
+    "ruv_control_list_found", "ruv_control_count", "ruv_first_pass_rule", "ruv_da_method", "ruv_se_method", "ruv_test_method",
+    "ruv_batch_column", "ruv_batch_levels")
+
+#' The field set of a 0.9.1 record (before KIT-314 added `ruv_batch_column` and `ruv_batch_levels`): a record that names these is one of the new
+#' designs, and its newer fields read NA.
+#' @noRd
+RUV_DESIGN_RECORD_FIELDS_091 <- setdiff(RUV_DESIGN_RECORD_FIELDS, c("ruv_batch_column", "ruv_batch_levels"))
+
+#' The designs that carry the declared batch (KIT-314): the batch alone in the model, or the groups as replicate sets
+#' with the batch in the model beside the factors.
+#' @noRd
+RUV_BATCH_DESIGNS <- c("batch_in_model", "groups_all_features_batch")
+
+#' The record fields of a step's outcomes as the readers take them (KIT-314): NULL when the step recorded no new design (the
+#' 0.9.1 field set absent), else every field of `RUV_DESIGN_RECORD_FIELDS`, those a 0.9.1 record lacks as NA.
+#' @param outcomes A step's outcomes list.
+#' @return A list, or NULL.
+#' @noRd
+ruvDesignRecordOutcomes <- function(outcomes) {
+    if (!all(RUV_DESIGN_RECORD_FIELDS_091 %in% names(outcomes))) return(NULL)
+    values <- outcomes[RUV_DESIGN_RECORD_FIELDS_091]
+    for (name in setdiff(RUV_DESIGN_RECORD_FIELDS, names(values))) values[[name]] <- outcomes[[name]] %||% NA
+    values[RUV_DESIGN_RECORD_FIELDS]
+}
 
 #' One set of `RUV_DESIGN_RECORD_FIELDS`: the values given (a NULL or empty value reads NA), NA for the others; the
 #' standard-error and test methods follow from `ruv_da_method` (`ruvDesignDaMethods`).
@@ -623,11 +669,22 @@ ruvDesignDaMethods <- function(method) {
     table <- list(
         ruv_factors_exact_se_trend_robust = c(se = "exact_per_comparison", test = "limma_treat_trend_robust"),
         ruv_none_trend_robust = c(se = "contrasts_fit", test = "limma_treat_trend_robust"),
+        ruv_factors_batch_exact_se_trend_robust = c(se = "exact_per_comparison", test = "limma_treat_trend_robust"),
+        ruv_batch_trend_robust = c(se = "contrasts_fit", test = "limma_treat_trend_robust"),
+        ruv_batch_exact_se_trend_robust = c(se = "exact_per_comparison", test = "limma_treat_trend_robust"),
         dpcde_ruv_factors_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
         dpcde_ruv_none = c(se = "contrasts_fit", test = "limpa_dpcde"),
+        dpcde_ruv_factors_batch_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
+        dpcde_ruv_batch = c(se = "contrasts_fit", test = "limpa_dpcde"),
+        dpcde_ruv_batch_exact_se = c(se = "exact_per_comparison", test = "limpa_dpcde"),
         limma_ruv_factors_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
+        limma_ruv_factors_batch_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
+        limma_ruv_batch = c(se = "contrasts_fit", test = "limma_da_settings"),
+        limma_ruv_batch_exact_se = c(se = "exact_per_comparison", test = "limma_da_settings"),
         edger_qlf_factors_in_model = c(se = "edger_contrast", test = "edger_qlf"),
-        edger_qlf_none = c(se = "edger_contrast", test = "edger_qlf"))
+        edger_qlf_none = c(se = "edger_contrast", test = "edger_qlf"),
+        edger_qlf_factors_batch_in_model = c(se = "edger_contrast", test = "edger_qlf"),
+        edger_qlf_batch = c(se = "edger_contrast", test = "edger_qlf"))
     if (!checkmate::test_string(method) || is.null(table[[method]])) return(c(se = NA_character_, test = NA_character_))
     table[[method]]
 }
@@ -638,7 +695,7 @@ ruvDesignDaMethods <- function(method) {
 #' count, so the list is kept in the step's provenance and written to the analysis record). A legacy request names none.
 #' @noRd
 RUV_DESIGN_REQUEST_PARAMETERS <- c("ruv_design", "ruv_k_rule", "ruv_k_seed", "ruv_control_rule", "ruv_control_ids",
-    "ruv_control_list_sha256", "ruv_control_count", "ruv_k", "protected_features")
+    "ruv_control_list_sha256", "ruv_control_count", "ruv_k", "protected_features", "ruv_batch_column")
 
 #' Check a replayed request's supplied list against its recorded digest (KIT-129 sixth pass item 5): the list the record
 #' keeps must hash to the recorded `ruv_control_list_sha256` and count, else the replay is refused.
@@ -746,6 +803,21 @@ ruvSuppliedControlsRemovedInForce <- function() {
     marker <- workflowReplayRuleMarkers$ruv_supplied_controls
     !identical(getOption(marker$option), marker$earlier)
 }
+
+#' Whether a RUV step declares the batch alone in the model as tested by the exact per-comparison step (KIT-320): TRUE
+#' except while a record made before is replayed under its earlier rule (`workflowReplayRuleMarkers$ruv_batch_se`).
+#' @noRd
+ruvBatchSeInForce <- function() {
+    marker <- workflowReplayRuleMarkers$ruv_batch_se
+    !identical(getOption(marker$option), marker$earlier)
+}
+
+#' The replay marker of the batch standard-error rule a RUV declaration fixes (KIT-320), listed by the registry's
+#' declaration and the variants of the classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: its DA
+#' is edgeR's contrast, already exact). `fixed` is not identity.
+#' @return A named list for a declaration's `fixed`.
+#' @noRd
+ruvBatchSeFixed <- function() list(ruv_batch_se = workflowReplayRuleMarkers$ruv_batch_se$current)
 
 #' The consistency rule at a RUV step (KIT-312, 3.4): the supplied controls the quality filters protected must be the
 #' supplied list of this step (both empty is the no-list run). Refused otherwise with `workflow_execution_invalid`.

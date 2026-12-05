@@ -79,13 +79,17 @@ omicDaRuvAssociationLines <- function(manager, omic = NULL) {
     outcomes <- steps[[length(steps)]]$outcomes
     texts <- omicGuiRuvTexts("features")
     flagged <- function(check) if (identical(check$ruv_group_association_outcome, "detectable")) omicNormRuvAssociationText(check, texts)
-    single <- flagged(outcomes[ruvGroupAssociationRecordFields])
+    # KIT-313: the joint check of the factors against the groups, where it warned (the design first_pass_nulls only)
+    joint <- function(check) if (isTRUE(check$ruv_design_correlation_outcome %in% c("warning", "refusal"))) omicNormRuvDesignCorrelationText(check)
+    joint_single <- joint(outcomes[ruvDesignCorrelationFieldNames()])
+    single <- c(flagged(outcomes[ruvGroupAssociationRecordFields]), joint_single)
     if (!is.null(single)) return(single)
     per_assay <- outcomes$ruv_group_association_outcome_per_assay
     lines <- lapply(names(per_assay), function(assay) {
         check <- lapply(stats::setNames(paste0(ruvGroupAssociationRecordFields, "_per_assay"), ruvGroupAssociationRecordFields),
             function(field) outcomes[[field]][[assay]])
-        words <- flagged(check)
+        words <- c(flagged(check), joint(lapply(stats::setNames(paste0(ruvDesignCorrelationFieldNames(), "_per_assay"),
+            ruvDesignCorrelationFieldNames()), function(field) outcomes[[field]][[assay]])))
         if (!is.null(words)) paste(texts[["result_assay"]], assay, "-", words)
     })
     unlist(lines, use.names = FALSE) %||% character()

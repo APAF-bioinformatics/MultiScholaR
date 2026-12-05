@@ -73,6 +73,18 @@ mod_omic_design_builder_ui <- function(id, config) {
                     icon = shiny::icon("save"), style = "float: right;"))))
 }
 
+#' KIT-314 (VAL-559, VAL-560 F). The optional batch, plate or plex entry of the Assign Metadata tab, for the
+#' samples selected above it; shared by the shared builder and the proteomics builder. DRAFT wording for the owner.
+#' @noRd
+omicsDesignBatchControls <- function(ns) {
+    shiny::tagList(
+        shiny::hr(),
+        shiny::textInput(ns("batch_value"), "Batch, plate or plex (optional):"),
+        shiny::helpText("Give the selected samples the batch, plate or plex they were run in. Either every sample has one",
+            "or none does. Assign with the box empty to remove it from the selected samples."),
+        shiny::actionButton(ns("assign_batch"), "Assign batch"))
+}
+
 #' The builder's tabset (`main_tabs`).
 #' @noRd
 omicsDesignBuilderTabs <- function(ns) {
@@ -123,7 +135,8 @@ omicsDesignBuilderTabs <- function(ns) {
             shiny::selectInput(ns("factor2_select"), "Select Factor 2:", choices = c("")),
             shiny::selectInput(ns("factor3_select"), "Select Factor 3:", choices = c("")),
             shiny::uiOutput(ns("replicate_inputs")),
-            shiny::actionButton(ns("assign_metadata"), "Assign")),
+            shiny::actionButton(ns("assign_metadata"), "Assign"),
+            omicsDesignBatchControls(ns)),
         shiny::tabPanel("Technical Replicates",
             shiny::h4("Assign Technical Replicates"),
             shiny::helpText(shiny::HTML("Select samples that are technical replicates of each other. ",
@@ -474,6 +487,12 @@ registerOmicsDesignBuilderObservers <- function(input, output, session, dataTbl,
         shiny::showNotification(paste("Reset of", scope, "completed."), type = "message")
     })
     shiny::observeEvent(input$save_results, adapter$scope(function() {
+        # KIT-314: a batch entered for some samples only is refused, naming the samples without one.
+        unbatched <- omicsDesignBatchMissingRuns(state$design_matrix(), state$removed_samples())
+        if (length(unbatched) > 0) {
+            shiny::showNotification(omicsDesignBatchMissingText(unbatched), type = "error", duration = NULL)
+            return(NULL)
+        }
         finalResult <- adapter$save(state$design_matrix(), state$removed_samples(), adapter$read_data(state$data_cln),
             columnMapping(), state$contrasts(), configList(), input$formula_string)
         if (is.null(finalResult)) {
@@ -653,6 +672,13 @@ registerOmicsDesignEdits <- function(input, session, state, adapter) {
             input$factor1_select, input$factor2_select, input$factor3_select, input$replicate_start)
         state$design_matrix(updatedDesignMatrix)
         state$groups(listOmicsDesignAssignedGroups(updatedDesignMatrix))
+    })
+    shiny::observeEvent(input$assign_batch, {
+        shiny::req(input$selected_runs)
+        batchValue <- trimws(input$batch_value %||% "")
+        state$design_matrix(applyOmicsDesignBatchAssignment(state$design_matrix(), input$selected_runs, batchValue))
+        shiny::showNotification(paste(if (nzchar(batchValue)) "Batch assigned to" else "Batch removed from",
+            length(input$selected_runs), "sample(s)."), type = "message")
     })
     shiny::observeEvent(input$assign_tech_reps, {
         shiny::req(input$tech_rep_samples)

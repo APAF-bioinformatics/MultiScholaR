@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qbatch-P_BGI_L6_B1_first_pass_nulls	all	D5_vs_D6	23203	2103	994	1109	2
+qbatch-P_BGI_L6_B1_groups_all_features	all	D5_vs_D6	23203	8523	3923	4600	2
+qbatch-P_BGI_L6_B1_legacy_automatic	all	D5_vs_D6	23203	7542	3474	4068	3
+qbatch-P_BGI_L6_B1_legacy_manual	all	D5_vs_D6	23203	8732	4022	4710	2
+qbatch-P_BGI_L6_B1_none	all	D5_vs_D6	23203	6954	3300	3654	0
