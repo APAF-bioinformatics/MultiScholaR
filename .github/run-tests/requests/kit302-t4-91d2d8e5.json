@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-302 step 4: correction pass 2 after the full T round (prot-01d, non-ASCII warning, output id)",
+  "label": "KIT-302 T4 correction on 91d2d8e5",
+  "package_commit": "91d2d8e5d6aea718668bf7dba20b6491612801d5",
+  "base_commit": "1268515a07d96a8eaf3296283ffd14cfb24384ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-module-ci-prot-import.R",
+    "test-prot-import-core.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-prot-import-quantity-text.R",
+    "test-gui-entry-proteomics.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
