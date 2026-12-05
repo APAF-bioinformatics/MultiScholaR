@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-313 5.3 AN3 (VAL-631 (2)): one base/head pair of the analysis-script fixture tests; base f1ae5e9c = ad8dfe487 plus the AN3 fixtures, head 73726063; ceiling 3 core-h for the pair",
+  "label": "KIT-313 analysis script AN3, base f1ae5e9c (ad8dfe487 + new fixtures) versus head 73726063",
+  "package_commit": "737260636489f9c787e0fd605731d71cf41d2dc2",
+  "base_commit": "f1ae5e9cfa62da798ad3c645a9bd8da6363ada20",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-analysis-limits.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
