@@ -20,13 +20,14 @@ RUV_FIRST_PASS_PARAMETERS <- c("ruv_first_pass_control_share", "ruv_first_pass_c
 RUV_FIRST_PASS_EARLIER_SHARE <- 0.75
 
 #' The default share and floor of each omic's first-pass variant, one row per omic (the operation's own name for the
-#' omic): provisional, equal to the earlier rule's share with no floor, until the validation run of KIT-313 section 5
-#' sets them (decision rules 5.5 items 2 and 6; a later commit replaces the rows, nothing else reads them).
+#' omic), set by the validation run of KIT-313 section 5 (VAL-631 (1), selection a6fb38f4): no share qualified, so the share
+#' stays the earlier rule's 0.75 in every omic with no cap; the floor is 20 in classic proteomics (S1) and in lipidomics and
+#' metabolomics (S4) and none in DIA with limpa (S2) and transcriptomics (S3).
 #' @return A data frame: `omic`, `share`, `min` (0 = no floor).
 #' @noRd
 ruvFirstPassDefaults <- function() {
     data.frame(omic = c("proteomics", "dia_limpa", "transcriptomics", "lipidomics", "metabolomics"),
-        share = RUV_FIRST_PASS_EARLIER_SHARE, min = 0L, stringsAsFactors = FALSE)
+        share = RUV_FIRST_PASS_EARLIER_SHARE, min = c(20L, 0L, 0L, 20L, 20L), stringsAsFactors = FALSE)
 }
 
 #' The omic key of the default table (`ruvFirstPassDefaults`) of a RUV step's registry name; NA for another step.
@@ -197,8 +198,15 @@ ruvDesignCorrelationReference <- function(group, k, draws = 2000L, level = 0.95)
 
 #' The limits of the joint check, one row per stratum (KIT-313 3.2): the cells of samples per group, groups and k the
 #' RUV simulators produced, per omic and estimator, with the bounds set on the setting runs and the outcome of the
-#' acceptance runs. EMPTY until the validation run of section 5 has set and accepted them (one later commit): with no
-#' row every design is outside the domain, nothing refuses and no stratum warns, and the statistic is only recorded.
+#' acceptance runs. Set by KIT-313 section 5 on the shipped share (0.75) only (VAL-631 (2), VAL-636, provisional until
+#' the owner confirms): bounds from setting run 47519364701 (limits sha256 cf34af64, script 871101c2, seed table 8c5b556b),
+#' outcomes from acceptance run 47528887122 (accepted limits sha256 d2bee112, selection a6fb38f4; VAL-639, VAL-640).
+#' 29 of the 32 rows were accepted. The 3 rejected rows (lipidomics and metabolomics 6 per group x 2 groups, k = 2;
+#' transcriptomics 6 x 2, k = 3) are kept with the outcome "rejected": they ship neither as a refusal nor as a warning
+#' (5.3, 5.5 item 4, P9), and `ruvDesignCorrelationStratum` does not use them. No stratum has a warning domain (no
+#' share of failing runs reached the marks; best detection 43.6 percent): `warn_above` is NA everywhere and the warning
+#' outside the domain is the reference capped at `refuse_above`. Lipidomics and metabolomics share one set of rows (one
+#' lipid-class simulator, S4). Strata below 1,000 null seeds have no row (VAL-617).
 #' The UVR-070 table (`ruvGroupAssociationThresholds`) is not this table and is not changed.
 #' Each bound has its own domain and its own acceptance outcome (the split domain of 5.3): `warn_above` (NA = no warning
 #' domain) with `warn_acceptance_outcome`, `refuse_above` (NA = no refusal domain) with `refuse_acceptance_outcome`.
@@ -207,10 +215,45 @@ ruvDesignCorrelationReference <- function(group, k, draws = 2000L, level = 0.95)
 #'   `refuse_acceptance_outcome`.
 #' @noRd
 ruvDesignCorrelationLimits <- function() {
-    data.frame(omic = character(), estimator = character(), samples_per_group = integer(), groups = integer(), k = integer(),
-        warn_above = numeric(), refuse_above = numeric(), basis = character(), setting_run = character(),
-        acceptance_run = character(), warn_acceptance_outcome = character(), refuse_acceptance_outcome = character(),
-        stringsAsFactors = FALSE)
+    row <- function(omic, estimator, samples_per_group, groups, k, refuse_above, refuse_outcome) {
+        data.frame(omic = omic, estimator = estimator, samples_per_group = samples_per_group, groups = groups, k = k,
+            warn_above = NA_real_, refuse_above = refuse_above, basis = "simulator", setting_run = "47519364701",
+            acceptance_run = "47528887122", warn_acceptance_outcome = NA_character_, refuse_acceptance_outcome = refuse_outcome,
+            stringsAsFactors = FALSE)
+    }
+    rbind(
+        row("dia_limpa", "RUV-III", 3L, 2L, 1L, 0.497475658976514, "accepted"),
+        row("dia_limpa", "RUV-III", 6L, 2L, 1L, 0.468750366590998, "accepted"),
+        row("dia_limpa", "RUV-III", 12L, 2L, 1L, 0.36191184562074, "accepted"),
+        row("dia_limpa", "RUV-III", 6L, 3L, 1L, 0.550096407669065, "accepted"),
+        row("dia_limpa", "RUV-III", 3L, 4L, 1L, 0.722395355942403, "accepted"),
+        row("dia_limpa", "RUV-III", 3L, 6L, 1L, 0.743090608423232, "accepted"),
+        row("lipidomics", "RUV-III", 6L, 2L, 2L, 0.102552729625634, "rejected"),
+        row("lipidomics", "RUV-III", 12L, 2L, 2L, 0.0840833351588768, "accepted"),
+        row("lipidomics", "RUV-III", 6L, 3L, 2L, 0.448350485099649, "accepted"),
+        row("lipidomics", "RUV-III", 3L, 4L, 2L, 0.596796216878621, "accepted"),
+        row("lipidomics", "RUV-III", 3L, 6L, 2L, 0.66616271679586, "accepted"),
+        row("metabolomics", "RUV-III", 6L, 2L, 2L, 0.102552729625634, "rejected"),
+        row("metabolomics", "RUV-III", 12L, 2L, 2L, 0.0840833351588768, "accepted"),
+        row("metabolomics", "RUV-III", 6L, 3L, 2L, 0.448350485099649, "accepted"),
+        row("metabolomics", "RUV-III", 3L, 4L, 2L, 0.596796216878621, "accepted"),
+        row("metabolomics", "RUV-III", 3L, 6L, 2L, 0.66616271679586, "accepted"),
+        row("proteomics", "RUV-III", 3L, 2L, 1L, 0.101556109701526, "accepted"),
+        row("proteomics", "RUV-III", 3L, 2L, 3L, 0.0475601180565047, "accepted"),
+        row("proteomics", "RUV-III", 6L, 2L, 1L, 0.0421145485735264, "accepted"),
+        row("proteomics", "RUV-III", 6L, 2L, 3L, 0.0426116288456374, "accepted"),
+        row("proteomics", "RUV-III", 12L, 2L, 1L, 0.0269630533629779, "accepted"),
+        row("proteomics", "RUV-III", 6L, 3L, 1L, 0.0431848087494795, "accepted"),
+        row("proteomics", "RUV-III", 3L, 4L, 1L, 0.0511914614943144, "accepted"),
+        row("proteomics", "RUV-III", 3L, 6L, 1L, 0.0544546717769514, "accepted"),
+        row("transcriptomics", "RUVs", 3L, 2L, 1L, 0.0813085063079291, "accepted"),
+        row("transcriptomics", "RUVs", 3L, 2L, 2L, 0.0844785137323694, "accepted"),
+        row("transcriptomics", "RUVs", 6L, 2L, 1L, 0.038983914371981, "accepted"),
+        row("transcriptomics", "RUVs", 6L, 2L, 3L, 0.0682859581791925, "rejected"),
+        row("transcriptomics", "RUVs", 12L, 2L, 1L, 0.0230402416213663, "accepted"),
+        row("transcriptomics", "RUVs", 6L, 3L, 1L, 0.0229641662982306, "accepted"),
+        row("transcriptomics", "RUVs", 3L, 4L, 1L, 0.0210511264095935, "accepted"),
+        row("transcriptomics", "RUVs", 3L, 6L, 1L, 0.0172788350168212, "accepted"))
 }
 
 #' The stratum that applies to a design for one bound (KIT-313 3.2, N-05; the split domain of 5.3): a design is inside that

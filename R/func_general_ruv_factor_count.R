@@ -453,18 +453,32 @@ ruvFactorGroupAssociations <- function(W, group) {
 #' measured on the same binding in `scored/confirm06-gha` (decision M42). Without correction is arm 1, which the shipped
 #' "No RUV" equals except in classic proteomics (M30's test, arm 37, measured at 0.6 in `scored/confirm06-gha`). NA
 #' where the shipped method was not measured in the cell (never another method's figure). `source_*` name each figure's
-#' table (under `scored/`), arm and cell, NA with the figure.
+#' table (under `scored/`; for the first-pass rows of KIT-313 the table `limits-shipped/k313-arm-measures.tsv` under
+#' `docs/qa/workflow-execution/kit/kit-313/`), arm and cell, NA with the figure. The first-pass rows are KIT-313's (3.6):
+#' the new first-pass rule at share 0.75 with the estimated number of factors (arm 31 of its run, set run 47519364701);
+#' the first-pass rule with the separation rule was not measured, so its row holds NA (no figure, no arm, no source).
 #' @return A data frame: `omic`, `ruv_design`, `ruv_k_rule`, `simulator`, `arm` (the shipped arm), `fdp_0`, `fdp_03`,
 #'   `fdp_06`, `uncorrected_06`, `source_0`, `source_03`, `source_06`, `source_uncorrected_06`, `source`.
 #' @noRd
 ruvGroupAssociationConsequences <- function() {
     scored <- "docs/qa/workflow-execution/kit/kit-124/scored/"
     # figures: c(fdp_0, fdp_03, fdp_06, uncorrected_06); sources: the same four, "<table> arm <n> <cell>" or NA
+    kit313 <- "docs/qa/workflow-execution/kit/kit-313/"
+    measures <- "limits-shipped/k313-arm-measures.tsv"
     row <- function(omic, ruv_design, ruv_k_rule, simulator, arm, figures, sources) {
         names(sources) <- c("source_0", "source_03", "source_06", "source_uncorrected_06")
+        where <- sources[!is.na(sources)]
         data.frame(omic = omic, ruv_design = ruv_design, ruv_k_rule = ruv_k_rule, simulator = simulator, arm = arm,
             fdp_0 = figures[[1L]], fdp_03 = figures[[2L]], fdp_06 = figures[[3L]], uncorrected_06 = figures[[4L]], as.list(sources),
-            source = paste0(scored, paste(stats::na.omit(sources), collapse = paste0("; ", scored))), stringsAsFactors = FALSE)
+            source = if (length(where)) paste0(ifelse(startsWith(where, measures), kit313, scored), where, collapse = "; ") else
+                NA_character_, stringsAsFactors = FALSE)
+    }
+    # KIT-313 3.6: the first-pass rule at share 0.75 (arm 31, estimated number of factors) in the cells C0, C5 and S3
+    # (rho 0.6); uncorrected is the shipped No RUV's figure at 0.6, unchanged; the separation rule was not measured (NA)
+    first_pass <- function(omic, simulator, figures, uncorrected, uncorrected_source) {
+        rbind(row(omic, "first_pass_nulls", "num_sv_be", simulator, 31L, c(figures, uncorrected),
+            c(sprintf("%s arm 31 %s", measures, c("C0", "C5", "S3")), uncorrected_source)),
+            row(omic, "first_pass_nulls", "sweep_bounded", simulator, NA_integer_, rep(NA_real_, 4L), rep(NA_character_, 4L)))
     }
     at <- function(table, arm, cells) sprintf("%s arm %d %s", table, arm, cells)
     confirm <- function(simulator) sprintf("confirm-gha/%s/k124-cells.tsv", tolower(simulator))
@@ -477,28 +491,24 @@ ruvGroupAssociationConsequences <- function() {
             c(at(confirm("S4"), 34L, c("C0", "C5", "S3")), at(confirm("S4"), 1L, "S3"))),
         row(omic, "supplied_controls", "num_sv_be", "S4", 35L, c(0.0625196, 0.0788929, 0.135923, 0.641749),
             c(at(confirm("S4"), 35L, c("C0", "C5")), at06("S4", 35L), at(confirm("S4"), 1L, "S3"))),
-        row(omic, "first_pass_nulls", "sweep_bounded", "S4", 40L, c(0.108193, 0.261378, 0.561987, 0.641749),
-            c(at(confirm("S4"), 40L, c("C0", "C5")), at06("S4", 40L), at(confirm("S4"), 1L, "S3"))))
+        first_pass(omic, "S4", c(0.05152334, 0.1737107, 0.5056909), 0.641749, at(confirm("S4"), 1L, "S3")))
     rbind(
         # classic proteomics: without correction is the shipped "No RUV" (M30's test, arm 37)
         row("proteomics", "groups_all_features", "num_sv_be", "S1", 34L, c(0.0547652, 0.0575541, 0.0627878, 0.593028),
             c(at(exact, 32L, c("C0", "C5")), at06("S1", 34L), at06("S1", 37L))),
         row("proteomics", "supplied_controls", "num_sv_be", "S1", 35L, c(0.0519283, 0.0540003, 0.0595693, 0.593028),
             c(at(confirm("S1"), 35L, c("C0", "C5")), at06("S1", 35L), at06("S1", 37L))),
-        row("proteomics", "first_pass_nulls", "sweep_bounded", "S1", 40L, c(0.052777, 0.0794385, 0.279709, 0.593028),
-            c(at(confirm("S1"), 40L, c("C0", "C5")), at06("S1", 40L), at06("S1", 37L))),
+        first_pass("proteomics", "S1", c(0.05116854, 0.07802823, 0.2864001), 0.593028, at06("S1", 37L)),
         row("dia_limpa", "groups_all_features", "num_sv_be", "S2", 34L, c(0.0519799, 0.0534066, 0.0657497, 0.532737),
             c(at(exact, 32L, c("C0", "C5")), at06("S2", 34L), at(final("S2"), 1L, "S3"))),
         row("dia_limpa", "supplied_controls", "num_sv_be", "S2", 35L, c(0.0522004, 0.0548745, 0.0734764, 0.532737),
             c(at(confirm("S2"), 35L, c("C0", "C5")), at06("S2", 35L), at(final("S2"), 1L, "S3"))),
-        row("dia_limpa", "first_pass_nulls", "sweep_bounded", "S2", 40L, c(0.0947208, 0.151014, 0.302404, 0.532737),
-            c(at(confirm("S2"), 40L, c("C0", "C5")), at06("S2", 40L), at(final("S2"), 1L, "S3"))),
+        first_pass("dia_limpa", "S2", c(0.09043151, 0.1459311, 0.2978451), 0.532737, at(final("S2"), 1L, "S3")),
         row("transcriptomics", "groups_all_features", "num_sv_be", "S3", 34L, c(0.048062, 0.0480989, 0.0524544, 0.450032),
             c(at(exact, 31L, c("C0", "C5")), at(confirm("S3"), 34L, "S3"), at(confirm("S3"), 1L, "S3"))),
         row("transcriptomics", "supplied_controls", "num_sv_be", "S3", 35L, c(0.0484711, 0.0475697, 0.0479324, 0.450032),
             c(at(confirm("S3"), 35L, c("C0", "C5")), at06("S3", 35L), at(confirm("S3"), 1L, "S3"))),
-        row("transcriptomics", "first_pass_nulls", "sweep_bounded", "S3", 40L, c(0.0467308, 0.0643636, 0.0960328, 0.450032),
-            c(at(confirm("S3"), 40L, c("C0", "C5")), at06("S3", 40L), at(confirm("S3"), 1L, "S3"))),
+        first_pass("transcriptomics", "S3", c(0.04816706, 0.08274131, 0.196809), 0.450032, at(confirm("S3"), 1L, "S3")),
         lipid_metab("lipidomics"), lipid_metab("metabolomics"))
 }
 

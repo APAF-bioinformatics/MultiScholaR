@@ -34,12 +34,13 @@
    (draft wording, the owner's): most features do not change between your groups, and the controls are the features that
    changed least in a first test of the groups, at most a declared share of them (`ruv_first_pass_control_share`, with a
    floor `ruv_first_pass_control_min`; declared parameters of a first-pass variant of each RUV declaration, not exposed in
-   the application; the shipped share stays 75 percent until the validation run of KIT-313 sets it). In transcriptomics the
+   the application; the validation run of KIT-313 found no share that kept the results of the 75 percent rule, so the shipped
+   share stays 75 percent, with a floor of 20 controls in classic proteomics, lipidomics and metabolomics). In transcriptomics the
    first-pass factors are now estimated by RUVSeq's RUVs with the groups as replicate sets (the other omics already used
    RUV-III), after the counted transcriptomics sets showed the earlier RUVg estimate following the groups. A new check
    compares all estimated factors together with the groups (their first canonical correlation) and records the value, with a
-   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain, and the domain is empty
-   until the validation sets its limits. Analysis records made before this change replay as recorded (the earlier 75 percent
+   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain: 29 limits (25 of the 27 combinations of samples per group, groups and
+   number of factors) were accepted on simulated data, and no design is warned about by a limit of its own. Analysis records made before this change replay as recorded (the earlier 75 percent
    rule, RUVg in transcriptomics, with no check, no warning, no refusal and none of the new record fields, so that the
    products are the ones the earlier version wrote); a record made with this change replays with the check's bounds it
    recorded, never against the limits as they stand later; new records name the rule `first_pass_least_changed`
