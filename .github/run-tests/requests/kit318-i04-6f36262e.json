@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-318 I04 merged-head run (coordinator ceiling 20 core-h): staging 322b4e76 as base, kit-318 merged head; REDUCED set (full set projected over 20: the 52-file run cost 36 core-h) plus the six files that fail on base; predictions in predictions-selectable.md (committed before this request)",
+  "label": "KIT-318 I04 merged head",
+  "package_commit": "6f36262eb9a9c6de8e7653ae5f3e42fc067c51fd",
+  "base_commit": "322b4e7613330dcb0f67154949c2394150f2a18a",
+  "tools_ref": "",
+  "tests": [
+    "test-kit318-trx-legacy-estimation.R",
+    "test-workflow-trx-declarations.R",
+    "test-kit314-batch-trx.R",
+    "test-kit129-run-path.R",
+    "test-trx-ruv-designs.R",
+    "test-trx-norm-module.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-module-ci-trx-norm.R",
+    "test-workflow-operation-registry.R",
+    "test-workflow-omics-binding-steps.R"
+  ],
+  "shards": 5,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
