@@ -181,21 +181,40 @@ def l0_map_check(path, job_rows):
         covered.add(k[1])
     if covered != units: refuse(f"an l0 map covers no pair for the cell(s): {sorted(units - covered)}")
 
-def pinned_maps(map_dir):
-    """job -> (path, sha256, pairs) from <map_dir>/l0-maps.sha256; each map must exist, match its pinned hash and be tracked in git at the package root (P-02, P-04)."""
+def git_show(commit, rel):
+    """The bytes of <rel> at <commit>, or None (Q-05: a map is judged at the package commit, not in the working tree)."""
+    g = subprocess.run(["git", "show", f"{commit}:{rel}"], cwd=ROOT, capture_output=True)
+    return g.stdout if g.returncode == 0 else None
+
+def pinned_maps(map_dir, commit=None):
+    """job -> (path, sha256, pairs) from <map_dir>/l0-maps.sha256; each map must exist, match its pinned hash and be tracked in git at the package root (P-02, P-04).
+    With a real --package-commit the hash and the tracking are checked on `git show <commit>:<path>` (Q-05); with the placeholder, on the working tree."""
+    import hashlib
+    at_commit = bool(commit) and re.fullmatch(r"[0-9a-f]{7,40}", commit) is not None
     pf = os.path.join(map_dir, "l0-maps.sha256")
-    if not os.path.isfile(pf): refuse("no l0-maps.sha256 in the map folder")
+    if at_commit:
+        raw = git_show(commit, os.path.relpath(pf, ROOT))
+        if raw is None: refuse("l0-maps.sha256 is not tracked at the package commit")
+        lines = raw.decode().splitlines()
+    else:
+        if not os.path.isfile(pf): refuse("no l0-maps.sha256 in the map folder")
+        lines = open(pf).read().splitlines()
     out = {}
-    for ln in open(pf):
+    for ln in lines:
         if not ln.strip(): continue
-        job, h, n = ln.rstrip("\n").split("\t")
+        job, h, n = ln.split("\t")
         path = os.path.join(map_dir, f"l0-map-{job}.tsv")
-        if not os.path.isfile(path): refuse(f"the map of job {job} is absent")
-        if sha256_file(path) != h: refuse(f"the map of job {job} differs from its pinned sha256")
         rel = os.path.relpath(path, ROOT)
-        g = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True, text=True)
-        if g.returncode == 0 and subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=ROOT, capture_output=True).returncode != 0:
-            refuse(f"the map of job {job} is not tracked in git")
+        if at_commit:
+            blob = git_show(commit, rel)
+            if blob is None: refuse(f"the map of job {job} is not tracked at the package commit")
+            if hashlib.sha256(blob).hexdigest() != h: refuse(f"the map of job {job} differs from its pinned sha256 at the package commit")
+        else:
+            if not os.path.isfile(path): refuse(f"the map of job {job} is absent")
+            if sha256_file(path) != h: refuse(f"the map of job {job} differs from its pinned sha256")
+            g = subprocess.run(["git", "rev-parse", "--is-inside-work-tree"], cwd=ROOT, capture_output=True, text=True)
+            if g.returncode == 0 and subprocess.run(["git", "ls-files", "--error-unmatch", rel], cwd=ROOT, capture_output=True).returncode != 0:
+                refuse(f"the map of job {job} is not tracked in git")
         out[job] = (rel, h, int(n))
     return out
 
@@ -214,7 +233,7 @@ def build_l0(a, work):
     res = [r for r in rows if r["resolved"] == "TRUE"]; unres = [r for r in rows if r["resolved"] != "TRUE"]
     jobs = collections.OrderedDict()
     for r in rows: jobs.setdefault(r["job"], []).append(r)
-    maps = pinned_maps(os.path.abspath(a.l0_map_dir) if a.l0_map_dir else HERE)
+    maps = pinned_maps(os.path.abspath(a.l0_map_dir) if a.l0_map_dir else HERE, a.package_commit)
     if set(maps) != set(jobs): refuse("the pinned maps do not cover exactly the L0 jobs")
     for jb, v in jobs.items(): l0_map_check(os.path.join(ROOT, maps[jb][0]), v)
     total_min = sum(sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN for v in jobs.values())
@@ -227,7 +246,7 @@ def build_l0(a, work):
         for jb, v in jobs.items():
             pm = sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN
             w.writerow([f"STOP-RULE job {jb}", jb, round(pm, 1), f"cancelled by the coordinator if the run exceeds {1.5 * pm:.0f} min (1.5 x projected)"])
-        w.writerow(["STOP-RULE total", "", "", f"no further L0 request is sent once the L0 total reaches {L0_CEILING_CORE_H:g} core-h (P-05, coordinator decision 2026-12-05)"])
+        w.writerow(["STOP-RULE total", "", "", f"the coordinator cancels any L0 request still running once the cumulative L0 core-h across requests reaches {L0_CEILING_CORE_H:g}; the 1.5 x rule applies per request on top (Q-03, coordinator decision 2026-12-05)"])
     with open(os.path.join(work, "l0-open.tsv"), "w", newline="") as fh:
         w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "note"])
         for r in unres: w.writerow([r["l0_id"], r["note"]])

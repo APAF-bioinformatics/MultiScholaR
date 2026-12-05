@@ -13,7 +13,13 @@ out <- commandArgs(trailingOnly = TRUE)[[1L]]
 if (l0) {   # N-04: every scored output stays in RUNNER_TEMP/val-private; only the allowlisted schema-check.tsv is exported
     source(file.path(K317_DIR, "k317-cache-lib.R")); source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
     out_public <- out; out <- k317L0Private(out_public); options(warn = -1L)
+    # Q-04: the console of this script goes to a private log; only the fixed lines below are printed
+    dir.create(file.path(k295Tmp(), "val-private"), recursive = TRUE, showWarnings = FALSE)
+    k317_log <- file(file.path(k295Tmp(), "val-private", "score-job-console.log"), open = "wt")
+    sink(k317_log, type = "output"); sink(k317_log, type = "message")
+    k317_unsink <- function() { sink(type = "message"); while (sink.number() > 0L) sink() }
     options(error = function() {      # P-07: a classed stop leaves its class (and nothing else) in the export
+        k317_unsink()
         cls <- regmatches(geterrmessage(), regexpr("k317_[A-Za-z0-9_]+", geterrmessage())); if (!length(cls)) cls <- "script_error"
         try({ dir.create(out_public, recursive = TRUE, showWarnings = FALSE); writeLines(cls, file.path(out_public, "error-class.txt")); k317L0Guard(out_public) }, silent = TRUE)
         cat("L0 score-job failed:", cls, "\n"); quit(status = 1L)
@@ -46,10 +52,11 @@ res <- tryCatch({
     "done"
 }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
 writeLines(res, file.path(out, "scorer-status.txt"))
+if (l0 && identical(res, "error")) stop("k317_l0_scorer_error: the sealed schema-check failed; its text stays in the private folder", call. = FALSE)      # Q-02
 if (l0) {   # N-04: the sealed schema-check's counts, as the allowlisted file only
     sc <- file.path(out, "scorer-schema-check.tsv")
     dir.create(out_public, recursive = TRUE, showWarnings = FALSE)
     if (file.exists(sc)) k317L0ExportTable(sc, file.path(out_public, "schema-check.tsv"))      # P-01: no n_rows, no count column of any kind
     k317L0Guard(out_public)
-    cat("L0 schema-check complete\n")
+    k317_unsink(); cat("L0 schema-check complete\n")
 }

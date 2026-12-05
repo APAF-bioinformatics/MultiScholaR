@@ -53,21 +53,25 @@ k317L0Allowed <- function(rel) {
 # (`ruv_batch_levels` and `inestimable_pairs` are named in 8.1 (c); `n_checks` and `n_not_ok` count checks, not rows or features).
 K317_L0_NUMERIC_OK <- c("ruv_batch_levels", "inestimable_pairs", "n_checks", "n_not_ok")
 
-k317IsNumericCol <- function(x) { x <- x[!is.na(x) & nzchar(as.character(x))]; length(x) > 0L && all(grepl("^-?[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$", as.character(x))) }
+k317IsNumericCol <- function(x) { x <- as.character(x); x <- x[!is.na(x) & nzchar(x) & !(x %in% c("NA", "NaN", "Inf", "-Inf"))]; length(x) > 0L && all(grepl("^-?[0-9]+([.][0-9]+)?([eE][-+]?[0-9]+)?$", x)) }      # Q-01: the scorer's text NA is missing, not a value
 
-#' The exported form of a table: every numeric column outside the allowlist is dropped, and `n_rows` always (a row count of any file).
+K317_L0_NEVER <- c("n_rows", "n_bad")      # row counts and truth-coverage counts: dropped by name in L0 (Q-01)
+
+#' The exported form of a table: every numeric column outside the allowlist is dropped, `n_rows` and `n_bad` always, and every digit of a `status` column is masked as `#` (Q-01).
 k317L0Sanitise <- function(df) {
-    keep <- vapply(names(df), function(n) !identical(n, "n_rows") && (n %in% K317_L0_NUMERIC_OK || !k317IsNumericCol(df[[n]])), logical(1L))
-    df[, keep, drop = FALSE]
+    keep <- vapply(names(df), function(n) !(n %in% K317_L0_NEVER) && (n %in% K317_L0_NUMERIC_OK || !k317IsNumericCol(df[[n]])), logical(1L))
+    df <- df[, keep, drop = FALSE]
+    if ("status" %in% names(df)) df$status <- gsub("[0-9]", "#", as.character(df$status))
+    df
 }
 
-#' The content check of the guard: a tsv in the export that holds a numeric column outside the allowlist (or an `n_rows` column) is a violation.
+#' The content check of the guard: a tsv in the export that holds a numeric column outside the allowlist (an `n_rows` or `n_bad` column, or a digit in a `status` column) is a violation.
 #' blind-compare.tsv is exempt: its fixed contract (8.1 (d)) ends in the one count line.
 k317L0ContentBad <- function(path) {
     if (!grepl("[.]tsv$", path) || identical(basename(path), "blind-compare.tsv")) return(FALSE)
     d <- tryCatch(utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE), error = function(e) NULL)
     if (is.null(d)) return(TRUE)
-    any(vapply(names(d), function(n) identical(n, "n_rows") || (!(n %in% K317_L0_NUMERIC_OK) && k317IsNumericCol(d[[n]])), logical(1L)))
+    any(vapply(names(d), function(n) n %in% K317_L0_NEVER || (!(n %in% K317_L0_NUMERIC_OK) && k317IsNumericCol(d[[n]])) || (identical(n, "status") && any(grepl("[0-9]", d[[n]]))), logical(1L)))
 }
 
 #' Copies a table to the export through the sanitiser
