@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-313 implementer: audit repairs (F1-F7), new-files fail-first run: base e6e1cbad plus the new and changed test files, versus the repaired head",
+  "label": "KIT-313 audit repairs, new files, base 8789aecc (e6e1cbad + test files) versus head 5f0e3534",
+  "package_commit": "5f0e353461435fca758a3d3cd6f0e736cfb3f7f4",
+  "base_commit": "8789aecc74f897fda3c0545b37b63f13e59a4151",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
