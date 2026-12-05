@@ -3,4 +3,9 @@ run_id	job_seconds	core_hours	note
 47451572974	543	0.60	
 47453391944	552	0.61	
 47453395581	732	0.81	
-total	2619	2.91	budget 12; no mechanics re-sends
+47459088196	827	0.92	correction pass
+47459091416	762	0.85	correction pass
+47460632415	682	0.76	correction pass
+47461137089	807	0.90	correction pass
+47461140275	618	0.69	correction pass
+total	6315	7.02	ceiling 22 core-h (correction pass); first pass ceiling 12 (2.91 used); 1 mechanics re-send (head3b) of 3; each run restored the 1.55 GB cache

@@ -3,3 +3,8 @@ run_id	request	package_commit	purpose	result	note
 47451572974	k317h-head-9138e614	9138e61454cf27e3c4614ae3cdef28f9605ab5af	head fixtures	passed	16 tests, 121 expectations; real input-cache.txt: restore_hit=true will_save=false blobs=44
 47453391944	k317h-failbase2-8f1768ff	8f1768fffb57a31cb2ff78309baac0d606f0ac24	fail-first base 2 (before plan columns, extended test file)	failed as expected	only the plan-column test fails
 47453395581	k317h-head2-e3cc4084	e3cc408486a5be33fa7be4aa874637f7358616af	head with scorer merge and plan columns	passed	17 tests, 133 expectations
+47459088196	k317h-failbase3-3c6a937c	3c6a937c161c95937336a3cb8dbd1abcc3e8e4f8	fail-first base 3 (correction pass, new test file only)	failed as expected	30 tests, 177 expectations, 40 failed, 16 failing tests
+47459091416	k317h-head3-fe71d784	fe71d7849a44f5438970381446ed128f5aa62935	head after the correction pass	failed (test mechanics)	one expectation: classic proteomics groups_all_features_batch read asserted as factors_in_model; the read is the route's groups read (M-05); test fixed
+47460632415	k317h-head3b-2d15a3f5	2d15a3f55474f92bee5fa4b70ca36c73fb3af66a	head, mechanics re-send 1 of 3	passed	30 tests, 305 expectations
+47461137089	k317h-failbase4-b6f9f502	b6f9f50219323afdafbdbcf87659464bcddbda9c	fail-first base 4 (before VAL-589 per-option Cox frame, new test only)	failed as expected	k295FrameRules absent: the VAL-589 test errors
+47461140275	k317h-head4-98b1accb	98b1accbba84468f4ea3345c6e7a9e623167286d	head with VAL-589 and scorer 243b44ec	passed	31 tests, 314 expectations
