@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637), prediction CP-G: simulator lifecycle classic after the one correction of the instrument gate (judged per feature on the features measured in every sample), blind (K316_REDACT); not counted evidence",
+  "label": "KIT-316 CP-G simulator lifecycle s1 at e67e063b",
+  "package_commit": "e67e063b4d14b905a94a2a8832e3ef58d62148fe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_lifecycle.R",
+      "args": [
+        "s1",
+        "k316-lc-s1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-lc-s1",
+      "out_pattern": "^lifecycle-[^/]*\\.tsv$|\\.out$|meta\\.txt$",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
