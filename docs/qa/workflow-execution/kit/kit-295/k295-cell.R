@@ -641,6 +641,17 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             k295Write(msrval:::valStateMatrix(pn, "proteomics"), file.path(cell_dir, "matrix_pre_norm.tsv"))
         }, error = function(e) writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(cell_dir, "pre-norm-error.txt")))
     }
+    # cox-upstream: the matrix of every state of the history, to the private cell folder only (aggregates only leave, kit/cox-upstream/upstream.R)
+    if (identical(Sys.getenv("K295_UPSTREAM"), "1") && identical(omic_tag, "proteomics")) {
+        hs <- unique(history)
+        for (i in seq_along(hs)) local({
+            s <- hs[[i]]; tag <- sprintf("%02d-%s", i, gsub("[^A-Za-z0-9_]", "_", s))
+            tryCatch({
+                st <- ns$withWorkflowStateScope(ctx$manager, function() ctx$manager$getState(s))
+                k295Write(msrval:::valStateMatrix(st, "proteomics"), file.path(cell_dir, paste0("upstream-state-", tag, ".tsv")))
+            }, error = function(e) writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)), file.path(cell_dir, paste0("upstream-state-error-", tag, ".txt"))))
+        })
+    }
     uncorrected_quant_present <- tryCatch(!is.null(obj@args$ruv_uncorrected_quant), error = function(e) NA)
     controls_check <- k295ControlsCheck(arec, runner_ids)
     if (!is.null(runner_ids) && identical(route, "metab_lc") && identical(option, "none") && !is.null(rec_dir)) {

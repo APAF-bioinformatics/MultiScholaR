@@ -387,6 +387,11 @@ for (unit_id in unit_ids) {
                 key_of <- function(x) { f <- env$featureKey; if (!is.null(ds) && "dataset" %in% names(formals(f))) f(x, "app", ds) else f(x, "app") }
                 n_keys <- k295RemapKeys(cells_work, cdone$run, key_of)
             }
+            # cox-upstream: per-class aggregates of log2(H/L) at each stage (counts, means, medians, quartiles only)
+            if (identical(Sys.getenv("K295_UPSTREAM"), "1") && nrow(cdone)) tryCatch({
+                source(file.path(root, "docs/qa/workflow-execution/kit/cox-upstream/upstream.R"), local = TRUE)
+                coxUpstream(env, unit, data_dir, cells_work, cdone$run, K295_TRUTH, file.path(out, "upstream-aggregates.tsv"))
+            }, error = function(e) writeLines(gsub("[0-9]+", "<n>", paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L))), file.path(out, "upstream-error.txt")))
             pairs_decl <- if (exists("cl") && is.data.frame(cl) && nrow(cl)) lapply(strsplit(unique(stats::na.omit(cl$declared)), "|", fixed = TRUE), identity) else list()
             norm_res <- k295NormaliseContrastLabels(cells_work, cdone$run, pairs_decl)
             gdes <- file.path(cells_work, cdone$run[1L], "design.tsv")
