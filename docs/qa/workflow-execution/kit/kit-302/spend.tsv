@@ -39,3 +39,21 @@ run_id	request	job	conclusion	job_minutes	core_h
 47502755837	run-tests kit302-sc3-f2f9829a	R CMD check ${{ matrix.side }}	skipped	0.0	0.00
 47502755837	run-tests kit302-sc3-f2f9829a	results	success	0.5	0.03
 47502755837	run-tests kit302-sc3-f2f9829a	TOTAL		10.2	0.68
+47500589051	run-tests kit302-t3-a4b5fcf3	plan	success	0.7	0.04
+47500589051	run-tests kit302-t3-a4b5fcf3	R CMD check base	success	10.8	0.72
+47500589051	run-tests kit302-t3-a4b5fcf3	R CMD check head	success	17.6	1.17
+47500589051	run-tests kit302-t3-a4b5fcf3	tests head 3	success	107.7	7.18
+47500589051	run-tests kit302-t3-a4b5fcf3	tests head 2	success	60.4	4.03
+47500589051	run-tests kit302-t3-a4b5fcf3	tests base 3	success	110.2	7.35
+47500589051	run-tests kit302-t3-a4b5fcf3	tests head 6	success	40.1	2.67
+47500589051	run-tests kit302-t3-a4b5fcf3	tests head 4	success	37.4	2.49
+47500589051	run-tests kit302-t3-a4b5fcf3	tests base 2	success	65.6	4.37
+47500589051	run-tests kit302-t3-a4b5fcf3	tests head 1	success	80.2	5.35
+47500589051	run-tests kit302-t3-a4b5fcf3	tests head 5	success	41.0	2.73
+47500589051	run-tests kit302-t3-a4b5fcf3	tests base 6	success	49.4	3.30
+47500589051	run-tests kit302-t3-a4b5fcf3	tests base 4	success	42.2	2.82
+47500589051	run-tests kit302-t3-a4b5fcf3	tests base 5	success	31.3	2.09
+47500589051	run-tests kit302-t3-a4b5fcf3	tests base 1	success	81.0	5.40
+47500589051	run-tests kit302-t3-a4b5fcf3	scripts	skipped	-0.0	-0.00
+47500589051	run-tests kit302-t3-a4b5fcf3	results	success	0.5	0.03
+47500589051	run-tests kit302-t3-a4b5fcf3	TOTAL		776.0	51.73

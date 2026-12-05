@@ -359,7 +359,7 @@ readPdTableHeader <- function(path) {
         return(names(readxl::read_excel(path, n_max = 0L)))
     }
     first <- readLines(path, n = 1L, warn = FALSE)
-    first <- sub("^﻿", "", first)
+    first <- sub("^\uFEFF", "", first)
     delim <- if (grepl("\t", first, fixed = TRUE)) "\t" else ","
     scan(text = first, what = "", sep = delim, quote = "\"", quiet = TRUE, strip.white = TRUE)
 }

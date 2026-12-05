@@ -84,8 +84,9 @@ runProtImportFormatDetection <- function(
       localData$detected_format <- "pd_tmt"
       localData$format_confidence <- 1
       localData$psm_info <- psm_info
+      localData$psm_rollup <- NULL
       logInfo("Detected a Proteome Discoverer PSM export (peptide-spectrum matches).")
-    } else if (!is.null(localData$psm_info)) {
+    } else if (!is.null(shiny::isolate(localData$psm_info))) {
       localData$psm_info <- NULL
     }
     detected

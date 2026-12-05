@@ -154,12 +154,11 @@ registerProtImportOutputs <- function(
       ns = session$ns
     )
     # KIT-302: the PSM confirmation box needs the detection result; other formats are called as before.
-    if (!is.null(localData$psm_info)) options_arguments$psmInfo <- localData$psm_info
+    if (!is.null(localData$psm_info)) {
+      options_arguments$psmInfo <- localData$psm_info
+      options_arguments$psmRollup <- localData$psm_rollup
+    }
     do.call(buildFormatSpecificOptionsUiFn, options_arguments)
-  })
-
-  output$psm_rollup_counts <- renderUiFn({
-    buildProtImportPsmCountsUi(localData$psm_rollup)
   })
 
   output$organism_dist_table <- renderDtFn({

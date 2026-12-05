@@ -103,7 +103,7 @@ buildProtImportFormatDetectionUi <- function(detectedFormat, formatConfidence) {
   )
 }
 
-buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL) {
+buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL, psmRollup = NULL) {
   shiny::req(format)
 
   switch(format,
@@ -148,7 +148,7 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL) {
         "Format-specific options not available"
       )
     } else {
-      buildProtImportPsmBox(ns, psmInfo)
+      buildProtImportPsmBox(ns, psmInfo, psmRollup)
     },
     shiny::tags$div(
       class = "alert alert-warning",
@@ -159,7 +159,7 @@ buildProtImportFormatSpecificOptionsUi <- function(format, ns, psmInfo = NULL) {
 
 # KIT-302 (VAL-593): the confirmation box of a Proteome Discoverer PSM export. The wording is the owner's draft
 # (KIT-302 section 6); the roll-up starts only from the box's one button.
-buildProtImportPsmBox <- function(ns, psmInfo) {
+buildProtImportPsmBox <- function(ns, psmInfo, psmRollup = NULL) {
   count_text <- function(x) format(x, big.mark = ",", scientific = FALSE, trim = TRUE)
   found <- if (!is.na(psmInfo$n_matches %||% NA_real_)) {
     sprintf(" We found %s matches from %s TMT experiments.", count_text(psmInfo$n_matches), count_text(psmInfo$n_plexes))
@@ -207,7 +207,7 @@ buildProtImportPsmBox <- function(ns, psmInfo) {
       "Proteins that are mostly seen at low abundance may have fewer matches or be missing."
     )),
     shiny::actionButton(ns("psm_confirm"), "Combine the matches and import", class = "btn-primary"),
-    shiny::uiOutput(ns("psm_rollup_counts"))
+    buildProtImportPsmCountsUi(psmRollup)
   )
 }
 
