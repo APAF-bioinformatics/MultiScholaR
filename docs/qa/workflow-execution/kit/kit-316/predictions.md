@@ -422,3 +422,21 @@ Request `kit316-m-f02-1`: head = the commit that holds this text (the successor 
 **Not predicted with confidence.** The staging merge changed how every worker request's file is written (the supplied-list transport). These files run managed steps with supplied lists (`ruv_control_ids`, `protected_features`); a difference there would be the transport's or the merge's and is analysed before anything is corrected. In `test-prot-norm-core.R` a count or a log line could differ where a test opens the normalisation tab while another action holds the application (the F-01 repair); as E15.
 
 **Projection.** About 95 minutes of tests in three jobs, about 8.4 core-h, to about 134 of 170.
+
+## M2. On-disk audit F-03, second measurement: R's used memory at each reset and a fresh shuffle inside the action (coordinator, 2026-12-05, ledger VAL-628; committed before the request `kit316-s-memory-2`)
+
+**Why.** Run 47493307915 (M1) left two things open: whether the higher resident start of the diagnostics steps is live objects or memory R had freed, and the peak of a fresh shuffle inside the diagnostics action (after the run the action read the run's saved estimate; that was read from the code and the 18 seconds, not measured). The coordinator: one more run of the same script, extended; no code change for it; the implementation audit judges F-03.
+
+**What changed in the script** (`sim/k316_action_memory.R`; evidence tooling only). A column `gc_start_mb`: what R holds in use at each reset, after a full collection. The action is now also run **before** the RUV step, where no estimate is saved: the cheap part, the shuffle part as the tab asks, and the shuffle part as "Compute" asks, which runs a fresh shuffle inside the action. Each D3 status carries `d3_saved_estimate`. Order of steps: project; before: cheap, shuffle, shuffle requested; the RUV step; after: cheap, shuffle, shuffle requested. Same data, same seed, same size as M1.
+
+**Predictions.**
+- The script finishes; all eight steps have a row and a status; the resident reset takes.
+- Before the run, the shuffle part as the tab asks returns `not_computed_size` for D3 and D4 in both assays in a few seconds (14,000 features measured in every sample by 200 samples squared is 5.6e8, above the automatic limit of 2e8), and computes no shuffle.
+- Before the run, "Compute" gives D3 and D4 `ok` in both assays with `d3_saved_estimate=FALSE`, and takes about as long as the RUV step took in M1 (1705 s; between 800 and 2600 s), because both run the same count estimate once per assay.
+- After the run, both shuffle requests give D3 `ok` with `d3_saved_estimate=TRUE` in about 20 seconds each, as in M1; the cheap part as in M1.
+- The RUV step: about the seconds and peaks of M1 (1705 s; resident peak about 1.9 GB if it starts near 0.93 GB; it now starts after three diagnostics steps, so its start may be higher).
+- No number is predicted for the peaks of the diagnostics steps or for `gc_start_mb`.
+
+**Reading, fixed now.** For each diagnostics step, beside the RUV step: the resident peak, R's own peak, and each minus its start (`rss_start_mb`, `gc_start_mb`). If `gc_start_mb` before the after-stage steps is near the value before the RUV step, the higher resident start of M1 was memory R had freed; if it is higher by about the difference in resident start, it is live objects. Reported with the figures; nothing is changed (the coordinator's ruling); the audit judges.
+
+**Budget.** One job, about 70 minutes (4.7 core-h), limit 240 minutes; on the simulator line (54.27 of 405 before it).
