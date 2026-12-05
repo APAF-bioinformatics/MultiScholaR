@@ -33,3 +33,7 @@ file per side, plus check on both sides) cost 10.4 and step 3 (check again) 8.1;
 ceiling was set for one dependents request; my dependents list and the second check were wider than needed. Stated, not hidden.
 
 **Not done.** Local R (none). No documentation file, no ledger rows (coordinator). Note the `omicQcDigest` refresh above.
+
+**Process note (I09, implementation audit).** The 8 core-h ceiling was crossed at step 2 (11.84) and raised after the fact by VAL-620
+(steps 3 to 6 ran before it). Step 6 was the F-04 probe edit's single correction: step 3 was its first attempt, steps 4 and 5 were
+instrument re-sends (VAL-537), and step 6 corrected the assertion after step 5's result.

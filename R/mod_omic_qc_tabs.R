@@ -181,6 +181,7 @@ omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
 CONCENTRATION_HINT_MEDIAN <- 100
 CONCENTRATION_HINT_RATIO <- 100
 CONCENTRATION_HINT_ROW_CAP <- 5000L
+CONCENTRATION_HINT_MAX_BYTES <- 67108864 # the reader's own ceiling, 64 MiB: a wider page is not read (assumption 9)
 CONCENTRATION_HINT_MIN_VALUES <- 30L
 CONCENTRATION_HINT_MIN_FEATURES <- 5L
 
@@ -210,11 +211,14 @@ omicsConcentrationHint <- function(values) {
 #' sample columns and at most `CONCENTRATION_HINT_ROW_CAP` rows (the first, in saved order) through
 #' `readSavedWorkflowTable`, keeps the statistic and releases the rows before it returns; no worker request, no product,
 #' no state write. On any error it logs and returns NULL (no hint); the tab and Apply do not depend on it.
+#' An assay whose page (rows read x design samples x 8 bytes) would pass the reader's 64 MiB ceiling is not read: it is
+#' logged and gets no note (about 1,700 samples at 5,000 features).
 #' @param config An omic GUI configuration.
 #' @param manager The session's state owner.
+#' @param max_bytes The page ceiling in bytes.
 #' @return A character vector (possibly empty), or NULL when there is no hint to give.
 #' @noRd
-omicQcConcentrationHints <- function(config, manager) {
+omicQcConcentrationHints <- function(config, manager, max_bytes = CONCENTRATION_HINT_MAX_BYTES) {
     binding <- config$binding$binding
     if (!inherits(manager, "DIAStateAdapter")) return(NULL)
     tryCatch({
@@ -233,8 +237,14 @@ omicQcConcentrationHints <- function(config, manager) {
                 samples <- omicsIntensityFilterSampleColumns(names(prototype), numeric_columns, design_samples,
                     id_column, assay)
                 if (!scope$metadata$rows) return(FALSE)
+                rows <- min(scope$metadata$rows, CONCENTRATION_HINT_ROW_CAP)
+                if (rows * length(samples) * 8 > max_bytes) {
+                    logger::log_info(paste("Concentration hint skipped for assay", assay, ": its first", rows, "rows of",
+                        length(samples), "samples pass the", max_bytes, "byte ceiling"))
+                    return(FALSE)
+                }
                 page <- readSavedWorkflowTable(store, scope$reference, samples, offset = 0L,
-                    limit = min(scope$metadata$rows, CONCENTRATION_HINT_ROW_CAP), max_rows = CONCENTRATION_HINT_ROW_CAP,
+                    limit = rows, max_rows = CONCENTRATION_HINT_ROW_CAP,
                     max_columns = length(samples), scope = scope)
                 hint <- omicsConcentrationHint(page$data)
                 page <- NULL
@@ -248,15 +258,16 @@ omicQcConcentrationHints <- function(config, manager) {
     })
 }
 
-#' The hint's note above the two sliders (the owner's wording; KIT-319 draft): a muted paragraph naming the flagged
+#' The hint's note above the two sliders (DRAFT wording, VAL-41; the owner's wording, KIT-319): a muted paragraph naming the flagged
 #' assays, or NULL. It states the observation and the filter's rule and does not assert the table holds concentrations.
 #' @noRd
 omicQcConcentrationHintUi <- function(assays, percentile) {
     if (!length(assays)) return(NULL)
     shiny::p(class = "text-muted", sprintf(paste("The values in %s are mostly small, over a wide range. The intensity",
         "filter's cutoff is a percentile of this table's own values (currently %s%%), so a compound that is low in most",
-        "samples is removed, even if it is well measured. Check the filter's result before you continue; you can lower",
-        "the percentile or the share of samples."), paste(assays, collapse = ", "), percentile))
+        "samples is removed, even if it is well measured. Check the filter's result before you continue. You can lower",
+        "the percentile, or raise the share of samples allowed below it; a compound that is below the cutoff in every",
+        "sample is removed at any share, and only a lower percentile keeps it."), paste(assays, collapse = ", "), percentile))
 }
 
 #' The intensity filter sub-tab inside its module session: Apply (the declared filter through the core's QC action,
@@ -269,11 +280,12 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     stats <- shiny::reactiveVal(NULL)
     plot <- shiny::reactiveVal(NULL)
 
-    # KIT-319: keyed on the head state's reference; it runs again after Apply or Revert (`stats` changes), not when a
-    # slider moves.
+    # KIT-319: keyed on the head state's reference; it runs again after Apply or Revert (`stats` changes) or a head
+    # change elsewhere (`state_update_trigger`), not when a slider moves; an unchanged reference is not read again.
     seen <- new.env(parent = emptyenv())
     output$concentration_hint <- shiny::renderUI({
         stats()
+        workflow_data$state_update_trigger # a head change made in another tab
         manager <- workflow_data$state_manager
         reference <- getWorkflowStateReference(manager)
         if (is.null(reference) || !identical(reference, seen$reference)) {

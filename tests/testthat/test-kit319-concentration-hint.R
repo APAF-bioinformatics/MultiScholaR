@@ -145,6 +145,35 @@ test_that("KIT-319 T4: too few values, too few features, zeros and all-missing g
   expect_equal(none$n_values, 0)
 })
 
+test_that("KIT-319 T4b: the frozen constants (VAL-603) are M = 100, R = 100, 30 values, 5 features, 5000 rows, 64 MiB", {
+  expect_identical(CONCENTRATION_HINT_MEDIAN, 100)
+  expect_identical(CONCENTRATION_HINT_RATIO, 100)
+  expect_identical(CONCENTRATION_HINT_MIN_VALUES, 30L)
+  expect_identical(CONCENTRATION_HINT_MIN_FEATURES, 5L)
+  expect_identical(CONCENTRATION_HINT_ROW_CAP, 5000L)
+  expect_identical(CONCENTRATION_HINT_MAX_BYTES, 67108864)
+})
+
+# 61 values of one column: sorted positions 1-30 hold `low` (the 5th percentile, type 7, is position 4), 31 holds `middle`
+# (the median) and 32-61 hold `high` (the 95th percentile is position 58).
+k319Sorted <- function(low, middle, high) matrix(c(rep(low, 30L), middle, rep(high, 30L)), ncol = 1L)
+
+test_that("KIT-319 T4c: boundaries of M, R, the comparisons, the minimum values and the minimum features", {
+  # The median at M is not below it; just under it is, over a wide range.
+  expect_false(omicsConcentrationHint(k319Sorted(1, 100, 1e4))$looks_like_concentrations)
+  expect_true(omicsConcentrationHint(k319Sorted(1, 99, 1e4))$looks_like_concentrations)
+  # The ratio at R is not above it; just over it is, with a median below M.
+  expect_equal(omicsConcentrationHint(k319Sorted(1, 50, 100))$ratio, 100)
+  expect_false(omicsConcentrationHint(k319Sorted(1, 50, 100))$looks_like_concentrations)
+  expect_true(omicsConcentrationHint(k319Sorted(1, 50, 100.5))$looks_like_concentrations)
+  # 30 values over 30 features are judged; 29 are not.
+  expect_true(omicsConcentrationHint(k319Ladder(0.01, 1000, n = 30L, samples = 1L))$looks_like_concentrations)
+  expect_false(omicsConcentrationHint(k319Ladder(0.01, 1000, n = 29L, samples = 1L))$looks_like_concentrations)
+  # 5 features are judged; 4 (with 32 values) are not.
+  expect_true(omicsConcentrationHint(k319Ladder(0.01, 1000, n = 5L, samples = 6L))$looks_like_concentrations)
+  expect_false(omicsConcentrationHint(k319Ladder(0.01, 1000, n = 4L, samples = 8L))$looks_like_concentrations)
+})
+
 # ---- The module: T5 (display), T6 (hint only), T7 (bounded read) -----------------------------------------------------
 
 k319Tab <- function(workflow, body) {
@@ -187,6 +216,10 @@ test_that("KIT-319 T5: the note shows for a flagged head, not otherwise, and not
   expect_match(flagged$html, "mostly small, over a wide range", fixed = TRUE)
   expect_match(flagged$html, "LCMS_Pos", fixed = TRUE)
   expect_match(flagged$html, "currently 10%", fixed = TRUE)
+  # The advice points the right way: a lower percentile, or a higher share allowed below it.
+  expect_match(flagged$html, "raise the share of samples allowed below it", fixed = TRUE)
+  expect_match(flagged$html, "only a lower percentile keeps it", fixed = TRUE)
+  expect_false(grepl("lower the percentile or the share", flagged$html, fixed = TRUE))
   plain <- k319Apply(k319Single("lipid", k319Ladder(1e3, 1e8)), apply = FALSE)
   expect_false(grepl("mostly small", plain$html, fixed = TRUE))
   # The reader fails: no note, the error is logged, and Apply still works.
@@ -201,6 +234,30 @@ test_that("KIT-319 T5: the note shows for a flagged head, not otherwise, and not
   expect_false(grepl("mostly small", failed$html, fixed = TRUE))
   expect_true(any(grepl("kit319 reader failure", logged, fixed = TRUE)))
   expect_true("lipid_intensity_filtered" %in% failed$history)
+})
+
+test_that("KIT-319 T5b: the note follows a head change made elsewhere (state_update_trigger)", {
+  skip_if_not(workflowOwnerCapable())
+  flagged <- k319Single("lipid", k319Ladder(0.01, 1000))
+  plain <- k319Single("lipid", k319Ladder(1e3, 1e8))
+  workflow <- module_ci_lipid_qc_workflow(flagged)
+  owner <- workflow$state_manager
+  selectWorkflowStateReference(owner, "lipid_raw_data_s4")
+  bus <- shiny::reactiveValues(state_update_trigger = 0L)
+  for (name in ls(workflow)) bus[[name]] <- workflow[[name]]
+  owner$saveState("kit319_plain", plain, workflow$config_list, "KIT-319 T5b: a table of peak areas")
+  selectWorkflowStateReference(owner, "lipid_raw_data_s4")
+  seen <- list()
+  k319Tab(bus, function(session) {
+    session$flushReact()
+    seen$before <- k319Html(session$getOutput("qc-intensity-concentration_hint"))
+    selectWorkflowStateReference(owner, "kit319_plain")
+    bus$state_update_trigger <- 1L
+    session$flushReact()
+    seen$after <- k319Html(session$getOutput("qc-intensity-concentration_hint"))
+  })
+  expect_match(seen$before, "mostly small, over a wide range", fixed = TRUE)
+  expect_false(grepl("mostly small", seen$after, fixed = TRUE))
 })
 
 test_that("KIT-319 T6: with the hint shown or forced off, the filter keeps the same features, history and parameters", {
@@ -222,6 +279,9 @@ test_that("KIT-319 T7: the reader is bounded: first 5000 rows, only the design's
   samples <- paste0("S", 1:70)
   positive <- k319Table(k319Ladder(1e3, 1e8, n = 60L, samples = 70L), samples = samples)
   negative <- k319Table(k319Ladder(0.01, 1000, n = 5200L, samples = 70L), samples = samples)
+  # A numeric column that is not a design sample: it must not be read.
+  positive$S_extra <- 5
+  negative$S_extra <- 5
   object <- k319Object("lipid", list(LCMS_Pos = positive, LCMS_Neg = negative), k319Design(samples))
   owner <- omicsTestOwner(object, "raw", config = list(qc = list(mode = "kit319")))$state_manager
   calls <- list()
@@ -229,7 +289,7 @@ test_that("KIT-319 T7: the reader is bounded: first 5000 rows, only the design's
   testthat::local_mocked_bindings(
     readSavedWorkflowTable = function(store, reference, columns, ...) {
       arguments <- list(...)
-      calls[[length(calls) + 1L]] <<- list(columns = columns, limit = arguments$limit,
+      calls[[length(calls) + 1L]] <<- list(columns = columns, limit = arguments$limit, offset = arguments$offset,
         max_rows = arguments$max_rows, max_columns = arguments$max_columns)
       original(store, reference, columns, ...)
     },
@@ -243,7 +303,36 @@ test_that("KIT-319 T7: the reader is bounded: first 5000 rows, only the design's
   expect_identical(vapply(calls, function(call) call$limit, numeric(1)), c(60, 5000))
   for (call in calls) {
     expect_identical(sort(call$columns), sort(samples))
+    expect_false("S_extra" %in% call$columns)
+    expect_identical(call$offset, 0L)
     expect_identical(call$max_rows, 5000L)
     expect_identical(call$max_columns, 70L)
   }
+})
+
+test_that("KIT-319 T7b: an assay whose page would pass the byte ceiling is not read; it is logged and gets no note", {
+  skip_if_not(workflowOwnerCapable())
+  samples <- paste0("S", 1:70)
+  negative <- k319Table(k319Ladder(0.01, 1000, n = 60L, samples = 70L), samples = samples)
+  object <- k319Object("lipid", list(LCMS_Neg = negative), k319Design(samples))
+  owner <- omicsTestOwner(object, "raw", config = list(qc = list(mode = "kit319")))$state_manager
+  reads <- 0L
+  logged <- character()
+  original <- readSavedWorkflowTable
+  testthat::local_mocked_bindings(
+    readSavedWorkflowTable = function(...) {
+      reads <<- reads + 1L
+      original(...)
+    },
+    .package = "MultiScholaR")
+  testthat::local_mocked_bindings(
+    log_info = function(...) logged <<- c(logged, paste(..., collapse = " ")),
+    .package = "logger")
+  config <- omicGuiConfig("lipidomics")
+  # 60 rows x 70 samples x 8 bytes = 33,600 bytes: over a ceiling of 1,000, under the default.
+  expect_identical(omicQcConcentrationHints(config, owner, max_bytes = 1000), character(0))
+  expect_identical(reads, 0L)
+  expect_true(any(grepl("Concentration hint skipped for assay LCMS_Neg", logged, fixed = TRUE)))
+  expect_identical(omicQcConcentrationHints(config, owner), "LCMS_Neg")
+  expect_identical(reads, 1L)
 })

@@ -460,15 +460,25 @@ for (omic in c("lipidomics", "metabolomics")) local({
       contrast <- fixture$workflow$contrasts_tbl$contrasts[[1L]]
       if (managed) {
         omicsManagedChainMocks(fixture, probe, window = FALSE)
-        # KIT-319: every bounded read of the store by `readSavedWorkflowTable` is recorded, with what it asked for.
+        # KIT-319: every read of the store by `readSavedWorkflowTable` made by the controller (not the in-process worker) is
+        # recorded with what it asked for, and tagged as the concentration hint's when it is made inside the hint's reader.
         probe$saved_table_reads <- list()
         saved_read <- readSavedWorkflowTable
-        testthat::local_mocked_bindings(readSavedWorkflowTable = function(store, reference, columns, ...) {
-          asked <- list(...)
-          probe$saved_table_reads[[length(probe$saved_table_reads) + 1L]] <- list(id = reference$entity_id, columns = columns, limit = asked$limit,
-            max_rows = asked$max_rows)
-          saved_read(store, reference, columns, ...)
-        }, .package = "MultiScholaR")
+        hint_reader <- omicQcConcentrationHints
+        testthat::local_mocked_bindings(
+          omicQcConcentrationHints = function(...) {
+            probe$in_hint <- TRUE
+            on.exit(probe$in_hint <- FALSE)
+            hint_reader(...)
+          },
+          readSavedWorkflowTable = function(store, reference, columns, ...) {
+            asked <- list(...)
+            if (!identical(Sys.getenv("MULTISCHOLAR_WORKFLOW_WORKER"), "1")) {
+              probe$saved_table_reads[[length(probe$saved_table_reads) + 1L]] <- list(id = reference$entity_id, columns = columns,
+                limit = asked$limit, max_rows = asked$max_rows, hint = isTRUE(probe$in_hint))
+            }
+            saved_read(store, reference, columns, ...)
+          }, .package = "MultiScholaR")
       } else {
         table <- materializeWorkflowTable
         components <- readWorkflowExecutionComponents
@@ -490,16 +500,19 @@ for (omic in c("lipidomics", "metabolomics")) local({
         next
       }
       expect_length(materialised, 0L)
-      # KIT-319: the concentration hint's reads of assay tables through `readSavedWorkflowTable` (the ones with the cap
-      # 5,000): at most 5,000 rows, the design's sample columns only.
+      # KIT-319: the controller's reads of assay tables through `readSavedWorkflowTable`. The hint's (tagged by the call) are one
+      # per assay at each of two heads (the raw one, then after Apply); each is at most 5,000 rows of the design's samples.
+      # Any other controller read is bounded by what it was before (4 on the base of KIT-319, counting the in-process worker's
+      # reads too; the controller's own are not more), and may not carry the hint's cap.
       assay_reads <- Filter(function(read) read$id %in% omicsAssayTableIds(fixture$owner, binding), probe$saved_table_reads)
-      hint_reads <- Filter(function(read) identical(read$max_rows, 5000L), assay_reads)
-      expect_gt(length(hint_reads), 0L)
-      # The four other bounded reads of assay tables on this journey are earlier ones (4 on the base of KIT-319, none of
-      # them with the hint's cap); any further read of an assay table by this function is a new one and fails here.
-      expect_length(assay_reads, length(hint_reads) + 4L)
+      hint_reads <- Filter(function(read) read$hint, assay_reads)
+      other_reads <- Filter(function(read) !read$hint, assay_reads)
+      expect_length(hint_reads, 2L * length(assays))
+      expect_lte(length(other_reads), 4L)
+      expect_false(any(vapply(other_reads, function(read) identical(read$max_rows, 5000L), logical(1))))
       design_samples <- as.character(fixture$object@design_matrix[[fixture$object@sample_id]])
       for (read in hint_reads) {
+        expect_identical(read$max_rows, 5000L)
         expect_lte(read$limit, 5000L)
         expect_true(all(read$columns %in% design_samples))
       }
