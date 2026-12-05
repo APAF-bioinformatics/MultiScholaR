@@ -251,12 +251,13 @@ readProtImportDataWithStatus <- function(
     , captureCheckpoint = .capture_checkpoint
     , messageFn = message
     , showNotification = shiny::showNotification
+    , psmRollup = NULL
 ) {
   updateStatus(sprintf("Reading %s data...", toupper(format)))
   logInfo(sprintf("Reading %s data from %s", format, searchResultsPath))
 
   # P-05: the readers' notice (missing-value text read as NA, with the count per token) is shown to the user.
-  data_import_result <- withCallingHandlers(importDataByFormat(
+  import_arguments <- list(
     format = format
     , searchResultsPath = searchResultsPath
     , input = input
@@ -266,11 +267,19 @@ readProtImportDataWithStatus <- function(
     , importMaxquant = importMaxquant
     , importPdTmt = importPdTmt
     , logError = logError
-  ), prot_import_missing_tokens = function(notice) {
+  )
+  # KIT-302: the roll-up options of a confirmed PSM import reach the reader only when there are some.
+  if (!is.null(psmRollup)) import_arguments$psmRollup <- psmRollup
+  data_import_result <- withCallingHandlers(do.call(importDataByFormat, import_arguments), prot_import_missing_tokens = function(notice) {
     logInfo(conditionMessage(notice))
     showNotification(conditionMessage(notice), type = "warning", duration = NULL)
     rlang::cnd_muffle(notice)
   })
+
+  if (is.list(data_import_result) && !is.null(data_import_result$psm_rollup)) {
+    logInfo(formatProtImportPsmNotice(data_import_result$psm_rollup))
+    showNotification(formatProtImportPsmNotice(data_import_result$psm_rollup), type = "message", duration = NULL)
+  }
 
   recordImportedData(
     dataImportResult = data_import_result

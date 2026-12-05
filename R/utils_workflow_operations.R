@@ -236,13 +236,15 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
     # the share runs today's declaration and the earlier rule.
     parameters <- ruvFirstPassRequest(entry$name, parameters)
     first_pass <- given("ruv_first_pass_control_share")
+    # KIT-314: a request of the batch designs runs the variant that declares `ruv_batch_column`.
+    batch <- parameters[["ruv_design", exact = TRUE]] %in% RUV_BATCH_DESIGNS
     declared <- switch(entry$name,
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
-        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass)),
-        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass)),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass)),
+        `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass, batch = batch)),
+        protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass, batch = batch)),
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)),
         lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
-            first_pass = first_pass)),
+            first_pass = first_pass, batch = batch)),
         NULL)
     if (!is.null(declared)) {
         # the identity of a supplied list (its hash and count), from the list the request carries
@@ -290,14 +292,25 @@ workflowSourceRuvDaMethod <- function(manager, source) {
 #' @noRd
 workflowRuvDaMethodOfArgs <- function(args) {
     omics <- args[["ruvFactorsDeclaration", exact = TRUE]]
-    if (is.list(omics)) return("limma_ruv_factors_exact_se")
+    if (is.list(omics)) {
+        if (!is.null(omics[["ruv_batch_column", exact = TRUE]])) {
+            return(if (isTRUE(any(unlist(omics$k) > 0L))) "limma_ruv_factors_batch_exact_se" else "limma_ruv_batch")
+        }
+        return("limma_ruv_factors_exact_se")
+    }
     declaration <- args[["ruvCovariates", exact = TRUE]]
     if (!is.list(declaration)) return(NULL)
     factors <- isTRUE(declaration$k > 0) && identical(declaration$ruv_mode, "covariates")
     if (!is.null(declaration[["ruv_design", exact = TRUE]])) {
+        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) {
+            return(if (factors) "ruv_factors_batch_exact_se_trend_robust" else "ruv_batch_trend_robust")
+        }
         return(if (factors) "ruv_factors_exact_se_trend_robust" else "ruv_none_trend_robust")
     }
-    if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
+    if (!is.null(declaration[["ruv_k_rule", exact = TRUE]])) {
+        if (!is.null(declaration[["ruv_batch_column", exact = TRUE]])) return(if (factors) "dpcde_ruv_factors_batch_exact_se" else "dpcde_ruv_batch")
+        return(if (factors) "dpcde_ruv_factors_exact_se" else "dpcde_ruv_none")
+    }
     NULL
 }
 

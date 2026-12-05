@@ -6,6 +6,9 @@
 
 ruvDesignOmics <- c("proteomics", "lipidomics", "metabolomics", "transcriptomics")
 ruvDesignIds <- c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "legacy", "none")
+# KIT-314: the two candidate options every omic's table carries (pending, after the first-pass nulls; lipidomics and
+# metabolomics since the wiring of VAL-561). The panel shows them only with test features on and a declared batch.
+ruvDesignBatchIds <- c("batch_in_model", "groups_all_features_batch")
 
 # Each table's measured figures: false discovery proportion in the worst cell, and power (ticket 1a to 1d; since
 # decision M15 of 2026-11-18 the first-pass nulls' is the one measured with the estimated number). Since the KIT-129
@@ -44,7 +47,10 @@ ruvDesignKRules <- list(
     first_pass_nulls = list(rules = c("num_sv_be", "sweep_bounded", "user"), default = "num_sv_be", pending = NULL),
     legacy = list(rules = character(), default = NULL, pending = NULL),
     legacy_correction = list(rules = character(), default = NULL, pending = NULL),
-    none = list(rules = character(), default = NULL, pending = NULL))
+    none = list(rules = character(), default = NULL, pending = NULL),
+    # KIT-314
+    batch_in_model = list(rules = character(), default = NULL, pending = NULL),
+    groups_all_features_batch = list(rules = c("num_sv_be", "user"), default = "num_sv_be", pending = NULL))
 
 #' Every table of the four omics, named `<omic>.<table>`.
 ruvDesignTables <- function() {
@@ -87,18 +93,19 @@ test_that("every omic carries the preset table: every design once, in four tiers
     for (name in names(tables)) {
         options <- ruvDesignOptions(tables[[name]])
         expected <- if (identical(name, "proteomics.dia_limpa")) append(ruvDesignIds, "legacy_correction", 5L) else ruvDesignIds
+        # KIT-314: the two candidate rows sit after the first-pass nulls in every table.
+        expected <- append(expected, ruvDesignBatchIds, 4L)
         expect_identical(names(options), expected, info = name)
         tiers <- vapply(options, `[[`, "", "tier")
         expect_identical(unname(tiers[ruvDesignIds]), c("recommended", "valid_with_conditions", "valid_with_conditions",
             "valid_with_conditions", "legacy", "none"), info = name)
         # KIT-129 fourth pass item 2 (decision M2): the recommended design is the selected one (the section is shown only
         # with its gate on).
-        # KIT-315 (VAL-561): lipidomics and metabolomics pre-select their Skip entry, the `none` row, in every case.
-        skip_entry <- name %in% c("lipidomics.features", "metabolomics.features")
-        expect_identical(tables[[name]]$selected, if (skip_entry) "none" else "groups_all_features", info = name)
+        # KIT-315 (VAL-561), VAL-643 (3): lipidomics and metabolomics pre-select groups_all_features like the other omics.
+        expect_identical(tables[[name]]$selected, "groups_all_features", info = name)
         expect_identical(tables[[name]]$recommended, "groups_all_features", info = name)
         expect_identical(tables[[name]]$selected_with_technical_replicates,
-            if (startsWith(name, "transcriptomics")) NULL else if (skip_entry) "none" else "technical_replicates", info = name)
+            if (startsWith(name, "transcriptomics")) NULL else "technical_replicates", info = name)
         for (option in options) {
             for (field in c("label", "description", "tooltip", "note", "source")) {
                 expect_true(nzchar(option[[field]]), info = paste(name, option$id, field))
@@ -140,7 +147,10 @@ test_that("each measured figure is the ticket's; the cells still running are pen
     expect_identical(trx$status, "unavailable")
     expect_match(trx$unavailable, "added together into one set of counts before the analysis", fixed = TRUE)
     statuses <- unlist(lapply(tables, \(table) vapply(table$options, `[[`, "", "status")))
-    expect_identical(sum(statuses == "pending"), 0L)
+    # KIT-314: the two candidate rows are pending ("Not yet checked on our simulations") in the five tables.
+    expect_identical(sum(statuses == "pending"), 10L)
+    expect_identical(unname(unlist(lapply(tables, \(table) vapply(Filter(\(option) identical(option$status, "pending"), table$options),
+        `[[`, "", "id")))), rep(ruvDesignBatchIds, 5L))
     expect_identical(sum(statuses == "unavailable"), 1L)
 })
 
@@ -549,6 +559,8 @@ test_that("the k rule's choices follow the selected design, and the route's tabl
     })))
     expect_identical(lapply(updates, `[[`, "id"), list("ruv_design"))
     limpa <- norm$ruv_design$tables$dia_limpa
+    # KIT-314: the panel leaves the two candidate rows out while no batch is declared (here none is), so the choices are the table's other options.
+    limpa$options <- Filter(\(option) !option$id %in% ruvDesignBatchIds, limpa$options)
     expect_identical(updates[[1L]]$values, vapply(limpa$options, `[[`, "", "id"))
     expect_identical(updates[[1L]]$selected, limpa$selected)
     shown <- vapply(updates[[1L]]$names, as.character, "")
@@ -585,9 +597,7 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
             expect_identical(names(closed) %||% character(), names(expected) %||% character(), info = paste(name, technical))
             expect_identical(unname(unlist(closed)) %||% character(), unname(marked$texts[expected]), info = paste(name, technical))
             # the recommended design, or the technical-replicate design where the design declares them (not trx)
-            # (KIT-315: lipidomics and metabolomics pre-select their Skip entry, in every case)
-            expect_identical(marked$selected, if (name %in% c("lipidomics.features", "metabolomics.features")) "none" else
-                if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
+            expect_identical(marked$selected, if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
                 "groups_all_features", info = paste(name, technical))
         }
     }
@@ -757,7 +767,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(trx(ruv_design = "none")$design, trxRuvDesignParameters("none"))
 })
 
-test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: the Skip entry stays selected, KIT-315) and refuses a closed one", {
+test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: technical_replicates is selected, VAL-643) and refuses a closed one", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     updates <- list()
     notices <- list()
@@ -779,14 +789,14 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         head$technical <- TRUE
         bus$state_update_trigger <- 1
         session$flushReact()
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
         shown <- vapply(updates[[1L]]$names, as.character, "")
         expect_match(shown[[1L]], htmltools::htmlEscape(paste("Not available:", table$texts[["technical_replicates_declared"]])),
             fixed = TRUE)
         expect_false(grepl("Not available", shown[[2L]], fixed = TRUE))
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
         expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
         # the same state again: nothing is shown again
         updates <<- list()

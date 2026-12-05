@@ -256,7 +256,7 @@ omicNormRuvOptionTag <- function(option, tiers) {
     }
     # KIT-129 fourth pass item 2: an option the run path does not take here, or whose precondition the design does
     # not meet, keeps its figure and says why it cannot be chosen.
-    reason <- if (identical(option$status, "measured")) option$unavailable_now
+    reason <- option$unavailable_now
     shiny::tags$span(title = option$tooltip,
         class = paste(c("ruv-design-option", if (!identical(option$status, "measured")) paste0("is-", option$status),
             if (!is.null(reason)) "is-unavailable"), collapse = " "),
@@ -510,12 +510,23 @@ omicNormRuvTableName <- function(design, manager) {
 #' @param table The table to show.
 #' @return NULL, invisibly.
 #' @noRd
-omicNormRuvShowTable <- function(session, design, table) {
+omicNormRuvShowTable <- function(session, design, table, kept = NULL) {
     # (KIT-129 fourth pass item 2: `table` is marked, `omicNormRuvMarkTable`; its selection is the default there.)
     shiny::updateRadioButtons(session, "ruv_design",
         choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = omicNormRuvShownTiers(design)),
-        choiceValues = vapply(table$options, `[[`, character(1), "id"), selected = table$selected)
+        choiceValues = vapply(table$options, `[[`, character(1), "id"),
+        selected = omicNormRuvChoiceKept(table, kept))
     invisible(NULL)
+}
+
+#' KIT-314 (P-11). The radio's value after the options are shown again: the user's choice `kept` when the change was only
+#' in the batch options and that choice is still available, else the table's default.
+#' @param table The marked table. @param kept The user's choice, or NULL when the change is not only the batch options'.
+#' @return One design id.
+#' @noRd
+omicNormRuvChoiceKept <- function(table, kept = NULL) {
+    open <- Filter(\(option) is.null(option$unavailable_now) && !identical(option$status, "unavailable"), table$options)
+    if (checkmate::test_string(kept) && kept %in% vapply(open, `[[`, character(1), "id")) kept else table$selected
 }
 
 #' Offer the k rules of the selected design, with the rule its figure was measured with selected. A design
@@ -555,15 +566,20 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         workflowData$state_update_trigger
         name <- omicNormRuvTableName(design, workflowData$state_manager)
         list(name = name, table = omicNormRuvMarkTable(design$tables[[name]],
-            omicNormRuvHeadTechnicalReplicates(workflowData$state_manager), controls = length(workflowData$ruv_control_list) > 0L))
+            omicNormRuvHeadTechnicalReplicates(workflowData$state_manager),
+            batch = omicNormRuvHeadBatchDeclaration(workflowData$state_manager),
+            controls = length(workflowData$ruv_control_list) > 0L))
     })
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
         omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)))
     shiny::observe({
         current <- shown_table()
         key <- omicNormRuvAvailabilityKey(current$name, current$table)
-        if (identical(key, shiny::isolate(shown()))) return(invisible(NULL))
-        omicNormRuvShowTable(session, design, current$table)
+        previous <- shiny::isolate(shown())
+        if (identical(key, previous)) return(invisible(NULL))
+        # KIT-314 (T5): a change only in the batch options keeps the user's still-available choice.
+        batch_only <- identical(key[c("name", "closed", "selected")], previous[c("name", "closed", "selected")])
+        omicNormRuvShowTable(session, design, current$table, kept = if (batch_only) shiny::isolate(input$ruv_design))
         shown(key)
     })
     shiny::observeEvent(input$ruv_design, {
@@ -907,11 +923,12 @@ omicNormRuvUnavailableReason <- function(option, table, technical) {
 #'   `supplied_controls` is the selection where the table offers it, so the default run is the one the list is for.
 #' @return The table.
 #' @noRd
-omicNormRuvMarkTable <- function(table, technical, controls = FALSE) {
+omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NULL) {
     table$options <- lapply(table$options, function(option) {
         option$unavailable_now <- omicNormRuvUnavailableReason(option, table, technical)
         option
     })
+    table$options <- omicNormRuvMarkBatchOptions(table$options, table$texts, batch, controls)
     preferred <- if (isTRUE(technical)) table$selected_with_technical_replicates
     open <- vapply(table$options, \(option) is.null(option$unavailable_now) && !identical(option$status, "unavailable"), NA)
     ids <- vapply(table$options, `[[`, character(1), "id")
@@ -919,21 +936,61 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE) {
         if (table$selected %in% ids[open]) table$selected else table$recommended
     if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
         table$selected <- "supplied_controls"
-        # KIT-315 (audit F-05): Skip is then not the default; its row drops the label's "(default)" (draft wording for the owner).
-        table$options <- lapply(table$options, function(option) {
-            if (identical(option$id, "none") && !is.null(option$label)) option$label <- sub(" \\(default\\)$", "", option$label)
-            option
-        })
     }
     table
 }
 
-#' What decides whether the options are shown again: the table's name, the options that cannot be chosen and the
-#' selection.
+#' KIT-314 (VAL-560 B, C). The two batch options on this session: dropped unless test features are on and the design
+#' declares a batch; otherwise open when the declaration is estimable, and closed with the reason (the pairs that cannot
+#' be separated, too few degrees of freedom, a supplied control list) when it is not. Another reason already set (the
+#' technical-replicate precondition) stays.
+#' @param options The table's options. @param texts The table's texts.
+#' @param batch `omicBatchDeclaration()`'s value, or NULL. @param supplied Whether a supplied control list is held.
+#' @return The options.
+#' @noRd
+omicNormRuvMarkBatchOptions <- function(options, texts, batch, supplied = FALSE) {
+    ids <- c("batch_in_model", "groups_all_features_batch")
+    is_batch <- vapply(options, \(option) option$id %in% ids, NA)
+    if (!any(is_batch)) return(options)
+    if (!omicGuiRuvBatchOptionsEnabled() || !isTRUE(batch$declared)) return(options[!is_batch])
+    pairs <- paste(batch$inestimable_pairs$group_a, batch$inestimable_pairs$group_b, sep = " and ")
+    why <- function(id) {
+        if (isTRUE(supplied)) return(texts[["batch_supplied_list"]])
+        if (identical(batch$class, "aliased")) return(sprintf(texts[["batch_aliased"]], paste(pairs, collapse = ", ")))
+        if (identical(batch$class, "too_few_df")) return(texts[["batch_too_few_df"]])
+        if (identical(id, "groups_all_features_batch") && batch$residual_df - 1L < 1L) return(texts[["batch_combined_too_few_df"]])
+        NULL
+    }
+    lapply(options, function(option) {
+        if (option$id %in% ids && is.null(option$unavailable_now)) option$unavailable_now <- why(option$id)
+        option
+    })
+}
+
+#' KIT-314. The declaration of the head state's design (`omicBatchDeclaration`), from the state's metadata and design
+#' table only; NULL with test features off, without a session state or when it cannot be read.
+#' @param manager The bus's state manager.
+#' @noRd
+omicNormRuvHeadBatchDeclaration <- function(manager) {
+    if (!omicGuiRuvBatchOptionsEnabled() || !inherits(manager, "DIAStateAdapter")) return(NULL)
+    tryCatch(withWorkflowStateScope(manager, function() {
+        reference <- getWorkflowStateReference(manager)
+        if (is.null(reference)) return(NULL)
+        spec <- readWorkflowStateMetadata(manager, reference)$data
+        design <- as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix))
+        omicBatchDeclaration(design, spec$slots$group_id %||% "group")
+    }), error = function(error) NULL)
+}
+
+#' What decides whether the options are shown again: the table's name, the options that cannot be chosen, the selection
+#' and (KIT-314) the batch options' presence and reasons.
 #' @noRd
 omicNormRuvAvailabilityKey <- function(name, table) {
-    list(name = name, closed = vapply(table$options, \(option) option$unavailable_now %||% "", character(1)),
-        selected = table$selected)
+    batch_ids <- c("batch_in_model", "groups_all_features_batch")
+    is_batch <- vapply(table$options, \(option) option$id %in% batch_ids, NA)
+    reasons <- \(options) vapply(options, \(option) option$unavailable_now %||% "", character(1))
+    list(name = name, closed = reasons(table$options[!is_batch]), selected = table$selected,
+        batch = stats::setNames(reasons(table$options[is_batch]), vapply(table$options[is_batch], `[[`, character(1), "id")))
 }
 
 #' Whether the head state's design declares technical replicates (the kernels' rule,
@@ -1049,6 +1106,11 @@ omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     if (identical(design, "none")) {
         return(list(ruv_design = "none", legacy = FALSE, ruv_k_rule = NULL, ruv_k = NULL, ruv_k_seed = NULL, ruv_control_ids = NULL))
     }
+    # KIT-314: no removal of unwanted variation; the declared batch is a term of the differential model.
+    if (identical(design, "batch_in_model")) {
+        return(list(ruv_design = design, legacy = FALSE, ruv_k_rule = NULL, ruv_k = NULL, ruv_k_seed = NULL,
+            ruv_control_ids = NULL, ruv_batch_column = "batch"))
+    }
     rule <- input[["ruv_k_rule"]]
     if (!checkmate::test_choice(rule, option$k_rules)) refuse(paste(texts[["k_rule_not_available"]], rule %||% ""))
     if (rule %in% names(table$k_rules_not_offered)) refuse(paste(texts[["k_rule_not_available"]], table$k_rules_not_offered[[rule]]))
@@ -1069,7 +1131,9 @@ omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
         ids <- omicNormParseControlList(input[["ruv_control_list"]])
         if (!length(ids)) refuse(texts[["list_missing"]])
     }
-    list(ruv_design = design, legacy = FALSE, ruv_k_rule = rule, ruv_k = k, ruv_k_seed = seed, ruv_control_ids = ids)
+    choice <- list(ruv_design = design, legacy = FALSE, ruv_k_rule = rule, ruv_k = k, ruv_k_seed = seed, ruv_control_ids = ids)
+    if (identical(design, "groups_all_features_batch")) choice$ruv_batch_column <- "batch"
+    choice
 }
 
 #' The route's preset table for the run (the configuration's, without building the whole configuration).

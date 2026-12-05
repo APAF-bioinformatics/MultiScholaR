@@ -197,7 +197,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_sha256 = saved$parameters$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = listed - length(result$ruv_control_list_unmatched), ruv_control_count = model$control_count,
                 ruv_first_pass_rule = if (identical(saved$parameters$ruv_design, "first_pass_nulls")) "limma_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
             # KIT-313: the first-pass rule's share, floor and estimator as their own fields, and the joint check (this design only).
             if (!is.null(result$ruv_first_pass)) outcomes[names(result$ruv_first_pass)] <- result$ruv_first_pass
         }
@@ -212,7 +213,7 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
             control_rule <- saved$ruv_control_rule
             listed <- if (identical(control_rule, "supplied_list")) length(unique(saved$parameters$ruv_control_ids %||% character()))
             outcomes[RUV_DESIGN_RECORD_FIELDS] <- ruvDesignRecordFields(
-                ruv_design = switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = ,
+                ruv_design = saved$parameters$ruv_design %||% switch(control_rule %||% "", supplied_list = "supplied_controls", first_pass_drop_top_25 = ,
                     first_pass_least_changed = "first_pass_nulls",
                     all_features = if (identical(saved$replicate_structure, "technical_replicates")) "technical_replicates" else
                         "groups_all_features", NULL),
@@ -224,7 +225,8 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_count = listed, ruv_control_list_found = if (length(listed)) listed - length(result$controls_unmatched),
                 ruv_control_count = saved$control_count,
                 ruv_first_pass_rule = if (control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE)) "dpcde_f_test_groups",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args))
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
             outcomes$ruv_applied <- isTRUE(saved$ruv_applied)
             outcomes$ruv_not_applied_reason <- saved$ruv_not_applied_reason %||% NA_character_
             association <- result$ruv_group_association
@@ -658,7 +660,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (is.null(value)) "not recorded" else value
     }
     step_defaults <- unique(vapply(steps, function(step) step$defaults_sha256, character(1)))
-    list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
+    record <- list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
         workflow = snapshot$workflow_type %||% NA_character_,
         omic_type = context$omic_type %||% "proteomics", # KIT-070: the owner's omic (the replay's directories)
         store_identity = list(project_id = context$store$identity$project_id %||% NA_character_,
@@ -682,6 +684,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         limits = list(
             external_resources = "services queried inside a worker process are not recorded (KIT-026); the list covers queries made by the controlling process",
             legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
+    # KIT-302: the options and step counts of a PSM roll-up at import, present only for a store that had one (a record
+    # without it is unchanged; never a NULL element, the record is written with null = "null").
+    psm_rollup <- workflowRecordPsmRollup(manager)
+    if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    record
+}
+
+#' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordPsmRollup <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$psm_rollup
 }
 
 #' Write the analysis record as JSON. Doubles are written with 17 significant digits so every value restores
@@ -1439,6 +1454,12 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-302: the PSM roll-up's step counts, one sheet, only when the record has them.
+    psm_counts <- record$psm_rollup$counts
+    if (length(psm_counts)) {
+        if (is.data.frame(psm_counts)) psm_counts <- lapply(seq_len(nrow(psm_counts)), function(i) as.list(psm_counts[i, , drop = FALSE]))
+        out$psm_rollup <- frame(psm_counts, c("plex", "step", "n"))
+    }
     # KIT-142: an integration record's own sheets (none for an omic's record).
     if (identical(record$omic_type, "integration")) out <- c(out, integrationRecordTables(record))
     out
@@ -1450,7 +1471,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }
