@@ -461,11 +461,11 @@ for (omic in c("lipidomics", "metabolomics")) local({
       if (managed) {
         omicsManagedChainMocks(fixture, probe, window = FALSE)
         # KIT-319: every bounded read of the store by `readSavedWorkflowTable` is recorded, with what it asked for.
-        probe$reads <- list()
+        probe$saved_table_reads <- list()
         saved_read <- readSavedWorkflowTable
         testthat::local_mocked_bindings(readSavedWorkflowTable = function(store, reference, columns, ...) {
           asked <- list(...)
-          probe$reads[[length(probe$reads) + 1L]] <- list(id = reference$entity_id, columns = columns, limit = asked$limit,
+          probe$saved_table_reads[[length(probe$saved_table_reads) + 1L]] <- list(id = reference$entity_id, columns = columns, limit = asked$limit,
             max_rows = asked$max_rows)
           saved_read(store, reference, columns, ...)
         }, .package = "MultiScholaR")
@@ -492,7 +492,7 @@ for (omic in c("lipidomics", "metabolomics")) local({
       expect_length(materialised, 0L)
       # KIT-319: the only read of an assay table through `readSavedWorkflowTable` is the concentration hint's: at most
       # 5,000 rows, the design's sample columns only, one per assay at the head.
-      assay_reads <- Filter(function(read) read$id %in% omicsAssayTableIds(fixture$owner, binding), probe$reads)
+      assay_reads <- Filter(function(read) read$id %in% omicsAssayTableIds(fixture$owner, binding), probe$saved_table_reads)
       hint_reads <- Filter(function(read) identical(read$max_rows, 5000L), assay_reads)
       expect_gt(length(hint_reads), 0L)
       expect_length(assay_reads, length(hint_reads))
