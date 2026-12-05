@@ -291,6 +291,58 @@ test_that("KIT-302 roll-up: rows reach R5 and the sum in file order (the later, 
   expect_identical(rolled$data$Abundance[rolled$data$Protein.Ids == "B" & rolled$data$Run == "b1_126"], 602)
 })
 
+test_that("KIT-302 K302I-13: one DuckDB connection serves the whole import, one table for each zip member", {
+  opened <- 0L
+  original <- openPdPsmConnection
+  testthat::local_mocked_bindings(openPdPsmConnection = function(...) {
+    opened <<- opened + 1L
+    original(...)
+  })
+  one <- kit302WritePsm(kit302PlantedPsms()[1:2, ], tempfile(fileext = ".txt"))
+  two <- kit302WritePsm(kit302PlantedPsms()[1:2, ], tempfile(fileext = ".txt"))
+  three <- kit302WritePsm(kit302PlantedPsms()[14:15, ], tempfile(fileext = ".txt"))
+  rolled <- quietImport(kit302WriteZip(list(a.txt = one, b.txt = two, c.txt = three), tempfile(fileext = ".zip")),
+    psm_rollup = kit302Options())
+  expect_identical(opened, 1L)
+  expect_identical(sort(unique(rolled$data$Batch)), c("b1", "b2", "b3"))
+  expect_equal(kit302Count(rolled$psm_rollup, "total", "matches_kept"), 6)
+  opened <- 0L
+  quietImport(plantedFile(), psm_rollup = kit302Options())
+  expect_identical(opened, 1L)
+  # A mapping table that joins plexes across members still reads each member's own matches.
+  opened <- 0L
+  mapped <- quietImport(kit302WriteZip(list(a.txt = one, b.txt = two), tempfile(fileext = ".zip")),
+    psm_rollup = kit302Options(mapping = data.frame(spectrum_file = "f1.raw", plex = "x")))
+  expect_identical(opened, 1L)
+  expect_identical(unique(mapped$data$Batch), "b1")
+  expect_equal(kit302Count(mapped$psm_rollup, "total", "matches_kept"), 4)
+})
+
+test_that("KIT-302 K302I-14: the q threshold is inclusive at 0.01 and at 0.05, and a match just above it is removed", {
+  for (threshold in c(0.01, 0.05, 0.001, 0.1)) {
+    rows <- rbind(
+      kit302Row(1, "A", q = threshold),
+      kit302Row(2, "B", q = threshold * (1 + 1e-6)),
+      kit302Row(3, "C", q = threshold * (1 - 1e-6))
+    )
+    rolled <- quietImport(kit302WritePsm(rows, tempfile(fileext = ".txt")), psm_rollup = kit302Options(q_threshold = threshold))
+    expect_equal(kit302Count(rolled$psm_rollup, "b1", "removed_r2_q_above"), 1, info = threshold)
+    expect_equal(kit302Count(rolled$psm_rollup, "b1", "matches_kept"), 2, info = threshold)
+    expect_setequal(unique(rolled$data$Protein.Ids), c("A", "C"))
+  }
+})
+
+test_that("KIT-302 K302I-17: matches with no First Scan count as one spectrum under R5, and the removals are counted", {
+  same <- rbind(kit302Row(NA, "A", base = 100), kit302Row(NA, "A", base = 200), kit302Row(3, "B"))
+  rolled <- quietImport(kit302WritePsm(same, tempfile(fileext = ".txt")), psm_rollup = kit302Options())
+  expect_equal(kit302Count(rolled$psm_rollup, "b1", "removed_r5_same_accession"), 1)
+  expect_equal(kit302Count(rolled$psm_rollup, "b1", "matches_kept"), 2)
+  different <- rbind(kit302Row(NA, "A"), kit302Row(NA, "B"), kit302Row(3, "B"))
+  rolled <- quietImport(kit302WritePsm(different, tempfile(fileext = ".txt")), psm_rollup = kit302Options())
+  expect_equal(kit302Count(rolled$psm_rollup, "b1", "removed_r5_different_accessions"), 2)
+  expect_equal(kit302Count(rolled$psm_rollup, "b1", "matches_kept"), 1)
+})
+
 test_that("KIT-302 options: invalid roll-up options are refused with a class and plain words", {
   for (bad in list(kit302Options(q_threshold = 2), kit302Options(q_threshold = NA_real_),
     kit302Options(interference_cut = 40), kit302Options(q_treshold = 0.05))) {
