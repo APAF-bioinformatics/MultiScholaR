@@ -44,3 +44,4 @@ k313-headb5-kit129-omicnorm-8d7e86b8	47555827764	37.0	2.47	209.68
 # head B total about 24.9 core-h (22.4 + 2.47), plus the cancelled kit129 request 47555490436 (job-minutes not read), inside the 28 ceiling
 # audit A1-02, A1-03: the cancelled kit129 request 47555490436 is booked at 2.23 job-minutes (0.15 core-h); cumulative cells recomputed on the booked basis (205.87 + 1.19 = 207.06; + 0.15 = 207.21; + 2.47 = 209.68)
 k313-headb6-omicnorm-f2942d43	47561009437	11.8	0.79	210.47
+# merge check (integration item, ceiling 12): k313-mergecheck-a644d0d5 47563341921 164.9 job-minutes, 10.99 core-h; not added to the KIT-313 cumulative (210.47 of 215)
