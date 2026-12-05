@@ -21,8 +21,9 @@ F8 (prot-norm-core captures: stale on base, marker rows only on head) belongs to
 
 **Deviations.** D1 (T6b is an emulation, limpa included) and D2 (T1 split, T3 by the A to B tests): `predictions.md`.
 
-**Open.** Read the two repaired-head runs (new files fail-first against e6e1cbad plus the test files, dependents and R CMD check against
-53ab6227, both with `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`); the implementation audit re-read; 3.6 figures after the validation run; public harness
+**Read (2026-12-05).** The two repaired-head runs at 5f0e3534 are read. 47473701627 (new files, fail-first): limpa T6b and T5 fixed, F4 fixed, T5 lipidomics groups_all_features fixed. 47473699323 (dependents and R CMD check): 33 same, 0 new failures, kit129 825/0 with the env, prot-norm-core message text byte-identical to e6e1cbad (F8), R CMD check identical. N-04 (the T5 supplied_controls iteration, a test-construction defect) is closed by instrument runs 4 (47481672651) and 5 (47483692634) under VAL-537: on head 250 passed, 0 failed; on base T5 fails in both iterations and F4 fails. Total spend 173.92 of 175 core-h.
+
+**Open.** The implementation audit re-read (Addendum 2: READY); 3.6 figures after the validation run; public harness
 changes; public group counts for P10; proteomics and transcriptomics replay journeys; the owner's wording (the "Share of the features kept as
 controls" label and the NEWS sentence).
 
