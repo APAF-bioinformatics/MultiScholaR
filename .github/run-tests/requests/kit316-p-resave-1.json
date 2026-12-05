@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637; audit I-06), prediction CP-P: test-kit247-design-resave.R alone on the final tree, 90-minute limit",
+  "label": "KIT-316 CP-P design resave at e67e063b",
+  "package_commit": "e67e063b4d14b905a94a2a8832e3ef58d62148fe",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit247-design-resave.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-kit247-design-resave.R": 90
+  },
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

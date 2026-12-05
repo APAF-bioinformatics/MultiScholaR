@@ -1,0 +1,45 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637; audit I-06), prediction CP-P: the base side (staging head alone) of the 22 dependents files that are not ok on the final tree",
+  "label": "KIT-316 CP-P base side, 22 files at staging 487b0673",
+  "package_commit": "487b06736c3ecef30917fa34f39e057c0f198424",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-prot-norm-core.R",
+    "test-gui-entry-proteomics.R",
+    "test-kit254-omics-correlation-skip.R",
+    "test-omic-da-module.R",
+    "test-omic-norm-module.R",
+    "test-module-ci-trx-summary.R",
+    "test-gui-entry-metabolomics.R",
+    "test-omic-enrich-module.R",
+    "test-omic-summary-module.R",
+    "test-trx-norm-module.R",
+    "test-prot-ruv-factors-in-model.R",
+    "test-dia-limpa-ruv-rules.R",
+    "test-gui-entry-lipidomics.R",
+    "test-module-ci-trx-norm.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-workflow-trx-declarations.R",
+    "test-module-ci-trx-qc.R",
+    "test-workflow-omics-declarations.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-kit127-omics-ruv-factors.R",
+    "test-workflow-operation-registry.R",
+    "test-omic-design-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

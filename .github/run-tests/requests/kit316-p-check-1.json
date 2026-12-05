@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637; audit I-06), prediction CP-P: R CMD check of the final tree against the staging head, no test file",
+  "label": "KIT-316 CP-P check, base 487b0673 vs head e67e063b",
+  "package_commit": "e67e063b4d14b905a94a2a8832e3ef58d62148fe",
+  "base_commit": "487b06736c3ecef30917fa34f39e057c0f198424",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
