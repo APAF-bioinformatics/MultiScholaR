@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-316 implementer: parse check after the merge of v0.9-staging b51b7ba1 (KIT-313): package install and load, sim files, dry runs (prediction L1 addendum C); not counted evidence",
+  "label": "KIT-316 parse check on the merged head 9f4d0101",
+  "package_commit": "9f4d0101f70cf92b3f76ced9f2623dba66362896",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_parse.R",
+      "args": [],
+      "timeout_minutes": 15
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
