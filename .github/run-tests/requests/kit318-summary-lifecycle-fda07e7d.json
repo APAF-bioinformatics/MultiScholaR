@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-318 implementer: section 6 summary lifecycle re-send (VAL-619): H-only crash, duplicate seed, pilot file in the folder; instrument check only; check budget",
+  "label": "KIT-318 summary lifecycle fda07e7d",
+  "package_commit": "fda07e7d7ccf14471474d165484f4b4ea3354ad5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-318/sim/k318_summary_lifecycle.R",
+      "args": [
+        "k318-summary-life"
+      ],
+      "env": {},
+      "out": "k318-summary-life/report",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
