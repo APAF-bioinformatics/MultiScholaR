@@ -18,3 +18,5 @@ k313-dependents-check-5f0e3534	47473699323	410.0	27.33	171.16
 k313-new-files-54d3f09f-n04-resend2	47481672651	19.7	1.32	172.48
 k313-new-files-0fc70f99-run5	47483692634	21.6	1.44	173.92
 k313-analysis-9658af3e	47489288117	17.6	1.17	(branch-local; this branch file only; lane total not re-derived)
+k313-analysis-rem1-ee1d7789	47493016701	19.4	1.29	(branch-local; first pair, 6 head failures of one group)
+k313-analysis-rem1-96b91956	47494111817	20.8	1.39	(branch-local; correction pair, head 283/0)
