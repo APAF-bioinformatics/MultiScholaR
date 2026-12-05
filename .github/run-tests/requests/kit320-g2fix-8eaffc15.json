@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-320 implementer: correction, new file head only after two G2 test-code defects (no result for G2); base none; predictions kit-320/predictions.md",
+  "label": "KIT-320 new file G2 fix",
+  "package_commit": "8eaffc15ca49e866cf018aa03b5813f701e1a56f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit320-batch-exact-se.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
