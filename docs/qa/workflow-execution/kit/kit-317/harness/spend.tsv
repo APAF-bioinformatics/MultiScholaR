@@ -35,4 +35,6 @@ S3 lane (ceiling 20 core-h, separate from the closed 26 lane; started 2026-12-05
 47491611910	683	0.76	S3 base 1
 47491614035	682	0.76	S3 head 1 (1 fixture slip: per-assay NULL written as {})
 47492711628	809	0.90	S3 head 2 (VAL-537 instrument run 1 of the S3 lane)
-S3 lane total	2174	2.42	ceiling 20 core-h, 17.59 left
+47496309001	662	0.74	S3 repair base 2
+47496310963	689	0.77	S3 repair head
+S3 lane total	3525	3.92	ceiling 20 core-h, 16.08 left
