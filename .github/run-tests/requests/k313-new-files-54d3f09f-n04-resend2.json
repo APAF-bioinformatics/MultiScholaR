@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-313 implementer: N-04 repair, single-file re-send (VAL-54 instrument-defect re-send 2 of 3 on this lane): the T5 lipidomics supplied case through the request path",
+  "label": "KIT-313 N-04 single file, base 0febf064 (8789aecc + fixed file) versus head 54d3f09f",
+  "package_commit": "54d3f09fe54a360b9d398f2f6ae20ea3bd9fce61",
+  "base_commit": "0febf064f81224a2300c065e7b47a5dc3ad04d49",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-first-pass-cap-and-check.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
