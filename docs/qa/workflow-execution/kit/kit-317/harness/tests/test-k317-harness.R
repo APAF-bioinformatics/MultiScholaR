@@ -866,3 +866,55 @@ test_that("P-07: the exported error class is written in full (a class with digit
     out <- withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
     expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_no_plan")
 })
+
+test_that("Q-01: no count leaves in L0 when a count column holds NA, and digits in a status text are masked", {
+    d <- withr::local_tempdir(); out <- file.path(d, "out"); src <- file.path(d, "src.tsv")
+    writeLines(c("scope\trun\tstatus\tn_bad\tsamples_after_collapse",
+                 "plan\tr_a\tfail: 3 of 12 matrix columns unmatched\t3\t6",
+                 "plan\tr_b\tok\tNA\tNA",
+                 "plan\tr_c\tfail: 2 label(s) not mapped\tNA\t4"), src)
+    expect_true(k317IsNumericCol(c("NA", "3", "NaN", "Inf")))
+    expect_false(k317IsNumericCol(c("NA", "NaN", "")))
+    k317L0ExportTable(src, file.path(out, "schema-check.tsv"))
+    txt <- readLines(file.path(out, "schema-check.tsv"))
+    expect_false(any(grepl("[0-9]", txt)))                                   # no digit of any count survives
+    expect_false(any(grepl("n_bad|samples_after_collapse", txt[[1L]])))
+    expect_identical(k317L0Guard(out), 1L)
+    # the guard refuses each planted form
+    for (x in list(c("run\tn_bad", "r\tNA", "q\t4"), c("run\tcnt", "r\tNA", "q\t4"), c("run\tstatus", "r\tfail: 3 unmatched"))) {
+        plant(file.path(out, "schema-check.tsv"), paste(x, collapse = "\n"))
+        expect_identical(refusal_class(k317L0Guard(out)), "k317_export_violation")
+        expect_length(list.files(out, recursive = TRUE, all.files = TRUE, no.. = TRUE), 0L)
+    }
+})
+
+test_that("Q-02, Q-04: an L0 scorer error stops the job with a class and exit 1; an unclassed error prints no raw message", {
+    tmp <- withr::local_tempdir()
+    job <- file.path(tmp, "val-private", "job"); dir.create(job, recursive = TRUE)
+    writeLines("class\tcolumn", file.path(job, "plan-check-u.tsv"))
+    run_sj <- function() withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
+    writeLines(c("run\tunit\tpair_rule\tfull_unit", "u@none\tu\tnone\t"), file.path(job, "plan-u.tsv"))      # a plan the scorer's schema-check refuses (it lacks required columns)
+    out <- run_sj()
+    expect_identical(attr(out, "status"), 1L)
+    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_scorer_error")
+    expect_false(any(grepl("L0 schema-check complete", out, fixed = TRUE)))
+    expect_identical(list.files(file.path(tmp, "o"), recursive = TRUE, all.files = TRUE, no.. = TRUE), "error-class.txt")
+    unlink(file.path(tmp, "o"), recursive = TRUE)
+    writeLines(c("run\tunit", "u@none\tu"), file.path(job, "plan-u.tsv"))      # lacks pair_rule: an unclassed R error in the job's set-up
+    out2 <- run_sj()
+    expect_identical(attr(out2, "status"), 1L)
+    expect_false(any(grepl("argument is of length zero|Error in", out2)))      # Q-04: the raw R message stays in the private log
+    expect_true(any(grepl("L0 score-job failed: script_error", out2, fixed = TRUE)))
+    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "script_error")
+})
+
+test_that("Q-05: the generator judges each map at the package commit, not in the working tree", {
+    skip_if(Sys.which("python3") == "" || Sys.which("git") == "")
+    d <- withr::local_tempdir()
+    msha <- digest::digest(file = file.path(root, bl_root, "manifest.tsv"), algo = "sha256")
+    base <- c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha)
+    head <- withr::with_dir(root, system2("git", c("rev-parse", "HEAD"), stdout = TRUE))
+    r1 <- gen(file.path(d, "g1"), c(base, "--package-commit", head)); expect_identical(r1$status, 0L)
+    r2 <- gen(file.path(d, "g2"), c(base, "--package-commit", strrep("0123456789", 4L))); expect_identical(r2$status, 1L)
+    expect_true(any(grepl("not tracked at the package commit", r2$out)))
+})
