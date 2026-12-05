@@ -87,3 +87,5 @@ run_id	request	job	conclusion	job_minutes	core_h
 47515630965	run-tests kit302-t5-1fd9d481	tests head 2	success	19.8	1.32
 47515630965	run-tests kit302-t5-1fd9d481	results	success	0.5	0.03
 47515630965	run-tests kit302-t5-1fd9d481	TOTAL		183.4	12.22
+47520820175	run-tests kit302-ff3-c400a63b	TOTAL		12.1	0.81
+47522729993	run-tests kit302-t6-acfff50d	TOTAL		85.1	5.67
