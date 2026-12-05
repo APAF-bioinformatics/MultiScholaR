@@ -312,8 +312,8 @@ test_that("G1 guards: a design without a batch declares no field, and the earlie
 })
 
 test_that("G2 the label and the limpa report sentence", {
-    expect_match(omicGuiRuvRecordTexts()$se_contrasts_fit, "holds only the group means", fixed = TRUE)
-    expect_false(grepl("exact when no factor is in the model", omicGuiRuvRecordTexts()$se_contrasts_fit, fixed = TRUE))
+    expect_match(omicGuiRuvRecordTexts()[["se_contrasts_fit"]], "holds only the group means", fixed = TRUE)
+    expect_false(grepl("exact when no factor is in the model", omicGuiRuvRecordTexts()[["se_contrasts_fit"]], fixed = TRUE))
     root <- testthat::test_path("..", "..")
     sources <- list.files(file.path(root, c("R", "inst")), pattern = "[.](R|rmd)$", recursive = TRUE, full.names = TRUE)
     expect_false(any(vapply(sources, function(path) any(grepl("exact when no factor is in the model", readLines(path, warn = FALSE), fixed = TRUE)),

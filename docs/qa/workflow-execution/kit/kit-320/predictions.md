@@ -44,3 +44,9 @@ test-kit315-lipid-metab-ruv-panel (49 files).
 
 First pass 38 core-h (priced 34.4 from the recorded per-file seconds, A1-08), one correction pass 10 (48 total). Core-h = job minutes x 4 / 60.
 Stop at the ceiling. One send each; a resend only for a mechanics failure with no result, under a new request name, recorded.
+
+## Outcome of Run 1 (added after reading)
+Held except one instrument defect: base 44 passed, 24 failed, 2 errors (predicted failures on T1-T5, G2 by value; T5 error); head 76 passed, 0 failed,
+1 error in G2 (`omicGuiRuvRecordTexts()` returns an atomic vector, so `$se_contrasts_fit` is invalid: a test-code defect, fixed to `[["se_contrasts_fit"]]`).
+The G2 expectations after the error did not run on head. R CMD check: 0 errors, 3 warnings, 3 notes on both, no finding only on head. 3.46 core-h.
+Correction (instrument fix, new request name kit320-g2fix): new file head only, prediction 0 failed, 0 errors on head.
