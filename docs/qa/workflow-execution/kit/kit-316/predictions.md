@@ -380,3 +380,26 @@ One correction pass if a prediction fails; a mechanics failure with no result is
 **Not predicted with confidence.** Where a test opens the proteomics normalisation tab on a managed session while the figures hold the application, the diagnostics were computed in the application before the repair and now wait for a timer that a test does not advance. A list of actions, a log or a count captured there may differ from E13 (fewer in-process lines, or a request that arrives later). Such a difference is this ticket's and is analysed before anything else is sent. If it is a hard-coded list in a test, it is corrected under the rule of outcome item 9; if the product does something the repair did not intend, the repair is corrected. One correction pass.
 
 **Budget.** About 5.1 core-h on the engineering line, which brings it to about 123 of 124. Nothing further can be sent on that line after it.
+
+## E16. ONDISK F-02 follow-up after taking staging: `control_ids` travels as a saved list (coordinator, 2026-12-05; written before any request; NOT SENT: the engineering line does not hold it)
+
+**Bounded item.** The coordinator: ondisk-f02 is in v0.9-staging (499bdf5a); when kit-316 takes staging, by merge, (1) add `control_ids` to `WORKFLOW_SUPPLIED_LIST_PARAMETERS` and (2) add one test, a managed diagnostics request with 2,000 control ids, after `test-ondisk-f02-request-path.R` P1. Files: `R/utils_workflow_execution.R` (one name and its comment), `tests/testthat/test-kit316-ruv-diagnostics-panel.R` (one test). Exit: the fail-first pair below as predicted.
+
+**Merge.** origin/v0.9-staging 3c77d97e9 into kit-316 (448269905), a normal merge, no conflict. It brings the supplied-list transport (`R/utils_workflow_execution.R`), one line of `helper-workflow-omics-worker.R`, the two `test-ondisk-f02-*.R` files and ledger rows. KIT-314 is not in staging yet.
+
+**Change.** `WORKFLOW_SUPPLIED_LIST_PARAMETERS` gains `control_ids`. Nothing else: the controller's stash, the worker's resolve and the size bound all read that vector; the diagnostics action already takes the list as characters; an absent list stays absent. By search, `control_ids` is a request parameter of the diagnostics alone.
+
+**Test** ("F-02 a managed diagnostics request with 2,000 control ids ..."): the lipidomics route, stage `before`, the cheap part (D5 reads the list); the fixture's 140 controls, one identifier with a non-ASCII letter and pads to 2,000. Through `runWorkflowAction` with an application and a stand-in for the service launch, as P1: the file the worker is launched with holds `supplied_list`, `sha256`, `count` (2,000) and no identifier; the controller's own request keeps the identifiers; the worker's entry point runs that file; the product equals the in-process product of a twin project (`assays`, stage, part, scale, control list); D5 finds 70 usable controls in the first assay.
+
+**This is the first test that runs the diagnostics action through the worker's entry point** (`workflowWorkerMain`); the earlier ones call the action in process or give a stub runner.
+
+**Request, when the line allows** (`kit316-m-f02-1`): the panel file, head against base + file (the tree of the merge 448269905 with the head's test file).
+
+**Predictions.**
+- Head: 19 tests, 566 expectations (552 + 14), none failed.
+- Base + file: the 18 earlier tests pass (552). The new test passes its first expectation and then stops with an error at submission, "unsupported execution parameters" (the 2,000 identifiers are about 128 KiB against the 64 KiB bound): 553 passed, 1 error.
+- The two `test-ondisk-f02-*.R` files, if they are added to the request: the status they have on staging (not seen by me).
+
+**Not predicted with confidence (never run, written without R).** The service stand-in and the acceptance for a product-only action (P1 is a state-producing step with a completion context; this action has none); whether D5's usable count stays 70 with identifiers the data do not hold. A failure in those mechanics with no result is an instrument defect of the test (VAL-54).
+
+**Budget.** About 1.9 core-h for the pair (two jobs). The engineering line stands at about 123 of 124 after E15, so this is not sent until the coordinator decides the line.

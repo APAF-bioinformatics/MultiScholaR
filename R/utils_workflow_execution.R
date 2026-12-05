@@ -2462,13 +2462,14 @@ createWorkflowApplicationSlice <- function(stem, policy) {
 }
 
 
-#' The request parameters that carry a supplied identifier list (ONDISK F-02): the controls a quality filter protects and
-#' the controls of a RUV step. A request's file carries each one as a saved table with its hash, whatever its length.
+#' The request parameters that carry a supplied identifier list (ONDISK F-02): the controls a quality filter protects,
+#' the controls of a RUV step and the same control list as a RUV diagnostics request carries it (KIT-316, `control_ids`).
+#' A request's file carries each one as a saved table with its hash, whatever its length.
 #' The saved tables are content-addressed and rooted by no snapshot (a repeated list reuses its entity; the store never
 #' deletes single entities): a bounded leak, one entity per distinct list, consistent with the store. `itsd_feature_ids` and
 #' the sample filter's `inclusion_list` stay inline: internal standards and sample ids number tens, and 64 KiB holds about 900.
 #' @noRd
-WORKFLOW_SUPPLIED_LIST_PARAMETERS <- c("protected_features", "ruv_control_ids")
+WORKFLOW_SUPPLIED_LIST_PARAMETERS <- c("protected_features", "ruv_control_ids", "control_ids")
 
 #' The hash of a supplied list as sent: the exact identifiers in their order.
 #' @noRd
