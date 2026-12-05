@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-302 step 2: fail-first of the new tests on the base code (tests-only commit) and the S-2 base digests",
+  "label": "KIT-302 fail-first 1268515a (base code + new tests)",
+  "package_commit": "1268515a07d96a8eaf3296283ffd14cfb24384ea",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/s2-digests.R",
+      "args": [
+        "s2-out"
+      ],
+      "out": "s2-out",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
