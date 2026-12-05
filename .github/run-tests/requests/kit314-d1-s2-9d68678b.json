@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-314 confirming run D-1 (audit R-04, VAL-634): S2 cell S8, runs 21-40, arms 1, 17, 51, 53; diagnostic only; predictions-d1.md",
+  "label": "KIT-314 D-1 S2 B1 diagnostic at 9d68678b",
+  "package_commit": "9d68678bac479710b505a44697824226f4ed7412",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_s2.R",
+        "k314-d1-s2",
+        "20",
+        "20",
+        "4",
+        "S8",
+        "21"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K124_ARMS": "1,17,51,53",
+        "K314_D1": "1"
+      },
+      "out": "k314-d1-s2",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
