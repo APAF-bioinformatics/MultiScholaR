@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-318 audit S03 run (coordinator ceiling 29 core-h for I04, 14.8 spent; projection from measured times about 10.5 core-h): staging base against the repaired head; predictions in predictions-selectable.md committed at the head before this request",
+  "label": "KIT-318 S03 repaired head",
+  "package_commit": "e2842cfe46be1fdbd6dec7fcaea80a4ffd36f1ed",
+  "base_commit": "7a5f2b3c7d91603f534ca8506b93bcecfd708a03",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-norm-module.R",
+    "test-kit318-trx-legacy-estimation.R",
+    "test-omics-summary-core.R",
+    "test-omic-summary-module.R",
+    "test-trx-norm-module.R",
+    "test-module-ci-trx-da.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
