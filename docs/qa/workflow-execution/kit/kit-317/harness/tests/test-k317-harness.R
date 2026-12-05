@@ -605,3 +605,18 @@ test_that("generator: L0 requests set K317_L0=1, the pinned allowlist, no score-
     expect_match(q$scripts[[1L]]$out_pattern, "schema-check|l0-status")
     expect_false("K295_SCORER" %in% names(q$scripts[[1L]]$env))
 })
+
+test_that("VAL-589: the Cox species:human frame is set per option, by position, replacing the uncentred entry; no other Cox row carries it", {
+    env <- new.env(parent = globalenv()); src295(env)
+    expect_identical(env$k295FrameRules("cox", "none", "k161", "uncentred"), "species:human")
+    expect_identical(env$k295FrameRules("cox", "legacy_automatic", "k161", "uncentred"), "species:human")
+    expect_identical(env$k295FrameRules("cox", "groups_all_features", "k161", "uncentred"), "species:human")
+    for (o in c("supplied_controls", "first_pass_nulls", "legacy_manual")) expect_identical(env$k295FrameRules("cox", o, "k161", "uncentred"), "uncentred")
+    expect_identical(env$k295FrameRules("ion1", "none", "k161", "uncentred"), "uncentred")      # only the Cox set
+    expect_identical(env$k295FrameRules("cox", "none", "share,k161", "uncentred,uncentred"), "uncentred,species:human")      # one entry per truth id
+    cfg <- env$k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
+    opts <- c("none", "supplied_controls", "first_pass_nulls", "legacy_automatic")
+    cells <- data.frame(run = paste0("cox@", opts), unit = "cox", option = opts, route = "prot_lfq", set = "cox", variant = "N1", design = "A", induced = "", exit = "completed", stringsAsFactors = FALSE)
+    plan <- env$k295BuildPlan(cells, cfg, design_file_of = function(r) NA_character_, primary_of = function(r) "", controls_keys_of = function(r) "k")
+    expect_identical(plan$truth_frame_rules, c("species:human", "uncentred", "uncentred", "species:human"))
+})

@@ -448,10 +448,9 @@ for (unit_id in unit_ids) {
                 if (length(replica_opts)) plan$replica <- plan$run %in% vapply(unique(c("none", replica_opts)), function(o) runname(unit_id, o), "")   # KIT-317 L-05: job b's replica rows are marked; the report leaves them out
                 k295Write(plan, file.path(job, paste0("plan-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv")))
                 # KIT-317 H-01 (e): the scorer's plan check with --files semantics, inside the job where the files exist; classes and columns only.
-                # cox_frame_missing is the open item of H-01 (b) (plan-config cannot express a per-option Cox frame), reported, not refused here
                 pc <- tryCatch(k317InJobPlanCheck(plan), error = function(e) data.frame(class = paste0("plan_check_error:", class(e)[[1L]]), column = NA_character_))
                 k295Write(pc, file.path(out, "plan-check.tsv"))
-                checks <- rbind(checks, data.frame(check = "plan_check_files_clean", result = !any(setdiff(pc$class, "cox_frame_missing") != ""), n_cells_compared = nrow(pc)))
+                checks <- rbind(checks, data.frame(check = "plan_check_files_clean", result = nrow(pc) == 0L, n_cells_compared = nrow(pc)))
                 for (run in plan$run) {
                     src <- file.path(rec_out, run, "record.json")
                     if (file.exists(src)) { dir.create(file.path(job, "records", run), showWarnings = FALSE); file.copy(src, file.path(job, "records", run, "record.json"), overwrite = TRUE) }

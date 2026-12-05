@@ -142,7 +142,7 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    nuisance_cols = paste(nz$cols, collapse = ","), nuisance_types = paste(nz$types, collapse = ","),
                    nuisance_missing = paste(nz$missing, collapse = ","), batch_main = bm,
                    rep_col = rep_col, truth_dir = if (is.function(truth_dir_of)) truth_dir_of(r$unit) else truth_dir, truth_ids = cf$truth_ids, truth_modes = cf$truth_modes,
-                   truth_frame_rules = cf$truth_frame_rules, truth_complete_null = cf$truth_complete_null, contrast_map = contrast_map,
+                   truth_frame_rules = k295FrameRules(r$set, r$option, cf$truth_ids, cf$truth_frame_rules), truth_complete_null = cf$truth_complete_null, contrast_map = contrast_map,
                    primary_contrast = pc, primary_file = file.path(dirname(dfile), "primary.txt"),
                    nuisance_readings = if ("nuisance_readings" %in% names(cf)) k295KeepReadings(cf$nuisance_readings, nz$cols) else "",
                    rep_from = if ("rep_from" %in% names(cf)) cf$rep_from else "", display_assay = cf$display_assay, bootstrap = cf$bootstrap, seed = cf$seed,
@@ -385,4 +385,17 @@ k295KeepReadings <- function(readings, available) {
     g <- if (nzchar(readings)) trimws(strsplit(readings, ";", fixed = TRUE)[[1L]]) else character()
     keep <- vapply(g, function(x) all(trimws(strsplit(x, ",", fixed = TRUE)[[1L]]) %in% available), logical(1))
     paste(g[keep], collapse = ";")
+}
+
+#' KIT-317 VAL-589 (a 3.2 exception: rows added, no carried value changed): the Cox `species:human` frame on the Cox rows of the options none, the shipped default
+#' (groups_all_features) and legacy_automatic only. The list is positional, one entry per truth id: the entry of the k161 truth is replaced (the uncentred frame is always
+#' computed by the scorer as well); no second entry is appended.
+K317_COX_FRAME_OPTIONS <- c("none", "groups_all_features", "legacy_automatic")
+k295FrameRules <- function(set, option, truth_ids, rules) {
+    if (!grepl("^cox", set, ignore.case = TRUE) || !(option %in% K317_COX_FRAME_OPTIONS)) return(rules)
+    ids <- trimws(strsplit(truth_ids, ",", fixed = TRUE)[[1L]]); ids <- ids[nzchar(ids)]
+    fr <- trimws(strsplit(rules, ",", fixed = TRUE)[[1L]]); fr <- fr[nzchar(fr)]
+    fr <- c(fr, rep("uncentred", max(0L, length(ids) - length(fr))))[seq_along(ids)]
+    fr[[if ("k161" %in% ids) match("k161", ids) else 1L]] <- "species:human"
+    paste(fr, collapse = ",")
 }

@@ -130,8 +130,7 @@ def run_checks(files, plan_files):
     for pf in plan_files:
         r = subprocess.run([rscript, "--vanilla", PLAN_CHECK_SCORER, pf], cwd=ROOT, capture_output=True, text=True)   # the skeleton has no files on disk: --files runs in the job (counted.R)
         lines = [x for x in r.stdout.splitlines() if x.strip()]
-        bad = [x for x in lines if not x.startswith("cox_frame_missing ")]   # H-01 (b), open: plan-config cannot express a per-option Cox frame
-        if r.returncode != 0 and bad: refuse("scorer plan check refused: " + "; ".join(bad)[:300])
+        if r.returncode != 0: refuse("scorer plan check refused: " + "; ".join(lines)[:300])
         if r.returncode not in (0, 1): refuse("scorer plan check failed to run")
 
 def skeleton_plan(name, jobs, path):
@@ -221,7 +220,7 @@ def main(argv=None):
                "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
                "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " <plan> [--files in the job]"],
                "post_run_checks": ([H + "/k317-replica-check.R <job a out> <job b out> (R6b job b replica rows: instrument condition, never reported)"] if rq.endswith("-b") and "r6b" in rq else []),
-               "open_items": ["H-01 (b): the Cox species frame is not expressible per option in plan-config.tsv", "bd and bdn2 tokens wait for S3"]}
+               "open_items": ["bd and bdn2 tokens wait for S3"]}
         json.dump(rec, open(os.path.join(outdir, "records", f"{rq}.record.json"), "w"), indent=2)
     with open(os.path.join(outdir, "sizing.tsv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(sizing_rows[0].keys()), delimiter="\t"); w.writeheader(); w.writerows(sizing_rows)
