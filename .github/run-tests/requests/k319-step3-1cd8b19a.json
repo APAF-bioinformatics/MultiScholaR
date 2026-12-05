@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-319 correction pass: render fix (01k, 01q), KIT-082 probe count of the hint read (fails first on base), frozen outputs; new file again; check",
+  "label": "KIT-319 correction pass, base+probe a9c8eb55 vs head 1cd8b19a",
+  "package_commit": "1cd8b19aedff1ac7da019e3bbcde782654c1e726",
+  "base_commit": "a9c8eb5579d95ad6a973e9b2113ec27eda86104b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit319-concentration-hint.R",
+    "test-workflow-omics-application-reads.R",
+    "test-omic-qc-module.R",
+    "test-lipid-01k-qc-intensity-shared.R",
+    "test-metab-01q-qc-intensity-module-characterization.R",
+    "test-module-ci-lipid-qc.R",
+    "test-module-ci-metab-qc.R",
+    "test-kit312-qc-modules-control-list.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
