@@ -6,3 +6,4 @@ k317sc2-head-e427cf94	47455814889	e427cf94d00e8825f468c6ad8b9aa8cc8fea8246	corre
 k317sc3-ff-aae7f52e	47457585545	aae7f52e5d69446bc2de8002e786844b1aa010bc	correction pass: fail-first rerun after the one test-text correction	20 tests: 18 of 20 fail or error; the two carried-identity tests pass (base against base)
 k317sc3-head-68ca0c43	47457588714	68ca0c43859474a5488efc7c4e83dc512fb8e896	correction pass: head rerun	84 tests (64 KIT-295 + 20 KIT-317), 0 failed, 0 errors
 k317sc4-head-243b44ec	47461060163	243b44ec4e392ce91eea12a63b6a0ed4dcc878f5	plan-check pass (N-01 VAL-589, N-03, N-04): head only, no fail-first (the check file is absent on the base)	84 tests, 0 failed, 0 errors; the plan-check test holds 37 expectations
+k317sc5-head-a0414a38	47465934263	a0414a38e630badf4d6257f0a8444ae8071e1d32	plan-check pass (harness N-02: key space over all truth roles): head only	84 tests, 0 failed, 0 errors; the plan-check test holds 39 expectations

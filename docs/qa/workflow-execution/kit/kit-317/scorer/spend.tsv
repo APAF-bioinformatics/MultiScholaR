@@ -6,4 +6,5 @@ k317sc2-head-e427cf94	47455814889	12.7	0.85	scripts 12.1 + plan 0.6
 k317sc3-ff-aae7f52e	47457585545	11.1	0.74	scripts 10.7 + plan 0.4
 k317sc3-head-68ca0c43	47457588714	13.4	0.89	scripts 13.1 + plan 0.3
 k317sc4-head-243b44ec	47461060163	12.3	0.82	scripts 11.9 + plan 0.4
-total		77.9	5.20	budget 10
+k317sc5-head-a0414a38	47465934263	11.2	0.75	scripts 10.8 + plan 0.4
+total		89.1	5.95	budget 10
