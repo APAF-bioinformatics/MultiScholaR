@@ -1,9 +1,9 @@
 {
-  "requested_by": "KIT-313 section 5.2 pilot, simulator s2: 20 runs per cell, seeds 9001-9020, head A; instrument projection only, sets no limit",
-  "label": "KIT-313 pilot s2 head A 7815b1ed",
-  "package_commit": "7815b1edc2ef439f619bdd9722f640d983fb2f8e",
+  "requested_by": "KIT-313 5.2 pilot s2, seeds 9001-9020, projection only. R tree head A 7815b1edc = freeze ecdb3c8d (A1-A3). sha256: common 80f76cad s1 88091b4a s2 5c9da751 s3 772d6d22 s4 5463f8d6 lifecycle 5e4aa296",
+  "label": "KIT-313 pilot s2 head A 7815b1ed freeze ecdb3c8d",
+  "package_commit": "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16",
   "base_commit": "none",
-  "tools_ref": "",
+  "tools_ref": "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16",
   "tests": [],
   "shards": 1,
   "file_timeout_minutes": 45,

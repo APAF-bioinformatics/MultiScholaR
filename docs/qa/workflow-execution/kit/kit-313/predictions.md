@@ -59,7 +59,7 @@ Run copies and tooling (`docs/qa/workflow-execution/kit/kit-313/sim/`, this comm
 | `k313_common.R` | `80f76cadd541fd2954240ad1f7a5d93657bff5e3970fb31018899e59fdc78c38` |
 | `s1_classic.R` | `88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237` |
 | `s2_limpa.R` | `5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169` |
-| `s3_trx.R` | `772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c` |
+| `s3_trx.R` | `772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c` (after A3; was `718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45`) |
 | `s4_lipid_metab.R` | `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff` (after A1, A2; was 60dd2f26...) |
 | `k313_lifecycle.R` | `5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69` (after A1; was 05e9ab82...) |
 
@@ -157,7 +157,7 @@ before the first public request; nothing in the probe depends on them.
 
 ## S5.6 Ceilings, order, attempts for the lifecycle probe
 
-The simulator ceiling is 500 core-hours in total (VAL-556), inclusive of the probes; the public ceiling is 75. **The probe is the
+The simulator ceiling is 500 core-hours in total (VAL-556), inclusive of the probes (superseded for the 5.2 runs by VAL-604: the ceiling is the pilot projection plus 10 percent, recorded in a further ledger row before the setting send; the cut order applies only above 1,200 core-hours, after a report to the coordinator); the public ceiling is 75. **The probe is the
 only request sent under this section now**: one script job per simulator plus one deliberate-failure job (five jobs, 40 minutes
 each at most). Estimated cost: about 40 runs per simulator (25 in the five new cells with 11 arms, 12 for the identity check
 against the base script), at most 5 core-hours for the five jobs together; ceiling declared **10 core-hours** (job minutes x 4 /
