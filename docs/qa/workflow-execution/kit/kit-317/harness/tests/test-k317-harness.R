@@ -646,7 +646,7 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     md <- file.path(d, "maps"); dir.create(md); file.copy(list.files(hdir, "^l0-map", full.names = TRUE), md)
     r1 <- gen(file.path(d, "g4"), c(base, "--l0-map-dir", shQuote(md)))
     expect_identical(r1$status, 1L); expect_true(any(grepl("not tracked", r1$out)))
-    writeLines("pair_id\tkind\tl0_key\tref_key\tfields", file.path(md, "l0-map-b.tsv"))
+    writeLines("pair_id\tkind\tl0_key\tref_key\tfields", file.path(md, "l0-map-a.tsv"))
     r2 <- gen(file.path(d, "g5"), c(base, "--l0-map-dir", shQuote(md)))
     expect_identical(r2$status, 1L); expect_true(any(grepl("differs from its pinned", r2$out)))
     o <- file.path(d, "gen")
@@ -858,4 +858,11 @@ test_that("P-03: induced records stay out of the identity compare, and the statu
     map <- data.frame(pair_id = c("p1", "p2"), kind = "within", l0_key = c(r$identity$cell_key[r$identity$run == "A15_supplied_controls"], r$identity$cell_key[r$identity$run == "A15_none"]),
                       ref_key = r$identity$cell_key[r$identity$run == "A15_none"], fields = "fingerprint", stringsAsFactors = FALSE)
     expect_false(any(k317BlindCompare(r$identity, map)$result == "missing"))
+})
+
+test_that("P-07: the exported error class is written in full (a class with digits, k317_l0_no_plan, is not truncated)", {
+    tmp <- withr::local_tempdir()
+    dir.create(file.path(tmp, "val-private", "job"), recursive = TRUE)
+    out <- withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
+    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_no_plan")
 })
