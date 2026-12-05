@@ -143,3 +143,6 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47449816481	kit316-s-pilot-s1-b-1	plan	success	0.33	0.02
 47449816481	kit316-s-pilot-s1-b-1	scripts	success	21.57	1.44
 47449816481	kit316-s-pilot-s1-b-1	results	success	0.42	0.03
+47486132147	kit316-s-parse-2	plan	success	0.50	0.03
+47486132147	kit316-s-parse-2	scripts	success	9.60	0.64
+47486132147	kit316-s-parse-2	results	success	0.52	0.03
