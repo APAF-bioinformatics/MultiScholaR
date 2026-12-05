@@ -518,7 +518,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         ruv_model$ruv_k_rule, ruv_model$k, ruv_result$ruv_k_estimate %||% NA_integer_)
                     # KIT-313: the joint check under the design first_pass_nulls (the earlier rule included: it warns, never
                     # refuses); a refusal stops the step before its checkpoint.
-                    if (identical(parameters$ruv_design, "first_pass_nulls")) {
+                    if (identical(parameters$ruv_design, "first_pass_nulls") && ruvFirstPassCurrent()) {
                         check <- ruvDesignCorrelationCheck(ruv_model$W, ruvFactorGroups(ruv_model$W, normalized@design_matrix,
                             normalized@sample_id, normalized@group_id), "proteomics", "RUV-III")
                         ruvSignalDesignCorrelation(check, "proteomics", first_pass_parameters$share %||% NA_real_, ruv_model$k)
@@ -1752,7 +1752,7 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
     # KIT-313: the joint check under the first-pass control rule (the earlier rule included: it warns, never refuses); a
     # refusal stops the step before anything is saved. The limpa route passes the design its control rule names.
     first_pass_check <- NULL
-    if (parameters$ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE)) {
+    if (parameters$ruv_control_rule %in% c("first_pass_drop_top_25", RUV_FIRST_PASS_RULE) && ruvFirstPassCurrent()) {
         first_pass_parameters <- ruvFirstPassParameters(parameters, TRUE)
         first_pass_check <- ruvDesignCorrelationCheck(factors$W, ruvFactorGroups(factors$W, object@design_matrix, object@sample_id,
             object@group_id), "dia_limpa", "RUV-III")

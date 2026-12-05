@@ -907,6 +907,12 @@ workflowReplayRuleOptions <- function(step, declaration) {
     options <- list()
     for (marker in intersect(names(declaration$fixed), names(workflowReplayRuleMarkers)))
         options[[workflowReplayRuleMarkers[[marker]]$option]] <- workflowReplayRule(step, marker)
+    # KIT-313: a step recorded under the current first-pass rule replays with the check's bounds it recorded
+    if ("ruv_first_pass_controls" %in% names(declaration$fixed) && identical(workflowReplayRule(step, "ruv_first_pass_controls"),
+        workflowReplayRuleMarkers$ruv_first_pass_controls$current)) {
+        recorded <- ruvFirstPassRecordedCheck(step)
+        if (!is.null(recorded)) options[["MultiScholaR.ruv_first_pass_recorded_check"]] <- recorded
+    }
     options
 }
 

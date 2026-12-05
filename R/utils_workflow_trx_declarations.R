@@ -525,9 +525,11 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL) {
     }
     n_controls <- length(controls$control_genes)
     list(chosen = list(k = k, percentage = 100 * n_controls / nrow(x$counts), n_controls = n_controls, control_genes = controls$control_genes),
-        ruv_design = list(id = ruv_design, method = controls$method, control_rule = controls$control_rule, unmatched = controls$unmatched,
-            list_sha256 = controls$list_sha256, k = k, k_rule = k_rule, applied = applied, reason = reason, test_form = if (applied) "factors_in_model" else "none",
-            first_pass_share = first_pass$share, first_pass_min = first_pass$min),
+        # KIT-313: the share and floor only where the first-pass variant is declared, so that any other step, and a record made
+        # before the change, keep the product 0.9.1 wrote
+        ruv_design = c(list(id = ruv_design, method = controls$method, control_rule = controls$control_rule, unmatched = controls$unmatched,
+            list_sha256 = controls$list_sha256, k = k, k_rule = k_rule, applied = applied, reason = reason, test_form = if (applied) "factors_in_model" else "none"),
+            if (!is.null(first_pass$share)) list(first_pass_share = first_pass$share, first_pass_min = first_pass$min)),
         k_record = if (!none) k_record, k_estimate = if (estimated) k_record$estimate, control_genes = controls$control_genes, control_source = controls$control_rule, mode = "declared",
         settings = parameters[trxRuvDesignParameterNames])
 }
@@ -573,7 +575,7 @@ trxRuvsOperation <- function(binding) {
             }
             # KIT-313: the joint check of W against the groups under the design first_pass_nulls (the earlier rule included:
             # it warns, never refuses); a refusal stops the step before anything is saved.
-            first_pass_check <- if (!is.null(declared) && identical(declared$id, "first_pass_nulls")) {
+            first_pass_check <- if (!is.null(declared) && identical(declared$id, "first_pass_nulls") && ruvFirstPassCurrent()) {
                 check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics", declared$method)
                 ruvSignalDesignCorrelation(check, "transcriptomics", declared$first_pass_share %||% NA_real_, grid$chosen$k)
             }

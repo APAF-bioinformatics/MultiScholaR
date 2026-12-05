@@ -337,11 +337,12 @@ test_that("(T1, T2, T4) lipidomics: the capped controls, the joint check in the 
     expect_match(conditionMessage(stopped), "assay", fixed = TRUE)
     expect_identical(stopped$omic, "lipidomics")
     expect_identical(stopped$share, 0.5)
-    # a record made before replays without a refusal, the check still recorded
+    # a record made before replays without a refusal, and without the check: no check runs and none of its fields is recorded
+    # (decision of 2026-12-05: the product is the one 0.9.1 wrote)
     withr::with_options(list(MultiScholaR.ruv_first_pass_controls = "drop_top_25"), {
         replay <- kit313Quiet(base$kernel(object, kit313LipidParameters(), store))
         expect_identical(replay$factors$pos$W, earlier$factors$pos$W)
-        expect_true(is.numeric(replay$factors$pos$ruv_first_pass$ruv_design_correlation))
+        expect_null(replay$factors$pos$ruv_first_pass)
     })
     # the shown text of a stopped lipidomics run carries the value and the bound
     shown <- NULL

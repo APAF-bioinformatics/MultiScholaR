@@ -265,7 +265,7 @@ ruvDesignSeInflation <- function(W, group) {
 #'   (`no_factors`, `not_computed`, `below_bound`, `warning`, `refusal`), `ruv_design_correlation_warning_domain` and
 #'   `ruv_design_correlation_refusal_domain` (`inside`, `outside`), `ruv_design_correlation_groups`, `ruv_design_correlation_samples_per_group`, `ruv_design_se_inflation`.
 #' @noRd
-ruvDesignCorrelationCheck <- function(W, group, omic, estimator, limits = ruvDesignCorrelationLimits()) {
+ruvDesignCorrelationCheck <- function(W, group, omic, estimator, limits = ruvDesignCorrelationLimits(), assay = NULL) {
     out <- list(ruv_design_correlation = NA_real_, ruv_design_correlation_bound = NA_real_, ruv_design_correlation_refuse_bound = NA_real_,
         ruv_design_correlation_outcome = "no_factors", ruv_design_correlation_warning_domain = NA_character_,
         ruv_design_correlation_refusal_domain = NA_character_,
@@ -283,6 +283,15 @@ ruvDesignCorrelationCheck <- function(W, group, omic, estimator, limits = ruvDes
     out$ruv_design_correlation_groups <- length(sizes)
     out$ruv_design_correlation_samples_per_group <- as.integer(min(sizes))
     out$ruv_design_se_inflation <- ruvDesignSeInflation(W, group)
+    # a replay of a step recorded under this rule uses the bounds the step recorded, never the live limits table
+    recorded <- ruvRecordedCheck(assay)
+    if (!is.null(recorded)) {
+        out[names(recorded)] <- recorded
+        out$ruv_design_correlation_outcome <- if (!is.na(out$ruv_design_correlation_refuse_bound) &&
+            value > out$ruv_design_correlation_refuse_bound) "refusal" else
+            if (value > out$ruv_design_correlation_bound) "warning" else "below_bound"
+        return(out)
+    }
     domain <- function(bound) ruvDesignCorrelationStratum(limits, omic, estimator, length(sizes), ncol(W), min(sizes), bound)
     warning_stratum <- domain("warning")
     refusal_stratum <- domain("refusal")
@@ -346,6 +355,45 @@ ruvFirstPassMarkerFixed <- function(estimator = FALSE) {
     markers <- workflowReplayRuleMarkers
     c(list(ruv_first_pass_controls = markers$ruv_first_pass_controls$current),
         if (estimator) list(ruv_first_pass_estimator = markers$ruv_first_pass_estimator$current))
+}
+
+#' The bounds a step recorded, for its replay (KIT-313, decision of 2026-12-05): the option
+#' `MultiScholaR.ruv_first_pass_recorded_check` is set only while a recorded step replays (`workflowReplayRuleOptions`), a
+#' list by assay name (`step` for a step with no assays) of the four fields that read the limits table. A live run has none.
+#' @param assay The assay's name, or NULL. @return The assay's fields, or NULL.
+#' @noRd
+ruvRecordedCheck <- function(assay = NULL) {
+    recorded <- getOption("MultiScholaR.ruv_first_pass_recorded_check")
+    if (is.null(recorded)) NULL else recorded[[assay %||% "step"]]
+}
+
+#' The bounds a recorded step holds (KIT-313): from its outcomes, one set per assay or one for the step; NULL for a step
+#' that recorded none (a record made before the change).
+#' @param step One step of an analysis record.
+#' @return A list by assay name of the check's bound fields, or NULL.
+#' @noRd
+ruvFirstPassRecordedCheck <- function(step) {
+    fields <- c("ruv_design_correlation_bound", "ruv_design_correlation_refuse_bound", "ruv_design_correlation_warning_domain",
+        "ruv_design_correlation_refusal_domain")
+    o <- step$outcomes
+    value <- function(x) {
+        x <- unlist(x)
+        if (!length(x)) NA else x[[1L]]
+    }
+    numeric_fields <- fields[1:2]
+    take <- function(get) {
+        out <- lapply(stats::setNames(fields, fields), get)
+        out[numeric_fields] <- lapply(out[numeric_fields], as.numeric)
+        out[fields[3:4]] <- lapply(out[fields[3:4]], as.character)
+        out
+    }
+    per_assay <- o[[paste0(fields[1L], "_per_assay")]]
+    if (length(per_assay)) {
+        return(lapply(stats::setNames(names(per_assay), names(per_assay)), function(assay)
+            take(function(field) value(o[[paste0(field, "_per_assay")]][[assay]]))))
+    }
+    if (is.null(o[[fields[1L]]])) return(NULL)
+    list(step = take(function(field) value(o[[field]])))
 }
 
 #' The names of the joint check's record fields (`ruvDesignCorrelationCheck`).

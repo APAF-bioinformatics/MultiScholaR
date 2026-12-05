@@ -1430,8 +1430,8 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                     record$ruv_k_estimate %||% NA_integer_)
                 # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
                 # stops the step, the message names the assay (no record is kept of a refused step).
-                if (identical(design, "first_pass_nulls")) {
-                    check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III")
+                if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent()) {
+                    check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III", assay = assay)
                     ruvSignalDesignCorrelation(check, omic, first_pass_parameters$share %||% NA_real_, record$k %||% NA_integer_,
                         assay = if (length(factors) > 1L) assay)
                     record$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share, first_pass_parameters$min,
@@ -1464,7 +1464,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 tested_matrix = "uncorrected", ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping)
             final <- store$checkpoint(corrected, paste0(binding$prefix, "-ruv-corrected"))
             corrected <- assays <- NULL
-            list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
+            result <- list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
                 best_k = k, control_count = lapply(factors, `[[`, "control_count"),
                 percentage = lapply(factors, function(record) NA_real_), ruv_k_rule = rule, ruv_k_seed = seed_used,
                 ruv_k_estimate = lapply(factors, `[[`, "ruv_k_estimate"), k_estimate = lapply(factors, `[[`, "k_estimate"),
@@ -1474,8 +1474,6 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 # KIT-129 fifth pass item 3: the supplied list by section 1e's names; per assay its controls are
                 # `control_count` (those observed in every sample) and the records' `control_ids`.
                 ruv_control_rule = if (supplied) "supplied_list", ruv_control_list_sha256 = if (supplied) parameters$ruv_control_list_sha256,
-                # KIT-313: the first-pass variant's share and floor (absent: the earlier rule)
-                ruv_first_pass_control_share = first_pass_parameters$share, ruv_first_pass_control_min = first_pass_parameters$min,
                 ruv_control_list_count = if (supplied) length(listed), ruv_control_list_unmatched = if (supplied) unmatched,
                 # KIT-312 (ticket 3.7): the listed standards ITSD normalisation removed (only when there are any)
                 ruv_control_list_removed_as_itsd = if (length(itsd_removed)) itsd_removed,
@@ -1485,6 +1483,11 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALS
                 ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
+            # KIT-313: the first-pass variant's share and floor; a record made before the change (the earlier rule) has neither, so
+            # that its product is the one 0.9.1 wrote
+            if (ruvFirstPassCurrent()) result[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
+                first_pass_parameters$share, first_pass_parameters$min)
+            result
         })
 }
 
@@ -2338,7 +2341,7 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
             outcomes$ruv_control_count_per_assay <- as.list(saved$control_count)
             outcomes$ruv_k_permutations_per_assay <- lapply(saved$k_estimate, function(estimate) estimate$permutations %||% NA_integer_)
             # KIT-313: the first-pass rule's share and floor as their own fields, and the joint check per assay (this design only).
-            if (identical(saved$ruv_design, "first_pass_nulls")) {
+            if (identical(saved$ruv_design, "first_pass_nulls") && !is.null(saved$ruv_first_pass_control_share)) {
                 outcomes[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
                     saved$ruv_first_pass_control_share %||% RUV_FIRST_PASS_EARLIER_SHARE, saved$ruv_first_pass_control_min %||% 0L)
                 for (field in ruvDesignCorrelationFieldNames()) {
