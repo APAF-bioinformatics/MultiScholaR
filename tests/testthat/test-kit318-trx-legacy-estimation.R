@@ -264,7 +264,7 @@ test_that("(T9, managed) the managed legacy step with raw counts gives the in-pr
     local_mocked_bindings(workflowExecutionBuildIdentity = function() strrep("f", 64),
         finishWorkflowExecutionJob = function(owner, status) { owner$job <- NULL; list(status = status) }, .package = "MultiScholaR")
     in_process <- kit318Fixture()
-    kit318Legacy(in_process, extra = list(ruv_estimation_counts = "raw"))
+    run <- kit318Legacy(in_process, extra = list(ruv_estimation_counts = "raw"))
     reference <- trxDeclReference("trx_screen")
     fixture <- trxDeclarationsOwner(withr::local_tempdir(), reference$dir)
     withr::defer(closeDIAStateAdapter(fixture$owner))
@@ -284,6 +284,8 @@ test_that("(T9, managed) the managed legacy step with raw counts gives the in-pr
     k <- sum(startsWith(names(x$design), "W_"))
     expect_gt(k, 0L)
     expect_identical(unname(kit318W(x, k)), unname(kit318W(kit318Inputs(in_process$owner), k)))
+    # and it is the earlier rule's W (on base the parameter is not read and the worker gives the upper-quartile W)
+    expect_identical(unname(kit318W(x, k)), kit318Earlier(x$counts, x$design, run$grid$value$chosen$control_genes, k))
 })
 
 test_that("(T8, VAL-643) the tab offers the choice and only raw travels with the grid's parameters", {
