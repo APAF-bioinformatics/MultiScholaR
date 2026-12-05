@@ -38,11 +38,13 @@ K316_PINS <- list(
         s2_limpa.R = "5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169",
         s3_trx.R = "718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45",
         s4_lipid_metab.R = "5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff")),
-    list(commit = "85f528d1c63ce6997b7ff32f091786359242cfc4", dir = "docs/qa/workflow-execution/kit/kit-314/sim", files = c(
-        k314_common.R = "259a9a6ba2fc1a46ed49b4232a546c81f2c74b25bea8c302bf10dff63e0e02b2",
-        k314_s1.R = "fe4f1307518cbaf707eed5259c9b9d482421fbfc02e05b98e701740c952c7c6c",
-        k314_s2.R = "66dbdd0e339832a1d9195ba758294adca442d61c3f6512dbd56558bf2132aa4d",
-        k314_s3.R = "2bc02c2a0f3bb7d9f8e935fd72e373b004e9159d3aa6327afae0ae11ee2f753c")))
+    # origin/kit-314 at 001e3a5ec (Part B and C on staging b51b7ba1; not landed yet: re-pinned again when it lands)
+    list(commit = "001e3a5ec5a42296ffeda7fa4dcec5e1ded7814e", dir = "docs/qa/workflow-execution/kit/kit-314/sim", files = c(
+        k314_common.R = "38c9c11884761c977f759759d55327a9c5be369eb78c7848bc1014ba7a809bfb",
+        k314_s1.R = "46946d6b4ff3505567550d50a47b8f4dd1d7c5064ff7fa0711a9803881f9f0d0",
+        k314_s2.R = "6066b0b2b79bfcef6b75f7e4c2ec10978ebc59fce7da68882d40e413166d9145",
+        k314_s3.R = "03bb91e1b38836c9b4cf367197dfd41d369581f0962f1eb2791af102c50c2f15",
+        k314_s4.R = "658c92dd19196f74199e196aa06038fbccd5d53fa20a5e43623fab28a42f1ae9")))
 K316_CELL_INDEX <- c(T025 = 43L, T05 = 44L, T1 = 45L, CR = 46L, R6N12 = 47L)
 K316_RULE_CELLS <- c("BN", "BA")
 K316_DECOY_CELLS <- c("C0", "C3", "CR")
@@ -87,13 +89,15 @@ k316WrapperEdits <- function(path) {
     scope <- new.env(parent = globalenv())
     eval(parse(text = lines[seq(from, to - 1L)], keep.source = FALSE), envir = scope)
     if (!is.list(scope$edits) || !length(scope$edits)) stop("k316: no edits in ", basename(path), call. = FALSE)
+    # what else the run copy defines there is called by its patched text (k314_s4.R: k314S4Cells)
+    for (name in setdiff(ls(scope), c("edit", "edits"))) assign(name, get(name, envir = scope), envir = globalenv())
     scope$edits
 }
 
 # Reads the base script, applies the KIT-314 run copy's edits and then `edits`, parses, and (unless K316_DRYRUN) evaluates
-# it in the global environment with this command line. `wrapper` is the KIT-314 run copy's file name, or NULL for a
-# script that has none (lipid/metab): its run copy then lists every edit itself, the first three of a k314 run copy
-# (K314_ARGS, the KIT-313 common file from K314_BASE_DIR, k314OverrideComplete) among them.
+# it in the global environment with this command line. `wrapper` is the KIT-314 run copy's file name (every script has
+# one since KIT-314's k314_s4.R), or NULL for a script without one: its run copy then lists every edit itself, the first
+# three of a k314 run copy (K314_ARGS, the KIT-313 common file from K314_BASE_DIR, k314OverrideComplete) among them.
 k316Run <- function(simulator, base_script, wrapper, edits, command_args) {
     base_dir <- k316Materialise()
     Sys.setenv(K314_BASE_DIR = base_dir)
@@ -111,6 +115,7 @@ k316Run <- function(simulator, base_script, wrapper, edits, command_args) {
     if (nzchar(deadline)) options(MultiScholaR.ruv_diagnostics_deadline = as.numeric(deadline))
     dir.create(command_args[[1L]], recursive = TRUE, showWarnings = FALSE)
     assign("K314_ARGS", command_args, envir = globalenv())
+    if (length(command_args) >= 6L) Sys.setenv(K124_FIRST_RUN = as.character(command_args[[6L]]))   # as k314Run (KIT-314 audit F2)
     base::eval(parse(text = text, keep.source = FALSE), envir = globalenv())
     invisible(TRUE)
 }

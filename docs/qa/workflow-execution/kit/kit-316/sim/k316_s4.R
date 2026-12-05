@@ -1,9 +1,9 @@
-# KIT-316 run copy of S4 (lipidomics and metabolomics): the KIT-313 script s4_lipid_metab.R with the edits below and no
-# others (read at the pin of k316_common.R; KIT-314 has no run copy of this script, so every edit is listed here). Usage,
-# from the repository root with the package loadable and OMP_NUM_THREADS=1 (K124_ARMS names the arms; arm 1 must be among them):
+# KIT-316 run copy of S4 (lipidomics and metabolomics): the KIT-313 script s4_lipid_metab.R with the edits of KIT-314's
+# run copy k314_s4.R and then the edits below, and no others (both are read at the pins of k316_common.R). Usage, from
+# the repository root with the package loadable and OMP_NUM_THREADS=1 (K124_ARMS names the arms; arm 1 must be among them):
 #   Rscript docs/qa/workflow-execution/kit/kit-316/sim/k316_s4.R <out dir> <runs per core cell> <runs per stress cell> <cores> <cells> [first run = 1]
-# Edits: (1) K314_ARGS, the KIT-313 common file from K314_BASE_DIR, the k314 and k316 columns on every row (the rows are
-# written whole, so the wrappers of k313Complete add them); (2) the stream numbers of arms 61 to 65; (3) the new cells
+# Edits: (1) the k316 columns on every row (the rows are written whole, so the wrappers of k313Complete add them);
+# (2) the stream numbers of arms 61 to 65; (3) the new cells
 # T025, T05, T1, CR, R6N12 and the rule cells BN and BA (C0's generator; KIT-314's nested and aliased layouts declared)
 # with their seed indexes; the cell's strength where it has one (here the strength is the variance of the whole unwanted
 # part over the median residual variance, 3 at the centre, split equally over the components present: in T025, T05 and
@@ -11,8 +11,9 @@
 # orthogonal to the groups (the same random draw, so no other cell's data moves; the drift keeps the run order nearest
 # correlation 0 with the group score); (4) an unknown cell stops at start with a message; (5) the arms of a cell
 # (k316Arms; BN and BA run arms 1 and 61) and one row, subset `full`, for an arm 61 to 65; (6) the run's declared design
-# (k314Setup: the known batch in S8, the layouts in BN and BA; no batch column otherwise, although the generator's design
-# always carries the two halves of the run as `batch`), its declaration record and the generator record; (7) arms 61 to
+# (the declaration k314_s4.R makes with k314Setup: the known batch in S8, the layouts in BN and BA and of KIT-314's cells;
+# no batch column otherwise, although the generator's design always carries the two halves of the run as `batch`) and
+# the generator record; (7) arms 61 to
 # 65, which return arm 1's tables; (8) under K316_REDACT the table of the script's sharing check, which holds the k of C0,
 # run 1, is not printed to the console (the check runs and stops the script as before; `s4-kernel-check.tsv` is written
 # as before and is not uploaded by this ticket's requests).
@@ -22,7 +23,8 @@
 # one list, five found per assay). The degraded list is the same ids on the contaminated standards (arm 9's: the first
 # standard of each assay shifted in group B). After (arms 62 to 64), as omicsRuvDiagnosticsRunInputs gives it: per assay
 # the log2 matrix that entered RUV (arm 7 and arm 31: the features; arm 8: the features and the standards), the factors
-# of the arm's own estimate (ruvW), the values the test uses (the features, without the standards) and, for arm 8, a
+# of the arm's own estimate (arm 7: the package's, `runOmicsRuvFactors("groups_all_features", k = E, "user")` per assay,
+# as k314_s4.R's arm 7 estimates them; arms 8 and 31: ruvW), the values the test uses (the features, without the standards) and, for arm 8, a
 # kernel that repeats arm 8's estimate without the held-out rows (D8 never calls it: five controls per assay are below
 # its size). An assay whose estimate the harness refuses has no factors, a key `<assay>.refused.status` with the reason,
 # and makes the row `refused`.
@@ -30,15 +32,11 @@ this_file <- sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TR
 source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
 edits <- list(
-    edit('args <- commandArgs(trailingOnly = TRUE)', 'args <- K314_ARGS'),
-    edit('file.path(dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value = TRUE)[[1L]])), "k313_common.R")',
-        'file.path(K314_BASE_DIR, "k313_common.R")', all = TRUE),
-    edit('source(file.path(K314_BASE_DIR, "k313_common.R"))', paste0(
-        'source(file.path(K314_BASE_DIR, "k313_common.R"))\n',
-        'k314OverrideComplete()\n',
-        'k316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))')),
-    edit('stats::setNames(as.integer(K313_ARMS), K313_ARMS))', 'stats::setNames(as.integer(K313_ARMS), K313_ARMS), stats::setNames(61:65, 61:65))'),
-    # the new cells and the rule cells, after the base cells have their indexes
+    edit('k314OverrideComplete()',
+        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))'),
+    edit('"51" = 51L, "52" = 52L)', '"51" = 51L, "52" = 52L, stats::setNames(61:65, 61:65))'),
+    # the new cells and the rule cells, after the base cells and KIT-314's have their positions (KIT-314's loop, which
+    # follows, gives its cells their indexes: BN and BA have the same ones here)
     edit('    for (i in seq_along(cells)) cells[[i]]$index <- i - 1L\n', paste0(
         '    for (i in seq_along(cells)) cells[[i]]$index <- i - 1L\n',
         '    k316_cells <- list(c(cell("T025", "stress"), list(strength = 0.25)), c(cell("T05", "stress"), list(strength = 0.5)),\n',
@@ -46,10 +44,9 @@ edits <- list(
         '        cell("R6N12", "stress", n = 12L, rho = 0.6), cell("BN", "stress"), cell("BA", "stress"))\n',
         '    for (i in seq_along(k316_cells)) k316_cells[[i]]$index <- c(K316_CELL_INDEX, K314_CELL_INDEX[K316_RULE_CELLS])[[k316_cells[[i]]$id]]\n',
         '    cells <- c(cells, k316_cells)\n')),
-    edit('armsOfCell <- function(cell) {', paste0(
-        'armsOfCell <- function(cell) k316Arms(cell$id, if (cell$id %in% K316_RULE_CELLS) "1" else armsOfCellK313(cell),\n',
-        '    if (!is.null(arms_wanted)) suppressWarnings(as.integer(arms_wanted)), labels = TRUE, declared = FALSE)\n',
-        'armsOfCellK313 <- function(cell) {')),
+    edit('armsOfCell <- function(cell) if (cell$id %in% names(K314_SPEC)) k314Arms(cell$id, arms_wanted, labels = TRUE) else armsOfCellK313(cell)\n', paste0(
+        'armsOfCell <- function(cell) k316Arms(cell$id, if (cell$id %in% names(K314_SPEC)) k314Arms(cell$id, arms_wanted, labels = TRUE) else armsOfCellK313(cell),\n',
+        '    if (!is.null(arms_wanted)) suppressWarnings(as.integer(arms_wanted)), labels = TRUE)\n')),
     # CR: the factor is a random direction (mean 0, variance 1), not made orthogonal to the group model
     edit('    e <- stats::residuals(stats::lm(stats::rnorm(n) ~ factor(design$group)))',
         '    e <- if (isTRUE(cell$random_tie)) stats::rnorm(n) else stats::residuals(stats::lm(stats::rnorm(n) ~ factor(design$group)))'),
@@ -79,7 +76,7 @@ edits <- list(
         '}\n',
         '# The after stage of one arm\'s factors, as omicsRuvDiagnosticsRunInputs gives it: `standards` names the standards the\n',
         '# matrix that entered RUV holds (NULL: the features alone); `controls_of` as modelArm takes it.\n',
-        'k316S4After <- function(view, controls_of, standards = NULL, supplied = FALSE, all_features = FALSE, label = "") {\n',
+        'k316S4After <- function(view, controls_of, standards = NULL, supplied = FALSE, all_features = FALSE, label = "", factors_of = NULL) {\n',
         '    declared <- view$k316$design\n',
         '    inputs <- ruvDiagnosticsObjectInputs(k316Object(lapply(view$assays, function(a) if (is.null(standards)) a$y else rbind(a$y, a[[standards]])), declared))\n',
         '    estimated <- lapply(stats::setNames(ASSAYS, ASSAYS), function(assay) {\n',
@@ -87,7 +84,7 @@ edits <- list(
         '        y <- completeY(a, if (!is.null(standards)) a[[standards]])\n',
         '        factorsOf <- function(y, ctl) if (isRefusal(ctl)) ctl else\n',
         '            ruvW(y, groupM(view$design), ctl, a$E, keep = view$design$Sample_ID, residual_df = residualDf(view))\n',
-        '        w <- factorsOf(y, controls_of(a, assay, colnames(y)))\n',
+        '        w <- if (is.null(factors_of)) factorsOf(y, controls_of(a, assay, colnames(y))) else factors_of(assay)\n',
         '        kernel <- if (supplied) function(control_ids, excluded_ids) {   # the arm\'s estimate without the held-out rows\n',
         '            rest <- y[, !colnames(y) %in% excluded_ids, drop = FALSE]\n',
         '            value <- factorsOf(rest, colnames(rest) %in% control_ids)\n',
@@ -130,10 +127,21 @@ edits <- list(
         '    K316_RUN$pack <- k316Pack(pieces, direct, k316PeakMb())\n',
         '    k316NoRuv(view)\n',
         '}\n',
+        '# The factors of arm 7 for one assay, as k314_s4.R\'s arm 7 (k314S4Arm7) estimates them: the package\'s, on the object\n',
+        '# that carries the declared batch, no batch in the model; a matrix, NULL (k = 0) or a refusal.\n',
+        'k316S4Arm7Factors <- function(view, assay) {\n',
+        '    k <- view$assays[[assay]]$E\n',
+        '    if (is.na(k)) return(refusal("k could not be estimated"))\n',
+        '    if (k == 0L) return(NULL)\n',
+        '    record <- k314S4Refuse(quiet(runOmicsRuvFactors(k314S4Object(view, assay), "groups_all_features", as.integer(k), "user"))$factors[[assay]])\n',
+        '    if (isRefusal(record)) return(record)\n',
+        '    if (identical(record$status, "refused")) return(refusal(record$reason))   # the package analyses the assay without RUV\n',
+        '    record$W\n',
+        '}\n',
         'armFunctions[["62"]] <- function(view) {              # arm 7\'s factors: all features, k = E\n',
         '    k316ForceFail(62L, view$k316$run)\n',
         '    k316PeakReset()\n',
-        '    value <- k316S4After(view, allComplete, all_features = TRUE)\n',
+        '    value <- k316S4After(view, allComplete, all_features = TRUE, factors_of = function(assay) k316S4Arm7Factors(view, assay))\n',
         '    first <- ASSAYS[[1L]]\n',
         '    direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && is.matrix(value$factors[[first]])) {\n',
         '        k316Same(value$piece$leaves, k316DirectAfter(view$assays[[first]]$y, view$k316$design, value$factors[[first]], first), first, c("d6", "d7"))\n',
@@ -164,14 +172,12 @@ edits <- list(
         '}\n',
         'armFunctions[["65"]] <- function(view) stop("k316: arm 65 (the declared batch options) is written after KIT-314 Part B is merged", call. = FALSE)\n')),
     # the run number and the declared design travel with the data; the declaration and the generator records
-    edit('    data <- generateData(cell, seed)\n    seconds_E <- system.time(', paste0(
-        '    data <- generateData(cell, seed)\n',
-        '    k314 <- k314Setup(cell$id, data$design[, c("Sample_ID", "group")], if (identical(cell$unwanted, "batch")) data$design$batch, seed)\n',
-        '    data$k316 <- list(run = run, design = if (is.null(k314)) data$design[, c("Sample_ID", "group")] else k314$design[, c("Sample_ID", "group", "batch")])\n',
-        '    seconds_E <- system.time(')),
-    edit('    arm_stats <- list()\n    for (subset in c("full", "complete")) {', paste0(
-        '    arm_stats <- list()\n',
-        '    arm_stats[["k314:run"]] <- k314$info\n',
+    edit('    assign("K314_SETUP", k314, envir = globalenv())\n', paste0(
+        '    assign("K314_SETUP", k314, envir = globalenv())\n',
+        '    data$k316 <- list(run = run, design = if (is.null(k314)) data$design[, c("Sample_ID", "group")] else\n',
+        '        data.frame(Sample_ID = k314$design$Run, group = k314$design$group, batch = k314$design$batch, stringsAsFactors = FALSE))\n')),
+    edit('    if (!is.null(k314)) arm_stats[["k314:run"]] <- k314$info\n', paste0(
+        '    if (!is.null(k314)) arm_stats[["k314:run"]] <- k314$info\n',
         '    arm_stats[["k316:gen"]] <- local({\n',
         '        d <- data$design\n',
         '        drift <- exp(-2 * (d$pos - 1) / (max(data$pos_q) - 1))\n',
@@ -185,8 +191,7 @@ edits <- list(
         '            factor_group_cor = if (data$has_factor) stats::cor(data$f, contrast) else NA,\n',
         '            factor_decoy_cor = if (data$has_factor) stats::cor(data$f, decoy) else NA,\n',
         '            drift_group_cor = if (drifting) stats::cor(drift, contrast) else NA, drift_decoy_cor = if (drifting) stats::cor(drift, decoy) else NA)\n',
-        '    })\n',
-        '    for (subset in c("full", "complete")) {')),
+        '    })\n')),
     # one row (subset `full`) for an arm 61 to 65; its columns are read after it ran
     edit('            if (subset == "full" && arm %in% COMPLETE_ONLY && !same) next\n', paste0(
         '            if (subset == "full" && arm %in% COMPLETE_ONLY && !same) next\n',
@@ -205,4 +210,4 @@ edits <- list(
     edit('expand.grid(arm = arms, subset = "complete", stringsAsFactors = FALSE))',
         'expand.grid(arm = setdiff(arms, as.character(K316_ARMS)), subset = "complete", stringsAsFactors = FALSE))')
 )
-k316Run("S4", "s4_lipid_metab.R", NULL, edits, commandArgs(TRUE))
+k316Run("S4", "s4_lipid_metab.R", "k314_s4.R", edits, commandArgs(TRUE))

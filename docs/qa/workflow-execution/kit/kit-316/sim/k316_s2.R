@@ -72,7 +72,6 @@ edits <- list(
         '        `62` = function() {                                   # arm 7 factors (all proteins, k = E)\n',
         '            k316ForceFail(62L, run)\n',
         '            k316PeakReset()\n',
-        '            k314GuardK(k_e, k314)\n',
         '            declared <- if (is.null(k314)) design else k314$design\n',
         '            factors <- if (k_e > 0L) factorsOf(k_e, all_controls)\n',
         '            state <- quantified\n',
