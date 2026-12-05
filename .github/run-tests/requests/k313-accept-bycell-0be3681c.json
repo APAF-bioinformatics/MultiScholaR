@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-313 5.3 acceptance reporting: false refusals of the accepted limits split by cell (held-out apart), description only outside the pinned script; acceptance data 1b8216d2, script 871101c2; ceiling 1 core-h",
+  "label": "KIT-313 acceptance by-cell description run commit 0be3681c",
+  "package_commit": "0be3681c985bc643b1e86d47683440157408d0fd",
+  "base_commit": "none",
+  "tools_ref": "0be3681c985bc643b1e86d47683440157408d0fd",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/analysis/describe-accept.R",
+      "args": [
+        "k313-by-cell"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313-by-cell",
+      "out_pattern": "\\.(tsv|txt|sha256)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "kit-313-acceptance-data"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
