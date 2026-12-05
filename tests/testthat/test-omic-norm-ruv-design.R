@@ -192,6 +192,11 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
     # measured with the separation rule
     expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
         "not measured with the separation rule for the number of factors.", fixed = TRUE)
+    # the clauses of the earlier note that arm 31 still supports (7.8% null p below 0.05 in C5; power equal to arm 2's)
+    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
+        "and 7.8% of unchanged genes with p below 0.05, more than the acceptance criterion allows)", fixed = TRUE)
+    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
+        "with as much power as an analysis that was given the true unwanted factor.", fixed = TRUE)
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
         features <- tables[[name]]$features

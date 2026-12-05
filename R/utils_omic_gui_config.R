@@ -2022,8 +2022,9 @@ omicGuiRuvTableTrx <- function() {
             source = "KIT-129 1c; KIT-124 S3 arm 35 (scored/confirm-gha): worst cell C2 0.056, power C0 0.76; arm 36: C1 0.076"),
         first_pass_nulls = list(status = "measured", fdp = 0.083, fdp_where = cell[["c5"]], power = 0.77,
             note = paste(omicGuiRuvFirstPassCaution("transcriptomics", "more", paste("8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6")),
-                "Not when the unwanted variation is tied to the groups: it fails there (8.3% false discoveries, as shown). At most",
-                "5.5% in the other scenarios tested.",
+                "Not when the unwanted variation is tied to the groups: it fails there (8.3% false discoveries, as shown, and",
+                "7.8% of unchanged genes with p below 0.05, more than the acceptance criterion allows). At most 5.5% in the other",
+                "scenarios tested, with as much power as an analysis that was given the true unwanted factor.",
                 "Measured with the estimated number of factors; not measured with the separation rule for the number of factors."),
             # KIT-313 3.6: arm 31 of the validation run (the first-pass rule at share 0.75), set run 47519364701; the cells are
             # those the earlier row cited (worst cell C5, power C0), docs/qa/workflow-execution/kit/kit-313/predictions.md AR2

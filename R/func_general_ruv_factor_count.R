@@ -475,7 +475,7 @@ ruvGroupAssociationConsequences <- function() {
                 NA_character_, stringsAsFactors = FALSE)
     }
     # KIT-313 3.6 (transcriptomics only): the first-pass rule at share 0.75 (arm 31, estimated number of factors, edgeR's
-    # exact test) in the cells C0, C5 and S3 (rho 0.6); uncorrected is the shipped No RUV's figure at 0.6, unchanged. With
+    # glmQLFTest, an exact test) in the cells C0, C5 and S3 (rho 0.6); uncorrected is the shipped No RUV's figure at 0.6, unchanged. With
     # the separation rule no arm measured it (the estimator changed): figures and arm NA, the No RUV figure stays. The
     # other omics keep the confirmation round's shipped-code figures: the harness scores S1, S2 and S4 with an approximate
     # contrast step where the shipped test is exact (CHECK-classic-sim-contrasts-20261206, coordinator ruling).
