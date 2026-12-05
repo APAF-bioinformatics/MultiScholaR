@@ -1621,7 +1621,8 @@ omicGuiRuvTable <- function(features, method, rows, selected_with_technical_repl
         at <- match("legacy", names(rows), nomatch = length(rows) + 1L)
         rows <- append(rows, list(
             batch_in_model = list(status = "pending", note = batch_note, source = batch_source),
-            groups_all_features_batch = list(status = "pending", note = batch_note, source = batch_source)),
+            groups_all_features_batch = list(status = "pending", note = batch_note, source = batch_source,
+                needs = rows[["groups_all_features"]]$needs)),
             after = at - 1L)
     }
     reads <- c(corrected_then_tested = "The values are corrected first, and the differential test is run on the corrected values.",

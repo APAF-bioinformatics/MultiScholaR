@@ -1330,6 +1330,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, batch = FALSE) {
                 invalid("the batch designs run under their own declaration, with ruv_batch_column = \"batch\"")
             }
             batch_column <- if (batch_design) parameters$ruv_batch_column
+            batch_levels <- if (batch_design) ruvBatchLevelsText(as.data.frame(object@design_matrix), batch_column)
             slots <- omicsRuvAssaySlots(object)
             assays <- methods::slot(object, slots$data)
             sets <- omicsRuvDesignReplicateSets(object, design, parameters$ruv_grouping_variable)
@@ -1479,7 +1480,10 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE, batch = FALSE) {
                 ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
-            if (batch_design) result_value$ruv_batch_column <- batch_column
+            if (batch_design) {
+                result_value$ruv_batch_column <- batch_column
+                result_value$ruv_batch_levels <- batch_levels
+            }
             result_value
         })
 }
@@ -2328,7 +2332,8 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
                 ruv_control_list_sha256 = saved$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = if (length(listed)) listed - length(saved$ruv_control_list_unmatched),
                 ruv_first_pass_rule = if (identical(saved$ruv_design, "first_pass_nulls")) "limma_smallest_pairwise_p",
-                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args), ruv_batch_column = saved$ruv_batch_column)
+                ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args), ruv_batch_column = saved$ruv_batch_column,
+                ruv_batch_levels = saved$ruv_batch_levels)
             outcomes$ruv_k_per_assay <- as.list(saved$best_k)
             outcomes$ruv_control_count_per_assay <- as.list(saved$control_count)
             outcomes$ruv_k_permutations_per_assay <- lapply(saved$k_estimate, function(estimate) estimate$permutations %||% NA_integer_)

@@ -63,6 +63,10 @@ if (!is.null(runs)) {
     b1 <- runs[runs$cell == "S8", , drop = FALSE]
     addCheck("complete: B1 (S8) declared labels equal the true ones (mislabelled 0)", nrow(b1) > 0L && all(b1$mislabelled == 0))
     # B1: arm 51 against arm 17 row by row
+    # S4 (audit finding of the S4 lifecycle): arm 17 is the harness's daKernel, which leaves out every feature that cannot estimate
+    # all coefficients; the package's rule keeps a feature whose contrast stays estimable. The two agree where no value is missing,
+    # so S4's B1 identity is read on the complete subset (the full subset differs by that rule, not by the route).
+    if (simulator == "s4") b1 <- b1[b1$subset == "complete", , drop = FALSE]
     a51 <- b1[as.character(b1$arm) == "51", , drop = FALSE]
     a17 <- b1[as.character(b1$arm) == "17", , drop = FALSE]
     keys <- intersect(paste(a51$run, a51$subset), paste(a17$run, a17$subset))
@@ -76,13 +80,9 @@ if (!is.null(runs)) {
         length(keys) > 0L && all(a51$status == "ok") && all(a17$status == "ok") && is.finite(worst) && worst <= tolerance,
         sprintf("%d rows compared, largest absolute difference of a measure %s; statuses 51 %s, 17 %s", length(keys), format(worst),
             paste(unique(a51$status), collapse = ","), paste(unique(a17$status), collapse = ",")))
-    if (simulator != "s3") {
-        direct <- runs$direct_diff[as.character(runs$arm) == "51" & runs$status == "ok"]
-        addCheck("complete: arm 51 equals a direct package call (within 1e-12)", length(direct) > 0L && !anyNA(direct) && all(direct <= 1e-12),
-            sprintf("%d rows, largest difference of a p-value %s", length(direct), format(suppressWarnings(max(direct, na.rm = TRUE)))))
-    } else {
-        addCheck("complete: arm 51 is the direct package call in S3 (no harness test to compare)", TRUE)
-    }
+    direct <- runs$direct_diff[as.character(runs$arm) == "51" & runs$status == "ok"]
+    addCheck("complete: arm 51 equals an independent direct call (within 1e-12)", length(direct) > 0L && !anyNA(direct) && all(direct <= 1e-12),
+        sprintf("%d rows, largest difference of a p-value %s", length(direct), format(suppressWarnings(max(direct, na.rm = TRUE)))))
     addCheck("complete: BN has no arm row", !any(runs$cell == "BN"))
 }
 declarations <- readTable(file.path(complete$dir, sprintf("k314-declarations-%s.tsv", simulator)))

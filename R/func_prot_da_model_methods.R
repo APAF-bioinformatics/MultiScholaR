@@ -329,7 +329,7 @@ setMethod(
       # KIT-314: a state that declares a batch carries it in the model as a fixed term (the named column, never a W).
       batch_column <- theObject@args$ruvCovariates$ruv_batch_column
       if (!is.null(batch_column)) formula_used <- protRuvBatchModel(theObject, formula_used, batch_column)
-      design_for_dpcde <- model.matrix(as.formula(formula_used), theObject@design_matrix)
+      design_for_dpcde <- model.matrix(as.formula(formula_used), ruvBatchFactorDesign(theObject@design_matrix, batch_column))
       samples_in_model <- rownames(design_for_dpcde)
       elist <- limpa_results$quantified_elist
       if (!all(samples_in_model %in% colnames(elist$E))) stop("The quantified EList does not carry every sample of the design.", call. = FALSE)

@@ -1,0 +1,40 @@
+# KIT-314 correction pass after AUDIT-KIT-314-impl-20261205 (predictions, committed before the requests)
+
+Budget (coordinator): engineering ceiling 155 -> 185 core-h for this one pass. Package files changed: R/func_prot_norm_optimization_helpers.R, R/func_prot_da_model_stats.R, R/func_prot_da_model_methods.R,
+R/func_omics_ruv_factors.R, R/utils_workflow_trx_declarations.R, R/utils_workflow_dia_products.R, R/utils_workflow_omics_declarations.R, R/utils_workflow_analysis_record.R,
+R/func_general_ruv_factor_count.R, R/utils_omic_gui_config.R. Parse check of every R/ file and the edited tests: all parse.
+
+## Package findings
+- F3 (landing): the batch is read as a factor of trimmed labels (`ruvBatchFactorDesign`) wherever a model is built for it: classic kernel `runProtRuvModelContrasts` and `protRuvBatchModel`, limpa `design_for_dpcde`,
+  lipid/metab `applyOmicsRuvFactorsToDaInput`, trx `trxDaModelMatrix`. Test per kernel (test-kit314-batch-audit.R): batches coded 1, 2, 3 equal the text-coded fit and a hand `lmFit(~ 0 + group + factor(batch))`;
+  df and the k limit match the fitted model (classic: fit df = declaration residual_df = 12 - rank 4 = 8, limit 7). Fail-first: base-file branch = 0dc035e08 (code before this pass) + the new file.
+  Predicted base: the F3 blocks, F4, F10 and F11 blocks fail (the helper and field do not exist; numeric batch fits one column; the combined option is open with technical replicates; the automatic k falls back);
+  the load smoke, the replay block and parts of the record block pass or error on the missing helpers. Predicted head: 0 failed.
+- F4: `ruv_batch_levels` (sorted trimmed labels joined by `;`) beside `ruv_batch_column` in `RUV_DESIGN_RECORD_FIELDS` (NA when no batch; the 0.9.1 set excludes both) and written in the four families' saved records.
+- F5: tests in the new file: classic batch alone against a hand fit (numeric, text and blank coding), a 0.9.1 record read back from stored JSON with its summary text, a batch step replayed through the request.
+- F10: `groups_all_features_batch` takes its parent's `needs` in limpa and lipid/metab (classic has none).
+- F11: in lipid/metab an estimated k above the batch limit refuses the step (`ruv_k_above_limit`); no fallback to the batch alone. F15: the technical-replicate message counts W columns by `length(w_names)`.
+- F9 and F6: the KIT-313 merge is prepared on a scratch branch and not landed; the merged-head pass with every ticket-named dependent follows its resolution.
+
+## Simulator findings
+- **F1.** Arm 7 has no batch in its model: its limit is the package's n - g - 1 (9 in a 12-sample, two-group cell), not the batch limit. `k314GuardK` now guards arm 52 only, in S1 to S4 alike. **Correction of the ticket
+  5.2 sentence** ("the extended k limit refuses k for arm 7's or arm 52's factors"): it reads "for arm 52's factors". **The earlier BM refusals of arm 7 (S1 20 of 20, S2 2 of 20) were an instrument artifact** of
+  that guard, not a property of BM; BM stays as specified. The pilot figures for arm 7 in BM are void; arm 52 refusals stand as before. Question for the coordinator on the frozen decision table: the guard change does
+  not move any frozen threshold, arm 7 now runs where the package runs it and arm 52 keeps the batch limit; arm 52 against arm 7 in BM no longer reads H by construction. No decision is taken here.
+- **F2.** `K124_FIRST_RUN` is set from argument 6 inside `k314Run`. The pilot's run columns: S1 and S3 9001-9020 (confirmed from the tables); **S2 ran counted run numbers 1-20** (seeds 100000 + 10000 x index + run, run
+  1-20, in every cell). Decision (coordinator): those 20 seeds per cell are declared seen and never counted; the S2 counted runs start at run 21. pilot-projection.md, runs.tsv and the BM note are corrected.
+- **F8.** The harness base is pinned to commit 4c4a3c107aa82ffb2a9fdd66a3a520174068d2fb of kit-313 (its harness files are identical to those at origin/kit-313 2929d584); the sha256 of the five base files and of the
+  patched run copy are appended to every run's meta file.
+- **F7.** S3's direct-call row is now an independent hand edgeR fit (`glmQLFTest` on `~ 0 + group + batch`), p-value difference within 1e-12; the hard-coded TRUE is gone. **B1 (arm 51 equals arm 17) cannot fail in S1 and S3**:
+  both arms run the same package kernel by construction (S1, the pre-run decision; S3, `trxDaFit` in both); the row is an identity by construction there and is not evidence of an independent fixed-batch fit. S2 and S4 compare
+  different routes.
+- **S4 lifecycle (run 47451199663, head 0dc035e08): 19 of 20 rows passed** (completion, forced failure through to the end, unknown cell, BN aliased, arm 51 against the metab route 0). The failed row, B1 arm 51 against arm 17
+  (largest difference 35 in a measure), is read as a rule difference, not a route defect: on the complete subset (no missing values) the two rows are equal; on the full subset arm 17 (the harness's `daKernel`) leaves out every
+  feature that cannot estimate all coefficients (262 features) while the package's per-feature rule keeps a feature whose contrast stays estimable (297). Pre-run decision: S4's B1 identity is read on the complete subset at 1e-12;
+  the full-subset difference is the stated rule difference. Arm 17 is not used in the decision table.
+- **F12.** C0-k314 (= B0's generator and layout) and S8-k314 (= B1 on other seeds) are dropped from the run cells (indexes 39 and 42 unused). **F13.** BN and BA call the package's `assertProtRuvBatchEstimable` for every seed
+  (column `refusal_class`), not one restated declaration.
+
+## Requests (this commit; nothing counted)
+New-file pair (base-file branch kit-314-base-file-ap = 0dc035e08 + test-kit314-batch-audit.R), the affected files (kit314 batch files, omic-norm-ruv-design, kit315, kit129-run-path, the integration input files, base 53ab6227),
+and the lifecycle of S1 to S4 with lifecycle seeds only (9001-9005). Predictions: lifecycle all rows pass (S4's B1 row on the complete subset); no counted request.

@@ -346,9 +346,14 @@ runOmicsRuvFactors <- function(theObject, ruv_design, ruv_k, ruv_k_rule, ruv_con
         }
         # Decision M31: a k the user typed above the assay's limit stops the run, as in classic proteomics and
         # transcriptomics; under an automatic rule the assay is analysed without RUV, with the warning below.
-        if (identical(ruv_k_rule, "user") && identical(record$status, "refused") && identical(record$reason_class, "ruv_k_above_limit")) {
+        # KIT-314 (ticket 3.3, audit F11): where the batch limit binds, an estimated k is refused as well, never replaced.
+        batch_limit_binds <- !is.null(batch_declaration) && isTRUE(k_assay > batch_declaration$residual_df - 1L)
+        if ((identical(ruv_k_rule, "user") || batch_limit_binds) && identical(record$status, "refused") &&
+            identical(record$reason_class, "ruv_k_above_limit")) {
             cli::cli_abort(c("the number of unwanted factors (k) is refused: assay {.val {assay_name}}: {record$reason}",
-                i = "give a smaller k, or choose the estimated count"), class = c("ruv_k_above_limit", "ruv_k_refused"), call = NULL)
+                i = if (identical(ruv_k_rule, "user")) "give a smaller k, or choose the estimated count" else
+                    "the batch leaves too few residual degrees of freedom: use the batch alone in the model, or give a smaller k"),
+                class = c("ruv_k_above_limit", "ruv_k_refused"), call = NULL)
         }
         if (counted && identical(record$status, "none")) record$reason <- counted_k$reason
         factors[[assay_name]] <- c(list(assay = assay_name, status = record$status, reason = record$reason,
@@ -545,6 +550,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     for (name in w_names) design_matrix[[name]] <- unname(w[match(samples, rownames(w)), name])
     if (length(w_names)) formula_string <- paste(formula_string, "+", paste(w_names, collapse = " + "))
     if (!is.null(batch_column)) formula_string <- protRuvBatchFormula(formula_string, batch_column)
+    design_matrix <- ruvBatchFactorDesign(design_matrix, batch_column)
     not_estimable <- character()
     batch_not_estimable <- character()
     model_design <- as.data.frame(design_matrix)
@@ -570,7 +576,7 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
         rlang::abort(sprintf(paste("assay '%s': the model '%s' with the RUV factors leaves no residual degree of freedom between",
             "the biological units: the design has technical replicates, so its %d units, not its %d injections, carry the test;",
             "use fewer factors (at most %d with this formula) or a smaller model"), assay_name, formula_string,
-            length(unique(technical$block)), nrow(x), ncol(w) + unit_df - 1L),
+            length(unique(technical$block)), nrow(x), length(w_names) + unit_df - 1L),
             class = "omics_ruv_no_residual_df", call = NULL)
     }
     if (anyNA(expr_matrix)) {

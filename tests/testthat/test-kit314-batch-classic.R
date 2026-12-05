@@ -122,7 +122,7 @@ test_that("T6 the request selects the variant that declares ruv_batch_column for
 
 test_that("T6 the record fields: NA for an existing option, a 0.9.1 record reads with the new field NA", {
     expect_true("ruv_batch_column" %in% RUV_DESIGN_RECORD_FIELDS)
-    expect_identical(RUV_DESIGN_RECORD_FIELDS_091, setdiff(RUV_DESIGN_RECORD_FIELDS, "ruv_batch_column"))
+    expect_identical(RUV_DESIGN_RECORD_FIELDS_091, setdiff(RUV_DESIGN_RECORD_FIELDS, c("ruv_batch_column", "ruv_batch_levels")))
     existing <- ruvDesignRecordFields(ruv_design = "groups_all_features", ruv_k = 2L)
     expect_identical(names(existing), RUV_DESIGN_RECORD_FIELDS)
     expect_true(is.na(existing$ruv_batch_column))

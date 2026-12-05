@@ -1428,6 +1428,22 @@ assertProtRuvBatchEstimable <- function(design_matrix, group_column) {
   declaration
 }
 
+#' The design with the declared batch as a factor of trimmed labels (KIT-314, audit F3): the declaration counts levels, so a model
+#' must fit levels too; a numeric batch (plates numbered 1, 2, 3) fitted as given would be one linear df.
+#' @param design The design. @param batch_column The batch column, or NULL (the design is returned as it is).
+#' @return The design.
+#' @noRd
+ruvBatchFactorDesign <- function(design, batch_column) {
+  if (!is.null(batch_column) && batch_column %in% colnames(design)) design[[batch_column]] <- factor(trimws(as.character(design[[batch_column]])))
+  design
+}
+
+#' The declared batch's levels as one string (KIT-314, ticket 3.6 `ruv_batch_levels`): the sorted trimmed labels joined by `;`.
+#' @noRd
+ruvBatchLevelsText <- function(design, batch_column = "batch") {
+  paste(sort(unique(trimws(as.character(design[[batch_column]])))), collapse = ";")
+}
+
 #' The DA formula with the declared batch term (KIT-314): the named column appended; a formula that already holds that
 #' term alone is unchanged; one that holds the column inside another term (a respelled `factor(batch)`) is refused.
 #' @param formula_string The DA formula. @param batch_column The batch column.
@@ -1528,7 +1544,7 @@ protRuvModelReplicateSets <- function(theObject, ruv_design, grouping) {
 protRuvBatchModel <- function(theObject, formula_string, batch_column) {
   assertProtRuvBatchEstimable(theObject@design_matrix, theObject@group_id)
   formula_used <- protRuvBatchFormula(formula_string, batch_column)
-  model <- stats::model.matrix(stats::as.formula(formula_used), theObject@design_matrix)
+  model <- stats::model.matrix(stats::as.formula(formula_used), ruvBatchFactorDesign(theObject@design_matrix, batch_column))
   if (nrow(model) - qr(model)$rank < 1L) {
     cli::cli_abort("the model {formula_used} leaves no residual degree of freedom on {nrow(model)} sample{?s}; the test is refused",
       class = "omics_ruv_no_residual_df")

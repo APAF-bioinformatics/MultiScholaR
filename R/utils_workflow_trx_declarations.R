@@ -535,7 +535,7 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, b
     list(chosen = list(k = k, percentage = 100 * n_controls / nrow(x$counts), n_controls = n_controls, control_genes = controls$control_genes),
         ruv_design = list(id = ruv_design, method = controls$method, control_rule = controls$control_rule, unmatched = controls$unmatched,
             list_sha256 = controls$list_sha256, k = k, k_rule = k_rule, applied = applied, reason = reason, test_form = if (applied) "factors_in_model" else "none",
-            batch_column = batch_column),
+            batch_column = batch_column, batch_levels = if (!is.null(batch_declaration)) ruvBatchLevelsText(x$design)),
         k_record = if (!none) k_record, k_estimate = if (estimated) k_record$estimate, control_genes = controls$control_genes, control_source = controls$control_rule, mode = "declared",
         settings = c(parameters[trxRuvDesignParameterNames], if (!is.null(batch_column)) list(ruv_batch_column = batch_column)))
 }
@@ -551,7 +551,7 @@ trxRuvDesignOutcomes <- function(choice) {
         ruv_k = d$k, ruv_k_rule = d$k_rule, ruv_test_form = d$test_form, ruv_applied = d$applied, ruv_not_applied_reason = d$reason,
         k = d$k, negative_control_percentage = choice$chosen$percentage, negative_control_count = choice$chosen$n_controls,
         # KIT-129 integration item 3: the estimate (the count's k, or the count beside the user's k) and its seed.
-        ruv_batch_column = d$batch_column %||% NA_character_,
+        ruv_batch_column = d$batch_column %||% NA_character_, ruv_batch_levels = d$batch_levels %||% NA_character_,
         ruv_k_estimate = choice$k_record$k_estimate %||% NA_integer_,
         ruv_k_seed = choice$k_record$k_seed %||% (if (identical(d$k_rule, "num_sv_be")) choice$settings$ruv_k_seed) %||% NA_integer_)
 }
@@ -646,6 +646,7 @@ trxRealisedFormula <- function(manager, source) {
 #' The DE design (rmd:532-536) with its rank check.
 #' @noRd
 trxDaModelMatrix <- function(pdata, formula) {
+    if ("batch" %in% all.vars(stats::as.formula(formula))) pdata <- ruvBatchFactorDesign(pdata, "batch")
     design_final <- stats::model.matrix(stats::as.formula(formula), data = pdata)
     colnames(design_final) <- make.names(colnames(design_final))
     if (qr(design_final)$rank < ncol(design_final)) {
@@ -830,7 +831,7 @@ trxRouteRecordOutcomes <- function(binding, context, operation, record, outcomes
                 ruv_da_method = if (!is.na(o$ruv_batch_column %||% NA_character_)) {
                     if (isTRUE(o$ruv_applied)) "edger_qlf_factors_batch_in_model" else "edger_qlf_batch"
                 } else if (isTRUE(o$ruv_applied)) "edger_qlf_factors_in_model" else "edger_qlf_none",
-                ruv_batch_column = o$ruv_batch_column %||% NA_character_)
+                ruv_batch_column = o$ruv_batch_column %||% NA_character_, ruv_batch_levels = o$ruv_batch_levels %||% NA_character_)
         }
     } else if (identical(operation, "trx_ruviii_export")) {
         outcomes[c("ruviii_m_source", "k", "negative_control_count")] <- list(value$m_source, value$k, value$control_count)

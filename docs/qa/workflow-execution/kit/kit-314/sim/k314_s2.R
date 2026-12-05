@@ -45,7 +45,7 @@ edits <- list(
         '        k314 <- k314Setup(cell$cell, design, if (cell$batch) as.character(design$batch), seed)\n',
         '        arm_stats[["k314:run"]] <- k314$info\n')),
     edit('        `7` = \\() if (k_e > 0L) inModel(k_e, all_controls) else noRuv(),',
-        '        `7` = \\() { k314GuardK(k_e, k314); if (k_e > 0L) inModel(k_e, all_controls) else noRuv() },'),
+        '        `7` = \\() { if (k_e > 0L) inModel(k_e, all_controls) else noRuv() },'),
     edit('        `31` = \\() k313Arm(31L),', paste0(
         '        `51` = \\() {\n',
         '            k314ForceFail(51L, run)\n',

@@ -52,7 +52,7 @@ edits <- list(
     edit('    arm_stats <- list()\n    object <- function(technical) {',
         '    arm_stats <- list()\n    arm_stats[["k314:run"]] <- k314$info\n    object <- function(technical) {'),
     edit('        `7` = function() in_model(all_controls, E(), "no_tech"),',
-        '        `7` = function() { k314GuardK(E(), k314); in_model(all_controls, E(), "no_tech") },'),
+        '        `7` = function() in_model(all_controls, E(), "no_tech"),'),
     # arm 17 (the true batch in the model) through the package's no-factor kernel with the same settings as arm 51 (exact = FALSE,
     # TREAT trend and robust, M30, the per-feature rule), so that arm 51 against arm 17 tests the wiring of the batch term alone
     edit('        `17` = function() list(tab = da(x, design, NULL, "batch"), k = 0L),', paste0(

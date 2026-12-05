@@ -28,9 +28,9 @@ K314_SPEC <- list(
     BP25 = list(declared = "flip", share = 0.25, true_batch = TRUE), BP50 = list(declared = "flip", share = 0.50, true_batch = TRUE),
     BU = list(declared = "true", true_batch = TRUE), BC = list(declared = "true", true_batch = TRUE),
     BM = list(declared = "true", true_batch = TRUE), BN = list(declared = "nested", true_batch = FALSE),
-    BA = list(declared = "aliased", true_batch = FALSE), `C0-k314` = list(declared = "decoy", true_batch = FALSE),
-    `C3-k314` = list(declared = "decoy", true_batch = FALSE), `C4-k314` = list(declared = "decoy", true_batch = FALSE),
-    `S8-k314` = list(declared = "true", true_batch = TRUE))
+    BA = list(declared = "aliased", true_batch = FALSE), `C3-k314` = list(declared = "decoy", true_batch = FALSE),
+    `C4-k314` = list(declared = "decoy", true_batch = FALSE))
+# Audit F12: C0-k314 (= B0's generator and layout) and S8-k314 (= B1 on other seeds) are not run cells; their indexes 39 and 42 stay unused.
 K314_REFUSAL_CELLS <- c("BN", "BA")
 K314_RUN_CELLS <- names(K314_SPEC)
 K314_REFUSAL_CLASSES <- c("k314_refusal", "prot_ruv_batch_not_estimable", "ruv_k_above_limit", "prot_ruv_factors_unavailable",
@@ -69,12 +69,22 @@ k314Run <- function(simulator, script_name, edits, command_args) {
     suppressMessages(pkgload::load_all(".", quiet = TRUE))
     dir.create(command_args[[1L]], recursive = TRUE, showWarnings = FALSE)
     first_run <- if (length(command_args) >= 6L) as.integer(command_args[[6L]]) else as.integer(Sys.getenv("K124_FIRST_RUN", "1"))
+    Sys.setenv(K124_FIRST_RUN = as.character(first_run))  # audit F2: the base scripts that read only the variable honour argument 6
     runs <- first_run - 1L + seq_len(as.integer(command_args[[3L]]))
     for (cell in intersect(cells, K314_REFUSAL_CELLS)) k314AssertRefusal(simulator, cell, runs, command_args[[1L]])
     arms_cells <- setdiff(cells, K314_REFUSAL_CELLS)
     if (!length(arms_cells)) return(invisible(TRUE))
     assign("K314_ARGS", c(command_args[1:4], paste(arms_cells, collapse = ","), command_args[-(1:5)]), envir = globalenv())
     base::eval(parse(text = text, keep.source = FALSE), envir = globalenv())
+    # Audit F8: the sha256 of the five base files and of the patched run copy, appended to the run's meta file.
+    meta <- file.path(command_args[[1L]], sprintf("%s-runs.meta.txt", tolower(simulator)))
+    if (file.exists(meta)) {
+        base_files <- c("k313_common.R", "s1_classic.R", "s2_limpa.R", "s3_trx.R", "s4_lipid_metab.R")
+        hashes <- vapply(base_files, function(f) if (file.exists(file.path(K314_BASE_DIR, f))) digest::digest(file = file.path(K314_BASE_DIR, f), algo = "sha256") else NA_character_, "")
+        cat(c(paste("KIT-314 base ref:", Sys.getenv("K314_BASE_REF", "(not set: files read from K314_BASE_DIR)")),
+            paste0("KIT-314 base file sha256 ", base_files, ": ", hashes),
+            paste("KIT-314 patched run copy sha256:", digest::digest(text, algo = "sha256", serialize = FALSE))), file = meta, sep = "\n", append = TRUE)
+    }
     invisible(TRUE)
 }
 
@@ -84,12 +94,18 @@ k314AssertRefusal <- function(simulator, cell, runs, out_dir) {
     design <- k314Layout(rep(c("A", "B"), each = 6L), spec$declared)
     rows <- do.call(rbind, lapply(runs, function(run) {
         declaration <- omicBatchDeclaration(design, "group")
+        # Audit F13: the package's own refusal, called for every seed on the layout of the simulator's 12-sample design.
+        refusal_class <- tryCatch({
+            assertProtRuvBatchEstimable(design, "group")
+            "not refused"
+        }, prot_ruv_batch_not_estimable = function(e) "prot_ruv_batch_not_estimable")
         data.frame(simulator = simulator, cell = cell, run = run, seed = 100000L + 10000L * K314_CELL_INDEX[[cell]] + run,
             decl_class = declaration$class, decl_levels = declaration$n_levels, decl_residual_df = declaration$residual_df,
-            stringsAsFactors = FALSE)
+            refusal_class = refusal_class, stringsAsFactors = FALSE)
     }))
     path <- file.path(out_dir, sprintf("k314-declarations-%s.tsv", tolower(simulator)))
     utils::write.table(rows, path, sep = "\t", quote = FALSE, row.names = FALSE, append = file.exists(path), col.names = !file.exists(path))
+    if (!all(rows$refusal_class == "prot_ruv_batch_not_estimable")) stop(sprintf("k314: %s was not refused by the package in %d seed(s)", cell, sum(rows$refusal_class != "prot_ruv_batch_not_estimable")), call. = FALSE)
     if (!all(rows$decl_class == "aliased")) stop(sprintf("k314: %s declared an estimable batch in %d seed(s): the rule must refuse", cell, sum(rows$decl_class != "aliased")), call. = FALSE)
     invisible(rows)
 }
@@ -150,7 +166,8 @@ k314Setup <- function(cell, design, true_batch, seed) {
             k_limit = declaration$residual_df - 1L))
 }
 
-# Arm 7 and arm 52 take k = E; E above n - rank([groups, batch]) - 1 is the extended limit's refusal (R3-02).
+# Arm 52 takes k = E with the batch in its model; E above n - rank([groups, batch]) - 1 is the extended limit's refusal (R3-02).
+# Arm 7 has no batch in its model: its limit is the package's n - groups - 1 and the base scripts' own (audit F1).
 k314GuardK <- function(k, setup) {
     if (!is.null(setup) && k > setup$info$k_limit) {
         stop(structure(class = c("k314_refusal", "s1_refusal", "s3_refusal", "error", "condition"),

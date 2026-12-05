@@ -196,7 +196,7 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_list_found = listed - length(result$ruv_control_list_unmatched), ruv_control_count = model$control_count,
                 ruv_first_pass_rule = if (identical(saved$parameters$ruv_design, "first_pass_nulls")) "limma_f_test_groups",
                 ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
-                ruv_batch_column = saved$parameters$ruv_batch_column)
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
         }
     }
     # KIT-129 sixth pass item 4: DIA with limpa's declared rules, the same fields (today's product names no k rule).
@@ -221,7 +221,7 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_control_count = saved$control_count,
                 ruv_first_pass_rule = if (identical(control_rule, "first_pass_drop_top_25")) "dpcde_f_test_groups",
                 ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
-                ruv_batch_column = saved$parameters$ruv_batch_column)
+                ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
             outcomes$ruv_applied <- isTRUE(saved$ruv_applied)
             outcomes$ruv_not_applied_reason <- saved$ruv_not_applied_reason %||% NA_character_
             association <- result$ruv_group_association

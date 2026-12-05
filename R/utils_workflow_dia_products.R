@@ -410,6 +410,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     invokeRestart("muffleWarning")
                 })
             normalized_reference <- store$checkpoint(normalized, "normalized-science")
+            batch_levels <- if (batch_design) ruvBatchLevelsText(normalized@design_matrix, parameters$ruv_batch_column)
             object <- NULL
             if (parameters$ruv_mode == "skip") {
                 ruv_result <- buildProtNormSkippedRuvResult()
@@ -567,7 +568,10 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
             # Audit F-08: a skipped RUV step applied no design, so none is recorded on its product; the design none is
             # recorded as itself (KIT-129 integration item 2).
             if (none || batch_only) value$parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")] <- parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")]
-            if (batch_design) value$parameters["ruv_batch_column"] <- parameters["ruv_batch_column"]
+            if (batch_design) {
+                value$parameters["ruv_batch_column"] <- parameters["ruv_batch_column"]
+                value$parameters$ruv_batch_levels <- batch_levels
+            }
             if (factors_in_model && parameters$ruv_mode != "skip") {
                 value$parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")] <- parameters[c("ruv_design", "ruv_k_rule", "ruv_k_seed")]
                 if (supplied) value$parameters[RUV_SUPPLIED_LIST_PARAMETERS] <- parameters[RUV_SUPPLIED_LIST_PARAMETERS]
@@ -1827,9 +1831,10 @@ diaRuvCovariatesByRuleKernel <- function(object, parameters, store) {
         ruv_mode = ruv_mode, ruv_result = ruv_result, W = factors$W, best_k = best_k, percentage = NA_real_,
         controls = controls, control_count = control_count, replicate_structure = result$replicate_structure,
         block_reason = result$block_reason, blocks = result$blocks,
-        parameters = parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
+        parameters = c(parameters[c("percentage_min", "percentage_max", "num_components_to_impute", "ruv_grouping_variable",
             "ruv_qval_cutoff", "ruv_fdr_method", "separation_metric", "k_penalty_weight", "adaptive_k_penalty", "ruv_mode",
-            diaRuvCovariatesRuleParameters, if (batch_design) c("ruv_design", "ruv_batch_column"))]),
+            diaRuvCovariatesRuleParameters, if (batch_design) c("ruv_design", "ruv_batch_column"))],
+            if (batch_design) list(ruv_batch_levels = ruvBatchLevelsText(object@design_matrix, parameters$ruv_batch_column)))),
         # KIT-312: the controls removed at the end of the step and their digest
         if (!is.null(removed_controls)) list(ruv_controls_removed = removed_controls,
             ruv_controls_removed_sha256 = trxControlListSha256(removed_controls)), rules)

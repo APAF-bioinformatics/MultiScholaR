@@ -598,12 +598,12 @@ ruvGroupAssociationRecordFields <- c("ruv_group_association", "ruv_group_associa
 RUV_DESIGN_RECORD_FIELDS <- c("ruv_design", "ruv_replicate_structure", "ruv_grouping_variable", "ruv_k_rule", "ruv_k_typed", "ruv_k",
     "ruv_k_estimate", "ruv_k_seed", "ruv_k_permutations", "ruv_control_rule", "ruv_control_list_sha256", "ruv_control_list_count",
     "ruv_control_list_found", "ruv_control_count", "ruv_first_pass_rule", "ruv_da_method", "ruv_se_method", "ruv_test_method",
-    "ruv_batch_column")
+    "ruv_batch_column", "ruv_batch_levels")
 
-#' The field set of a 0.9.1 record (before KIT-314 added `ruv_batch_column`): a record that names these is one of the new
+#' The field set of a 0.9.1 record (before KIT-314 added `ruv_batch_column` and `ruv_batch_levels`): a record that names these is one of the new
 #' designs, and its newer fields read NA.
 #' @noRd
-RUV_DESIGN_RECORD_FIELDS_091 <- setdiff(RUV_DESIGN_RECORD_FIELDS, "ruv_batch_column")
+RUV_DESIGN_RECORD_FIELDS_091 <- setdiff(RUV_DESIGN_RECORD_FIELDS, c("ruv_batch_column", "ruv_batch_levels"))
 
 #' The designs that carry the declared batch (KIT-314): the batch alone in the model, or the groups as replicate sets
 #' with the batch in the model beside the factors.
