@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 audit correction pass: new file base 63c80547 (0dc035e08 + test-kit314-batch-audit.R) vs head bc50d6d7; predictions-audit-pass.md",
+  "label": "KIT-314 audit new file base 63c80547 vs head bc50d6d7",
+  "package_commit": "bc50d6d7bef39e5220e0dcbaf362e4dbd9d96571",
+  "base_commit": "63c80547115a300bc3bf0f888c89ea9614f86cf4",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

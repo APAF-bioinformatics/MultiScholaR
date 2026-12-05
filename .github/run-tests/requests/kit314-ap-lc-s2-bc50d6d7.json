@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 audit pass: lifecycle s2 with lifecycle seeds 9001-9005 only after the F1/F2/F7/F8/F13 changes, not counted; predictions-audit-pass.md",
+  "label": "KIT-314 lifecycle s2 at bc50d6d7",
+  "package_commit": "bc50d6d7bef39e5220e0dcbaf362e4dbd9d96571",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s2",
+        "k314-lc-s2",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s2",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

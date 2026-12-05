@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 audit correction pass: the files its changes touch, base 53ab6227 vs head bc50d6d7 (the full merged-head pass follows the KIT-313 resolution); predictions-audit-pass.md",
+  "label": "KIT-314 audit affected files base 53ab6227 vs head bc50d6d7",
+  "package_commit": "bc50d6d7bef39e5220e0dcbaf362e4dbd9d96571",
+  "base_commit": "53ab62273a7836f0eb8baf2c1999178725d9a109",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-classic.R",
+    "test-kit314-batch-limpa.R",
+    "test-kit314-batch-trx.R",
+    "test-kit314-batch-omics.R",
+    "test-kit314-batch-options.R",
+    "test-kit314-batch-declaration.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-kit129-run-path.R",
+    "test-integration-input-lipid-metab.R",
+    "test-integration-input-transcriptomics.R",
+    "test-workflow-analysis-record.R",
+    "test-omic-gui-config.R",
+    "test-trx-ruv-designs.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
