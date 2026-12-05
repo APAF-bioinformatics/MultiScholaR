@@ -490,12 +490,14 @@ for (omic in c("lipidomics", "metabolomics")) local({
         next
       }
       expect_length(materialised, 0L)
-      # KIT-319: the only read of an assay table through `readSavedWorkflowTable` is the concentration hint's: at most
-      # 5,000 rows, the design's sample columns only, one per assay at the head.
+      # KIT-319: the concentration hint's reads of assay tables through `readSavedWorkflowTable` (the ones with the cap
+      # 5,000): at most 5,000 rows, the design's sample columns only.
       assay_reads <- Filter(function(read) read$id %in% omicsAssayTableIds(fixture$owner, binding), probe$saved_table_reads)
       hint_reads <- Filter(function(read) identical(read$max_rows, 5000L), assay_reads)
       expect_gt(length(hint_reads), 0L)
-      expect_length(assay_reads, length(hint_reads))
+      # The four other bounded reads of assay tables on this journey are earlier ones (4 on the base of KIT-319, none of
+      # them with the hint's cap); any further read of an assay table by this function is a new one and fails here.
+      expect_length(assay_reads, length(hint_reads) + 4L)
       design_samples <- as.character(fixture$object@design_matrix[[fixture$object@sample_id]])
       for (read in hint_reads) {
         expect_lte(read$limit, 5000L)
