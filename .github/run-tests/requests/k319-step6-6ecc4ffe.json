@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-319 correction pass for the probe group: base shows 4 earlier assay reads, head 4 plus the hint's; assertion corrected; base+probe versus head",
+  "label": "KIT-319 probe corrected, base+probe 05bb5119 vs head 6ecc4ffe",
+  "package_commit": "6ecc4ffe1fc35211d4b78ab988c215677287f25a",
+  "base_commit": "05bb5119f1ebe13956247894344614ffb4575d7c",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
