@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-317 harness lane: r0.5 re-pin fail-first, tests only on 097580e02 (expected: 3 new tests fail)",
+  "label": "KIT-317 r0.5 fail-first 097580e02 (expected: 3 failed)",
+  "package_commit": "097580e02b8a11d731ebf1b2eee9aac458c4e612",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
