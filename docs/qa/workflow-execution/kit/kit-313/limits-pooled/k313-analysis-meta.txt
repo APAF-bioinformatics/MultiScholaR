@@ -1,0 +1,14 @@
+ticket: tickets/kit/KIT-313.md r1.7 sha256 f46d366148e51950b7f217c9519d14349b315aa688666f38fab57d7382435b89
+script sha256 871101c2dbf5f9f19c55f803f000c28ba5e3c2302bfbcc43df08271b6b6cd6a2
+script git commit 8eeba20431558bab717bffd073a0f73ddc135cec (clean)
+seed table sha256 8c5b556ba4f41a6f41234305e74fc22f35e4ebb69f60c206324cd049edbb191c
+R: R version 4.6.1 (2026-06-24)
+no simulator cell is confounded (the S4 plate = group class is empty in the run copies)
+mode: set; setting run k313-setting-an3-pooled
+refusal bound rule pooled over the four shares (AN1, AN2)
+input rows 1474000, share-runs used 325070, limits rows 32
+S4 share-runs with different k in the two assays (not pooled): 6996 runs
+strata with a warning bound outside a refusal domain (not shipped): 0
+strata with no limits row because the null quantile rises with samples per group: 0
+limits sha256 c7ad6664566aff8904e90e034d0b4bceb77d7231d4946d262619e26ff0637ba6
+selection sha256 a6fb38f4b6e92dcbfc916ec1745a2ec0e55e56dc4df28c447fcbfae7fb751bbf

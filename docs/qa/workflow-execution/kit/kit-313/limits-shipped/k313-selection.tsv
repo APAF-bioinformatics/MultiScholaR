@@ -1,0 +1,5 @@
+sim	share	cap_shipped	outcome	public_guard	floor	floor_outcome
+S1	NA	FALSE	no share qualifies: ship 0.75 unchanged, tell the owner	not evaluated here (public sets)	20	set
+S2	NA	FALSE	no share qualifies: ship 0.75 unchanged, tell the owner	not evaluated here (public sets)	0	not evaluated: floors are evaluated on S4 and S1 only (:187); floor 0 ships (no floor)
+S3	NA	FALSE	no share qualifies: ship 0.75 unchanged, tell the owner	not evaluated here (public sets)	0	not evaluated: floors are evaluated on S4 and S1 only (:187); floor 0 ships (no floor)
+S4	NA	FALSE	no share qualifies: ship 0.75 unchanged, tell the owner	not evaluated here (public sets)	20	set
