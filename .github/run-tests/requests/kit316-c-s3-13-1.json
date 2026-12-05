@@ -1,0 +1,42 @@
+{
+  "requested_by": "KIT-316 implementer: counted simulator job c-s3-13 (transcriptomics; cells C3; runs 2001 to 2250; all arms; not redacted), plan pilot/counted-plan.tsv at the pin (VAL-647); projected 6.75 core-h",
+  "label": "KIT-316 counted c-s3-13 at 5b059bc4",
+  "package_commit": "5b059bc47ef0367c6cce664de5a67f4fa42cf640",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_s3.R",
+      "args": [
+        "k316-c-s3-13",
+        "250",
+        "250",
+        "4",
+        "C3",
+        "2001"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,8,17,31,51,52,61,62,63,64,65",
+        "K124_FIRST_RUN": "2001"
+      },
+      "out": "k316-c-s3-13",
+      "out_pattern": "^s3-(runs\\.tsv|runs\\.meta\\.txt|timing\\.tsv|events\\.tsv)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [
+    "kit-313",
+    "kit-314"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
