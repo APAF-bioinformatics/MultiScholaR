@@ -11,86 +11,9 @@ K295_PRE_STATE <- c(prot_dia = "protein_replicate_filtered", prot_dia_limpa = "c
                     prot_tmt = "protein_replicate_filtered", lipid_canonical = "lipid_qc_complete",
                     metab_lc = "metab_qc_complete", trx_screen = "trx_qc_complete")
 
-# KIT-313 section 5.1 (public harness): the first-pass cells of the share grid and the earlier-rule cell. Each `_sNNN` id is the
-# design `first_pass_nulls` with the share overridden for the cell's run (`k313WithFirstPassShare`); `_legacy` is the same design
-# under the earlier replay markers (share 0.75, each omic's earlier rounding, RUVg in transcriptomics, no check). Both read like
-# `first_pass_nulls` everywhere else in this file (`k313Design`).
-K313_FIRST_PASS_SHARES <- c(first_pass_nulls_s075 = 0.75, first_pass_nulls_s050 = 0.50, first_pass_nulls_s025 = 0.25,
-                            first_pass_nulls_s010 = 0.10)
-K313_FIRST_PASS_LEGACY <- "first_pass_nulls_legacy"
-K313_FIRST_PASS_OPTIONS <- c(names(K313_FIRST_PASS_SHARES), K313_FIRST_PASS_LEGACY)
-K313_EARLIER_MARKERS <- list(MultiScholaR.ruv_first_pass_controls = "drop_top_25", MultiScholaR.ruv_first_pass_estimator = "ruvg")
-K313_CHECK_FIELDS <- c("ruv_first_pass_control_share", "ruv_first_pass_control_min", "ruv_first_pass_estimator", "ruv_first_pass_variant",
-                       "ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_refuse_bound",
-                       "ruv_design_correlation_outcome", "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain",
-                       "ruv_design_correlation_groups", "ruv_design_correlation_samples_per_group", "ruv_design_se_inflation")
-
-#' The design an option stands for: the first-pass ids of KIT-313 are the design `first_pass_nulls`; every other option is itself.
-k313Design <- function(option) if (option %in% K313_FIRST_PASS_OPTIONS) "first_pass_nulls" else option
-
-#' Run `code` with the first-pass share of every omic's default row set to `share` (the arm override of the share): the app's
-#' request step takes the share from `ruvFirstPassDefaults()` when the request carries none (R/func_ruv_first_pass.R), and no
-#' panel input holds it. The binding is restored on exit. `share` NULL runs `code` as it stands.
-k313WithFirstPassShare <- function(share, code) {
-    if (is.null(share)) return(code)
-    ns <- asNamespace("MultiScholaR")
-    name <- "ruvFirstPassDefaults"
-    old <- get(name, envir = ns)
-    swap <- function(f) { unlockBinding(name, ns); assign(name, f, envir = ns); lockBinding(name, ns) }
-    swap(function() { d <- old(); d$share <- share; d })
-    on.exit(swap(old), add = TRUE)
-    code
-}
-
-#' The check fields of a first-pass step record (KIT-313 3.2): the share, floor, estimator and the joint check's own fields, as
-#' one string each; NULL when the record holds none (a design other than first_pass_nulls, or the earlier rule).
-k313CheckFields <- function(x) {
-    if (!is.list(x)) return(NULL)
-    keep <- x[intersect(K313_CHECK_FIELDS, names(x))]
-    if (!length(keep)) return(NULL)
-    lapply(keep, function(v) paste(format(unlist(v)), collapse = ","))
-}
-
-#' The check fields of every step of an analysis record, by step (`state`, else the position): the step record as the app wrote it.
-k313CheckFromRecord <- function(arec) {
-    if (is.null(arec) || !is.list(arec$steps)) return(NULL)
-    out <- lapply(arec$steps, function(st) k313CheckFields(st$outcomes))
-    names(out) <- vapply(seq_along(arec$steps), function(i) as.character(arec$steps[[i]]$state %||% i)[[1L]], "")
-    out <- Filter(Negate(is.null), out)
-    if (length(out)) out
-}
-
-#' The sidecar `ruv-check.json` of a cell (at most 2 KB): the check fields the route readers and the analysis record found, for the
-#' cells whose `analysis-record.json` is withheld. Over the limit the step record's copy is dropped, then the fields but the outcome.
-k313WriteCheckSidecar <- function(path, reader, record) {
-    write <- function(x) jsonlite::write_json(x, path, auto_unbox = TRUE, null = "null", na = "null")
-    x <- list(reader = reader, step_record = record)
-    write(x)
-    if (file.size(path) > 2048L) { x$step_record <- NULL; write(x) }
-    if (file.size(path) > 2048L) {
-        x$reader <- lapply(x$reader, function(r) r[intersect(c("ruv_first_pass_control_share", "ruv_design_correlation_outcome"), names(r))])
-        write(x)
-    }
-    if (file.size(path) > 2048L) write(list(truncated = TRUE))
-    invisible(path)
-}
-
 #' The arm of an option (KIT-295 4.4) and the arm's RUV run for the action script
 k295Arm <- function(option, route) {
     prefix <- if (startsWith(route, "prot")) "normalization-" else "norm-"
-    if (option %in% K313_FIRST_PASS_OPTIONS) {       # KIT-313 5.1: the design first_pass_nulls, the share arm-overridden, or under the earlier markers
-        a <- msrval::valArmRuvDesign("first_pass_nulls")
-        a$id <- paste0("ruv_", option)
-        if (identical(option, K313_FIRST_PASS_LEGACY)) {
-            inp <- msrval::valArmInputs(a, route)
-            a <- list(id = a$id, kind = "workflow", options = c(inp$options, K313_EARLIER_MARKERS), overrides = inp$overrides)
-            share <- NULL
-        } else {
-            share <- K313_FIRST_PASS_SHARES[[option]]
-            a$first_pass_share <- share
-        }
-        return(list(arm = a, ruv = msrval::valArmRuvRun(a), share = share))
-    }
     # LC-06: the legacy route on lipidomics and metabolomics may keep an assay without RUV (a notice);
     # "applied" would turn that valid outcome into did_not_complete
     legacy_ruv <- if (route %in% c("lipid_canonical", "metab_lc")) "either" else "applied"
@@ -148,7 +71,6 @@ runCell <- function(cell) {
 #' How the harness reads the tables of a cell (the logic of msrval's valCellRuv, written out because that
 #' function is not exported)
 k295CellRuv <- function(route, option) {
-    option <- k313Design(option)
     omic <- if (startsWith(route, "prot")) "proteomics" else if (route == "trx_screen") "transcriptomics" else
         if (route == "lipid_canonical") "lipidomics" else "metabolomics"
     if (option == "none") return("off")
@@ -172,8 +94,7 @@ k295TrxRuv <- function(manager) {
     c(list(k = f(st$ruvs$k), applied = f(st$applied)),
       lapply(o[intersect(c("ruv_design", "ruv_k_rule", "ruv_k", "ruv_k_estimate", "ruv_applied", "ruv_control_count",
                            "ruv_not_applied_reason", "reason"), names(o))], f),
-      list(reason = f(o[["ruv_not_applied_reason"]] %||% o[["reason"]])),
-      list(ruv_check = k313CheckFields(o)))      # KIT-313 5.1: the step record's check fields (NULL for any other design)
+      list(reason = f(o[["ruv_not_applied_reason"]] %||% o[["reason"]])))
 }
 
 #' Proteomics: the RUV step's saved value, read directly (the read `workflowRecordStepOutcomes` makes). Classic
@@ -204,8 +125,7 @@ k295ProtRuv <- function(manager) {
                         ruv_applied = f(r$ruv_applied %||% saved$ruv_applied),
                         ruv_not_applied_reason = f(r$ruv_not_applied_reason),
                         control_count = if (!is.null(saved$control_count)) f(saved$control_count) else
-                            if (is.logical(ctl)) f(sum(ctl, na.rm = TRUE)) else f(length(ctl)),
-                        ruv_check = k313CheckFields(c(r$ruv_first_pass, saved$ruv_first_pass))))   # KIT-313 5.1
+                            if (is.logical(ctl)) f(sum(ctl, na.rm = TRUE)) else f(length(ctl))))
         }
         list(note = "no RUV product found")
     })
@@ -401,7 +321,6 @@ k295ControlsTrace <- function(manager, ns, ids, history) {
 #' Whether the cell's W is read from the head state's design matrix (D4-01): the W-in-model options of proteomics and transcriptomics, and the
 #' transcriptomics legacy cells (the RUVs state keeps W_1..W_k in its design, R/utils_workflow_trx_declarations.R:498).
 k295WantsWFromDesign <- function(omic_tag, option) {
-    option <- k313Design(option)
     omic_tag %in% c("proteomics", "transcriptomics") &&
         (option %in% c("groups_all_features", "first_pass_nulls", "supplied_controls", "technical_replicates", "legacy_covariates") ||
              (identical(omic_tag, "transcriptomics") && option %in% c("legacy_automatic", "legacy_manual")))
@@ -536,8 +455,6 @@ k295FactorsPerAssay <- function(fa) {
         # P2-04: a refused assay carries a note, so a k of 0 is never read as a chosen RUV-off
         if (grepl("refus", paste(o$status %||% ""), ignore.case = TRUE))
             o$note <- "assay refused by the kernel: no factors; k recorded as 0 (the assay is scored as RUV off), not a chosen k"
-        ck <- k313CheckFields(a$ruv_first_pass)      # KIT-313 5.1: the assay's check fields (a nested record, not an atomic field)
-        if (!is.null(ck)) o$ruv_check <- ck
         o
     })
 }
@@ -702,15 +619,6 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             record_status <- "withheld"
         }
     }
-    # KIT-313 5.1: the sidecar `ruv-check.json` (at most 2 KB) holds the check fields the route readers and the analysis record found,
-    # so they are read even when `analysis-record.json` is withheld; written for a first-pass cell only
-    if (!is.null(rec_dir) && option %in% K313_FIRST_PASS_OPTIONS) {
-        reader <- c(list(trx = k_trx$ruv_check, prot = k_prot$ruv_check),
-                    if (is.list(k_omics$factors)) list(omics = lapply(k_omics$factors, function(a) a$ruv_check)))
-        reader <- Filter(Negate(is.null), reader)
-        tryCatch(k313WriteCheckSidecar(file.path(rec_dir, "ruv-check.json"), reader, k313CheckFromRecord(arec)),
-                 error = function(e) writeLines(paste("ruv-check sidecar:", class(e)[[1L]]), file.path(rec_dir, "ruv-check.withheld.txt")))
-    }
     # Declaration read 2 (SC-02): W from the head state's design matrix into ruv.tsv for the designs (proteomics, limpa, transcriptomics)
     w_from_design <- list(n_factors = 0L, n_samples = 0L)
     if (k295WantsWFromDesign(omic_tag, option)) {
@@ -781,13 +689,12 @@ k295RunCell <- function(cell) {
     # FT-7 (lifecycle read 7): the harness replaces digits in step messages by <n>, so the app's own count of the listed
     # controls is read from the app's log lines (stdout), which are written back unchanged
     app_lines <- utils::capture.output(res <- withCallingHandlers(
-        k313WithFirstPassShare(built$share,       # KIT-313 5.1: the arm's share override (NULL for every other option)
         msrval::valRunWorkflow(script, wc$files, wc$design, arm = built$arm,
                                helpers = msrval::valGuiHelpers("."), forced_inputs = forced,
                                seed = as.integer(cell$seed), annotation = list(expected = "none"),
                                tables_dir = NULL, on_complete = hook, work_dir = file.path(cell_dir, "work"),
                                roles = roles, pkg_root = ".", record_messages = TRUE,
-                               technical_replicates = isTRUE(wc$technical_replicates))),
+                               technical_replicates = isTRUE(wc$technical_replicates)),
         warning = function(w) { warn <<- c(warn, class(w)[[1L]]); invokeRestart("muffleWarning") }))
     writeLines(k295MaskLines(app_lines))      # P2-09: no call-count line leaves in a public log (digits of significance and highlight lines are masked)
     outcome <- switch(res$exit, completed = "completed", refused = "refused", "failed")

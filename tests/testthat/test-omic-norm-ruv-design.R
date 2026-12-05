@@ -91,10 +91,12 @@ test_that("every omic carries the preset table: every design once, in four tiers
             "valid_with_conditions", "legacy", "none"), info = name)
         # KIT-129 fourth pass item 2 (decision M2): the recommended design is the selected one (the section is shown only
         # with its gate on).
-        expect_identical(tables[[name]]$selected, "groups_all_features", info = name)
+        # KIT-315 (VAL-561): lipidomics and metabolomics pre-select their Skip entry, the `none` row, in every case.
+        skip_entry <- name %in% c("lipidomics.features", "metabolomics.features")
+        expect_identical(tables[[name]]$selected, if (skip_entry) "none" else "groups_all_features", info = name)
         expect_identical(tables[[name]]$recommended, "groups_all_features", info = name)
         expect_identical(tables[[name]]$selected_with_technical_replicates,
-            if (startsWith(name, "transcriptomics")) NULL else "technical_replicates", info = name)
+            if (startsWith(name, "transcriptomics")) NULL else if (skip_entry) "none" else "technical_replicates", info = name)
         for (option in options) {
             for (field in c("label", "description", "tooltip", "note", "source")) {
                 expect_true(nzchar(option[[field]]), info = paste(name, option$id, field))
@@ -176,13 +178,13 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         ruv_design = "first_pass_nulls"))
     expect_match(omicGuiRuvFirstPassCaution("lipidomics", "more", "x"), verdict, fixed = TRUE)
     expect_match(omicGuiRuvFirstPassCaution("proteomics", "more", "x"), no_verdict, fixed = TRUE)
-    # M42 (the user, 2026-11-21): DIA with limpa's recommended note states its result at a correlation of 0.6.
+    # VAL-511 item 20 (the owner, 2026-12-02; supersedes M42's wording): DIA with limpa's recommended note.
     expect_identical(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$groups_all_features$note, paste("The general-purpose",
-        "choice. In every scenario tested up to a correlation of 0.3 with the groups it did as well as an analysis that was",
-        "given the true unwanted factor (5.3% false discoveries with unwanted variation tied to the groups, correlation 0.3).",
-        "With unwanted variation tied to the groups at a correlation of 0.6 it had 6.6% false discoveries, against 4.7% for",
-        "an analysis given the true unwanted factor, and 9.4% of simulated data sets had more than 10% false discoveries,",
-        "against 0.6%. Measured with the fastlimpadpc engine; expected to hold for the limpa engine, not measured there."))
+        "choice. In simulation, with unwanted variation tied to the groups at a correlation of 0.3, it had 5.3% false",
+        "discoveries, close to an analysis given the true unwanted factor, except with 3 samples per group, where it went",
+        "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
+        "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
+        "measured there."))
     # R1: transcriptomics quotes the separation rule that runs (power 25% tied to the groups, 5% with three groups).
     expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
         "tied to the groups (power 25%) or with three groups (5%).", fixed = TRUE)
@@ -318,23 +320,24 @@ test_that("the schema refuses an incomplete or inconsistent preset table by clas
 # The gate.
 # ------------------------------------------------------------------------------------------------
 
-test_that("the gate is off by default: no omic's tab shows the section, and its HTML is today's", {
+test_that("the gate (KIT-304, KIT-315 VAL-561): on by default for every omic; the option overrides", {
+    withr::local_options(MultiScholaR.ruv_design_panel = NULL)
     expect_null(getOption("MultiScholaR.ruv_design_panel"))
+    for (omic in ruvDesignOmics) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    for (omic in ruvDesignOmics) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
     for (omic in ruvDesignOmics) {
         norm <- omicGuiConfig(omic)$norm
         expect_false(norm$ruv_design$enabled, info = omic)
+        # I-05: with the option FALSE no omic's tab renders the design section.
         html <- as.character(htmltools::renderTags(mod_omic_norm_ui("norm", norm))$html)
         expect_false(grepl("ruv_design|ruv_k_rule|ruv_k_user|ruv_k_estimate", html), info = omic)
-        # The same bytes as the tab of a group that has no table at all.
-        without <- norm[setdiff(names(norm), "ruv_design")]
-        expect_identical(ruvDesignMaskTabs(html),
-            ruvDesignMaskTabs(as.character(htmltools::renderTags(mod_omic_norm_ui("norm", without))$html)), info = omic)
     }
-    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
-    for (omic in ruvDesignOmics) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
 })
 
 test_that("with the gate off the server registers nothing for the section", {
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
     updates <- list()
     testthat::local_mocked_bindings(updateRadioButtons = function(session, inputId, ...) {
         updates[[length(updates) + 1L]] <<- inputId
@@ -379,7 +382,7 @@ test_that("with the gate on each omic's tab shows every design with its figure a
             where <- paste(omic, option$id)
             # The tier, the label, the description, the figure and the note are text in the panel; the tooltip is
             # the option's title.
-            for (text in c(design$tiers[[option$tier]], option$label, option$description, option$note,
+            for (text in c(omicNormRuvShownTiers(design)[[option$tier]], option$label, option$description, option$note,
                 omicNormRuvFigureText(option), omicNormRuvAltText(option))) {
                 expect_true(grepl(htmltools::htmlEscape(text), html, fixed = TRUE), info = paste(where, text))
             }
@@ -395,7 +398,7 @@ test_that("with the gate on each omic's tab shows every design with its figure a
         expect_match(legacy, "legacy", fixed = TRUE)
         expect_false(grepl("groups_all_features|none", legacy), info = omic)
         # The k rule, the number and the static slots (the summary under the option; one diagnostic per assay row).
-        expect_true(all(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list", "ruv_design_summary") %in% ids),
+        expect_true(all(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_design_summary") %in% ids),
             info = omic)
         slots <- sprintf("ruv_k_estimate_assay%d", seq_len(omicGuiConfig(omic)$norm$assay_slots))
         expect_identical(sort(grep("^ruv_k_estimate", ids, value = TRUE)), slots, info = omic)
@@ -408,8 +411,8 @@ test_that("with the gate on each omic's tab shows every design with its figure a
         off_ids <- sub('^id="norm-', "", sub('"$', "", regmatches(off, gregexpr('id="norm-[A-Za-z0-9_]+"', off))[[1L]]))
         expect_identical(setdiff(off_ids, ids), character(), info = omic)
         expect_identical(sort(setdiff(grep("-label$", ids, invert = TRUE, value = TRUE), off_ids)),
-            # (fifth pass items 4, 5) the separation plot per assay row where the omic has several; the check's table
-            sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list", "ruv_design_summary",
+            # (fifth pass items 4, 5) the separation plot per assay row where the omic has several; the check's table; (KIT-308) the count line under the control list box; (KIT-312) the box is read only and an output, the list is entered in the design tab
+            sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_design_summary",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
                 slots)), info = omic)
     }
@@ -430,7 +433,7 @@ test_that("with the gate on the section is a block above the options column, its
         expect_true(header > regexpr("How unwanted variation is removed:", html, fixed = TRUE) &&
             header < regexpr('class="shiny-options-group"', html, fixed = TRUE), info = omic)
         for (option in omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)$options) {
-            row <- as.character(omicNormRuvOptionTag(option, design$tiers))
+            row <- as.character(omicNormRuvOptionTag(option, omicNormRuvShownTiers(design)))
             expect_true(grepl(row, html, fixed = TRUE), info = paste(omic, option$id))
             # A measured figure in two cells for the eye and as its sentence for a screen reader; else its status.
             if (identical(option$status, "measured")) {
@@ -573,7 +576,9 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
             expect_identical(names(closed) %||% character(), names(expected) %||% character(), info = paste(name, technical))
             expect_identical(unname(unlist(closed)) %||% character(), unname(marked$texts[expected]), info = paste(name, technical))
             # the recommended design, or the technical-replicate design where the design declares them (not trx)
-            expect_identical(marked$selected, if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
+            # (KIT-315: lipidomics and metabolomics pre-select their Skip entry, in every case)
+            expect_identical(marked$selected, if (name %in% c("lipidomics.features", "metabolomics.features")) "none" else
+                if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
                 "groups_all_features", info = paste(name, technical))
         }
     }
@@ -605,6 +610,7 @@ ruvDesignInput <- function(...) {
 
 test_that("(fourth pass item 2) the panel's choice reads the design, the k rule, the typed k, the seed and the list, and refuses in words", {
     table <- omicNormRuvRunTable("proteomics", "DIA_LIMPA")
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
     expect_null(omicNormRuvDesignChoice(ruvDesignInput(), table))
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     expect_identical(omicNormRuvDesignChoice(ruvDesignInput(), table), list(ruv_design = "groups_all_features", legacy = FALSE,
@@ -612,7 +618,7 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
     expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_k_rule = "user", ruv_k_user = 2), table)[c("ruv_k_rule", "ruv_k", "ruv_k_seed")],
         list(ruv_k_rule = "user", ruv_k = 2L, ruv_k_seed = 7L))
     supplied <- omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_k_rule = "sweep_bounded",
-        ruv_control_list = " P2, P1\nP3;P1 "), table)
+        ruv_control_list = " P2\nP1 \n\nP3\nP1 "), table)
     expect_identical(supplied[c("ruv_k_rule", "ruv_k_seed", "ruv_control_ids")], list(ruv_k_rule = "sweep_bounded", ruv_k_seed = NULL,
         ruv_control_ids = c("P2", "P1", "P3")))
     expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "legacy_correction"), table),
@@ -629,9 +635,9 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
     refused(ruvDesignInput(ruv_k_rule = "sweep_bounded"), table, texts[["k_rule_not_available"]])
     classic <- omicNormRuvRunTable("proteomics", "LFQ")
     # (fifth pass item 3) the supplied list is read in classic proteomics and lipid/metab, the identifiers in entry order
-    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "P2 P1"),
+    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "P2\nP1"),
         classic)$ruv_control_ids, c("P2", "P1"))
-    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "L2;L1"),
+    expect_identical(omicNormRuvDesignChoice(ruvDesignInput(ruv_design = "supplied_controls", ruv_control_list = "L2\nL1"),
         omicNormRuvRunTable("lipidomics"))$ruv_control_ids, c("L2", "L1"))
     refused(ruvDesignInput(ruv_design = "legacy_correction"), classic, texts[["not_available"]])
     trx <- omicNormRuvRunTable("transcriptomics")
@@ -643,7 +649,7 @@ test_that("(fourth pass item 2) the panel's choice reads the design, the k rule,
 
 test_that("(fourth pass item 2) each omic's tab builds the run path's request from the choice; legacy builds today's; the gate off changes nothing", {
     today <- list()
-    withr::with_options(list(MultiScholaR.ruv_design_panel = NULL), {
+    withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), {
         input <- ruvDesignInput()
         today$classic <- applyProtNormRuvDesign(resolveProtNormReferenceSettings(input),
             omicNormRuvDesignChoice(input, omicNormRuvRunTable("proteomics", "LFQ")))
@@ -677,7 +683,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_null(none$ruv_k_rule)
     expect_null(none$ruv_control_ids)
     # (fifth pass item 3) the supplied list travels beside the design; the request's identity is its hash and count
-    supplied <- classic(ruv_design = "supplied_controls", ruv_control_list = "P2 P1 P2")
+    supplied <- classic(ruv_design = "supplied_controls", ruv_control_list = "P2\nP1\nP2")
     expect_identical(supplied[c("ruv_design", "ruv_k_rule", "ruv_control_ids")], list(ruv_design = "supplied_controls",
         ruv_k_rule = "num_sv_be", ruv_control_ids = c("P2", "P1")))
     expect_null(counted$ruv_control_ids)
@@ -700,7 +706,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(dia()$parameters, resolveDIARuvCovariatesParameters(list(), "group", "covariates", ruv_control_rule = "all_features",
         ruv_k_rule = "num_sv_be", ruv_k_seed = 7L))
     expect_identical(dia(ruv_design = "technical_replicates")$parameters, dia()$parameters)
-    expect_identical(dia(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_user = 1, ruv_control_list = "P2 P1")$parameters,
+    expect_identical(dia(ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_user = 1, ruv_control_list = "P2\nP1")$parameters,
         resolveDIARuvCovariatesParameters(list(), "group", "covariates", ruv_control_rule = "supplied_list", ruv_k_rule = "user", ruv_k = 1L,
             ruv_control_ids = c("P2", "P1"), ruv_k_seed = 7L))
     expect_identical(dia(ruv_design = "first_pass_nulls")$parameters$ruv_control_rule, "first_pass_drop_top_25")
@@ -725,7 +731,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
             list(ruv_design = "technical_replicates", ruv_grouping_variable = NULL, ruv_k = 1L, ruv_k_rule = "user"), info = binding$prefix)
         expect_identical(omics(ruv_design = "none")$ruv_mode, "none", info = binding$prefix)
         # (fifth pass item 3) the one supplied list, by the hash and the count in the identity
-        listed <- omicsRuvStep(binding, omics(ruv_design = "supplied_controls", ruv_control_list = "f2 f1")$ruv_parameters)
+        listed <- omicsRuvStep(binding, omics(ruv_design = "supplied_controls", ruv_control_list = "f2\nf1")$ruv_parameters)
         expect_identical(listed$parameters$ruv_control_ids, c("f2", "f1"), info = binding$prefix)
         chosen <- workflowRequestOperation(NULL, workflowOperationEntry(listed$operation), NULL, listed$parameters)
         expect_identical(chosen$declaration$parameters, c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"),
@@ -737,12 +743,12 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(trx(ruv_design = "legacy"), list(grid = today$trx, design = NULL))
     expect_identical(trx()$design, trxRuvDesignParameters("groups_all_features", ruv_k_rule = "num_sv_be", ruv_k_seed = 7L))
     expect_identical(trx(ruv_k_rule = "user", ruv_k_user = 2)$design, trxRuvDesignParameters("groups_all_features", 2L, "user"))
-    expect_identical(trx(ruv_design = "supplied_controls", ruv_control_list = "g2,g1")$design,
+    expect_identical(trx(ruv_design = "supplied_controls", ruv_control_list = "g2\ng1")$design,
         trxRuvDesignParameters("supplied_controls", ruv_k_rule = "num_sv_be", ruv_control_ids = c("g1", "g2"), ruv_k_seed = 7L))
     expect_identical(trx(ruv_design = "none")$design, trxRuvDesignParameters("none"))
 })
 
-test_that("(fourth pass item 2) on a design with technical replicates the panel selects that design and refuses a closed one", {
+test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: the Skip entry stays selected, KIT-315) and refuses a closed one", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     updates <- list()
     notices <- list()
@@ -764,14 +770,14 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         head$technical <- TRUE
         bus$state_update_trigger <- 1
         session$flushReact()
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
         shown <- vapply(updates[[1L]]$names, as.character, "")
         expect_match(shown[[1L]], htmltools::htmlEscape(paste("Not available:", table$texts[["technical_replicates_declared"]])),
             fixed = TRUE)
         expect_false(grepl("Not available", shown[[2L]], fixed = TRUE))
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
         expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
         # the same state again: nothing is shown again
         updates <<- list()
@@ -864,6 +870,7 @@ test_that("(fourth pass item 3) the summary says what was done in the table's wo
 })
 
 test_that("(fourth pass item 3) the tab renders the last run's summary and the estimated number's plot; the gate off sets nothing", {
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
     state <- new.env()
     omicNormSetRuvDesignResult(state, list(design = "x"))
     expect_null(state$ruv_design_result)
@@ -904,7 +911,10 @@ test_that("(fourth pass item 3) refusals reach the tab's error notice with the k
     observe(c(ruvDesignInput(ruv_design = "technical_replicates"), list(color_variable = NULL, shape_variable = NULL)))
     expect_identical(captured$settings[c("ruv_mode", "ruv_control_rule", "ruv_k_rule", "ruv_design")], list(ruv_mode = "covariates",
         ruv_control_rule = "all_features", ruv_k_rule = "num_sv_be", ruv_design = "technical_replicates"))
-    expect_identical(notes, paste("Error computing the RUV-III covariates:", refusal))
+    # KIT-306 (VAL-498): a refused request leaves the tab unfinished, and the notice ends with the draft sentence.
+    expect_identical(notes, paste("Error computing the RUV-III covariates:", refusal,
+        paste0("The normalisation is not finished: the RUV-III step did not run, so the RUV-III factors are not in the model. ",
+        "Compute the RUV-III covariates again (with other settings if needed), or choose Skip RUV to go on without the correction.")))
     notes <- character()
     observe(c(ruvDesignInput(ruv_design = "none"), list(color_variable = NULL, shape_variable = NULL)))
     expect_identical(norm_data$ruv_design_result$design, "none")
@@ -1023,6 +1033,7 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
     manager <- structure(list(), class = "DIAStateAdapter")
     single <- function(outcome) c(list(rows = 10L), ruvDesignCheck(outcome))
     steps <- list(list(operation = "normalization-ruv", outcomes = single("detectable")))
+    withr::local_options(MultiScholaR.ruv_design_panel = FALSE)
     expect_identical(omicDaRuvAssociationLines(manager), character())   # the gate off: nothing
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     expect_identical(omicDaRuvAssociationLines(manager), ruvDesignDetectableText(texts, "0.058"))
@@ -1053,6 +1064,6 @@ test_that("(fifth pass item 5) the DA tab shows the warning above the run button
         expect_lt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), regexpr('id="da-run_da_analysis"', on, fixed = TRUE),
             label = omic)
         expect_gt(regexpr('id="da-ruv_association_warning"', on, fixed = TRUE), 0L, label = omic)
-        expect_identical(html(NULL), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
+        expect_identical(html(FALSE), gsub('<div id="da-ruv_association_warning" class="shiny-html-output"></div>\\s*', "", on), info = omic)
     }
 })

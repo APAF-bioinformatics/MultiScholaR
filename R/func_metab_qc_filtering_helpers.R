@@ -12,6 +12,7 @@
 #' @param group_labels Optional. The group of each sample column, in the same order as `sample_columns`. A metabolite is kept only if at least `min_groups` groups each have a value (not missing) in at least `min_values_per_group` of their samples (in every sample, if the group is smaller). Groups named like "pool" and samples without a group are not counted as groups. Without it, only metabolites with no value in any sample are removed, with a warning.
 #' @param min_values_per_group Values required per group (a whole number of at least 1; default 2). Used with `group_labels`.
 #' @param min_groups Groups required (a whole number from 1 to the number of groups; default 1). Used with `group_labels`.
+#' @param protected_ids Optional. Metabolite identifiers kept whatever the two rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no metabolite is exempt.
 #' @return A filtered wide data frame containing only the metabolites that pass the filter.
 #' @export
 metaboliteIntensityFilteringHelper <- function(
@@ -22,7 +23,8 @@ metaboliteIntensityFilteringHelper <- function(
   sample_columns = NULL,
   group_labels = NULL,
   min_values_per_group = NULL,
-  min_groups = NULL
+  min_groups = NULL,
+  protected_ids = NULL
 ) {
     # KIT-202 (VAL-118 (1), VAL-130): the columns counted as samples are the ones given; without them, every numeric
     # column except the identifier, with a classed warning naming them (the package always passes them).
@@ -38,7 +40,8 @@ metaboliteIntensityFilteringHelper <- function(
     settings <- omicsIntensityFilterHelperSettings(sample_cols, group_labels, min_values_per_group, min_groups, "metabolites")
     keep_rows <- omicsIntensityFilterKeep(as.matrix(assay_table[, sample_cols, drop = FALSE]), settings$groups,
         min_metabolite_intensity_threshold, metabolites_proportion_of_samples_below_cutoff, settings$min_values_per_group,
-        settings$min_groups)
+        settings$min_groups,
+        protected = if (length(protected_ids)) as.character(assay_table[[metabolite_id_column]]) %in% protected_ids)
 
     # Calculate the number of samples below threshold for each metabolite
     metabolites_below_threshold <- assay_table |>
@@ -53,9 +56,10 @@ metaboliteIntensityFilteringHelper <- function(
 
     # Filter metabolites by the rule's decision (the share below the cutoff, and the per-group count)
     filtered_assay_table <- metabolites_below_threshold |>
-        dplyr::filter(keep_rows) |>
+        dplyr::filter(as.vector(keep_rows)) |>
         # Remove the temporary calculation columns
         dplyr::select(-num_below_threshold, -proportion_below_threshold)
 
-    return(filtered_assay_table)
+    return(omicsAttachKeptByExemption(filtered_assay_table, as.character(assay_table[[metabolite_id_column]]), keep_rows,
+        assay_table[, sample_cols, drop = FALSE]))
 }

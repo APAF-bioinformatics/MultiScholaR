@@ -1,0 +1,25 @@
+k303i-ceiling	KIT-303 stage 4 running-ceiling check	-	774a602cbab8a142b252af1c3a96878627858796	targeted 2 x about 12 job-min = 1.6; dependents and check ceiling 36.4; stage 4 total ceiling 40 (coordinator)	ok to send	-	0	0	38.0	38.0 of 40
+k303i-resend	KIT-303 stage 4 re-send (install defect: Collate)	-	eb2c509b8c4d66750856c8427d2142a726be954e	the first sends cost about 1.5 core-hours (installs only); re-send within the stage 4 ceiling of 40	ok	-	0	0	38.0	38.0 of 40
+run	request	run_id	job_minutes	core_hours	outcome
+r1	k303i-t1 (send 1)	46756731415	17.3	1.15	install failed: the new file missing from DESCRIPTION's Collate (product defect, no test ran)
+r2	k303i-dep (send 1)	46756726295	430.6	28.71	cancelled by me; every shard job had already started and failed at install: the cost of one product defect times 41 jobs
+r3	k303i-t1-2	46759423801	28.9	1.93	head 38 passed, 2 errored (cli pluralisation in the refusal message): product defect, repaired
+r4	k303i-dep-2	46759419354	0.1	0.01	plan refused: requested_by over 300 characters (instrument defect)
+r5	k303i-tb (the new file on the base code)	46764632013	12.7	0.85	11 of 11 tests fail on the base code (failing-first evidence)
+r6	k303i-t1-3 (head)	46764627536	10.8	0.72	all pass (49 expectations)
+r7	k303i-dep-3 (dependents base vs head, check)	46764623361	716.6	47.77	93 files: 91 same, 2 moved (expected); R CMD check identical to base
+total			1217.2	81.1	above the stage 4 ceiling of 40 (see STAGE4-OUTCOME.md)
+r8	k303i-merged (head merged with staging incl. KIT-301, 7 files, one shard per side)	46772118755	32.7	2.18	new file passes (49), 5 files identical, test-prot-ruv-factors-in-model.R moved as before (expected)
+grand total			1249.9	83.3	stage 4 ceiling 40 exceeded (see STAGE4-OUTCOME.md)
+r9	stage 4b ceiling 55 declared (stage4b-predictions.md); targeted new and old head, then dependents without check
+r10	stage 4b dependents: 10 shards, no check (the install of 41 jobs cost 36 core-hours last time); running estimate before the send: previous stage 4b runs about 9 core-hours, dependents about 33; ceiling 55
+r11	k303j-new, k303j-old, k303k-new, k303k-old, k303m-new, k303m-old (targeted, three sends)	-	-	4.8	failing-first and passing evidence in stage4b/
+r12	k303m-dep (98 files base vs head, 10 shards, no check)	46783319367	526.0	35.07	93 same; test-lipid-08 broke on the entry-point change (repaired); test-prot-ruv-factors-in-model moved (expected)
+r13	k303n-fix (11 files base vs head, 2 shards)	46792146239	77.0	5.13	lipid-08 repaired, the three new files pass (12, 28, 53), the moved file as before
+stage 4b total	-	-	-	45.0	ceiling 55 (not exceeded)
+r14	stage 4c: ceiling 18 declared; install check first, then comparison, failing-first x2 and check in parallel
+r15	k303p-install	46796845648	9.7	0.64	installs; 12 expectations pass
+r16	k303p-cmp (merged head vs staging 3ae3af273, 11 files)	46798401948	48.4	3.23	6 same, the 4 KIT-303 files pass (28, 65, 12, 6), test-prot-ruv-factors-in-model moved as before (expected)
+r17	k303p-check (R CMD check, both sides)	46798398499	35.9	2.39	identical: 0 errors, 3 warnings, 3 notes on both
+r18	k303p-ffstag, k303p-ffprev (failing-first)	46798408714, 46798405369	19.0	1.27	staging: DIA-store test errors (no record); previous head: R1-03 and R1-05 and K303I-03 fail; DIA-store passes (the record existed)
+stage 4c total	-	-	112.9	7.5	ceiling 18 (not exceeded)

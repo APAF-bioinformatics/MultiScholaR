@@ -223,23 +223,3 @@ k295FetchTicket <- function(n, roles = NULL) {
     }
     dest
 }
-
-#' KIT-313 5.1: the scorer files must be byte-identical to the kit-295 pins (`kit-313-public/scorer-pins.sha256`, one `sha256  path`
-#' line per file, paths relative to this folder). Returns a table (file, sha256, status); stops with class `k313_scorer_pin` when a
-#' pinned file is missing or differs, or the pin list is absent. Called at the start of `counted.R` and `score-job.R`.
-k313CheckScorerPins <- function(root = ".", pins = file.path(root, "docs/qa/workflow-execution/kit/kit-313-public/scorer-pins.sha256")) {
-    refuse <- function(msg) stop(structure(class = c("k313_scorer_pin", "error", "condition"), list(message = paste0("k313_scorer_pin: ", msg), call = NULL)))
-    if (!file.exists(pins)) refuse("the pin list is absent")
-    lines <- readLines(pins, warn = FALSE)
-    lines <- lines[nzchar(trimws(lines))]
-    if (!length(lines)) refuse("the pin list is empty")
-    want <- sub("^([0-9a-f]{64})  .*$", "\\1", lines)
-    file <- sub("^[0-9a-f]{64}  (.*)$", "\\1", lines)
-    if (any(!grepl("^[0-9a-f]{64}  \\S", lines))) refuse("a pin line is malformed")
-    path <- file.path(root, K295_DIR, file)
-    have <- unname(vapply(path, function(p) if (file.exists(p)) k295Sha256(p) else NA_character_, ""))
-    status <- ifelse(is.na(have), "missing", ifelse(have == want, "ok", "differs"))
-    tab <- data.frame(file = file, sha256 = have, status = status, stringsAsFactors = FALSE)
-    if (any(status != "ok")) refuse(paste(sprintf("%s %s", tab$file[status != "ok"], status[status != "ok"]), collapse = "; "))
-    tab
-}

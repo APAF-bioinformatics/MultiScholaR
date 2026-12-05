@@ -21,16 +21,21 @@ test_that("KIT-294 T1: the lipidomics and metabolomics tabs pre-select Skip and 
         ruv <- kit294Config(omic)$panels$ruv_iii
         expect_identical(unname(ruv$modes), c("automatic", "manual", "skip"), info = omic)
         expect_identical(ruv$default, "skip", info = omic)
-        # The radio as the harnesses read it (the checked input of the rendered tab).
-        expect_identical(omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_mode"]], "skip", info = omic)
+        # The pre-selection as the harnesses read it (the checked input of the rendered tab). KIT-315 (VAL-561): with the
+        # panel on (the option unset) the authoritative pre-selection is the design radio, whose `none` entry is Skip; the
+        # legacy mode radio is reachable only under the `legacy` design and defaults to Automatic there. With the option
+        # FALSE (today's tab) the mode radio is the pre-selection.
+        expect_identical(omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_design"]], "none", info = omic)
+        expect_identical(withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE),
+            omicsUiInputDefaults(kit294Ui(omic))[["norm-ruv_mode"]]), "skip", info = omic)
     }
 })
 
 test_that("KIT-294 T2: proteomics, DIA and transcriptomics keep Automatic as their default", {
     expect_identical(omicGuiProteomicsNorm()$panels$ruv_iii$default, "automatic")
-    expect_identical(names(omicGuiProteomicsNorm()$panels$ruv_iii$modes)[[1L]], "Automatic (recommended)")
+    expect_identical(names(omicGuiProteomicsNorm()$panels$ruv_iii$modes)[[1L]], "Automatic")
     expect_identical(omicGuiTrxNorm()$panels$ruv_grid$default, "automatic")
-    expect_identical(names(omicGuiTrxNorm()$panels$ruv_grid$modes)[[1L]], "Automatic (recommended)")
+    expect_identical(names(omicGuiTrxNorm()$panels$ruv_grid$modes)[[1L]], "Automatic")
 })
 
 # T3: a record's RUV step with `ruv_mode = "automatic"` replays as Automatic under the head's configuration. The recorded
@@ -102,11 +107,18 @@ for (omic in kit294Omics) local({
 
 test_that("KIT-294 T4: each mode and its parameters are still offered and still reach the run settings", {
     for (omic in kit294Omics) {
+        # KIT-315: with the panel on, Skip is the design radio's `none` entry and the legacy radio offers Automatic and Manual.
         html <- kit294Html(omic)
         for (mode in c("automatic", "manual", "skip")) {
             expect_true(grepl(sprintf("input.ruv_mode == '%s'", mode), html, fixed = TRUE), info = paste(omic, mode))
+        }
+        for (mode in c("automatic", "manual")) {
             expect_true(grepl(sprintf("name=\"norm-ruv_mode\" value=\"%s\"", mode), html, fixed = TRUE), info = paste(omic, mode))
         }
+        expect_false(grepl("name=\"norm-ruv_mode\" value=\"skip\"", html, fixed = TRUE), info = omic)
+        expect_true(grepl("name=\"norm-ruv_design\" value=\"none\"", html, fixed = TRUE), info = omic)
+        today <- withr::with_options(list(MultiScholaR.ruv_design_panel = FALSE), kit294Html(omic))
+        expect_true(grepl("name=\"norm-ruv_mode\" value=\"skip\"", today, fixed = TRUE), info = omic)
         for (id in c("norm-ruv_percentage", "norm-ruv_k", "norm-auto_percentage_min", "norm-auto_percentage_max")) {
             expect_true(grepl(sprintf("id=\"%s\"", id), html, fixed = TRUE), info = paste(omic, id))
         }

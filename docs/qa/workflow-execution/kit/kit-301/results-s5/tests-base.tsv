@@ -1,0 +1,16 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-prot-norm-core.R	1483	379	0	0	28	1861.2	failed
+test-prot-norm-input-current.R	321	0	0	0	10	1160.4	ok
+test-prot-norm-worker-figures.R	71	0	0	0	2	753	ok
+test-workflow-native-session.R	734	0	0	2	4	625.7	ok
+test-workflow-omics-worker.R	265	0	0	0	0	519.6	ok
+test-kit255-omics-correlation-assays.R	360	0	0	0	0	224.7	ok
+test-kit280-prot-threshold-values.R	149	0	0	0	0	155.1	ok
+test-workflow-operations.R	75	0	0	0	0	103	ok
+test-kit252-managed-failure-text.R	72	0	0	0	0	77.7	ok
+test-workflow-metab-declarations.R	259	0	0	0	0	69.8	ok
+test-workflow-saved-qc.R	120	0	0	0	1	45.4	ok
+test-workflow-omics-binding-steps.R	57	2	0	0	0	62.5	failed
+test-workflow-lipid-declarations.R	259	0	0	0	0	60.6	ok
+test-kit279-history-superseded.R	207	0	0	0	2	708.1	ok
+test-kit174-ruv-grouping.R	77	0	0	0	0	18.3	ok

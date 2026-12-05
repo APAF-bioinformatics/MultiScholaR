@@ -12,7 +12,8 @@ metaboliteIntensityFilteringHelper(
   sample_columns = NULL,
   group_labels = NULL,
   min_values_per_group = NULL,
-  min_groups = NULL
+  min_groups = NULL,
+  protected_ids = NULL
 )
 }
 \arguments{
@@ -31,6 +32,8 @@ metaboliteIntensityFilteringHelper(
 \item{min_values_per_group}{Values required per group (a whole number of at least 1; default 2). Used with \code{group_labels}.}
 
 \item{min_groups}{Groups required (a whole number from 1 to the number of groups; default 1). Used with \code{group_labels}.}
+
+\item{protected_ids}{Optional. Metabolite identifiers kept whatever the two rules decide (the user's supplied RUV controls), unless they have no value in any sample. Without it, no metabolite is exempt.}
 }
 \value{
 A filtered wide data frame containing only the metabolites that pass the filter.

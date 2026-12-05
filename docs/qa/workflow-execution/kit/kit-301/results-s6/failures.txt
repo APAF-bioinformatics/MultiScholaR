@@ -1,0 +1,46 @@
+file: test-prot-ruv-levels.R
+test: ruvIII_C_Varying keeps every protein's mean and still corrects within proteins
+kind: error
+message:
+  <ruv_nipals_ncomp_too_large/rlang_error/error/condition>
+  Error in `ruvIIICFillMatrix(Y[has_value_run, has_value_feature, drop = FALSE], ncomp)`: The correction for unwanted variation needs at least 5 samples and 5 measured features when some values are missing; this data set has 4 samples and 14 measured features: too few samples. Use a larger data set, or run without the correction.
+trace (first lines):
+      ▆
+   1. ├─MultiScholaR::ruvIII_C_Varying(...) at test-prot-ruv-levels.R:28:5
+   2. └─MultiScholaR::ruvIII_C_Varying(...) at pkg/R/func_general_s4_generics.R:166:14
+   3.   └─MultiScholaR:::ruvIIICCorrect(...) at pkg/R/func_prot_s4_norm_methods.R:284:7
+   4.     └─MultiScholaR:::ruvIIICFillMatrix(Y[has_value_run, has_value_feature, drop = FALSE], ncomp) at pkg/R/func_general_ruviiic_nipals.R:81:3
+   5.       └─cli::cli_abort(...) at pkg/R/func_general_ruviiic_nipals.R:167:5
+   6.         └─rlang::abort(...)
+
+file: test-prot-ruv-levels.R
+test: (KIT-124 W1) ruvIII_C_Varying is RUVIIIC::RUVIII_C_Varying up to a constant per protein, with each protein's mean kept
+kind: failure
+message:
+  Expected the largest spread of package minus reference within a protein, missing values TRUE, k 1 < 1e-08.
+  Actual comparison: 4.55352490 >= 0.00000001
+  Difference: 4.55352489 >= 0
+
+file: test-prot-ruv-levels.R
+test: (KIT-124 W1) ruvIII_C_Varying is RUVIIIC::RUVIII_C_Varying up to a constant per protein, with each protein's mean kept
+kind: failure
+message:
+  Expected the largest spread of package minus reference within a protein, missing values TRUE, k 2 < 1e-08.
+  Actual comparison: 0.90830485 >= 0.00000001
+  Difference: 0.90830484 >= 0
+
+file: test-prot-ruv-replicate-structure.R
+test: ruvIII_C_Varying records the replicate structure it used
+kind: error
+message:
+  <ruv_nipals_ncomp_too_large/rlang_error/error/condition>
+  Error in `ruvIIICFillMatrix(Y[has_value_run, has_value_feature, drop = FALSE], ncomp)`: The correction for unwanted variation needs at least 5 samples and 5 measured features when some values are missing; this data set has 4 samples and 14 measured features: too few samples. Use a larger data set, or run without the correction.
+trace (first lines):
+      ▆
+   1. ├─MultiScholaR::ruvIII_C_Varying(...) at test-prot-ruv-replicate-structure.R:39:5
+   2. └─MultiScholaR::ruvIII_C_Varying(...) at pkg/R/func_general_s4_generics.R:166:14
+   3.   └─MultiScholaR:::ruvIIICCorrect(...) at pkg/R/func_prot_s4_norm_methods.R:284:7
+   4.     └─MultiScholaR:::ruvIIICFillMatrix(Y[has_value_run, has_value_feature, drop = FALSE], ncomp) at pkg/R/func_general_ruviiic_nipals.R:81:3
+   5.       └─cli::cli_abort(...) at pkg/R/func_general_ruviiic_nipals.R:167:5
+   6.         └─rlang::abort(...)
+

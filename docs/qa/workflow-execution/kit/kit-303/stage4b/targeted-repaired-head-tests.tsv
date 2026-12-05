@@ -1,0 +1,4 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-kit303-applied-k-record.R	28	0	0	0	0	13.8	ok
+test-kit303-legacy-da-adjustment.R	53	0	0	0	0	8.1	ok
+test-kit303-entry-points.R	10	2	0	0	0	9.7	failed

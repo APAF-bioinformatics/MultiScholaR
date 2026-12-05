@@ -1,0 +1,8 @@
+cell	job	arm	arm_scale	scenario	mask	status	class	n
+Ln64	e0	A0		E0	none	ok		40
+Ln64	e0	I		E0	none	ok		1
+Ln64	e0	IT		E0	none	ok		40
+Ln64	e0	Nn		E0	none	ok		40
+Ln64	e0	OR		E0	none	ok		40
+Ln64	e0	Qn		E0	none	ok		40
+Ln64	e0	Sc		E0	none	ok		40

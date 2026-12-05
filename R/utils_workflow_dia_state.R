@@ -756,7 +756,8 @@ boundDIAProvenanceValues <- function(values, parameter_names) {
         # KIT-031: a declared parameter whose value is NULL (the lipid ITSD selection when none is made) is recorded
         # as null rather than dropped (`out[[name]] <- NULL` would remove the entry).
         # KIT-129 sixth pass item 5: a supplied control list is kept whole, so that the saved declaration reproduces it.
-        kept <- identical(name, "ruv_control_ids") && is.character(value)
+        # KIT-312: the list a protected quality filter kept is whole too, whatever its size.
+        kept <- name %in% c("ruv_control_ids", "protected_features") && is.character(value)
         out[name] <- list(if (kept || plain(value) && as.numeric(object.size(value)) <= 65536) value else
             list(omitted = class(value)[[1L]], bytes = as.numeric(object.size(value))))
     }
@@ -1683,8 +1684,8 @@ readDIAAnnotationIdentifiers <- function(manager, reference, column) {
         incoming <- data[[column]]
         at <- which(!duplicated(incoming) & is.na(match(incoming, values)))
         values <<- c(values, incoming[at])
-        if (length(values) > 10000L || as.numeric(object.size(values)) > 67108864)
-            cli::cli_abort("annotation identifiers exceed read limits", class = "saved_entity_limit")
+        if (length(values) > DIA_PROTEIN_CEILING) abortDIASizeLimit("groups")
+        if (as.numeric(object.size(values)) > 67108864) abortDIASizeLimit("annotation_bytes")
     })
     result <- stats::setNames(list(values), column)
     attr(result, "row.names") <- .set_row_names(length(values))
@@ -2979,7 +2980,7 @@ computeDIAReferenceQvalue <- function(manager, reference, parameters, worker_cap
     text <- sub(params$biological_exclusion_summary$classification_status,
         classification_status, text, fixed = TRUE)
     list(checkpoint = checkpoint, reference = result, summary = progress, exclusion_summary = summary,
-        dependencies = checkpoint$dependencies, counts = produced$counts,
+        dependencies = checkpoint$dependencies,
         execution = list(variant = variant, worker_cap = worker_cap, rows = summary$biological_rows,
             excluded_rows = summary$excluded_rows, classification_status = classification_status, admission = admission),
         state_name = "qvalue_filtered", description = "Applied Q-value and proteotypic peptide filter",

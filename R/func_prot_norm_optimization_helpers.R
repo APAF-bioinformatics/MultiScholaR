@@ -1298,6 +1298,8 @@ protRuvGroupReplicateObject <- function(theObject) {
 #'   simulator S1; `replicate_structure = "technical_replicates"`): k is then limited by the units and the groups across
 #'   them (decision M28), not by the units counted as groups.
 #' @param ruv_k_seed The estimated count's seed (recorded with it).
+#' @param ruv_first_pass_control_share,ruv_first_pass_control_min KIT-313, `"first_pass_nulls"` only: the share of the
+#'   proteins kept as controls and the fewest kept; NULL is the earlier rule (75 percent, no floor).
 #' @return `list(W, k, ruv_k_rule, ruv_k_estimate, k_max, k_estimate, status, reason, controls, ruv_controls,
 #'   control_count, protein_count, replicate_structure, ruv_grouping_variable)`: `W` a sample-by-k matrix in the
 #'   design's sample order (NULL when k is 0), `ruv_k_estimate` what the rule returned, `k_estimate` the estimated
@@ -1307,7 +1309,7 @@ protRuvGroupReplicateObject <- function(theObject) {
 #' @noRd
 computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("user", "sweep_bounded", "num_sv_be"),
                                        controls = NULL, ruv_grouping_variable = "group", ruv_k_seed = RUV_FACTOR_COUNT_SEED,
-                                       ruv_design = NULL) {
+                                       ruv_design = NULL, ruv_first_pass_control_share = NULL, ruv_first_pass_control_min = NULL) {
   if (!inherits(theObject, "ProteinQuantitativeData")) abortProtRuvModelInput("theObject must be a ProteinQuantitativeData object")
   ruv_design <- ruv_design %||% if (is.null(controls)) "groups_all_features" else "supplied_controls"
   if (!checkmate::test_choice(ruv_design, c("groups_all_features", "supplied_controls", "first_pass_nulls"))) {
@@ -1343,7 +1345,11 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
   group_column <- if (isTRUE(theObject@group_id %in% names(design_matrix))) theObject@group_id else ruv_grouping_variable
   group_count <- length(unique(as.character(design_matrix[[group_column]])))
   ruv_controls <- switch(ruv_design, groups_all_features = "all", supplied_controls = "supplied", first_pass_nulls = "first_pass")
-  if (identical(ruv_design, "first_pass_nulls")) controls <- protRuvFirstPassControls(values, design_matrix[[group_column]])
+  if (!identical(ruv_design, "first_pass_nulls") && !(is.null(ruv_first_pass_control_share) && is.null(ruv_first_pass_control_min))) {
+    abortProtRuvModelInput("the first-pass share and floor are for the design first_pass_nulls only")
+  }
+  if (identical(ruv_design, "first_pass_nulls")) controls <- protRuvFirstPassControls(values, design_matrix[[group_column]],
+    ruv_first_pass_control_share, ruv_first_pass_control_min)
   if (is.null(controls)) controls <- rep(TRUE, length(ids))
   if (!is.logical(controls) || length(controls) != length(ids)) abortProtRuvModelInput("controls must be a logical vector over the protein rows")
   controls <- stats::setNames(!is.na(controls) & unname(controls), ids)
@@ -1370,7 +1376,8 @@ computeProtRuvModelFactors <- function(theObject, ruv_k = NULL, ruv_k_rule = c("
   # KIT-129 item 3: k by the shared resolver, as the other omics' new designs take it. The count removes the groups, or
   # the biological units on a design with technical replicates (M28). A k above the limit is refused there
   # (`ruv_k_above_limit`), never reduced.
-  control_rule <- switch(ruv_controls, all = "all_features", supplied = "supplied_list", first_pass = "first_pass_drop_top_25")
+  control_rule <- switch(ruv_controls, all = "all_features", supplied = "supplied_list",
+    first_pass = if (is.null(ruv_first_pass_control_share)) "first_pass_drop_top_25" else RUV_FIRST_PASS_RULE)
   resolved <- resolveRuvFactorCount(ruv_k_rule, control_rule, limit,
     k_user = if (identical(ruv_k_rule, "user")) k_given,
     estimate_count = if (counted) \() estimateRuvFactorCount(values, design_matrix[[ruv_grouping_variable]], seed = ruv_k_seed,
@@ -1401,19 +1408,20 @@ PROT_RUV_MODEL_DESIGNS <- c("groups_all_features", "supplied_controls", "technic
 #' The controls of the design `first_pass_nulls` (decision M7; KIT-124 simulator S1, arms 5, 23 and 24, `wide_controls`
 #' and `first_pass`): a first test without RUV, `limma::lmFit(~ group)` and `limma::eBayes` on the normalised matrix
 #' (missing values kept), the F test over the group coefficients; every protein outside the 25% most significant of the
-#' proteins with a p-value is a control (ranked with ties in row order); a protein without a p-value is none.
+#' proteins with a p-value is a control (ranked with ties in row order); a protein without a p-value is none. KIT-313:
+#' the controls are the proteins with the largest p-values, at most the declared share of those with one (no share: the
+#' earlier rule).
 #' @param values Protein-by-sample matrix.
 #' @param groups The group of each column.
+#' @param share,floor The first-pass variant's share and floor (`ruvFirstPassParameters`); NULL is the earlier rule.
 #' @return A logical vector over the rows.
 #' @noRd
-protRuvFirstPassControls <- function(values, groups) {
+protRuvFirstPassControls <- function(values, groups, share = NULL, floor = NULL) {
   model <- stats::model.matrix(~ group, data.frame(group = if (is.factor(groups)) droplevels(groups) else groups))
   if (ncol(model) < 2L) abortProtRuvModelInput("the first pass of the design first_pass_nulls needs two groups or more")
   first <- limma::topTable(limma::eBayes(suppressWarnings(limma::lmFit(values, model))), coef = seq(2L, ncol(model)),
     number = Inf, sort.by = "none")$P.Value
-  wide <- rank(first, ties.method = "first", na.last = "keep") > 0.25 * sum(is.finite(first))
-  wide[is.na(wide)] <- FALSE
-  wide
+  ruvFirstPassRankControls(first, share, floor)
 }
 
 #' The separation rule for k on a given control set (KIT-129 fifth pass item 4), as simulator S1's `separation_k`
@@ -1500,6 +1508,45 @@ attachProtRuvModelFactors <- function(corrected, normalised, factors) {
     factors[c("k", "ruv_k_rule", "ruv_k_estimate", "k_max", "ruv_controls", "control_count", "protein_count",
       "replicate_structure", "ruv_grouping_variable")], list(tested_matrix = "uncorrected"))
   corrected
+}
+
+#' Remove the supplied controls from the tables a RUV step hands on (KIT-312, VAL-553): the protein table, the id table and
+#' the stored uncorrected matrix the DA tests. They have been used as controls; they are never tested.
+#' @param object The RUV step's final `ProteinQuantitativeData` object.
+#' @param listed The supplied control ids (canonical).
+#' @return `object` without those proteins.
+#' @noRd
+dropProtSuppliedControls <- function(object, listed) {
+  id <- object@protein_id_column
+  without <- function(table) {
+    kept <- table[!as.character(table[[id]]) %in% listed, , drop = FALSE]
+    if (is.data.frame(kept)) rownames(kept) <- NULL
+    kept
+  }
+  object@protein_quant_table <- without(object@protein_quant_table)
+  if (is.data.frame(object@protein_id_table) && id %in% names(object@protein_id_table)) {
+    object@protein_id_table <- without(object@protein_id_table)
+  }
+  uncorrected <- object@args$ruv_uncorrected_quant
+  if (is.matrix(uncorrected)) object@args$ruv_uncorrected_quant <- uncorrected[!rownames(uncorrected) %in% listed, , drop = FALSE]
+  object
+}
+
+#' The same removal on a DIA-with-limpa state: the rows of the owned DPC quantification the DA fits (the EList and the
+#' matrices beside it) leave with the table's.
+#' @noRd
+dropLimpaSuppliedControls <- function(object, listed) {
+  object <- dropProtSuppliedControls(object, listed)
+  results <- object@args$limpa_dpc_quant_results
+  if (!is.list(results) || is.null(results$quantified_elist)) return(object)
+  elist <- results$quantified_elist
+  results$quantified_elist <- elist[!rownames(elist$E) %in% listed, ]
+  for (field in c("standard_errors", "n_observations", "y_peptide_for_dpc")) {
+    value <- results[[field]]
+    if (is.matrix(value) && !is.null(rownames(value))) results[[field]] <- value[!rownames(value) %in% listed, , drop = FALSE]
+  }
+  object@args$limpa_dpc_quant_results <- results
+  object
 }
 
 #' Declare a new design without factors on the normalised object (KIT-129 integration item 2): the option set's None

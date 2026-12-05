@@ -474,6 +474,8 @@ setMethod(
 
 
         # --- Process Each Assay ---
+        # KIT-308 (VAL-525): per assay, the features RUV-III-C could not correct and this step removes
+        uncorrected_by_assay <- list()
         corrected_assay_list <- lapply(seq_along(assay_list), function(i) {
             assay_name <- assay_names[i]
             assay_tibble <- assay_list[[i]]
@@ -575,7 +577,7 @@ setMethod(
 
             # Check for NAs *before* RUV-III, as the helper might not handle them
             if (anyNA(Y_final)) {
-                log_warn("   Assay '{assay_name}': Missing values (NA) detected in data matrix Y *before* RUV. RUVIII_C_Varying might fail or produce unexpected results if it doesn't handle NAs internally. Consider imputation *before* calling ruvIII_C_Varying if needed.", .logr = TRUE)
+                log_warn("   Assay '{assay_name}': Some values are missing in this data set. The correction fills each missing value with a prediction from the other measurements only to work out the unwanted variation; the corrected table keeps these values missing.", .logr = TRUE)
             }
 
             # Check dimensions after transpose
@@ -694,6 +696,18 @@ setMethod(
                     if (!exists("RUVIII_C_Varying", mode = "function")) {
                         stop("Function 'RUVIII_C_Varying' not found. Ensure it is loaded from its package or source file.")
                     }
+                    # KIT-301 (VAL-484): with missing values, the directions come from the NIPALS-filled matrix; the fill
+                    # uses the components `ruvCancor` uses (the stored argument, else 2).
+                    if (ruvIIICNeedsFill(Y_final, k_assay)) {
+                        ruvIIICCorrect(
+                            k = k_assay,
+                            Y = Y_final,
+                            M = M,
+                            toCorrect = colnames(Y_final),
+                            potentialControls = potential_controls_names,
+                            ncomp = theObject@args[["ruvCancor"]][["num_components_to_impute"]] %||% 2
+                        )
+                    } else {
                     RUVIII_C_Varying(
                         k = k_assay,
                         Y = Y_final, # Use data potentially containing NAs
@@ -701,6 +715,7 @@ setMethod(
                         toCorrect = colnames(Y_final), # Correct all features
                         potentialControls = potential_controls_names
                     )
+                    }
                 },
                 error = function(e) {
                     log_warn("Assay '{assay_name}': Error calling RUVIII_C_Varying: {e$message}. Skipping.", .logr = TRUE)
@@ -725,6 +740,7 @@ setMethod(
 
             # Remove features (rows) with no finite values
             valid_features <- rowSums(is.finite(corrected_matrix), na.rm = TRUE) > 0
+            uncorrected_by_assay[[assay_name]] <<- rownames(corrected_matrix)[!valid_features]
             corrected_matrix_filt_f <- corrected_matrix[valid_features, , drop = FALSE]
             if (nrow(corrected_matrix_filt_f) == 0) {
                 log_warn("Assay '{assay_name}': No features remained after removing non-finite rows post-RUV. Skipping.", .logr = TRUE)
@@ -803,6 +819,15 @@ setMethod(
 
         # Update the slot in the object
         methods::slot(theObject, "lipid_data") <- final_corrected_list
+
+        # KIT-303 (K303I-01): the correction applied, by assay (an assay left uncorrected is absent), under a fixed key
+        # written by assignment: the configuration's section and the caller-named keys do not say what was applied
+        theObject@args$ruv_correction_applied <- list(
+            k = stats::setNames(lapply(names(final_corrected_list), function(a) {
+                as.integer(if (is_k_list) ruv_number_k_resolved[[a]] else ruv_number_k_resolved)
+            }), names(final_corrected_list)),
+            grouping = ruv_grouping_variable_final, replicate_structure = NA_character_,
+            uncorrected_features = uncorrected_by_assay[names(final_corrected_list)])
 
         # --- Clean Design Matrix ---
         theObject <- tryCatch(

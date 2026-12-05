@@ -1,7 +1,7 @@
 Package: MultiScholaR
 Config/MultiScholaR/DIA-output-policy: native_first_v1
 Title: Interactive Multi-Omics Analysis with Best Modular, Reproducible Workflows
-Version: 0.9.0
+Version: 0.9.1
 Authors@R: c(
     person(given = "Ignatius",
            family = "Pang",
@@ -63,6 +63,7 @@ Collate:
     'func_metab_s4_transformation_methods.R'
     'func_metab_s4_design_control_methods.R'
     'func_general_nipals.R'
+    'func_general_ruviiic_nipals.R'
     'func_metab_s4_ruv_methods.R'
     'func_metab_s4_qc_methods.R'
     'func_metab_s4_plotting_methods.R'
@@ -210,6 +211,8 @@ Collate:
     'func_prot_limpa_qc_helpers.R'
     'func_prot_norm_optimization_helpers.R'
     'func_general_ruv_factor_count.R'
+    'func_ruv_first_pass.R'
+    'func_general_ruv_da_adjustment.R'
     'func_prot_qc_filtering_helpers.R'
     'func_prot_qc_correlation_helpers.R'
     'func_prot_qc_support_helpers.R'
@@ -554,6 +557,6 @@ Imports:
 Remotes:
     cran/RUVIIIC,
     APAF-bioinformatics/GlimmaV2,
-    fastduckdb=github::APAF-bioinformatics/fast_duckdb/fastduckdb@a3c31a3c9c90a9f8d03b844a366c1c4937d0e5d9,
+    fastduckdb=github::APAF-bioinformatics/fast_duckdb/fastduckdb@b757f1001818f86fb04dc546af6acc1f9d3b34e6,
     fastlimpadpc=github::APAF-bioinformatics/fast_limpa_dpc@1e0c919abcac4d4ff2f5747fb43349075ada5259
 Config/roxygen2/version: 8.0.0

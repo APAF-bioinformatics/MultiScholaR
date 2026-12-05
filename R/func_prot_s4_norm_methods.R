@@ -278,13 +278,26 @@ setMethod(
       .ruv_replicate_block
     )
 
-    cln_mat <- RUVIII_C_Varying(
-      k = k,
-      Y = Y,
-      M = M,
-      toCorrect = colnames(Y),
-      potentialControls = names(ctrl[which(ctrl)])
-    )
+    # KIT-301 (VAL-484): with missing values, the directions come from the NIPALS-filled matrix. The fill uses 5
+    # components, the number of the Automatic sweep (`findBestNegCtrlPercentage`, `num_components_to_impute`).
+    cln_mat <- if (ruvIIICNeedsFill(Y, k)) {
+      ruvIIICCorrect(
+        k = k,
+        Y = Y,
+        M = M,
+        toCorrect = colnames(Y),
+        potentialControls = names(ctrl[which(ctrl)]),
+        ncomp = 5L
+      )
+    } else {
+      RUVIII_C_Varying(
+        k = k,
+        Y = Y,
+        M = M,
+        toCorrect = colnames(Y),
+        potentialControls = names(ctrl[which(ctrl)])
+      )
+    }
 
     cln_mat_4 <- orientProtRuvCorrectedMatrix(
       correctedMatrix = cln_mat,
@@ -294,6 +307,9 @@ setMethod(
     # KIT-123 R2: the correction keeps each protein's level (`restoreRuvFeatureLevels`).
     cln_mat_4 <- restoreRuvFeatureLevels(cln_mat_4,
       normalised_frozen_protein_matrix_filt[feature_ids, sample_ids, drop = FALSE])
+    # KIT-308 (VAL-525): the features RUV-III-C could not correct (every value missing) leave the table here; their ids are
+    # kept in the correction record so that the test lists them as not tested.
+    uncorrected_features <- rownames(cln_mat_4)[rowSums(is.finite(cln_mat_4)) == 0]
     cln_mat_4 <- cln_mat_4[rowSums(is.finite(cln_mat_4)) > 0, , drop = FALSE]
     cln_mat_4 <- cln_mat_4[, colSums(is.finite(cln_mat_4)) > 0, drop = FALSE]
     if (nrow(cln_mat_4) == 0L || ncol(cln_mat_4) == 0L) {
@@ -306,6 +322,11 @@ setMethod(
       rownames_to_column(protein_id_column)
 
     theObject@protein_quant_table <- ruv_normalised_results_cln
+
+    # KIT-303 (K303I-01): the correction applied, recorded under a fixed key by assignment (the `updateParamInObject` keys carry
+    # the caller's name, and the configuration's [ruvIII_C_Varying] section holds a default, so neither says what was applied)
+    theObject@args$ruv_correction_applied <- list(k = as.integer(k), grouping = ruv_grouping_variable,
+      replicate_structure = ruv_replicate_structure, uncorrected_features = uncorrected_features)
 
     theObject <- cleanDesignMatrix(theObject)
 

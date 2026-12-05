@@ -96,7 +96,7 @@ runProteinReplicateFilterApplyStep <- function(workflowData,
   assertQcStepNotApplied(workflowData, "protein_replicate_filtered") # KIT-279 (VAL-359 (1))
   # KIT-015: an unmanaged launch runs the KIT-010 declaration in process with its production variant (`rows`).
   entry <- workflowActionSpec("protein_replicate_filter")
-  parameters <- list(grouping_variable = groupingVariable, parallel_cores = parallelCores)
+  parameters <- qcWithBusControls(list(grouping_variable = groupingVariable, parallel_cores = parallelCores), workflowData) # KIT-312
   validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
   value <- computeDIAReferenceProteinReplicateFilter(workflowData$state_manager, getDIAStateReference(workflowData$state_manager),
     parameters, variant = entry$default_variant)
@@ -285,7 +285,7 @@ mod_prot_qc_protein_replicate_server <- function(id, workflow_data, experiment_p
     runApplyObserver <- function(groupingVariable, parallelCores) {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "protein replicate filter", "protein_replicate_filtered", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
-        managed_step$apply(list(grouping_variable = groupingVariable %||% "group", parallel_cores = parallelCores %||% 4))
+        managed_step$apply(qcWithBusControls(list(grouping_variable = groupingVariable %||% "group", parallel_cores = parallelCores %||% 4), workflow_data)) # KIT-312
         return(invisible(NULL))
       }
       runProteinReplicateFilterApplyObserver(

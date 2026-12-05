@@ -112,7 +112,7 @@ omicDaFeatureLayout <- function(da) {
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
-        if (omicGuiRuvDesignEnabled()) list(node("uiOutput", id = "ruv_association_warning")), list(
+        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
         node("br"), node("br"),
@@ -283,17 +283,30 @@ omicDaFilterRows <- function(results, selectedContrast, selectedAssay, tableFilt
 #'   volcano plot; transcriptomics' interactive page follows the box too).
 #' @noRd
 omicDaSummaryText <- function(daResults, selectedContrast, selectedAssay, daQValThresh, summary, tableFilter = "all_only",
-    runQValThresh = NULL, boxConsumers = "the table filter and the static volcano plot") {
+    runQValThresh = NULL, boxConsumers = "the table filter and the static volcano plot", ruv_ids = NULL, id_column = NULL) {
     if (is.null(daResults) || nrow(daResults) == 0) return("No results available.")
     results <- omicDaFilterRows(daResults, selectedContrast, selectedAssay, tableFilter)
     total <- nrow(results)
     sig <- sum(results$significant != "NS", na.rm = TRUE)
     counted_at <- as.numeric(runQValThresh %||% daQValThresh)
+    # KIT-309 (VAL-531): the rows without a value are split by reason; the two counts sum to the one count there was. The
+    # second line is shown only when it is above 0 (the first line is shown at 0 for lipidomics and metabolomics).
+    untested <- is.na(results$logFC)
+    # KIT-309b (R-03): the ids are matched with their assay, so that a name held by two assays cannot move a count between them
+    # (the selection is already made by `omicDaFilterRows`; a NULL or "All" selection needs no assay of its own here)
+    by_ruv <- rep(FALSE, length(untested))
+    if (length(unlist(ruv_ids)) && !is.null(id_column) && id_column %in% names(results)) {
+        by_ruv <- if (is.list(ruv_ids) && "assay" %in% names(results) && !is.null(names(ruv_ids))) {
+            keys <- paste(rep(names(ruv_ids), lengths(ruv_ids)), unlist(ruv_ids, use.names = FALSE), sep = "\r")
+            untested & paste(results$assay, results[[id_column]], sep = "\r") %in% keys
+        } else untested & results[[id_column]] %in% unlist(ruv_ids, use.names = FALSE)
+    }
     paste(c(sprintf("Total %s: %d", summary$noun, total),
         sprintf("Significant (%s < %.3f): %d (%.1f%%)", summary$significance_label, counted_at, sig, 100 * sig / max(total, 1)),
         sprintf("  Up-regulated: %d", sum(results$significant == "Up", na.rm = TRUE)),
         sprintf("  Down-regulated: %d", sum(results$significant == "Down", na.rm = TRUE)),
-        if (isTRUE(summary$not_tested)) sprintf("Not tested (no value in a compared group): %d", sum(is.na(results$logFC))),
+        if (isTRUE(summary$not_tested)) sprintf("Not tested (no value in a compared group): %d", sum(untested & !by_ruv)),
+        if (isTRUE(summary$not_tested) && any(by_ruv)) sprintf("Not tested (RUV could not correct them, because of missing values): %d", sum(by_ruv)),
         if (!isTRUE(all.equal(counted_at, as.numeric(daQValThresh)))) sprintf(paste("The threshold box (%s < %.3f) differs",
             "from the threshold the analysis ran at (%s < %.3f); %s use the box."),
             summary$significance_label, daQValThresh, summary$significance_label, counted_at,
@@ -467,7 +480,7 @@ omicDaPluginLayout <- function(da) {
             id = "load_filtered_session", testid = da$testids[["load_session"]]),
         node("helpText", "Load the latest session, a portable native DIA archive, or a historical RDS session."), node("br")),
         # KIT-129 fifth pass item 5: the factor-tied-to-groups warning above the run button, with the gate on only
-        if (omicGuiRuvDesignEnabled()) list(node("uiOutput", id = "ruv_association_warning")), list(
+        if (omicGuiRuvDesignEnabled(da$ruv_omic)) list(node("uiOutput", id = "ruv_association_warning")), list(
         node("actionButton", "Run DA Analysis", class = "btn-primary", width = "100%", icon = "play", id = "run_da_analysis",
             testid = da$testids[["run"]]),
         node("br"), node("br"),

@@ -301,11 +301,11 @@ clearWorkflowDaPublicationPending <- function(paths) {
 #' @return Existing base-fit artifact, never a replacement numerical implementation.
 #' @noRd
 fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, weights,
-    group_id = "group", technical_replicate_id = "replicates", ruv = "accepted-ruv-component") {
+    group_id = "group", technical_replicate_id = "replicates", ruv = "accepted-ruv-component", ruv_removed_k = 0L) {
     manager <- getDIAActiveManager()
     if (!usesDIAReferenceStates(manager) || !isTRUE(manager$.context$da_reference_execution)) {
         return(fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,
-            technical_replicate_id = technical_replicate_id))
+            technical_replicate_id = technical_replicate_id, ruv_removed_k = ruv_removed_k))
     }
     selected_design <- design[samples, , drop = FALSE]
     # KIT-035: the block from the declaration (the same string as the group_replicates block it replaces, so the
@@ -332,7 +332,7 @@ fitDIAExecutionBaseModel <- function(data, design_m, design, samples, formula, w
             consensus_correlation = hit$reference$metadata$factors$consensus_correlation))
     }
     fit <- fitProtDaBaseModel(data, design_m, design, samples, group_id = group_id,
-        technical_replicate_id = technical_replicate_id)
+        technical_replicate_id = technical_replicate_id, ruv_removed_k = ruv_removed_k)
     reference <- saveWorkflowDiaBaseFit(manager$.context$store, fit,
         basename(tempfile("dia-base-fit-")), identity)
     rootDIAProduct(manager, reference, list(manager$.context$da_source_reference))
@@ -376,7 +376,8 @@ readDIAResultPage <- function(manifest, contrast, significance = "all", qvalue =
     if (length(limit) != 1L || !is.finite(limit) || limit < 1 || limit > 10000 || limit != floor(limit) ||
         length(offset) != 1L || !is.finite(offset) || offset < 0 || offset != floor(offset) ||
         !significance %in% c("all", "significant", "up", "down")) cli::cli_abort("invalid result page")
-    view <- resolveDIAResultSelection(manager, reference, qvalue, lfc)
+    ruv_ids <- as.character(manifest$model$ruv_df_adjustment$not_tested_by_ruv)
+    view <- resolveDIAResultSelection(manager, reference, qvalue, lfc, ruv_ids = ruv_ids, id_column = manifest$protein_id_column)
     # KIT-280: the flag column pages with the table when the saved result holds it (older results do not).
     columns <- c(manifest$protein_id_column, "log2FC", "raw_pvalue", "fdr_qvalue",
         intersect("low_intensity_value", result$columns))
@@ -1613,11 +1614,12 @@ selectWorkflowDiaExpression <- function(matrix, feature_id) {
 #' @return Selected ordinals/flags and full-population counts (total, significant, up, down, not_tested), never result
 #'   collections.
 #' @noRd
-resolveDIAResultSelection <- function(manager, reference, qvalue, lfc) {
+resolveDIAResultSelection <- function(manager, reference, qvalue, lfc, ruv_ids = character(), id_column = NULL) {
     if (length(qvalue) != 1L || !is.finite(qvalue) || qvalue < 0 || qvalue > 1 ||
         length(lfc) != 1L || !is.finite(lfc) || lfc < 0) cli::cli_abort("invalid result cutoffs")
     identity <- newSavedWorkflowScientificIdentity(reference$entity_id, "full-testing-population",
-        digest::digest(list(qvalue, lfc), algo = "sha256"), "DA-display-selection-v2", manager$.context$software)
+        digest::digest(c(list(qvalue, lfc), if (length(ruv_ids)) list(ruv = sort(unique(ruv_ids)))), algo = "sha256"),
+        "DA-display-selection-v2", manager$.context$software)
     store <- manager$.context$store
     hit <- resolveSavedWorkflowEntity(store, "scientific_product", identity)
     if (identical(hit$status, "hit")) return(hit$value$value)
@@ -1627,11 +1629,14 @@ resolveDIAResultSelection <- function(manager, reference, qvalue, lfc) {
         "source_order", 3L)
     metadata$rows <- NULL
     counts <- data.frame(total = as.double(scope$metadata$rows), significant = 0, up = 0, down = 0, not_tested = 0)
+    # KIT-309 (VAL-531): with proteins RUV could not correct, `not_tested_ruv` counts those of the not-tested rows (a part of
+    # `not_tested`, which keeps its old meaning and value); the column is absent otherwise
+    if (length(ruv_ids) && !is.null(id_column)) counts$not_tested_ruv <- 0
     rows <- saveWorkflowTable(store, NULL, basename(tempfile("da-selection-")), identity, "source_order",
         metadata = metadata, write_fn = function(path, restoration) {
             writer <- openWorkflowTableWriter(path, restoration, store$progress)
             on.exit(abortWorkflowTableWriter(writer), add = TRUE)
-            streamSavedWorkflowTable(scope, c("fdr_qvalue", "log2FC", "raw_pvalue"), function(data, offset, row_names) {
+            streamSavedWorkflowTable(scope, c("fdr_qvalue", "log2FC", "raw_pvalue", if (!is.null(counts$not_tested_ruv)) id_column), function(data, offset, row_names) {
                 significant <- !is.na(data$fdr_qvalue) & data$fdr_qvalue < qvalue
                 # Preserve the existing DuckDB display comparison for NaN effects.
                 up <- significant & ((!is.na(data$log2FC) & data$log2FC > lfc) | is.nan(data$log2FC))
@@ -1640,6 +1645,8 @@ resolveDIAResultSelection <- function(manager, reference, qvalue, lfc) {
                 counts$up <<- counts$up + sum(up)
                 counts$down <<- counts$down + sum(down)
                 counts$not_tested <<- counts$not_tested + sum(is.na(data$raw_pvalue))
+                if (!is.null(counts$not_tested_ruv)) counts$not_tested_ruv <<- counts$not_tested_ruv +
+                    sum(is.na(data$raw_pvalue) & as.character(data[[id_column]]) %in% ruv_ids)
                 selected <- which(significant)
                 appendWorkflowTableWriter(writer, data.frame(source_order = as.integer(offset + selected),
                     up = up[selected], down = down[selected]))

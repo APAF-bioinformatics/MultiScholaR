@@ -1,0 +1,12 @@
+file	base_passed	base_failed	base_errors	base_skipped	base_status	head_passed	head_failed	head_errors	head_skipped	head_status	verdict	tests	note
+test-kit303-applied-k-record.R	0	0	0	0	absent	28	0	0	0	ok	only-on-head		
+test-kit303-legacy-da-adjustment.R	0	0	0	0	absent	65	0	0	0	ok	only-on-head		
+test-kit303-entry-points.R	0	0	0	0	absent	12	0	0	0	ok	only-on-head		
+test-kit303-dia-store.R	0	0	0	0	absent	6	0	0	0	ok	only-on-head		
+test-prot-ruv-factors-in-model.R	312	0	0	0	ok	309	3	0	0	failed	new-failure	new-failure: an object without the declaration is tested exactly as today; counts: an object without the declaration is tested exactly as today (passed 7 -> 4, skipped 0 -> 0)	
+test-lipid-08-s4-da-analysis-methods.R	20	0	0	0	ok	20	0	0	0	ok	same		
+test-metab-02q-da-analysis-helper-characterization.R	19	0	0	0	ok	19	0	0	0	ok	same		
+test-metab-s4-da-methods-direct-shared.R	12	0	0	0	ok	12	0	0	0	ok	same		
+test-kit306-limpa-ruv-failed-stops.R	57	0	0	0	ok	57	0	0	0	ok	same		
+test-prot-05b-norm-module-contracts.R	429	0	1	22	failed	429	0	1	22	failed	same		
+test-dia-limpa-ruv-rules.R	333	1	0	0	failed	333	1	0	0	failed	same		

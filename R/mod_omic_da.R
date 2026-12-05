@@ -68,23 +68,28 @@ omicDaTabState <- function() {
 #' assay in lipid/metab), one line per flagged check in the panel's words (`omicNormRuvAssociationText`). Nothing with
 #' the gate off, without a session owner, or when the record cannot be built.
 #' @param manager The bus's state manager.
+#' @param omic The tab's omic, for the gate's default.
 #' @return A character vector.
 #' @noRd
-omicDaRuvAssociationLines <- function(manager) {
-    if (!omicGuiRuvDesignEnabled() || !inherits(manager, "DIAStateAdapter")) return(character())
+omicDaRuvAssociationLines <- function(manager, omic = NULL) {
+    if (!omicGuiRuvDesignEnabled(omic) || !inherits(manager, "DIAStateAdapter")) return(character())
     record <- tryCatch(buildWorkflowAnalysisRecord(manager), error = function(error) NULL)
     steps <- Filter(function(step) isTRUE(step$operation %in% c("normalization-ruv", "lipid_ruv", "metab_ruv", "trx_ruvs")), record$steps)
     if (!length(steps)) return(character())
     outcomes <- steps[[length(steps)]]$outcomes
     texts <- omicGuiRuvTexts("features")
     flagged <- function(check) if (identical(check$ruv_group_association_outcome, "detectable")) omicNormRuvAssociationText(check, texts)
-    single <- flagged(outcomes[ruvGroupAssociationRecordFields])
+    # KIT-313: the joint check of the factors against the groups, where it warned (the design first_pass_nulls only)
+    joint <- function(check) if (isTRUE(check$ruv_design_correlation_outcome %in% c("warning", "refusal"))) omicNormRuvDesignCorrelationText(check)
+    joint_single <- joint(outcomes[ruvDesignCorrelationFieldNames()])
+    single <- c(flagged(outcomes[ruvGroupAssociationRecordFields]), joint_single)
     if (!is.null(single)) return(single)
     per_assay <- outcomes$ruv_group_association_outcome_per_assay
     lines <- lapply(names(per_assay), function(assay) {
         check <- lapply(stats::setNames(paste0(ruvGroupAssociationRecordFields, "_per_assay"), ruvGroupAssociationRecordFields),
             function(field) outcomes[[field]][[assay]])
-        words <- flagged(check)
+        words <- c(flagged(check), joint(lapply(stats::setNames(paste0(ruvDesignCorrelationFieldNames(), "_per_assay"),
+            ruvDesignCorrelationFieldNames()), function(field) outcomes[[field]][[assay]])))
         if (!is.null(words)) paste(texts[["result_assay"]], assay, "-", words)
     })
     unlist(lines, use.names = FALSE) %||% character()
@@ -111,10 +116,10 @@ runOmicDaServer <- function(input, output, session, workflowData, experimentPath
     shiny::observeEvent(input$run_da_analysis, runOmicDaAnalysis(input, session, workflowData, tab, experimentPaths, da, binding))
     # KIT-129 fifth pass item 5 (ticket section 3 (3)): above the run button, the warning of the run that feeds the test
     # when its check flagged a factor, read from the recorded outcome; nothing with the gate off.
-    if (omicGuiRuvDesignEnabled()) {
+    if (omicGuiRuvDesignEnabled(omicType)) {
         output$ruv_association_warning <- shiny::renderUI({
             workflowData$state_update_trigger
-            omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager))
+            omicDaRuvAssociationTags(omicDaRuvAssociationLines(workflowData$state_manager, omicType))
         })
     }
     if (isTRUE(da$views$heatmap$save_note)) {
@@ -267,6 +272,7 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
         shiny::req(results)
         cat(omicDaSummaryText(results[[binding$long_table]], input$table_contrast, input$table_assay, input$da_q_val_thresh,
             da$summary, da$table_filter, runQValThresh = results$da_q_val_thresh,
+            ruv_ids = results$ruv_not_tested, id_column = paste0(binding$feature_noun, "_id"),
             # KIT-220 E-7 (I04): transcriptomics' interactive page is coloured at the box too (trxVolcanoWidget's p.value).
             boxConsumers = if (identical(binding$omic_type, "transcriptomics")) "the table filter and both volcano plots" else
                 "the table filter and the static volcano plot"))

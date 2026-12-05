@@ -48,7 +48,7 @@ omicsPartitionedWorkingBytesPerColumn <- 48
 #'   `prototype` is the kernel's zero-row output for the assay; `partition` the assay's readers and writers.
 #' @return `list(final, tables, source_tables, id_column)`.
 #' @noRd
-omicsRunPartitioned <- function(binding, store, on_template, label, write_assay) {
+omicsRunPartitioned <- function(binding, store, on_template, label, write_assay, finish = NULL) {
     manager <- store$manager
     context <- manager$.context
     source <- store$source
@@ -68,6 +68,8 @@ omicsRunPartitioned <- function(binding, store, on_template, label, write_assay)
         tables[[assay]] <- tryCatch(suppressWarnings(suppressMessages(write_assay(assay, component,
             methods::slot(result, binding$data_slot)[[assay]], template, partition))), finally = releaseWorkflowTableReadScope(scope))
     }
+    # KIT-312: what the pages found, written to the object before it is checkpointed.
+    if (is.function(finish)) result <- finish(result)
     result <- inheritWorkflowExecutionSource(result, manager, source)
     # The assays are written above; only the design comes from this object.
     attr(result, "dia_execution_fields") <- binding$design_field
@@ -364,14 +366,36 @@ omicsIntensityFilterGroupsPass <- function(values, groups, min_values_per_group,
 #' @param threshold The assay's percentile threshold.
 #' @param proportion The maximum share of samples below the threshold.
 #' @param min_values_per_group,min_groups The checked settings (ignored with `groups` NULL).
+#' @param protected KIT-312: logical per row, TRUE for a supplied control (kept unless it has no value in any sample);
+#'   NULL: no exemption.
 #' @return Logical, one per row.
 #' @noRd
-omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_values_per_group, min_groups) {
+omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_values_per_group, min_groups,
+                                     protected = NULL) {
     values <- as.matrix(values)
     share <- rowSums(values < threshold, na.rm = TRUE) / ncol(values)
     keep <- share < proportion
-    if (!omicsIntensityFilterCountsInForce()) return(keep)
-    keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
+    if (omicsIntensityFilterCountsInForce()) keep <- keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
+    # KIT-312: a supplied control is exempt from both rules; a feature with no value in any sample is not.
+    if (length(protected)) {
+        rescued <- protected & !keep & rowSums(is.finite(values)) > 0L
+        keep <- keep | rescued
+        attr(keep, "rescued") <- rescued
+    }
+    keep
+}
+
+#' A filtered table with the supplied controls its decision kept although they failed it (KIT-312), as the attribute
+#' `kept_by_exemption` (`qcKeptByExemption`); the table as it is when no control was exempt.
+#' @param table The filtered table. @param ids The identifiers of the rows decided, in order.
+#' @param keep The decision of `omicsIntensityFilterKeep`. @param values The samples' values of the rows decided.
+#' @noRd
+omicsAttachKeptByExemption <- function(table, ids, keep, values) {
+    rescued <- attr(keep, "rescued")
+    if (is.null(rescued)) return(table)
+    complete <- rowSums(is.finite(as.matrix(values))) == ncol(as.matrix(values))
+    attr(table, "kept_by_exemption") <- qcKeptByExemption(ids[rescued], ids[rescued & complete])
+    table
 }
 
 #' An exported helper's groups and settings (KIT-217, 5.1, SD-14): `group_labels` aligned with the counted columns and
@@ -397,11 +421,13 @@ omicsIntensityFilterHelperSettings <- function(sample_columns, group_labels, min
 #' Features of one table that fail the per-group count (KIT-217: the step's `removed_missing`, counted first), or 0
 #' under a record's earlier rule.
 #' @noRd
-omicsIntensityFilterRemovedMissing <- function(values, labels, min_values_per_group, min_groups) {
+omicsIntensityFilterRemovedMissing <- function(values, labels, min_values_per_group, min_groups, protected = NULL) {
     if (!omicsIntensityFilterCountsInForce() || !nrow(values)) return(0L)
     settings <- omicsIntensityFilterCountSettings(labels, min_values_per_group, min_groups)
-    as.integer(sum(!omicsIntensityFilterGroupsPass(values, settings$groups, settings$min_values_per_group,
-        settings$min_groups)))
+    failed <- !omicsIntensityFilterGroupsPass(values, settings$groups, settings$min_values_per_group, settings$min_groups)
+    # KIT-312: a supplied control with a value is kept whatever the count says.
+    if (length(protected)) failed <- failed & !(protected & rowSums(is.finite(as.matrix(values))) > 0L)
+    as.integer(sum(failed))
 }
 
 #' The intensity filter (row, after the per-assay quantile pre-pass; the user's 2026-10-28 decision removed the
@@ -410,13 +436,18 @@ omicsIntensityFilterRemovedMissing <- function(values, labels, min_values_per_gr
 #' the per-group count of present values (`omicsIntensityFilterKeep`); the step records its marker and, per assay, the
 #' rows removed for missing values (`removed_missing`, counted first) and for low intensity (`removed_low`).
 #' @noRd
-omicsIntensityFilterOperation <- function(binding) {
-    filter <- function(object, parameters) binding$filter_intensity(object, parameters)
+omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
+    # KIT-312: the protected variant hands the supplied controls to the method through the object's arguments.
+    filter <- function(object, parameters) {
+        listed <- qcProtectedFeatures(parameters)
+        if (length(listed)) object@args[[QC_PROTECTED_ARGS_KEY]] <- listed
+        binding$filter_intensity(object, parameters)
+    }
     # KIT-217: the two settings as the step received them (the declared step always passes both; NULL only in the
     # replay of a record made before, where the earlier rule reads neither).
     count_setting <- function(parameters, i, default) parameters[[binding$intensity_parameters[[i]]]] %||% default
     declaration <- newOmicsOperation(binding, paste0(binding$prefix, "_intensity_filter"), "row",
-        parameters = binding$intensity_parameters,
+        parameters = c(binding$intensity_parameters, if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = paste0(binding$prefix, ".intensity_filter_result"),
         fixed = list(intensity_filter_samples = "design", intensity_filter_missing = "group_counts"),
         global_statistics = stats::setNames(
@@ -426,7 +457,7 @@ omicsIntensityFilterOperation <- function(binding) {
             before <- omicsFeatureCounts(binding, object)
             filtered <- filter(object, parameters)
             removed <- if (omicsIntensityFilterCountsInForce()) omicsIntensityFilterRemovedCounts(binding, object, filtered,
-                count_setting(parameters, 3L, 2L), count_setting(parameters, 4L, 1L))
+                count_setting(parameters, 3L, 2L), count_setting(parameters, 4L, 1L), qcProtectedFeatures(parameters))
             object <- NULL
             value <- list(final = store$checkpoint(filtered, paste0(binding$prefix, "-intensity-filtered")),
                 counts = list(before = before, after = omicsFeatureCounts(binding, filtered)))
@@ -440,7 +471,9 @@ omicsIntensityFilterOperation <- function(binding) {
         proportion <- omicsCleanNumericParameter(parameters[[binding$intensity_parameters[[2L]]]])
         min_values_per_group <- count_setting(parameters, 3L, 2L)
         min_groups <- count_setting(parameters, 4L, 1L)
+        listed <- qcProtectedFeatures(parameters)
         removed <- new.env(parent = emptyenv())
+        exempt <- list()
         run <- omicsRunPartitioned(binding, store, function(template) filter(template, parameters), paste0(binding$prefix, "-intensity-filtered"),
             write_assay = function(assay, component, prototype, template, partition) {
                 removed[[assay]] <- c(missing = 0L, low = 0L)
@@ -459,14 +492,18 @@ omicsIntensityFilterOperation <- function(binding) {
                 group_labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
                 page_filter <- function(page) {
                     kept <- binding$filter_intensity_page(page, threshold, proportion, id_column, sample_columns, group_labels,
-                        min_values_per_group, min_groups)
+                        min_values_per_group, min_groups, protected_ids = listed)
                     missing <- omicsIntensityFilterRemovedMissing(as.data.frame(page)[, sample_columns, drop = FALSE],
-                        group_labels, min_values_per_group, min_groups)
+                        group_labels, min_values_per_group, min_groups,
+                        if (length(listed)) as.character(page[[id_column]]) %in% listed)
                     removed[[assay]] <- removed[[assay]] + c(missing, nrow(page) - nrow(kept) - missing)
+                    exempt[[length(exempt) + 1L]] <<- attr(kept, "kept_by_exemption")
                     kept
                 }
                 partition$write_rows(suppressWarnings(page_filter(partition$prototype)), page_filter)
-            })
+            },
+            finish = function(result) qcSetKeptByExemption(result, paste0(binding$prefix, "_intensity_filter"),
+                qcCombineKeptByExemption(exempt)))
         per_assay <- function(kind) stats::setNames(vapply(names(run$source_tables), function(assay)
             if (is.null(removed[[assay]])) 0L else as.integer(removed[[assay]][[kind]]), integer(1)), names(run$source_tables))
         value <- list(final = run$final, counts = list(before = omicsPartitionedFeatureCounts(binding, store, run$source_tables, run$id_column),
@@ -483,7 +520,7 @@ omicsIntensityFilterOperation <- function(binding) {
 #' the filter counts them: an assay the filter returns whole removes none); for low intensity, the other rows removed.
 #' @return `list(missing, low)`, named integer vectors by assay.
 #' @noRd
-omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_values_per_group, min_groups) {
+omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_values_per_group, min_groups, listed = character()) {
     id_column <- methods::slot(object, binding$id_slot)
     design <- methods::slot(object, "design_matrix")
     design_samples <- as.character(design[[methods::slot(object, "sample_id")]])
@@ -501,7 +538,8 @@ omicsIntensityFilterRemovedCounts <- function(binding, object, filtered, min_val
         values <- as.data.frame(table)[, sample_columns, drop = FALSE]
         if (all(is.na(unlist(values, use.names = FALSE)))) return(0L)
         labels <- if (group_id %in% names(design)) as.character(design[[group_id]])[match(sample_columns, design_samples)]
-        omicsIntensityFilterRemovedMissing(values, labels, min_values_per_group, min_groups)
+        omicsIntensityFilterRemovedMissing(values, labels, min_values_per_group, min_groups,
+            if (length(listed)) as.character(table[[id_column]]) %in% listed)
     }, integer(1))
     removed <- vapply(seq_along(before), function(i) as.integer(nrow(before[[i]]) - nrow(after[[i]])), integer(1))
     list(missing = stats::setNames(missing, assays), low = stats::setNames(removed - missing, assays))
@@ -880,12 +918,16 @@ omicsRuvParameterNames <- c("ruv_mode", "ruv_grouping_variable", "percentage_min
 #' @param ruv_design KIT-129 integration item 1. `"legacy"` (the default): today's declaration, unchanged. `"declared"`:
 #'   the new design's declaration (`omicsRuvDesignOperation`).
 #' @param supplied KIT-129 fifth pass item 3: under `"declared"`, the declaration of the design `supplied_controls`.
+#' @param first_pass KIT-313: under `"declared"`, the first-pass variant, which declares the share and the floor.
 #' @noRd
-omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), supplied = FALSE) {
-    if (identical(match.arg(ruv_design), "declared")) return(omicsRuvDesignOperation(binding, supplied = supplied))
+omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), supplied = FALSE, first_pass = FALSE) {
+    if (identical(match.arg(ruv_design), "declared")) return(omicsRuvDesignOperation(binding, supplied = supplied, first_pass = first_pass))
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = omicsRuvParameterNames,
         product_type = paste0(binding$prefix, ".ruv_result"),
         kernel = function(object, parameters, store) {
+            # KIT-312 (VAL-553): the legacy route takes no supplied list, so controls the quality filters kept are refused here
+            # (the rule of the declared route's other designs), not tested by the DA. A state without a list passes.
+            assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]], NULL)
             ruvIII_C_VaryingFn <- ruvIII_C_Varying
             # KIT-242 Part B (VAL-242 OD-1 (c), Q6.1, Q6.2 (c); VAL-290): under the current rule the search and the k cap
             # read each assay without its samples and features with no value (`omicsRuvWithoutEmpty`), and the search's
@@ -949,8 +991,8 @@ omicsRuvOperation <- function(binding, ruv_design = c("legacy", "declared"), sup
         },
         # KIT-224: the rule marker of the feature levels after the correction (`workflowReplayRuleMarkers`).
         # KIT-190: the rule markers of the control selection and of the bound on k. KIT-242: the marker of the rule by cause.
-        fixed = list(ruv_feature_levels = "restored", ruv_control_grouping = "kept", ruv_k_bound = "sample_size",
-            ruv_fallback = "by_cause"))
+        fixed = c(list(ruv_feature_levels = "restored", ruv_control_grouping = "kept", ruv_k_bound = "sample_size",
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed()))
 }
 
 #' The legacy RUV search's outcome per assay by cause (KIT-242 Part B; VAL-242 Q6.2 (c), VAL-290): an assay the search
@@ -1263,17 +1305,18 @@ omicsRuvAbsent <- function(value) is.null(value) || (length(value) == 1L && !is.
 #'   in a warning (`ruv_control_ids_unmatched`) and in the product. Too few controls in an assay are the kernel's
 #'   refusal (k below the controls observed in every sample, decision M32).
 #' @noRd
-omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
+omicsRuvDesignOperation <- function(binding, supplied = FALSE, first_pass = FALSE) {
     supplied <- isTRUE(supplied)
-    declared_names <- if (supplied) c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"), RUV_SUPPLIED_LIST_PARAMETERS) else
-        omicsRuvDesignParameterNames
+    first_pass_variant <- isTRUE(first_pass)
+    declared_names <- c(if (supplied) c(setdiff(omicsRuvDesignParameterNames, "ruv_control_ids"), RUV_SUPPLIED_LIST_PARAMETERS) else
+        omicsRuvDesignParameterNames, if (first_pass_variant) RUV_FIRST_PASS_PARAMETERS)
     newOmicsOperation(binding, paste0(binding$prefix, "_ruv"), "whole_matrix", parameters = declared_names,
         product_type = paste0(binding$prefix, ".ruv_result"),
         # KIT-129 fourth pass item 1: the replicate sets by design (`omicsRuvDesignReplicateSets`), not the groups alone.
         # KIT-242 Part B: the marker of the rule by cause (a sample with no value in an assay left out of its factors).
         fixed = list(replicate_sets = paste("the groups (RUV-III); under the design technical_replicates the declared",
             "technical replicates, the biological units (RUV-III)"), test = "the uncorrected values with W1..Wk in the limma model",
-            ruv_fallback = "by_cause"),
+            ruv_fallback = "by_cause", ruv_supplied_controls = "removed") |> utils::modifyList(ruvFirstPassMarkerFixed()),
         kernel = function(object, parameters, store) {
             invalid <- function(message) cli::cli_abort(message, class = "workflow_execution_invalid", call = NULL)
             design <- parameters$ruv_design
@@ -1288,9 +1331,18 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             seed <- if (omicsRuvAbsent(parameters$ruv_k_seed)) RUV_FACTOR_COUNT_SEED else parameters$ruv_k_seed
             # KIT-129 fifth pass item 3: the one supplied list, checked against the request's identity of it, then per
             # assay the listed features that assay holds.
+            # KIT-313: the first-pass variant's share and floor (NULL: the earlier rule).
+            first_pass_parameters <- ruvFirstPassParameters(parameters, identical(design, "first_pass_nulls"))
+            if (first_pass_variant != !is.null(first_pass_parameters$share)) {
+                invalid("the share of the first-pass controls runs under the first-pass variant of the declaration, with its parameters")
+            }
             listed <- if (!identical(design, "none")) ruvDeclaredSuppliedList(parameters)
             if (!is.null(listed) != supplied) invalid("the design supplied_controls runs under its own declaration, with its list")
+            # KIT-312: the controls the quality filters kept are the supplied list, or none.
+            protected <- object@args[[QC_PROTECTED_ARGS_KEY]]
+            assertRuvProtectedListMatches(protected, listed)
             unmatched <- character()
+            itsd_removed <- character()
             separation_plots <- NULL
             if (supplied) {
                 id_column <- methods::slot(object, slots$id)
@@ -1300,7 +1352,15 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                         invalid(sprintf("assay '%s': none of the %d listed control identifiers is a feature of this assay", assay, length(listed)))
                     }
                 }
-                unmatched <- warnRuvSuppliedListUnmatched(listed, unlist(held, use.names = FALSE),
+                # KIT-312 (ticket 3.7, VAL-553): a listed internal standard that ITSD normalisation removed is no longer a feature
+                # of the data (nor independent of the normalisation): it is reported as removed as internal standard, not as unmatched.
+                itsd_removed <- intersect(listed, omicsItsdRemovedIds(object@args))
+                if (length(itsd_removed)) {
+                    cli::cli_inform(c("{length(itsd_removed)} of the {length(listed)} listed control identifiers were removed as internal standard by the ITSD normalisation, so they are not controls",
+                        i = "removed as internal standard: {.val {utils::head(itsd_removed, 5L)}}{if (length(itsd_removed) > 5L) ' and others'}"),
+                        class = "ruv_controls_removed_as_itsd")
+                }
+                unmatched <- warnRuvSuppliedListUnmatched(listed, c(unlist(held, use.names = FALSE), itsd_removed),
                     if (identical(binding$omic_type, "lipidomics")) "lipids" else "metabolites")
                 parameters$ruv_control_ids <- lapply(held, \(ids) listed[listed %in% ids])
             }
@@ -1321,13 +1381,15 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 # the technical-replicate design is the factors kernel's all-features design on the units (arm 16)
                 kernel_design <- if (identical(design, "technical_replicates")) "groups_all_features" else design
                 arguments <- list(theObject = object, ruv_design = kernel_design, ruv_k_rule = rule, ruv_control_ids = parameters$ruv_control_ids,
-                    ruv_grouping_variable = grouping, ruv_k_seed = seed)
+                    ruv_grouping_variable = grouping, ruv_k_seed = seed, ruv_first_pass_control_share = first_pass_parameters$share,
+                    ruv_first_pass_control_min = first_pass_parameters$min)
                 if (!counted) arguments$ruv_k <- parameters$ruv_k
                 # KIT-129 fifth pass item 4: the separation rule, computed here per assay on the design's own controls
                 # (`omicsRuvSeparationRuleK`; arms 22 and 5 of simulator S4), when the request gives no k under it.
                 if (identical(rule, "sweep_bounded") && omicsRuvAbsent(parameters$ruv_k) &&
                     design %in% c("supplied_controls", "first_pass_nulls")) {
-                    separated <- omicsRuvSeparationRuleK(object, design, parameters$ruv_control_ids, grouping)
+                    separated <- omicsRuvSeparationRuleK(object, design, parameters$ruv_control_ids, grouping,
+                        first_pass_parameters$share, first_pass_parameters$min)
                     arguments$ruv_k <- separated$k
                     separation_plots <- lapply(separated$plots, function(plot) {
                         if (inherits(plot, c("gg", "ggplot"))) ggplot2::ggplotGrob(stripProtNormQcPlotOwners(plot))
@@ -1358,16 +1420,43 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
             omic <- binding$omic_type
             object <- NULL
             # KIT-129 third pass item 3: each record names the declared design and its replicate structure (section 1e)
-            records <- lapply(factors, function(record) {
+            records <- lapply(stats::setNames(names(factors), names(factors)), function(assay) {
+                record <- factors[[assay]]
                 record$k_estimate <- NULL
                 record$ruv_design <- design
                 record$ruv_replicate_structure <- sets$structure
-                record$ruv_group_association <- ruvGroupAssociationCheck(record$W, ruvFactorGroups(record$W, group_design$design,
-                    group_design$sample_id, group_design$group_id), omic, design, rule, record$k %||% NA_integer_,
+                group <- ruvFactorGroups(record$W, group_design$design, group_design$sample_id, group_design$group_id)
+                record$ruv_group_association <- ruvGroupAssociationCheck(record$W, group, omic, design, rule, record$k %||% NA_integer_,
                     record$ruv_k_estimate %||% NA_integer_)
+                # KIT-313: the joint check under the design first_pass_nulls, per assay; one assay over the refusal bound
+                # stops the step, the message names the assay (no record is kept of a refused step).
+                if (identical(design, "first_pass_nulls") && ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) {
+                    check <- ruvDesignCorrelationCheck(record$W, group, omic, "RUV-III", assay = assay)
+                    ruvSignalDesignCorrelation(check, omic, first_pass_parameters$share %||% NA_real_, record$k %||% NA_integer_,
+                        assay = if (length(factors) > 1L) assay)
+                    record$ruv_first_pass <- ruvFirstPassRecordFields(check, first_pass_parameters$share, first_pass_parameters$min,
+                        "RUV-III")
+                }
                 record
             })
             k <- lapply(factors, `[[`, "k")
+            # KIT-312 (VAL-553): the supplied controls are never tested and no later consumer holds them: they leave the
+            # corrected and the uncorrected tables here, after W is estimated and applied. The DA's own exclusion (the
+            # factors' `not_tested`) then finds none of them.
+            removed <- NULL
+            # KIT-312: the listed controls the quality filters kept although they failed a rule.
+            kept_exempt <- if (supplied) qcKeptByExemptionIds(corrected@args)
+            if (supplied && ruvSuppliedControlsRemovedInForce()) {
+                id_column <- methods::slot(corrected, slots$id)
+                without <- function(tables) lapply(tables, function(table) {
+                    kept <- table[!as.character(table[[id_column]]) %in% listed, , drop = FALSE]
+                    if (is.data.frame(kept)) rownames(kept) <- NULL
+                    kept
+                })
+                removed <- lapply(assays, function(table) sort(intersect(listed, as.character(table[[id_column]])), method = "radix"))
+                assays <- without(assays)
+                methods::slot(corrected, slots$data) <- without(methods::slot(corrected, slots$data))
+            }
             corrected@args$ruv_uncorrected_assays <- assays
             corrected@args$ruv_factors <- records
             seed_used <- if (rule %in% c("num_sv_be", "user")) as.integer(seed) else NA_integer_
@@ -1375,7 +1464,7 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 tested_matrix = "uncorrected", ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping)
             final <- store$checkpoint(corrected, paste0(binding$prefix, "-ruv-corrected"))
             corrected <- assays <- NULL
-            list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
+            result <- list(final = final, ruv_design = design, ruv_replicate_structure = sets$structure, ruv_grouping_variable = grouping,
                 best_k = k, control_count = lapply(factors, `[[`, "control_count"),
                 percentage = lapply(factors, function(record) NA_real_), ruv_k_rule = rule, ruv_k_seed = seed_used,
                 ruv_k_estimate = lapply(factors, `[[`, "ruv_k_estimate"), k_estimate = lapply(factors, `[[`, "k_estimate"),
@@ -1386,9 +1475,30 @@ omicsRuvDesignOperation <- function(binding, supplied = FALSE) {
                 # `control_count` (those observed in every sample) and the records' `control_ids`.
                 ruv_control_rule = if (supplied) "supplied_list", ruv_control_list_sha256 = if (supplied) parameters$ruv_control_list_sha256,
                 ruv_control_list_count = if (supplied) length(listed), ruv_control_list_unmatched = if (supplied) unmatched,
+                # KIT-312 (ticket 3.7): the listed standards ITSD normalisation removed (only when there are any)
+                ruv_control_list_removed_as_itsd = if (length(itsd_removed)) itsd_removed,
+                # KIT-312: the controls removed at the end of the step, per assay, and their digest
+                ruv_controls_removed = removed,
+                ruv_controls_removed_sha256 = if (!is.null(removed)) trxControlListSha256(unlist(removed, use.names = FALSE)),
+                ruv_control_count_kept_by_exemption = if (!is.null(kept_exempt)) length(kept_exempt),
                 # KIT-129 fifth pass item 4: the separation rule's plot per assay, where the run computed the rule
                 separation_plots = separation_plots)
+            # KIT-313: the first-pass variant's share and floor; a record made before the change (the earlier rule) has neither, so
+            # that its product is the one 0.9.1 wrote
+            if (ruvFirstPassCurrent() && !is.null(first_pass_parameters$share)) result[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
+                first_pass_parameters$share, first_pass_parameters$min)
+            result
         })
+}
+
+#' The identifiers ITSD normalisation removed from a state's assays (KIT-312, ticket 3.7): the standards it used, when it removed
+#' them afterwards (`remove_itsd_after_norm`); empty for a state without an ITSD step or that kept them.
+#' @param args A state's `args`.
+#' @noRd
+omicsItsdRemovedIds <- function(args) {
+    itsd <- args$ITSDNormalization
+    if (!isTRUE(itsd$removed_itsd) || !length(itsd$itsd_features_per_assay)) return(character())
+    unique(as.character(unlist(itsd$itsd_features_per_assay, use.names = FALSE)))
 }
 
 #' Pearson correlations per sample pair within the grouping variable (whole matrix; a product, no state).
@@ -1837,8 +1947,16 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 input <- binding$da_assay_input(assays[[assay]], assay, design, object@sample_id,
                     methods::slot(object, binding$id_slot), object@annotation_id_column)
                 if (is.null(input)) next
-                fit <- omicsDaAssayFit(binding, store, input$expr_matrix, design, parameters$formula, object@sample_id, assay,
-                    group_id = object@group_id, technical_replicate_id = object@technical_replicate_id)
+                # KIT-309 (F-01; KIT-303, KIT-308): the correction RUV-III-C recorded, applied as `runLipidsDA` and
+                # `runMetabolitesDA` apply it: the VAL-492 refusal (outside any tryCatch: a refusal is not a failed assay), the
+                # VAL-499 degrees of freedom, the VAL-500 note, and the features RUV-III-C could not correct as rows without values.
+                legacy <- omicsLegacyRuvDaAdjustment(object, assay, design, parameters$formula, binding$omic_type)
+                expr_matrix <- ruvAddUncorrectedRows(input$expr_matrix, legacy$uncorrected)
+                if (legacy$k_recorded > 0L) logger::log_info(paste0("   Assay '", assay, "': ", legacy$note))
+                fit <- omicsDaAssayFit(binding, store, expr_matrix, design, parameters$formula, object@sample_id, assay,
+                    group_id = object@group_id, technical_replicate_id = object@technical_replicate_id,
+                    ruv = if (legacy$k_apply > 0L) sprintf("ruv-df-adjusted-k%d", legacy$k_apply),
+                    fitFn = if (legacy$k_apply > 0L) function(...) binding$da_fit(..., ruv_removed_k = legacy$k_apply) else binding$da_fit)
                 # KIT-128: a failed fit is named in the errors channel the contrast half uses; the other assays go on.
                 if (!is.null(fit$error)) {
                     accepted$errors[[assay]] <- fit$error
@@ -1852,7 +1970,7 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE)
                     list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
-                        parameters$friendly_name, input$annotation_info, input$expr_matrix, design, object@sample_id,
+                        parameters$friendly_name, input$annotation_info, expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
                 }, error = function(e) {
                     logger::log_error(sprintf("   ERROR in contrast %s, assay %s: %s", contrast, assay, conditionMessage(e)))
@@ -1866,6 +1984,14 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                 accepted$assays[[assay]] <- list(assay = assay, tables = stats::setNames(list(store$table(table)), long_table),
                     rows = nrow(table), fit = fit$reference, significant_counts = binding$da_count(outcome$table))
                 if (length(outcome$applied$qvalue_warnings)) accepted$qvalue_warnings[[assay]] <- outcome$applied$qvalue_warnings
+                # KIT-309: the record of the adjustment, with every feature not tested after the correction (as `runLipidsDA`)
+                if (legacy$k_recorded > 0L) {
+                    accepted$model$ruv_df_adjustment[[assay]] <- c(legacy[c("status", "k_apply", "k_recorded", "note", "caveat")],
+                        list(not_tested = as.character(outcome$applied$features_without_values),
+                            # VAL-531: those of them that had a value before RUV (or were removed by it), not the rows that were empty
+                            not_tested_by_ruv = setdiff(as.character(outcome$applied$features_without_values),
+                                rownames(input$expr_matrix)[rowSums(is.finite(input$expr_matrix)) == 0L])))
+                }
                 products[[assay]] <- list(results = outcome$applied$results[[contrast]], table = outcome$table,
                     fit.eb = outcome$applied$fit.eb)
             }
@@ -1875,6 +2001,26 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
             accepted$columns <- if (length(products)) names(products[[1L]]$table)
             accepted
         })
+}
+
+#' What the legacy per-contrast DA takes from the RUV-III-C correction an object recorded (KIT-309, F-01)
+#'
+#' The decision of `runLipidsDA` / `runMetabolitesDA` for one assay, made in one place for the app's per-contrast route:
+#' the recorded k (`args$ruv_correction_applied`, KIT-303), the VAL-492 refusal, the VAL-500 note, and the ids RUV-III-C could
+#' not correct (KIT-308). An object without a recorded correction (transcriptomics, no RUV step) gets `k_apply` 0 and no ids.
+#' @param object The source object.
+#' @param assay The assay's name.
+#' @param design The design table the test reads.
+#' @param formula_string The test's formula.
+#' @param omic The binding's omic type.
+#' @return The status of `ruvDaAdjustmentStatus`, with `uncorrected` (the ids).
+#' @noRd
+omicsLegacyRuvDaAdjustment <- function(object, assay, design, formula_string, omic) {
+    args <- object@args
+    adjustment <- ruvDaAdjustmentStatus(design, formula_string, ruvRecordedK(args, assay), ruvRecordedGrouping(args, object@group_id),
+        object@group_id, object@technical_replicate_id, omic = omic, replicate_structure = ruvRecordedStructure(args))
+    adjustment$uncorrected <- ruvRecordedUncorrected(args, assay)
+    adjustment
 }
 
 #' The DA of a new-design RUV state for one contrast (KIT-129 integration item 1; lipidomics and metabolomics): today's
@@ -2017,7 +2163,19 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
     failed <- Filter(length, lapply(manifest$results, `[[`, "errors"))
     c(list(contrasts_results = contrasts_results), stats::setNames(list(dplyr::bind_rows(per_assay)), binding$long_table),
         list(per_assay_results = per_assay, significant_counts = lapply(per_assay, binding$da_count), qvalue_warnings = warnings,
-            da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed))
+            da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
+        # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
+        omicsDaRuvNotTested(manifest))
+}
+
+#' The features each assay's legacy RUV adjustment left untested because RUV could not correct them (KIT-309, VAL-531).
+#' @param manifest A `<prefix>.da_results.v2` manifest.
+#' @return `list(ruv_not_tested = <ids by assay>)`, or an empty list when no assay recorded any.
+#' @noRd
+omicsDaRuvNotTested <- function(manifest) {
+    ids <- lapply(manifest$model$ruv_df_adjustment, function(record) as.character(record$not_tested_by_ruv))
+    ids <- Filter(length, ids)
+    if (length(ids)) list(ruv_not_tested = ids) else list()
 }
 
 #' What a managed DA tab holds (KIT-082): the kernel's list without its per-sample columns and without the per-assay tables
@@ -2173,7 +2331,8 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
                 ruv_replicate_structure = saved$ruv_replicate_structure, ruv_grouping_variable = saved$ruv_grouping_variable,
                 ruv_k_rule = saved$ruv_k_rule, ruv_k_typed = if (identical(saved$ruv_k_rule, "user")) saved$parameters$ruv_k,
                 ruv_k_seed = saved$ruv_k_seed, ruv_control_rule = saved$ruv_control_rule %||% switch(saved$ruv_design %||% "",
-                    groups_all_features = , technical_replicates = "all_features", first_pass_nulls = "first_pass_drop_top_25", NULL),
+                    groups_all_features = , technical_replicates = "all_features",
+                    first_pass_nulls = if (is.null(saved$ruv_first_pass_control_share)) "first_pass_drop_top_25" else RUV_FIRST_PASS_RULE, NULL),
                 ruv_control_list_sha256 = saved$ruv_control_list_sha256, ruv_control_list_count = listed,
                 ruv_control_list_found = if (length(listed)) listed - length(saved$ruv_control_list_unmatched),
                 ruv_first_pass_rule = if (identical(saved$ruv_design, "first_pass_nulls")) "limma_smallest_pairwise_p",
@@ -2181,6 +2340,14 @@ omicsRouteRecordOutcomes <- function(binding, context, operation, record, outcom
             outcomes$ruv_k_per_assay <- as.list(saved$best_k)
             outcomes$ruv_control_count_per_assay <- as.list(saved$control_count)
             outcomes$ruv_k_permutations_per_assay <- lapply(saved$k_estimate, function(estimate) estimate$permutations %||% NA_integer_)
+            # KIT-313: the first-pass rule's share and floor as their own fields, and the joint check per assay (this design only).
+            if (identical(saved$ruv_design, "first_pass_nulls") && !is.null(saved$ruv_first_pass_control_share)) {
+                outcomes[c("ruv_first_pass_control_share", "ruv_first_pass_control_min")] <- list(
+                    saved$ruv_first_pass_control_share %||% RUV_FIRST_PASS_EARLIER_SHARE, saved$ruv_first_pass_control_min %||% 0L)
+                for (field in ruvDesignCorrelationFieldNames()) {
+                    outcomes[[paste0(field, "_per_assay")]] <- lapply(saved$factors, function(factor) factor$ruv_first_pass[[field]])
+                }
+            }
         }
     }
     if (identical(operation, paste0(binding$prefix, "_itsd_normalisation"))) {
@@ -2515,9 +2682,12 @@ omicsBuilderTableVal <- function(label, owner) {
 #' @return `list(operation, parameters, state_name, description)`.
 #' @noRd
 omicsIntensityFilterStep <- function(binding, percentile, proportion, description = NULL, state_name = NULL,
-    min_values_per_group = 2L, min_groups = 1L) {
+    min_values_per_group = 2L, min_groups = 1L, protected_features = NULL) {
+    parameters <- stats::setNames(list(percentile, proportion, min_values_per_group, min_groups), binding$intensity_parameters)
+    # KIT-312: the supplied controls kept through the filter; absent when there are none.
+    if (length(protected_features)) parameters[["protected_features"]] <- protected_features
     list(operation = paste0(binding$prefix, "_intensity_filter"),
-        parameters = stats::setNames(list(percentile, proportion, min_values_per_group, min_groups), binding$intensity_parameters),
+        parameters = parameters,
         state_name = state_name %||% paste0(binding$prefix, "_intensity_filtered"),
         description = description %||% sprintf(paste("Applied %s intensity filter (percentile: %d%%, proportion: %.2f,",
             "values required per group: %s, groups required: %s)"), binding$feature_noun, as.integer(percentile), proportion,
@@ -2557,8 +2727,9 @@ omicsBetweenSampleNormalisationStep <- function(binding, method, description = N
 #' @param parameters The nine RUV parameters by their declared names (the tab's `ruv_params` plus the mode and grouping).
 #' @noRd
 omicsRuvStep <- function(binding, parameters, description = NULL, state_name = NULL) {
-    # KIT-129 integration item 1: with the gate on, a request that names a new design keeps the new design's parameters.
-    declared <- omicGuiRuvDesignEnabled() && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
+    # KIT-129 integration item 1: with the gate on, a request that names a new design keeps the new design's parameters
+    # (KIT-315: the gate of the step's own omic, so the shipped lipidomics and metabolomics request follows the panel).
+    declared <- omicGuiRuvDesignEnabled(binding$omic_type) && !omicsRuvAbsent(parameters[["ruv_design", exact = TRUE]]) &&
         !identical(parameters$ruv_design, "legacy")
     list(operation = paste0(binding$prefix, "_ruv"), parameters = if (declared) stats::setNames(lapply(omicsRuvDesignParameterNames,
         \(name) parameters[[name, exact = TRUE]]), omicsRuvDesignParameterNames) else parameters[omicsRuvParameterNames],
@@ -2590,9 +2761,9 @@ runWorkflowOmicsReferenceStep <- function(manager, step, config, source = NULL, 
 
 #' @noRd
 runWorkflowOmicsReferenceIntensityFilter <- function(binding, manager, percentile, proportion, config, description = NULL,
-    state_name = NULL, hydrate = FALSE, min_values_per_group = 2L, min_groups = 1L) {
+    state_name = NULL, hydrate = FALSE, min_values_per_group = 2L, min_groups = 1L, protected_features = NULL) {
     runWorkflowOmicsReferenceStep(manager, omicsIntensityFilterStep(binding, percentile, proportion, description, state_name,
-        min_values_per_group, min_groups), config, hydrate = hydrate)
+        min_values_per_group, min_groups, protected_features), config, hydrate = hydrate)
 }
 
 #' @noRd
@@ -2759,6 +2930,13 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         formula_used = parameters$formula, eBayes_trend = TRUE, eBayes_robust = TRUE, treat_applied = isTRUE(parameters$lfc > 0)),
         workflowTreatModerationRecord())
     model <- c(model, omicsDaBlockRecord(lapply(results, `[[`, "model")))
+    # KIT-309 (A-01): the legacy RUV adjustment of each assay (k, status, note, caveat, the not-tested ids), from the first
+    # comparison that holds it (every comparison reads the one saved fit), so the analysis record carries it as proteomics' does
+    adjustment <- list()
+    for (entry in results) for (assay in names(entry$model$ruv_df_adjustment)) {
+        adjustment[[assay]] <- adjustment[[assay]] %||% entry$model$ruv_df_adjustment[[assay]]
+    }
+    if (length(adjustment)) model$ruv_df_adjustment <- adjustment
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,
@@ -3274,7 +3452,8 @@ omicsRouteReplay <- local({
             runWorkflowOmicsReferenceIntensityFilter(binding, manager, parameters[[binding$intensity_parameters[[1L]]]],
                 parameters[[binding$intensity_parameters[[2L]]]], config, description, state_name = step$state, hydrate = FALSE,
                 min_values_per_group = parameters[[binding$intensity_parameters[[3L]]]],
-                min_groups = parameters[[binding$intensity_parameters[[4L]]]])
+                min_groups = parameters[[binding$intensity_parameters[[4L]]]],
+                protected_features = parameters[["protected_features", exact = TRUE]])
         },
         duplicate_resolution = function(binding, manager, step, parameters, config, description) {
             runWorkflowOmicsReferenceDuplicateResolution(binding, manager, config, description, state_name = step$state, hydrate = FALSE)

@@ -17,7 +17,8 @@ runTestsContrasts(
   eBayes_trend = FALSE,
   eBayes_robust = FALSE,
   group_id = "group",
-  technical_replicate_id = "replicates"
+  technical_replicate_id = "replicates",
+  ruv_removed_k = 0L
 )
 }
 \arguments{
@@ -39,6 +40,8 @@ The contrast string consists of variable that each consist of concatenating the 
 \item{weights, treat_lfc_cutoff, eBayes_trend, eBayes_robust}{Runtime inputs used by this function; see the usage section for accepted values.}
 
 \item{group_id, technical_replicate_id}{Column names of the design's group and of the object's declared technical replicate column (KIT-035): the replicate block comes from the declared column, and a block spanned by the design runs standard lmFit with the reason recorded.}
+
+\item{ruv_removed_k}{the number of factors the RUV-III-C step removed from the corrected values being tested (the legacy route); the residual degrees of freedom are reduced by it and the variance rescaled before the empirical-Bayes step (KIT-303, VAL-499). 0 (the default) changes nothing.}
 }
 \value{
 A list containing two elements. $results returns a list of tables containing logFC and q-values. $fit.eb returns the Empiracle Bayes output object. \code{features_without_values}: present only when the data held proteins with no value in any analysed sample; their ids. Such a protein is a row of every table without statistics (\code{AveExpr} missing).

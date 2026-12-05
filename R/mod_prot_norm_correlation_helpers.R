@@ -78,8 +78,10 @@ finalizeProtNormCorrelationWorkflowState <- function(
   workflowData$ruv_normalised_for_da_analysis_obj <- getDIAStateReference(manager)
   workflowData$state_update_trigger <- timeFn()
   status <- workflowData$tab_status
-  status$normalization <- "complete"
-  status$differential_expression <- "pending"
+  # KIT-306 (VAL-498): while a RUV covariates request stands failed (DIA with limpa), this step does not complete the tab.
+  failed <- protNormRuvFailed(workflowData)
+  status$normalization <- if (failed) "pending" else "complete"
+  status$differential_expression <- if (failed) "disabled" else "pending"
   workflowData$tab_status <- status
   workflowData$protein_counts$final_for_de <- checkpoint$metadata$proteins
   return(list(finalProteinCount = checkpoint$metadata$proteins,
@@ -409,6 +411,13 @@ completeProtNormCorrelationWorkflow <- function(
     correlationThreshold = correlationThreshold,
     skipped = skipped
   )
+  # KIT-306 (VAL-498): the "Ready" sentence and notice are replaced while a RUV covariates request stands failed.
+  ruvFailed <- protNormRuvFailed(workflowData)
+  if (ruvFailed) {
+    correlation_summary <- sub("Ready for differential expression analysis.", protNormRuvFailedTexts()$correlation,
+      correlation_summary, fixed = TRUE)
+    successNotification <- protNormRuvFailedTexts()$correlation
+  }
   output$correlation_filter_summary <- renderTextFn(correlation_summary)
 
   # KIT-276 (P02, P05): the filter applied after a RUV step (`ruvRemoved`, read from the head before the filter ran) leaves
@@ -423,8 +432,8 @@ completeProtNormCorrelationWorkflow <- function(
 
   showNotificationFn(
     successNotification,
-    type = "message",
-    duration = 5
+    type = if (ruvFailed) "warning" else "message",
+    duration = if (ruvFailed) 10 else 5
   )
 
   messageFn(completionMessage)

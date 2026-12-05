@@ -372,6 +372,35 @@ test_that("KIT-204 N7: a display selection saved under the v1 identity is not se
     expect_identical(as.numeric(counts$not_tested), 1)
 })
 
+test_that("KIT-309b R-01 (VAL-531): the saved-results path counts the proteins RUV could not correct apart, and the text has two lines", {
+    k204MockFigures()
+    fixture <- k204Owner(k204Object(k204Values()))
+    manifest <- k204Click(fixture, k204Contrasts("C.vs.A"))
+    plain <- withDIAStateScope(fixture$manager, function() readDIAResultPage(manifest, "C.vs.A", limit = 1L)$counts)
+    expect_identical(as.numeric(plain$not_tested), 1)
+    expect_null(plain$not_tested_ruv)
+    # P5 is untested; P1 is on the list but has a p-value, so it is not counted
+    manifest$model$ruv_df_adjustment <- list(not_tested_by_ruv = c("P5", "P1"))
+    counts <- withDIAStateScope(fixture$manager, function() readDIAResultPage(manifest, "C.vs.A", limit = 1L)$counts)
+    expect_identical(as.numeric(counts$not_tested), 1)
+    expect_identical(as.numeric(counts$not_tested_ruv), 1)
+    text <- k204Summary(fixture, manifest, "C.vs.A")
+    expect_match(text, "Not tested (no value in a compared group): 0", fixed = TRUE)
+    expect_match(text, "Not tested (RUV could not correct them, because of missing values): 1", fixed = TRUE)
+    # S6-02 (VAL-535): limpa's correction mode (model dpcDE) states its own reason
+    limpa <- manifest
+    limpa$model$model <- "dpcDE"
+    limpa$model$ruv_df_adjustment <- list(not_tested_by_ruv = "P5")
+    limpa_text <- k204Summary(fixture, limpa, "C.vs.A")
+    expect_match(limpa_text, "Not tested (too few degrees of freedom left after RUV): 1", fixed = TRUE)
+    expect_false(grepl("because of missing values", limpa_text, fixed = TRUE))
+    # the second line is absent when the list holds no untested protein
+    manifest$model$ruv_df_adjustment <- list(not_tested_by_ruv = "P1")
+    other <- k204Summary(fixture, manifest, "C.vs.A")
+    expect_match(other, "Not tested (no value in a compared group): 1", fixed = TRUE)
+    expect_false(grepl("RUV could not correct", other, fixed = TRUE))
+})
+
 # --- N8: the lipid and metabolomics callers ------------------------------------------------------------------------
 
 test_that("KIT-204 N8 (guard): printCountDaGenesTable without a p-value column keeps three statuses", {

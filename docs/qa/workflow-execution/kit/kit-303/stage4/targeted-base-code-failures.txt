@@ -1,0 +1,106 @@
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 a1: the adjusted fit has df d - k and sigma^2 = RSS / (d - k), and k = 0 changes nothing
+kind: error
+message:
+  Error in `ruvAdjustFitForRemovedFactors(fit, 2L)`: could not find function "ruvAdjustFitForRemovedFactors"
+trace (first lines):
+  ▆
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 a1: the moderated p-value equals the closed form from the adjusted fit's own prior
+kind: error
+message:
+  Error in `ruvAdjustFitForRemovedFactors(limma::lmFit(p$Y, p$X), 2L)`: could not find function "ruvAdjustFitForRemovedFactors"
+trace (first lines):
+  ▆
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 a1: a feature with d - k < 1 is marked not tested (Amean NA), or dropped
+kind: error
+message:
+  Error in `ruvAdjustFitForRemovedFactors(fit, 2L)`: could not find function "ruvAdjustFitForRemovedFactors"
+trace (first lines):
+  ▆
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 a1: runTestsContrasts with ruv_removed_k equals the closed form, with k = 0 as before, and lists the untested
+kind: error
+message:
+  Error in `runTestsContrasts(Y, contrast_strings = "groupB-groupA", design_matrix = dm, formula_string = "~ 0 + group", treat_lfc_cutoff = NA, eBayes_trend = FALSE, eBayes_robust = FALSE, group_id = "group", technical_replicate_id = "replicates", ruv_removed_k = k)`: unused argument (ruv_removed_k = k)
+trace (first lines):
+      ▆
+   1. └─call(0L) at test-kit303-legacy-da-adjustment.R:75:5
+   2.   └─kit303Quiet(...) at test-kit303-legacy-da-adjustment.R:72:13
+   3.     ├─utils::capture.output(value <- suppressWarnings(suppressMessages(expr))) at test-kit303-legacy-da-adjustment.R:8:5
+   4.     │ └─base::withVisible(...elt(i))
+   5.     ├─base::suppressWarnings(suppressMessages(expr))
+   6.     │ └─base::withCallingHandlers(...)
+   7.     └─base::suppressMessages(expr)
+   8.       └─base::withCallingHandlers(...)
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303: the recorded k and grouping are read from both records
+kind: error
+message:
+  Error in `ruvRecordedK(list(ruvIII_C_Varying = list(ruv_number_k = 3)))`: could not find function "ruvRecordedK"
+trace (first lines):
+      ▆
+   1. └─testthat::expect_identical(...) at test-kit303-legacy-da-adjustment.R:91:5
+   2.   └─testthat::quasi_label(enquo(object), label)
+   3.     └─rlang::eval_bare(expr, quo_get_env(quo))
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e1: a formula term outside RUV's replicate sets is refused with a classed error, per omic wording
+kind: error
+message:
+  Error in `ruvDaAdjustmentStatus(design, "~ 0 + group + batch", 2L, "group", "group", "no_such_column", omic = omic)`: could not find function "ruvDaAdjustmentStatus"
+trace (first lines):
+      ▆
+   1. └─testthat::expect_error(...) at test-kit303-legacy-da-adjustment.R:111:9
+   2.   └─testthat:::expect_condition_matching_(...)
+   3.     └─testthat:::quasi_capture(...)
+   4.       ├─testthat (local) .capture(...)
+   5.       │ └─base::withCallingHandlers(...)
+   6.       └─rlang::eval_bare(quo_get_expr(.quo), quo_get_env(.quo))
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e2: runs removed after RUV still get df - k, with a note that says the adjustment is conservative
+kind: error
+message:
+  Error in `ruvDaAdjustmentStatus(kit303Design()[-12L, ], "~ 0 + group", 2L, "group", "group", "no_such_column")`: could not find function "ruvDaAdjustmentStatus"
+trace (first lines):
+  ▆
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e3: a design with technical replicates is not adjusted, with a log note
+kind: error
+message:
+  Error in `ruvDaAdjustmentStatus(kit303Design(), "~ 0 + group", 2L, "group", "group", "replicates")`: could not find function "ruvDaAdjustmentStatus"
+trace (first lines):
+  ▆
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e4: the recorded k travels in the status, and a plain design applies it
+kind: error
+message:
+  Error in `ruvDaAdjustmentStatus(kit303Design(), "~ 0 + group", 3L, "group", "group", "no_such_column")`: could not find function "ruvDaAdjustmentStatus"
+trace (first lines):
+  ▆
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303: the legacy lipidomics DA after RUV-III-C takes k from the object, reports it, and equals the closed-form test
+kind: error
+message:
+  Error in `ruvRecordedK(corrected@args, "pos")`: could not find function "ruvRecordedK"
+trace (first lines):
+      ▆
+   1. └─testthat::expect_identical(...) at test-kit303-legacy-da-adjustment.R:177:5
+   2.   └─testthat::quasi_label(enquo(object), label)
+   3.     └─rlang::eval_bare(expr, quo_get_env(quo))
+
+file: test-kit303-legacy-da-adjustment.R
+test: KIT-303 e1: the lipidomics legacy DA after RUV-III-C is refused when the formula has a batch term (not swallowed as a failed assay)
+kind: failure
+message:
+  Expected `kit303Quiet(...)` to throw a error with class <ruv_legacy_formula_outside_replicate_sets>.
+

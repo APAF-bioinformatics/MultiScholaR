@@ -1,0 +1,12 @@
+file	predicted_verdict	note (base f43839fe = staging with KIT-303; head = kit-304 commit 2 on the merged head)
+test-kit304-prot-ruv-default.R	same or fixed	passes on both: base 69/0 (T5's old figures), head 72/0 (T5 follows the new figures, T7 adds three no-error expectations)
+test-prot-05b-norm-module-contracts.R	fixed	base errors on staging (shinyjs, no session: AUDIT-KIT-306 R1-04); head passes with its passing rows as on 0a17e2d52 (440 passed, 22 skipped, 0 failed)
+test-omic-norm-module.R	same	572/67 on both sides (head only differs in no pinned text)
+test-module-ci-prot-norm.R	same	the proteomics norm UI does not pin the changed texts
+test-prot-05c-norm-module-seams.R	same	idem
+test-prot-05d-norm-module-characterization.R	same	idem
+test-module-ci-trx-norm.R	same	59/2 on both
+test-trx-norm-module.R	same	93/16 on both (moved in commit 1 already)
+test-gui-entry-proteomics.R	new-failure (+2) or message-changed	the limpa lane's frozen oracle holds the ruv_covariates_panel output, whose sentence is item 19: expected to move by design (VAL-511), deferred to VAL-410; counts 77/116 -> about 77/118
+test-prot-norm-core.R	message-changed	the KIT-111 captures of ruv_covariates_panel: same 379 failures; counts as 1495/379 on base, message-changed on head; deferred to VAL-410
+check	identical	0 errors, 3 warnings, 3 notes on both sides

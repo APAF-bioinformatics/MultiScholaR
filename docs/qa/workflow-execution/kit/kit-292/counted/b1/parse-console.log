@@ -1,0 +1,4 @@
+kit-292/sim-k292.R: ok
+kit-292/score-k292.R: ok
+kit-292/parse-check.R: ok
+X7 generate() byte-identical (sim-k188.R 192-337): TRUE

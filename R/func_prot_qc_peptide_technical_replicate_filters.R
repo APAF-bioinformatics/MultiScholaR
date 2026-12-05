@@ -89,6 +89,8 @@
 #'   remain in the globally retained feature.
 #' @export
 #' @param input_table,samples_id_tbl,input_table_sample_id_column,sample_id_tbl_sample_id_column,replicate_group_column,protein_id_column,peptide_sequence_column,core_utilisation,minimum_distinct_runs,retention_policy,return_filter_result Runtime inputs used by this function; see the usage section for accepted values.
+#' @param protected_ids Optional. Protein identifiers whose peptides are retained whatever the support says (the user's
+#'   supplied RUV controls). Without it, no peptide is exempt.
 removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
                                                       samples_id_tbl,
                                                       input_table_sample_id_column = Run,
@@ -99,7 +101,8 @@ removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
                                                       core_utilisation,
                                                       minimum_distinct_runs = 2L,
                                                       retention_policy = "supported_in_any_group",
-                                                      return_filter_result = FALSE) {
+                                                      return_filter_result = FALSE,
+                                                      protected_ids = NULL) {
 
   input_sample_str <- resolvePeptideQcColumnArgument(substitute(input_table_sample_id_column), input_table_sample_id_column, names(input_table), environment())
   sample_tbl_sample_str <- resolvePeptideQcColumnArgument(substitute(sample_id_tbl_sample_id_column), sample_id_tbl_sample_id_column, names(samples_id_tbl), environment())
@@ -215,6 +218,15 @@ removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
       feature_retained = any(.data$group_supports_feature),
       .groups = "drop"
     )
+  # KIT-312: a peptide of a protected protein (a supplied RUV control) is retained whatever the support says.
+  kept_by_exemption <- NULL
+  if (length(protected_ids) > 0L) {
+    # The controls with a peptide the support rule would have removed (it reads no quantities: no complete count here).
+    kept_by_exemption <- qcKeptByExemption(feature_decisions$.qc_protein[!feature_decisions$feature_retained &
+      feature_decisions$.qc_protein %in% protected_ids])
+    feature_decisions$feature_retained <- feature_decisions$feature_retained |
+      feature_decisions$.qc_protein %in% protected_ids
+  }
   retained_features <- feature_decisions |>
     dplyr::filter(.data$feature_retained) |>
     dplyr::transmute(
@@ -252,12 +264,14 @@ removePeptidesWithOnlyOneReplicateHelper <- function(input_table,
   )
 
   if (isTRUE(return_filter_result)) {
-    return(list(
+    result <- list(
       data = filtered_data,
       support_table = support_table,
       removal_ledger = removal_ledger,
       summary = summary
-    ))
+    )
+    if (!is.null(kept_by_exemption)) attr(result, "kept_by_exemption") <- kept_by_exemption
+    return(result)
   }
   filtered_data
 }

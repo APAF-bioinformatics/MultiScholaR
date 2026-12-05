@@ -1,0 +1,6 @@
+file	passed	failed	errors	skipped	warnings	seconds	status
+test-omic-norm-module.R	572	67	0	0	0	308.8	failed
+test-omic-gui-config.R	1911	0	0	0	1	39.4	ok
+test-kit305-ruv-failed-run-stops.R	163	0	0	0	0	101.6	ok
+test-omic-norm-ruv-design.R	1159	0	0	0	0	20.8	ok
+test-kit304-prot-ruv-default.R	69	0	0	0	2	6.9	ok

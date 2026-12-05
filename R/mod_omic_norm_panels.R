@@ -260,13 +260,25 @@ omicNormRuvOptionTag <- function(option, tiers) {
     shiny::tags$span(title = option$tooltip,
         class = paste(c("ruv-design-option", if (!identical(option$status, "measured")) paste0("is-", option$status),
             if (!is.null(reason)) "is-unavailable"), collapse = " "),
-        cell("tier", shiny::tags$strong(class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
+        cell("tier", if (nzchar(tiers[[option$tier]])) shiny::tags$strong(
+            class = paste0("ruv-design-tier-", gsub("_", "-", option$tier, fixed = TRUE)),
             tiers[[option$tier]], shiny::tags$span(class = "sr-only", ":"))),
         cell("label", option$label, cell("description", option$description)),
         cell("figures", figure,
             if (length(option$k_rule_figures) > 0L) cell("alt", lapply(omicNormRuvAltText(option), shiny::tags$span)),
             if (!is.null(reason)) cell("status", paste("Not available:", reason))),
         cell("note", option$note))
+}
+
+#' The tier labels as shown (KIT-315, OQ-2): the omic's `hidden_tier_labels` are blank, so no badge is drawn for them on
+#' screen. The tier of each option and the table's `recommended` are unchanged.
+#' @param design The norm group's `ruv_design`.
+#' @return The tier labels, named by tier.
+#' @noRd
+omicNormRuvShownTiers <- function(design) {
+    tiers <- design$tiers
+    tiers[intersect(design$hidden_tier_labels, names(tiers))] <- ""
+    tiers
 }
 
 #' The comparison list's column headings, above the options: the two figure columns say what is measured and in
@@ -312,7 +324,7 @@ omicNormRuvDesignRadio <- function(ns, design, table) {
     # KIT-129 fourth pass item 2: as the tab opens, before the session's design is read, no technical replicates.
     table <- omicNormRuvMarkTable(table, technical = FALSE)
     radio <- shiny::radioButtons(ns("ruv_design"), "How unwanted variation is removed:",
-        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = design$tiers),
+        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = omicNormRuvShownTiers(design)),
         choiceValues = vapply(table$options, `[[`, character(1), "id"), selected = table$selected, width = "100%")
     for (option in table$options) {
         if (!identical(option$status, "unavailable") && is.null(option$unavailable_now)) next
@@ -413,18 +425,41 @@ omicNormRuvDesignSection <- function(ns, norm) {
             "unwanted variation differs between the groups, for example when most of one group was run in the same",
             "batch."),
         if (!is.null(design$conditions)) shiny::helpText(design$conditions),
-        shiny::helpText("Whichever approach you choose, the corrected values are still calculated and used for the",
+        # KIT-315 (audit F-05): with a Skip entry (lipidomics, metabolomics) the sentence names Skip and no hidden tier (draft wording for the owner).
+        if (length(design$skip_design)) {
+            shiny::helpText("Unless you choose Skip RUV, the corrected values are still calculated and used for the",
+                "plots, the exported tables and the multi-omics integration; with Skip RUV nothing is corrected. The",
+                "approach decides what the differential test uses: with the approaches that estimate factors from your data",
+                "or your controls (all except Automatic and Manual), the test is run on the uncorrected values with the",
+                "estimated factors included as covariates.")
+        } else shiny::helpText("Whichever approach you choose, the corrected values are still calculated and used for the",
             "plots, the exported tables and the multi-omics integration. The approach decides what the differential",
             "test uses: in the recommended approach and those valid with conditions, the test is run on the",
             "uncorrected values with the estimated factors included as covariates."),
         # KIT-129 fourth pass item 2: the supplied list, read by the run under that design.
         shiny::conditionalPanel(condition = "input.ruv_design == 'supplied_controls'", ns = ns,
-            shiny::textAreaInput(ns("ruv_control_list"), design$tables[[1L]]$texts[["control_list"]], value = "",
-                rows = 4, width = "100%")),
+            # KIT-312 (section C): the list is entered once, in the design tab; here it is shown, not edited.
+            shiny::uiOutput(ns("ruv_control_list_readonly")),
+            shiny::uiOutput(ns("ruv_control_list_count"))),
         shiny::uiOutput(ns("ruv_design_summary")),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
-            omicNormRuvToday(ns, norm)))
+            omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design))))
+}
+
+#' KIT-315 (VAL-561): where the declared `none` is the omic's single Skip entry (`design$skip_design`), the legacy radio
+#' offers Automatic and Manual only, with Automatic as its default, so there is no second Skip entry. Anything else is
+#' returned as it is.
+#' @param norm The omic's `norm` group.
+#' @param design Its `ruv_design`.
+#' @return `norm`.
+#' @noRd
+omicNormRuvWithoutSkipMode <- function(norm, design) {
+    if (is.null(design$skip_design) || is.null(norm$panels$ruv_iii)) return(norm)
+    modes <- norm$panels$ruv_iii$modes
+    norm$panels$ruv_iii$modes <- modes[modes != "skip"]
+    norm$panels$ruv_iii$default <- unname(norm$panels$ruv_iii$modes[[1L]])
+    norm
 }
 
 #' The RUV QC tab's static plot slots for the estimated count's diagnostic, one per assay row, shown under the
@@ -478,7 +513,7 @@ omicNormRuvTableName <- function(design, manager) {
 omicNormRuvShowTable <- function(session, design, table) {
     # (KIT-129 fourth pass item 2: `table` is marked, `omicNormRuvMarkTable`; its selection is the default there.)
     shiny::updateRadioButtons(session, "ruv_design",
-        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = design$tiers),
+        choiceNames = lapply(table$options, omicNormRuvOptionTag, tiers = omicNormRuvShownTiers(design)),
         choiceValues = vapply(table$options, `[[`, character(1), "id"), selected = table$selected)
     invisible(NULL)
 }
@@ -511,7 +546,7 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 #' @noRd
 registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L) {
     if (!isTRUE(design$enabled)) return(invisible(NULL))
-    if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots)
+    if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input, workflowData)
     # KIT-129 fourth pass item 2: the table of the route and whether the session's design declares technical
     # replicates, read again on each state change; the options are shown again, with their default selection, only
     # when what is available changes.
@@ -520,7 +555,7 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
         workflowData$state_update_trigger
         name <- omicNormRuvTableName(design, workflowData$state_manager)
         list(name = name, table = omicNormRuvMarkTable(design$tables[[name]],
-            omicNormRuvHeadTechnicalReplicates(workflowData$state_manager)))
+            omicNormRuvHeadTechnicalReplicates(workflowData$state_manager), controls = length(workflowData$ruv_control_list) > 0L))
     })
     shown <- shiny::reactiveVal(omicNormRuvAvailabilityKey(names(design$tables)[[1L]],
         omicNormRuvMarkTable(design$tables[[1L]], technical = FALSE)))
@@ -556,9 +591,13 @@ registerOmicNormRuvDesign <- function(input, session, workflowData, design, outp
 #' @param slots The tab's assay rows (`norm$assay_slots`).
 #' @return NULL, invisibly.
 #' @noRd
-registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1L) {
+registerOmicNormRuvDesignOutputs <- function(output, normData, design, slots = 1L, input = NULL, workflowData = NULL) {
     presets <- omicNormRuvPresets(design)
     texts <- design$tables[[1L]]$texts
+    # KIT-312 (section C): the list the design tab saved (bus field `ruv_control_list`), shown read only, and VAL-526's
+    # count of the identifiers read from it under the box.
+    output$ruv_control_list_readonly <- shiny::renderUI(omicNormControlListReadonlyTag(workflowData$ruv_control_list, texts))
+    output$ruv_control_list_count <- shiny::renderUI(omicNormControlListCountTag(workflowData$ruv_control_list, texts))
     output$ruv_design_summary <- shiny::renderUI(omicNormRuvResultTags(normData$ruv_design_result, presets, texts))
     # KIT-129 fifth pass item 5: the RUV QC tab's column of the check, from the same recorded values
     output$ruv_design_association_table <- shiny::renderTable({
@@ -621,8 +660,11 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         line(paste(c(prefix, texts[["result_k"]], paste0(assay$k, " (", rule, beside, ")")), collapse = " "))
     })
     # KIT-129 fifth pass item 3: a supplied list, how much of it the data holds and the controls used per assay.
-    list_lines <- if (!is.null(result$control_list)) c(list(line(sprintf(texts[["result_list"]], result$control_list$listed,
-        result$control_list$listed - result$control_list$unmatched))), lapply(names(assays), function(name) {
+    list_lines <- if (!is.null(result$control_list)) c(list(line(paste(sprintf(texts[["result_list"]], result$control_list$listed,
+        result$control_list$listed - result$control_list$unmatched - (result$control_list$itsd %||% 0L)),
+        if (length(result$control_list$itsd)) sprintf(texts[["result_list_itsd"]], as.integer(result$control_list$itsd)),
+        if (length(result$control_list$kept) && result$control_list$kept > 0L)
+            sprintf(texts[["result_list_kept"]], as.integer(result$control_list$kept))))), lapply(names(assays), function(name) {
             if (is.null(assays[[name]]$control_count)) return(NULL)
             line(paste(c(if (several) paste(texts[["result_assay"]], name, "-"), texts[["result_controls"]], assays[[name]]$control_count),
                 collapse = " "))
@@ -641,6 +683,17 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         }
         line(paste(c(prefix, words), collapse = " "))
     })
+    # KIT-313: the joint check of the factors against the groups (the design first_pass_nulls only), per assay.
+    correlation_lines <- lapply(names(assays), function(name) {
+        words <- omicNormRuvDesignCorrelationText(assays[[name]]$design_correlation)
+        if (is.null(words)) return(NULL)
+        prefix <- if (several) paste(texts[["result_assay"]], name, "-") else NULL
+        text <- paste(c(prefix, words), collapse = " ")
+        if (isTRUE(assays[[name]]$design_correlation$ruv_design_correlation_outcome %in% c("warning", "refusal"))) {
+            return(shiny::tags$p(class = "ruv-design-warning", role = "alert", shiny::tags$strong(text)))
+        }
+        line(text)
+    })
     shiny::tags$div(class = "ruv-design-result", `aria-live` = "polite",
         shiny::tags$h5(texts[["result_heading"]]),
         line(texts[["result_design"]], label),
@@ -649,7 +702,25 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         if (!identical(result$design, "none") && !is.null(sets)) line(sets),
         if (!is.na(result$seed %||% NA) && result$k_rule %in% c("num_sv_be", "user")) line(texts[["result_seed"]], result$seed),
         association_lines,
+        correlation_lines,
         if (isTRUE(result$legacy)) line(texts[["association_legacy"]]))
+}
+
+#' The joint check of the estimated factors against the groups in the panel's words (KIT-313 3.2; DRAFT wording, the owner's,
+#' VAL-41): the canonical correlation to 3 decimals and, against the bound that applied, whether it is above it. NULL
+#' without a value.
+#' @param check The recorded check (`ruvDesignCorrelationFieldNames()`), or NULL.
+#' @noRd
+omicNormRuvDesignCorrelationText <- function(check) {
+    value <- check[["ruv_design_correlation", exact = TRUE]]
+    if (is.null(value) || is.na(value)) return(NULL)
+    bound <- check[["ruv_design_correlation_bound", exact = TRUE]] %||% NA_real_
+    outcome <- check[["ruv_design_correlation_outcome", exact = TRUE]] %||% ""
+    inside <- identical(check[["ruv_design_correlation_warning_domain", exact = TRUE]], "inside") ||
+        identical(check[["ruv_design_correlation_refusal_domain", exact = TRUE]], "inside")
+    sprintf("Together, the estimated factors have a correlation of %.3f with your groups%s.", value, if (is.na(bound)) "" else
+        switch(outcome, warning = , refusal = sprintf(", above %.3f%s", bound, if (inside) " (checked bound for this design)" else
+            " (what unrelated factors reach in about 5 in 100 cases)"), sprintf(", not above %.3f", bound)))
 }
 
 #' The check that a factor follows the groups in the panel's words (KIT-129 fourth pass item 4; fifth pass item 5: shared
@@ -717,7 +788,12 @@ omicNormRuvDesignResult <- function(design, k_rule, seed, replicate_structure, a
 #' @noRd
 omicNormRuvControlList <- function(record) {
     if (is.null(record$ruv_control_list_count)) return(NULL)
-    list(listed = as.integer(record$ruv_control_list_count), unmatched = length(record$ruv_control_list_unmatched))
+    out <- list(listed = as.integer(record$ruv_control_list_count), unmatched = length(record$ruv_control_list_unmatched))
+    # KIT-312: the controls kept through a quality filter they failed, when the record states it
+    if (!is.null(record$ruv_control_count_kept_by_exemption)) out$kept <- as.integer(record$ruv_control_count_kept_by_exemption)
+    # KIT-312 (ticket 3.7): the listed identifiers ITSD normalisation removed as internal standards
+    if (length(record$ruv_control_list_removed_as_itsd)) out$itsd <- length(record$ruv_control_list_removed_as_itsd)
+    out
 }
 
 #' A run of a legacy design, for the panel (KIT-129 fourth pass item 4): its name and that the check is not available.
@@ -726,9 +802,10 @@ omicNormRuvLegacyResult <- function(design = "legacy") omicNormRuvDesignResult(d
 
 #' Set the tab's last-run result (KIT-129 fourth pass item 3); nothing with the gate off.
 #' @param normData The tab's state. @param result The result, or NULL (a legacy run: the summary is cleared).
+#' @param omic The omic, for the gate's default.
 #' @noRd
-omicNormSetRuvDesignResult <- function(normData, result) {
-    if (!omicGuiRuvDesignEnabled() || is.null(normData)) return(invisible(NULL))
+omicNormSetRuvDesignResult <- function(normData, result, omic = NULL) {
+    if (!omicGuiRuvDesignEnabled(omic) || is.null(normData)) return(invisible(NULL))
     normData$ruv_design_result <- result
     invisible(result)
 }
@@ -745,7 +822,7 @@ protNormRuvDesignResult <- function(saved) {
     omicNormRuvDesignResult(design, r$ruv_k_rule, r$ruv_k_seed, saved$ruv_model$replicate_structure,
         list(all = list(k = if (applied) saved$best_k else 0L, k_estimate = r$ruv_k_estimate, k_estimate_reason = r$ruv_k_estimate_reason,
             applied = applied, reason = r$ruv_not_applied_reason, estimate = r$k_estimate, association = r$ruv_group_association,
-            control_count = if (!is.null(r$ruv_control_list_count)) saved$ruv_model$control_count)),
+            design_correlation = r$ruv_first_pass, control_count = if (!is.null(r$ruv_control_list_count)) saved$ruv_model$control_count)),
         separation_plot = if (identical(r$ruv_k_rule, "sweep_bounded")) r$best_cancor_plot, control_list = omicNormRuvControlList(r))
 }
 
@@ -759,7 +836,7 @@ diaRuvDesignResult <- function(saved, design) {
     omicNormRuvDesignResult(design %||% saved$ruv_control_rule, saved$ruv_k_rule, saved$parameters$ruv_k_seed,
         saved$replicate_structure, list(all = list(k = saved$best_k, k_estimate = saved$ruv_k_estimate,
             k_estimate_reason = r$ruv_k_estimate_reason, applied = applied, reason = saved$ruv_not_applied_reason, estimate = r$k_estimate,
-            association = r$ruv_group_association)),
+            association = r$ruv_group_association, design_correlation = r$ruv_first_pass)),
         separation_plot = r$k_sweep$cancor_plot, route = "dia_limpa")
 }
 
@@ -774,7 +851,7 @@ omicsRuvDesignResult <- function(value) {
         record <- value$factors[[assay]]
         list(k = record$k, k_estimate = record$ruv_k_estimate, k_estimate_reason = record$k_estimate_reason,
             applied = isTRUE(value$ruv_applied[[assay]]), reason = record$reason, estimate = value$k_estimate[[assay]],
-            association = record$ruv_group_association,
+            association = record$ruv_group_association, design_correlation = record$ruv_first_pass,
             control_count = if (!is.null(value$ruv_control_list_count)) value$control_count[[assay]],
             separation_plot = value$separation_plots[[assay]])
     })
@@ -794,9 +871,14 @@ trxRuvDesignResult <- function(value, outcomes = NULL) {
         if (identical(d$method, "RUVs")) "group", list(all = list(k = d$k, k_estimate = value$k_record$k_estimate,
             k_estimate_reason = value$k_record$k_estimate_reason, applied = isTRUE(d$applied), reason = d$reason,
             estimate = value$k_estimate, association = if (!is.null(outcomes$ruv_group_association_outcome))
-                outcomes[ruvGroupAssociationRecordFields])),
+                outcomes[ruvGroupAssociationRecordFields],
+            design_correlation = if (!is.null(outcomes$ruv_design_correlation_outcome)) outcomes[ruvDesignCorrelationFieldNames()])),
         # KIT-129 fifth pass item 4: the separation rule's plot, where the run computed the rule
-        separation_plot = value[["separation_plot", exact = TRUE]])
+        separation_plot = value[["separation_plot", exact = TRUE]],
+        # KIT-312: the supplied list's counts, with the controls kept through the filters
+        control_list = if (identical(d$control_rule, "supplied_list")) omicNormRuvControlList(list(
+            ruv_control_list_count = length(unique(value$settings$ruv_control_ids %||% character())),
+            ruv_control_list_unmatched = d$unmatched, ruv_control_count_kept_by_exemption = outcomes$ruv_control_count_kept_by_exemption)))
 }
 
 #' Why an option cannot be chosen on this session (KIT-129 fourth pass item 2): the reason the run path does not take
@@ -821,9 +903,11 @@ omicNormRuvUnavailableReason <- function(option, table, technical) {
 #' when the design declares them (decision M6), else the table's (the recommended design, decision M2).
 #' @param table A preset table.
 #' @param technical Whether the session's design declares technical replicates.
+#' @param controls Whether the design tab left a supplied control list on the bus (KIT-312, VAL-560 A): then
+#'   `supplied_controls` is the selection where the table offers it, so the default run is the one the list is for.
 #' @return The table.
 #' @noRd
-omicNormRuvMarkTable <- function(table, technical) {
+omicNormRuvMarkTable <- function(table, technical, controls = FALSE) {
     table$options <- lapply(table$options, function(option) {
         option$unavailable_now <- omicNormRuvUnavailableReason(option, table, technical)
         option
@@ -833,6 +917,14 @@ omicNormRuvMarkTable <- function(table, technical) {
     ids <- vapply(table$options, `[[`, character(1), "id")
     table$selected <- if (!is.null(preferred) && preferred %in% ids[open]) preferred else
         if (table$selected %in% ids[open]) table$selected else table$recommended
+    if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
+        table$selected <- "supplied_controls"
+        # KIT-315 (audit F-05): Skip is then not the default; its row drops the label's "(default)" (draft wording for the owner).
+        table$options <- lapply(table$options, function(option) {
+            if (identical(option$id, "none") && !is.null(option$label)) option$label <- sub(" \\(default\\)$", "", option$label)
+            option
+        })
+    }
     table
 }
 
@@ -862,6 +954,72 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
     }), error = function(error) FALSE)
 }
 
+#' The identifiers typed in the RUV control list box (KIT-307, VAL-523): one identifier per line. The text is split on
+#' line breaks only (`\r\n`, `\n`, `\r`); each line is trimmed, empty lines are dropped, and spaces, commas and
+#' semicolons inside a line stay part of the identifier (metabolite names such as `Taurocholic acid` hold spaces).
+#' A list typed with commas is therefore one identifier, which does not match and is refused by the run.
+#' @param text The box's text, or NULL.
+#' @return The distinct identifiers in entry order (`character(0)` when the box is empty).
+#' @noRd
+omicNormParseControlList <- function(text) {
+    lines <- trimws(strsplit(paste(text, collapse = "\n"), "\r\n|\n|\r")[[1L]], whitespace = "[[:space:]]")
+    unique(lines[nzchar(lines)])
+}
+
+#' KIT-312 (section C). The supplied control list as the normalisation tab shows it: the identifiers the design tab saved,
+#' one per line, in a box that cannot be edited; a plain note when none were entered.
+#' @param listed The bus field `ruv_control_list` (identifiers), or NULL.
+#' @param texts The table's texts.
+#' @return A tag.
+#' @noRd
+omicNormControlListReadonlyTag <- function(listed, texts) {
+    ids <- omicNormParseControlList(listed)
+    if (!length(ids)) return(shiny::helpText(texts[["control_list_readonly_empty"]]))
+    shiny::tagList(shiny::tags$label(texts[["control_list_readonly"]]),
+        shiny::tags$textarea(paste(ids, collapse = "\n"), readonly = "readonly", rows = 4L, class = "form-control",
+            style = "width: 100%;"))
+}
+
+#' KIT-312 (section C). The module's input for a run, with the control list the design tab saved (bus field
+#' `ruv_control_list`) as `ruv_control_list`, the text the run path reads. A bus without a list leaves the input's own
+#' value (a test's, or a replayed setting; the app's tab has no such input any more).
+#' @param input The module's input, or a list with its values.
+#' @param workflowData The bus.
+#' @return A list of the input's values (the input itself when it cannot be read as one).
+#' @noRd
+omicNormRuvInput <- function(input, workflowData) {
+    values <- if (inherits(input, "reactivevalues")) shiny::isolate(shiny::reactiveValuesToList(input)) else input
+    listed <- workflowData$ruv_control_list
+    if (length(listed) && is.list(values)) values[["ruv_control_list"]] <- paste(listed, collapse = "\n")
+    values
+}
+
+#' The line under the control list box (VAL-526): how many identifiers were read from the typed list. NULL while the box is empty.
+#' @param text The box's text, or NULL.
+#' @param texts The table's texts.
+#' @return A tag, or NULL.
+#' @noRd
+omicNormControlListCountTag <- function(text, texts) {
+    count <- length(omicNormParseControlList(text))
+    if (count == 0L) return(NULL)
+    shiny::helpText(if (count == 1L) texts[["control_list_count_one"]] else sprintf(texts[["control_list_count"]], count))
+}
+
+#' A run's refusal message with the control list hint (VAL-526), app only. When nothing in the typed list matched the data, the
+#' refusal is followed by the owner's hint on how the list is read; any other message is returned as it is. The scripted entry
+#' points take vectors and never pass through the app's handlers, so they do not get the hint. The match is on the refusals'
+#' text (four routes, one of them from a worker, so a condition class would not always survive).
+#' @param message A refusal message.
+#' @return `message`, with the hint after it when nothing matched.
+#' @noRd
+omicNormRuvControlListHint <- function(message) {
+    none_matched <- grepl("none of the (supplied control ids|[0-9]+ listed control identifiers)", message) ||
+        grepl("(^|[^0-9])0 of the [0-9]+ supplied control ids are genes of the filtered counts", message)
+    if (!none_matched) return(message)
+    # KIT-309: a full stop and a space between the refusal (which ends without one) and the hint
+    paste0(sub("[.]?[[:space:]]*$", "", message), ". ", omicGuiRuvTexts("features")[["control_list_none_matched"]])
+}
+
 #' The panel's choice for the run (KIT-129 fourth pass item 2), read when the run starts: the design, its k rule, the
 #' typed k, the seed and the supplied list, in the run path's names. NULL with the gate off or without the section's
 #' input; `legacy` TRUE under a legacy design (the omic then builds today's request from today's controls).
@@ -870,11 +1028,12 @@ omicNormRuvHeadTechnicalReplicates <- function(manager) {
 #' (technical replicates, k against the limit and the controls) are the kernels' refusals, with their messages.
 #' @param input The module's input (or a list with its values).
 #' @param table The route's preset table.
+#' @param omic The omic: the gate, and the omics whose `none` is the Skip entry (`OMIC_RUV_SKIP_ENTRY_OMICS`).
 #' @return NULL, or `list(ruv_design, legacy, ruv_k_rule, ruv_k, ruv_k_seed, ruv_control_ids)`.
 #' @noRd
-omicNormRuvDesignChoice <- function(input, table) {
+omicNormRuvDesignChoice <- function(input, table, omic = NULL) {
     design <- input[["ruv_design"]]
-    if (!omicGuiRuvDesignEnabled() || is.null(design)) return(NULL)
+    if (!omicGuiRuvDesignEnabled(omic) || is.null(design)) return(NULL)
     refuse <- function(message) rlang::abort(message, class = "omic_norm_ruv_design_invalid")
     texts <- table$texts
     option <- Find(\(option) identical(option$id, design), table$options)
@@ -882,6 +1041,11 @@ omicNormRuvDesignChoice <- function(input, table) {
     reason <- if (identical(option$status, "unavailable")) option$unavailable else option$not_offered
     if (!is.null(reason)) refuse(paste(texts[["not_available"]], reason))
     if (identical(option$tier, "legacy")) return(list(ruv_design = design, legacy = TRUE))
+    # KIT-315 (VAL-561): in lipidomics and metabolomics the declared `none` is the single Skip entry; it runs as today's
+    # legacy Skip request (`omicNormApplyRuvDesign` sets the mode), never as the declared none.
+    if (identical(design, "none") && isTRUE(omic %in% OMIC_RUV_SKIP_ENTRY_OMICS)) {
+        return(list(ruv_design = "none", legacy = TRUE, skip = TRUE))
+    }
     if (identical(design, "none")) {
         return(list(ruv_design = "none", legacy = FALSE, ruv_k_rule = NULL, ruv_k = NULL, ruv_k_seed = NULL, ruv_control_ids = NULL))
     }
@@ -902,8 +1066,7 @@ omicNormRuvDesignChoice <- function(input, table) {
     }
     ids <- NULL
     if (identical(design, "supplied_controls")) {
-        ids <- unique(strsplit(trimws(input[["ruv_control_list"]] %||% ""), "[,;[:space:]]+")[[1L]])
-        ids <- ids[nzchar(ids)]
+        ids <- omicNormParseControlList(input[["ruv_control_list"]])
         if (!length(ids)) refuse(texts[["list_missing"]])
     }
     list(ruv_design = design, legacy = FALSE, ruv_k_rule = rule, ruv_k = k, ruv_k_seed = seed, ruv_control_ids = ids)
@@ -1030,7 +1193,7 @@ omicNormCorrelationFilterTab <- function(ns, slot = NULL) {
 #' @noRd
 omicNormReactiveState <- function() {
     shiny::reactiveValues(assay_names = NULL, itsd_selections = list(), pre_norm_qc_generated = FALSE,
-        normalization_complete = FALSE, ruv_complete = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
+        normalization_complete = FALSE, ruv_complete = FALSE, ruv_run_stopped = FALSE, correlation_filtering_complete = FALSE, qc_plot_paths = list(),
         post_filter_obj = NULL, post_itsd_obj = NULL, post_log2_obj = NULL, post_norm_obj = NULL, ruv_corrected_obj = NULL,
         correlation_filtered_obj = NULL, ruv_optimization_results = list(), correlation_results = list(),
         plot_refresh_trigger = 0, normalization_log = character(0))

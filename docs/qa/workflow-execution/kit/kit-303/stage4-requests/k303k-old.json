@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-303 stage 4b targeted send 2: failing-first: the three new test files on the previous head 839d65c9",
+  "label": "KIT-303 stage4b targeted 6fb824f5",
+  "package_commit": "6fb824f556019f8389a067453287612d679372b1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit303-applied-k-record.R",
+    "test-kit303-legacy-da-adjustment.R",
+    "test-kit303-entry-points.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,5 @@
+file	predicted_verdict	note (base ae1b6f87 against the repaired head; counts passed/failed)
+test-kit304-prot-ruv-default.R	fixed	base 30/28 with 2 errors; head 0 failed (T1b gains the limpa-then-LFQ show case; T-gate-off gains the section-hidden checks)
+test-omic-norm-ruv-design.R	fixed	base 1153/2; head 0 failed (I-05: the FALSE loop also renders each omic and asserts no design section)
+test-kit247-design-resave.R	same	run for evidence (I-02): identical counts and failures on both sides; under the scoped option FALSE the lanes take the legacy path as on the base
+test-kit277-resave-carried-through.R	same	idem
