@@ -1,0 +1,25 @@
+{
+  "requested_by": "ONDISK F-02 correction pass: fail-first of the request-path tests on 666c569b3+file against the corrected head (F02I-01, 02, 05)",
+  "label": "ONDISK F-02 correction new tests, d76d1d25 vs head 5bd41b7a",
+  "package_commit": "5bd41b7ade7947344e7bf1d18c46aa627c6352bf",
+  "base_commit": "d76d1d253f8c012a3156dd2450d529f84aeee4ce",
+  "tools_ref": "",
+  "tests": [
+    "test-ondisk-f02-request-path.R",
+    "test-ondisk-f02-supplied-list-transport.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
