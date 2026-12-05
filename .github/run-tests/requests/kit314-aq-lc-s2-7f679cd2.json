@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 pass: lifecycle s2 seeds 9001-9005 only at the head with the one-level fix, not counted",
+  "label": "KIT-314 lifecycle s2 at 7f679cd2",
+  "package_commit": "7f679cd27f3a7231402039c1dd1d84ffb9a95e47",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s2",
+        "k314-lc-s2",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s2",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

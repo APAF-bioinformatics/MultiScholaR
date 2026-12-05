@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 pass: new file base 158ca36f (0dc035e08 + audit test with one-level test) vs head 7f679cd2; KIT-316 one-level defect",
+  "label": "KIT-314 audit new file one-level base 158ca36f vs head 7f679cd2",
+  "package_commit": "7f679cd27f3a7231402039c1dd1d84ffb9a95e47",
+  "base_commit": "158ca36f08b0526d832cadf69c077e16d782b7d1",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
