@@ -144,3 +144,4 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47486032282	run-tests kit314-ax-lc-s3-001e3a5e	all jobs	success	15.2	1.01
 47486034575	run-tests kit314-ax-lc-s4-001e3a5e	all jobs	success	14.2	0.95
 47492633552	run-tests kit314-ay-digests-32bd37bd	all jobs	success	18.2	1.21
+47493383381	run-tests kit314-az-n10-812a5729	all jobs	success	140.7	9.38
