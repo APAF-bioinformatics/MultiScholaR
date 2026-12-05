@@ -631,7 +631,7 @@ test_that("N-04: --l0 builds the 8.1 L0 (cell list, sealed schema-check, blind-c
     # an ordinary score-job in L0 is refused by the generator; a map that misses a cell is refused
     d2 <- withr::local_tempdir()
     expect_identical(gen(d2, c(base, "--accept-over-ceiling", "--inject", "l0_score"))$status, 1L)
-    m <- utils::read.delim(mp, colClasses = "character"); utils::write.table(m[-1L, ], mp, sep = "\t", quote = FALSE, row.names = FALSE)
+    m <- utils::read.delim(mp, colClasses = "character"); utils::write.table(m[!grepl("|cox-full|", m$l0_key, fixed = TRUE), ], mp, sep = "\t", quote = FALSE, row.names = FALSE)
     d3 <- withr::local_tempdir()
     expect_identical(gen(file.path(d3, "g"), c(base, "--accept-over-ceiling"))$status, 1L)
 })
@@ -727,7 +727,7 @@ test_that("VAL-588: blind-compare reports controls_matched against a 0.9.1 recor
 test_that("N-09: the replica check reads two job folders of several units and names the runs the report leaves out", {
     d <- withr::local_tempdir()
     mk <- function(job, units, mat = "M") for (u in units) {
-        dir.create(file.path(d, job, u), recursive = TRUE)
+        dir.create(file.path(d, job, u), recursive = TRUE, showWarnings = FALSE)
         tsv(data.frame(run = paste0(u, "@none"), pre_sha256 = paste0("F", u), matrix_pre_sha256 = paste0(mat, u)), file.path(d, job, u, "records-summary.tsv"))
         if (job == "b") tsv(data.frame(unit = u, run = paste0(u, "@none")), file.path(d, job, u, "replica-cells.tsv"))
     }
@@ -739,4 +739,17 @@ test_that("N-09: the replica check reads two job folders of several units and na
     r2 <- run_script("k317-replica-check.R", c(shQuote(file.path(d, "a")), shQuote(file.path(d, "b")), shQuote(file.path(d, "o2"))))
     expect_identical(r2$status, 1L)
     expect_false(any(grepl("FH1a|MH1a|XH2a", r2$out)))
+})
+
+test_that("a real run name is sanitised (no @): the none run is found by unit, variant and design, so checks (a) and (b) read the right matrices", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo); cells <- file.path(tmp, "cells")
+    plant(file.path(uo, "controls-list.txt"), "c1")
+    plant(file.path(cells, "u1_none", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nf2\t2")
+    plant(file.path(cells, "u1_supplied_controls", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nf2\t2\nc1\t3")
+    write_record(uo, "u1_none", "none", unit = "u1")
+    write_record(uo, "u1_supplied_controls", "supplied_controls", unit = "u1")
+    write_arec(uo, "u1_supplied_controls", list(list(step = "ruv", outcomes = list(ruv_control_count_kept_by_exemption = 1))))
+    sup <- { st <- k317L0UnitRows(uo, cells)$status; st[grepl("supplied_controls", st$cell_key), ] }
+    expect_identical(sup$supplied_check_a, "TRUE"); expect_identical(sup$supplied_check_b, "TRUE")
 })

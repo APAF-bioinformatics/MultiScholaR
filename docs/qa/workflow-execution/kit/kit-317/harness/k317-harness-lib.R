@@ -138,6 +138,12 @@ k317L0UnitRows <- function(unit_out, cells_work) {
     n_import <- if (!is.null(ctl_tab) && "n_import_ids" %in% names(ctl_tab) && nrow(ctl_tab)) as.character(ctl_tab$n_import_ids[[1L]]) else ""
     ctl_list <- { f <- file.path(unit_out, "controls-list.txt"); if (file.exists(f)) readLines(f, warn = FALSE) else NULL }   # copied here by counted.R at the end of the unit
     by_key <- list()
+    none_run_of <- function(r) {
+        i <- which(vapply(recs, function(x) identical(as.character(k317One(x$option, "")), "none") && identical(as.character(k317One(x$induced, "")), "") &&
+                             identical(as.character(k317One(x$unit, "")), as.character(k317One(r$unit, ""))) && identical(as.character(k317One(x$variant, "N1")), as.character(k317One(r$variant, "N1"))) &&
+                             identical(as.character(k317One(x$design, "A")), as.character(k317One(r$design, "A"))), NA))
+        if (length(i)) as.character(k317One(recs[[i[[1L]]]]$run, "")) else ""
+    }
     status <- lapply(recs, function(r) {
         run <- as.character(k317One(r$run, ""))
         ar <- arecs[[run]]
@@ -146,7 +152,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
         sa <- sb <- ""
         arstat <- as.character(k317One(r$ruv_record$analysis_record, if (is.null(ar)) "absent" else "written"))      # written, withheld or absent
         if (identical(opt, "supplied_controls") && identical(as.character(k317One(r$induced, "")), "")) {
-            none_run <- sub("@supplied_controls", "@none", run, fixed = TRUE)
+            none_run <- none_run_of(r)      # by the record's unit, variant and design: a real run name is sanitised ("@" is "_"), so it is never derived by string
             ni <- k317ReadIds(file.path(cells_work, none_run, "matrix_pre_ruv.tsv"))
             si <- k317ReadIds(file.path(cells_work, run, "matrix_pre_ruv.tsv"))
             if (!is.null(ni) && !is.null(si) && !is.null(ctl_list)) {
@@ -167,7 +173,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
         # is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
         row$lipid_assay_names_ok <- ""
         if (grepl("^lipid_", unit)) {
-            ip <- file.path(cells_work, gsub("[^A-Za-z0-9_.-]", "_", paste0(unit, "@none")), "private", "import-ids.tsv")
+            ip <- file.path(cells_work, none_run_of(r), "private", "import-ids.tsv")
             if (file.exists(ip)) { ia <- unique(utils::read.delim(ip, colClasses = "character", quote = "")$assay); row$lipid_assay_names_ok <- as.character(length(ia) > 0L && all(ia %in% c("LCMS_Neg", "LCMS_Pos"))) }
         }
         row$record_fields_all_present <- as.character(all(present))
