@@ -93,3 +93,15 @@ P1 to P5 against the predictions:
 Reading for the owner (information, not a re-threshold): in (b) H is slightly less powerful (TPR -0.0155) at unchanged FDP when depth is equal; in (a) and (d), where depth varies, H gains TPR (+0.025, +0.029) and in (d) lowers FDP by 0.022. The stop rule is the one frozen in section 6 and VAL-600.
 
 Spend (check budget): decision jobs 163.6 job-minutes = 10.91 core-h; summary 0.73; section 6 total 16.94 of 40 (projection was 12.3 with margin for the 8 jobs; the summary request's own setup was not in it).
+
+## r0.4 (VAL-643 (1)): raw counts selectable, upper-quartile default
+
+Code: parameter `ruv_estimation_counts` ("upper_quartile" default, "raw"), legacy variant declaration, record outcome only when the rule marker is current, 0.9.1 records replay as raw. Commits 1697da04, 0f757425.
+
+Fail-first by value (run 47548943897): new file head 161 passed, 0 failed; base 151 passed, 10 failed (T8 VAL-643 3, T9 managed 1, T9 raw selectable 6).
+
+Failed first send (run 47547062934): every head job failed at package load, because the provenance and label tables mapped `ruv_estimation_counts` which the default declaration does not declare. Code defect, one correction pass (0f757425: entries removed; managed T9 made non-vacuous). Its base side was valid and reused.
+
+Dependents (run 47548941378, head only, against base of 47547062934): only test-trx-norm-module.R moved, 88/21 to 83/26. The four tests, each one more failing expectation, are "(KIT-116 AX-10) managed: a refused run, then an automatic run", "(b-trx) in process: a manual run", "(b-trx) in process: an automatic run, then a reset", "(b-trx) managed: an automatic run on the worker". These are the predicted UI-pin class (a radio is added to the tab); the 21 earlier failures are the base failures. test-gui-entry-transcriptomics (13/16), test-module-ci-trx-norm (64/1), test-workflow-trx-declarations (313/31), test-workflow-operation-registry (1107/2), test-workflow-omics-binding-steps (57/2) equal base; the rest are green. No unpredicted move.
+
+Spend this pass: 9.60 + 1.80 + 2.72 = 14.1 core-h of the 15 ceiling. The I04 merged-head run is not yet sent: it needs a ceiling decision.
