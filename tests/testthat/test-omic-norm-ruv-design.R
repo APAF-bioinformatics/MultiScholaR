@@ -16,23 +16,24 @@ ruvDesignFigures <- list(
     classic = list(groups_all_features = c(0.067, 0.92), technical_replicates = c(0.055, 0.90),
         # KIT-201 (VAL-131, D2): the Legacy figure is KIT-124 S1 arm 28's, the legacy test with TREAT's trend and robust
         # settings (scored/exact-gha: worst cell C5 0.389, C0 0.101); it was arm 3's 0.385.
-        supplied_controls = c(0.054, 0.91), first_pass_nulls = c(0.079, 0.92), legacy = c(0.389, 0.92),
+        supplied_controls = c(0.054, 0.91), first_pass_nulls = c(0.078, 0.91), legacy = c(0.389, 0.92),
         none = c(0.052, 0.49)),
     dia_limpa = list(groups_all_features = c(0.056, 0.91), technical_replicates = c(0.056, 0.77),
-        supplied_controls = c(0.056, 0.91), first_pass_nulls = c(0.147, 0.92), legacy = c(0.435, 0.90),
+        supplied_controls = c(0.056, 0.91), first_pass_nulls = c(0.146, 0.92), legacy = c(0.435, 0.90),
         legacy_correction = c(0.466, 0.91), none = c(0.191, 0.56)),
     transcriptomics = list(groups_all_features = c(0.055, 0.77), supplied_controls = c(0.056, 0.76),
-        first_pass_nulls = c(0.071, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005)),
+        first_pass_nulls = c(0.083, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005)),
     feature = list(groups_all_features = c(0.085, 0.47), technical_replicates = c(0.063, 0.34),
-        supplied_controls = c(0.079, 0.40), first_pass_nulls = c(0.203, 0.48), legacy = c(0.557, 0.42),
+        supplied_controls = c(0.079, 0.40), first_pass_nulls = c(0.174, 0.44), legacy = c(0.557, 0.42),
         none = c(0.059, 0.003)))
 
-# The figures measured with the separation rule, where it is not the pre-selected rule (the same definition).
+# The figures measured with the separation rule, where it is not the pre-selected rule (the same definition). The first-pass
+# nulls have none (KIT-313 3.6): its validation run measured the estimated number of factors only.
 ruvDesignSeparationFigures <- list(
-    classic = list(supplied_controls = c(0.060, 0.91), first_pass_nulls = c(0.079, 0.91)),
-    dia_limpa = list(supplied_controls = c(0.057, 0.90), first_pass_nulls = c(0.151, 0.92)),
-    transcriptomics = list(supplied_controls = c(0.053, 0.61), first_pass_nulls = c(0.064, 0.60)),
-    feature = list(supplied_controls = c(0.095, 0.26), first_pass_nulls = c(0.261, 0.53)))
+    classic = list(supplied_controls = c(0.060, 0.91)),
+    dia_limpa = list(supplied_controls = c(0.057, 0.90)),
+    transcriptomics = list(supplied_controls = c(0.053, 0.61)),
+    feature = list(supplied_controls = c(0.095, 0.26)))
 
 # The k rules each design offers and the one pre-selected (ticket section 2, the user's direction U1).
 ruvDesignKRules <- list(
@@ -145,18 +146,13 @@ test_that("each measured figure is the ticket's; the cells still running are pen
 test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R1 to R3)", {
     tables <- ruvDesignTables()
     # R3: the caution leads the note of controls from the data, with the omic's own figure under association.
-    # KIT-129 final figures (2026-11-20): the shipped method's figure at a correlation of 0.3; since decision M42 also
-    # its figure at 0.6, measured with the separation rule (scored/confirm06-gha).
-    at06 <- "at a correlation of 0.6, with the separation rule for the number of factors)."
-    caution <- c(proteomics.classic = paste("reported more false discoveries than the 5% target (7.9% at a correlation of 0.3,",
-            "with the estimated number of factors; 28.0%", at06),
-        proteomics.dia_limpa = paste("far more false discoveries than the 5% target (14.7% at a correlation of 0.3, with the",
-            "estimated number of factors; 30.2%", at06),
-        lipidomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
-            "estimated number of factors; 56.2%", at06),
-        metabolomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
-            "estimated number of factors; 56.2%", at06),
-        transcriptomics.genes = paste("more false discoveries than the 5% target (6.4% at a correlation of 0.3 and 9.6%", at06))
+    # KIT-313 3.6: the first-pass rule at share 0.75 with the estimated number of factors, at correlations 0.3 and 0.6
+    # (predictions.md AR2); the separation rule was not measured with it.
+    caution <- c(proteomics.classic = "reported more false discoveries than the 5% target (7.8% at a correlation of 0.3 and 28.6% at a correlation of 0.6).",
+        proteomics.dia_limpa = "far more false discoveries than the 5% target (14.6% at a correlation of 0.3 and 29.8% at a correlation of 0.6).",
+        lipidomics.features = "far more false discoveries than the 5% target (17.4% at a correlation of 0.3 and 50.6% at a correlation of 0.6).",
+        metabolomics.features = "far more false discoveries than the 5% target (17.4% at a correlation of 0.3 and 50.6% at a correlation of 0.6).",
+        transcriptomics.genes = "more false discoveries than the 5% target (8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6).")
     # The last sentence points at the check's verdict only where the check has a detection limit for this approach
     # (classic proteomics today); elsewhere it says the check gives none.
     verdict <- "If the check below reports a detectable association, choose the recommended approach."
@@ -185,9 +181,11 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
         "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
         "measured there."))
-    # R1: transcriptomics quotes the separation rule that runs (power 25% tied to the groups, 5% with three groups).
-    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
-        "tied to the groups (power 25%) or with three groups (5%).", fixed = TRUE)
+    # KIT-313 3.6: no first-pass note quotes the separation rule's figures; each says it was not measured with it.
+    for (name in names(caution)) {
+        expect_match(ruvDesignOptions(tables[[name]])$first_pass_nulls$note,
+            "not measured with the separation rule for the number of factors.", fixed = TRUE, info = name)
+    }
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
         features <- tables[[name]]$features
@@ -980,7 +978,7 @@ test_that("(fourth pass item 4; sixth pass M36) the panel shows the check: detec
         c(association_detectable = 6L, association_not_detectable = 2L, association_no_limit = 1L, association_dia_limpa = 1L))
 })
 
-test_that("(M42) every approach with a detection limit shows its measured figures at 0.6, never \"not measured\"", {
+test_that("(M42) every approach with a detection limit shows its measured figures at 0.6, never \"not measured\" (first-pass nulls with the separation rule: not measured, KIT-313 3.6)", {
     texts <- omicGuiConfig("proteomics")$norm$ruv_design$tables[[1L]]$texts
     group <- rep(c("A", "B"), each = 6L)
     W <- cbind(W1 = (group == "B") + seq(0, 0.11, by = 0.01))
@@ -990,7 +988,8 @@ test_that("(M42) every approach with a detection limit shows its measured figure
         check <- ruvGroupAssociationCheck(W, group, limit$omic, limit$ruv_design, limit$ruv_k_rule)
         expect_identical(check$ruv_group_association_outcome, "detectable", info = paste(limit$omic, limit$ruv_design))
         words <- omicNormRuvAssociationText(check, texts)
-        expect_false(grepl(texts[["association_not_measured"]], words, fixed = TRUE), info = paste(limit$omic, limit$ruv_design))
+        expect_identical(grepl(texts[["association_not_measured"]], words, fixed = TRUE), identical(limit$ruv_design, "first_pass_nulls"),
+            info = paste(limit$omic, limit$ruv_design))
     }
     # classic proteomics, the recommended design: 6.3% at 0.6, 59.3% without correction (the shipped No RUV)
     check <- ruvGroupAssociationCheck(W, group, "proteomics", "groups_all_features", "num_sv_be")
