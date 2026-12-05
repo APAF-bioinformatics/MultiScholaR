@@ -68,7 +68,7 @@ k317One <- function(x, default = NA) if (is.null(x) || !length(x)) default else 
 # outcomes of its steps (KIT-312: R/utils_workflow_analysis_record.R and R/func_general_ruv_factor_count.R on v0.9-staging; KIT-313: branch kit-313
 # e6e1cbad; KIT-314: branch kit-314). The runner's own `ruv_record` does not carry them: the cell writes the app's record as
 # records/<run>/analysis-record.json (k295Hook), and that file is what is read.
-K317_RECORD_FIELDS <- c("ruv_control_count_kept_by_exemption", "protected_kept_sha256", "ruv_controls_removed", "ruv_controls_removed_sha",
+K317_RECORD_FIELDS <- c("ruv_control_count_kept_by_exemption", "protected_kept_sha256", "ruv_controls_removed", "ruv_controls_removed_sha256",
                         "ruv_first_pass_control_share", "ruv_first_pass_control_min", "ruv_first_pass_estimator",
                         "ruv_design_correlation", "ruv_design_correlation_bound", "ruv_design_correlation_outcome",
                         "ruv_design_correlation_warning_domain", "ruv_design_correlation_refusal_domain",
@@ -144,6 +144,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
         unit <- as.character(k317One(r$unit, ""))
         opt <- as.character(k317One(r$option, ""))
         sa <- sb <- ""
+        arstat <- as.character(k317One(r$ruv_record$analysis_record, if (is.null(ar)) "absent" else "written"))      # written, withheld or absent
         if (identical(opt, "supplied_controls") && identical(as.character(k317One(r$induced, "")), "")) {
             none_run <- sub("@supplied_controls", "@none", run, fixed = TRUE)
             ni <- k317ReadIds(file.path(cells_work, none_run, "matrix_pre_ruv.tsv"))
@@ -151,6 +152,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
             if (!is.null(ni) && !is.null(si) && !is.null(ctl_list)) {
                 ck <- k317SuppliedChecks(ni, si, ctl_list, suppressWarnings(as.integer(k317One(k317RecField(r, "ruv_control_count_kept_by_exemption", ar), NA))))
                 sa <- as.character(ck[["a"]]); sb <- as.character(ck[["b"]])
+                if (!identical(arstat, "written")) sb <- ""      # N-05: check (b) reads the app's record; without it the check is not computable, not FALSE
             }
         }
         present <- vapply(K317_RECORD_FIELDS, function(f) !is.null(k317RecField(r, f, ar)), logical(1L))
@@ -160,6 +162,15 @@ k317L0UnitRows <- function(unit_out, cells_work) {
                           stringsAsFactors = FALSE)
         for (f in K317_RECORD_FIELDS) row[[paste0("has_", f)]] <- as.character(present[[f]])
         row$supplied_check_a <- sa; row$supplied_check_b <- sb
+        row$analysis_record <- arstat
+        # N-11 (explicit checks of the L0 lifecycle): (1) the lipid assay names of the import ids are the truth's (LCMS_Neg, LCMS_Pos); (2) every record field of K317_RECORD_FIELDS
+        # is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
+        row$lipid_assay_names_ok <- ""
+        if (grepl("^lipid_", unit)) {
+            ip <- file.path(cells_work, gsub("[^A-Za-z0-9_.-]", "_", paste0(unit, "@none")), "private", "import-ids.tsv")
+            if (file.exists(ip)) { ia <- unique(utils::read.delim(ip, colClasses = "character", quote = "")$assay); row$lipid_assay_names_ok <- as.character(length(ia) > 0L && all(ia %in% c("LCMS_Neg", "LCMS_Pos"))) }
+        }
+        row$record_fields_all_present <- as.character(all(present))
         row
     })
     status <- if (length(status)) do.call(rbind, status) else NULL
@@ -323,6 +334,7 @@ k317BlindCompare <- function(l0, map, reader = NULL) {
             both_blank <- !is.null(a) && !is.null(b) && f %in% c("call_counts", "controls_matched") && !nzchar(va) && !nzchar(vb)    # a refused carried cell has no call counts on either side
             if (both_blank) { res <- "equal"; pd <- "" }
             else if (!nzchar(va) || is.na(va) || !nzchar(vb) || is.na(vb)) { res <- "missing"; pd <- "" }
+            else if (identical(f, "controls_matched") && identical(map$kind[[i]], "baseline")) { res <- "differs by design (VAL-588)"; pd <- "" }   # the 0.9.2 list is built at import; the 0.9.1 count is not comparable, never "not equal"
             else if (identical(va, vb)) { res <- "equal"; pd <- "" }
             else {
                 res <- "not equal"; pd <- ""

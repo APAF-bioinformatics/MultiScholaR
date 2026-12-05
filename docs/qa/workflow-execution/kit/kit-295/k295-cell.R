@@ -549,20 +549,37 @@ k295StateFeatureIds <- function(obj, omic) {
         if (length(rows)) do.call(rbind, rows)
     }
     switch(omic,
-           proteomics = { v <- one(get("protein_quant_table"), get("protein_id_column")); if (length(v)) data.frame(assay = "", id = v, stringsAsFactors = FALSE) },
+           proteomics = {      # a protein object (LFQ, TMT import) holds protein_quant_table; the DIA and limpa import state is a peptide object (peptide_data[[protein_id_column]])
+               v <- if (methods::.hasSlot(obj, "protein_quant_table")) one(get("protein_quant_table"), get("protein_id_column")) else one(get("peptide_data"), get("protein_id_column"))
+               if (length(v)) data.frame(assay = "", id = v, stringsAsFactors = FALSE)
+           },
            transcriptomics = { cd <- get("count_data"); v <- one(if (is.list(cd) && !is.data.frame(cd)) cd[[1L]] else cd, get("gene_id_column")); if (length(v)) data.frame(assay = "", id = v, stringsAsFactors = FALSE) },
            lipidomics = per_assay(get("lipid_data"), get("lipid_id_column")),
            metabolomics = per_assay(get("metabolite_data"), get("metabolite_id_column")))
 }
 
-#' The first state of the history that holds feature identifiers (the import state), as a data frame (assay, id); NULL when none does.
-k295ImportIds <- function(manager, ns, history, omic) {
-    for (s in unique(history)) {
-        obj <- tryCatch(ns$withWorkflowStateScope(manager, function() manager$getState(s)), error = function(e) NULL)
-        ids <- tryCatch(k295StateFeatureIds(obj, omic), error = function(e) NULL)
-        if (!is.null(ids) && nrow(ids)) return(ids)
-    }
-    NULL
+#' KIT-317 N-01: the import state of each route, by name (R/utils_omic_gui_config.R `state_name`): DIA and limpa import a peptide object (raw_data_s4),
+#' LFQ and TMT a protein object (protein_s4_initial), the others their own raw state.
+k295ImportStateName <- function(route) {
+    switch(route, prot_dia = , prot_dia_limpa = "raw_data_s4", prot_lfq = , prot_lfq_fragpipe = , prot_tmt = "protein_s4_initial",
+           trx_screen = "trx_raw_data_s4", lipid_canonical = "lipid_raw_data_s4", metab_lc = "metab_raw_data_s4", NULL)
+}
+
+#' The identifiers of the route's named import state, as a data frame (assay, id), with attribute `state` (the name found). Refuses with a class
+#' (k317_import_state_absent) when the state is not in the history or holds no identifiers: it never falls through to a later state.
+k295ImportIds <- function(manager, ns, history, omic, route) {
+    nm <- k295ImportStateName(route)
+    refuse <- function(why) stop(structure(class = c("k317_import_state_absent", "error", "condition"), list(message = paste0("k317_import_state_absent: ", why), call = NULL)))
+    if (is.null(nm)) refuse("no import state is named for the route")
+    hist <- as.character(history)
+    hit <- hist[hist == nm]
+    if (!length(hit)) hit <- hist[endsWith(hist, paste0("_", nm))]
+    if (length(unique(hit)) != 1L) refuse("the named import state is not in the history")
+    obj <- ns$withWorkflowStateScope(manager, function() manager$getState(hit[[1L]]))
+    ids <- k295StateFeatureIds(obj, omic)
+    if (is.null(ids) || !nrow(ids)) refuse("the named import state holds no identifiers")
+    attr(ids, "state") <- hit[[1L]]
+    ids
 }
 
 #' The completion hook of a cell (runs inside the session): reads the tables the way the harness would, except
@@ -691,9 +708,10 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     if (identical(option, "none")) {      # KIT-317 S5 (VAL-588): the import-time identifiers of the unit, private; the supplied list is built from them
         omic_full <- if (startsWith(route, "prot")) "proteomics" else if (route == "trx_screen") "transcriptomics" else if (route == "lipid_canonical") "lipidomics" else "metabolomics"
         tryCatch({
-            ii <- k295ImportIds(ctx$manager, ns, history, omic_full)
-            if (!is.null(ii)) k295Write(ii, file.path(cell_dir, "private", "import-ids.tsv"))
-        }, error = function(e) NULL)
+            ii <- k295ImportIds(ctx$manager, ns, history, omic_full, route)
+            k295Write(ii, file.path(cell_dir, "private", "import-ids.tsv"))
+            k295Write(data.frame(state = attr(ii, "state"), level = "import", n_ids = length(unique(ii$id)), stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv"))   # counts only
+        }, error = function(e) k295Write(data.frame(state = NA_character_, level = "absent", n_ids = NA_integer_, class = class(e)[[1L]], stringsAsFactors = FALSE), file.path(cell_dir, "private", "import-state.tsv")))
     }
     list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors,

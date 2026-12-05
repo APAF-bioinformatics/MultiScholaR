@@ -180,6 +180,7 @@ for (unit_id in unit_ids) {
     }
     # wave 2: supplied controls from the pre-RUV matrix of wave 1's none
     wave2 <- NULL
+    import_ids_absent <- FALSE
     ctl_file <- ""
     cells2 <- NULL
     if (wants_supplied) {
@@ -238,8 +239,14 @@ for (unit_id in unit_ids) {
                 cells2 <- rbind(cells2, mk(unit_id, "supplied_controls", induced = "refusal", ctl = ctl2_file))
             }
             if (!is.null(cells2)) wave2 <- run_cells(cells2, 2L, "wave2")
+        } else {      # KIT-317 N-06: no import ids (the hook failed, or the none cell did): the supplied arm does not vanish silently
+            import_ids_absent <- TRUE
+            k295Write(data.frame(level = "import", n_import_ids = NA_integer_, note = "import ids absent"), file.path(out, "controls-record.tsv"))
         }
     }
+    # KIT-317 N-01: the count and level of the import state of the none cell (counts only; private in L0)
+    ist <- file.path(cells_work, runname(unit_id, "none"), "private", "import-state.tsv")
+    if (file.exists(ist)) file.copy(ist, file.path(out, "import-state.tsv"), overwrite = TRUE)
     allc <- rbind(alone, wave1, wave2)
     allx <- k295JoinSpecs(K295_SPECS, allc)
     k295Write(allc[, setdiff(names(allc), c("message_sha256"))], file.path(out, "cells.tsv"))
@@ -293,6 +300,7 @@ for (unit_id in unit_ids) {
                            !any(oc[seq_along(st) > match("norm", st)] %in% c("ok", "refused"))
                        }, logical(1))) else NA),
         n_cells_compared = c(nrow(main_state), nrow(main), NA, NA), stringsAsFactors = FALSE)
+    if (isTRUE(get0("import_ids_absent"))) checks <- rbind(checks, data.frame(check = "import_ids_present_for_supplied_arm", result = FALSE, n_cells_compared = NA))
     if (route == "prot_dia_limpa") {
         checks <- rbind(checks, data.frame(check = paste0("limpa_none_state_differs_only_in:", none_parts), result = !is.na(none_parts), n_cells_compared = NA))
     }
@@ -450,6 +458,7 @@ for (unit_id in unit_ids) {
                 # KIT-317 H-01 (e): the scorer's plan check with --files semantics, inside the job where the files exist; classes and columns only.
                 pc <- tryCatch(k317InJobPlanCheck(plan), error = function(e) data.frame(class = paste0("plan_check_error:", class(e)[[1L]]), column = NA_character_))
                 k295Write(pc, file.path(out, "plan-check.tsv"))
+                k295Write(pc, file.path(job, paste0("plan-check-", gsub("[^A-Za-z0-9_.-]", "_", unit_id), ".tsv")))      # N-03: score-job.R refuses a job whose file has rows
                 checks <- rbind(checks, data.frame(check = "plan_check_files_clean", result = nrow(pc) == 0L, n_cells_compared = nrow(pc)))
                 for (run in plan$run) {
                     src <- file.path(rec_out, run, "record.json")

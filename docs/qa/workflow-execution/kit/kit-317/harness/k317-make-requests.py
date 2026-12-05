@@ -107,10 +107,11 @@ def validate(d, l0):
         if NETWORK_SCRIPTS.search(s["path"]): refuse(f"{s['path']} is a 0.9.1 network script (L-04)")
         if s["path"] not in ALLOWED_SCRIPTS: refuse(f"{s['path']} is not a counted-run script")
         if any("K317_ALLOW_DOWNLOAD" in k for k in s.get("env", {})) or "K317_ALLOW_DOWNLOAD" in d.get("env", {}): refuse("K317_ALLOW_DOWNLOAD is never set")
-        if s["path"] == SCORE_JOB and l0: refuse("score-job.R is not part of an L0 request (M-02)")
+        if s["path"] == SCORE_JOB and l0 and s["env"].get("K295_SCORER") != "schema-check": refuse("an ordinary score-job.R is not part of an L0 request (M-02); only the sealed schema-check is")
         if s["path"] == COUNTED:
             check_only(s["args"][6])
             if l0 and s["env"].get("K317_L0") != "1": refuse("an L0 request sets K317_L0=1")
+            if l0 and s["env"].get("K295_SCORER") != "schema-check": refuse("an L0 counted script runs the sealed schema-check (K295_SCORER=schema-check)")
             if l0 and s["out_pattern"] != l0_out_pattern(): refuse("an L0 request carries the pinned allowlist out_pattern")
         if s["timeout_minutes"] > TIMEOUT_CAP: refuse(f"timeout {s['timeout_minutes']} exceeds {TIMEOUT_CAP}: split the request")
         tot += s["timeout_minutes"]
@@ -125,13 +126,10 @@ def run_checks(files, plan_files):
     rscript = os.environ.get("RSCRIPT", "Rscript")
     r = subprocess.run([rscript, "--vanilla", PLAN_CHECK_HARNESS, "requests"] + files, cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0: refuse("harness plan check (requests) refused: " + r.stdout.strip()[:300])
-    r = subprocess.run([rscript, "--vanilla", PLAN_CHECK_HARNESS, "plan"] + plan_files, cwd=ROOT, capture_output=True, text=True)
-    if r.returncode != 0: refuse("harness plan check (plan) refused: " + r.stdout.strip()[:300])
-    for pf in plan_files:
-        r = subprocess.run([rscript, "--vanilla", PLAN_CHECK_SCORER, pf], cwd=ROOT, capture_output=True, text=True)   # the skeleton has no files on disk: --files runs in the job (counted.R)
-        lines = [x for x in r.stdout.splitlines() if x.strip()]
-        if r.returncode != 0: refuse("scorer plan check refused: " + "; ".join(lines)[:300])
-        if r.returncode not in (0, 1): refuse("scorer plan check failed to run")
+    if plan_files:
+        r = subprocess.run([rscript, "--vanilla", PLAN_CHECK_HARNESS, "plan"] + plan_files, cwd=ROOT, capture_output=True, text=True)
+        if r.returncode != 0: refuse("harness plan check (plan) refused: " + r.stdout.strip()[:300])
+    # N-03: the scorer's plan check is not run on skeletons (it cannot fail there); it runs in the job on the real plan (counted.R, --files semantics) and score-job.R refuses on its rows
 
 def skeleton_plan(name, jobs, path):
     """A dry plan of the cells a request will run (columns of plan-format.md that the two checks read); no file or truth is touched."""
@@ -154,24 +152,78 @@ def skeleton_plan(name, jobs, path):
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t"); w.writeheader(); w.writerows(rows)
 
-def main(argv=None):
-    global ROOT
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--out", required=True); ap.add_argument("--package-commit", default="<FREEZE-COMMIT>"); ap.add_argument("--l0", action="store_true")
-    ap.add_argument("--workflow-blob", default="d7d75265"); ap.add_argument("--root", default=".")
-    ap.add_argument("--workflow-file", default="", help="the executed run-tests.yml; its git blob must start with --workflow-blob")
-    ap.add_argument("--inject", default="", help=argparse.SUPPRESS)
-    a = ap.parse_args(argv)
-    ROOT = os.path.abspath(a.root)
-    assert not S3_LANDED, "S3 has landed: add the bd and bdn2 tokens to counted.R's parser, the harness lib's K317_ONLY_TOKENS and this generator together"
-    if a.inject == "bd_token": a.inject = "unknown_token"
-    outdir = os.path.abspath(a.out)
-    os.makedirs(os.path.join(outdir, "requests"), exist_ok=True); os.makedirs(os.path.join(outdir, "records"), exist_ok=True); os.makedirs(os.path.join(outdir, "plans"), exist_ok=True)
-    blob = a.workflow_blob
-    if a.workflow_file:
-        got = subprocess.run(["git", "hash-object", a.workflow_file], capture_output=True, text=True, check=True).stdout.strip()
-        if not got.startswith(blob): refuse(f"the workflow blob {got[:8]} differs from the pinned {blob}")
-    prefix = "k317-l0" if a.l0 else "k317"
+L0_CEILING_CORE_H = 12.0
+L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
+L0_SCORE_MIN = 5
+
+def l0_rows():
+    with open(os.path.join(HERE, "l0-cells.tsv"), newline="") as fh:
+        return list(csv.DictReader(fh, delimiter="\t"))
+
+def l0_only(r):
+    s = ("counted;" if r["counted"] == "TRUE" else "") + f"units={r['units']};opts={r['opts']}"
+    if r["n2"]: s += f";n2={r['n2']}"
+    if r["designb"]: s += f";designb={r['designb']}"
+    return s
+
+def l0_map_check(path, rows):
+    """The pinned l0-map.tsv: every l0_key must name a unit of the L0 cell list, and every resolved L0 cell must be in at least one pair."""
+    with open(path, newline="") as fh: m = list(csv.DictReader(fh, delimiter="\t"))
+    need = {"pair_id", "kind", "l0_key", "ref_key", "fields"}
+    if not m or not need <= set(m[0].keys()): refuse("l0-map.tsv lacks a required column")
+    units = {r["units"] for r in rows if r["resolved"] == "TRUE"}
+    covered = set()
+    for x in m:
+        k = x["l0_key"].split("|")
+        if len(k) != 6 or k[1] not in units: refuse(f"l0-map.tsv names a cell outside the L0 cell list: {x['pair_id']}")
+        covered.add(k[1])
+    if covered != units: refuse(f"l0-map.tsv covers no pair for the L0 cell(s): {sorted(units - covered)}")
+    return sha256_file(path)
+
+def sha256_file(path):
+    import hashlib
+    return hashlib.sha256(open(path, "rb").read()).hexdigest()
+
+def build_l0(a, work):
+    """N-04: the 8.1 L0: the pinned cell list, a projection against 12 core-h, sealed schema-check, blind-compare with the pinned map. Not the 17 counted jobs."""
+    if not a.l0_map or not a.baseline_root or not a.manifest_sha256: refuse("an L0 request needs --l0-map, --baseline-root and --manifest-sha256 (8.1 (d))")
+    rows = l0_rows()
+    res = [r for r in rows if r["resolved"] == "TRUE"]; unres = [r for r in rows if r["resolved"] != "TRUE"]
+    map_sha = l0_map_check(a.l0_map, rows)
+    jobs = collections.OrderedDict()
+    for r in rows: jobs.setdefault(r["job"], []).append(r)
+    total_min = sum(sum(float(r["est_min"]) for r in v) + L0_JOB_OVERHEAD_MIN + L0_SCORE_MIN for v in jobs.values())
+    core_h = total_min * 4 / 60
+    with open(os.path.join(work, "l0-projection.tsv"), "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "job", "est_min", "resolved"])
+        for r in rows: w.writerow([r["l0_id"], r["job"], r["est_min"], r["resolved"]])
+        w.writerow(["PROJECTION", "", round(total_min, 1), f"{core_h:.1f} core-h against {L0_CEILING_CORE_H}"])
+    with open(os.path.join(work, "l0-open.tsv"), "w", newline="") as fh:
+        w = csv.writer(fh, delimiter="\t"); w.writerow(["l0_id", "note"])
+        for r in unres: w.writerow([r["l0_id"], r["note"]])
+    if core_h > L0_CEILING_CORE_H and not a.accept_over_ceiling:
+        refuse(f"the L0 projection is {core_h:.1f} core-h, above the {L0_CEILING_CORE_H:g} core-h ceiling (8.1 (b), (h)): a recorded decision precedes the send; rerun with --accept-over-ceiling once recorded")
+    reqs = {}
+    for jb, v in jobs.items():
+        rq = f"k317-l0-{jb}"; scripts = []
+        for i, r in enumerate([x for x in v if x["resolved"] == "TRUE"]):
+            env = {"OMP_NUM_THREADS": "1", "K317_L0": "1", "K295_SCORER": "schema-check"}
+            if a.inject == "allow_download": env["K317_ALLOW_DOWNLOAD"] = "1"
+            to = math.ceil(1.5 * float(r["est_min"])) + 10
+            scripts.append({"path": COUNTED, "args": [r["family"], r["kit"], r["route"], "-", r["extra"], f"{rq}-{i + 1}", l0_only(r)], "env": env, "out": f"{rq}-{i + 1}",
+                            "out_pattern": l0_out_pattern(), "timeout_minutes": to})
+        scripts.append({"path": SCORE_JOB, "args": [f"{rq}-schema"], "env": {"OMP_NUM_THREADS": "1", "K317_L0": "1", "K295_SCORER": "schema-check"}, "out": f"{rq}-schema",
+                        "out_pattern": l0_out_pattern(), "timeout_minutes": 30})
+        if a.inject == "l0_score": scripts[-1]["env"]["K295_SCORER"] = "score"
+        scripts.append({"path": BLIND, "args": [f"{rq}-blind", a.baseline_root, a.manifest_sha256, a.l0_map], "env": {"OMP_NUM_THREADS": "1"}, "out": f"{rq}-blind",
+                        "out_pattern": l0_out_pattern(), "timeout_minutes": 10})
+        d = request(rq, scripts, a.package_commit, True, a.inject)
+        d["_job_minutes"] = validate(d, True)
+        reqs[rq] = d
+    return reqs, dict(map_sha256=map_sha, projection_core_h=round(core_h, 1), open_cells=[r["l0_id"] for r in unres])
+
+def build_counted(a, work):
+    prefix = "k317"
     by_req = collections.OrderedDict()
     for j in JOBS: by_req.setdefault(j[0], []).append(j)
     if len(by_req) != 17: refuse(f"the 0.9.2 plan has 17 jobs, got {len(by_req)}")
@@ -183,47 +235,75 @@ def main(argv=None):
             sz = sizing(j)
             if a.inject == "oversize": sz["timeout_minutes"] = 300
             if sz["split_trigger_value"] > TIMEOUT_CAP: refuse(f"{name}: 1.5 x scaled + 10 = {sz['split_trigger_value']} exceeds {TIMEOUT_CAP}: split the job")
-            extra = j[5]
             env = {"OMP_NUM_THREADS": "1", "K295_SCORER": "score"}
-            if a.l0: env = {"OMP_NUM_THREADS": "1", "K317_L0": "1"}
             if a.inject == "allow_download": env["K317_ALLOW_DOWNLOAD"] = "1"
-            pat = l0_out_pattern() if a.l0 else "\\.(tsv|gz|json|txt|md|log)$"
-            scripts.append({"path": COUNTED, "args": [j[2], j[3], j[4], "-", extra, f"{rq}-{i + 1}", only_token(j, a.inject)], "env": env, "out": f"{rq}-{i + 1}",
-                            "out_pattern": pat, "timeout_minutes": sz["timeout_minutes"]})
+            scripts.append({"path": COUNTED, "args": [j[2], j[3], j[4], "-", j[5], f"{rq}-{i + 1}", only_token(j, a.inject)], "env": env, "out": f"{rq}-{i + 1}",
+                            "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": sz["timeout_minutes"]})
             sizing_rows.append(dict(request=rq, script=i + 1, **sz, margin=round(sz["timeout_minutes"] / sz["scaled_minutes"], 2), replica=j[10] or ""))
             if sz["timeout_minutes"] < MARGIN * sz["scaled_minutes"]: refuse(f"{name}: margin below {MARGIN}")
         if a.inject == "network_script": scripts.insert(0, {"path": KIT + "/kit-295/lifecycle.R", "args": [], "env": {}, "out": "x", "out_pattern": ".*", "timeout_minutes": 10})
-        if not a.l0 or a.inject == "l0_score":
-            st = max(sizing(j)["score_timeout_minutes"] for j in jobs)
-            scripts.append({"path": SCORE_JOB, "args": [f"{rq}-score"], "env": {"OMP_NUM_THREADS": "1", "K295_SCORER": "score"}, "out": f"{rq}-score",
-                            "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": st})
-        d = request(rq, scripts, a.package_commit, a.l0, a.inject)
-        d["_job_minutes"] = validate(d, a.l0)       # the 345 rule; removed before writing
+        st = max(sizing(j)["score_timeout_minutes"] for j in jobs)
+        scripts.append({"path": SCORE_JOB, "args": [f"{rq}-score"], "env": {"OMP_NUM_THREADS": "1", "K295_SCORER": "score"}, "out": f"{rq}-score",
+                        "out_pattern": "\\.(tsv|gz|json|txt|md|log)$", "timeout_minutes": st})
+        d = request(rq, scripts, a.package_commit, False, a.inject)
+        d["_job_minutes"] = validate(d, False)
         reqs[rq] = d
-        sk = os.path.join(outdir, "plans", f"{rq}.skeleton.tsv"); skeleton_plan(rq, jobs, sk)
+        sk = os.path.join(work, "plans", f"{rq}.skeleton.tsv"); skeleton_plan(rq, jobs, sk)
         if a.inject == "missing_baseline":
             t = open(sk).read().split("\n"); cols = t[0].split("\t"); bi = cols.index("baseline_run")
             r1 = t[1].split("\t"); r1[bi] = "k317-absent@none"; t[1] = "\t".join(r1); open(sk, "w").write("\n".join(t))
         plans[rq] = sk
-    files = []
-    for rq, d in reqs.items():
-        d = {k: v for k, v in d.items() if k != "_job_minutes"}
-        fp = os.path.join(outdir, "requests", f"{rq}.json"); json.dump(d, open(fp, "w"), indent=2); files.append(fp)
-    try:
-        run_checks(files, list(plans.values()))
-    except GeneratorRefusal:
-        for fp in files: os.remove(fp)      # nothing is left written after a refusal
-        raise
-    hashes = {p: git_hash(p) for p in PINNED if os.path.exists(os.path.join(ROOT, p))}
-    for rq, d in reqs.items():
-        rec = {"request": rq, "l0": a.l0, "package_commit": a.package_commit, "workflow_blob": blob, "instrument_git_blobs": hashes,
-               "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
-               "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " <plan> [--files in the job]"],
-               "post_run_checks": ([H + "/k317-replica-check.R <job a out> <job b out> (R6b job b replica rows: instrument condition, never reported)"] if rq.endswith("-b") and "r6b" in rq else []),
-               "open_items": ["bd and bdn2 tokens wait for S3"]}
-        json.dump(rec, open(os.path.join(outdir, "records", f"{rq}.record.json"), "w"), indent=2)
-    with open(os.path.join(outdir, "sizing.tsv"), "w", newline="") as fh:
+    with open(os.path.join(work, "sizing.tsv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(sizing_rows[0].keys()), delimiter="\t"); w.writeheader(); w.writerows(sizing_rows)
+    return reqs, plans
+
+def main(argv=None):
+    global ROOT
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--out", required=True); ap.add_argument("--package-commit", default="<FREEZE-COMMIT>"); ap.add_argument("--l0", action="store_true")
+    ap.add_argument("--workflow-blob", default="d7d75265"); ap.add_argument("--root", default=".")
+    ap.add_argument("--workflow-file", default="", help="the executed run-tests.yml; its git blob must start with --workflow-blob")
+    ap.add_argument("--l0-map", default=""); ap.add_argument("--baseline-root", default=""); ap.add_argument("--manifest-sha256", default="")
+    ap.add_argument("--accept-over-ceiling", action="store_true", help="only after the recorded decision of 8.1 (b)")
+    ap.add_argument("--inject", default="", help=argparse.SUPPRESS)
+    a = ap.parse_args(argv)
+    ROOT = os.path.abspath(a.root)
+    assert not S3_LANDED, "S3 has landed: add the bd and bdn2 tokens to counted.R's parser, the harness lib's K317_ONLY_TOKENS and this generator together"
+    if a.inject == "bd_token": a.inject = "unknown_token"
+    outdir = os.path.abspath(a.out)
+    if os.path.exists(outdir) and (not os.path.isdir(outdir) or os.listdir(outdir)): refuse("--out exists and is not empty")      # N-08
+    os.makedirs(os.path.dirname(outdir), exist_ok=True)
+    import tempfile, shutil
+    work = tempfile.mkdtemp(prefix=".k317-gen-", dir=os.path.dirname(outdir))
+    try:
+        for sub in ("requests", "records", "plans"): os.makedirs(os.path.join(work, sub))
+        blob = a.workflow_blob
+        if a.workflow_file:
+            got = subprocess.run(["git", "hash-object", a.workflow_file], capture_output=True, text=True, check=True).stdout.strip()
+            if not got.startswith(blob): refuse(f"the workflow blob {got[:8]} differs from the pinned {blob}")
+        extra_rec = {}
+        if a.l0:
+            reqs, extra_rec = build_l0(a, work); plans = {}
+        else:
+            reqs, plans = build_counted(a, work)
+        files = []
+        for rq, d in reqs.items():
+            d = {k: v for k, v in d.items() if k != "_job_minutes"}
+            fp = os.path.join(work, "requests", f"{rq}.json"); json.dump(d, open(fp, "w"), indent=2); files.append(fp)
+        run_checks(files, list(plans.values()))
+        hashes = {p: git_hash(p) for p in PINNED + [H + "/l0-cells.tsv"] if os.path.exists(os.path.join(ROOT, p))}
+        for rq, d in reqs.items():
+            rec = {"request": rq, "l0": a.l0, "package_commit": a.package_commit, "workflow_blob": a.workflow_blob, "instrument_git_blobs": hashes,
+                   "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
+                   "job_timeout_sum_minutes": d["_job_minutes"], "plan_checks": [PLAN_CHECK_HARNESS + " requests|plan", PLAN_CHECK_SCORER + " (in the job, --files semantics; score-job.R refuses on its rows)"],
+                   "post_run_checks": ([H + "/k317-replica-check.R <job a out folder> <job b out folder> <out dir> (R6b job b replica rows: instrument condition, never reported)"] if rq.endswith("-b") and "r6b" in rq else []),
+                   "open_items": ["bd and bdn2 tokens wait for S3", "sizing is regenerated when S3 adds the BD cells (N-10)"], **extra_rec}
+            json.dump(rec, open(os.path.join(work, "records", f"{rq}.record.json"), "w"), indent=2)
+        if os.path.isdir(outdir): os.rmdir(outdir)
+        os.rename(work, outdir)      # N-08: moved into place only after every check passed
+        work = None
+    finally:
+        if work and os.path.isdir(work): shutil.rmtree(work, ignore_errors=True)
     print(f"requests {len(reqs)} written to {outdir}")
 
 if __name__ == "__main__":

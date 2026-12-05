@@ -1,0 +1,15 @@
+l0_id	job	family	kit	route	extra	units	opts	n2	designb	counted	est_min	resolved	note
+l0-p15-dia	a	proteomics	160	prot_dia	datasets=p15	p15-full	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	64	TRUE	carried identity unit, every carried option (8.1 (b)); supplied cell with a list
+l0-p15-limpa	a	proteomics	160	prot_dia_limpa	datasets=p15	p15-full	legacy_covariates,legacy_correction,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	71	TRUE	carried identity unit, every carried option
+l0-cox	c	proteomics	161	prot_lfq	datasets=cox	cox-full	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	19	TRUE	carried identity unit
+l0-ionstar	c	proteomics	161	prot_lfq_fragpipe	datasets=ion1	ion1-full	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	28	TRUE	carried identity unit
+l0-tmt	c	proteomics	162	prot_tmt	datasets=tmt	R0-full	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	22	TRUE	carried identity unit; the TMT batch cell waits for S3
+l0-tmt-tech	c	proteomics	162	prot_tmt	datasets=tmt_tech	tmt_tech-full	technical_replicates,none			TRUE	22	TRUE	technical replicates arm
+l0-airway	b	transcriptomics	168	trx_screen	-	airway-full	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none			TRUE	4	TRUE	carried identity unit; first_pass_nulls cell
+l0-quartet-qbal	b	transcriptomics	163	trx_screen	datasets=quartet_bal,quartet_pairs,quartet_batch	qbal	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none			TRUE	15	TRUE	carried identity unit
+l0-schurch	b	transcriptomics	163	trx_screen	datasets=schurch_full,schurch_n6	schurch-full	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none			TRUE	10	TRUE	carried identity unit
+l0-tl4-lifecycle	b	metabolomics	166	metab_lc	sets=A15,C,H;c_levels=0,2;c_n=10	A15	legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none		technical_replicates,none	FALSE	16	TRUE	carried identity unit; NOT counted mode: the forced failure and the forced refusal (8.1 (a)); design B arm
+l0-seqc-site	b	transcriptomics	163	trx_screen	datasets=seqc		legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	14	FALSE	OPEN: the id of the one SEQC site is not in the tree; SEQC supplied list and SEQC batch cell (S3)
+l0-qpair-refusal	b	transcriptomics	163	trx_screen	datasets=quartet_bal,quartet_pairs,quartet_batch		legacy_automatic,none			TRUE	8	FALSE	OPEN: one qpair unit id (refusal-only cell, F8)
+l0-lipid-identity	b	lipidomics	165	lipid_canonical	datasets=lipid_s0,lipid_s1		legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,supplied_controls,none			TRUE	13	FALSE	OPEN: one lipid_s0 unit id; the carried identity unit of lipid
+l0-lipid-s3-refusal	b	lipidomics	165	lipid_canonical	datasets=lipid_s2,lipid_s3		legacy_automatic,none			TRUE	8	FALSE	OPEN: one lipid_s3 unit id (refusal-only cell, F8)

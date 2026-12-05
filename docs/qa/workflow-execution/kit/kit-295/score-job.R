@@ -4,16 +4,25 @@
 source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 k295Prelude()
 source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
-if (identical(Sys.getenv("K317_L0"), "1")) {   # KIT-317 M-02: the scorer reads truth; an L0 request never scores
+l0 <- identical(Sys.getenv("K317_L0"), "1")
+if (l0 && !identical(Sys.getenv("K295_SCORER"), "schema-check")) {   # KIT-317 M-02: the scorer reads truth; an ordinary score is never run in L0 (N-04: the sealed schema-check is)
     cat("L0 refusal: k317_l0_score_refused\n")
-    stop("k317_l0_score_refused: score-job.R is not run in an L0 request", call. = FALSE)
+    stop("k317_l0_score_refused: only the sealed schema-check runs score-job.R in an L0 request", call. = FALSE)
 }
 out <- commandArgs(trailingOnly = TRUE)[[1L]]
+if (l0) {   # N-04: every scored output stays in RUNNER_TEMP/val-private; only the allowlisted schema-check.tsv is exported
+    source(file.path(K317_DIR, "k317-cache-lib.R")); source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
+    out_public <- out; out <- k317L0Private(out_public); options(warn = -1L)
+}
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 Sys.setenv(K295_ROOT = normalizePath("."))
 mode <- Sys.getenv("K295_SCORER", "score")
 job <- file.path(k295Tmp(), "val-private", "job")
 pf <- list.files(job, "^plan-.*[.]tsv$", full.names = TRUE)
+# KIT-317 N-03: a plan the in-job check refused is not scored
+pcf <- list.files(job, "^plan-check-.*[.]tsv$", full.names = TRUE)
+if (any(vapply(pcf, function(f) nrow(utils::read.delim(f, colClasses = "character", quote = "")) > 0L, NA)))
+    stop("k317_plan_check_failed: a plan-check file of the job has rows; nothing is scored", call. = FALSE)
 if (!length(pf)) { writeLines("no plan file in the job folder", file.path(out, "scorer-status.txt")); quit(status = 0L) }
 plan <- do.call(rbind, lapply(pf, utils::read.delim, colClasses = "character", na.strings = character(), quote = "", check.names = FALSE))
 # R3-04: the pairing columns at job level and the safeguard; R3-11: the primary check; the nuisance columns a set declares but its design lacks
@@ -23,8 +32,17 @@ k295Write(pr$check, file.path(out, "pairing-check.tsv"))
 k295Write(data.frame(run = plan$run, primary_ok = plan$primary_ok, nuisance_missing = plan$nuisance_missing, stringsAsFactors = FALSE),
           file.path(out, "plan-columns.tsv"))
 if (mode %in% c("score", "sealed-score") && any(pr$check$status == "UNPAIRED")) writeLines(paste("UNPAIRED:", paste(pr$check$item[pr$check$status == "UNPAIRED"], collapse = ", ")), file.path(out, "scorer-warning.txt"))
+# KIT-317 N-09: the replica runs of the plan (R6b job b) are listed beside the outputs; the report step leaves them out (an instrument condition, never reported)
+if ("replica" %in% names(plan)) writeLines(plan$run[plan$replica %in% "TRUE"], file.path(out, "replica-runs.txt"))
 res <- tryCatch({
     k295ScoreJob(plan, file.path(job, "records"), file.path(k295Tmp(), "val-private", "cells"), out, mode = mode, private_dir = file.path(k295Tmp(), "val-private", "sealed-score"))
     "done"
 }, error = function(e) { writeLines(paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 300L)), file.path(out, "scorer-error.txt")); "error" })
 writeLines(res, file.path(out, "scorer-status.txt"))
+if (l0) {   # N-04: the sealed schema-check's counts, as the allowlisted file only
+    sc <- file.path(out, "scorer-schema-check.tsv")
+    dir.create(out_public, recursive = TRUE, showWarnings = FALSE)
+    if (file.exists(sc)) file.copy(sc, file.path(out_public, "schema-check.tsv"), overwrite = TRUE)
+    k317L0Guard(out_public)
+    cat("L0 schema-check complete\n")
+}
