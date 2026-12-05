@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 repair pass: lifecycle s1 after VAL-590 changes, seeds 9001-9005 only, not counted",
+  "label": "KIT-314 lifecycle s1 at beb6e56d",
+  "package_commit": "beb6e56dcb807bbf4d3d92e9cbbc80e75dda4989",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s1",
+        "k314-lc-s1",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s1",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
