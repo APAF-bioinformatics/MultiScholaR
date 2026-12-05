@@ -431,8 +431,11 @@ for (omic in c("lipidomics", "metabolomics")) {
                 k261Press(ctx, 2L)
                 k261Tick(ctx)
                 run <- k261Since(ctx$probe$operations, length(operations))
-                # KIT-316: the tab entry's diagnostics requests wait behind the held entry figures and run before the press's.
-                run <- run[run != paste0(ctx$prefix, "_ruv_diagnostics")]
+                # KIT-316 (implementation audit I-05): the tab entry's two diagnostics requests waited behind the held entry
+                # figures and run before the press's steps; the two of the run follow its last step.
+                diagnostics <- paste0(ctx$prefix, "_ruv_diagnostics")
+                expect_identical(which(run == diagnostics), c(1L, 2L, length(run) - 1L, length(run)), info = paste(run, collapse = " "))
+                run <- run[run != diagnostics]
                 expect_identical(run[[1L]], qc_figures, info = paste(run, collapse = " "))
                 expect_false(any(k261Errors(k261Since(ctx$rec$notes, notes)) == k261Refusal))
                 expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))
@@ -474,6 +477,81 @@ test_that("KIT-261 G5: lipidomics, after the entry figures failed one press runs
         expect_true(any(startsWith(k261Log(ctx), "Error generating Pre-QC: ")))
         notes <- length(ctx$rec$notes)
         k261Press(ctx, 1L)
+        k261Tick(ctx)
+        expect_false(any(k261Errors(k261Since(ctx$rec$notes, notes)) == k261Refusal))
+        expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))
+    })
+})
+
+# ------------------------------------------------------------------------------------------------
+# KIT-316 (implementation audit I-05): the diagnostics requests on the omic's runner. While one runs the Run button is
+# disabled with the busy label and a press is refused, as for any step of the omic; the analyst's "Compute" is such a
+# request. Above the automatic size limit (here set to 1) the tab's own request leaves the size status and "Compute".
+# ------------------------------------------------------------------------------------------------
+
+k261ShuffleStatuses <- function(ctx, stage = "before") {
+    shuffle <- shiny::isolate(k261Norm(ctx)$ruv_diagnostics)[[stage]]$shuffle
+    list(requested = shuffle$requested, d3 = vapply(shuffle$assays, function(assay) assay$d3$status, ""))
+}
+
+test_that("KIT-316 I-05: lipidomics, Compute in the application: the button is busy and a press refused while it runs; a failure is logged; the estimate is then delivered", {
+    skip_if_not(workflowOwnerCapable())
+    skip_if_not_installed("sva")
+    testthat::local_mocked_bindings(RUV_DIAGNOSTICS_AUTO_SIZE = 1, .package = "MultiScholaR")
+    k261Run("lipidomics", function(ctx) {
+        diagnostics <- "lipid_ruv_diagnostics"
+        k261SetRunInputs(ctx)
+        k261Enter(ctx)
+        k261Tick(ctx)
+        expect_null(k261Active(ctx), info = "k261 precondition: the entry's requests ended")
+        expect_identical(sum(ctx$probe$operations == diagnostics), 2L, info = paste(ctx$probe$operations, collapse = " "))
+        # the tab's own request is above the size limit: the status, not an estimate, and not marked as requested
+        automatic <- k261ShuffleStatuses(ctx)
+        expect_false(automatic$requested)
+        expect_true(length(automatic$d3) > 0L && all(automatic$d3 == "not_computed_size"), info = paste(automatic$d3, collapse = " "))
+        # Compute, failing at the worker: busy while it runs, a press refused, the failure in the log, the status kept
+        ctx$hold$ops <- diagnostics
+        count <- length(ctx$probe$operations)
+        ctx$session$setInputs(`norm-ruv_diag_compute` = 1L)
+        ctx$session$flushReact()
+        k261Held(ctx, diagnostics, count + 1L)
+        expect_identical(utils::tail(ctx$rec$toggles, 1L), FALSE, info = "Compute toggleState")
+        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Busy, info = "Compute label")
+        operations <- ctx$probe$operations
+        before <- k261Snapshot(ctx)
+        notes <- length(ctx$rec$notes)
+        k261Press(ctx, 1L)
+        pressed <- k261Since(ctx$rec$notes, notes)
+        expect_identical(k261Errors(pressed), k261Refusal, info = paste(pressed, collapse = " | "))
+        expect_identical(ctx$probe$operations, operations)
+        expect_identical(k261Snapshot(ctx), before)
+        ctx$hold$fail <- diagnostics
+        k261Tick(ctx)
+        ctx$hold$fail <- character()
+        ctx$hold$ops <- character()
+        expect_null(k261Active(ctx))
+        expect_true(any(startsWith(k261Log(ctx), "RUV diagnostics not computed: ")), info = paste(k261Log(ctx), collapse = " | "))
+        expect_identical(k261ShuffleStatuses(ctx), automatic)
+        expect_identical(utils::tail(ctx$rec$toggles, 1L), TRUE, info = "enabled after the failure")
+        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "label after the failure")
+        # Compute again: held, then delivered: the estimate the analyst asked for, whatever the size
+        ctx$hold$ops <- diagnostics
+        count <- length(ctx$probe$operations)
+        ctx$session$setInputs(`norm-ruv_diag_compute` = 2L)
+        ctx$session$flushReact()
+        k261Held(ctx, diagnostics, count + 1L)
+        expect_identical(k261ShuffleStatuses(ctx), automatic)
+        ctx$hold$ops <- character()
+        k261Tick(ctx)
+        expect_null(k261Active(ctx))
+        computed <- k261ShuffleStatuses(ctx)
+        expect_true(computed$requested)
+        expect_false(any(computed$d3 == "not_computed_size"), info = paste(computed$d3, collapse = " "))
+        expect_identical(utils::tail(ctx$rec$toggles, 1L), TRUE, info = "enabled after Compute")
+        expect_identical(utils::tail(ctx$rec$labels, 1L), k261Default, info = "label after Compute")
+        # the run starts as before
+        notes <- length(ctx$rec$notes)
+        k261Press(ctx, 2L)
         k261Tick(ctx)
         expect_false(any(k261Errors(k261Since(ctx$rec$notes, notes)) == k261Refusal))
         expect_true(shiny::isolate(k261Norm(ctx)$normalization_complete), info = paste(k261Log(ctx), collapse = " | "))

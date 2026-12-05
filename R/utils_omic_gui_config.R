@@ -1749,6 +1749,8 @@ omicGuiRuvTexts <- function(features) {
         diag_caption_before_counts = paste("Before normalisation, on TMM log-CPM; some of what stands out here may be removed",
             "by your normalisation."),
         diag_caption_after = "After your normalisation.",
+        # after a run of KIT-314's batch designs: the values read are not the display matrix (ticket section 9)
+        diag_caption_after_batch = "After your normalisation, before the batch is removed for plots.",
         diag_assay = "Assay %s",
         diag_d1_heading = "Groups and batches",
         diag_d2_heading = "Variation the declared batch explains",
@@ -1768,6 +1770,11 @@ omicGuiRuvTexts <- function(features) {
         diag_level_too_few = "Too few samples for a chance level (%s distinct arrangements).",
         diag_level_technical = "Chance level not available yet with technical replicates.",
         diag_d1 = "Your %s groups and %s batches: the table gives the number of samples of each group in each batch.",
+        # D1's cost of the batch in the model, per comparison that can be separated; shown only while the batch options are
+        # offered (VAL-560). %s: the comparison, the factor on its standard errors, the degrees of freedom lost, and the
+        # residual degrees of freedom without and with the batch.
+        diag_d1_cost = paste("With the batch in the statistical model, the comparison %s has standard errors %s times as",
+            "large from the layout alone, and %s fewer degrees of freedom (%s to %s)."),
         diag_d1_separable = "These comparisons can be separated from the batch: %s.",
         diag_d1_inseparable = paste("%s cannot be separated from the batch: a difference between these groups could be a batch",
             "difference. The options that use the batch cannot separate them. Removal without the batch sometimes did so on",
@@ -1832,6 +1839,18 @@ omicGuiRuvTexts <- function(features) {
         diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
             "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
             "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+        # D7 after a run of KIT-314's batch designs: the same sentence for the batch alone, and for the factors with it.
+        diag_d7_batch = sprintf(paste("%%s: with the batch in the statistical model the standard error of a typical %s's fold change,",
+            "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
+            "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+        diag_d7_factors_batch = sprintf(paste("%%s: with the factors and the batch in the statistical model the standard error of a",
+            "typical %s's fold change, before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap",
+            "with this comparison %%s (each the median of %%s %s; the three need not multiply exactly)."), feature, features),
+        # %s: the batch's overlap on all samples (D1's number), exact from the layout.
+        diag_d7_layout = "From the layout alone, with every sample measured, the batch gives an overlap of %s.",
+        diag_d7_noise_batch = sprintf("A batch that does not affect a %s leaves the noise number at about 1.00.", feature),
+        diag_d7_noise_factors_batch = sprintf("Factors and a batch that do not affect a %s leave the noise number at about 1.00.",
+            feature),
         diag_d7_counts = sprintf(paste("For %%s %s the overlap on the samples where the %s was measured is above 2, for %%s above",
             "5, for %%s above 10; %%s can no longer be compared."), features, feature),
         diag_d7_moved = "%s fold changes differ by more than %s log2 between the two models.",

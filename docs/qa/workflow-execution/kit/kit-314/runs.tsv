@@ -57,4 +57,47 @@ run_id	request	package_commit	base_commit	purpose	result
 47486030075	kit314-ax-lc-s2-001e3a5e	001e3a5e	none	lifecycle of record S2	20 of 20
 47486032282	kit314-ax-lc-s3-001e3a5e	001e3a5e	none	lifecycle of record S3	20 of 20
 47486034575	kit314-ax-lc-s4-001e3a5e	001e3a5e	none	lifecycle of record S4	25 of 25 including N-09 (difference 0)
-47492633552	kit314-ay-digests-32bd37bd	32bd37bd	none	digest re-run (two files, env set)	test-omic-design-module.R 154 passed 6 failed; test-prot-04b-design-server-shared.R 46 passed 1 failed; the 7 failures are the frame digests that fail on the staging base; the four builder digests pass
+47492633552	kit314-ay-digests-32bd37bd	32bd37bd	none	digest re-run (two files, env set)	test-omic-design-module.R 154 passed 6 failed; test-prot-04b-design-server-shared.R 46 passed 1 failed; the 7 failures are the frame digests that also fail on the staging base (VAL-629: KIT-314 changes them, left for VAL-410 after KIT-314 lands); the four builder digests pass
+47493383381	kit314-az-n10-812a5729	812a5729	2a55d263	N-10/N-12 repair pass, base 32bd37bd plus new tests, env set, 9 files	head 2328 passed 3 failed 1 skipped; base 2323/8; same 7, new-failure 0, message-changed 0, count-changed 0, fixed 2 (N-10 guards: classic 53/2 -> 55/0, trx 38/3 -> 41/0), only-on-head 0; the 3 failures are the named prot-ruv-factors ones, identical on both sides; N-12 replay test in kit129 passes on both (825 -> 831)
+47509740733	kit314-ba-landing-9c44a281	9c44a281	64993307	landing contact points (7 files, env set, no check)	same 5, new-failure 0, message-changed 0, count-changed 0, only-on-head 2 (batch-omics 121/0, batch-audit 90/0); test-omic-qc-module.R 153 passed 7 failed on both sides (expected, QC part b); landed on v0.9-staging at 9c44a281
+47511925627	kit314-c-s1-r0001	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511927956	kit314-c-s1-r0101	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511930275	kit314-c-s1-r0201	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511932519	kit314-c-s1-r0301	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511935043	kit314-c-s1-r0401	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511937181	kit314-c-s1-r0501	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511939419	kit314-c-s1-r0601	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511941700	kit314-c-s1-r0701	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511943611	kit314-c-s1-r0801	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511945807	kit314-c-s1-r0901	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511947851	kit314-c-s2-r0021	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511949958	kit314-c-s2-r0121	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511951944	kit314-c-s2-r0221	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511954023	kit314-c-s2-r0321	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511955906	kit314-c-s2-r0421	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511958286	kit314-c-s2-r0521	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511960413	kit314-c-s2-r0621	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511962181	kit314-c-s2-r0721	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511964212	kit314-c-s2-r0821	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511966225	kit314-c-s2-r0921	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511968031	kit314-c-s3-r0001	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511970181	kit314-c-s3-r0101	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511972207	kit314-c-s3-r0201	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511974562	kit314-c-s3-r0301	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511976552	kit314-c-s3-r0401	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511978529	kit314-c-s3-r0501	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511980666	kit314-c-s3-r0601	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511982752	kit314-c-s3-r0701	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511984772	kit314-c-s3-r0801	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511986867	kit314-c-s3-r0901	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511988952	kit314-c-s4-r0001	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511991096	kit314-c-s4-r0101	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511993205	kit314-c-s4-r0201	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511995532	kit314-c-s4-r0301	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511997839	kit314-c-s4-r0401	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47511999968	kit314-c-s4-r0501	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47512002245	kit314-c-s4-r0601	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47512004503	kit314-c-s4-r0701	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47512006854	kit314-c-s4-r0801	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47512008900	kit314-c-s4-r0901	9c44a281	none	counted shard (100 runs per cell, 9 run cells plus BN and BA)	success; script exit 0
+47520757691	kit314-d1-s2-9d68678b	9d68678b	none	D-1 confirming run (S2 cell S8, runs 21-40, arms 1, 17, 51, 53), diagnostic only	success; expectations met exactly (see predictions-d1.md)

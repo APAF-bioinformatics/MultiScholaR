@@ -76,6 +76,22 @@ edits <- list(
         '            arm_stats[["k314:52"]] <<- list(w_batch_cancor = k314WBatchCancor(w, k314$declared))\n',
         '            list(k = ncol(w), table = k314LimpaTable(k314DaResult(final, FORMULA, CONTRAST, "Protein.Ids"), "Protein.Ids"))\n',
         '        },\n',
+        '        `53` = \\() {\n',
+        '            k314ForceFail(53L, run)\n',
+        '            # D-1 (audit R-04): arm 17 with the proteins the package rule would not test removed, listed as untested rows\n',
+        '            formula_used <- paste(FORMULA, "+ batch")\n',
+        '            model <- stats::model.matrix(stats::as.formula(formula_used), ruvBatchFactorDesign(k314$design, "batch"))\n',
+        '            samples <- rownames(model)\n',
+        '            counted <- quantified@args$limpa_dpc_quant_results$n_observations\n',
+        '            observed <- elist$E[, samples, drop = FALSE]\n',
+        '            observed[counted[rownames(observed), samples, drop = FALSE] <= 0] <- NA_real_\n',
+        '            batch_columns <- colnames(model)[attr(model, "assign") %in% match("batch", attr(stats::terms(stats::as.formula(formula_used)), "term.labels"))]\n',
+        '            lost <- ruvBatchInestimableFeatures(observed, model, dpcDaContrastMatrix(CONTRAST, model), batch_columns)\n',
+        '            table <- routeTest(elist[!rownames(elist$E) %in% lost, ], design, design["batch"])\n',
+        '            if (length(lost)) table <- rbind(table, data.frame(id = lost, logFC = NA_real_, p = NA_real_, q = NA_real_, stringsAsFactors = FALSE))\n',
+        '            arm_stats[["k314:53"]] <<- list(n_untested = length(lost))\n',
+        '            list(k = 0L, table = table)\n',
+        '        },\n',
         '        `31` = \\() k313Arm(31L),'))
 )
 k314Run("S2", "s2_limpa.R", edits, commandArgs(TRUE))

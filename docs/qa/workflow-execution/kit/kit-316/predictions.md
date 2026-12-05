@@ -440,3 +440,245 @@ Request `kit316-m-f02-1`: head = the commit that holds this text (the successor 
 **Reading, fixed now.** For each diagnostics step, beside the RUV step: the resident peak, R's own peak, and each minus its start (`rss_start_mb`, `gc_start_mb`). If `gc_start_mb` before the after-stage steps is near the value before the RUV step, the higher resident start of M1 was memory R had freed; if it is higher by about the difference in resident start, it is live objects. Reported with the figures; nothing is changed (the coordinator's ruling); the audit judges.
 
 **Budget.** One job, about 70 minutes (4.7 core-h), limit 240 minutes; on the simulator line (54.27 of 405 before it).
+
+## E18. The batch options' diagnostics: D1's cost clause, D7 and D6 after `batch_in_model` and `groups_all_features_batch`, T12 (committed before the request `kit316-o-batch-1`)
+
+**Bounded item** (ticket 3.3 D1, D6, D7; 3.5 last row; 3.6 D1; section 9's caption; T7, T12). Outcome: after a run of one of KIT-314's two batch designs D7 describes the model the test fitted (the batch, or the factors with the batch) and D6 the estimated factors alone; D1 tells the layout's cost of the batch in the model only while the batch options are offered; T12 exists. Files: `R/func_ruv_diagnostics.R` (`computeRuvDiagnosticsOfRun` only), the three run-input builders (one field each; the classic builder's tested matrix for a design without factors), `R/mod_omic_norm_ruv_diagnostics.R` (sentences, caption), `R/utils_omic_gui_config.R` (seven draft texts), the two KIT-316 test files. Not touched: `ruvDiagD1`, `ruvDiagD6`, `ruvDiagD7` and every RUV or DA function. Exit: the pair below read against these predictions.
+
+**What the code does.** Each route's builder sets `run$batch_in_model` when the state's declaration names `ruv_batch_column`. With it, and a declared batch in the design, `computeRuvDiagnosticsOfRun` gives D7 the factors (if any) with the batch's indicator columns as terms, without the random-factor reference and without the shuffled-data noise value; D7's value gains `batch_in_model`, `k` (the factors among the terms) and per pair `layout` (the batch's overlap on all samples, D1's number). D6 is called on the factors alone, as before. A run without the flag returns exactly what it returned (no new field).
+
+**A defect of this ticket's own code, found by reading and repaired with it.** On the classic proteomics route a new design without factors (`none`, a rule that found no factor, now also `batch_in_model`) stores no second matrix; the builder read `args$ruv_uncorrected_quant`, which is NULL there, and indexed it. By reading, the after stage then failed with a message in place of D2 to D5 (ticket 3.5: "`none`: after a run, D2 to D5 on the normalised values"). Not reproduced before this request: R is not run on the laptop, and no earlier test ran `none` through the proteomics action. The builder now reads the state's own table, which is what the test reads (`resolveProtRuvModelInput`). The new proteomics test runs `none` first, so the base side shows whether the defect was real.
+
+**Request** `kit316-o-batch-1`: head (the commit that holds this text and the code) against base + file (the tree of 874291992 with the head's two KIT-316 test files). Files: `test-kit316-ruv-diagnostics.R`, `test-kit316-ruv-diagnostics-panel.R`, and the two dependents the search names (`test-kit261-norm-run-button.R`, `test-prot-norm-worker-figures.R`: they run the diagnostics actions and list their operations). `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`. One shard.
+
+**Predictions, head.**
+- `test-kit316-ruv-diagnostics.R`: `ok`, 416 expectations (393 + 23 of the new T7 test).
+- `test-kit316-ruv-diagnostics-panel.R`: `ok`, 666 expectations (565 + 24 sentences and caption, 34 T12, 15 lipidomics, 16 proteomics, 12 transcriptomics).
+- `test-kit261-norm-run-button.R` `ok`, 105; `test-prot-norm-worker-figures.R` `ok`, 71: no operation and no count changes.
+
+**Predictions, base + file.**
+- The unit file: `failed` in the new T7 test alone (several expectations and then an error where a number that does not exist is formatted); the 393 earlier expectations pass.
+- The panel file: `failed`. The 565 earlier expectations pass. T12 passes whole (34): it is a guard, the shipped gates hold on the base too. The sentences test stops with an error at the first new text (`diag_d1_cost` is absent) after 2 passes. The lipidomics and transcriptomics tests fail without an error: D7 is "no terms" under `batch_in_model` and the factor alone (`q` = 1) under `groups_all_features_batch`. The proteomics test stops with an error in its `none` half, the action's own message (a subscript out of bounds, or an attribute set on NULL), after 1 pass; if instead `none` passes there, the defect above was not real and the test fails at `batch_in_model`.
+- The two dependents: as on the head.
+
+**Not predicted with confidence (written without R, never run).** Three new route-level runs: a batch design through `runWorkflowOmicsReferenceRuv` (lipidomics), `computeDIAReferenceNormalization` (proteomics, the checkpoint fixture with every run its own unit) and `runTrxReferenceRuvs` (the corpus design with its batch column). KIT-314's own tests run these designs at function level only, so a refusal or a missing field in a route run would be seen here first; if it is the test's mechanics (a wrong parameter list, a fixture the route refuses), it is an instrument defect (VAL-54): one correction and a re-send. If it is a route's own failure under a batch design, it is KIT-314's and is reported, not worked around. The exact layout value in proteomics (1.00, balanced) and the three-batch `q` in transcriptomics rest on the fixtures as read.
+
+**Choices that need the coordinator's eye (recorded in the outcome).** With the batch among the terms D7 shows no random-factor reference and no shuffled-data noise value: the ticket defines both for factors alone, and says of batch terms "exact from the layout", which is the `layout` value shown. Seven new draft strings join the owner's list.
+
+**Projection.** Two jobs of about 40 minutes: about 5.3 core-h. Engineering line: 125.73 now, E17 running (about 8.4), so about 139 of 170 after both.
+
+## L3. The harness items on the landed head: arm 65, the reference arms 51, 52 and 17, the reference arms' medians (committed before the requests `kit316-s-lc-s1-4` to `-s4-4`)
+
+**What this is.** KIT-314 landed (merge 9c44a281, staging 61a21c02; merged here as 25635cef7, run copies re-pinned, hashes unchanged). The harness items held for it are written: evidence tooling only, nothing under `R/`. The four requests are the parse check and the lifecycle **on the landed head with arms 64 and 65, D6 and the batch options: the lifecycle of record if every check passes.** Blind as before (`K316_REDACT=1`); not counted evidence; simulator line.
+
+**What changed in the run copies.**
+- **Arm 65** (all four): the after stage of arm 51 (the declared batch in the model, no factors; keys `a51.`) and of arm 52 (the factors of all features with the batch in the model, estimated as KIT-314's arm 52 estimates them; keys `a52.`), each given to the after stage as the route's builder gives a batch design (`batch_in_model`; the control list is the oracle's). Statuses instead of values: the declaration the package refuses (`assertProtRuvBatchEstimable`: `a51.refused.status`, no value at all), k = 0 (`a52.same_as_a51.status`), an arm 52 the harness or the package refuses (`a52.refused.status`; in lipid/metab per assay). The row stays `ok` in those cases (as arm 63's degraded list).
+- **Reference arms 51, 52, 17:** they are KIT-314's arms of a declaration cell and run when `K124_ARMS` names them; the lifecycle and the counted requests name 1, 2, 7, 8, 17, 31, 51, 52 and 61 to 65.
+- **The reference arms' medians (ticket 5.1), column `se`** on the `full` row of every arm whose test is limma's: over the features tested by the arm and by arm 1, the median ratio to arm 1 of the unmoderated standard error (`se`), of the moderated one (`se_mod`: the test's own `stdev.unscaled` times the square root of its posterior variance) and of the 95 % interval's half-width (`half`: the moderated one times qt(0.975, the test's total degrees of freedom)), with `n`; and over the features measured in every sample the smallest and largest ratio of the unscaled standard errors (`unscaled_lo`, `unscaled_hi`, `complete_n`), which is A3's comparator of D1's factor for arm 51. They are read from the fit the package's test returns (`fit.eb`) for the scored comparison; lipid/metab per assay and per comparison.
+- **Engineering choices, recorded.** (1) Transcriptomics writes no `se`: its test is edgeR's quasi-likelihood F test, which has no `stdev.unscaled` and no posterior-variance standard error; ticket 5.4 A3 states the same of D7, which is description only there. This departs from 5.1's "each reference-arm row" and is reported. (2) In limpa the standard errors are the weighted fit's (the test's own), so the unscaled ratio is not a quantity of the layout alone there: see the note for the freeze below. (3) Under the redaction the column keeps its keys without values, so the lifecycle can see that a value was computed.
+- `k316_lifecycle.R`: the complete set runs arms 1, 2, 7, 8, 17, 31, 51, 52, 61 to 65; four new checks (three in transcriptomics).
+
+**Predictions.**
+- Parse: the R files of `sim/` parse; the dry runs apply 30 (classic: 16 + 14), 25 (limpa: 14 + 11), 23 (transcriptomics: 13 + 10) and 41 (lipid/metab: 19 + 22) edits and the patched texts parse. Checked locally by the splice emulation and bracket balance only.
+- Lifecycle: **89 checks in classic, limpa and lipid/metab, 88 in transcriptomics, all passing.** The 85 of L2 as they were. New: arms 17, 51, 52 and 65 run on S8 for the five runs and on no other cell of the set; every `ok` arm 65 row on S8 holds the statuses of D2, D5, D6 and D7 for arm 51 in every assay and, for arm 52, the same or the status that says why not; every `ok` row of the reference arms holds `n`, `se`, `se_mod` and `half` in every assay; arm 51's `ok` rows hold `unscaled_lo`. Transcriptomics: the column `se` is blank on every row.
+- Expected statuses that are not failures: arm 51's D6 is `no_terms` (it has no factor); `a52.same_as_a51` where E = 0; D7's random-factor reference is absent for both (the batch is among the terms).
+
+**Stated uncertainty, not a prediction.** Nothing here has run: arm 65 in any script; the attribute that carries the standard errors from each test to the row loop; whether the limpa route's DA result holds the fit under `contrasts_results$fit.eb` with the proteins' ids as row names; whether the lipid/metab package route returns the fit per assay. A crash or a missing key is an instrument defect of the run copy: read from `lifecycle-<s>-crashes.tsv` and the checks, corrected once, re-sent (VAL-537, at most three, each recorded). A failed direct-call comparison, a moved fingerprint or a wrong seed is a finding and is reported before any correction.
+
+**A note for the section-5 freeze (not decided here; science-bearing, goes to the coordinator).** A3 for D1 asks that D1's factor equal arm 51's unscaled standard-error ratio to arm 1 within 1e-8 on the features measured in every sample. In classic and lipid/metab both fits are unweighted, so the ratio is a number of the layout alone and the mark can hold. In limpa the test fits with precision weights that are estimated under each model, so the two unscaled standard errors differ feature by feature and the mark cannot hold at 1e-8 for a reason that is the comparator's, not D1's.
+
+**Budget.** About 1.5 to 3 core-h per script, at most 10 in all, on the simulator line (54.27 recorded; M2, run 47509303683, is open).
+
+### L3 addendum (committed before the re-send `kit316-s-lc-s4-5`): the lipid/metab lifecycle that gave no result
+
+Runs 47513663931 (classic), 47513666710 (limpa) and 47513668986 (transcriptomics) were as L3 predicted: parse `ok` with 30, 25 and 23 edits; 89, 89 and 88 checks, none failing. Run 47513671634 (lipid/metab) gave no result: the parse check passed (41 edits), and then every start of the run copy stopped before its first run at the script's own start-up check, `checkSharedKernels()`: "lipid/metab sharing check failed: kernel_lipid_equals_metab". That check compares the lipid kernel's table with the metabolomics kernel's by `identical`; this copy's new attribute (the fit's standard errors, carried on the lipid kernel's table to the row loop) made the two objects differ. The columns compared are the same as before; no value of a test changed. An instrument defect of the run copy (L3's stated uncertainty named this attribute), with no result: nine of the twelve checks written are the consequences of the stopped starts.
+
+**Correction (one).** One more anchored edit in `k316_s4.R`: the script's comparison reads the lipid kernel's table without that attribute. The check itself, its other comparisons and its stop stay as they are. No other place in the four scripts compares a table that carries the attribute by identity (read: the other comparisons take columns).
+
+**Re-send** `kit316-s-lc-s4-5` (VAL-537, re-send 1 of at most 3; lipid/metab alone, head = the commit that holds this text). **Predictions:** parse `ok`, lipid/metab 42 edits (19 + 23), the other three as before; the lifecycle 89 checks, all passing, as L3 lists them. If it passes, the four lifecycles of record are 47513663931, 47513666710, 47513668986 and this run; the three that passed are not repeated (the commit changes `k316_s4.R` and records only).
+
+**Budget.** About 2 core-h; simulator line 65.27 recorded before it.
+
+## S5. The section-5 freeze, part 1: the simulators (written before any counted request; committed before the lifecycle of record was read)
+
+**Status.** This fixes cells, runs, arms, seeds, the coverage of the marks, the three derivations and the simulator predictions. It changes nothing after the first counted request. **Part 2 (public sets: the units run, the evidence table's classes, PB1 to PB8, P-R13, PB-D7 as the ticket writes them) is written before the first public request**; no public request precedes it. Open points that need the coordinator's word before the cells they touch are sent are marked **[open]**. Everything not restated here is as ticket 5.3 to 5.6 and as frozen earlier in this file (P-R13's denominator, D2's share, L1 addendum B 1 and 2, L2's "facts that changed").
+
+### S5.1 Cells, runs, arms, seeds
+
+Seed = 100000 + 10000 x cell index + run; an arm's stream = seed x 100 + arm. `K124_ARMS` of every counted request: 1, 2, 7, 8, 17, 31, 51, 52, 61, 62, 63, 64, 65. A cell runs of these: **plain cells** 1, 2, 7, 8, 61, 62, 63; **H65** also 31 and 64; **declared-batch cells** (S8, BP25, BP50, BU, BC, BM) 1, 2, 7, 17, 51, 52, 61, 62, 65 and no arm 8 or 63; **BN, BA** 1 and 61.
+
+| Class | Cells | Runs | Main block | Correction block |
+|---|---|---|---|---|
+| null pools | C3, CR, S13 | 500 | 2,001-2,500 | 3,001-3,500 |
+| centre | C0 | 500 | 2,001-2,500 | 3,001-3,500 |
+| nothing unwanted, half missing | S14 | 300 | 2,001-2,300 | 3,001-3,300 |
+| strength | T025, T05, T1, S1, S4, S7 | 300 | 2,001-2,300 | 3,001-3,300 |
+| strength, single-cell stratum of KIT-313 | C1 | 300 | 3,001-3,300 | 4,001-4,300 |
+| tied to the groups | C5, S3, S11, R6N12 | 300 | 2,001-2,300 | 3,001-3,300 |
+| global null with a factor | C4 | 300 | 2,001-2,300 | 3,001-3,300 |
+| three and more groups, single-cell strata of KIT-313 | C7, G6 | 300 | 3,001-3,300 | 4,001-4,300 |
+| three and more groups, single-cell stratum of KIT-313 | G4 | 300 | 4,001-4,300 | 5,001-5,300 |
+| first pass failing | H65 | 300 | 2,001-2,300 | 3,001-3,300 |
+| declared batch | S8, BP25, BP50, BU, BC, BM | 300 | 2,001-2,300 | 3,001-3,300 |
+| rule only | BN, BA | 20 | 2,001-2,020 | 3,001-3,020 |
+
+- **Why these blocks are free.** KIT-313 uses runs 1 to 1,500 on every cell that is not a single-cell stratum (setting 1-1,000, acceptance 1,001-1,500, held-out 1-500) and 9,001-9,020 for its pilot and probes. KIT-314 uses 1 to 1,000 (limpa 21 to 1,020; `kit-314/cells-and-seeds.md`, `counted-shard-plan.md`) and 9,001-9,020. This ticket's pilot and lifecycles used 9,101-9,120 on their cells; those runs are seen (blind) and never counted. The new cells (indexes 43 to 47) are this ticket's alone.
+- **C1, C7, G4, G6: closed by the ticket's rule (amended 2026-12-05, before any counted request; this bullet first read "[open]" with a proposal of 9,201-9,500 and 9,601-9,900, because no table of KIT-313 stated its ranges).** KIT-313's seed table is fixed (ledger VAL-617 and VAL-631; `kit-313/seed-table.tsv` on origin/kit-313-validation, sha256 8c5b556b...): setting 1 to S and acceptance S + 1 to S + A with S 1,500 and A 662 for C1, C7, G4 and G6 in every script, and S 2,500, A 1,203 for G4 in lipid/metab. Its plans end at run 2,162 for the four cells and at 3,703 for lipid/metab's G4 (`plan-setting.tsv`, `plan-acceptance.tsv`); no other cell of this ticket passes 1,500 there. By the ticket (5.3: the first 500 above the next full thousand beyond that range, the correction block the 500 after a gap of 500): C1, C7, G6 main 3,001-3,300 and correction 4,001-4,300; G4 main 4,001-4,300 and correction 5,001-5,300. G4's block is one block for the cell in every script ("fixed per cell"), set by its longest range. All below 9,001. If KIT-313 later lengthens a range into one of these blocks, that is reported at once and the coordinator decides (the ticket's last clause).
+- **Cell indexes.** Classic, transcriptomics, lipid/metab: C0 0, C1 1, C3 3, C4 4, C5 5, C7 7, S1 8, S3 10, S4 11, S7 14, S8 15, S11 18, S13 20, S14 21, H65 22, G4 23, G6 24; limpa's S-cells and later are shifted by 3 (S8 18, H65 25). In every script: BP25 32, BP50 33, BU 34, BC 35, BM 36, BN 37, BA 38, T025 43, T05 44, T1 45, CR 46, R6N12 47.
+- **Scripts.** Classic, transcriptomics and lipid/metab run every row (8,940 cell-seeds each). Limpa runs C0, C3, CR (500) and C5, T05, R6N12, S8, BU, H65 (300): 3,300.
+- **A run's own class is a request detail:** the scripts take one run count for cells named C... and one for the others, so every request names cells of one run count and passes it twice.
+- **Counting rules.** A relabelled layout left with one batch level (BP25, BP50): the run is counted, its class is "not applicable", reported per script and cell, never redrawn (L1 addendum B 2; expected 0.65 runs of 300 at BP50). A refused arm 7, 51 or 52 is scored by the scripts as arm 1 and has no `se`; the after diagnostics of a refused arm are statuses. A crashed row is reported and is in no denominator. The denominator of a mark is the runs in which the diagnostic returned a value (ticket 5.4).
+
+### S5.2 Coverage of the marks, by script (a mark whose cells or instrument a script does not have is "not checked" for that script's omic; nothing is carried over)
+
+| Mark | Cells | classic | limpa | transcriptomics | lipid/metab (per assay, the worse) |
+|---|---|---|---|---|---|
+| A1 D2 one-feature law | C3, decoy layout | yes | yes | yes | yes |
+| A1 D2 set level (median; share), D4 decoy column | C3, CR | yes | yes | yes | yes |
+| A1 D5, oracle controls | C3, CR | yes | yes | yes | yes, on the 5 standards per assay (the share moves in steps of 0.2) |
+| A1 D3 largest pattern | C3, S13 | yes | C3 only (500: above the floor of 400) | yes | yes |
+| A1 D6 of arm 7 (joint correlation) | CR, runs with a factor | yes | yes | yes | yes |
+| A1 D7 overlap of arm 7 | CR, runs with a factor | yes | yes | computed, not judged (5.4: D7 is description only there) | yes |
+| A2 D3 | C0 | yes | yes | yes | yes |
+| A2 D2, D4 | S8 | yes | yes | yes | yes |
+| A2 D5 | R6N12 | yes (derived 1.00) | yes (derived 0.96) | yes (derived 1.00) | **not checked** (derived 0.86, below 0.90; S5.3 ii) |
+| A2 D7, arm 64 | H65; C0 and C1 for arm 7 | yes | H65 and C0 (no C1) | computed, not judged | yes |
+| orders: D3 along T025, T05, T1, C0 | | yes | **not checked** (T05 and C0 only: fewer than three cells) | yes | yes |
+| orders: D2 along S8, BP25, BP50 | | yes | **not checked** (S8 only) | yes | yes |
+| orders: D5 and D6 along C0, C5, S3 | | yes | **not checked** (C0, C5) | yes | yes, D6 and D5 (D5 on 5 standards: the share moves in steps of 0.2, so cell medians can tie; tied medians are not a reversal) |
+| A3 D1 against arm 51 | S8, BC, BM | yes | **not checked** (VAL-633 (2): the weighted fit; S8 only); arm 51's unscaled ratio is reported, median and range | **not checked** (VAL-637 (2): edgeR's test has no standard error of this form); D1's factor is reported, median and range over the runs | yes |
+| A3 D3 noise term | C3, T025, T05, T1, C0 | yes | C3, T05, C0 | yes | yes |
+| A3 D3 overlap | C0, C5, S3 | yes | C0, C5 | yes | yes |
+| A3 D7 against the moderated ratio, arms 7, 8, 31, 51, 52 | cells of 6 or more per group | yes | yes (without the weights, labelled) | description only (5.4) | yes |
+| A3 D8 | S3, R6N12; C3, CR; sign units | yes | R6N12, C3, CR (no S3) | yes | **not checked** (5 controls: D8 is never computed) |
+| A4 D3 cannot tell C5 from C0 | C0, C5 | yes | yes | yes | yes |
+| A4 D5, degraded list | C3; C0 reported | yes | yes | yes | **not checked** (no 40 + 10 list; arm 9's standards are another instrument) |
+| A4 D8, degraded list | C0 | yes | yes | yes | **not checked** |
+
+Cells of 3 per group (A3's "reported beside"): S1, S11, S13, G4, G6. D8's sign units: every cell by script that runs arm 8 and arm 63 (the plain cells and H65), listed with the result; a unit enters when arm 8's mean FDP differs from arm 1's by more than 0.02.
+
+### S5.3 The three derivations (from the generators' parameters and the statistics' definitions; no simulator result was read)
+
+**(i) How the factor relates to the groups, to the decoy layout and to S8's batch.**
+- Classic: the factor's score is the residual of a normal draw on a basis that holds the group model, the batch step (S8) and the earlier factors, scaled; so its correlation with the scored contrast is exactly rho and with S8's batch step exactly 0. The decoy layout (each group in two halves) is **not** in that basis: the decoy indicator lies in the space left by the groups (10 dimensions at 12 samples) and the score is a random direction of it, so the squared correlation is Beta(1/2, 9/2) with mean 0.10 and the 95 % point of the correlation is 0.60. The decoy layout is therefore a chance case in C0 as in C3 (exceedance expected at 5 %, not near 0); only the tie to the groups is fixed at 0. CR: the score is a scaled normal draw, so its tie to the groups is random too (squared correlation Beta(1/2, 5) on 12 samples, mean 1/11).
+- Limpa: every cell draws the score without the orthogonalisation; the tie to the groups is rho in expectation and random run by run, in C0 as in CR. The "tie fixed at 0" cells of 5.4 do not exist there: P8 is not read for limpa.
+- Transcriptomics: scores are residuals on the group model (exact 0 or rho); in S8 the batch step replaces the factor, so S8 holds no other factor (P6's reason does not apply; S8's D3 after the batch is removed is a null case there).
+- Lipid/metab: the factor is the residual on the groups (exact); the drift follows the run order and is tied to nothing exactly (recorded per run as `drift_group_cor`); S8 is drift plus step, no factor; strength is the whole unwanted part's (shared by the components).
+- S8's layout, every script: 4 and 2 of one group against 2 and 4 of the other in the two batches, so the batch indicator's correlation with the contrast is 1/3; BC 5 and 1 against 1 and 5: 2/3; BM six batches of two, one sample of each group: 0. **D1's factor for the scored comparison is 1 / sqrt(1 - r^2): 1.0607 in S8, 1.3416 in BC, 1.0000 in BM**, with 1, 1 and 5 degrees of freedom spent. BP25 and BP50 change the labels, so the factor is that of the realised labels, run by run.
+
+**(ii) D5's detection probability** (`d5-detection-derivation.py`, output `d5-detection-derivation.txt`: the share of controls with p < 0.05 and its rule-L level drawn from the classic generator's parameters, residual variance 0.25 / chisq(4), loading variance 3 times the median residual variance, two groups; 200 draws per row, 600 for five controls, so a rate near 0.9 carries a standard error of 0.02).
+
+| Controls | Per group | rho | Score | Detection | Read for |
+|---|---|---|---|---|---|
+| 50 oracle | 12 | 0.6 | orthogonalised | 1.00 | R6N12 classic, transcriptomics: the A2 mark applies |
+| 50 oracle | 12 | 0.6 | free draw | 0.96 | R6N12 limpa: applies |
+| 5 standards | 12 | 0.6 | orthogonalised | 0.86 | R6N12 lipid/metab: **below 0.90, "not checked"**; the rate goes into the help |
+| 50 oracle | 6 | 0.6 | orthogonalised | 0.69 | S3 (the ticket's hand figure was "near one half") |
+| 50 oracle | 6 | 0.3 | orthogonalised | 0.00 | C5: the split's own correlation, exactly 0.3, is never among the largest 5 % |
+| 50 oracle | 6 | 0 | orthogonalised | 0.00 | C0 and the other cells with the tie fixed at 0 (P8) |
+| 40 + 10 changed | 6 | no factor | | 1.00 | C3 with the degraded list (A4: at least 80 %) |
+| 40 + 10 changed | 6 | 0, with the factor | orthogonalised | 0.10 | C0 with the degraded list (reported, no mark) |
+| 5 standards | 6 | 0.6 | orthogonalised | 0.28 | S3 lipid/metab (reported) |
+
+At 3 per group rule L gives no level (10 distinct arrangements, below 20). The derivation uses normal errors on the log scale; for transcriptomics it stands for the log-CPM of 5,000 genes and is an approximation, stated as such. The lipid/metab figure takes the whole strength for the factor; with the strength shared with the drift it is lower still.
+
+**(iii) The count rule and the shuffle count in null cells.** The rule (`sva::num.sv`, method "be", 200 row-wise shuffles) counts a pattern while at most 10 % of the shuffles reach its share: the count is at least 1 when the first pattern is reached by at most 20 of 200. If the observed share is exchangeable with its 200 shuffles the number reaching it is uniform on 0 to 200: **one or more patterns counted in 21 / 201 = 10.4 % of null runs; the largest pattern reached by at most 10 shuffles in 11 / 201 = 5.5 %** (A1's statistic, limit 7.5 %). The shuffle rearranges each feature's residuals and removes the group model again, which is not an exact rearrangement of the residual space; the departure from 5.5 % is what A1 measures. In C3 with the decoy layout removed the same figures hold (P6).
+
+### S5.4 Predictions with their magnitudes (simulators)
+
+- **P1.** A1 holds for every statistic of 5.4 in every script that checks it. C3 and S13: one or more patterns counted in about 10 % of runs (derived 10.4 %), the largest pattern reached by at most 10 shuffles in about 5.5 %. S14: D3 "not computable" in most runs of classic and lipid/metab (half missing leaves fewer than 20 features measured in every sample); computed in transcriptomics. Lipid/metab's D5 level on 5 standards is conservative (steps of 0.2): exceedance at or below 5 %.
+- **P2.** As the ticket (no heavy-tail decoy is run; S7's rows are reported).
+- **P3.** D3 counts one or more patterns in at least 95 % of C0's runs and in fewer than 80 % of T025's.
+- **P4.** A3 for D3 holds (median absolute difference at most 0.05) in C3, T025, T05, T1, C0 for the noise term and in C0, C5, S3 for the overlap; S1 (3 per group) is reported and may exceed 0.05.
+- **P4b.** At 6 or more per group the median product of D7 is within 0.05 of the arm's median moderated standard-error ratio for arms 7, 8, 31, 51, 52 (classic, limpa, lipid/metab). At 3 per group it is not required; the half-width ratio exceeds the moderated ratio by qt(0.975, nu1 + d0) / qt(0.975, nu0 + d0) (1.14 at 3 against 3 with one factor and no prior information).
+- **P5.** D5 with the oracle controls: R6N12 at least 80 % (derived 1.00; limpa 0.96); S3 about 0.7 (derived 0.69); C5 below 5 % (derived 0.00); no level at 3 per group. D3's largest share does not see the tie: C5 against C0, area under the curve at most 0.65.
+- **P6.** As the ticket for classic and limpa (S8 and BU with the batch removed: one or more patterns in at least 80 % of runs). Transcriptomics and lipid/metab: S8 holds no factor beside the batch (S5.3 i), so with the batch removed transcriptomics counts one or more patterns in about 10 % of runs; lipid/metab keeps its drift and is reported without a prediction. BU: D2's set median above its level in at least 80 %.
+- **P7.** BN: D2 computed with the nested label, D1 lists the pairs from `inestimable_pairs`; BA: D2 "not computable"; both `aliased` for the batch options, on every run.
+- **P8.** In C0, C4, S7, G4, G6 (classic, transcriptomics, lipid/metab) D5's exceedance with the oracle controls is below 2 % (derived 0.00), and D6's and D7's overlap of arm 7 exceed the random-factor reference in fewer than 2 % of runs. Not read for limpa.
+- **A3 D1.** On the features measured in every sample arm 51's unscaled standard-error ratio to arm 1 (`unscaled_lo` and `unscaled_hi` both) equals D1's factor within 1e-8 in S8, BC and BM: 1.0607, 1.3416 and 1.0000 (classic and lipid/metab). **Limpa (decided, VAL-633 (2)): "not checked".** Its test fits with precision weights estimated under each model, so the unscaled ratio differs feature by feature and cannot equal a number of the layout at 1e-8; arm 51's unscaled ratio on the features measured in every sample is reported per cell (median and range; keys `unscaled_med`, `unscaled_lo`, `unscaled_hi`) and D1's cost sentence is labelled there as D7 is ("computed without the weights"). **Transcriptomics (decided, VAL-637 (2)): "not checked"** for the same kind of reason (the count model's test has no standard error of this form, so the column `se` is blank there): D1's factor is reported per cell, median and range over the runs, without a comparator.
+- **A4.** D5 with the degraded list in C3: at least 80 % (derived 1.00); in C0: about 10 %, reported. D8 with the degraded list in C0: after below before (direction only).
+- **Arm 65 (D7 for the batch options), description beside A3:** in S8, arm 51's median product is near D1's factor times the noise term of a batch that explains variance (below 1.06); no mark beyond A3 D7.
+
+### E18 addendum (committed before the re-send `kit316-o-batch-resend1`): the one test of run 47511551001 that gave no result
+
+Run 47511551001 was as predicted on both sides except T12: on both sides it stops with `could not find function "kit316RouteObject"`. The test stood above the helpers it calls (`kit316RouteObject`, `kit316RouteListed`), so it never reached its expectations after the 23rd: a defect of the test file's order, with no result (VAL-537: the cause is identified, the fix touches the test file's order alone, no expectation changes, the re-send is recorded). Correction: the test is moved, unchanged, below the two helpers. **Re-send: the panel file on the head alone.** Prediction: `ok`, 666 expectations (655 + the 11 of T12 not reached), none failed. The base side of T12 (a guard, predicted to pass on the base) is not requested again and stays unobserved; the fail-first evidence of every other new test is in run 47511551001. If T12 fails on the head on an expectation, that is a result and is reported, not corrected a second time. Projection: about 1.8 core-h, to about 141 of 170.
+
+## CP. The correction pass after the implementation audit (AUDIT-KIT-316-impl-20261205; ledger VAL-637; one pass)
+
+**Bounded item.** The audit's findings I-01 to I-14 under the coordinator's rulings in VAL-637, and nothing else. Outcome: D8 computes on the DIA-limpa route and is shown to compute through every route's own kernel (I-01, I-02); the freeze reads as the ticket does in three cells (I-04); the automatic shuffle's size limit is the size the measured timing completes inside the deadline, the run-order text is corrected, the order is pinned and "Compute" is driven in the application (I-05); the scorer and the counted shard plan are committed with a presence check and the instrument gate (I-03); the freeze is pinned by a pushed commit (I-10); the full pass with R CMD check runs on the final tree with base sides (I-06); the small findings are repaired and the rest recorded as limits (I-07 to I-09, I-11 to I-14). Files: `R/utils_workflow_dia_products.R` (the D8 kernel of `diaRuvDiagnosticsRunInputs`), `R/func_ruv_diagnostics.R` (one constant), `R/mod_omic_norm_ruv_diagnostics.R` (a dropped request, D1's label under limpa), the two KIT-316 test files, `test-kit261-norm-run-button.R`, the run copies, and this ticket's records. Exit: the stop point for a narrow re-check, before any counted request. No RUV or DA compute function is edited.
+
+### CP-T. The timing grid for the automatic size limit (committed before the request `kit316-s-timing-grid-1`; simulator line)
+
+**Why a grid and not the one number.** The measured timing of record (`pilot/k316-timing.tsv`) is one shape near the limit: 20,000 features by 100 samples, 400 s for one estimate and 782 s for the two-variant request. Scaled by the size alone (complete features times samples squared) that gives 195 s at 5e7. Read with the two other measured shapes (1,000 by 12 and 20,000 by 500) the time per decomposition is not proportional to the size: it fits c p + a p n + b p n^2 with c = 1.17e-5, a = 3.43e-7, b = 5.35e-9 seconds (p complete features, n samples; three points, three constants, so a description and not a test). The estimate shuffles every row in R, so a matrix of many features and few samples costs more per unit of size than the measured shape. The limit is therefore measured on several shapes before the constant is set.
+
+**The run.** `sim/k316_timing.R <out> grid`: the two-variant shuffle request (a declared batch; `requested = TRUE`, so no size limit and no deadline; one core, reference BLAS) on fourteen shapes: sizes 1e7, 2e7, 3e7 and 5e7 at 24, 48 and 100 samples (features = size / samples squared), and 20,000 and 60,000 features at 12 samples. Seconds, megabytes and statuses only. The head is d814f6dc8's package with this script; the request does not read the constant.
+
+**Predictions (seconds of the two-variant request, by the fitted description; each within 30 %).**
+
+| samples | 1e7 | 2e7 | 3e7 | 5e7 |
+|---|---|---|---|---|
+| 24 | 161 | 321 | 482 | 803 |
+| 48 | 71 | 141 | 212 | 353 |
+| 100 | 40 | 80 | 120 | 200 |
+
+At 12 samples: 133 s for 20,000 features (size 2.9e6) and 400 s for 60,000 (size 8.6e6). Every status `ok,ok,ok`.
+
+**The rule that sets the constant, fixed now.** `RUV_DIAGNOSTICS_AUTO_SIZE` becomes the largest of 5e7, 3e7, 2e7 and 1e7 at which the request ends in at most 270 s (the 300 s deadline less a tenth for a slower machine) on all three shapes of that size. If none does, the constant is 1e7 times the smallest ratio of 270 to the measured seconds at 1e7, rounded down to one digit, and that is reported. The two shapes at 12 samples are below every candidate and are not part of the rule: they are reported, and a request that outlasts the deadline below the limit keeps the status `timed_out` (ticket 3.7), which is recorded as a limit with the shapes it was seen on. Predicted outcome: 1e7 (2e7 fails on 24 samples by about a fifth; 3e7 and 5e7 fail there by more).
+
+**Projection.** About 60 minutes of requests and 10 of installation in one job: about 4.7 core-h, simulator line (66.63 recorded; ceiling 470 with the counted plan's 367.9 reserved, so 35.5 free before it).
+
+### CP-A. The freeze amended as the ticket reads (I-04; VAL-637 (2); text only, before any counted request)
+
+Three cells of S5.2 changed, and one paragraph of S5.4; nothing else of S5 moved.
+- **Transcriptomics, A1 for D6 of arm 7: judged.** The row "A1 D6, D7 overlap of arm 7" is now two rows; only D7's A1 stays "computed, not judged" there (ticket 5.4 exempts D7 alone).
+- **Lipid/metab, the order of D5 along C0, C5, S3: checked.** It can be computed: the cell medians of the share on the 5 standards exist with their exact 95 % intervals. The share moves in steps of 0.2, so two cells can have the same median; equal medians are not a reversal (the ticket's rule fails an order only on a reversal with intervals apart). No departure is recorded.
+- **Transcriptomics, A3 for D1: "not checked"**, as limpa (VAL-633 (2)), for the same kind of reason (edgeR's test has no standard error of this form). D1's factor is reported per cell, median and range over the runs. For limpa the reported numbers are arm 51's unscaled ratio on the features measured in every sample, median and range (the run copies now write the median beside the two ends, `unscaled_med`).
+- S5.4's "[open]" on limpa's A3 D1 is replaced by the two decisions.
+
+### CP-S. The scorer, its instrument gate and the counted shard plan (I-03; VAL-637 (4); committed before the lifecycles they are tried on)
+
+- **Scorer:** `sim/k316_score.py` (Python, no R; run locally on downloaded rows). Its header states how each mark of 5.4 is read from the rows. Readings that the ticket's text leaves to the scorer, fixed here before any counted row exists:
+  1. *A1 for D7's overlap on the features measured in every sample.* The rows hold no such leaf of D7. On those features the overlap is the overlap of the factors on all samples, which for two groups is 1 / sqrt(1 - joint^2) with D6's joint correlation (exact; CR has two groups), read against D7's own reference. In classic and lipid/metab the same number is arm 7's unscaled ratio on those features, and the largest difference between the two is printed. D7's reference uses the draws of D6's, so in a two-group cell A1 for D6 and for D7's overlap are one event; both lines are printed.
+  2. *A2 for D7 among arm 7's runs in C0 and C1 ("at most 10 %").* Read per cell, both must hold; the pooled rate is printed.
+  3. *A3 for D7 in a cell of more than two groups (C7).* The rows do not hold the test's order of comparisons, so the comparisons are paired by sorted value there; the mark is read with and without such cells and is "not decided" if the two readings differ.
+  4. *A3 for D8 in S3 and R6N12 ("below by at least half of the excess over 5 %, median run").* Per run (before - after) - (before - 0.05) / 2; the median over runs is at least 0.
+  5. *Limpa has no gate:* its test is the weighted fit, so the identity below does not hold there by construction.
+- **Instrument gate (T7's identity), read before any mark.** Classic and lipid/metab (the test is the plain limma fit): in every run of two groups with arms 7 and 62 `ok`, D7 `ok` and the same number of features under both medians (`n` of arm 7's `se`, `features` of D7's pair), arm 7's median ratio to arm 1 of the unmoderated standard errors equals arm 62's median product of D7 within 1e-8 (relative). The run copy judges the same blind and writes `t7.gate.status` (`pass`, `fail`, `sets_differ`) into arm 62's statuses, so a lifecycle shows it before any counted send. The gate fails on any `fail`, or when a gated script holds no run in which it could be read; then no mark is printed. A failed gate is an instrument defect (VAL-54), not a result. Where the two counts differ the identity is not exact and is not read (`sets_differ`, counted and printed).
+- **The A3 `se` comparator, inspected (code read; no result).** `k316FitSe` reads the test's own fit: `stdev.unscaled` times `sigma` (unmoderated), times the square root of `s2.post` (moderated), and the half-width with `df.total`; `k316SeRatios` takes, per comparison, the median over the features with a finite ratio of the arm's value to arm 1's, matched by feature id. Two limits found: the comparisons are keyed by their position (`c1`, `c2`, ...), not by name (reading 3 above); and under limpa the fit is the weighted one, so the ratio is the test's own and D7 ("computed without the weights") is compared with it as the ticket says, labelled.
+- **Counted shard plan:** `pilot/counted-plan.tsv`, written by `sim/k316_counted_plan.py` from the pilot's and the lifecycles' seconds (no result read): 42 jobs, 382.1 core-h with set-up (transcriptomics 20 jobs 203.5, classic 7 jobs 49.5, lipid/metab 9 jobs 76.8, limpa 6 jobs 52.3). Every job is one request of one invocation on four cores, cells of one run count and one seed block, the count passed twice (CR's count in classic and limpa follows from that), the first run as the sixth argument and as `K124_FIRST_RUN`; a job holds at most 12 core-h of projected work inside the four-hour limit of 16. This is 14.2 core-h above the second projection (367.9, 23 jobs filled to the limit): the price of 19 more set-ups for room against a slower runner. First send: job `c-s3-01` alone (VAL-637 (5)).
+
+### CP-F. The fail-first pair of the correction pass (committed before the request; engineering line)
+
+Head against a base that is the head's tree with the three package files of this pass as they were at 41bb0b748 (`R/utils_workflow_dia_products.R`, `R/func_ruv_diagnostics.R`, `R/mod_omic_norm_ruv_diagnostics.R`; branch `kit-316-base-file`). Files: `test-kit316-ruv-diagnostics.R`, `test-kit316-ruv-diagnostics-panel.R`, `test-kit261-norm-run-button.R`.
+
+**Head:** the three files pass, no failure, no error.
+
+**Base, failing tests, each for its stated reason and no other:**
+- Panel, "I-01 DIA with limpa after a supplied-list run": the cause is shown on both sides (`computeRuvCovariates` on a row subset of the table stops with a message about row names; this expectation passes on the base too); the kernel on the whole list does not return a matrix; D8's status is `not_computable` and the failure message carries `estimate_refused` and the row-names text. Whether the count-estimate counter is above 0 on the base depends on which of the two fails first there; it is reported as found.
+- Panel, T14 (D1's sentences with the batch options): the label of the unweighted route after the cost sentence is missing.
+- Panel, the F-01 test: the stub runner receives no `dropped` callback (length 0, expected 2).
+- Statistics, T16: the constant is 2e8, and the 30 by 1,300 fixture (5.07e7) is computed where the head returns `not_computed_size`.
+
+**Base, passing (tests that are new evidence of behaviour the base already had):** the two I-02 route tests (classic proteomics and transcriptomics after a supplied-controls run: D8 `ok` through the run's own kernel, 60 usable controls, k 1, halves 30 and 30, no count estimate repeated) and the whole of `test-kit261-norm-run-button.R` (the order pin in G2 and G3, and the Compute test: entry gives the size status, Compute disables Run and a press is refused, a failure at the worker is logged and leaves the statuses, a second Compute computes). If one of these fails on the base, the line is reported; it is then a behaviour this pass changed.
+
+Projection: about 5.5 core-h (the E18 pair: 2.47 and 2.42).
+
+### CP-L. The four lifecycles on the head of the correction pass, and the presence check (committed before the requests; simulator line)
+
+- Every check of the four lifecycles passes. New checks: five per script for D8 (C0, CR, T025, R6N12, H65: the supplied list's D8 has the script's status on at least one `ok` row and `not_computable` on none) and two for the gate in classic and lipid/metab.
+- **Limpa: D8 is `ok` on all five cells, oracle and degraded list, in every `ok` row** (it was `not_computable` in 25 of 25). Classic and transcriptomics `ok` as before; lipid/metab `outside_validated_size` (5 standards).
+- **Gate:** read on every run with arms 7 and 62 `ok` and D7 `ok`, no `fail`. Predicted `pass` on every such run (both medians run over the features with a residual degree of freedom in both fits). `sets_differ` on some runs of a cell with missing values would mean the test and D7 count the tested features differently; it is reported with the cells, and the gate then rests on the runs where the counts agree.
+- The redaction holds: `dg` and `se` hold keys alone.
+- **Presence (`k316_score.py presence` on the downloaded rows):** for every "yes" cell of S5.2 the leaves the scorer reads exist and the diagnostic is `ok` in at least one lifecycle run, on the mark's own cell or on the lifecycle cell that stands for it (C3 and S13: CR; C1 and C5: C0; S3: R6N12; T05 and T1: T025; the other declared cells: S8). A leaf found absent because the scorer names it wrongly is corrected in the scorer and the check repeated locally: no run is needed for that, and it is reported. A leaf the rows do not hold is an instrument defect, reported.
+- Projection: about 6.1 core-h for the four (0.80, 1.62, 2.28, 1.36 at the last send, plus D8 on limpa).
+
+### CP-P. The full pass with R CMD check on the final tree, with base sides (I-06; committed before the requests; engineering line; sent after CP-F and CP-L have been read)
+
+Final tree: the correction pass on origin/v0.9-staging 487b06736 (merged into kit-316 by a normal merge; KIT-302's import and its record section came with it). Base: 487b06736 alone.
+
+- **Head, 126 files in 5 shards** (the 125 of run 47492537778 and `test-kit302-psm-import.R`): the two KIT-316 files, `test-kit261-norm-run-button.R` and `test-kit302-psm-import.R` are `ok`. Not `ok`: the 22 files that were not `ok` in run 47492537778 other than `test-kit261-norm-run-button.R` (corrected since, E15), and no other. No time-out, no crash.
+- **Base side of every file not `ok` on the head:** the same failing tests, apart from differences of the four classes this ticket has named since E9 (lists of registered operations and publications; UI digests and registered outputs; request, call and notice lists; counts of store entries). No state, table, existing figure, statistic or output hash differs between the sides.
+- **`test-prot-norm-core.R`:** its failures are the same on base and head, the 50 record and provenance digests that moved against the earlier base among them: they came with KIT-313 and KIT-314, which the base now holds. **If they differ between the sides, the pass stops there and it is reported** (the coordinator's instruction).
+- **R CMD check, head against base:** the same status and the same notes on both sides; nothing new on the head.
+- **`test-kit247-design-resave.R` alone, 90-minute limit:** `ok`.
+- Projection: full pass about 35.5 core-h, the check pair 1.8, the base side about 9.4 (22 files, 7,400 s at the earlier head), the resave file 5.4: about 52; with CP-F 57.6, against 69.82 free on the engineering line (140.18 of 210).

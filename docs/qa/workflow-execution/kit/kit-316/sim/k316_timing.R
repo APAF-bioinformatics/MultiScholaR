@@ -4,6 +4,10 @@
 #   20,000 by 500 with 20 shuffles: its shuffle rows are reported as "scaled by 10" (10 x the seconds of the 20-shuffle
 #   estimate plus the unscaled rest), not as a measurement of the full size.
 #   Rscript docs/qa/workflow-execution/kit/kit-316/sim/k316_timing.R <out dir> [sizes = small,medium,large]
+# The size `grid` (implementation audit I-05; not among the default sizes) times the two-variant shuffle request alone,
+# without its deadline, on fourteen shapes: complete features x samples squared of 1e7, 2e7, 3e7 and 5e7 at 24, 48 and
+# 100 samples, and 20,000 and 60,000 features at 12 samples (sizes 2.9e6 and 8.6e6). It is what the automatic size
+# limit (`RUV_DIAGNOSTICS_AUTO_SIZE`) is lowered by: the request must end inside the 300 s of its deadline.
 # From the repository root with the package loadable. Writes <out dir>/k316-timing.tsv: size, features, samples,
 # shuffles, step, seconds, peak_mb, status, note. Peak memory is R's own (gc: the maximum used since the reset before
 # the step, the data included). A step that exceeds 1,500 s is stopped and recorded as such. The data: two groups of
@@ -20,6 +24,12 @@ logger::log_threshold(logger::FATAL)
 `%||%` <- function(a, b) if (is.null(a)) b else a
 sizes <- list(small = list(features = 1000L, samples = 12L, shuffles = 200L), medium = list(features = 20000L, samples = 100L, shuffles = 200L),
     large = list(features = 20000L, samples = 500L, shuffles = 20L))
+grid <- rbind(expand.grid(samples = c(24L, 48L, 100L), size = c(1e7, 2e7, 3e7, 5e7)), data.frame(samples = 12L, size = c(20000, 60000) * 144))
+for (i in seq_len(nrow(grid))) {
+    sizes[[sprintf("grid_n%d_%s", grid$samples[[i]], format(grid$size[[i]], scientific = TRUE, digits = 2L))]] <-
+        list(features = as.integer(floor(grid$size[[i]] / grid$samples[[i]]^2)), samples = grid$samples[[i]], shuffles = 200L, request_only = TRUE)
+}
+if ("grid" %in% sizes_wanted) sizes_wanted <- c(setdiff(sizes_wanted, "grid"), grep("^grid_", names(sizes), value = TRUE))
 stopifnot(all(sizes_wanted %in% names(sizes)))
 LIMIT <- 1500
 rows <- list()
@@ -74,6 +84,14 @@ for (size in sizes_wanted) {
     scaled <- ruvDiagnosticScale(d$values, "log2_median")$values
     declaration <- omicBatchDeclaration(d$design, "group")
     inputs <- list(scale = "log2_median", group_column = "group", assays = list(proteins = list(values = d$values, design = d$design, units = NULL, offset = 0)))
+    if (isTRUE(s$request_only)) {
+        timed(size, "request: before, shuffle, two variants (no limit)", function() {
+            product <- buildRuvDiagnosticsProduct("before", "shuffle", inputs, control_ids = d$controls, requested = TRUE)
+            list(status = paste(vapply(product$assays$proteins[c("d3", "d3_batch", "d4")], function(x) as.character(x$status %||% "absent"), ""), collapse = ","))
+        })
+        rm(d, scaled, inputs)
+        next
+    }
     timed(size, "D1", function() ruvDiagD1(d$group, d$batch, declaration))
     timed(size, "D2", function() ruvDiagD2(scaled, d$group, d$batch, declaration))
     timed(size, "D5", function() ruvDiagD5(scaled, d$group, d$controls))
