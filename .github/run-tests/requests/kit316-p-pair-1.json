@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-316 implementer: correction pass (VAL-637), prediction CP-F: fail-first pair of the three test files, head against the head's tree with the pass's three package files as before it",
+  "label": "KIT-316 CP-F pair, base 527663bb vs head c37948d6",
+  "package_commit": "c37948d660551c9166b55f252e693fd86b42d8df",
+  "base_commit": "527663bbc14775b035ef4dc8d434339f39a04b5c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit261-norm-run-button.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
