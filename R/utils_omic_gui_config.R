@@ -1306,9 +1306,10 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             log2 = list(offset = 0),
             between_sample = list(methods = c("Cyclic Loess" = "cyclicloess", "Quantile" = "quantile",
                 "Scale (Median Absolute Values)" = "scale", "None" = "none"), default = "cyclicloess"),
-            # KIT-294 (VAL-458): the legacy mode radio (the tab with the design panel off, and the `legacy` design) keeps
-            # Skip as its mode default; Automatic is not labelled "recommended" (draft labels, VAL-41). With the design
-            # panel on, the pre-selection is the design list's `groups_all_features` (VAL-643 (3), `omicGuiRuvTableFeature`).
+            # KIT-294 (VAL-458): with the design panel off (today's tab) the mode radio defaults to Skip; with the panel on,
+            # the radio under the `legacy` design offers Automatic and Manual only and defaults to Automatic
+            # (`omicNormRuvWithoutSkipMode`). Automatic is not labelled "recommended" (draft labels, VAL-41). With the
+            # design panel on, the pre-selection is the design list's `groups_all_features` (VAL-643 (3), `omicGuiRuvTableFeature`).
             ruv_iii = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
                 "Skip RUV (default)" = "skip"), default = "skip", percentage = 5, k = 2, noun = noun),
             actions = list(), export = list(button = "export_session")),
@@ -1607,7 +1608,8 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
 #'   NULL where the omic has none.
 #' @param k_rules_not_offered The k rules the run path does not take on this route, named, with the reason; NULL for
 #'   none.
-#' @param selected The design selected when the tab opens (KIT-315: lipidomics and metabolomics select `none`, their Skip).
+#' @param selected The design selected when the tab opens (`groups_all_features`, in every omic since VAL-643 (3); lipidomics and
+#'   metabolomics selected `none`, their Skip, from KIT-315 to VAL-643).
 #' @return The table. The selected design is the recommended one (decision M2; KIT-129 fourth pass item 2): the
 #'   section is shown only with its gate on, so today's tab is unchanged.
 #' @noRd

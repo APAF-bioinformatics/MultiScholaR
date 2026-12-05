@@ -29,7 +29,8 @@
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
    The estimate from all features is the pre-selected choice, as in proteomics and transcriptomics (VAL-643), so a default run is corrected;
-   "Skip RUV" stays in the list. When you have supplied a control list, the pre-selected choice is the RUV that uses your list.
+   when the design declares technical replicates, the estimate from the technical replicates is pre-selected instead. "Skip RUV"
+   stays in the list. When you have supplied a control list, the pre-selected choice is the RUV that uses your list.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
@@ -87,7 +88,7 @@
    now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
    (the ELBO), how far it is below the highest and the range over the seeds. The RUV design choices
    that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default, so the setting no longer changes the screen (its remaining effect is to keep the application in the R
-   process); under that setting the lipidomics and metabolomics pre-selection was changed to Skip RUV by KIT-315 and back to the estimate from all features by VAL-643 (draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
+   process); under that setting the lipidomics and metabolomics pre-selection moved from the estimate from all features to Skip RUV (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
    hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
    to human and can be changed for other species (KIT-240, KIT-267).
 

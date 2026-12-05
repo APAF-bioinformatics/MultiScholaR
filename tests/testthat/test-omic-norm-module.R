@@ -1755,6 +1755,8 @@ test_that("W5 (D7): the export's progress and summary time are each omic's", {
     export <- function(omic) {
         steps <- list(
             run = function(ctx) {
+                # VAL-643: no ruv_design is set, so this run uses the pre-selected groups_all_features, not Skip; the
+                # assertions (progress lines, summary time) do not depend on RUV.
                 ctx$set(apply_itsd = FALSE, norm_method = "cyclicloess", ruv_mode = "skip")
                 ctx$set(run_normalization = 1L)
             },
