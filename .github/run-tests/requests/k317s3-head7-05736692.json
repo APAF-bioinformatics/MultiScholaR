@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 Addendum 8 head 05736692 (expected: pass)",
+  "label": "S3 Addendum 8 head 05736692 (expected: pass)",
+  "package_commit": "0573669296fbef40879e11899d11462bc5b07c50",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
