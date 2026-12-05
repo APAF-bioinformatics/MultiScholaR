@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness correction pass: head after the correction pass, mechanics re-send 1 of 3 (one test expectation of the classic proteomics read; expected: pass)",
+  "label": "head after the correction pass, mechanics re-send 1 of 3 (one test expectation of the classic proteomics read; expected: pass)",
+  "package_commit": "2d15a3f55474f92bee5fa4b70ca36c73fb3af66a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
