@@ -8,3 +8,10 @@ run_id	request	package_commit	purpose	result	note
 47460632415	k317h-head3b-2d15a3f5	2d15a3f55474f92bee5fa4b70ca36c73fb3af66a	head, mechanics re-send 1 of 3	passed	30 tests, 305 expectations
 47461137089	k317h-failbase4-b6f9f502	b6f9f50219323afdafbdbcf87659464bcddbda9c	fail-first base 4 (before VAL-589 per-option Cox frame, new test only)	failed as expected	k295FrameRules absent: the VAL-589 test errors
 47461140275	k317h-head4-98b1accb	98b1accbba84468f4ea3345c6e7a9e623167286d	head with VAL-589 and scorer 243b44ec	passed	31 tests, 314 expectations
+47466518752	k317h-failbase5-4c5c1ae8	4c5c1ae8854f044a3272f9eb0c2a300638ecb89e	fail-first base 5 (addendum 1 repair, test file at d9362a48)	failed as expected	36 tests, 331 expectations, 26 failed, 8 failing tests
+47466520951	k317h-head5-d9362a48	d9362a482f98b26939ed3425964839a4f7fe164c	head 5 after the addendum 1 repair	failed (code and test faults)	3 expectations fail + 1 test error: run-name derivation of the none run (real names have no @), a test map that kept coverage, a dir.create warning
+47466523227	k317h-n01-p15-d9362a48	d9362a482f98b26939ed3425964839a4f7fe164c	N-01 real p15 DIA probe, opts=none only	failed (instrument usage)	mk() of an empty option set errors; no result; 866 s
+47467693600	k317h-head5b-f99a55ac	f99a55ac612d48872ac962f9e7b866e4df8559f9	head 5b: failures.txt added to the test runner, mechanics re-send 2 of 3	failed (same faults, now named)	3 failed + 1 error; failure text read from failures.txt
+47468110124	k317h-n01b-p15-d9362a48	d9362a482f98b26939ed3425964839a4f7fe164c	N-01 p15 probe, opts=groups_all_features,none, mechanics re-send 3 of 3	passed	raw_data_s4 returned 7518 import ids, level import (counts and level only left the job)
+47468987592	k317h-failbase6-a7e037cc	a7e037cc	fail-first base 6 (before the repair, final test file and runner)	failed as expected	37 tests, 333 expectations, 27 failed, 9 failing tests
+47468990721	k317h-head6-73c9edb9	73c9edb900f4366fcd2219c9b46495968c1847c8	head 6	passed	37 tests, 363 expectations

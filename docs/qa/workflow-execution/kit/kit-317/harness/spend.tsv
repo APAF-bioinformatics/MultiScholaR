@@ -8,4 +8,11 @@ run_id	job_seconds	core_hours	note
 47460632415	682	0.76	correction pass
 47461137089	807	0.90	correction pass
 47461140275	618	0.69	correction pass
-total	6315	7.02	ceiling 22 core-h (correction pass); first pass ceiling 12 (2.91 used); 1 mechanics re-send (head3b) of 3; each run restored the 1.55 GB cache
+47466518752	812	0.90	addendum 1 repair pass
+47466520951	612	0.68	addendum 1 repair pass
+47466523227	866	0.96	addendum 1 repair pass
+47467693600	682	0.76	addendum 1 repair pass
+47468110124	1074	1.19	addendum 1 repair pass
+47468987592	524	0.58	addendum 1 repair pass
+47468990721	791	0.88	addendum 1 repair pass
+total	11676	12.97	ceiling 22 core-h (correction pass and addendum 1 repair pass); first pass ceiling 12 (2.91 used); mechanics re-sends 3 of 3 used (head5b, p15 probe b; head3b earlier counted in the earlier pass); each run restored the 1.55 GB cache
