@@ -228,3 +228,8 @@ Group counts of the public designs (taken from the committed notes of the public
 - TMT (`R0-full`): 50 samples (5 plexes x 10 channels), 5 groups (`L0125`, `L05`, `L0667`, `L1`, `Norm`); `Norm` is on two channels per plex, so 10 per group if the other levels are balanced (derived).
 - Quartet RNA: 4 groups in the set (D5, D6, F7, M8; 3 per group, F3); the `qbatch` units are two-group, 6 samples (3 per group), as the lifecycle's own record shows (groups 2, samples per group 3).
 - Also, from F3 and the plan: SEQC 2 groups per site (8 per group at 16 samples); `schurch_n6` 2 groups of 6, Schurch full 2 groups (size not read); T-L4 design B 4 groups (15 per group); ST002402 2 groups, 12 samples per unit.
+
+## F6.11 Freeze of the public harness (2026-12-05)
+Frozen: F6.1 to F6.10 at `kit-313-public` d2d8b5d60621ae24fdf6841ce2c9ac7de58a818b (docs-only descendant of the run commit 39a84f881812c056b9f170dfbf61221d0b0b02c2; `git diff 39a84f881 d2d8b5d60`
+over `R tests DESCRIPTION NAMESPACE src inst` and `kit-159`, `kit-295`, `kit-317` is empty). The 11 requests of `request-drafts-public/` are sent under the 100 core-h ceiling (VAL-622/623) with
+`package_commit` and `tools_ref` 39a84f881; the independent audits (Addenda 1 to 3) are READY. Results are read as F6.8 and F6.9 declare.
