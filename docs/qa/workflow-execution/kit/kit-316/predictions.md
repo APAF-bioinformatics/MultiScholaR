@@ -488,3 +488,101 @@ Request `kit316-m-f02-1`: head = the commit that holds this text (the successor 
 **A note for the section-5 freeze (not decided here; science-bearing, goes to the coordinator).** A3 for D1 asks that D1's factor equal arm 51's unscaled standard-error ratio to arm 1 within 1e-8 on the features measured in every sample. In classic and lipid/metab both fits are unweighted, so the ratio is a number of the layout alone and the mark can hold. In limpa the test fits with precision weights that are estimated under each model, so the two unscaled standard errors differ feature by feature and the mark cannot hold at 1e-8 for a reason that is the comparator's, not D1's.
 
 **Budget.** About 1.5 to 3 core-h per script, at most 10 in all, on the simulator line (54.27 recorded; M2, run 47509303683, is open).
+
+## S5. The section-5 freeze, part 1: the simulators (written before any counted request; committed before the lifecycle of record was read)
+
+**Status.** This fixes cells, runs, arms, seeds, the coverage of the marks, the three derivations and the simulator predictions. It changes nothing after the first counted request. **Part 2 (public sets: the units run, the evidence table's classes, PB1 to PB8, P-R13, PB-D7 as the ticket writes them) is written before the first public request**; no public request precedes it. Open points that need the coordinator's word before the cells they touch are sent are marked **[open]**. Everything not restated here is as ticket 5.3 to 5.6 and as frozen earlier in this file (P-R13's denominator, D2's share, L1 addendum B 1 and 2, L2's "facts that changed").
+
+### S5.1 Cells, runs, arms, seeds
+
+Seed = 100000 + 10000 x cell index + run; an arm's stream = seed x 100 + arm. `K124_ARMS` of every counted request: 1, 2, 7, 8, 17, 31, 51, 52, 61, 62, 63, 64, 65. A cell runs of these: **plain cells** 1, 2, 7, 8, 61, 62, 63; **H65** also 31 and 64; **declared-batch cells** (S8, BP25, BP50, BU, BC, BM) 1, 2, 7, 17, 51, 52, 61, 62, 65 and no arm 8 or 63; **BN, BA** 1 and 61.
+
+| Class | Cells | Runs | Main block | Correction block |
+|---|---|---|---|---|
+| null pools | C3, CR, S13 | 500 | 2,001-2,500 | 3,001-3,500 |
+| centre | C0 | 500 | 2,001-2,500 | 3,001-3,500 |
+| nothing unwanted, half missing | S14 | 300 | 2,001-2,300 | 3,001-3,300 |
+| strength | T025, T05, T1, S1, S4, S7 | 300 | 2,001-2,300 | 3,001-3,300 |
+| strength, single-cell stratum of KIT-313 | C1 | 300 | **[open]** | **[open]** |
+| tied to the groups | C5, S3, S11, R6N12 | 300 | 2,001-2,300 | 3,001-3,300 |
+| global null with a factor | C4 | 300 | 2,001-2,300 | 3,001-3,300 |
+| three and more groups, single-cell strata of KIT-313 | C7, G4, G6 | 300 | **[open]** | **[open]** |
+| first pass failing | H65 | 300 | 2,001-2,300 | 3,001-3,300 |
+| declared batch | S8, BP25, BP50, BU, BC, BM | 300 | 2,001-2,300 | 3,001-3,300 |
+| rule only | BN, BA | 20 | 2,001-2,020 | 3,001-3,020 |
+
+- **Why these blocks are free.** KIT-313 uses runs 1 to 1,500 on every cell that is not a single-cell stratum (setting 1-1,000, acceptance 1,001-1,500, held-out 1-500) and 9,001-9,020 for its pilot and probes. KIT-314 uses 1 to 1,000 (limpa 21 to 1,020; `kit-314/cells-and-seeds.md`, `counted-shard-plan.md`) and 9,001-9,020. This ticket's pilot and lifecycles used 9,101-9,120 on their cells; those runs are seen (blind) and never counted. The new cells (indexes 43 to 47) are this ticket's alone.
+- **[open] C1, C7, G4, G6.** KIT-313 sizes their ranges from its own pilot (setting 1..S, acceptance S+1..S+A, S at least 1,500, A at least 500, S + A at most 9,000; `kit-313/predictions.md`), and that pilot has not run: no table of KIT-313 states S and A. The ticket's rule (the first 500 above the next full thousand beyond that range) cannot be applied to an unknown range, and by its last clause the coordinator decides. **Proposal:** main block 9,201-9,500 and correction block 9,601-9,900 for these four cells. No sizing KIT-313 may reach passes 9,000, the pilots end at 9,020 and 9,120, and a run number stays below 10,000, so the seed stays inside the cell's stride. Until the coordinator answers, these four cells are not sent; every mark that needs them (the strength order's C1 is not in an order; A3 for D7's cells; the three-and-more-groups cells) waits with them.
+- **Cell indexes.** Classic, transcriptomics, lipid/metab: C0 0, C1 1, C3 3, C4 4, C5 5, C7 7, S1 8, S3 10, S4 11, S7 14, S8 15, S11 18, S13 20, S14 21, H65 22, G4 23, G6 24; limpa's S-cells and later are shifted by 3 (S8 18, H65 25). In every script: BP25 32, BP50 33, BU 34, BC 35, BM 36, BN 37, BA 38, T025 43, T05 44, T1 45, CR 46, R6N12 47.
+- **Scripts.** Classic, transcriptomics and lipid/metab run every row (8,940 cell-seeds each; 7,740 while the four open cells wait). Limpa runs C0, C3, CR (500) and C5, T05, R6N12, S8, BU, H65 (300): 3,300.
+- **A run's own class is a request detail:** the scripts take one run count for cells named C... and one for the others, so every request names cells of one run count and passes it twice.
+- **Counting rules.** A relabelled layout left with one batch level (BP25, BP50): the run is counted, its class is "not applicable", reported per script and cell, never redrawn (L1 addendum B 2; expected 0.65 runs of 300 at BP50). A refused arm 7, 51 or 52 is scored by the scripts as arm 1 and has no `se`; the after diagnostics of a refused arm are statuses. A crashed row is reported and is in no denominator. The denominator of a mark is the runs in which the diagnostic returned a value (ticket 5.4).
+
+### S5.2 Coverage of the marks, by script (a mark whose cells or instrument a script does not have is "not checked" for that script's omic; nothing is carried over)
+
+| Mark | Cells | classic | limpa | transcriptomics | lipid/metab (per assay, the worse) |
+|---|---|---|---|---|---|
+| A1 D2 one-feature law | C3, decoy layout | yes | yes | yes | yes |
+| A1 D2 set level (median; share), D4 decoy column | C3, CR | yes | yes | yes | yes |
+| A1 D5, oracle controls | C3, CR | yes | yes | yes | yes, on the 5 standards per assay (the share moves in steps of 0.2) |
+| A1 D3 largest pattern | C3, S13 | yes | C3 only (500: above the floor of 400) | yes | yes |
+| A1 D6, D7 overlap of arm 7 | CR, runs with a factor | yes | yes | computed, not judged (5.4) | yes |
+| A2 D3 | C0 | yes | yes | yes | yes |
+| A2 D2, D4 | S8 | yes | yes | yes | yes |
+| A2 D5 | R6N12 | yes (derived 1.00) | yes (derived 0.96) | yes (derived 1.00) | **not checked** (derived 0.86, below 0.90; S5.3 ii) |
+| A2 D7, arm 64 | H65; C0 and C1 for arm 7 | yes | H65 and C0 (no C1) | computed, not judged | yes |
+| orders: D3 along T025, T05, T1, C0 | | yes | **not checked** (T05 and C0 only: fewer than three cells) | yes | yes |
+| orders: D2 along S8, BP25, BP50 | | yes | **not checked** (S8 only) | yes | yes |
+| orders: D5 and D6 along C0, C5, S3 | | yes | **not checked** (C0, C5) | yes | yes for D6; D5 on 5 standards reported, not an order (steps of 0.2) |
+| A3 D1 against arm 51 | S8, BC, BM | yes | **[open]** (S8 only; the weighted fit, S5.4) | **not checked** (no standard error of this form) | yes |
+| A3 D3 noise term | C3, T025, T05, T1, C0 | yes | C3, T05, C0 | yes | yes |
+| A3 D3 overlap | C0, C5, S3 | yes | C0, C5 | yes | yes |
+| A3 D7 against the moderated ratio, arms 7, 8, 31, 51, 52 | cells of 6 or more per group | yes | yes (without the weights, labelled) | description only (5.4) | yes |
+| A3 D8 | S3, R6N12; C3, CR; sign units | yes | R6N12, C3, CR (no S3) | yes | **not checked** (5 controls: D8 is never computed) |
+| A4 D3 cannot tell C5 from C0 | C0, C5 | yes | yes | yes | yes |
+| A4 D5, degraded list | C3; C0 reported | yes | yes | yes | **not checked** (no 40 + 10 list; arm 9's standards are another instrument) |
+| A4 D8, degraded list | C0 | yes | yes | yes | **not checked** |
+
+Cells of 3 per group (A3's "reported beside"): S1, S11, S13, G4, G6. D8's sign units: every cell by script that runs arm 8 and arm 63 (the plain cells and H65), listed with the result; a unit enters when arm 8's mean FDP differs from arm 1's by more than 0.02.
+
+### S5.3 The three derivations (from the generators' parameters and the statistics' definitions; no simulator result was read)
+
+**(i) How the factor relates to the groups, to the decoy layout and to S8's batch.**
+- Classic: the factor's score is the residual of a normal draw on a basis that holds the group model, the batch step (S8) and the earlier factors, scaled; so its correlation with the scored contrast is exactly rho and with S8's batch step exactly 0. The decoy layout (each group in two halves) is **not** in that basis: the decoy indicator lies in the space left by the groups (10 dimensions at 12 samples) and the score is a random direction of it, so the squared correlation is Beta(1/2, 9/2) with mean 0.10 and the 95 % point of the correlation is 0.60. The decoy layout is therefore a chance case in C0 as in C3 (exceedance expected at 5 %, not near 0); only the tie to the groups is fixed at 0. CR: the score is a scaled normal draw, so its tie to the groups is random too (squared correlation Beta(1/2, 5) on 12 samples, mean 1/11).
+- Limpa: every cell draws the score without the orthogonalisation; the tie to the groups is rho in expectation and random run by run, in C0 as in CR. The "tie fixed at 0" cells of 5.4 do not exist there: P8 is not read for limpa.
+- Transcriptomics: scores are residuals on the group model (exact 0 or rho); in S8 the batch step replaces the factor, so S8 holds no other factor (P6's reason does not apply; S8's D3 after the batch is removed is a null case there).
+- Lipid/metab: the factor is the residual on the groups (exact); the drift follows the run order and is tied to nothing exactly (recorded per run as `drift_group_cor`); S8 is drift plus step, no factor; strength is the whole unwanted part's (shared by the components).
+- S8's layout, every script: 4 and 2 of one group against 2 and 4 of the other in the two batches, so the batch indicator's correlation with the contrast is 1/3; BC 5 and 1 against 1 and 5: 2/3; BM six batches of two, one sample of each group: 0. **D1's factor for the scored comparison is 1 / sqrt(1 - r^2): 1.0607 in S8, 1.3416 in BC, 1.0000 in BM**, with 1, 1 and 5 degrees of freedom spent. BP25 and BP50 change the labels, so the factor is that of the realised labels, run by run.
+
+**(ii) D5's detection probability** (`d5-detection-derivation.py`, output `d5-detection-derivation.txt`: the share of controls with p < 0.05 and its rule-L level drawn from the classic generator's parameters, residual variance 0.25 / chisq(4), loading variance 3 times the median residual variance, two groups; 200 draws per row, 600 for five controls, so a rate near 0.9 carries a standard error of 0.02).
+
+| Controls | Per group | rho | Score | Detection | Read for |
+|---|---|---|---|---|---|
+| 50 oracle | 12 | 0.6 | orthogonalised | 1.00 | R6N12 classic, transcriptomics: the A2 mark applies |
+| 50 oracle | 12 | 0.6 | free draw | 0.96 | R6N12 limpa: applies |
+| 5 standards | 12 | 0.6 | orthogonalised | 0.86 | R6N12 lipid/metab: **below 0.90, "not checked"**; the rate goes into the help |
+| 50 oracle | 6 | 0.6 | orthogonalised | 0.69 | S3 (the ticket's hand figure was "near one half") |
+| 50 oracle | 6 | 0.3 | orthogonalised | 0.00 | C5: the split's own correlation, exactly 0.3, is never among the largest 5 % |
+| 50 oracle | 6 | 0 | orthogonalised | 0.00 | C0 and the other cells with the tie fixed at 0 (P8) |
+| 40 + 10 changed | 6 | no factor | | 1.00 | C3 with the degraded list (A4: at least 80 %) |
+| 40 + 10 changed | 6 | 0, with the factor | orthogonalised | 0.10 | C0 with the degraded list (reported, no mark) |
+| 5 standards | 6 | 0.6 | orthogonalised | 0.28 | S3 lipid/metab (reported) |
+
+At 3 per group rule L gives no level (10 distinct arrangements, below 20). The derivation uses normal errors on the log scale; for transcriptomics it stands for the log-CPM of 5,000 genes and is an approximation, stated as such. The lipid/metab figure takes the whole strength for the factor; with the strength shared with the drift it is lower still.
+
+**(iii) The count rule and the shuffle count in null cells.** The rule (`sva::num.sv`, method "be", 200 row-wise shuffles) counts a pattern while at most 10 % of the shuffles reach its share: the count is at least 1 when the first pattern is reached by at most 20 of 200. If the observed share is exchangeable with its 200 shuffles the number reaching it is uniform on 0 to 200: **one or more patterns counted in 21 / 201 = 10.4 % of null runs; the largest pattern reached by at most 10 shuffles in 11 / 201 = 5.5 %** (A1's statistic, limit 7.5 %). The shuffle rearranges each feature's residuals and removes the group model again, which is not an exact rearrangement of the residual space; the departure from 5.5 % is what A1 measures. In C3 with the decoy layout removed the same figures hold (P6).
+
+### S5.4 Predictions with their magnitudes (simulators)
+
+- **P1.** A1 holds for every statistic of 5.4 in every script that checks it. C3 and S13: one or more patterns counted in about 10 % of runs (derived 10.4 %), the largest pattern reached by at most 10 shuffles in about 5.5 %. S14: D3 "not computable" in most runs of classic and lipid/metab (half missing leaves fewer than 20 features measured in every sample); computed in transcriptomics. Lipid/metab's D5 level on 5 standards is conservative (steps of 0.2): exceedance at or below 5 %.
+- **P2.** As the ticket (no heavy-tail decoy is run; S7's rows are reported).
+- **P3.** D3 counts one or more patterns in at least 95 % of C0's runs and in fewer than 80 % of T025's.
+- **P4.** A3 for D3 holds (median absolute difference at most 0.05) in C3, T025, T05, T1, C0 for the noise term and in C0, C5, S3 for the overlap; S1 (3 per group) is reported and may exceed 0.05.
+- **P4b.** At 6 or more per group the median product of D7 is within 0.05 of the arm's median moderated standard-error ratio for arms 7, 8, 31, 51, 52 (classic, limpa, lipid/metab). At 3 per group it is not required; the half-width ratio exceeds the moderated ratio by qt(0.975, nu1 + d0) / qt(0.975, nu0 + d0) (1.14 at 3 against 3 with one factor and no prior information).
+- **P5.** D5 with the oracle controls: R6N12 at least 80 % (derived 1.00; limpa 0.96); S3 about 0.7 (derived 0.69); C5 below 5 % (derived 0.00); no level at 3 per group. D3's largest share does not see the tie: C5 against C0, area under the curve at most 0.65.
+- **P6.** As the ticket for classic and limpa (S8 and BU with the batch removed: one or more patterns in at least 80 % of runs). Transcriptomics and lipid/metab: S8 holds no factor beside the batch (S5.3 i), so with the batch removed transcriptomics counts one or more patterns in about 10 % of runs; lipid/metab keeps its drift and is reported without a prediction. BU: D2's set median above its level in at least 80 %.
+- **P7.** BN: D2 computed with the nested label, D1 lists the pairs from `inestimable_pairs`; BA: D2 "not computable"; both `aliased` for the batch options, on every run.
+- **P8.** In C0, C4, S7, G4, G6 (classic, transcriptomics, lipid/metab) D5's exceedance with the oracle controls is below 2 % (derived 0.00), and D6's and D7's overlap of arm 7 exceed the random-factor reference in fewer than 2 % of runs. Not read for limpa.
+- **A3 D1.** On the features measured in every sample arm 51's unscaled standard-error ratio to arm 1 (`unscaled_lo` and `unscaled_hi` both) equals D1's factor within 1e-8 in S8, BC and BM: 1.0607, 1.3416 and 1.0000 (classic and lipid/metab). **[open] Limpa:** its test fits with precision weights estimated under each model, so the unscaled ratio differs feature by feature and cannot equal a number of the layout at 1e-8. Options: (a) "not checked" for limpa, D1's cost sentence labelled there as D7 is ("computed without the weights"); (b) judge limpa's median ratio within 0.05 of D1's factor. Recommendation: (a), with the median and range reported; it adds no mark after the fact and keeps the 1e-8 identity where it is a theorem.
+- **A4.** D5 with the degraded list in C3: at least 80 % (derived 1.00); in C0: about 10 %, reported. D8 with the degraded list in C0: after below before (direction only).
+- **Arm 65 (D7 for the batch options), description beside A3:** in S8, arm 51's median product is near D1's factor times the noise term of a batch that explains variance (below 1.06); no mark beyond A3 D7.
