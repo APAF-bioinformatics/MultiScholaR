@@ -233,3 +233,30 @@ Group counts of the public designs (taken from the committed notes of the public
 Frozen: F6.1 to F6.10 at `kit-313-public` d2d8b5d60621ae24fdf6841ce2c9ac7de58a818b (docs-only descendant of the run commit 39a84f881812c056b9f170dfbf61221d0b0b02c2; `git diff 39a84f881 d2d8b5d60`
 over `R tests DESCRIPTION NAMESPACE src inst` and `kit-159`, `kit-295`, `kit-317` is empty). The 11 requests of `request-drafts-public/` are sent under the 100 core-h ceiling (VAL-622/623) with
 `package_commit` and `tools_ref` 39a84f881; the independent audits (Addenda 1 to 3) are READY. Results are read as F6.8 and F6.9 declare.
+
+## F6.12 Public run readings (agent, 2026-12-06)
+Run commit 39a84f881 for every request. 15 runs sent, cumulative 85.04 core-h of the 100 ceiling (11.09 before the public run); per-run rows in `runs.tsv` and `spend.tsv`.
+Ten requests have results; R4a (quartet balanced) has none: its `counted.R` step died with exit 143 (runner shutdown signal) about 23 to 25 minutes after start in all three attempts
+(47506201730, 47520533114, 47529684819), no result written; the third attempt used the VAL-54 limit. The cause is not established (a memory or disk exhaustion of the runner is the open guess; no log with counts was read).
+Instrument events: R5a first send hit its 60 minute draft timeout (exit 124); the first R5a re-send (rs1) ran to the end but its declared output names carried `-rs1-rs1` (my generator bug), so nothing was collected; rs2 corrected both and is the R5a result of record.
+
+Rule (i)/(ii) readings, reference = counted baseline-091 of each request (exact equality, `seconds` excluded): every unit of r1a, r1b, r2, r4b, r5a (six SEQC sites), r5b, r6a, r6b, r6c and r8 passes both.
+The baseline variants not asked for (designs B and N2) and the baseline-only airway-full unit are outside the comparison. No harness cause and no package cause (the KIT-315 entry path included) was found, so no unit is "not comparable".
+All 18 scorer pins ok in every run.
+
+F6.8 reading (the control count is read from the cell's own record; `ruvFirstPassKeepCount(T, s, 0, "ceiling")` for s 0.75, 0.5, 0.25, 0.1): p15 DIA control_set_n 3484/2323/1162/465, F 4834: the band is the single value T = 4645 (complete case T = F does not fit, 189 features were not tested); p15 limpa 4575/3050/1525/610, F 6099: band T = 6099 (complete case); TMT 3475/2317/1159/464, F 4633: band T = 4633 (complete case). Legacy control_set_n equals the s075 cell in all three. RUV applied in every cell. PASS.
+
+5.4 non-inferiority readings against the counted 0.75 cell (a set fails a share when any of its measures fails):
+| Set | s050 | s025 | s010 | note |
+|---|---|---|---|---|
+| SEQC (6 sites), median calls | pass | pass | pass | calls rise with a smaller share; legacy collapses to a median of a few calls |
+| Schurch n6 median TPR (0.694 at s075) | pass (0.733) | pass (0.748) | pass (0.747) | legacy 0.200 |
+| Schurch full TPR (0.895) | pass (0.947) | pass (0.979) | pass (0.983) | legacy 0.140 |
+| Quartet batch median TPR (0.836) | pass | pass | pass | legacy 0.084; Quartet balanced: no result |
+| p15 DIA FDP, each contrast | pass (largest rise 0.049, contrast D-C) | FAIL (D-B +0.053, D-C +0.060) | FAIL (D-B +0.084, D-C +0.085) | |
+| p15 limpa FDP, each contrast | pass | pass | pass | largest rise 0.013 |
+| TMT TPR and FDP | pass | pass | pass | largest FDP rise 0.031 (s010) |
+| T-L4 median level TPR and Pearson (levels c0, h, c2) | pass | pass | pass | per-level Pearson drop at s010 in c2 D5-D6 0.059 is inside the median-level rule |
+| ST002402 s2 median false calls | pass (0 and 0) | FAIL (Pos 93 vs 0) | FAIL (Pos 187 vs 0) | s3 reported only: Pos 6.5 at s075, 101 at s050 |
+T-L4 reading: the median over the three levels (c0, h, c2) of the per-level mean over contrasts; the ticket does not define "level" beyond that, so this is a stated choice.
+These are valid results, not re-run. Under 5.4 the DIA and the lipidomics guards disqualify s025 and s010 for their omics; Quartet balanced is not read.
