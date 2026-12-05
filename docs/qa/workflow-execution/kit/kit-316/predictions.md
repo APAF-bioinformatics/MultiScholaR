@@ -601,3 +601,27 @@ At 3 per group rule L gives no level (10 distinct arrangements, below 20). The d
 ### E18 addendum (committed before the re-send `kit316-o-batch-resend1`): the one test of run 47511551001 that gave no result
 
 Run 47511551001 was as predicted on both sides except T12: on both sides it stops with `could not find function "kit316RouteObject"`. The test stood above the helpers it calls (`kit316RouteObject`, `kit316RouteListed`), so it never reached its expectations after the 23rd: a defect of the test file's order, with no result (VAL-537: the cause is identified, the fix touches the test file's order alone, no expectation changes, the re-send is recorded). Correction: the test is moved, unchanged, below the two helpers. **Re-send: the panel file on the head alone.** Prediction: `ok`, 666 expectations (655 + the 11 of T12 not reached), none failed. The base side of T12 (a guard, predicted to pass on the base) is not requested again and stays unobserved; the fail-first evidence of every other new test is in run 47511551001. If T12 fails on the head on an expectation, that is a result and is reported, not corrected a second time. Projection: about 1.8 core-h, to about 141 of 170.
+
+## CP. The correction pass after the implementation audit (AUDIT-KIT-316-impl-20261205; ledger VAL-637; one pass)
+
+**Bounded item.** The audit's findings I-01 to I-14 under the coordinator's rulings in VAL-637, and nothing else. Outcome: D8 computes on the DIA-limpa route and is shown to compute through every route's own kernel (I-01, I-02); the freeze reads as the ticket does in three cells (I-04); the automatic shuffle's size limit is the size the measured timing completes inside the deadline, the run-order text is corrected, the order is pinned and "Compute" is driven in the application (I-05); the scorer and the counted shard plan are committed with a presence check and the instrument gate (I-03); the freeze is pinned by a pushed commit (I-10); the full pass with R CMD check runs on the final tree with base sides (I-06); the small findings are repaired and the rest recorded as limits (I-07 to I-09, I-11 to I-14). Files: `R/utils_workflow_dia_products.R` (the D8 kernel of `diaRuvDiagnosticsRunInputs`), `R/func_ruv_diagnostics.R` (one constant), `R/mod_omic_norm_ruv_diagnostics.R` (a dropped request, D1's label under limpa), the two KIT-316 test files, `test-kit261-norm-run-button.R`, the run copies, and this ticket's records. Exit: the stop point for a narrow re-check, before any counted request. No RUV or DA compute function is edited.
+
+### CP-T. The timing grid for the automatic size limit (committed before the request `kit316-s-timing-grid-1`; simulator line)
+
+**Why a grid and not the one number.** The measured timing of record (`pilot/k316-timing.tsv`) is one shape near the limit: 20,000 features by 100 samples, 400 s for one estimate and 782 s for the two-variant request. Scaled by the size alone (complete features times samples squared) that gives 195 s at 5e7. Read with the two other measured shapes (1,000 by 12 and 20,000 by 500) the time per decomposition is not proportional to the size: it fits c p + a p n + b p n^2 with c = 1.17e-5, a = 3.43e-7, b = 5.35e-9 seconds (p complete features, n samples; three points, three constants, so a description and not a test). The estimate shuffles every row in R, so a matrix of many features and few samples costs more per unit of size than the measured shape. The limit is therefore measured on several shapes before the constant is set.
+
+**The run.** `sim/k316_timing.R <out> grid`: the two-variant shuffle request (a declared batch; `requested = TRUE`, so no size limit and no deadline; one core, reference BLAS) on fourteen shapes: sizes 1e7, 2e7, 3e7 and 5e7 at 24, 48 and 100 samples (features = size / samples squared), and 20,000 and 60,000 features at 12 samples. Seconds, megabytes and statuses only. The head is d814f6dc8's package with this script; the request does not read the constant.
+
+**Predictions (seconds of the two-variant request, by the fitted description; each within 30 %).**
+
+| samples | 1e7 | 2e7 | 3e7 | 5e7 |
+|---|---|---|---|---|
+| 24 | 161 | 321 | 482 | 803 |
+| 48 | 71 | 141 | 212 | 353 |
+| 100 | 40 | 80 | 120 | 200 |
+
+At 12 samples: 133 s for 20,000 features (size 2.9e6) and 400 s for 60,000 (size 8.6e6). Every status `ok,ok,ok`.
+
+**The rule that sets the constant, fixed now.** `RUV_DIAGNOSTICS_AUTO_SIZE` becomes the largest of 5e7, 3e7, 2e7 and 1e7 at which the request ends in at most 270 s (the 300 s deadline less a tenth for a slower machine) on all three shapes of that size. If none does, the constant is 1e7 times the smallest ratio of 270 to the measured seconds at 1e7, rounded down to one digit, and that is reported. The two shapes at 12 samples are below every candidate and are not part of the rule: they are reported, and a request that outlasts the deadline below the limit keeps the status `timed_out` (ticket 3.7), which is recorded as a limit with the shapes it was seen on. Predicted outcome: 1e7 (2e7 fails on 24 samples by about a fifth; 3e7 and 5e7 fail there by more).
+
+**Projection.** About 60 minutes of requests and 10 of installation in one job: about 4.7 core-h, simulator line (66.63 recorded; ceiling 470 with the counted plan's 367.9 reserved, so 35.5 free before it).
