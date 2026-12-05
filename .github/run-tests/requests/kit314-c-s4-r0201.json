@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-314 counted shard S4 runs 201 to 300, 9 run cells plus BN and BA, package head 9c44a281; counted-shard-plan.md; released by the coordinator 2026-12-06",
+  "label": "KIT-314 counted s4 201-300",
+  "package_commit": "9c44a2811c871daba7f01d19420922bdf1acd552",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_s4.R",
+        "k314-c-s4-r0201",
+        "100",
+        "100",
+        "4",
+        "S8,B0,BP25,BP50,BU,BC,BM,BN,BA,C3-k314,C4-k314",
+        "201"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,17,51,52"
+      },
+      "out": "k314-c-s4-r0201",
+      "out_pattern": "\\.(tsv|txt|log)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
