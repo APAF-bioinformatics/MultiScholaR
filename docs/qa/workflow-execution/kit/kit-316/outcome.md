@@ -1,4 +1,4 @@
-# KIT-316 outcome (in progress: engineering part verified on its base; origin/v0.9-staging with KIT-312 + KIT-315 merged; D6, T12 and the validation stages parked)
+# KIT-316 outcome (in progress: engineering part verified on its base; origin/v0.9-staging with KIT-312 + KIT-315 and b51b7ba1 (KIT-313) merged; D6 built; T12 and the validation stages parked)
 
 Branch `kit-316` on 91d97960 (KIT-314 Part A head), with origin/v0.9-staging 53ab6227 (KIT-312 + KIT-315) merged at 41fe8400. Ticket r1.2, sha256 `7a2372f7...dc02`.
 
@@ -6,7 +6,7 @@ Branch `kit-316` on 91d97960 (KIT-314 Part A head), with origin/v0.9-staging 53a
 
 | Item | Waits for | Reason |
 |---|---|---|
-| D6 (the estimated factors) | KIT-313 on staging | it calls `ruvFactorDesignCorrelation` and `ruvDesignCorrelationReference`, which exist only on branch kit-313 |
+| D6 (the estimated factors) | released: KIT-313 landed (b51b7ba1); built, see "D6, after KIT-313 landed" below | it calls `ruvFactorDesignCorrelation` and `ruvDesignCorrelationReference` |
 | T12 (shipped gates in all four omics) | KIT-314 (coordinator, 2026-12-05: T12 waits with the batch options) | its second half reads the batch options; the section is on for all four omics since the merge of staging |
 | D1's cost clause and D7 for `batch_in_model` and `groups_all_features_batch` | KIT-314 Part B | the options do not exist yet |
 | Simulator lifecycle and pilot, `predictions.md` section 5, arms 61 to 65 | KIT-314 Part C (cells and seed table) and KIT-313's run copies | ticket 5.1: the predictions are frozen only after both tables are committed; no request before the freeze |
@@ -104,6 +104,32 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 - **Still as before this merge:** KIT-314's run copies pinned at 85f528d1 (item 14 below), the lipid/metab run copy, the lifecycle of record.
 - **VAL-597 (the legacy transcriptomics grid will estimate on upper-quartile counts, KIT-318) and D7.** D7's computation does not depend on that arm: it reads whatever factors the run put in the model. No mark of section 5 and no unit of the public stage depends on it either (arms 62 to 65 follow the script's arms 7, 8, 31, 51 and 52, which already estimate on upper-quartile counts; 6.3 runs the after diagnostics for `groups_all_features` and `supplied_controls` only). What does depend on it is description: (1) the explanation recorded above, "the D7 noise term of 1.00 beside D3's 0.65 on the automatic grid's run", rests on the grid running `RUVSeq::RUVs` on raw counts so that its first factor is sequencing depth; after KIT-318 that cause is gone, the noise term of the grid's run should fall towards D3's number, and the reproduction (`d7-noise-reproduction.py`: 1.00, 1.04, 1.03) describes the 0.9.1 kernel only; (2) the D3 and D7 sentences of the grid's run in the captured outputs of the module journeys will change (predicted drift, for the VAL-410 re-record; no test of this ticket compares those numbers); (3) the note for the legacy-pipeline change report ("under the automatic grid the first transcriptomics factor can be sequencing depth") becomes the before-state of that change. Nothing is edited now; the paragraph above is to be marked "as of 0.9.1's kernel" when KIT-318 is merged here.
 - **VAL-595 suspended (VAL-598): the lipid/metab pre-selection stays Skip.** No text, test or diagnostic of this ticket mentions or reads the pre-selection (searched: the two diagnostics files, the `diag_` strings, this file and `predictions.md`), so nothing changes here.
+
+## D6, after KIT-313 landed (coordinator, 2026-12-05: implementation and unit tests only; no simulator or counted send, no section-5 freeze, until KIT-314 lands and the run copies are re-pinned)
+
+**Bounded item.** D6 in the package with its unit tests (ticket 3.3, 3.5, 3.6, T7); arm 64 and its reference arm 31 in the run copies, in code only; D7's reading under the first pass is the simulator's mark on H65 (5.4 A2) and stays unsent. Exit: the fail-first pair of prediction E12 as predicted, and a parse check of the run copies.
+
+**What was built.**
+- `ruvDiagD6` (`R/func_ruv_diagnostics.R`): per factor the multiple correlation with the groups and, with a declared batch, with the batch; all factors jointly with the groups by `ruvFactorDesignCorrelation`; references by `ruvDesignCorrelationReference` with k = 1 beside each factor, the run's k beside the joint value, and k = 1 on the batch column beside the batch values (K-13). Neither KIT-313 function, nor `ruvDesignSeInflation`, is edited. Statuses: `ok`, `legacy_option`, `no_terms` (the run estimated no factor), `not_computable` (one group). It is returned with D7 by the cheap part of the after stage, and is computed under declared technical replicates as without them (ticket 3.5).
+- The run inputs of the three routes carry two more fields: the per-factor values the step saved for UVR-070, and whether the step ran KIT-313's check. No RUV record field, product field or warning class is added (T10).
+- Panel: one sentence per factor, one per factor for the batch when declared, one for the joint value; the plot (each factor's sample values by group, one panel per factor, colour by the batch when declared) with its sentences as alternative text; heading "The estimated factors". The record section keeps every number and drops the sample values, as for D4.
+- Run copies (code only): D6 is in the after-stage product of arms 62, 63 and 64, so its leaves are in their rows; the direct-call comparison of arm 62 now covers D6 and D7; the lifecycle's complete set gains H65 with arms 31 and 64 and expects a D6 status; `k316Arms` runs the reference arm 31 on H65 only (the base scripts offer it on every cell, and one arm list serves a whole request).
+
+**Engineering choices and readings (mine; for the coordinator and the auditor).**
+1. *"The recorded UVR-070 value, not recomputed."* The steps of classic proteomics, DIA with limpa, lipidomics and metabolomics save the check with one value per factor in their product; D6 shows those (`association_source = "recorded"`). The transcriptomics step keeps the record fields only, which hold the largest value and not one per factor (`ruvGroupAssociationRecordFields`). Adding the per-factor values there would add a field to the RUV step's outcomes, which T10 forbids. So for transcriptomics, and for the run copies (which have no step record), D6 calls UVR-070's own function on the same factors (`association_source = "computed"`); the route test asserts that its largest value is the recorded one.
+2. *Under `first_pass_nulls`* (ticket section 9): the product holds the joint value and its reference for every new design; the sentence leaves the joint clause out whenever the step ran KIT-313's check, whose own text reads that value. The flag is "the step saved KIT-313's check", not the design's name, so a replay of a record made under the earlier rule (no check, no KIT-313 text) shows the joint clause.
+3. *One factor.* With k = 1 the joint value is the factor's own value with the same reference; the joint sentence is shown only for two or more factors.
+4. *"D6 adds only numbers they do not show" (3.6).* UVR-070's text shows the largest per-factor value for every new design, and the ticket's own draft of D6 prints each factor's value. I read the rule as: no second verdict and no second reading of the joint value. D6's per-factor sentence therefore repeats, for the factor with the largest value, the number UVR-070's text shows, beside a different reference (a random factor, where UVR-070 gives its detection limit). With one factor under the first pass the same number also stands in KIT-313's text. For the owner's wording pass.
+5. *A legacy option: one sentence.* The ticket replaces D6, D7 and D8 by one sentence. Before this commit D7 and D8 each showed it; now the product holds the status for all three and the sentence is shown once, under D7's heading. One existing expectation of T14 changed with it (D8's legacy status now gives no sentence).
+6. *Technical replicates.* D6 is shown as the ticket says. Its reference treats the injections as exchangeable samples, like KIT-313's check does; the ticket's rule K-11 withholds the other chance levels under technical replicates but names D6 as shown. Not changed; stated for the owner.
+7. *Samples.* The recorded per-factor values are the step's, on all its samples; the joint value and the plot use the samples that have a group, as every other diagnostic.
+
+**Not done here, and why.**
+- The three medians per reference arm (ticket 5.1: unmoderated and moderated standard-error ratios and the half-width ratio against arm 1) are not built, for arm 31 or any other. They hook into each script's test function, and KIT-314's landed copies change those (arm 7 under VAL-590, the package route in lipid/metab). Built once, on the re-pinned copies, at the merged-head step.
+- Arm 65, reference arms 51, 52 and 17, the batch options' D6 (under `groups_all_features_batch` D6 must read the factors alone, not the batch columns of the model) and T12: KIT-314.
+- No lifecycle ran with D6, arm 64 or arm 31: the lifecycle of record is the merged head's.
+
+**Verification.** Prediction E12; runs in `runs.tsv`.
 
 ## Simulator lifecycle, timing and timing-only pilot (prediction L1 and its addendum A; coordinator's direction, 2026-12-05)
 
@@ -225,7 +251,7 @@ The lines of 6.2 that this stage overran: lifecycle with the timings 11.3 agains
 
 ## Draft strings for the owner (VAL-560 F)
 
-Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (91 entries, `R/utils_omic_gui_config.R`) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).
+Every entry of `omicGuiRuvTexts` whose name starts with `diag_` (97 entries, `R/utils_omic_gui_config.R`) is a draft for the owner: the headings, the captions of the two stages, the rule L sentences, one or more sentences per diagnostic and status, the plot axis titles and the D1 table heading. The table with one row per entry is written when the routes are in (their statuses add no further text).
 
 ### The list, as written in `omicGuiRuvTexts` (`R/utils_omic_gui_config.R`, at commit time lines 1687 to 1804)
 
@@ -250,6 +276,7 @@ diag_d3_heading = "Patterns left after the groups",
 diag_d3_batch_heading = "Patterns left after the groups and the batch",
 diag_d4_heading = "What the patterns go with",
 diag_d5_heading = "Your control features between the groups",
+diag_d6_heading = "The estimated factors",
 diag_d7_heading = "Effect on your comparisons",
 diag_d8_heading = "Controls not used for the estimate, before and after",
 # Rule L. %s: the labels rearranged, where, the level, the arrangements.
@@ -318,6 +345,9 @@ diag_d5_unreached = paste("Controls that the unwanted variation does not reach (
     "show nothing here."),
 diag_d5_none_in_data = sprintf("None of the %%s control %s of your list is in the data.", features),
 diag_d5_none_usable = sprintf("None of your %%s control %s was measured in enough samples of every group.", features),
+diag_d6 = "Factor %s against your groups: %s (a factor unrelated to your groups: at most %s in 95 of 100).",
+diag_d6_batch = "Factor %s against your batch: %s (a factor unrelated to your batch: at most %s in 95 of 100).",
+diag_d6_joint = "All %s factors together: %s (unrelated factors: at most %s).",
 diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
     "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
     "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
@@ -350,6 +380,8 @@ diag_axis_controls = "Number of controls",
 diag_axis_flat = "Expected when no control differs",
 diag_axis_pattern = "Pattern %s (groups removed)",
 diag_axis_group = "Group",
+diag_axis_factor = "Factor %s",
+diag_axis_factor_value = "Value of the factor in each sample",
 diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
 diag_axis_before = "Before the removal",
 diag_axis_after = "After the removal",

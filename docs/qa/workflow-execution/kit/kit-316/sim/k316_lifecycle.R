@@ -7,12 +7,13 @@
 # K316_LIFECYCLE=1: no diagnostic value, no measure and no k is written; the statuses, the seconds, the generator record
 # and the largest difference to the direct calls are. <out dir>/lifecycle-<s>-rows.tsv keeps the rows of the five runs
 # (the redacted columns as they are, blank) and lifecycle-<s>-seconds.tsv the seconds per cell and arm.
-#   complete  cells C0, CR, T025, R6N12, S8, BN and BA, 5 runs each (9101-9105), arms 1, 2, 7, 8, 61, 62, 63:
+#   complete  cells C0, CR, T025, R6N12, S8, H65, BN and BA, 5 runs each (9101-9105), arms 1, 2, 7, 8, 31, 61, 62, 63, 64:
 #             the run copy exits 0 and finished; the k316 columns are present; every arm 61, 62 and 63 row is there
 #             with a status and none crashed (BN and BA: arms 1 and 61 only; S8 has no arm 63 where it is one of
-#             KIT-314's declaration cells, which run no arm 8: classic, limpa, transcriptomics); an `ok` row holds a status for each of
+#             KIT-314's declaration cells, which run no arm 8: classic, limpa, transcriptomics; arm 64 and its
+#             reference arm 31 on H65 and on no other cell); an `ok` row holds a status for each of
 #             its diagnostics in every assay and at least one value; the seeds equal the rule (100000 + 10000 x cell
-#             index + run); arm 61 (D2, D5) and arm 62 (D7) equal the direct calls of the statistics on the same data
+#             index + run); arm 61 (D2, D5) and arm 62 (D6, D7) equal the direct calls of the statistics on the same data
 #             (within 1e-12); the generator record shows the new cells' settings realised (T025 strength 0.25; CR's
 #             factor not orthogonal to the groups; R6N12 12 per group and rho 0.6, realised exactly where the
 #             generator fixes the tie); BN's and BA's declared layouts are KIT-314's (`aliased` for its options); the
@@ -35,11 +36,11 @@ here <- dirname(sub("^--file=", "", grep("^--file=", commandArgs(FALSE), value =
 dir.create(out_dir, recursive = TRUE, showWarnings = FALSE)
 base_dir <- file.path(tempdir(), "k316-base")
 facts <- list(
-    s1 = list(base = "s1_classic.R", runs = "s1-runs.tsv", log = "s1-runs.log", meta = "s1-runs.meta.txt", assays = "proteins", s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE),
-    s2 = list(base = "s2_limpa.R", runs = "s2-runs.tsv", log = "s2-errors.tsv", meta = "s2-runs.meta.txt", assays = "proteins", s8 = 18L, fixed_tie = FALSE, s8_declared = TRUE),
-    s3 = list(base = "s3_trx.R", runs = "s3-runs.tsv", log = "s3-events.tsv", meta = "s3-runs.meta.txt", assays = "genes", s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE),
-    s4 = list(base = "s4_lipid_metab.R", runs = "s4-runs.tsv", log = "s4-notes.tsv", meta = "s4-runs.meta.txt", assays = c("pos", "neg"), s8 = 15L, fixed_tie = TRUE, s8_declared = FALSE))[[simulator]]
-cell_index <- c(C0 = 0L, S8 = facts$s8, T025 = 43L, CR = 46L, R6N12 = 47L, BN = 37L, BA = 38L)
+    s1 = list(base = "s1_classic.R", runs = "s1-runs.tsv", log = "s1-runs.log", meta = "s1-runs.meta.txt", assays = "proteins", s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE, h65 = 22L),
+    s2 = list(base = "s2_limpa.R", runs = "s2-runs.tsv", log = "s2-errors.tsv", meta = "s2-runs.meta.txt", assays = "proteins", s8 = 18L, fixed_tie = FALSE, s8_declared = TRUE, h65 = 25L),
+    s3 = list(base = "s3_trx.R", runs = "s3-runs.tsv", log = "s3-events.tsv", meta = "s3-runs.meta.txt", assays = "genes", s8 = 15L, fixed_tie = TRUE, s8_declared = TRUE, h65 = 22L),
+    s4 = list(base = "s4_lipid_metab.R", runs = "s4-runs.tsv", log = "s4-notes.tsv", meta = "s4-runs.meta.txt", assays = c("pos", "neg"), s8 = 15L, fixed_tie = TRUE, s8_declared = FALSE, h65 = 22L))[[simulator]]
+cell_index <- c(C0 = 0L, S8 = facts$s8, H65 = facts$h65, T025 = 43L, CR = 46L, R6N12 = 47L, BN = 37L, BA = 38L)
 runs_wanted <- 9101:9105
 k316_columns <- c("dg", "dg_n", "dg_status", "dg_time", "dg_mem", "dg_direct", "gen")
 measure_columns <- c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse")
@@ -79,8 +80,8 @@ hasStatuses <- function(text, diagnostics) {
 }
 
 # ---- complete --------------------------------------------------------------------------------------------------------
-cells <- c("C0", "CR", "T025", "R6N12", "S8", "BN", "BA")
-complete <- runCopy("complete", paste(cells, collapse = ","), "1,2,7,8,61,62,63")
+cells <- c("C0", "CR", "T025", "R6N12", "S8", "H65", "BN", "BA")
+complete <- runCopy("complete", paste(cells, collapse = ","), "1,2,7,8,31,61,62,63,64")
 runs <- readTable(file.path(complete$dir, facts$runs))
 addCheck("complete: the run copy exits 0", identical(as.integer(complete$status), 0L), sprintf("exit status %s; output %s", complete$status, complete$output))
 addCheck("complete: the run finished (the meta file says so)", finished(complete$dir), file.path(complete$dir, facts$meta))
@@ -90,10 +91,11 @@ if (!is.null(runs)) {
     addCheck("complete: the k316 columns are present", all(k316_columns %in% names(runs)), paste(setdiff(k316_columns, names(runs)), collapse = ","))
     addCheck("complete: no row crashed", !any(runs$status == "crashed"), sprintf("%d crashed row(s): %s", sum(runs$status == "crashed"),
         paste(unique(paste(runs$cell, runs$arm)[runs$status == "crashed"]), collapse = ", ")))
-    expected <- list(`61` = c("d1", "d2", "d5", "d3", "d4"), `62` = c("d2", "d5", "d7"), `63` = c("d2", "d5", "d7", "d8"))
+    expected <- list(`61` = c("d1", "d2", "d5", "d3", "d4"), `62` = c("d2", "d5", "d6", "d7"), `63` = c("d2", "d5", "d6", "d7", "d8"),
+        `64` = c("d2", "d5", "d6", "d7"))
     for (cell in cells) for (arm in names(expected)) {
         rows <- rowsOf(runs, cell, arm)
-        if ((cell %in% c("BN", "BA") && arm != "61") || (cell == "S8" && arm == "63" && facts$s8_declared)) {
+        if ((cell %in% c("BN", "BA") && arm != "61") || (cell == "S8" && arm == "63" && facts$s8_declared) || (arm == "64" && cell != "H65")) {
             addCheck(sprintf("complete: %s runs no arm %s", cell, arm), nrow(rows) == 0L, sprintf("%d rows", nrow(rows)))
             next
         }
@@ -105,6 +107,10 @@ if (!is.null(runs)) {
             nrow(ok) > 0L && all(hasStatuses(ok$dg_status, expected[[arm]])) && all(as.numeric(ok$dg_n) >= 1) && !anyNA(ok$dg_time),
             sprintf("%d ok rows; statuses of the first: %s", nrow(ok), if (nrow(ok)) ok$dg_status[[1L]] else ""))
     }
+    reference <- runs[as.character(runs$arm) == "31", , drop = FALSE]
+    addCheck("complete: the reference arm 31 runs on H65 for runs 9101-9105 and on no other cell",
+        nrow(reference) > 0L && all(reference$cell == "H65") && setequal(reference$run, runs_wanted),
+        sprintf("%d rows in %s", nrow(reference), paste(unique(reference$cell), collapse = ",")))
     for (cell in c("BN", "BA")) {
         rows <- runs[runs$cell == cell, , drop = FALSE]
         addCheck(sprintf("complete: %s runs arms 1 and 61 only", cell), setequal(as.character(rows$arm), c("1", "61")), paste(unique(rows$arm), collapse = ","))

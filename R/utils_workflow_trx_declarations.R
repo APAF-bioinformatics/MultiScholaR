@@ -1318,7 +1318,9 @@ trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
     run <- list(legacy = FALSE, terms = if (ncol(W) > 0L) W[runs, , drop = FALSE],
         test_values = log_cpm[rownames(log_cpm) %in% rownames(trxAssayInputs(object)$counts), , drop = FALSE],
         all_features = identical(declared$control_rule, "all_features"), estimate = grid$k_estimate, supplied = supplied, k = k,
-        ruv_values = log_cpm, kernel = kernel)
+        ruv_values = log_cpm, kernel = kernel,
+        # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
+        first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes))
     list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = list(values = log_cpm, design = rows,
         units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
 }

@@ -746,6 +746,72 @@ test_that("T13 the proteomics action reads the head before a run and, after it, 
     expect_identical(names(buildWorkflowAnalysisRecord(manager)$ruv_diagnostics), c("before", "after"))
 })
 
+# ---- On-disk audit F-01: on a managed proteomics session the diagnostics are the worker's alone ------------------------
+
+test_that("F-01 while another module's action holds a managed proteomics session nothing is computed or read here, and the requests are queued once it is free", {
+    manager <- kit316ProtStore()
+    queued <- list()
+    runner <- list(run = function(actions, done = NULL, failed = NULL, dropped = NULL) queued[[length(queued) + 1L]] <<- actions,
+        step = list(active = function() NULL))
+    application <- new.env()
+    application$active <- "another-module-action"
+    # the KIT-082 probe: what the controller would call to compute the diagnostics or to read a state or a table
+    reads <- character()
+    action <- computeWorkflowDiaRuvDiagnosticsAction
+    components <- readWorkflowExecutionComponents
+    table <- materializeWorkflowTable
+    local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) runner,
+        workflowSessionApplication = function(session) application,
+        computeWorkflowDiaRuvDiagnosticsAction = function(...) {
+            reads <<- c(reads, "computeWorkflowDiaRuvDiagnosticsAction")
+            action(...)
+        },
+        readWorkflowExecutionComponents = function(...) {
+            reads <<- c(reads, "readWorkflowExecutionComponents")
+            components(...)
+        },
+        materializeWorkflowTable = function(...) {
+            reads <<- c(reads, "materializeWorkflowTable")
+            table(...)
+        }, .package = "MultiScholaR")
+    log <- character()
+    normData <- NULL
+    server <- function(input, output, session) {
+        workflowData <- shiny::reactiveValues(state_manager = manager, state_update_trigger = 0L, ruv_control_list = NULL)
+        normData <<- shiny::reactiveValues()
+        registerProtNormRuvDiagnosticsRequests(input, function() "normalization", workflowData, normData, function(text) log <<- c(log, text))
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        # held: no request, nothing computed, no state or table read, and the head is still to be requested
+        expect_length(queued, 0L)
+        expect_identical(reads, character())
+        expect_null(shiny::isolate(normData$ruv_diagnostics_head))
+        # the analyst's "Compute" waits as well
+        session$setInputs(ruv_diag_compute = 1L)
+        session$elapse(600)
+        expect_length(queued, 0L)
+        expect_identical(reads, character())
+        # free: the stage's two requests and the analyst's go to the worker; this process still computes and reads nothing
+        application$active <- NULL
+        session$elapse(600)
+        expect_length(queued, 2L)
+        operations <- unlist(lapply(queued, function(actions) vapply(actions, function(action) action$operation, "")))
+        expect_identical(operations, rep("normalization-ruv-diagnostics", 3L))
+        asked <- vapply(queued, function(actions) isTRUE(actions[[1L]]$parameters$requested), logical(1L))
+        parts <- lapply(queued, function(actions) vapply(actions, function(action) action$parameters$part, ""))
+        expect_identical(parts[!asked], list(c("cheap", "shuffle")))
+        expect_identical(parts[asked], list("shuffle"))
+        expect_identical(unique(unlist(lapply(queued, function(actions) vapply(actions, function(action) action$parameters$stage, "")))), "before")
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_head), paste("before", getWorkflowStateReference(manager)$entity_id))
+        expect_identical(reads, character())
+        expect_identical(log, character())
+        # once requested, nothing is asked again
+        session$elapse(600)
+        expect_length(queued, 2L)
+    })
+})
+
 # ---- The transcriptomics route in process: the before stage on the TMM log-CPM, the after stage on what the run saved
 
 # The KIT-040 corpus generator's small corpus (three biological samples per group, two runs each), filtered and with QC

@@ -186,6 +186,20 @@ A head failure in a file predicted `ok`, or a difference outside classes 2 and 3
 ### E11 addendum (committed before the re-send): the one file of run 47431910208 that was not as predicted
 `test-kit312-trx-controls-removed.R` gave 23 passed and 2 failed on both sides. Both failures are the corpus manifest digest inside `trxDeclReference` (`helper-workflow-trx-declarations.R:34`), which differs off the laptop unless the request sets `MULTISCHOLAR_TRX_MANIFEST_NOTE=1` (the switch every request that runs a `trxDeclReference` file sets; request `kit316-h-merged-1` did not). An instrument defect of the request, the same on base and head, no result (VAL-54). Re-send 1 of at most 3: that file alone on the head with the switch set, no base side. Prediction: `ok`, 31 expectations, none failed.
 
+## E12. D6, the estimated factors, after KIT-313 landed (merge d69c18d27; committed before the request `kit316-i-d6-1`)
+
+Bounded item (coordinator, 2026-12-05): D6 in the package, with its unit tests; no simulator send. Head = the commit that holds this text; base + files = the tree of f3f75deef (the merged head before D6) with the two KIT-316 test files of the head.
+
+What the head adds: `ruvDiagD6` (per factor the multiple correlation with the groups, with the batch when one is declared, the joint value by `ruvFactorDesignCorrelation`, the references by `ruvDesignCorrelationReference` at k = 1 and at the run's k), returned with D7 by the cheap part of the after stage; the per-factor values are the ones the step saved for UVR-070 where its product keeps them (classic proteomics, DIA with limpa, lipidomics, metabolomics) and UVR-070's own function on the same factors where it keeps only the largest (transcriptomics); the sentences, the plot, the heading and the record section; a legacy option now gives one sentence for D6, D7 and D8 together (under D7's heading), where D7 and D8 each gave it before.
+
+**Predictions.**
+- `test-kit316-ruv-diagnostics.R`: head, all 37 tests pass. Base + files: the four tests named "T7 D6: ..." fail (`ruvDiagD6` does not exist), the other 33 pass.
+- `test-kit316-ruv-diagnostics-panel.R`: head, all 17 tests pass. Base + files: ten fail, each on an expectation that names D6 or the single legacy sentence: "the product after a run holds D2, D5, D6 and D7 ...", "T11 the record section keeps every value ...", "T9 no diagnostics text gives a verdict ...", "T14 every sentence is a template ...", "T14 D6: one sentence per factor ...", "T15 with declared technical replicates ...", "T13 the registered action gives the numbers ...", "T13 after a first-pass run D6 and D7 read the run's own factors ...", "T13 the proteomics action ...", "T13 the transcriptomics action ...". The other seven pass on both sides: the cheap product before a run, the section of T14, T16, the T8 T10 guard, the record and its replay of T11, the managed session of T13 and the T9 guard.
+- In the first-pass route test the lipidomics step runs KIT-313's check at k = 2 on complete data and does not refuse (the limits table holds no row); D6's joint value equals the step's recorded `ruv_design_correlation` within 1e-12 and its per-factor values are the recorded ones, bit for bit.
+- Not run here and not claimed: the dependents, R CMD check and every other test file on the merged head (the merged-head engineering pass after KIT-314); no simulator request.
+
+One correction pass if a prediction fails (AGENTS.md); a mechanics failure with no result is re-sent under VAL-54.
+
 ## Frozen ahead of section 5 (coordinator, 2026-12-05)
 
 **P-R13, the denominator.** Per contrast, the share above an overlap of 5 and the reading "lead by the share" are computed among the features with a missing value among the samples of that contrast's two groups (`pair_missing` and its count above 5 in D7's record), as ledger row VAL-563 reads. The reading's count (features above an overlap of 5) stays as ticket 5.5 writes it, over features with a missing value in any sample. This is fixed before any public request and is not changed by a result.

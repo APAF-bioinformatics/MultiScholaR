@@ -7,8 +7,8 @@
  * DRAFT WORDING FOR THE OWNER (KIT-316, VAL-559, VAL-562). The normalisation tab shows diagnostics that describe your data
    before and after a correction for unwanted variation (RUV): how the batches are laid out against the groups, how much a
    declared batch explains, the patterns in the residuals and how far they overlap each group comparison, whether a pattern
-   follows a recorded column, whether the supplied controls differ between groups, and after a run what the factors cost each
-   comparison. They describe; no setting, default or limit reads them. Their values are kept in the analysis record.
+   follows a recorded column, whether the supplied controls differ between groups, and after a run how the estimated factors
+   sit against your groups and your batch and what the factors cost each comparison. They describe; no setting, default or limit reads them. Their values are kept in the analysis record.
 
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control

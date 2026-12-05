@@ -9,6 +9,7 @@
 #   D3 patterns left after the groups              ruvDiagD3
 #   D4 what the patterns go with                   ruvDiagD4
 #   D5 the control features between the groups     ruvDiagD5
+#   D6 the estimated factors                       ruvDiagD6
 #   D7 the effect on each comparison               ruvDiagD7
 #   D8 held-out controls, before and after         ruvDiagD8
 # Rule L (one rule for every level drawn by rearranging labels) is `ruvDiagLabelLevel`.
@@ -806,6 +807,53 @@ ruvDiagD7 <- function(values, group, terms, legacy = FALSE, technical_replicates
 }
 
 # ------------------------------------------------------------------------------------------------------------------
+# D6: the estimated factors (after a run of a new design that estimated at least one factor).
+# ------------------------------------------------------------------------------------------------------------------
+
+#' D6. The run's estimated factors against the groups and, when a batch is declared, against the batch. Per factor
+#' the multiple correlation with the groups (UVR-070's statistic): the values the step recorded where its product
+#' keeps one per factor (`recorded`), else UVR-070's own function on the same factors (`ruvFactorGroupAssociations`);
+#' the same statistic with the batch. All factors jointly with the groups: KIT-313's `ruvFactorDesignCorrelation`,
+#' over all group dimensions. The references are KIT-313's `ruvDesignCorrelationReference` (2,000 random factor sets,
+#' seed 20261204): k = 1 beside each single factor, the run's k beside the joint value, and k = 1 on the batch column
+#' beside the batch values (plan audit K-13). The sample values are kept for the plot.
+#' @param terms Sample-by-factor matrix of the run's estimated factors (rows named by sample), or NULL.
+#' @param group The group of each sample.
+#' @param batch The batch of each sample, or NULL.
+#' @param declaration The value of `omicBatchDeclaration` for the same design, or NULL.
+#' @param recorded The per-factor values the step recorded for UVR-070, or NULL.
+#' @param first_pass_check Whether the step ran KIT-313's joint check, whose own text then reads the joint value.
+#' @param legacy Whether the option tests corrected values (no model terms to describe).
+#' @return A list with `status` `ok`, `legacy_option`, `no_terms` or `not_computable`.
+#' @noRd
+ruvDiagD6 <- function(terms, group, batch = NULL, declaration = NULL, recorded = NULL, first_pass_check = FALSE,
+    legacy = FALSE) {
+    if (isTRUE(legacy)) return(list(status = "legacy_option"))
+    if (is.null(terms) || NCOL(terms) == 0L) return(list(status = "no_terms"))
+    terms <- as.matrix(terms)
+    group <- as.character(group)
+    if (length(unique(group)) < 2L) return(list(status = "not_computable", reason_code = "one_group"))
+    k <- ncol(terms)
+    from_record <- is.numeric(recorded) && length(recorded) == k && !anyNA(recorded)
+    declared <- isTRUE(declaration$declared)
+    batch <- if (declared) as.character(batch)
+    reference <- function(labels, factors) {
+        ruvDesignCorrelationReference(labels, factors, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95)
+    }
+    factors <- data.frame(factor = seq_len(k),
+        group = if (from_record) as.numeric(recorded) else ruvFactorGroupAssociations(terms, group),
+        group_reference = reference(group, 1L),
+        batch = if (declared) ruvFactorGroupAssociations(terms, batch) else NA_real_,
+        batch_reference = if (declared) reference(batch, 1L) else NA_real_)
+    list(status = "ok", k = k, groups = length(unique(group)), association_source = if (from_record) "recorded" else "computed",
+        batch_declared = declared, factors = factors, joint = ruvFactorDesignCorrelation(terms, group),
+        joint_reference = reference(group, k), first_pass_check = isTRUE(first_pass_check),
+        reference = list(seed = RUV_DESIGN_REFERENCE_SEED, draws = RUV_DIAGNOSTICS_REFERENCE_DRAWS, level = 0.95),
+        samples = as.character(rownames(terms) %||% seq_len(nrow(terms))), scores = unname(terms), group = group,
+        labels = if (declared) list(batch = batch) else list())
+}
+
+# ------------------------------------------------------------------------------------------------------------------
 # D8: the controls not used for the estimate, before and after (after a run with a supplied control list).
 # ------------------------------------------------------------------------------------------------------------------
 
@@ -1025,19 +1073,25 @@ ruvDiagShuffledNoise <- function(estimate, k, nu0) {
     sqrt((1 - mean(rowSums(shares[, seq_len(k), drop = FALSE]))) * nu0 / (nu0 - k))
 }
 
-#' The diagnostics that exist only after a run, for one assay: D7 with the cheap part, D8 with the shuffle part.
+#' The diagnostics that exist only after a run, for one assay: D6 and D7 with the cheap part, D8 with the shuffle
+#' part. D6 is computed under declared technical replicates as without them (ticket 3.5).
 #' @param part `cheap` or `shuffle`.
 #' @param run What the run left for the assay: `legacy` (the option tests corrected values), `terms` (the factors in
 #'   the model, samples in rows, or NULL), `test_values` (the matrix the test uses), `all_features` (the factors are
 #'   the leading patterns of all features), `estimate` (the run's saved estimate), `supplied` (the option used the
-#'   control list), `k`, `ruv_values` (the matrix the RUV step read) and `kernel` (see `ruvDiagD8`).
+#'   control list), `k`, `ruv_values` (the matrix the RUV step read), `kernel` (see `ruvDiagD8`),
+#'   `association_factors` (the per-factor values the step recorded for UVR-070, or NULL) and `first_pass_check`
+#'   (whether the step ran KIT-313's joint check).
 #' @param design,group_column,control_ids,units As `computeRuvDiagnostics`.
-#' @return `list(d7)` or `list(d8)`.
+#' @return `list(d6, d7)` or `list(d8)`.
 #' @noRd
 computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_ids = NULL, units = NULL) {
     read <- ruvDiagDesign(design, group_column, units)
     technical <- !is.null(read$units)
-    if (isTRUE(run$legacy)) return(stats::setNames(list(list(status = "legacy_option")), if (identical(part, "cheap")) "d7" else "d8"))
+    if (isTRUE(run$legacy)) {
+        legacy <- list(status = "legacy_option")
+        return(if (identical(part, "cheap")) list(d6 = legacy, d7 = legacy) else list(d8 = legacy))
+    }
     if (identical(part, "cheap")) {
         terms <- if (!is.null(run$terms)) as.matrix(run$terms)[read$keep, , drop = FALSE]
         shuffled <- if (isTRUE(run$all_features) && !is.null(terms)) {
@@ -1045,8 +1099,11 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
         } else {
             NA_real_
         }
-        return(list(d7 = ruvDiagD7(run$test_values[, read$keep, drop = FALSE], read$group, terms,
-            technical_replicates = technical, noise_shuffled = shuffled)))
+        return(list(
+            d6 = ruvDiagD6(terms, read$group, read$batch, read$declaration, recorded = run$association_factors,
+                first_pass_check = run$first_pass_check),
+            d7 = ruvDiagD7(run$test_values[, read$keep, drop = FALSE], read$group, terms,
+                technical_replicates = technical, noise_shuffled = shuffled)))
     }
     if (!isTRUE(run$supplied)) return(list(d8 = list(status = "not_supplied_controls")))
     list(d8 = ruvDiagD8(run$ruv_values[, read$keep, drop = FALSE], read$group, control_ids, run$k, run$kernel,
@@ -1095,7 +1152,7 @@ ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
 #' computed from. Before a run the values are put on the diagnostic scale; after a run they are the matrix that
 #' entered the RUV step, as it is (ticket 3.2).
 #' @param stage `before` or `after`.
-#' @param part `cheap` (before: D1, D2, D5; after: D2, D5, D7) or `shuffle` (D3, D4; after also D8).
+#' @param part `cheap` (before: D1, D2, D5; after: D2, D5, D6, D7) or `shuffle` (D3, D4; after also D8).
 #' @param inputs `list(scale, group_column, assays)`: the diagnostic scale of the before stage, the design's group slot
 #'   and, per assay by name, `values` (feature-by-sample matrix, rows named by feature id), `design` (one row per
 #'   column of `values`, in its order), `units` (the biological unit of each sample under declared technical
@@ -1160,15 +1217,15 @@ ruvDiagPlain <- function(x) {
 }
 
 #' What the analysis record keeps of a product (ticket section 7): every value and status, as plain lists. The
-#' sample-level plot values (D4's samples, scores and labels) and the estimate's shuffle-by-pattern matrix stay in the
-#' product.
+#' sample-level plot values (D4's and D6's samples, scores and labels) and the estimate's shuffle-by-pattern matrix
+#' stay in the product.
 #' @param product The value of `buildRuvDiagnosticsProduct`.
 #' @return A list of plain lists and vectors.
 #' @noRd
 ruvDiagnosticsRecordSection <- function(product) {
     product$assays <- lapply(product$assays, function(assay) {
         for (name in c("d3", "d3_batch")) if (is.list(assay[[name]])) assay[[name]]$estimate <- NULL
-        if (is.list(assay$d4)) assay$d4[c("samples", "scores", "group", "labels")] <- NULL
+        for (name in c("d4", "d6")) if (is.list(assay[[name]])) assay[[name]][c("samples", "scores", "group", "labels")] <- NULL
         assay
     })
     ruvDiagPlain(product)

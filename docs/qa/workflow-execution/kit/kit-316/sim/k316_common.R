@@ -10,10 +10,10 @@
 #       ruvDiagnosticsObjectInputs reads of the script's own object, with the oracle controls as the control list; the
 #       cell's declared batch where it has one; on C0, C3 and CR again with KIT-314's decoy layout as the declared batch
 #       (keys "decoy."); the cheap part again with the degraded list (keys "degraded.") where the cell has one
-#   62  the after diagnostics of arm 7's factors (all features, k = E): the cheap part of the after stage (D2, D5, D7)
+#   62  the after diagnostics of arm 7's factors (all features, k = E): the cheap part of the after stage (D2, D5, D6, D7)
 #   63  the after diagnostics of arm 8's factors (oracle controls, k = E) with D8 (computeRuvDiagnosticsOfRun), and of
 #       arm 9's (the degraded list; keys "degraded.")
-#   64  the after diagnostics of arm 31's factors (first pass, share 0.75)      needs KIT-313's package functions
+#   64  the after diagnostics of arm 31's factors (first pass, share 0.75), on H65, where arm 31 runs as its reference arm
 #   65  the after diagnostics of arms 51 and 52 (the declared batch options)    needs KIT-314 Part B's package functions
 # Each of these arms writes one row (subset `full`) whose measures are arm 1's and are not read; its own values are the
 # columns K316_COLUMNS: `dg` (key=value pairs separated by ";", a vector's values by "|"), `dg_n` (the number of those
@@ -117,12 +117,13 @@ k316Run <- function(simulator, base_script, wrapper, edits, command_args) {
 
 # ---- arms and cells --------------------------------------------------------------------------------------------------
 # The arms of a cell: `base` are the base script's (or KIT-314's) for it. BN and BA run arms 1 and 61. Arm 62 follows
-# arm 7 wherever the cell has it; arm 63 follows arm 8 (the base cells); arm 64 follows arm 31 (H65); arm 65 follows arms
-# 51 and 52 (KIT-314's cells). `labels` TRUE for a script whose arms are character labels; `declared` whether the cell
+# arm 7 wherever the cell has it; arm 63 follows arm 8 (the base cells); arm 64 follows arm 31, which this ticket runs on
+# H65 only (the base scripts offer it on every cell); arm 65 follows arms 51 and 52 (KIT-314's cells). `labels` TRUE for a script whose arms are character labels; `declared` whether the cell
 # is one of KIT-314's declaration cells in this script (a script without them passes FALSE).
 k316Arms <- function(cell, base, wanted, labels = FALSE, declared = cell %in% names(K314_SPEC)) {
     own <- if (cell %in% K316_RULE_CELLS) 61L else c(61L, 62L, if (!declared) 63L, if (identical(cell, "H65")) 64L, if (declared) 65L)
     if (cell %in% K316_RULE_CELLS) base <- base[as.integer(base) == 1L]
+    if (!identical(cell, "H65")) base <- base[as.character(base) != "31"]
     if (!is.null(wanted)) own <- own[own %in% as.integer(wanted)]
     c(base, if (labels) as.character(own) else own)
 }
@@ -198,7 +199,7 @@ k316Before <- function(inputs, control_ids, label = "", parts = c("cheap", "shuf
     list(leaves = leaves, seconds = seconds)
 }
 
-# The after stage of a run: the cheap part of the after-stage product (D2, D5, D7) and, with `d8`, D8 through
+# The after stage of a run: the cheap part of the after-stage product (D2, D5, D6, D7) and, with `d8`, D8 through
 # computeRuvDiagnosticsOfRun. `inputs` holds, per assay, `values` (the matrix that entered RUV), `design` and `run`
 # (legacy, terms, test_values, all_features, estimate, supplied, k, ruv_values, kernel).
 k316After <- function(inputs, control_ids, label = "", d8 = FALSE) {
@@ -254,7 +255,10 @@ k316DirectBefore <- function(scaled, design, control_ids, prefix, group_column =
 }
 k316DirectAfter <- function(test_values, design, W, prefix, group_column = "group") {
     group <- trimws(as.character(design[[group_column]]))
-    k316Leaves(list(d7 = ruvDiagD7(test_values, group, as.matrix(W)[colnames(test_values), , drop = FALSE], noise_shuffled = NA_real_)), prefix)
+    batch <- if ("batch" %in% names(design)) trimws(as.character(design$batch))
+    terms <- as.matrix(W)[colnames(test_values), , drop = FALSE]
+    c(k316Leaves(list(d6 = ruvDiagD6(terms, group, batch, omicBatchDeclaration(design, group_column))), prefix),
+        k316Leaves(list(d7 = ruvDiagD7(test_values, group, terms, noise_shuffled = NA_real_)), prefix))
 }
 # The largest difference between the product's leaves of the named diagnostics of one assay and a direct call's.
 k316Same <- function(leaves, direct, prefix, diagnostics) {
