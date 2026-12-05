@@ -1132,6 +1132,22 @@ test_that("U-02: the design BD step enters the batch per omic (design_matrix-bui
     expect_true(any(grepl("k317_bd_no_batch_column", tryCatch(env$k295BatchDesignScript(list(steps = list()), design, ""), error = function(e) conditionMessage(e)), fixed = TRUE)))
 })
 
+test_that("A6.3 (c): k295MergeDesign adds the unit design file's batch column to the workflow's design by sample name without case (the workflow design carries no batch column)", {
+    env <- new.env(parent = globalenv()); src295(env)
+    tmp <- withr::local_tempdir()
+    utils::write.table(data.frame(sample = c("S1", "S2", "S3"), group = c("a", "b", "a"), cell = c("c1", "c1", "c2")), file.path(tmp, "d.tsv"), sep = "\t", quote = FALSE, row.names = FALSE)
+    wcd <- data.frame(sample = c("s3", "s1", "s2"), group = c("a", "a", "b"), stringsAsFactors = FALSE)
+    m <- env$k295MergeDesign(wcd, file.path(tmp, "d.tsv"))
+    expect_identical(m$cell, c("c2", "c1", "c1"))      # matched by sample, in the workflow design's order
+    expect_identical(names(env$k295MergeDesign(wcd, NULL)), c("sample", "group"))      # no design file: unchanged
+    design <- m; calls <- character()
+    api <- list(choices = function(id) character(), helpers = list(e2e_match_available_values = function(d, o) d),
+                set = function(values) calls <<- c(calls, paste(unlist(values), collapse = ",")), press = function(id) calls <<- c(calls, id))
+    out <- env$k295BatchDesignScript(list(steps = list(list(id = "design", press = "design-builder-save_results", run = function(api) NULL))), design, "cell")
+    out$steps[[1L]]$run(api)
+    expect_true(any(grepl("s1,s2,c1", calls, fixed = TRUE))); expect_true(any(grepl("s3,c2", calls, fixed = TRUE)))
+})
+
 test_that("U-06: supplied-controls record fields: protected_kept_sha256 is required whenever a list was held (a null key = none kept), the exemption count only when a control was kept", {
     tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp)); cells <- file.path(tmp, "cells")
     mk <- function(tag, si_extra, outcomes) {

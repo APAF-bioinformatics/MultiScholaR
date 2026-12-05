@@ -178,6 +178,18 @@ k295AdjustScript <- function(script, route, option) {
 #' proteomics LFQ and TMT routes: msrval `scripts.R`), read from the step's save button. The declared sample names are mapped to the names the builder
 #' offers (`e2e_match_available_values`, as the design step's `match` does) before they are entered. An unnamed batch column or one the design lacks stops
 #' the cell with a classed message (nothing is run on an invented batch).
+#' The workflow's design plus the unit's own design file's other columns (the nuisance and batch columns), matched on the sample name without case
+k295MergeDesign <- function(design, design_path) {
+    base <- as.data.frame(design, stringsAsFactors = FALSE)
+    full <- if (!is.null(design_path) && file.exists(design_path)) utils::read.delim(design_path, check.names = FALSE, stringsAsFactors = FALSE, quote = "") else NULL
+    if (!is.null(full) && "sample" %in% names(full) && "sample" %in% names(base)) {
+        extra <- setdiff(names(full), names(base))
+        at <- match(tolower(as.character(base$sample)), tolower(as.character(full$sample)))
+        for (e in extra) base[[e]] <- full[[e]][at]
+    }
+    base
+}
+
 k295BatchDesignScript <- function(script, design, batch_col) {
     if (is.null(batch_col) || is.na(batch_col) || !nzchar(batch_col) || !(batch_col %in% names(design)))
         stop("k317_bd_no_batch_column: design BD needs the declared batch column of the unit's design", call. = FALSE)
@@ -814,7 +826,7 @@ k295RunCell <- function(cell) {
     if (identical(design_id, "BD")) {      # KIT-317 S3: design BD = design A with the declared batch entered in the design tab (provisional until KIT-314 lands)
         if (!exists("k295ConfigFor", mode = "function")) source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
         bcol <- k295ConfigFor(k295PlanConfig("docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"), cell$unit)$batch_main
-        script <- k295BatchDesignScript(script, wc$design, bcol)
+        script <- k295BatchDesignScript(script, k295MergeDesign(wc$design, unit$design_path), bcol)      # the batch column is in the unit's design file, not in the workflow's design (GUI check, A6.3 (c))
     }
     warn <- character()
     hook <- function(ctx) k295Hook(ctx, cell$route, cell$option, cell_dir, rec_dir, runner_ids = roles$controls)
@@ -892,14 +904,7 @@ k295RunCell <- function(cell) {
                                 if (file.exists(file.path(cell_dir, "matrix_pre_ruv.tsv"))) names(utils::read.delim(file.path(cell_dir, "matrix_pre_ruv.tsv"), nrows = 1L, check.names = FALSE)))),
                        error = function(e) character())
     design_full <- tryCatch({
-        base <- as.data.frame(wc$design, stringsAsFactors = FALSE)
-        up <- unit$design_path
-        full <- if (!is.null(up) && file.exists(up)) utils::read.delim(up, check.names = FALSE, stringsAsFactors = FALSE, quote = "") else NULL
-        if (!is.null(full) && "sample" %in% names(full) && "sample" %in% names(base)) {
-            extra <- setdiff(names(full), names(base))
-            at <- match(tolower(as.character(base$sample)), tolower(as.character(full$sample)))
-            for (e in extra) base[[e]] <- full[[e]][at]
-        }
+        base <- k295MergeDesign(wc$design, unit$design_path)
         if (all(c("mixture", "channel") %in% names(base))) base$tech_unit <- paste(base$mixture, base$channel, sep = "_")
         # SEQC: the app names a summed library `<group>_<replicates>` (R/func_omics_design_shared.R:717), not the preparation's site-prefixed tech_rep_group
         if (all(c("group", "replicates", "tech_rep_group") %in% names(base))) base$app_key <- paste(base$group, base$replicates, sep = "_")
