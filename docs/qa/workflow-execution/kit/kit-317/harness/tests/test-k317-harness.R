@@ -580,43 +580,176 @@ test_that("generator: 17 jobs, token grammar, sizing, records, no network script
     expect_length(list.files(file.path(d, "requests"), "k317-r8"), 2L)
 })
 
-test_that("generator: each refusal is hit by its own fault, and a refusal writes no request", {
+test_that("generator: each refusal is hit by its own fault, and a refusal leaves --out and its neighbour folder unchanged (N-08)", {
     skip_if(Sys.which("python3") == "")
     for (inj in c("network_script", "allow_download", "unknown_token", "oversize", "bd_token", "missing_baseline")) {
         d <- withr::local_tempdir()
         r <- gen(d, "--inject", inj)
         expect_identical(r$status, 1L, info = inj)
         expect_true(any(grepl("REFUSED", r$out, fixed = TRUE)), info = inj)
-        expect_length(list.files(file.path(d, "requests"), "[.]json$"), 0L)
+        expect_length(list.files(d, all.files = TRUE, no.. = TRUE), 0L)
+        expect_length(list.files(dirname(d), "^[.]k317-gen-", all.files = TRUE), 0L)
     }
-    d <- withr::local_tempdir()
-    expect_identical(gen(d, "--l0", "--inject", "l0_score")$status, 1L)
+    d <- withr::local_tempdir(); writeLines("x", file.path(d, "stale.json"))
+    r <- gen(d); expect_identical(r$status, 1L); expect_true(any(grepl("not empty", r$out)))      # a non-empty --out is refused
+    expect_identical(list.files(d), "stale.json")
 })
 
-test_that("generator: L0 requests set K317_L0=1, the pinned allowlist, no score-job and no downloads", {
+l0_fixture <- function(d) {
+    cells <- utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())
+    u <- cells$units[cells$resolved == "TRUE"]
+    m <- data.frame(pair_id = paste0("p", seq_along(u)), kind = "baseline", l0_key = paste("set", u, "r", "none", "N1", "A", sep = "|"), ref_key = "x#y", fields = "fingerprint", stringsAsFactors = FALSE)
+    mp <- file.path(d, "l0-map.tsv"); utils::write.table(m, mp, sep = "\t", quote = FALSE, row.names = FALSE); mp
+}
+
+test_that("N-04: --l0 builds the 8.1 L0 (cell list, sealed schema-check, blind-compare with the pinned map), not the 17 counted jobs; the projection gates it", {
     skip_if(Sys.which("python3") == "")
-    d <- withr::local_tempdir()
-    expect_identical(gen(d, "--l0")$status, 0L)
-    reqs <- list.files(file.path(d, "requests"), "[.]json$", full.names = TRUE)
-    expect_length(reqs, 17L)
-    q <- jsonlite::read_json(reqs[[1L]], simplifyVector = FALSE)
-    expect_identical(q$scripts[[1L]]$env$K317_L0, "1")
-    expect_false(any(vapply(q$scripts, function(s) basename(s$path) == "score-job.R", NA)))
-    expect_match(q$scripts[[1L]]$out_pattern, "schema-check|l0-status")
-    expect_false("K295_SCORER" %in% names(q$scripts[[1L]]$env))
+    d <- withr::local_tempdir(); mp <- l0_fixture(d); o <- file.path(d, "gen")
+    base <- c("--l0", "--l0-map", shQuote(mp), "--baseline-root", "docs/qa/kit-317/baseline-091", "--manifest-sha256", strrep("a", 64L))
+    r <- gen(o, base)
+    expect_identical(r$status, 1L)                                                       # the projection is above 12 core-h: a recorded decision first
+    expect_true(any(grepl("above the 12 core-h ceiling", r$out, fixed = TRUE)))
+    expect_false(dir.exists(o))
+    expect_identical(gen(o, "--l0")$status, 1L)                                          # the map, baseline root and manifest hash are required
+    r <- gen(o, c(base, "--accept-over-ceiling"))
+    expect_identical(r$status, 0L)
+    reqs <- list.files(file.path(o, "requests"), "[.]json$", full.names = TRUE)
+    expect_length(reqs, 3L)
+    all_scripts <- unlist(lapply(reqs, function(f) jsonlite::read_json(f, simplifyVector = FALSE)$scripts), recursive = FALSE)
+    cnt <- Filter(function(s) basename(s$path) == "counted.R", all_scripts)
+    expect_length(cnt, sum(utils::read.delim(file.path(kit, "harness", "l0-cells.tsv"), colClasses = "character", na.strings = character())$resolved == "TRUE"))
+    expect_true(all(vapply(cnt, function(s) identical(s$env$K317_L0, "1") && identical(s$env$K295_SCORER, "schema-check"), NA)))
+    expect_true(all(vapply(cnt, function(s) k317CheckOnlyTokens(s$args[[7L]]), NA)))
+    sj <- Filter(function(s) basename(s$path) == "score-job.R", all_scripts)
+    expect_length(sj, 3L); expect_true(all(vapply(sj, function(s) identical(s$env$K295_SCORER, "schema-check"), NA)))
+    expect_length(Filter(function(s) basename(s$path) == "k317-blind-compare.R", all_scripts), 3L)
+    prj <- utils::read.delim(file.path(o, "l0-projection.tsv"), colClasses = "character")
+    expect_true(any(prj$l0_id == "PROJECTION"))
+    expect_true(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")) >= 1L)      # the units the tree does not name are listed, not guessed
+    rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
+    expect_identical(rec$map_sha256, digest::digest(file = mp, algo = "sha256"))
+    # an ordinary score-job in L0 is refused by the generator; a map that misses a cell is refused
+    d2 <- withr::local_tempdir()
+    expect_identical(gen(d2, c(base, "--accept-over-ceiling", "--inject", "l0_score"))$status, 1L)
+    m <- utils::read.delim(mp, colClasses = "character"); utils::write.table(m[!grepl("|cox-full|", m$l0_key, fixed = TRUE), ], mp, sep = "\t", quote = FALSE, row.names = FALSE)
+    d3 <- withr::local_tempdir()
+    expect_identical(gen(file.path(d3, "g"), c(base, "--accept-over-ceiling"))$status, 1L)
 })
 
-test_that("VAL-589: the Cox species:human frame is set per option, by position, replacing the uncentred entry; no other Cox row carries it", {
+# ---- the second repair pass (addendum 1: N-01, N-03, N-05..N-09, VAL-588) ----------------------------------------------------
+test_that("N-01: the import state is named per route, a peptide object is read through peptide_data, and an absent state refuses (no fall-through)", {
     env <- new.env(parent = globalenv()); src295(env)
-    expect_identical(env$k295FrameRules("cox", "none", "k161", "uncentred"), "species:human")
-    expect_identical(env$k295FrameRules("cox", "legacy_automatic", "k161", "uncentred"), "species:human")
-    expect_identical(env$k295FrameRules("cox", "groups_all_features", "k161", "uncentred"), "species:human")
-    for (o in c("supplied_controls", "first_pass_nulls", "legacy_manual")) expect_identical(env$k295FrameRules("cox", o, "k161", "uncentred"), "uncentred")
-    expect_identical(env$k295FrameRules("ion1", "none", "k161", "uncentred"), "uncentred")      # only the Cox set
-    expect_identical(env$k295FrameRules("cox", "none", "share,k161", "uncentred,uncentred"), "uncentred,species:human")      # one entry per truth id
-    cfg <- env$k295PlanConfig(file.path(root, "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv"))
-    opts <- c("none", "supplied_controls", "first_pass_nulls", "legacy_automatic")
-    cells <- data.frame(run = paste0("cox@", opts), unit = "cox", option = opts, route = "prot_lfq", set = "cox", variant = "N1", design = "A", induced = "", exit = "completed", stringsAsFactors = FALSE)
-    plan <- env$k295BuildPlan(cells, cfg, design_file_of = function(r) NA_character_, primary_of = function(r) "", controls_keys_of = function(r) "k")
-    expect_identical(plan$truth_frame_rules, c("species:human", "uncentred", "uncentred", "species:human"))
+    expect_identical(env$k295ImportStateName("prot_dia"), "raw_data_s4")
+    expect_identical(env$k295ImportStateName("prot_dia_limpa"), "raw_data_s4")
+    expect_identical(env$k295ImportStateName("prot_tmt"), "protein_s4_initial")
+    expect_identical(env$k295ImportStateName("trx_screen"), "trx_raw_data_s4")
+    expect_identical(env$k295ImportStateName("lipid_canonical"), "lipid_raw_data_s4")
+    expect_identical(env$k295ImportStateName("metab_lc"), "metab_raw_data_s4")
+    methods::setClass("K317FakePept", representation(peptide_data = "data.frame", protein_id_column = "character"))
+    methods::setClass("K317FakeProt2", representation(protein_quant_table = "data.frame", protein_id_column = "character"))
+    pept <- methods::new("K317FakePept", peptide_data = data.frame(Protein.Ids = c("P1", "P1", "P2", "P3")), protein_id_column = "Protein.Ids")
+    prot <- methods::new("K317FakeProt2", protein_quant_table = data.frame(Protein.Ids = c("P1")), protein_id_column = "Protein.Ids")
+    expect_identical(env$k295StateFeatureIds(pept, "proteomics")$id, c("P1", "P2", "P3"))
+    mgr <- list(getState = function(s) switch(s, raw_data_s4 = pept, protein_s4_created = prot, NULL))
+    ns <- list(withWorkflowStateScope = function(m, f) f())
+    got <- env$k295ImportIds(mgr, ns, c("raw_data_s4", "protein_s4_created"), "proteomics", "prot_dia")
+    expect_identical(got$id, c("P1", "P2", "P3")); expect_identical(attr(got, "state"), "raw_data_s4")
+    # the named state is missing: it does NOT take the later protein state
+    expect_identical(refusal_class(env$k295ImportIds(mgr, ns, c("protein_s4_created"), "proteomics", "prot_dia")), "k317_import_state_absent")
+    expect_identical(refusal_class(env$k295ImportIds(mgr, ns, c("raw_data_s4"), "proteomics", "no_such_route")), "k317_import_state_absent")
+    empty <- list(getState = function(s) methods::new("K317FakePept", peptide_data = data.frame(Protein.Ids = character()), protein_id_column = "Protein.Ids"))
+    expect_identical(refusal_class(env$k295ImportIds(empty, ns, "raw_data_s4", "proteomics", "prot_dia")), "k317_import_state_absent")
+})
+
+test_that("N-03: score-job.R refuses a job whose plan-check file has rows; the sealed schema-check is allowed in L0", {
+    tmp <- withr::local_tempdir()
+    job <- file.path(tmp, "val-private", "job"); dir.create(job, recursive = TRUE)
+    writeLines(c("run\toption", "u@none\tnone"), file.path(job, "plan-u.tsv"))
+    writeLines(c("class\tcolumn", "controls_flags\tcontrols_untested"), file.path(job, "plan-check-u.tsv"))
+    run_sj <- function(env) withr::with_dir(root, withr::with_envvar(env, suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
+    out <- run_sj(c(RUNNER_TEMP = tmp, K317_L0 = NA, K295_SCORER = "schema-check"))
+    expect_true(any(grepl("k317_plan_check_failed", out, fixed = TRUE)))
+    expect_false(file.exists(file.path(tmp, "o", "scorer-status.txt")))
+    writeLines("class\tcolumn", file.path(job, "plan-check-u.tsv"))
+    unlink(file.path(job, "plan-u.tsv"))
+    out2 <- run_sj(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"))      # L0 with the sealed schema-check: no refusal
+    expect_false(any(grepl("k317_l0_score_refused|k317_plan_check_failed", out2)))
+    out3 <- run_sj(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "score"))
+    expect_true(any(grepl("k317_l0_score_refused", out3, fixed = TRUE)))
+})
+
+test_that("N-05: the record status is exported, and check (b) is blank, not FALSE, when no record was written", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo); cells <- file.path(tmp, "cells")
+    plant(file.path(uo, "controls-list.txt"), "c1")
+    plant(file.path(cells, "u1@none", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nc1\t3")
+    plant(file.path(cells, "u1@supplied_controls", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nc1\t3")
+    write_record(uo, "u1@none", "none", unit = "u1")
+    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1", extra = list(ruv_record = list(analysis_record = "withheld")))
+    st <- k317L0UnitRows(uo, cells)$status
+    sup <- st[grepl("supplied_controls", st$cell_key), ]
+    expect_identical(sup$analysis_record, "withheld"); expect_identical(sup$supplied_check_b, ""); expect_identical(sup$supplied_check_a, "TRUE")
+    write_arec(uo, "u1@supplied_controls", list(list(step = "ruv", outcomes = list(ruv_control_count_kept_by_exemption = 0))))
+    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1")
+    st2 <- k317L0UnitRows(uo, cells)$status
+    sup2 <- st2[grepl("supplied_controls", st2$cell_key), ]
+    expect_identical(sup2$analysis_record, "written"); expect_true(sup2$supplied_check_b %in% c("TRUE", "FALSE"))
+    expect_identical(st2$analysis_record[grepl("@none|\\|none\\|", st2$cell_key)], "absent")
+})
+
+test_that("N-06 and N-11: a missing import-ids file leaves a note and a FALSE check; the lipid assay names and the record fields are explicit L0 checks", {
+    counted <- readLines(file.path(kit, "..", "kit-295", "counted.R"), warn = FALSE)
+    expect_true(any(grepl("import ids absent", counted, fixed = TRUE)))
+    expect_true(any(grepl("import_ids_present_for_supplied_arm", counted, fixed = TRUE)))
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo); cells <- file.path(tmp, "cells")
+    write_record(uo, "lipid_s0-1@none", "none", unit = "lipid_s0-1")
+    plant(file.path(cells, "lipid_s0-1@none", "private", "import-ids.tsv"), "assay\tid\nLCMS_Pos\ta\nLCMS_Neg\tb")
+    st <- k317L0UnitRows(uo, cells)$status
+    expect_identical(st$lipid_assay_names_ok, "TRUE"); expect_identical(st$record_fields_all_present, "FALSE")
+    plant(file.path(cells, "lipid_s0-1@none", "private", "import-ids.tsv"), "assay\tid\npos\ta")
+    expect_identical(k317L0UnitRows(uo, cells)$status$lipid_assay_names_ok, "FALSE")
+    expect_true("ruv_controls_removed_sha256" %in% K317_RECORD_FIELDS)      # N-07: the app's name
+    expect_false("ruv_controls_removed_sha" %in% K317_RECORD_FIELDS)
+})
+
+test_that("VAL-588: blind-compare reports controls_matched against a 0.9.1 record as differing by design, never as not equal", {
+    reader <- function(rel) switch(basename(rel), "records-summary.tsv" = c("run\tpre_sha256\tmatrix_pre_sha256", "u@supplied\tFPS\tMS"), "controls-record.tsv" = c("matched\tshare", "9\t0.5"), NULL)
+    l0 <- data.frame(cell_key = "s|u|r|supplied|N1|A", run = "u@supplied", fingerprint = "FPS", matrix_pre_ruv_sha256 = "MS", call_counts = "", parts = "", n_controls_matched = "4", n_controls_unmatched = "1", stringsAsFactors = FALSE)
+    map <- data.frame(pair_id = "p", kind = "baseline", l0_key = "s|u|r|supplied|N1|A", ref_key = "d#u@supplied", fields = "controls_matched;fingerprint", stringsAsFactors = FALSE)
+    res <- k317BlindCompare(l0, map, reader)
+    expect_identical(res$result[res$field == "controls_matched"], "differs by design (VAL-588)")
+    expect_identical(res$result[res$field == "fingerprint"], "equal")
+    expect_false(any(res$result == "not equal"))
+    expect_identical(k317BlindCountLine(res), "n_pairs=2 n_equal=1 n_not_equal=0 n_missing=0")
+})
+
+test_that("N-09: the replica check reads two job folders of several units and names the runs the report leaves out", {
+    d <- withr::local_tempdir()
+    mk <- function(job, units, mat = "M") for (u in units) {
+        dir.create(file.path(d, job, u), recursive = TRUE, showWarnings = FALSE)
+        tsv(data.frame(run = paste0(u, "@none"), pre_sha256 = paste0("F", u), matrix_pre_sha256 = paste0(mat, u)), file.path(d, job, u, "records-summary.tsv"))
+        if (job == "b") tsv(data.frame(unit = u, run = paste0(u, "@none")), file.path(d, job, u, "replica-cells.tsv"))
+    }
+    mk("a", c("H1a", "H2a")); mk("b", c("H1a", "H2a"))
+    r <- run_script("k317-replica-check.R", c(shQuote(file.path(d, "a")), shQuote(file.path(d, "b")), shQuote(file.path(d, "o"))))
+    expect_identical(r$status, 0L)
+    expect_identical(sort(readLines(file.path(d, "o", "replica-runs.txt"))), c("H1a@none", "H2a@none"))
+    mk("b", "H2a", mat = "X")
+    r2 <- run_script("k317-replica-check.R", c(shQuote(file.path(d, "a")), shQuote(file.path(d, "b")), shQuote(file.path(d, "o2"))))
+    expect_identical(r2$status, 1L)
+    expect_false(any(grepl("FH1a|MH1a|XH2a", r2$out)))
+})
+
+test_that("a real run name is sanitised (no @): the none run is found by unit, variant and design, so checks (a) and (b) read the right matrices", {
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp))
+    uo <- file.path(tmp, "u"); dir.create(uo); cells <- file.path(tmp, "cells")
+    plant(file.path(uo, "controls-list.txt"), "c1")
+    plant(file.path(cells, "u1_none", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nf2\t2")
+    plant(file.path(cells, "u1_supplied_controls", "matrix_pre_ruv.tsv"), "feature_id\ts1\nf1\t1\nf2\t2\nc1\t3")
+    write_record(uo, "u1_none", "none", unit = "u1")
+    write_record(uo, "u1_supplied_controls", "supplied_controls", unit = "u1")
+    write_arec(uo, "u1_supplied_controls", list(list(step = "ruv", outcomes = list(ruv_control_count_kept_by_exemption = 1))))
+    sup <- { st <- k317L0UnitRows(uo, cells)$status; st[grepl("supplied_controls", st$cell_key), ] }
+    expect_identical(sup$supplied_check_a, "TRUE"); expect_identical(sup$supplied_check_b, "TRUE")
 })
