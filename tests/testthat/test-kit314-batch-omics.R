@@ -60,23 +60,23 @@ kit314OmicsNoFactors <- function(fixture) lapply(stats::setNames(names(fixture$a
     list(assay = assay, status = "none", W = NULL, not_tested = character(), ruv_batch_column = "batch"))
 kit314OmicsBatch <- c("batch_in_model", "groups_all_features_batch")
 
-test_that("T3/T7 lipidomics and metabolomics tables carry the two batch rows; the panel offers them only with test features on and a declared batch; Skip stays", {
+test_that("T3/T7 lipidomics and metabolomics tables carry the two batch rows; the panel offers them only with test features on and a declared batch; groups_all_features stays pre-selected (VAL-643)", {
     declaration <- omicBatchDeclaration(kit314OmicsFixture()$design, "group")
     for (features in c("lipids", "metabolites")) {
         table <- omicGuiRuvTableFeature(features)
         ids <- vapply(table$options, `[[`, "", "id")
         expect_true(all(kit314OmicsBatch %in% ids), label = features)
-        expect_identical(table$selected, "none")
+        expect_identical(table$selected, "groups_all_features")
         for (setting in list(NULL, FALSE)) {
             withr::local_options(MultiScholaR.ruv_design_panel = setting)
             marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = declaration)
             expect_false(any(kit314OmicsBatch %in% vapply(marked$options, `[[`, "", "id")), label = paste(features, format(setting)))
-            expect_identical(marked$selected, "none")
+            expect_identical(marked$selected, "groups_all_features")
         }
         withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
         marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = declaration)
         expect_true(all(kit314OmicsBatch %in% vapply(marked$options, `[[`, "", "id")), label = features)
-        expect_identical(marked$selected, "none")
+        expect_identical(marked$selected, "groups_all_features")
         expect_identical(marked$recommended, "groups_all_features")
         expect_false(any(kit314OmicsBatch %in% vapply(omicNormRuvMarkTable(table, technical = FALSE, batch = NULL)$options, `[[`, "", "id")))
     }
