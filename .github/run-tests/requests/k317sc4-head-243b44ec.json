@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-317 scorer plan-check pass (N-01, N-03, N-04): head run only; expected about 0.9 core-h, budget 10",
+  "label": "k317sc4-head-243b44ec",
+  "package_commit": "243b44ec4e392ce91eea12a63b6a0ed4dcc878f5",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/scorer/run-scorer-tests-317.R",
+      "args": [
+        "k317sc4-head-243b44ec",
+        "all"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k317sc4-head-243b44ec",
+      "out_pattern": "\\.(tsv|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
