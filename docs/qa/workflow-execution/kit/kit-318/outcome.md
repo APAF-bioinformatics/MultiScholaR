@@ -115,3 +115,7 @@ Spend I04: 13.90 + 0.91 = 14.8 of the 20 core-h ceiling.
 ## Audit repair and S03 run (2026-12-06)
 
 Repair commit e2842cfe: outcome field dropped (S02), eight digests of test-trx-norm-module.R reverted to staging's (S01), raw step records marker "raw" (S05), stale texts (S07), records corrected (S04). S03 run 47559822037 (staging d9bc3aed against e2842cfe): predictions held for the new file (161/0), test-trx-norm-module.R (88/21: five extra expectations = the four states pins, outcomes pass), the four r0.3 files, and the check (identical). test-omic-norm-module.R: trx html and inputs moved (norm-ruv_estimation_counts added) as predicted; its lipid and metab captures also differ between base and head (head 550/89, base 544/95) because staging gained VAL-643 (3) (lipid and metab default design, R/mod_omic_norm_panels.R, R/utils_omic_gui_config.R) after the merge point 322b4e76, not because of this change. Spend of S03 10.90 core-h; I04 cumulative 25.71 of 29.
+
+## omic-norm-module re-check (2026-12-06, run 47563023051)
+
+Staging 6f1102e7 merged into kit-318 (7aaad96d, clean). test-omic-norm-module.R, base staging against the merge: 544/95 on both sides; the lipid and metab captures are identical; only the trx captures move (html digest in test (a) and KIT-110 W3 (D2); the inputs capture gains norm-ruv_estimation_counts): the S03 confound was staging's own VAL-643 (3) change. These trx captures are listed for the VAL-410 re-record. Spend 2.22 core-h; I04 cumulative 27.93 of 29.
