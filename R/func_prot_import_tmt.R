@@ -386,6 +386,25 @@ openPdPsmConnection <- function(spill = NULL) {
     connection
 }
 
+#' One DuckDB connection for a whole import, with one spill folder (K302I-13): the members of a zip are tables of this
+#' connection, so the memory limit is held once and not once for each member.
+#' @return A list: `connection` and `close()`.
+#' @noRd
+openPdPsmSession <- function() {
+    spill <- tempfile("psm-spill-")
+    dir.create(spill)
+    connection <- openPdPsmConnection(spill)
+    closed <- FALSE
+    list(connection = connection, close = function() {
+        if (!closed) {
+            DBI::dbDisconnect(connection, shutdown = TRUE)
+            unlink(spill, recursive = TRUE)
+        }
+        closed <<- TRUE
+        invisible(NULL)
+    })
+}
+
 #' The CSV reader call of one PSM text file: every column read as text, quotes removed.
 #' @noRd
 pdPsmReadCsvSql <- function(connection, path) {
@@ -426,10 +445,13 @@ countPdPsmFile <- function(path) {
 #' memory limit.
 #' @param path The PSM file.
 #' @param extra_columns Further columns carried beside the key (the scale harness checks the order with one).
+#' @param session The import's connection (`openPdPsmSession()`), shared by the members of a zip; NULL opens one for this
+#'   file alone, which `close()` then closes.
+#' @param id The member's number, which names its tables in a shared connection.
 #' @return A list: `spectrum_files` (distinct, in file order), `channels`, `has_q`, `has_interference`, `classify(plexmap,
 #'   options)`, `fetch(plex)`, `fetch_all()`, `extra_by_rn()`, `close()`.
 #' @noRd
-loadPdPsmTable <- function(path, extra_columns = character()) {
+loadPdPsmTable <- function(path, extra_columns = character(), session = NULL, id = 1L) {
     header <- readPdTableHeader(path)
     normalized <- normalizePdHeaderNames(header)
     raw <- function(name) if (name %in% normalized) header[[match(name, normalized)]] else NA_character_
@@ -447,16 +469,17 @@ loadPdPsmTable <- function(path, extra_columns = character()) {
     present <- !is.na(wanted)
     reporter_alias <- paste0("a", seq_along(reporter_raw))
     extra_alias <- paste0("x", seq_along(extra_columns))
-    spill <- tempfile("psm-spill-")
-    dir.create(spill)
-    connection <- openPdPsmConnection(spill)
-    closed <- FALSE
+    owns_session <- is.null(session)
+    if (owns_session) session <- openPdPsmSession()
+    connection <- session$connection
+    psm_table <- paste0("psm_", id)
+    plexmap_table <- paste0("plexmap_", id)
+    stage_table <- paste0("stage_", id)
     close <- function() {
-        if (!closed) {
-            DBI::dbDisconnect(connection, shutdown = TRUE)
-            unlink(spill, recursive = TRUE)
+        if (owns_session) session$close() else {
+            try(for (name in c(psm_table, plexmap_table, stage_table))
+                DBI::dbExecute(connection, paste0("DROP TABLE IF EXISTS ", name)), silent = TRUE)
         }
-        closed <<- TRUE
         invisible(NULL)
     }
     quote_id <- function(x) as.character(DBI::dbQuoteIdentifier(connection, x))
@@ -483,7 +506,7 @@ loadPdPsmTable <- function(path, extra_columns = character()) {
             table$accession[is.na(table$accession)] <- ""
             for (j in seq_along(reporter_raw)) table[[reporter_alias[[j]]]] <- as.character(frame[[reporter_raw[[j]]]])
             for (j in seq_along(extra_columns)) table[[extra_alias[[j]]]] <- as.character(frame[[extra_columns[[j]]]])
-            DBI::dbWriteTable(connection, "psm", table)
+            DBI::dbWriteTable(connection, psm_table, table)
         }, error = refuse_read)
     } else {
         selected <- c("CAST(row_number() OVER () AS INTEGER) AS rn",
@@ -495,22 +518,24 @@ loadPdPsmTable <- function(path, extra_columns = character()) {
             }, character(1)),
             paste0(quote_id(reporter_raw), " AS ", reporter_alias),
             if (length(extra_columns)) paste0(quote_id(extra_columns), " AS ", extra_alias))
-        tryCatch(DBI::dbExecute(connection, paste0("CREATE TABLE psm AS SELECT ", paste(selected, collapse = ", "),
+        tryCatch(DBI::dbExecute(connection, paste0("CREATE TABLE ", psm_table, " AS SELECT ", paste(selected, collapse = ", "),
             " FROM ", pdPsmReadCsvSql(connection, path))), error = refuse_read)
     }
-    spectrum_files <- DBI::dbGetQuery(connection, "SELECT spectrum_file FROM psm GROUP BY spectrum_file ORDER BY min(rn)")[[1L]]
+    spectrum_files <- DBI::dbGetQuery(connection, paste0("SELECT spectrum_file FROM ", psm_table,
+        " GROUP BY spectrum_file ORDER BY min(rn)"))[[1L]]
     classify <- function(plexmap, options) {
-        DBI::dbWriteTable(connection, "plexmap", data.frame(spectrum_file = plexmap$spectrum_file,
+        DBI::dbWriteTable(connection, plexmap_table, data.frame(spectrum_file = plexmap$spectrum_file,
             plex = as.integer(plexmap$plex), stringsAsFactors = FALSE), temporary = TRUE, overwrite = TRUE)
         has_q <- present[["q"]]
         cut <- if (is.null(options$interference_cut)) "CAST(NULL AS DOUBLE)" else format(options$interference_cut)
-        threshold <- format(options$q_threshold, digits = 17)
+        # The threshold goes in as text cast to DOUBLE: 17 significant digits give back the same double (K302I-14).
+        threshold <- paste0("CAST('", sprintf("%.17g", options$q_threshold), "' AS DOUBLE)")
         sql <- paste0("
-CREATE OR REPLACE TEMPORARY TABLE stage AS
+CREATE OR REPLACE TEMPORARY TABLE ", stage_table, " AS
 WITH base AS (
   SELECT p.rn, m.plex, p.spectrum_file AS sf, p.first_scan AS fs, p.accession AS acc, p.ambiguity AS amb,
          TRY_CAST(p.q AS DOUBLE) AS q, TRY_CAST(p.interference AS DOUBLE) AS interf, TRY_CAST(p.n_proteins AS INTEGER) AS np
-  FROM psm p JOIN plexmap m ON p.spectrum_file = m.spectrum_file),
+  FROM ", psm_table, " p JOIN ", plexmap_table, " m ON p.spectrum_file = m.spectrum_file),
 s1 AS (
   SELECT *, CASE
       WHEN ", tolower(has_q), " AND q IS NOT NULL AND q > ", threshold, " THEN 'removed_r2_q_above'
@@ -530,11 +555,12 @@ s3 AS (
 SELECT rn, plex, CASE WHEN reason3 IS NULL AND ", cut, " IS NOT NULL AND (interf IS NULL OR interf > ", cut, ")
                       THEN 'removed_r7_interference' ELSE reason3 END AS reason FROM s3")
         tryCatch(DBI::dbExecute(connection, sql), error = refuse_read)
-        DBI::dbGetQuery(connection, "SELECT plex, reason, count(*) AS n FROM stage GROUP BY plex, reason")
+        DBI::dbGetQuery(connection, paste0("SELECT plex, reason, count(*) AS n FROM ", stage_table,
+            " GROUP BY plex, reason"))
     }
     fetch <- function(plex) {
         out <- DBI::dbGetQuery(connection, paste0("SELECT p.accession, ", paste0("p.", reporter_alias, collapse = ", "),
-            " FROM psm p JOIN stage s ON p.rn = s.rn WHERE s.reason IS NULL AND s.plex = ", as.integer(plex),
+            " FROM ", psm_table, " p JOIN ", stage_table, " s ON p.rn = s.rn WHERE s.reason IS NULL AND s.plex = ", as.integer(plex),
             " ORDER BY p.rn"))
         names(out) <- c("accession", reporter_raw)
         out
@@ -542,13 +568,13 @@ SELECT rn, plex, CASE WHEN reason3 IS NULL AND ", cut, " IS NOT NULL AND (interf
     # Every row's reporter text, in file order (only the identity harness reads the whole file this way).
     fetch_all <- function() {
         out <- DBI::dbGetQuery(connection, paste0("SELECT ", paste(reporter_alias, collapse = ", "),
-            " FROM psm ORDER BY rn"))
+            " FROM ", psm_table, " ORDER BY rn"))
         names(out) <- reporter_raw
         out
     }
     extra_by_rn <- function() {
         out <- DBI::dbGetQuery(connection, paste0("SELECT rn, ", paste(extra_alias, collapse = ", "),
-            " FROM psm ORDER BY rn"))
+            " FROM ", psm_table, " ORDER BY rn"))
         names(out) <- c("rn", extra_columns)
         out
     }
@@ -566,8 +592,9 @@ importPdPsmFiles <- function(paths, rollup) {
     options <- resolvePdPsmOptions(rollup)
     log_info(sprintf("Peptide-spectrum match export: %d file(s), rolling matches up into protein values", length(paths)))
     tables <- vector("list", length(paths))
-    on.exit(for (table in tables) if (!is.null(table)) table$close(), add = TRUE)
-    for (i in seq_along(paths)) tables[[i]] <- loadPdPsmTable(paths[[i]])
+    session <- openPdPsmSession()
+    on.exit(session$close(), add = TRUE)
+    for (i in seq_along(paths)) tables[[i]] <- loadPdPsmTable(paths[[i]], session = session, id = i)
     channels <- tables[[1L]]$channels
     if (!all(vapply(tables, function(table) identical(table$channels, channels), logical(1)))) {
         rlang::abort("The files do not have the same TMT reporter channels, so they cannot be combined.",
