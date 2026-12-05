@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-318 r0.4 (VAL-643): fail-first pair for the selectable raw counts, new file plus dependents on the trx grid, tab and registry; base = dbaa534c plus the new test file (09f63e11); predictions-selectable.md committed at 1697da04; 15 core-h ceiling",
+  "label": "KIT-318 r0.4 pair 1697da04",
+  "package_commit": "1697da047a6dcd30c0cd9199b5019f941f475c89",
+  "base_commit": "09f63e11869920c4149f56331a4db95af22fa856",
+  "tools_ref": "",
+  "tests": [
+    "test-kit318-trx-legacy-estimation.R",
+    "test-workflow-trx-declarations.R",
+    "test-trx-norm-module.R",
+    "test-trx-norm-core.R",
+    "test-workflow-operation-registry.R",
+    "test-gui-entry-transcriptomics.R",
+    "test-omic-norm-ruv-design.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R",
+    "test-trx-ruv-designs.R",
+    "test-workflow-omics-binding-steps.R",
+    "test-module-ci-trx-norm.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
