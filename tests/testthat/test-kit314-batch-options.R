@@ -65,7 +65,7 @@ test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics
   for (features in c("lipids", "metabolites")) {
     table <- omicGuiRuvTableFeature(features)
     expect_true(all(kit314Batch %in% kit314Ids(table)), label = features)
-    expect_identical(table$selected, "none")
+    expect_identical(table$selected, "groups_all_features")
   }
   expect_no_error(omicGuiConfig("proteomics"))
   expect_no_error(omicGuiConfig("transcriptomics"))

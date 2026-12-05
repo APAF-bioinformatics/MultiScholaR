@@ -1,6 +1,8 @@
 # KIT-315 (VAL-561): lipidomics and metabolomics offer every RUV method in the shipped app (the declared-design panel is
-# on for every omic when MultiScholaR.ruv_design_panel is unset), and Skip stays pre-selected on today's route
-# (VAL-458, VAL-469) unless a supplied control list is held (then supplied_controls, VAL-560 A): the declared `none` row is the single Skip entry, mapped to today's legacy Skip request.
+# on for every omic when MultiScholaR.ruv_design_panel is unset). VAL-643 (3) replaced the Skip pre-selection of VAL-575 by
+# groups_all_features (technical_replicates where the design declares them; supplied_controls when a list is held, VAL-560 A):
+# the declared `none` row is the single Skip entry, mapped to today's legacy Skip request. The guards of the Skip route
+# (T4a, T4b, T4d, T8) choose the Skip entry explicitly.
 # How each test fails on the base (staging plus KIT-312): T1 the gate list returns FALSE for lipid/metab; T2 `omicsRuvStep`
 # ignores the omic; T3 the table inherits `groups_all_features` once opened; T5 there is no panel to pre-select in;
 # T6 the DA node is switched on by the gate. T4 and T7 are guards (they pass on both).
@@ -32,6 +34,9 @@ kit315Settings <- function(omic, input) {
     omicNormRunSettings(input, list(color_var = "group", shape_var = "group"), list(assay_names = "A"), list(),
         kit315Binding(omic), ruvDesign = choice$choice)
 }
+
+# The rendered tab's defaults with the Skip entry chosen (the pre-selection is groups_all_features since VAL-643).
+kit315SkipInput <- function(omic) utils::modifyList(kit315Defaults(omic), list(ruv_design = "none"))
 
 kit315Quiet <- function(expr) {
     value <- NULL
@@ -96,25 +101,30 @@ test_that("KIT-315 T2: with the option unset a declared design chosen in the lip
 
 # ---- T3: pre-selection, the single Skip entry, no badge ---------------------------------------------------------------
 
-test_that("KIT-315 T3: Skip is pre-selected with and without technical replicates; the `none` row is the single Skip entry; no Recommended badge", {
+test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_replicates with technical replicates), every option stays offered; the `none` row is the single Skip entry; no Recommended badge", {
     for (setting in list(NULL, TRUE)) {
         withr::local_options(list(MultiScholaR.ruv_design_panel = setting))
         for (omic in kit315Omics) {
             info <- paste(omic, if (is.null(setting)) "unset" else "TRUE")
             table <- omicNormRuvRunTable(omic)
-            expect_identical(table$selected, "none", info = info)
-            expect_identical(table$selected_with_technical_replicates, "none", info = info)
+            expect_identical(table$selected, "groups_all_features", info = info)
+            expect_identical(table$selected_with_technical_replicates, "technical_replicates", info = info)
             for (technical in c(FALSE, TRUE)) {
-                expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = paste(info, technical))
+                expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected,
+                    if (technical) "technical_replicates" else "groups_all_features", info = paste(info, technical))
             }
+            # nothing is removed: every design stays an option
+            expect_true(all(c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "legacy", "none") %in%
+                vapply(table$options, `[[`, "", "id")), info = info)
             # the tier and the recommended field are unchanged; the figures of the Skip entry are its own
             expect_identical(table$recommended, "groups_all_features", info = info)
             tiers <- vapply(table$options, `[[`, "", "tier")
             expect_identical(tiers[vapply(table$options, `[[`, "", "id") == "groups_all_features"], "recommended", info = info)
             none <- Find(\(option) identical(option$id, "none"), table$options)
             expect_identical(c(none$fdp, none$power), c(0.059, 0.003), info = info)
-            expect_identical(sum(vapply(table$options, `[[`, "", "label") == "Skip RUV (default)"), 1L, info = info)
-            expect_identical(omicsUiInputDefaults(kit315Ui(omic))[["norm-ruv_design"]], "none", info = info)
+            expect_identical(sum(vapply(table$options, `[[`, "", "label") == "Skip RUV"), 1L, info = info)
+            expect_identical(sum(grepl("(default)", vapply(table$options, `[[`, "", "label"), fixed = TRUE)), 0L, info = info)
+            expect_identical(omicsUiInputDefaults(kit315Ui(omic))[["norm-ruv_design"]], "groups_all_features", info = info)
         }
     }
     kit315Unset()
@@ -132,13 +142,13 @@ test_that("KIT-315 T3: Skip is pre-selected with and without technical replicate
 
 # ---- T4: byte-identity guard (passes on base and head) ----------------------------------------------------------------
 
-test_that("KIT-315 T4a: the default lipid/metab request, step and identity equal today's legacy Skip request", {
+test_that("KIT-315 T4a: the Skip entry's lipid/metab request, step and identity equal today's legacy Skip request", {
     for (omic in kit315Omics) {
         binding <- kit315Binding(omic)
         entry <- workflowOperationEntry(paste0(binding$prefix, "_ruv"))
-        # the default journey, option unset: the rendered tab's defaults
+        # the Skip entry chosen in the panel, option unset (VAL-643: Skip is no longer the pre-selection)
         kit315Unset()
-        default <- kit315Settings(omic, kit315Defaults(omic))
+        default <- kit315Settings(omic, kit315SkipInput(omic))
         default_step <- omicsRuvStep(binding, default$ruv_parameters)
         default_request <- workflowRequestOperation(NULL, entry, NULL, default_step$parameters)
         # today's route: the panel off, the radio at Skip, no design input
@@ -160,7 +170,7 @@ test_that("KIT-315 T4d: a non-GUI request naming the declared none still runs it
     for (omic in kit315Omics) {
         binding <- kit315Binding(omic)
         kit315Unset()
-        default <- kit315Settings(omic, kit315Defaults(omic))
+        default <- kit315Settings(omic, kit315SkipInput(omic))
         declared <- omicsRuvStep(binding, c(default$ruv_parameters, list(ruv_design = "none", ruv_k = NULL, ruv_k_rule = NULL,
             ruv_k_seed = NULL, ruv_control_ids = NULL)))
         expect_identical(names(declared$parameters), omicsRuvDesignParameterNames, info = omic)
@@ -210,11 +220,11 @@ kit315Journey <- function(omic, ruv, env = parent.frame()) {
     list(out = out, ruv_step = ruv_step, summary = workflowRuvDesignSummary(record), da = as.data.frame(out$da$results[[long]]))
 }
 
-test_that("KIT-315 T4b: the default journey (RUV step record, methods summary, DA table) equals today's Skip journey, both omics", {
+test_that("KIT-315 T4b: the Skip-entry journey (RUV step record, methods summary, DA table) equals today's Skip journey, both omics", {
     skip_if_not(workflowOwnerCapable())
     for (omic in kit315Omics) {
         kit315Unset()
-        default <- kit315Journey(omic, kit315Settings(omic, kit315Defaults(omic))$ruv_parameters)
+        default <- kit315Journey(omic, kit315Settings(omic, kit315SkipInput(omic))$ruv_parameters)
         withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))
         today_input <- utils::modifyList(kit315Defaults(omic), list(ruv_mode = "skip"))
         today_input$ruv_design <- NULL
@@ -261,17 +271,18 @@ kit315Preselected <- function(omic, held) {
     if (length(chosen)) chosen[[length(chosen)]]$selected else NA_character_
 }
 
-test_that("KIT-315 T5 (A-03): a held supplied list pre-selects supplied_controls in lipid and metab, with and without technical replicates; no list leaves Skip", {
+test_that("KIT-315 T5 (A-03): a held supplied list pre-selects supplied_controls in lipid and metab, with and without technical replicates; no list leaves the VAL-643 pre-selection", {
     kit315Unset()
     for (omic in kit315Omics) {
         table <- omicNormRuvRunTable(omic)
         for (technical in c(FALSE, TRUE)) {
             info <- paste(omic, technical)
             expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = TRUE)$selected, "supplied_controls", info = info)
-            expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = FALSE)$selected, "none", info = info)
+            expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = FALSE)$selected,
+                if (technical) "technical_replicates" else "groups_all_features", info = info)
         }
         expect_identical(kit315Preselected(omic, c("g1", "g2")), "supplied_controls", info = omic)
-        expect_true(kit315Preselected(omic, NULL) %in% c("none", NA_character_), info = omic)
+        expect_true(kit315Preselected(omic, NULL) %in% c("groups_all_features", NA_character_), info = omic)
     }
 })
 
@@ -312,7 +323,7 @@ test_that("KIT-315 T5: with a held list the default (supplied_controls) run pass
 # ---- T8: the session export records the effective RUV mode (audit F-01) ----------------------------------------------
 
 for (class in c("lipid", "metab")) {
-    test_that(paste("KIT-315 T8:", class, "the session export records skip for the rendered defaults and the design id for a declared design"), {
+    test_that(paste("KIT-315 T8:", class, "the session export records skip for the Skip entry and the design id for a declared design"), {
         skip_if_not(workflowOwnerCapable())
         kit315Unset()
         testthat::local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL, .package = "MultiScholaR")
@@ -326,10 +337,10 @@ for (class in c("lipid", "metab")) {
         collect <- function(input) shiny::isolate(kit172Quiet(
             collectWorkflowOmicsNormSession(binding, fixture$workflow, omicNormReactiveState(), input, "k315", export)))
         defaults <- kit315Defaults(omic)
-        # the rendered defaults (hidden legacy radio at Automatic, the design at the Skip entry): a Skip run
-        expect_identical(defaults[["ruv_design"]], "none")
+        # the rendered defaults (hidden legacy radio at Automatic, the design at groups_all_features, VAL-643); the Skip entry: a Skip run
+        expect_identical(defaults[["ruv_design"]], "groups_all_features")
         expect_identical(defaults[["ruv_mode"]], "automatic")
-        session <- collect(defaults)
+        session <- collect(kit315SkipInput(omic))
         expect_identical(session$ruv_mode, "skip")
         written <- new.env()
         kit172Quiet(saveWorkflowOmicsNormSessionArtifacts(binding, session, withr::local_tempdir(),
@@ -376,12 +387,12 @@ test_that("KIT-315 T9: a Skip-entry run at its start sets the none result, repla
     }
 })
 
-test_that("KIT-315 T10: the wording is accurate: a held list drops \"(default)\" from the Skip row; the help text names Skip and no hidden tier", {
+test_that("KIT-315 T10: the wording is accurate: the Skip row is labelled \"Skip RUV\" with and without a held list; the help text names Skip and no hidden tier", {
     kit315Unset()
     for (omic in kit315Omics) {
         table <- omicNormRuvRunTable(omic)
         label <- function(t) Find(\(o) identical(o$id, "none"), t$options)$label
-        expect_identical(label(omicNormRuvMarkTable(table, FALSE, FALSE)), "Skip RUV (default)")
+        expect_identical(label(omicNormRuvMarkTable(table, FALSE, FALSE)), "Skip RUV")
         marked <- omicNormRuvMarkTable(table, FALSE, TRUE)
         expect_identical(marked$selected, "supplied_controls")
         expect_identical(label(marked), "Skip RUV")
