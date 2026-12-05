@@ -859,3 +859,10 @@ test_that("P-03: induced records stay out of the identity compare, and the statu
                       ref_key = r$identity$cell_key[r$identity$run == "A15_none"], fields = "fingerprint", stringsAsFactors = FALSE)
     expect_false(any(k317BlindCompare(r$identity, map)$result == "missing"))
 })
+
+test_that("P-07: the exported error class is written in full (a class with digits, k317_l0_no_plan, is not truncated)", {
+    tmp <- withr::local_tempdir()
+    dir.create(file.path(tmp, "val-private", "job"), recursive = TRUE)
+    out <- withr::with_dir(root, withr::with_envvar(c(RUNNER_TEMP = tmp, K317_L0 = "1", K295_SCORER = "schema-check"), suppressWarnings(system2(rscript, c("--vanilla", shQuote(file.path(kit, "..", "kit-295", "score-job.R")), shQuote(file.path(tmp, "o"))), stdout = TRUE, stderr = TRUE))))
+    expect_identical(readLines(file.path(tmp, "o", "error-class.txt")), "k317_l0_no_plan")
+})
