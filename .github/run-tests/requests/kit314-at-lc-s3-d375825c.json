@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-314 pass: lifecycle s3 seeds 9001-9005 only at the head with the one-level fix, not counted",
+  "label": "KIT-314 lifecycle s3 at d375825c",
+  "package_commit": "d375825c2b7abaab93f016a519cc39208d9c974e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s3",
+        "k314-lc-s3",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s3",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [
+    "kit-313"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
