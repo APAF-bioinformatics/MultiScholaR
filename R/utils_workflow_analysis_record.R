@@ -660,7 +660,7 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         if (is.null(value)) "not recorded" else value
     }
     step_defaults <- unique(vapply(steps, function(step) step$defaults_sha256, character(1)))
-    list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
+    record <- list(schema = "multischolar.analysis_record.v1", generated_at = format(now, "%Y-%m-%dT%H:%M:%OS3%z"),
         workflow = snapshot$workflow_type %||% NA_character_,
         omic_type = context$omic_type %||% "proteomics", # KIT-070: the owner's omic (the replay's directories)
         store_identity = list(project_id = context$store$identity$project_id %||% NA_character_,
@@ -684,6 +684,19 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         limits = list(
             external_resources = "services queried inside a worker process are not recorded (KIT-026); the list covers queries made by the controlling process",
             legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
+    # KIT-302: the options and step counts of a PSM roll-up at import, present only for a store that had one (a record
+    # without it is unchanged; never a NULL element, the record is written with null = "null").
+    psm_rollup <- workflowRecordPsmRollup(manager)
+    if (length(psm_rollup)) record$psm_rollup <- psm_rollup
+    record
+}
+
+#' The PSM roll-up (options and step counts) stored with the import, or NULL when the import had none.
+#' @param manager On-disk DIA owner.
+#' @noRd
+workflowRecordPsmRollup <- function(manager) {
+    if (is.null(manager$.context)) return(NULL)
+    getDIAImportMetadata(manager)$import_summary$psm_rollup
 }
 
 #' Write the analysis record as JSON. Doubles are written with 17 significant digits so every value restores
@@ -1445,6 +1458,12 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-302: the PSM roll-up's step counts, one sheet, only when the record has them.
+    psm_counts <- record$psm_rollup$counts
+    if (length(psm_counts)) {
+        if (is.data.frame(psm_counts)) psm_counts <- lapply(seq_len(nrow(psm_counts)), function(i) as.list(psm_counts[i, , drop = FALSE]))
+        out$psm_rollup <- frame(psm_counts, c("plex", "step", "n"))
+    }
     # KIT-142: an integration record's own sheets (none for an omic's record).
     if (identical(record$omic_type, "integration")) out <- c(out, integrationRecordTables(record))
     out
@@ -1456,7 +1475,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }

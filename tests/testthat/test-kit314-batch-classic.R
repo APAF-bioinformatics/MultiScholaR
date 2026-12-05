@@ -167,3 +167,18 @@ test_that("T6 a feature whose observed samples lose estimability under the batch
         limma::makeContrasts(contrasts = contrast, levels = colnames(design_m)), colnames(design_m)[attr(design_m, "assign") == 2L]),
         character())
 })
+
+test_that("N-10 classic: a design without a batch writes the names of the record 0.9.1 wrote, the batch name only with a batch", {
+    fixture <- kit314ClassicFixture()
+    normalised <- kit314ClassicObject(fixture)
+    earlier_names <- c("W", "k", "ruv_k_rule", "ruv_k_estimate", "k_max", "k_estimate", "status", "reason", "controls", "ruv_controls",
+        "control_count", "protein_count", "replicate_structure", "ruv_grouping_variable")
+    for (design in c("groups_all_features", "first_pass_nulls")) {
+        plain <- suppressWarnings(suppressMessages(computeProtRuvModelFactors(normalised, ruv_k = 1L, ruv_k_rule = "user",
+            ruv_grouping_variable = "group", ruv_design = design)))
+        expect_identical(names(plain), earlier_names, info = design)
+    }
+    batched <- suppressMessages(computeProtRuvModelFactors(normalised, ruv_k = 1L, ruv_k_rule = "user",
+        ruv_grouping_variable = "group", ruv_batch_column = "batch"))
+    expect_identical(names(batched), c(earlier_names, "ruv_batch_column"))
+})

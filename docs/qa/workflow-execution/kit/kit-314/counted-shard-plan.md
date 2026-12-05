@@ -1,6 +1,7 @@
 # KIT-314 counted shard plan (WRITTEN, NOT SENT; rewritten after audit N-02)
 
 Binds to the package head that carries KIT-313 (landed on v0.9-staging at b51b7ba19; kit-314 merged it at 4f887fcc). The simulator base is re-pinned to the landed KIT-313 commit b51b7ba19d7b937222fce7634336ce5ba5b9da8a, replacing 4c4a3c10; its five files are byte-identical to the earlier pin. sha256: k313_common.R: 80f76cadd541fd2954240ad1f7a5d93657bff5e3970fb31018899e59fdc78c38; s1_classic.R: 88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237; s2_limpa.R: 5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169; s3_trx.R: 718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45; s4_lipid_metab.R: 5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff.
+**Package head: the landed KIT-314 merge 9c44a2811c871daba7f01d19420922bdf1acd552 on v0.9-staging (the repaired code is 812a5729; K314_BASE_REF stays b51b7ba19, the files are unchanged).** The N-10 repair changes which names a product list carries, no value the harness reads, so the lifecycles at 001e3a5e stay valid (Addendum 3). Landing pass 47509740733: no new failure, no changed message.
 Nothing is sent before the coordinator's go and the merged-head pass; the F1 reading is decided (VAL-590) and the seed accounting is VAL-591.
 
 - Simulators S1 (classic), S2 (limpa), S3 (transcriptomics), S4 (lipid/metab). Each: 9 run cells (B1 = base S8, B0, BP25, BP50, BU, BC, BM, C3-k314, C4-k314) plus BN and BA declared aliased for every seed (no arm run).

@@ -2217,3 +2217,38 @@ test_that("(seventh pass item 3) classic proteomics: the integration input names
     without <- write_manifest(file.path(root, "without", "proteomics"))
     expect_identical(head_bytes, without)
 })
+
+# KIT-314 (closure re-check 3, N-12): the batch design is replayed through the journey, not only selected. The record of a classic
+# `groups_all_features_batch` step is saved, reopened and replayed on a copy; the states and their fingerprints are the same.
+test_that("(KIT-314 N-12) classic proteomics: the record of groups_all_features_batch saves, reopens and replays to the same states", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    # a batch that crosses the groups: within every group the samples alternate between the two batches
+    object@design_matrix$batch <- stats::ave(seq_len(nrow(object@design_matrix)), object@design_matrix[[object@group_id]],
+        FUN = function(i) rep(c("b1", "b2"), length.out = length(i)))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "groups_all_features_batch", ruv_k_rule = "user", ruv_k_seed = 11L,
+        ruv_batch_column = "batch"))
+    root <- withr::local_tempdir()
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit314-n12", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$setWorkflowType("DIA")
+    setDIAStepProvenance(manager, "design_builder")
+    manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+    value <- kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    expect_identical(value$ruv_model$ruv_batch_column, "batch")
+    record <- buildWorkflowAnalysisRecord(manager)
+    step <- Filter(function(step) identical(step$operation, "normalization-ruv"), record$steps)[[1L]]
+    expect_identical(step$outcomes$ruv_design, "groups_all_features_batch")
+    expect_identical(step$outcomes$ruv_batch_column, "batch")
+    expect_identical(kit129StepParameter(step, "ruv_batch_column"), "batch")
+    saved <- kit129SaveReopenReplay(manager, root, c("initial", "protein_replicate_filtered"))
+    expect_identical(saved$replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(saved$replay$mismatches), character())
+})

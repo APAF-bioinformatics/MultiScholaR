@@ -1181,9 +1181,12 @@ describeProtImportData <- function(result) {
         if (is.null(column) || !column %in% names(result$data)) return(NA)
         length(unique(result$data[[column]]))
     }
-    list(n_rows = nrow(result$data), n_runs = count(result$column_mapping$run_col),
+    summary <- list(n_rows = nrow(result$data), n_runs = count(result$column_mapping$run_col),
         n_proteins = count(result$column_mapping$protein_col),
         n_peptides = count(result$column_mapping$peptide_col))
+    # KIT-302: the options and step counts of a PSM roll-up, only for an import that had one (any other summary is unchanged).
+    if (!is.null(result$psm_rollup)) summary$psm_rollup <- result$psm_rollup
+    summary
 }
 
 #' Store bounded import/design metadata beside its immutable source reference.
