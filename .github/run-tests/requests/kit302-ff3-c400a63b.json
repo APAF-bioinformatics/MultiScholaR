@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-302 repair (K302I-13/14/17): fail-first of the new tests on the merged tree with the code of f18e2b474 (tests-only commit)",
+  "label": "KIT-302 repair fail-first c400a63b",
+  "package_commit": "c400a63b75b29004347cf6ba0e61a2518fa5f7de",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
