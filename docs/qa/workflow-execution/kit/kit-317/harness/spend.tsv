@@ -1,0 +1,6 @@
+run_id	job_seconds	core_hours	note
+47451568660	792	0.88	job seconds x 4 / 3600
+47451572974	543	0.60	
+47453391944	552	0.61	
+47453395581	732	0.81	
+total	2619	2.91	budget 12; no mechanics re-sends

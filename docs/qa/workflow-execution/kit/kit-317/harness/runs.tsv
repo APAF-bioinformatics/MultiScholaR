@@ -1,0 +1,5 @@
+run_id	request	package_commit	purpose	result	note
+47451568660	k317h-failbase-3ffbfb18	3ffbfb181dec30b81ec874027e232a624a511db0	fail-first base (merge base plus test file only)	failed as expected	16 tests, 28 expectations failed, 13 errors
+47451572974	k317h-head-9138e614	9138e61454cf27e3c4614ae3cdef28f9605ab5af	head fixtures	passed	16 tests, 121 expectations; real input-cache.txt: restore_hit=true will_save=false blobs=44
+47453391944	k317h-failbase2-8f1768ff	8f1768fffb57a31cb2ff78309baac0d606f0ac24	fail-first base 2 (before plan columns, extended test file)	failed as expected	only the plan-column test fails
+47453395581	k317h-head2-e3cc4084	e3cc408486a5be33fa7be4aa874637f7358616af	head with scorer merge and plan columns	passed	17 tests, 133 expectations
