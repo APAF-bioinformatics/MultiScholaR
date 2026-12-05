@@ -1,0 +1,75 @@
+{
+  "requested_by": "KIT-302 correction pass (VAL-630): one targeted base/head run on the merged head, with identity, the 240 MB scale case and the Linux run-lanes.R proof of kit302_psm_reader alone",
+  "label": "KIT-302 correction pass T5 on 1fd9d481",
+  "package_commit": "1fd9d4816cd83c1478f117098c27d1662293ea64",
+  "base_commit": "55d58db218aba9917f65ced893f82e5ed2dfd510",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R",
+    "test-kit314-batch-audit.R",
+    "test-workflow-analysis-record.R",
+    "test-gui-entry-proteomics.R",
+    "test-kit250-organism-dialog.R",
+    "test-kit265-organism-routes.R",
+    "test-module-ci-prot-import.R",
+    "test-omic-gui-config.R",
+    "test-prot-01c-import-module-contracts.R",
+    "test-prot-01d-import-module-characterization.R",
+    "test-prot-design-log2.R",
+    "test-prot-import-core.R",
+    "test-prot-import-quantity-text.R",
+    "test-prot-import-tmt-direct-shared.R",
+    "test-workflow-gui-memory-lifetimes.R",
+    "test-workflow-native-session.R",
+    "test-workflow-omics-binding-steps.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-gui-entry-proteomics.R": 120
+  },
+  "extra_packages": [
+    "data.table"
+  ],
+  "env": {},
+  "check": true,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/identity.R",
+      "args": [
+        "id-out"
+      ],
+      "out": "id-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/scale-case.R",
+      "args": [
+        "scale-240",
+        "240",
+        "no",
+        "ok",
+        "yes",
+        "sc-out"
+      ],
+      "out": "sc-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 45
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-302/run-lane-proof.R",
+      "args": [
+        "lane-out"
+      ],
+      "out": "lane-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [
+    "kit-295"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
