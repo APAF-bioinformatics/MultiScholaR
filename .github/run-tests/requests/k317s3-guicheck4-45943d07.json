@@ -1,0 +1,61 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 A6.3 (c) refusal-only observable check at 45943d07: one qpair unit and one lipid_s3 unit, the two batch options (how the GUI shows the refusal)",
+  "label": "S3 A6.3 (c) refusal-only observable check at 45943d07: one qpair unit and one lipid_s3 unit, the two batch options (how the GUI shows the refusal)",
+  "package_commit": "45943d07bb18766456a0b349612be1d922701147",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k317s3-gui-qpair",
+        "counted;units=qpair-cross_laboratory-D5;opts=groups_all_features,none;bd=batch_in_model,groups_all_features_batch"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317s3-gui-qpair",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "lipidomics",
+        "165",
+        "lipid_canonical",
+        "-",
+        "datasets=lipid_s2,lipid_s3",
+        "k317s3-gui-lipid3",
+        "counted;units=lipid_s3-u001;opts=groups_all_features,none;bd=batch_in_model,groups_all_features_batch;n2=none;bdn2=batch_in_model,groups_all_features_batch"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317s3-gui-lipid3",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 40
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
