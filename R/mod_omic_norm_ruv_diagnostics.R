@@ -59,11 +59,14 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
         d1 = {
             if (!identical(d$status, "ok")) return(character(0))
             costed <- d$pairs[d$pairs$separable & !is.na(d$pairs$overlap), , drop = FALSE]
+            cost <- isTRUE(context$batch_options) && nrow(costed) > 0L
             c(sprintf(texts[["diag_d1"]], count(d$groups), count(d$n_levels)),
-                if (isTRUE(context$batch_options) && nrow(costed) > 0L) {
+                if (cost) {
                     sprintf(texts[["diag_d1_cost"]], costed$label, ratio(costed$overlap),
                         count(d$residual_df_without_batch - d$residual_df), count(d$residual_df_without_batch), count(d$residual_df))
                 },
+                # limpa's test uses precision weights, which the layout's number does not (VAL-633 (2)): D7's label
+                if (cost && identical(context$route, "unweighted")) texts[["diag_d7_unweighted"]],
                 if (any(d$pairs$separable)) {
                     sprintf(texts[["diag_d1_separable"]], paste(d$pairs$label[d$pairs$separable], collapse = ", "))
                 },
@@ -485,6 +488,7 @@ readRuvDiagnosticsOfHead <- function(manager) {
 #' Request the diagnostics of one stage: the cheap part, then the shuffles, so that the cheap ones are shown first.
 #' Under a managed session they are the worker's actions, queued behind what runs; in process they are computed here.
 #' Each delivery accepts the product on the head and gives it to the section. A failure is logged and stops nothing.
+#' A request that another action's failure dropped from the queue leaves the head unmarked (`ruv_diagnostics_head`).
 #' @param stage `before` or `after`.
 #' @param route `list(operation, runner, in_process, offset)`: the action's registered name, a function giving the
 #'   omic's managed runner or NULL, a function `(parameters)` running the action in process and giving its display,
@@ -512,10 +516,13 @@ requestOmicNormRuvDiagnostics <- function(stage, route, workflowData, normData, 
         normData$ruv_diagnostics <- state
     }
     failed <- function(error) not_computed(conditionMessage(error))
+    # Dropped before they started by another action's failure, which the step has told (implementation audit I-08): the
+    # head is no longer marked as requested, so the tab asks again where it asks on entry.
+    dropped <- function() normData$ruv_diagnostics_head <- NULL
     runner <- route$runner()
     if (!is.null(runner)) {
         runner$run(lapply(parts, function(part) omicsManagedProduct(route$operation, request(part),
-            function(result) deliver(result$display))), failed = failed, dropped = function() invisible(NULL))
+            function(result) deliver(result$display))), failed = failed, dropped = dropped)
         return(invisible(TRUE))
     }
     for (part in parts) tryCatch(deliver(route$in_process(request(part))), error = failed)

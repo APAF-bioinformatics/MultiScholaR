@@ -368,6 +368,10 @@ test_that("T14 the batch options' sentences: D1's cost of the batch in the model
     # the layout 4 + 2 against 2 + 4: 1.06 on the standard errors, 1 degree of freedom (10 to 9)
     cost <- sprintf(texts[["diag_d1_cost"]], "B - A", "1.06", "1", "10", "9")
     expect_identical(ruvDiagnosticSentences("d1", d1, texts, list(batch_options = TRUE)), c(plain[[1L]], cost, plain[[2L]]))
+    # under limpa the cost is labelled as D7 is: the route's test uses precision weights (VAL-633 (2), audit I-11)
+    expect_identical(ruvDiagnosticSentences("d1", d1, texts, list(batch_options = TRUE, route = "unweighted")),
+        c(plain[[1L]], cost, texts[["diag_d7_unweighted"]], plain[[2L]]))
+    expect_identical(ruvDiagnosticSentences("d1", d1, texts, list(batch_options = FALSE, route = "unweighted")), plain)
     expect_match(cost, "^With the batch in the statistical model, the comparison B - A has standard errors 1[.]06 times as large")
     # a comparison that cannot be separated from the batch has no cost: its own sentence stays, offered or not
     group <- rep(c("A", "B"), each = 6L)
@@ -842,16 +846,39 @@ test_that("T13 a managed session queues the same two requests per stage as the i
 # ---- The proteomics route (DIA, label-free, TMT): the action before and after a run with the factors in the model --
 
 # `technical = FALSE`: every run its own biological unit, so that no technical replicates are declared (D7 is computed).
-kit316ProtStore <- function(env = parent.frame(), technical = TRUE) {
+# `proteins`: the recipe "small" with that many proteins (D8 needs 50 controls measured in every sample); `protected`: the
+# control list the quality filters were run with (KIT-312: a supplied-controls run takes that list).
+kit316ProtStore <- function(env = parent.frame(), technical = TRUE, proteins = NULL, protected = NULL) {
     manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(.local_envir = env), "kit-316-route", "DIA"),
         WorkflowState$new(audit_enabled = FALSE))
     withr::defer(closeDIAStateAdapter(manager), envir = env)
     manager$.context$reference_states <- TRUE
     setDIAStepProvenance(manager, "design_builder")
-    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    object <- makeWorkflowCheckpointProtein(kit316Recipe(proteins))
     if (!technical) object@design_matrix$tech_rep_group <- as.character(object@design_matrix$Run)
+    if (!is.null(protected)) object@args[[QC_PROTECTED_ARGS_KEY]] <- protected
     manager$saveState("protein_replicate_filtered", object, list(), "source")
     manager
+}
+
+kit316Recipe <- function(proteins = NULL) {
+    recipe <- readWorkflowCheckpointRecipe("small")
+    if (!is.null(proteins)) recipe$n_proteins <- as.integer(proteins)
+    recipe
+}
+
+# The number of calls of the count estimate from here on, each of which stops (T16: after a run no shuffle is repeated).
+# D3 with the declared batch also removed is an estimate of its own, which no run saves: it is computed and not counted.
+kit316NoEstimate <- function(env = parent.frame()) {
+    counter <- new.env(parent = emptyenv())
+    counter$calls <- 0L
+    estimate <- estimateRuvFactorCount
+    testthat::local_mocked_bindings(estimateRuvFactorCount = function(..., additional_term = NULL) {
+        if (!is.null(additional_term)) return(estimate(..., additional_term = additional_term))
+        counter$calls <- counter$calls + 1L
+        stop("the estimate was computed again")
+    }, .package = "MultiScholaR", .env = env)
+    counter
 }
 
 test_that("T13 the proteomics action reads the head before a run and, after it, the run's factors, tested matrix and saved estimate", {
@@ -964,11 +991,100 @@ test_that("T13 the proteomics action after a design without factors: `none` give
 
 # ---- On-disk audit F-01: on a managed proteomics session the diagnostics are the worker's alone ------------------------
 
+# ---- Implementation audit I-01, I-02: D8 through each route's own kernel after a supplied-controls run -------------------
+
+test_that("I-02 the proteomics action after a supplied-controls run computes D8 through the run's own kernel and repeats no count estimate", {
+    skip_if_not_installed("sva")
+    ids <- sprintf("PG_%06d", 1:120)
+    listed <- ids[seq(1L, 120L, by = 2L)]
+    manager <- kit316ProtStore(proteins = 120L, protected = listed)
+    start <- getWorkflowStateReference(manager)
+    parameters <- list(norm_method = "quantile", ruv_mode = "manual", auto_percentage_min = NULL, auto_percentage_max = NULL,
+        separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = 50, ruv_k = 1, grouping = "group",
+        ruv_design = "supplied_controls", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_control_ids = listed)
+    kit316Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, start, parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitWorkflowReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+    }))
+    corrected <- getWorkflowStateReference(manager)
+    expect_false(identical(corrected$entity_id, start$entity_id))
+    estimate <- kit316NoEstimate()
+    display <- kit316Quiet(withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager,
+        list(operation = "normalization-ruv-diagnostics", parameters = list(stage = "after", part = "shuffle", control_ids = listed),
+            input_references = list(state = getWorkflowStateReference(manager))), NULL)$display))
+    expect_null(display$message)
+    shuffled <- acceptRuvDiagnosticsProduct(manager, display)
+    expect_identical(shuffled$state, corrected$entity_id)
+    d8 <- shuffled$assays$proteins$d8
+    expect_identical(d8$status, "ok", info = paste(d8$reason_code, d8$reason))
+    expect_identical(d8[c("usable", "k", "halves")], list(usable = 60L, k = 1L, halves = c(30L, 30L)))
+    expect_identical(d8$after$expected_share, 0.05)
+    # the run saved its estimate beside the user's k, so D3 reads it; D8 is two factor estimates and no count estimate
+    expect_identical(shuffled$assays$proteins$d3$status, "ok")
+    expect_identical(estimate$calls, 0L)
+})
+
+test_that("I-01 DIA with limpa after a supplied-list run: D8 is computed through the run's own factor estimate, on a table whose rows were subset, without a count estimate", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    rolled <- rollUpPrecursorToPeptide(makeWorkflowCheckpointPeptide(kit316Recipe(120L)), core_utilisation = NA)
+    quantified <- kit316Quiet(proteinMissingValueImputationLimpa(log2TransformPeptideMatrix(calcPeptideMatrix(rolled)),
+        dpc_slope = 0.8, verbose = FALSE, chunk = 1000, engine = "limpa"))
+    ids <- as.character(quantified@protein_quant_table[[quantified@protein_id_column]])
+    listed <- sort(ids)[seq(1L, length(ids), by = 2L)]
+    expect_gte(length(listed), 50L)
+    half <- length(listed) %/% 2L
+    # the cause (audit I-01), on the factor estimate itself: a base data frame keeps its row names through a row
+    # subset, and `computeRuvCovariates` moves the id column to the row names of a table that has none
+    subset <- quantified
+    subset@protein_quant_table <- as.data.frame(quantified@protein_quant_table)[ids != listed[[1L]], , drop = FALSE]
+    expect_error(computeRuvCovariates(subset, 1L, ids[ids != listed[[1L]]] %in% listed, "group"), "row names")
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(withr::local_tempdir(), "kit-316-limpa", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    withr::defer(closeDIAStateAdapter(manager))
+    manager$.context$reference_states <- TRUE
+    manager$saveState("correlation_filtered", quantified, list(), "fixture")
+    manager$setWorkflowType("DIA_LIMPA")
+    start <- getWorkflowStateReference(manager)
+    parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "supplied_list", ruv_control_ids = listed,
+        ruv_k_rule = "user", ruv_k = 1)
+    run <- kit316Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceRuvCovariates(manager, start, parameters)
+        commit <- diaRuvCovariatesCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run
+    }))
+    corrected <- getWorkflowStateReference(manager)
+    expect_identical(manager$current_state, "ruv_covariates")
+    expect_identical(diaRuvDiagnosticsRunState(manager)$entity_id, corrected$entity_id)
+    # the kernel is the run's own factor estimate: with the whole list and nothing held out it gives the run's factors
+    inputs <- kit316Quiet(withDIAStateScope(manager, function() diaRuvDiagnosticsRunInputs(manager, corrected)))
+    whole <- kit316Quiet(inputs$assays$proteins$run$kernel(listed, character()))
+    expect_identical(whole$status, "ok", info = whole$reason)
+    if (is.matrix(whole$W)) expect_equal(unname(whole$W[rownames(run$value$W), , drop = FALSE]), unname(run$value$W), tolerance = 1e-12)
+    estimate <- kit316NoEstimate()
+    display <- kit316Quiet(withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager,
+        list(operation = "normalization-ruv-diagnostics", parameters = list(stage = "after", part = "shuffle", control_ids = listed),
+            input_references = list(state = getWorkflowStateReference(manager))), NULL)$display))
+    expect_null(display$message)
+    shuffled <- acceptRuvDiagnosticsProduct(manager, display)
+    expect_identical(shuffled$state, corrected$entity_id)
+    d8 <- shuffled$assays$proteins$d8
+    expect_identical(d8$status, "ok", info = paste(d8$reason_code, d8$reason))
+    expect_identical(d8[c("usable", "k", "halves")], list(usable = length(listed), k = 1L, halves = c(half, length(listed) - half)))
+    # the run saved its estimate beside the user's k, so D3 reads it; D8 is two factor estimates and no count estimate
+    expect_identical(shuffled$assays$proteins$d3$status, "ok")
+    expect_identical(estimate$calls, 0L)
+})
+
 test_that("F-01 while another module's action holds a managed proteomics session nothing is computed or read here, and the requests are queued once it is free", {
     manager <- kit316ProtStore()
     queued <- list()
-    runner <- list(run = function(actions, done = NULL, failed = NULL, dropped = NULL) queued[[length(queued) + 1L]] <<- actions,
-        step = list(active = function() NULL))
+    drops <- list()
+    runner <- list(run = function(actions, done = NULL, failed = NULL, dropped = NULL) {
+        queued[[length(queued) + 1L]] <<- actions
+        drops[[length(drops) + 1L]] <<- dropped
+    }, step = list(active = function() NULL))
     application <- new.env()
     application$active <- "another-module-action"
     # the KIT-082 probe: what the controller would call to compute the diagnostics or to read a state or a table
@@ -1025,6 +1141,13 @@ test_that("F-01 while another module's action holds a managed proteomics session
         # once requested, nothing is asked again
         session$elapse(600)
         expect_length(queued, 2L)
+        # a request the runner drops because another action failed leaves the head unmarked (implementation audit I-08),
+        # so the next reading of the head asks again; nothing is computed or read here for it
+        expect_length(drops, 2L)
+        drops[[1L]]()
+        expect_null(shiny::isolate(normData$ruv_diagnostics_head))
+        expect_identical(reads, character())
+        expect_identical(log, character())
     })
 })
 
@@ -1033,7 +1156,7 @@ test_that("F-01 while another module's action holds a managed proteomics session
 # The KIT-040 corpus generator's small corpus (three biological samples per group, two runs each), filtered and with QC
 # finalised, as the transcriptomics design tests build it; the stored KIT-040 products are not read.
 # `batch = TRUE`: the design carries the corpus's batch of each run (its `design.tsv`; three batches, each with both groups).
-kit316TrxOwner <- function(env = parent.frame(), batch = FALSE) {
+kit316TrxOwner <- function(env = parent.frame(), batch = FALSE, protected = NULL) {
     skipWithoutTrxDeclReference()
     corpus <- new.env(parent = globalenv())
     sys.source(file.path(trxDeclRoot(), "tools/profiling/kit_omics_corpus.R"), corpus)
@@ -1046,7 +1169,7 @@ kit316TrxOwner <- function(env = parent.frame(), batch = FALSE) {
     }
     fixture <- trxDeclarationsOwner(withr::local_tempdir(.local_envir = env), dir, design = design)
     withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
-    kit316Quiet(runTrxReferenceExpressionFilter(fixture$owner, list()))
+    kit316Quiet(runTrxReferenceExpressionFilter(fixture$owner, list(), protected_features = protected))
     commitWorkflowOmicsStoreStep(fixture$owner, "trx_qc_finalize", "trx_qc_complete", list(), "QC processing complete - ready for normalization")
     fixture
 }
@@ -1170,6 +1293,32 @@ test_that("T13 the transcriptomics action reads the TMM log-CPM before a run and
     expect_identical(shuffled$assays$genes$d3$status, "ok")
     expect_identical(shuffled$assays$genes$d8$status, "not_supplied_controls")
     expect_identical(names(readRuvDiagnosticsOfHead(owner)$after), c("cheap", "shuffle"))
+})
+
+test_that("I-02 the transcriptomics action after a supplied-controls run computes D8 through the run's own kernel and repeats no count estimate", {
+    skip_if_not_installed("sva")
+    probe <- kit316TrxOwner()
+    filtered <- rownames(trxAssayInputs(withWorkflowStateScope(probe$owner, function() readTrxWorkflowState(probe$owner, "trx_qc_complete")))$counts)
+    listed <- filtered[unique(round(seq(1, length(filtered), length.out = 60L)))]
+    expect_length(listed, 60L)
+    fixture <- kit316TrxOwner(protected = listed)
+    owner <- fixture$owner
+    start <- getWorkflowStateReference(owner)
+    kit316Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = trxRuvDesignParameters("supplied_controls", 1L, "user",
+        ruv_control_ids = listed)))
+    corrected <- getWorkflowStateReference(owner)
+    expect_false(identical(corrected$entity_id, start$entity_id))
+    estimate <- kit316NoEstimate()
+    display <- kit316Quiet(runWorkflowOmicsPublicationInProcess(omicsDeclarationBindings()$transcriptomics, owner, "trx_ruv_diagnostics",
+        list(stage = "after", part = "shuffle", control_ids = listed, offset = 0), list()))
+    expect_null(display$message)
+    shuffled <- acceptRuvDiagnosticsProduct(owner, display)
+    expect_identical(shuffled$state, corrected$entity_id)
+    d8 <- shuffled$assays$genes$d8
+    expect_identical(d8$status, "ok", info = paste(d8$reason_code, d8$reason))
+    expect_identical(d8[c("usable", "k", "halves")], list(usable = 60L, k = 1L, halves = c(30L, 30L)))
+    expect_identical(shuffled$assays$genes$d3$status, "ok")
+    expect_identical(estimate$calls, 0L)
 })
 
 test_that("T13 after a run of a batch design the transcriptomics action's D7 describes the batch in the model, with the run's factors where it estimated them", {

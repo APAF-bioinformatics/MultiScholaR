@@ -2474,19 +2474,23 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
         kept <- !ids %in% excluded_ids
         subset <- entered
         subset@protein_quant_table <- entered@protein_quant_table[kept, , drop = FALSE]
+        # a row subset of a data frame keeps its row names, and `computeRuvCovariates` moves the id column to the row
+        # names of a table that has none (as `computeProtRuvModelFactors` resets them for the same call)
+        rownames(subset@protein_quant_table) <- NULL
         tryCatch({
             estimated <- if (limpa) {
-                computeDiaRuvCovariatesByRule(subset, utils::modifyList(as.list(declared), list(ruv_control_rule = "supplied_list",
-                    ruv_control_ids = control_ids, ruv_k_rule = "user", ruv_k = k, ruv_mode = "covariates")))
+                # The factor estimate of the limpa step for a supplied list and a given k (`computeRuvCovariates`, as
+                # `computeDiaRuvCovariatesByRule` calls it), without that function's count estimate beside a user's k:
+                # D8 is two factor estimates and repeats no shuffle (ticket 3.7).
+                list(status = "ok", W = computeRuvCovariates(subset, k, ids[kept] %in% control_ids, grouping)$W)
             } else {
                 computeProtRuvModelFactors(subset, ruv_k = k, ruv_k_rule = "user", controls = ids[kept] %in% control_ids,
                     ruv_grouping_variable = grouping, ruv_design = "supplied_controls")
             }
-            factors <- if (limpa) estimated$factors$W else estimated$W
-            if (!identical(estimated$status, "ok") || !is.matrix(factors)) {
+            if (!identical(estimated$status, "ok") || !is.matrix(estimated$W)) {
                 list(status = "refused", reason = estimated$reason %||% "no factor was estimated", W = NULL)
             } else {
-                list(status = "ok", reason = NA_character_, W = factors)
+                list(status = "ok", reason = NA_character_, W = estimated$W)
             }
         }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))
     }
