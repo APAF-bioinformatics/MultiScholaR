@@ -177,9 +177,11 @@ test_that("K313-6: proteomics fixture: the share reaches the app and the saved s
     r075 <- runShare("prot_lfq", "first_pass_nulls_s075", here)
     expect_identical(r075$res$exit, "completed", info = steps_text(r075))
     expect_identical(r075$res$value$k_proteomics$ruv_check$ruv_first_pass_control_share, "0.75")
-    n050 <- suppressWarnings(as.integer(r050$res$value$k_proteomics$control_count))
-    n075 <- suppressWarnings(as.integer(r075$res$value$k_proteomics$control_count))
-    expect_true(!is.na(n050) && !is.na(n075) && n050 < n075)
+    # the classic reader's `control_count` is not a count of the controls here (the saved value holds the percentage); the percentage of controls follows the share
+    p050 <- suppressWarnings(as.numeric(r050$res$value$k_proteomics$percentage))
+    p075 <- suppressWarnings(as.numeric(r075$res$value$k_proteomics$percentage))
+    message("K313-6 prot fixture percentage of controls: s050=", p050, ", s075=", p075)
+    expect_true(!is.na(p050) && !is.na(p075) && p050 < p075)
 })
 
 test_that("K313-7: metabolomics fixture: the per-assay record carries the check fields when the kernel gives factors", {
