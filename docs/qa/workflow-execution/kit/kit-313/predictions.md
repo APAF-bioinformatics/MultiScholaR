@@ -1,0 +1,231 @@
+# KIT-313 predictions for the implementation checks (code half: sections 3, 4, 6)
+
+Written after request (b) was sent and before its results were read (the order of section 6 was not kept for (b): the
+request was sent from the implementer's checklist without this file; stated here, not hidden). The validation run of
+section 5 is not this file's subject.
+
+Base: staging 1043dd58 (R/ and tests/ equal the tag v0.9.1; 4f8aca08 differs from it by one ledger row only).
+Head: branch kit-313.
+
+## (b) the new file tests/testthat/test-kit313-first-pass-cap-and-check.R, base tree plus the file versus head
+- Base: every test errors by value, "could not find function" for the new helpers (`ruvFirstPassKeepCount`,
+  `ruvFirstPassRankControls`, `ruvFactorDesignCorrelation`, `ruvDesignCorrelation*`, `RUV_FIRST_PASS_PARAMETERS`); the
+  tests that use only today's functions with the new arguments (`trxRuvDesignControls` with a share, the lipidomics
+  kernel with a share) error with "unused argument" or fail on the missing control-rule name. No test passes on base
+  except possibly the T12 guard block, which is inside a test that also reads the new parameters and so fails too.
+- Head: all expectations pass, except what an unavailable package skips (`ruv`, `EDASeq`, `RUVSeq`, `edgeR`: any skip is read
+  from the table and reported, not counted as a pass).
+
+## (c) dependents, base against head (one process per file, the files that name a changed function)
+- Predicted differences, all by design: test-kit129-run-path.R (limpa control rule recorded as `first_pass_least_changed`;
+  the transcriptomics first-pass methods sentence names RUVs, not RUVg), test-omic-norm-ruv-design.R (the preset text of the
+  first-pass option and its control rule), test-dia-limpa-ruv-rules.R / test-ruv-factor-count.R unchanged (the earlier rule
+  name stays accepted), records and marker lists in test-workflow-analysis-record.R and the declaration tests (every RUV
+  step now lists `ruv_first_pass_controls`, trx_ruvs also `ruv_first_pass_estimator`).
+- Everything else `same`. A dependent that differs and is not in this list is a defect to read, not to excuse.
+
+## (d) R CMD check, base against head
+- No new ERROR or WARNING. Possible new NOTE: none expected (new internal functions are `@noRd`, no exported symbol, no
+  new Rd). A "no visible binding" note would be a finding.
+
+---
+
+# Section 5 validation: frozen rules, instruments and predictions
+
+Frozen by the commit that adds this section, **before the lifecycle probe (the first request of section 5) and before any
+pilot, setting run or acceptance run**. Authority: `tickets/kit/KIT-313.md` r1.7, sha256
+`f46d366148e51950b7f217c9519d14349b315aa688666f38fab57d7382435b89` (sections 5.1 to 5.6, with the plan audit's Re-check 4
+repairs V-01 to V-05 and U-01 to U-07). The rules of 5.3 (cell classes, failing definition, pools, minimums, per-bound
+domains, acceptance per bound), 5.4 (public sets and their guard) and 5.5 items 1 to 8 are frozen **as written in that
+revision**; they are not restated here, only the tables the ticket asks to be declared are. A change to any of them after
+this commit is a new revision of the ticket, not an edit of this file.
+
+## S5.1 Instruments
+
+Base simulator scripts (commit 35e5a25a, `docs/qa/workflow-execution/kit/kit-124/sim/`, read with `git show` from the branch
+`sim-k124-exact`), the byte-identity references:
+
+| File | sha256 |
+|---|---|
+| `s1_classic.R` | `aa663f768d154ba8c127b93804963ac9975a188e1bd36770804529b3354befda` |
+| `s2_limpa.R` | `ae156c62612f0c69453f547addfefb0d6a543952ce89026d7b09e351cc529726` |
+| `s3_trx.R` | `70d798508b659395e6b9d200efee27a9f219b56a13be2784dab69f66b27afc38` |
+| `s4_lipid_metab.R` | `f4b60a69ac8446780517f2c65bcf3b3362124f306c44678bb882e231bd6109ac` |
+
+Run copies and tooling (`docs/qa/workflow-execution/kit/kit-313/sim/`, this commit):
+
+| File | sha256 |
+|---|---|
+| `k313_common.R` | `80f76cadd541fd2954240ad1f7a5d93657bff5e3970fb31018899e59fdc78c38` |
+| `s1_classic.R` | `88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237` |
+| `s2_limpa.R` | `5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169` |
+| `s3_trx.R` | `718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45` |
+| `s4_lipid_metab.R` | `60dd2f265d91c6ec50176985b2be2cf189603a68a2e45b3901dbe272dfb87028` |
+| `k313_lifecycle.R` | `05e9ab8297323a1a24128d9c0096797925f4fdae39606368ab35ab8f10b0688a` |
+
+Each run copy carries a header listing its differences from the base; `git diff --no-index` against the base shows only those
+hunks (about 52 to 67 changed lines per script). The data generation of every existing cell is not touched: the only edits
+inside a generator are branches that exist for more than 3 groups, so a 2- or 3-group cell takes the base code path and draws
+the same random numbers. No simulator code was run on a laptop (no R); the lifecycle probe is the first execution.
+
+**New arms** (run on request through `K124_ARMS`, like arms 22 to 24): 31, 32, 33, 34 = the new first-pass arm at shares 0.75,
+0.50, 0.25, 0.10, floor 0, k = E (estimator RUVs with the groups as replicate sets through the package's `trxRuvs` in S3, RUV-III
+through the classic, limpa and omics paths elsewhere); 41, 42, 43 = share 0.10 with floors 20, 50, 100 (5.5 item 6; evaluated on
+S4 and, where the floor binds, S1). Controls come from the package's `ruvFirstPassRankControls` (S1, S2, S4) or
+`ruvFirstPassKeepCount(..., "complement")` with the ordered first-pass p-values (S3), and the joint statistic, its reference and
+the diagnostics from `ruvDesignCorrelationCheck` (empty limits table), so the arms call the package, not a copy of it.
+**Comparator: arm 23 in every simulator** (first pass at the earlier rule, k = E, RUVg in S3, RUV-III elsewhere, no sweep); arms 3,
+5 and 6 are not run. Added result columns (all arms; NA where not applicable): `share`, `floor`, `n_controls`, `joint_corr`,
+`factor_corr_max`, `check_bound` (the reference), `check_outcome`, `se_inflation`, `generated_share`, `tested_share`,
+`generated_true_ba`, `fingerprint`. S4 records, over its two assays, the largest joint statistic and the fewest complete
+controls; its `tested_share` equals its generated share (the 150 features per assay are drawn by kind, exact).
+
+**Streams (complete lists; arm stream = seed x 100 + arm number; every new arm number is below 100 and in none of these):**
+S1: arms 1 to 17, 22, 23, 24; E stream 0 (seed x 100 is not used by an arm). S2: arms 1 to 17, 22, 23, 24; E seed 100 x seed + 99;
+the sweep on arm 3's stream. S3: arms 1 to 17, 22, 23, 24, R = 18, 14E = 19. S4: arms 1 to 17, 22, 23, I = 18, Qs = 19, Qm = 20,
+L = 21; E seed x 100 + 99. New: 31, 32, 33, 34, 41, 42, 43.
+
+**Seed index of the new cells** (seed = 100000 + 10000 x index + run): S1, S3, S4: H65 22, G4 23, G6 24, G4-H65 25, G6-H65 26; S2: 25
+to 29 (its stress cells count from 11).
+
+**New cells, defined by the overall share of features changed in at least one group** (U-01): H65 = 65 percent changed, 2 groups,
+6 per group, otherwise C0; G4, G6 = 4 and 6 groups, 3 per group, 20 percent; G4-H65, G6-H65 = the same at 65 percent. Tested
+contrast B - A (S4: all pairs). Mechanisms (no change to C7's bytes or stream): S1 splits the effect set across all non-control
+groups for more than 3 groups (a new branch after the 3-group line); S2 extends the contrast vector with zeros and the group
+letters to A-F (effects on B only; `limpa::simProteinDataSet` is asked for 4 and 6 groups: whether it accepts them is a lifecycle
+observation, not an assumption); S3 splits the `n_eff` signed genes round-robin across B, C, D, ... with no random draw; S4 needs
+cell entries only. Tolerance: the **generated** overall share within 0.02 absolute of the declared share (exact by construction);
+the tested share after each script's filter is reported without a tolerance (V-03).
+
+## S5.2 Cell classes (N-01) and seed table (V-01)
+
+| Class | Cells |
+|---|---|
+| assumption-holding | C0, C1, C2, C3, C4, C7, G4, G6, S1, S4, S5, S6, S7, S9, S10, S12, S13, S14 (where defined in a simulator) |
+| failing-eligible | C5, S2, S3, S8, S11, H65, G4-H65, G6-H65 |
+| not used | C6, and any cell a script does not define |
+| confounded (reported, in neither pool) | S4 plate = group |
+| held out (acceptance only; assumption-holding) | S5, S6, S7, S9, S10, S14 where defined |
+| single-cell strata | G4, G6, C1, C7 |
+
+Seeds (runs, all below 9,001 except the pilot): setting runs 1-1,000 for every cell except the single-cell strata, which are
+1..S; acceptance runs 1,001-1,500 for those cells, and S+1..S+A for the single-cell strata (S = max(1,500, ceiling(1,000 / L x
+1.1)), A = max(500, ceiling(500 / L x 1.1)), L the exact 95 percent lower bound of the pilot's modal-k share, S rounded up to 100;
+S + A at most 9,000, else that stratum is not run at that size and is outside the domain); held-out cells 1-500; **pilot runs
+9,001-9,020**; **lifecycle probe runs 9,001-9,005** (inside the pilot range, never an acceptance range). Core cells are C-cells;
+S-cells and H65, G4, G6, G4-H65, G6-H65 are stress cells for the cut order of 5.6.
+
+## S5.3 Margins of the share selection (5.5 item 2; one margin per W3 rule; VAL-556 fixes only the FDP margin)
+
+Rule 1 null rate: 0.01 absolute at p < 0.05, 0.002 at p < 0.01. Rule 2 mean FDP: 0.02. Rule 3 share of runs with FDP above 0.10:
+0.05. Rule 5 power loss: 0.05 absolute. Rule 6 crashes: 0.01. Rule 7 any-call share in C4: 0.02. Rule 4 reported. In S2, C5 and H65
+the mean FDP at most arm 7's plus 0.02 and power at least arm 7's minus 0.05. Each margin is relative to the same omic's 0.75 new
+arm and (where the rule has an arm-7 value) arm 7. Margins other than the FDP's are the coordinator's derivation under VAL-555.
+
+## S5.4 Declared table of the decision items (audit P-06)
+
+| Item | Level | Pooled or per omic | Measure | Notes |
+|---|---|---|---|---|
+| failing run | run in a failing-eligible cell | per omic (one simulator each) | new arm power < half of arm 2's (arm 2 power > 0) | a seed fails when at least one of its share-runs fails |
+| warning bound, `warn_above` | stratum (samples per group x groups x k) | pooled over cells of the stratum and over the four shares | smallest value firing on 80 percent of failing share-runs and on at most 10 percent of assumption-holding setting share-runs | minimum 100 failing seeds, else no warning domain |
+| refusal bound, `refuse_above` | stratum | pooled as above | smallest value with false refusals at most 2.5 percent on assumption-holding setting runs; at least `warn_above` where one exists | minimum 1,000 assumption-holding seeds, else no refusal domain |
+| acceptance of the warning | stratum | selected share's runs of each omic; pooled rate reported | at least 80 percent detection, at most 10 percent false alarms | point estimate decides; exact 95 percent bounds reported |
+| acceptance of the refusal | stratum | as above | false refusals at most 5 percent | 500 assumption-holding seeds needed |
+| refusal-only stratum | stratum | per omic | warning = the reference capped at `refuse_above` | no separate warning band; stated in the help |
+| floor | per omic | arms 41-43 at share 0.10 on S4 (and S1 where it binds) | smallest floor with false refusals at most 2.5 percent and rule 7 met; never below the largest k + 1 seen and 20 | applies as `min(tested, max(floor, keep))` |
+| k rules | stratum is by k of the W in the model | all | run measures `num_sv_be` (k = E) only; `sweep_bounded` lands in the stratum of its k | no separate row |
+| other presets | per omic | reported | share of runs above `refuse_above` in accepted strata of the other arms | above 5 percent in assumption-holding cells: the owner is told; no code change |
+
+The code half implements these per bound (limits table: `warn_above` with `warn_acceptance_outcome`, `refuse_above` with
+`refuse_acceptance_outcome`; plan-audit hand-off U-04).
+
+## S5.5 Predictions P1 to P14
+
+P1 to P14 of KIT-313 5.5 (r1.7) are frozen as written there. For this section they are restated by identifier only: P1 legacy and
+(non-transcriptomics) 0.75 cells reproduce the counted first-pass rows; P2 the RUVs estimator removes the transcriptomics collapse;
+P3 on S2 and C5 the 0.75 arm exceeds arm 7's FDP by more than 0.02, falling with the share; P4 the selected share stays inside the
+5.4 margins; P5 3-per-group strata with k >= 3 fall outside the warning domain; P6 the reference has at most 10 percent false
+alarms in the strata with an accepted warning domain; P7 false refusals at most 5 percent in the strata with an accepted refusal
+domain; P8 the joint statistic exceeds the per-factor maximum in failing runs with k >= 2; P9 the domain may be empty, per bound;
+P10 Quartet's 4-group, 3-per-group stratum is inside the refusal domain if accepted; P11 the counted legacy RUVg public cells
+exceed the reference; P12 DIA-limpa is outside the domain; P13 H65 fails more at 0.75 than at 0.25 in every simulator; P14 the
+null quantile rises with the number of groups.
+
+**Public group counts (5.5, P10): not determined in this step.** The kit-295 committed records are not in the branches this work
+touches, and the public run is not requested here. The counts and each public design's status are to be added to this file
+before the first public request; nothing in the probe depends on them.
+
+## S5.6 Ceilings, order, attempts for the lifecycle probe
+
+The simulator ceiling is 500 core-hours in total (VAL-556), inclusive of the probes; the public ceiling is 75. **The probe is the
+only request sent under this section now**: one script job per simulator plus one deliberate-failure job (five jobs, 40 minutes
+each at most). Estimated cost: about 40 runs per simulator (25 in the five new cells with 11 arms, 12 for the identity check
+against the base script), at most 5 core-hours for the five jobs together; ceiling declared **10 core-hours** (job minutes x 4 /
+60). One attempt; a re-send only for a result-free instrument failure (VAL-54, at most three), each recorded in `runs.tsv`.
+**No pilot, setting or acceptance run is sent before the implementation audit.** Run head for the probe: the head of branch
+`kit-313` at the time of the request (KIT-312 is not merged; the probe checks the instruments and sets no limit, share or
+figure). The setting and acceptance runs use head A (KIT-312 merged, limits table empty) as 5.1 requires.
+
+## S5.7 Predictions for the lifecycle probe (each falsifiable; an instrument failure is not a result)
+
+- **L1 (failure observed).** The `failure` job (the run copy of S1 asked for an unknown cell) exits non-zero, its log holds the
+  assertion message, and no result table is written. If the harness records only a start, the probe fails.
+- **L2 (completion).** For S1, S3 and S4 the run copy runs to completion on the five new cells (5 runs each, 9001 to 9005, arms 1,
+  2, 7, 23, 31-34, 41-43) and every requested arm has a row with a status in every run; no arm crashes. **S2 is the doubtful
+  one**: `limpa::simProteinDataSet` has not been asked for 4 and 6 groups here; if it refuses, G4, G6, G4-H65 and G6-H65 crash in S2
+  as instrument failures (one correction pass; if the generator cannot be extended without changing the cells' meaning the simulator
+  reports the cells not defined and the owner is told). The run copies were written without being executed, so a defect in them is
+  also possible; it is recorded and corrected within the VAL-54 limit.
+- **L3 (statistic).** The joint statistic is recorded for every ok new-arm row with k > 0, between 0 and 1.
+- **L4 (controls).** In S1, S2 and S3 the recorded control count equals `ruvFirstPassKeepCount` of the tested features at the arm's
+  share and floor (ceiling rounding in S1 and S2, complement in S3); it falls with the share within a run; a floor arm keeps at least
+  min(floor, tested features).
+- **L5 (cells).** The generated overall share is within 0.02 of 0.65, 0.20, 0.20, 0.65, 0.65 for H65, G4, G6, G4-H65, G6-H65 in all
+  four scripts (exact by construction); a B - A true-effect count is reported per cell and run.
+- **L6 (identity).** On C0, C7 and S1 (2 runs, arm 1) every measure of the run copy equals the base script's, and the run copy records
+  a fingerprint. If any measure differs, the cell is an instrument failure and the existing data generation is not accepted.
+- **L7 (not checked).** The control count and statistic of one run equal a direct package call on the same data (5.1): the probe
+  cannot make that call from outside the script; the equality of the count to the keep count (L4) and the unit tests T1, T2 and T9 of
+  the code half stand in for it, and this is stated as a weaker check.
+
+## Amendment rows (the frozen L-rows above are unchanged)
+
+**A1 (2026-12-04, after probe 47291586166): run-copy kernel follows KIT-303 / VAL-499.** The probe's S4 job failed because the base
+script's own sharing check (`orchestrator_equals_kernel`) compares `runLipidsDA` on an RUV-III-C corrected object with a kernel call
+that no longer matches: since KIT-303 stage 4 (`cdf287c4b`, VAL-499) the orchestrator removes the factors RUV-III-C took out from the
+residual degrees of freedom (`ruv_removed_k`), an intended, audited contract change. Repair, in the S4 run copy only (the base script
+is untouched): `daKernel(removed_k = 0L)` (default 0, so every arm is unchanged) passes `ruv_removed_k`; the orchestrator comparison
+takes the value per assay from the package (`ruvDaAdjustmentStatus(...)$k_apply`); the check prints, per assay, the recorded k, `k_apply`
+and which of p, q and the significant set differed (`s4-kernel-check.tsv`), so the re-send confirms the diagnosis. The lifecycle
+script's identity step runs a temporary copy of the base with its one `checkSharedKernels()` call skipped (the base's sha256 is checked
+before that), because the base cannot otherwise reach its cells at this head. New sha256: `s4_lipid_metab.R`
+`ef1fe80ac223ec2f750a1af4670f765a0e1cc0837d01472a87e5d3342ae8a82c`; `k313_lifecycle.R`
+`5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69` (the other four files are unchanged). VAL-54 instrument-defect
+re-send 1 of at most 3, S4 only, inside the 10 core-hour probe ceiling. Stop rule: if C0 run 1's `k_apply` is 0, or the check still
+fails, stop and report; no second fix.
+
+**A2 (2026-12-04, after the S4 re-send 47294912374; coordinator's request; the L-rows are unchanged).** The S4 run copy's sharing check
+also requires the orchestrator's rows that have no kernel counterpart to be exactly the features the applied correction recorded as
+uncorrected (`ruvRecordedUncorrected(ruv_l@args, assay)`, KIT-308), and prints `n_extra`, `n_recorded_uncorrected` and
+`extra_equals_recorded` per assay in `s4-kernel-check.tsv`. The re-send showed 150 orchestrator rows against 141 (pos) and 130 (neg)
+kernel rows with identical p, q and significant sets, which implies those extras carry NA statistics; A2 makes the identity of the extras
+explicit. Not re-sent for this: it is exercised at the pilot. New sha256: `s4_lipid_metab.R` `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`.
+
+## Deviation D1 from section 5: T6b is an emulation (rewritten 2026-12-05, after G1 and the implementation audit)
+For classic proteomics, DIA (normalisation route and limpa by-rule route) and transcriptomics (RUVg) the T6b check is an emulation in
+`test-kit129-run-path.R`, following KIT-312's accepted route (VAL-573): the record is made at the head under the earlier option
+(`MultiScholaR.ruv_first_pass_controls = "drop_top_25"`, and `MultiScholaR.ruv_first_pass_estimator = "ruvg"` for transcriptomics), the
+first-pass marker rows are stripped (`kit313StripMarker`), the limits table is planted AFTER the record is made, and the record is replayed
+through `kitReplayJourney`. Each test asserts that the earlier-rule record has none of the check's or the variant's fields (VAL-592) and that
+the replay gives identical states and no mismatch; the limpa test also asserts that the product's `ruv_result` has no `ruv_first_pass`
+name. Lipidomics and metabolomics: `test-kit313-replay-091-records.R`, the same route. Reason: no 0.9.1 record of these omics exists as a
+corpus journey, and building one is out of scope. The earlier "open point" (the earlier rule writing the check's fields) is closed by G1:
+the earlier rule runs no check and writes no field. A byte comparison against a product written by 0.9.1 code is not made: no harness here
+runs two commits in one process; the claim rests on the absence tests above and on the code guards.
+
+## Deviation D2 from section 4: T1 and T3
+- T1 asks for four cases (trx, lipid/metab, classic, limpa) of "head carries the statistic": `test-kit313-first-pass-cap-and-check.R` holds the
+  lipidomics case; the other routes show the statistic in the record in the table A to B tests of `test-kit129-run-path.R`
+  (`kit313CheckFields`), which is the coverage for them.
+- T3 (guard, no refusal, step complete) is covered by the table A runs of the A to B tests in all five routes (a bound no design exceeds: the
+  step completes, nothing is refused), named T3 in their titles.

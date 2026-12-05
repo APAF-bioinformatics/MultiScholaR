@@ -1900,13 +1900,15 @@ runWorkflowAction <- function(operation, input_references, parameters, resource_
     job$outer_reservation <- if (outer) reservation else NULL
     job$accounting <- if (plain) NULL else workflowCgroupAccounting(app$cgroup)
     store <- owner$manager$.context$store
-    job$existing_entities <- list.files(file.path(store$directory, "entities"))
-    job$existing_pending <- list.files(file.path(store$directory, ".pending"), all.files = TRUE, no.. = TRUE)
     validateSavedWorkflowReference(store, input_references$state, payload = FALSE)
     assertWorkflowActionInputSelected(operation, owner$manager, input_references)
     validateWorkflowActionInput(operation, owner$manager, input_references)
     parameters <- resolveWorkflowActionParameters(operation, owner$manager,
         input_references$state, parameters, app$config$policy)
+    # ONDISK F-02: the request's file carries each supplied list as a saved table of the project.
+    wire <- stashWorkflowSuppliedLists(owner$manager, parameters)
+    job$existing_entities <- list.files(file.path(store$directory, "entities"))
+    job$existing_pending <- list.files(file.path(store$directory, ".pending"), all.files = TRUE, no.. = TRUE)
     id <- paste0("wfx-", substr(digest::digest(list(Sys.time(), tempfile(), owner$control$generation), algo = "sha256"), 1, 32))
     paths <- workflowExportPaths(store$directory, id)
     token <- list(request_id = id, incarnation = store$identity$incarnation,
@@ -1933,7 +1935,8 @@ runWorkflowAction <- function(operation, input_references, parameters, resource_
     job$monitor_unit <- if (job$monitor_borrowed) app$config$application_monitor_unit else
         paste0(app$config$stem, "-m", substr(token$request_id, 5, 16), ".service")
     job$worker_request <- file.path(paths$request_dir, "request.rds")
-    writeWorkflowExecutionMessage(job$worker_request, request)
+    job$worker_parameters <- wire
+    writeWorkflowExecutionMessage(job$worker_request, workflowWorkerRequest(job))
     if (outer) {
         writeWorkflowExecutionMessage(file.path(paths$request_dir,
             "publication-context.rds"), reservation$publication)
@@ -2025,7 +2028,7 @@ pollWorkflowAction <- function(owner) {
         }
         job$worker_cap <- cap
         job$request$worker_cap <- cap
-        writeWorkflowExecutionMessage(job$worker_request, job$request)
+        writeWorkflowExecutionMessage(job$worker_request, workflowWorkerRequest(job))
         job$stage <- "running"
         launched <- tryCatch({
             workflowLaunchService(app$config, job$worker_unit, "worker", job$worker_request,
@@ -2459,6 +2462,62 @@ createWorkflowApplicationSlice <- function(stem, policy) {
 }
 
 
+#' The request parameters that carry a supplied identifier list (ONDISK F-02): the controls a quality filter protects and
+#' the controls of a RUV step. A request's file carries each one as a saved table with its hash, whatever its length.
+#' The saved tables are content-addressed and rooted by no snapshot (a repeated list reuses its entity; the store never
+#' deletes single entities): a bounded leak, one entity per distinct list, consistent with the store. `itsd_feature_ids` and
+#' the sample filter's `inclusion_list` stay inline: internal standards and sample ids number tens, and 64 KiB holds about 900.
+#' @noRd
+WORKFLOW_SUPPLIED_LIST_PARAMETERS <- c("protected_features", "ruv_control_ids")
+
+#' The hash of a supplied list as sent: the exact identifiers in their order.
+#' @noRd
+hashWorkflowSuppliedList <- function(ids) digest::digest(enc2utf8(as.character(ids)), algo = "sha256", serializeVersion = 2L)
+
+#' The request's parameters with each supplied list saved as a table of the project and replaced by `list(supplied_list =
+#' reference, sha256, count)`; the controller's own copy of the parameters keeps the identifiers, so the token, the
+#' provenance and the record are those of the in-process route. Absent and empty lists stay as they are.
+#' @param manager The controller's state owner. @param parameters Validated request parameters.
+#' @return The parameters for the request's file.
+#' @noRd
+stashWorkflowSuppliedLists <- function(manager, parameters) {
+    for (name in intersect(names(parameters), WORKFLOW_SUPPLIED_LIST_PARAMETERS)) {
+        ids <- parameters[[name]]
+        if (!is.character(ids) || !length(ids)) next
+        parameters[[name]] <- list(supplied_list = saveWorkflowOwnedTable(manager$.context, data.frame(id = ids, stringsAsFactors = FALSE)),
+            sha256 = hashWorkflowSuppliedList(ids), count = length(ids))
+    }
+    parameters
+}
+
+#' The request a worker is launched with: the job's request, with the parameters of its request file (`job$worker_parameters`,
+#' which carry each supplied list as a saved table) in place of the controller's own inline ones.
+#' @noRd
+workflowWorkerRequest <- function(job) {
+    request <- job$request
+    request$parameters <- job$worker_parameters
+    request
+}
+
+#' The worker's side of `stashWorkflowSuppliedLists`: each saved list is read by its reference and checked against its hash
+#' and count before the parameters are validated or used; parameters that carry the identifiers inline are returned as they are.
+#' @param manager The worker's state owner. @param parameters The request's parameters.
+#' @return The parameters with the identifiers.
+#' @noRd
+resolveWorkflowSuppliedLists <- function(manager, parameters) {
+    for (name in intersect(names(parameters), WORKFLOW_SUPPLIED_LIST_PARAMETERS)) {
+        held <- parameters[[name]]
+        if (!is.list(held)) next
+        if (!identical(names(held), c("supplied_list", "sha256", "count")))
+            cli::cli_abort("the list of {.field {name}} is neither identifiers nor a saved list", class = "workflow_execution_invalid")
+        ids <- if (isWorkflowTableReference(held$supplied_list)) materializeWorkflowTable(manager$.context, held$supplied_list)$id
+        if (!is.character(ids) || !identical(hashWorkflowSuppliedList(ids), held$sha256) || !identical(length(ids), held$count))
+            cli::cli_abort("the saved list of {.field {name}} is not the list the request names", class = "workflow_execution_invalid")
+        parameters[[name]] <- ids
+    }
+    parameters
+}
+
 #' Validate parameters for the finite internal operation registry.
 #' @param operation Registered operation identifier.
 #' @param parameters Bounded immutable parameters.
@@ -2468,8 +2527,11 @@ createWorkflowApplicationSlice <- function(stem, policy) {
 #' @noRd
 validateWorkflowActionParameters <- function(operation, parameters, policy, resolved = TRUE) {
     entry <- workflowActionSpec(operation)
+    # ONDISK F-02: a supplied identifier list travels as a saved entity, so its length is not part of the bound.
+    bounded <- if (is.list(parameters) && !is.null(names(parameters))) parameters[!(names(parameters) %in% WORKFLOW_SUPPLIED_LIST_PARAMETERS &
+        vapply(parameters, is.character, logical(1)))] else parameters
     if (!is.list(parameters) || hasMutableWorkflowEntityOwner(parameters) ||
-        as.numeric(object.size(parameters)) > entry$parameter_limit || anyDuplicated(names(parameters)))
+        as.numeric(object.size(bounded)) > entry$parameter_limit || anyDuplicated(names(parameters)))
         cli::cli_abort("unsupported execution parameters", class = "workflow_execution_invalid")
     # The entry names its validator; it is resolved here so a sourced copy of this file dispatches its own.
     get(entry$validate, mode = "function")(parameters, policy, resolved)
@@ -2775,6 +2837,7 @@ computeWorkflowPeptideAction <- function(request) {
     if (!identical(store$identity, request$owner)) cli::cli_abort("project incarnation changed")
     manager <- newWorkflowStateOwner(store, reopen = TRUE)
     on.exit(closeWorkflowStateOwner(manager), add = TRUE, after = FALSE)
+    request$parameters <- resolveWorkflowSuppliedLists(manager, request$parameters)
     validateWorkflowActionParameters(request$operation, request$parameters, request$config$policy)
     validateWorkflowActionInput(request$operation, manager, request$input_references)
     variant <- workflowQualificationVariant(request$config, request$operation)
@@ -2799,6 +2862,7 @@ computeWorkflowOmicsAction <- function(request) {
     if (!identical(store$identity, request$owner)) cli::cli_abort("project incarnation changed")
     manager <- newWorkflowStateOwner(store, reopen = TRUE)
     on.exit(closeWorkflowStateOwner(manager), add = TRUE, after = FALSE)
+    request$parameters <- resolveWorkflowSuppliedLists(manager, request$parameters)
     validateWorkflowActionParameters(request$operation, request$parameters, request$config$policy)
     validateWorkflowActionInput(request$operation, manager, request$input_references)
     variant <- workflowQualificationVariant(request$config, request$operation)
@@ -3412,8 +3476,10 @@ completeWorkflowAction <- function(owner, operation, value, context = NULL, vari
     # KIT-129 sixth pass item 5: a new design's request parameters are recorded beside the registry's names (a request
     # that names no design, today's, records the registry's names only, as before).
     recorded <- entry$parameters
+    # KIT-313: a first-pass request carries the variant's share and floor, as the worker's `workflowRequestOperation` ran it.
+    values <- ruvFirstPassRequest(operation, values)
     if (!is.null(values[["ruv_design", exact = TRUE]]) || !is.null(values[["ruv_control_rule", exact = TRUE]])) {
-        recorded <- union(recorded, intersect(RUV_DESIGN_REQUEST_PARAMETERS, names(values)))
+        recorded <- union(recorded, intersect(c(RUV_DESIGN_REQUEST_PARAMETERS, RUV_FIRST_PASS_PARAMETERS), names(values)))
     }
     # KIT-312: a quality filter that ran with supplied controls records the list beside its hash and count.
     if (length(qcProtectedFeatures(values)) && operation %in% QC_PROTECTED_OPERATIONS) {

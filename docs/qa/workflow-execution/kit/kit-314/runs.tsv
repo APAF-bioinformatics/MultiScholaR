@@ -1,0 +1,62 @@
+run_id	request	package_commit	base_commit	purpose	result
+47317600896	kit314-a-newfile-91d97960	91d97960	f1ca41c7	fail-first, new file (T1, T2), base+file against head	base 13 passed 15 failed 16 errors; head 122/0/0; fixed
+47317595517	kit314-a-dependents-91d97960	91d97960	b89778ca	dependents, 35 design-builder files	32 same; 3 new failures, all frozen UI digests (predicted); kit247-design-resave timed out on both sides (request defect: 45-minute limit below the recorded need)
+47317590706	kit314-a-check-91d97960	91d97960	b89778ca	R CMD check base against head	6 findings identical on base and head; nothing new
+47335205828	kit314-a-kit247-resend1-91d97960	91d97960	b89778ca	IA-01 VAL-54 instrument re-send 1 of 3, test-kit247-design-resave.R alone, 90-minute limit	clean: base 190/0 and head 190/0, verdict same, as predicted; IA-01 closed
+47334515698	kit314-b1-newfile-ed46ac0e	ed46ac0e	baf18226	slice 1 new file	no tests ran: R/utils_omic_gui_config.R:2122 bracket parse error, library install failed on every shard (instrument defect, no result)
+47334511013	kit314-b1-dependents-ed46ac0e	ed46ac0e	b89778ca	slice 1 dependents (18 files)	no tests ran: same parse error (instrument defect, no result)
+47337302475	kit314-b1-newfile-resend1-732457fb	732457fb	f6ec42df	slice 1 new file, VAL-54 re-send 1 of 3	real fail-first: options head 109/0 base 16/2/9; declaration head 126/0 base 14/16/16 (as predicted)
+47337307461	kit314-b2-classic-newfile-732457fb	732457fb	d168c677	classic slice new file	base 9/8/5, head 52/0
+47337313156	kit314-b3-limpa-newfile-732457fb	732457fb	36e19aa6	limpa slice new file	base 8/17/1, head 28/0
+47337318369	kit314-b4-trx-newfile-732457fb	732457fb	0d349417	transcriptomics slice new file	base 8/5/4, head 37/0
+47337296940	kit314-b1-dependents-resend1-732457fb	732457fb	b89778ca	slice 1 dependents re-send 1 of 3 (18 files, head carries all three slices)	16 same; 2 new failures, both catalogue enumerations of the ticket's two new ids (class a, see predictions-b-merged.md); test-trx-ruv-designs.R also fails 7 on base (stored corpus manifest digest, pre-existing)
+47342769897	kit314-m-dependents-24c6c8a6	24c6c8a6	b89778ca	merged dependents, 60 RUV/DA/run-path files incl. test-kit129-run-path.R	clean: 59 same, 1 changed count (test-omic-norm-ruv-design.R 1159/0 to 1214/0, the added expectations); no new failure, as predicted
+47342764519	kit314-m-check-24c6c8a6	24c6c8a6	b89778ca	R CMD check base against head	clean: the same 6 findings on both sides
+47431729432	kit314-o-newfile-85f528d1	85f528d1	c2e712a7	lipid/metab batch options new file (VAL-561)	base 7/15/6 (fails by name as predicted); head 117/4: the per-feature rule test fails, defect found: attr(x,"assign") lost by x[common,,drop=FALSE], so the batch columns were empty and nothing was flagged; one correction
+47433515751	kit314-lc-s1-9ef6e377	9ef6e377	none	Part C lifecycle S1 (simulator, not counted)	all 20 check rows pass
+47433519812	kit314-lc-s2-9ef6e377	9ef6e377	none	Part C lifecycle S2	all 20 check rows pass
+47433524520	kit314-lc-s3-9ef6e377	9ef6e377	none	Part C lifecycle S3	all 19 check rows pass
+47435797027	kit314-pilot-s1-6aeccd5c	6aeccd5c	none	Part C pilot S1, seeds 9001-9020, 11 cells + BN/BA, head without KIT-313	exit 0, 0 crashed; BM arms 7 and 52 refused on all 20 seeds (arm 7's refusals are void: instrument artifact, audit F1); BN and BA aliased 20/20; 6.3 core-s per cell-seed
+47435802029	kit314-pilot-s2-6aeccd5c	6aeccd5c	none	Part C pilot S2 (RAN COUNTED RUN NUMBERS 1-20, declared seen, audit F2)	exit 0, 0 crashed; BM arms 7 and 52 refused on 2 of 20 seeds (arm 7's void); aliased 20/20; wall about 3.5 s per cell-seed on 4 cores
+47435806464	kit314-pilot-s3-6aeccd5c	6aeccd5c	none	Part C pilot S3	exit 0, 0 crashed, no refused row; aliased 20/20; wall about 3.5 s per cell-seed on 4 cores
+47433872342	kit314-o-newfile-resend-86aa0f89	86aa0f89	c2e712a7	omics new file (instrument defect: the fix was not in the commit)	head 117/4 as the first run; no result for the fix
+47436161834	kit314-o-newfile-6f4ee28f	6f4ee28f	c2e712a7	omics new file at the fix commit	base fails as predicted; head 121 passed, 0 failed
+47436156151	kit314-o-merged-6f4ee28f	6f4ee28f	53ab6227	merged-head pass: 66 files, install, R CMD check (staging base, no KIT-313)	59 same, 5 only on head, 1 count change; 1 new failure (kit315 T10, argument order of omicNormRuvMarkTable, mine) and 1 error (kit314-batch-options T8, renamed argument); check: same 6 findings both sides
+47446777812	kit314-o-affected-f82fdf8e	f82fdf8e	53ab6227	the 9 affected files after the one correction	clean: 0 failed on head in every file; 5 same, 3 only on head, 1 count change (test-omic-norm-ruv-design.R 1153 to 1244)
+47452892729	kit314-ap-lc-s1-bc50d6d7	bc50d6d7	none	lifecycle S1 after F1/F2/F7/F8/F13	20 checks, 0 failing
+47452896833	kit314-ap-lc-s2-bc50d6d7	bc50d6d7	none	lifecycle S2	20 checks, 0 failing
+47452900470	kit314-ap-lc-s3-bc50d6d7	bc50d6d7	none	lifecycle S3	20 checks, 0 failing
+47452904004	kit314-ap-lc-s4-bc50d6d7	bc50d6d7	none	lifecycle S4 (B1 read on the complete subset)	20 checks, 0 failing
+47452908072	kit314-ap-newfile-bc50d6d7	bc50d6d7	63c80547	audit new file (F3/F4/F5/F10/F11)	head 67 passed 1 failed (test mechanics: trx column names differ by label, my test defect); base 25 passed 13 failed 4 errors
+47452888826	kit314-ap-affected-bc50d6d7	bc50d6d7	53ab6227	affected files after the correction pass	no new failure; 23 failed on base and head alike (3 pre-existing files); 7 same, 6 only on head, 1 count change (test-omic-norm-ruv-design.R)
+47454843975	kit314-aq-lc-s2-7f679cd2	7f679cd2	none	lifecycle S2 at the one-level fix	cancelled by me by a wrong id, no result; re-sent as 47455051753
+47454850988	kit314-aq-newfile-7f679cd2	7f679cd2	158ca36f	audit new file at the one-level fix	cancelled by me: the test-mechanics fix followed; no result
+47454847451	kit314-aq-lc-s4-7f679cd2	7f679cd2	none	lifecycle S4 at the one-level fix	20 checks, 0 failing
+47455051753	kit314-as-lc-s2-7f679cd2	7f679cd2	none	lifecycle S2 at the one-level fix (re-send)	20 checks, 0 failing
+47454960195	kit314-ar-newfile-d375825c	d375825c	d95beb0d	audit new file at the head (F3, F4, F5, F10, F11, KIT-316 one-level test)	base 28 passed 15 failed 4 errors (one-level test fails first); head 73 passed 0 failed
+47456975550	kit314-at-lc-s1-d375825c	d375825c	none	lifecycle S1 at the head	20 checks, 0 failing
+47456979389	kit314-at-lc-s3-d375825c	d375825c	none	lifecycle S3 at the head	20 checks, 0 failing
+47456981904	kit314-at-pilot-s4-d375825c	d375825c	none	Part C pilot S4, seeds 9001-9020, 9 run cells	no crash, no refusal, 5.4 core-s per cell-seed; BN and BA aliased 20/20
+47449427553	kit314-lc-s4-first	0dc035e08	none	S4 lifecycle, first request	exit 1 at start: the base script requires OMP_NUM_THREADS=1 (instrument defect, no result); re-sent under VAL-54 as 47451199663
+47451199663	kit314-lc-s4-resend1	0dc035e08	none	S4 lifecycle (VAL-54 re-send 1)	19 of 20 rows: B1 arm 51 against arm 17 differed on the full subset (297 against 262 features tested: the harness daKernel rule against the package rule); read as an instrument finding, the audit's N-01 repairs it by package-route comparators
+47461861679	kit314-au-newfile-47b5ba45	47b5ba45	fb405950	repair pass new file (N-03, N-04, N-05, F5)	head 89 passed 1 failed (N-04 test never reached its check: the unit df line is on the factors path; test mechanics, fixed once); base 43 passed 19 failed 4 errors; the limpa test now fails on the base
+47461858707	kit314-au-lc-s4-47b5ba45	47b5ba45	none	lifecycle S4 with package-route comparators (N-01)	24 checks, 0 failing; B1 arm 51 = arm 17 on the full subset (10 rows, difference 0)
+47461855946	kit314-au-lc-s3-47b5ba45	47b5ba45	none	lifecycle S3	20 checks, 0 failing
+47461853110	kit314-au-lc-s2-47b5ba45	47b5ba45	none	lifecycle S2	20 checks, 0 failing
+47461850093	kit314-au-lc-s1-47b5ba45	47b5ba45	none	lifecycle S1	20 checks, 0 failing
+47461847110	kit314-au-affected-47b5ba45	47b5ba45	53ab6227	affected files with MULTISCHOLAR_TRX_MANIFEST_NOTE=1 (N-07)	the 23 trx tests now reach their assertions and pass; 3 failures remain in test-prot-ruv-factors-in-model.R (an object without the declaration is tested exactly as today), identical on base: pre-existing; no new failure; 6 same, 6 only on head, 1 count change
+47463673466	kit314-av-newfile-9214d9be	9214d9be	9737da90	repair pass new file after the test-mechanics fix	head 90 passed 0 failed; base 43 passed 19 failed 4 errors (every new test but the limpa/trx variant replay guard fails on the base)
+47463676456	kit314-av-pilot-s4-9214d9be	9214d9be	none	S4 pilot with package-route comparators, seeds 9001-9020, 9 run cells	no crash, no refusal; 4.4 core-s per cell-seed (180 cell-seeds, 790 core-s); BN and BA aliased 20/20
+47464693638	kit314-aw-lc-s1-beb6e56d	beb6e56d	none	lifecycle S1 after VAL-590 changes	20 checks, 0 failing; s1-refusal-rates.tsv written
+47464696129	kit314-aw-lc-s2-beb6e56d	beb6e56d	none	lifecycle S2	20 checks, 0 failing; refusal-rates file written
+47464699067	kit314-aw-lc-s3-beb6e56d	beb6e56d	none	lifecycle S3	20 checks, 0 failing; refusal-rates file written
+47464701498	kit314-aw-lc-s4-beb6e56d	beb6e56d	none	lifecycle S4	24 checks, 0 failing; refusal-rates file written
+47486036614	kit314-ax-merged-001e3a5e	001e3a5e	b51b7ba19	merged-head pass F6/F9, env MULTISCHOLAR_TRX_MANIFEST_NOTE=1, 49 files, R CMD check both sides	head 15081 passed 407 failed, base 14432/400; same 38, new-failure 0, message-changed 3, count-changed 1; 7 only-on-head files pass; 3 named prot-ruv-factors failures identical; R CMD check identical (0 E, 3 W, 3 N); open: 4 frozen builder digests fail on head only, correction pass approved 2026-12-05, applied, re-run pending
+47486038714	kit314-ax-newfile-001e3a5e	001e3a5e	2c0c0e62	new-file pair (audit test, fixtures) head vs base	head 90 passed 0 failed; base 4 passed 6 failed 12 errors
+47486027964	kit314-ax-lc-s1-001e3a5e	001e3a5e	none	lifecycle of record S1	20 of 20
+47486030075	kit314-ax-lc-s2-001e3a5e	001e3a5e	none	lifecycle of record S2	20 of 20
+47486032282	kit314-ax-lc-s3-001e3a5e	001e3a5e	none	lifecycle of record S3	20 of 20
+47486034575	kit314-ax-lc-s4-001e3a5e	001e3a5e	none	lifecycle of record S4	25 of 25 including N-09 (difference 0)
+47492633552	kit314-ay-digests-32bd37bd	32bd37bd	none	digest re-run (two files, env set)	test-omic-design-module.R 154 passed 6 failed; test-prot-04b-design-server-shared.R 46 passed 1 failed; the 7 failures are the frame digests that also fail on the staging base (VAL-629: KIT-314 changes them, left for VAL-410 after KIT-314 lands); the four builder digests pass
+47493383381	kit314-az-n10-812a5729	812a5729	2a55d263	N-10/N-12 repair pass, base 32bd37bd plus new tests, env set, 9 files	head 2328 passed 3 failed 1 skipped; base 2323/8; same 7, new-failure 0, message-changed 0, count-changed 0, fixed 2 (N-10 guards: classic 53/2 -> 55/0, trx 38/3 -> 41/0), only-on-head 0; the 3 failures are the named prot-ruv-factors ones, identical on both sides; N-12 replay test in kit129 passes on both (825 -> 831)
+47509740733	kit314-ba-landing-9c44a281	9c44a281	64993307	landing contact points (7 files, env set, no check)	same 5, new-failure 0, message-changed 0, count-changed 0, only-on-head 2 (batch-omics 121/0, batch-audit 90/0); test-omic-qc-module.R 153 passed 7 failed on both sides (expected, QC part b); landed on v0.9-staging at 9c44a281

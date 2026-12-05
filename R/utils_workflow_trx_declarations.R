@@ -63,7 +63,7 @@ trxCanonicalRuvDesignParameters <- function(parameters) {
     if (!absent && !checkmate::test_count(k)) {
         trxAbort(sprintf("ruv_k must be one whole number of 0 or more, not %s", substr(deparse1(k), 1L, 40L)), c("trx_ruv_design_invalid", "trx_error"))
     }
-    none <- identical(parameters$ruv_design, "none")
+    none <- parameters$ruv_design %in% TRX_RUV_DESIGNS_WITHOUT_FACTORS
     rule <- parameters$ruv_k_rule %||% NA_character_
     # KIT-129 item 3: the seed is part of the identity only when the kernel estimates k.
     estimated <- !none && absent && identical(rule, "num_sv_be")
@@ -73,9 +73,11 @@ trxCanonicalRuvDesignParameters <- function(parameters) {
         trxAbort("ruv_k_seed is one whole number, given only when the kernel estimates k (ruv_k_rule num_sv_be with no ruv_k)",
             c("trx_ruv_design_invalid", "trx_error"))
     }
-    list(ruv_design = parameters$ruv_design, ruv_k = if (absent || (none && k == 0)) NA_integer_ else as.integer(round(k)),
+    c(list(ruv_design = parameters$ruv_design, ruv_k = if (absent || (none && k == 0)) NA_integer_ else as.integer(round(k)),
         ruv_k_rule = rule, ruv_control_ids = trxCanonicalControlIds(parameters$ruv_control_ids),
-        ruv_k_seed = if (estimated) as.integer(if (seed_absent) RUV_FACTOR_COUNT_SEED else seed) else NA_integer_)
+        ruv_k_seed = if (estimated) as.integer(if (seed_absent) RUV_FACTOR_COUNT_SEED else seed) else NA_integer_),
+        # KIT-314: the batch designs name the design's batch column (absent for every other design).
+        if (!is.null(parameters$ruv_batch_column)) list(ruv_batch_column = parameters$ruv_batch_column))
 }
 
 #' Refuse today's grid when its request carries a declared design's parameter (KIT-129 audit F-02). The declared
@@ -324,8 +326,8 @@ trxPartitionedLogCpm <- function(binding, store) {
 #'   same product chosen by a declared design instead of the grid (`trxRuvDesignParameterNames`, `trxChooseRuvDesign`);
 #'   the RUVs step reads either.
 #' @noRd
-trxRuvGridOperation <- function(binding, ruv_design = c("legacy", "declared")) {
-    if (identical(match.arg(ruv_design), "declared")) return(trxRuvDesignOperation(binding))
+trxRuvGridOperation <- function(binding, ruv_design = c("legacy", "declared"), first_pass = FALSE, batch = FALSE) {
+    if (identical(match.arg(ruv_design), "declared")) return(trxRuvDesignOperation(binding, first_pass = first_pass, batch = batch))
     newOmicsOperation(binding, "trx_ruv_grid", "whole_matrix", parameters = c("logcpm", trxRuvGridParameterNames),
         product_type = "trx.ruv_grid", output_class = NULL,
         fixed = list(max_k = "3 below 15 samples, else 4 (the kernel's rule)",
@@ -343,11 +345,15 @@ trxRuvGridOperation <- function(binding, ruv_design = c("legacy", "declared")) {
 #' controls by the design's rule and the k it was given. `logcpm` stays a declared dependency: the shared rule for k
 #' (KIT-129 W6) estimates the count on the TMM logCPM when it is called here.
 #' @noRd
-trxRuvDesignOperation <- function(binding) {
-    newOmicsOperation(binding, "trx_ruv_grid", "whole_matrix", parameters = c("logcpm", trxRuvDesignParameterNames),
+trxRuvDesignOperation <- function(binding, first_pass = FALSE, batch = FALSE) {
+    first_pass <- isTRUE(first_pass)
+    newOmicsOperation(binding, "trx_ruv_grid", "whole_matrix",
+        parameters = c("logcpm", trxRuvDesignParameterNames, if (first_pass) RUV_FIRST_PASS_PARAMETERS, if (isTRUE(batch)) "ruv_batch_column"),
         product_type = "trx.ruv_grid", output_class = NULL,
+        # KIT-313: the first-pass variant declares the share and the floor (`workflowRequestOperation` selects it when the
+        # request carries the share).
         fixed = list(factors_estimated_on = "upper-quartile normalised counts (EDASeq::betweenLaneNormalization, which = upper)",
-            replicate_sets = "the groups (RUVs)", first_pass = "the preliminary ~ group QL GLM, every group coefficient; its most significant 25% left out",
+            replicate_sets = "the groups (RUVs)", first_pass = "the preliminary ~ group QL GLM, every group coefficient; the controls are the genes with the largest p-values, at most the declared share of them",
             test = "the filtered counts with W_1..W_k in the edgeR model"),
         kernel = function(object, parameters, store) {
             trxProductReference(store$manager, parameters$logcpm)
@@ -356,10 +362,16 @@ trxRuvDesignOperation <- function(binding) {
             # path's one resolution of k, so a request that gives a k under the count is refused (the kernel would take
             # it as resolved); under the user's k the count is recorded beside it.
             canonical <- trxCanonicalRuvDesignParameters(parameters)
+            # KIT-314: the batch designs run under their own declaration, with the one batch column the builders write.
+            batch_design <- isTRUE(canonical$ruv_design %in% RUV_BATCH_DESIGNS)
+            if (batch_design != isTRUE(batch) || (batch_design && !identical(canonical$ruv_batch_column, "batch"))) {
+                trxAbort("the batch designs run under their own declaration, with ruv_batch_column = \"batch\"",
+                    c("trx_ruv_design_invalid", "trx_error", "workflow_execution_invalid"))
+            }
             # KIT-312: the controls the quality filters kept are this step's supplied list, or none.
             assertRuvProtectedListMatches(object@args[[QC_PROTECTED_ARGS_KEY]],
                 if (identical(canonical$ruv_design, "supplied_controls")) canonical$ruv_control_ids)
-            none <- identical(canonical$ruv_design, "none")
+            none <- canonical$ruv_design %in% TRX_RUV_DESIGNS_WITHOUT_FACTORS
             if (!none && !is.na(canonical$ruv_k) && identical(canonical$ruv_k_rule, "num_sv_be")) {
                 trxAbort("a k is not given with ruv_k_rule num_sv_be: the estimated count gives k on the run path",
                     c("trx_ruv_design_invalid", "trx_error"))
@@ -371,8 +383,10 @@ trxRuvDesignOperation <- function(binding) {
             separation <- !none && is.na(canonical$ruv_k) && identical(canonical$ruv_k_rule, "sweep_bounded")
             x <- trxAssayInputs(object)
             log_cpm <- if (estimated || user || separation) trxSavedMatrix(store$manager, trxProductValue(store$manager, parameters$logcpm)$log_cpm)
-            separated <- if (separation) trxSeparationRuleK(x, log_cpm, canonical)
-            choice <- trxChooseRuvDesign(x, parameters, k_record = separated$k_record, log_cpm = if (estimated) log_cpm)
+            separated <- if (separation) trxSeparationRuleK(x, log_cpm, canonical, ruvFirstPassParameters(parameters,
+                identical(canonical$ruv_design, "first_pass_nulls")))
+            choice <- trxChooseRuvDesign(x, parameters, k_record = separated$k_record, log_cpm = if (estimated) log_cpm,
+                batch_column = if (batch_design) canonical$ruv_batch_column)
             # the plot the rule read, as the classic sweep keeps its own (a grob, without its owners)
             if (separation && inherits(separated$plot, c("gg", "ggplot"))) {
                 choice$separation_plot <- ggplot2::ggplotGrob(stripProtNormQcPlotOwners(separated$plot))
@@ -396,11 +410,13 @@ trxRuvDesignOperation <- function(binding) {
 #' @return `list(k_record, plot)`: the resolver's record (the `k_record` of `trxChooseRuvDesign`) and the
 #'   canonical-correlation plot the rule read.
 #' @noRd
-trxSeparationRuleK <- function(x, log_cpm, parameters) {
+trxSeparationRuleK <- function(x, log_cpm, parameters, first_pass = list(share = NULL, min = NULL)) {
     trxRuvCheckAlignment(x$counts, x$design, log_cpm)
-    controls <- trxRuvDesignControls(x$counts, x$design, parameters$ruv_design, parameters$ruv_control_ids)
+    controls <- trxRuvDesignControls(x$counts, x$design, parameters$ruv_design, parameters$ruv_control_ids, first_pass$share,
+        first_pass$min)
     groups <- as.character(x$design$group)
-    limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes))
+    limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
+        batch_residual_df = if (!is.null(parameters$ruv_batch_column)) assertProtRuvBatchEstimable(x$design, "group")$residual_df)
     plot <- NULL
     k_record <- resolveRuvFactorCount("sweep_bounded", controls$control_rule, limit, separation_rule = function() {
         plot <<- trxCancor(Y = t(log_cpm), X = stats::model.matrix(~ group, data = x$design)[, -1, drop = FALSE],
@@ -467,16 +483,20 @@ TRX_RUV_K_RULES <- c("num_sv_be", "sweep_bounded", "user")
 #'   `none` give a choice without factors, with the reason. Refuses `trx_ruv_design_unsupported` and
 #'   `trx_ruv_design_invalid` (parameters that do not fit the design), `trx_ruv_controls_invalid`.
 #' @noRd
-trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL) {
+trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL, batch_column = NULL) {
     ruv_design <- parameters$ruv_design
     invalid <- function(message) trxAbort(message, c("trx_ruv_design_invalid", "trx_error"))
     if (!checkmate::test_choice(ruv_design, TRX_RUV_DESIGNS)) {
         trxAbort(sprintf("RUV design '%s' is not one of %s", paste(ruv_design, collapse = ","), paste(TRX_RUV_DESIGNS, collapse = ", ")),
             c("trx_ruv_design_unsupported", "trx_error"))
     }
+    # KIT-313: the first-pass variant's share and floor, read before the canonical form drops them.
+    first_pass <- ruvFirstPassParameters(parameters, identical(ruv_design, "first_pass_nulls"))
     # Audit F-07: the canonical form, before `k_record`'s default reads the parameters.
     parameters <- trxCanonicalRuvDesignParameters(parameters)
-    none <- identical(ruv_design, "none")
+    none <- ruv_design %in% TRX_RUV_DESIGNS_WITHOUT_FACTORS
+    # KIT-314: the batch designs carry the declared batch; it must be estimable beside the groups.
+    batch_declaration <- if (!is.null(batch_column)) assertProtRuvBatchEstimable(x$design, "group")
     supplied <- parameters$ruv_control_ids
     estimated <- !none && is.null(k_record) && is.na(parameters$ruv_k) && identical(parameters$ruv_k_rule, "num_sv_be")
     if (is.null(k_record)) k_record <- list(k = parameters$ruv_k, k_rule = parameters$ruv_k_rule)
@@ -495,12 +515,13 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL) {
     if (identical(ruv_design, "supplied_controls") != checkmate::test_character(supplied, min.len = 1L)) {
         invalid("ruv_control_ids names the control genes of the design supplied_controls, and is given for no other design")
     }
-    controls <- trxRuvDesignControls(x$counts, x$design, ruv_design, supplied)
+    controls <- trxRuvDesignControls(x$counts, x$design, ruv_design, supplied, first_pass$share, first_pass$min)
     if (estimated) {
         if (!is.matrix(log_cpm)) invalid("the estimated count (ruv_k_rule num_sv_be with no ruv_k) needs the TMM logCPM")
         trxRuvCheckAlignment(x$counts, x$design, log_cpm)
         groups <- as.character(x$design$group)
-        limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes))
+        limit <- ruvFactorCountLimit(ncol(x$counts), length(unique(groups)), length(unique(groups)), length(controls$control_genes),
+            batch_residual_df = batch_declaration$residual_df)
         k_record <- resolveRuvFactorCount("num_sv_be", controls$control_rule, limit,
             estimate_count = \() estimateRuvFactorCount(log_cpm, groups, seed = parameters$ruv_k_seed))
         k <- k_record$k
@@ -508,7 +529,9 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL) {
     }
     k <- as.integer(round(k))
     applied <- k > 0L
-    reason <- if (none) {
+    reason <- if (identical(ruv_design, "batch_in_model")) {
+        "the design batch_in_model: the batch is in the model, no factors"
+    } else if (none) {
         "the design none: no correction for unwanted variation"
     } else if (!applied) {
         k_record$reason %||% "the k rule found no unwanted factor (k = 0)"
@@ -517,10 +540,15 @@ trxChooseRuvDesign <- function(x, parameters, k_record = NULL, log_cpm = NULL) {
     }
     n_controls <- length(controls$control_genes)
     list(chosen = list(k = k, percentage = 100 * n_controls / nrow(x$counts), n_controls = n_controls, control_genes = controls$control_genes),
-        ruv_design = list(id = ruv_design, method = controls$method, control_rule = controls$control_rule, unmatched = controls$unmatched,
+        # KIT-313: the share and floor only where the first-pass variant is declared, so that any other step, and a record made
+        # before the change, keep the product 0.9.1 wrote
+        ruv_design = c(list(id = ruv_design, method = controls$method, control_rule = controls$control_rule, unmatched = controls$unmatched,
             list_sha256 = controls$list_sha256, k = k, k_rule = k_rule, applied = applied, reason = reason, test_form = if (applied) "factors_in_model" else "none"),
+            # KIT-314: the batch names only where a batch is declared
+            if (!is.null(batch_declaration)) list(batch_column = batch_column, batch_levels = ruvBatchLevelsText(x$design)),
+            if (!is.null(first_pass$share)) list(first_pass_share = first_pass$share, first_pass_min = first_pass$min)),
         k_record = if (!none) k_record, k_estimate = if (estimated) k_record$estimate, control_genes = controls$control_genes, control_source = controls$control_rule, mode = "declared",
-        settings = parameters[trxRuvDesignParameterNames])
+        settings = c(parameters[trxRuvDesignParameterNames], if (!is.null(batch_column)) list(ruv_batch_column = batch_column)))
 }
 
 #' The record's RUV outcomes of a declared design (KIT-129 W4), by the names of KIT-129 section 1e where the kernel
@@ -534,6 +562,7 @@ trxRuvDesignOutcomes <- function(choice) {
         ruv_k = d$k, ruv_k_rule = d$k_rule, ruv_test_form = d$test_form, ruv_applied = d$applied, ruv_not_applied_reason = d$reason,
         k = d$k, negative_control_percentage = choice$chosen$percentage, negative_control_count = choice$chosen$n_controls,
         # KIT-129 integration item 3: the estimate (the count's k, or the count beside the user's k) and its seed.
+        ruv_batch_column = d$batch_column %||% NA_character_, ruv_batch_levels = d$batch_levels %||% NA_character_,
         ruv_k_estimate = choice$k_record$k_estimate %||% NA_integer_,
         ruv_k_seed = choice$k_record$k_seed %||% (if (identical(d$k_rule, "num_sv_be")) choice$settings$ruv_k_seed) %||% NA_integer_)
 }
@@ -544,9 +573,10 @@ trxRuvDesignOutcomes <- function(choice) {
 #' RUVg; no factor when k is 0); today's grid product takes today's path, unchanged.
 #' @noRd
 trxRuvsOperation <- function(binding) {
+    # KIT-313: the replay markers of the first-pass rule are this step's (the replay reads the step's own declaration).
     newOmicsOperation(binding, "trx_ruvs", "whole_matrix", parameters = c("logcpm", "grid"), product_type = "trx.ruvs_result",
         # KIT-312: the rule marker of the supplied controls' removal at the end of the step (`workflowReplayRuleMarkers`).
-        fixed = list(ruv_supplied_controls = "removed"),
+        fixed = c(list(ruv_supplied_controls = "removed"), ruvFirstPassMarkerFixed(TRUE)),
         kernel = function(object, parameters, store) {
             x <- trxAssayInputs(object)
             grid <- trxProductValue(store$manager, parameters$grid)
@@ -558,8 +588,16 @@ trxRuvsOperation <- function(binding) {
                 # Audit F-01: a source that already carries factors (a second RUV run on a head) gives them up, so the
                 # state's design, and the formula the DA realises from it, hold this design's factors and no other.
                 object@design_matrix <- object@design_matrix[, !startsWith(names(object@design_matrix), "W_"), drop = FALSE]
-                c(trxRuvFactors(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k, declared$method),
-                    list(control_source = grid$control_source))
+                # KIT-314: a state of the batch designs declares the batch its DA carries as a fixed term (cleared otherwise).
+                object@args$ruvBatchDeclaration <- if (!is.null(declared$batch_column)) list(ruv_batch_column = declared$batch_column)
+                c(trxRuvFactors(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k, declared$method,
+                    batch_column = declared$batch_column), list(control_source = grid$control_source))
+            }
+            # KIT-313: the joint check of W against the groups under the design first_pass_nulls at the current rule only
+            # (VAL-592: the earlier rule runs no check and records none of its fields); a refusal stops the step before anything is saved.
+            first_pass_check <- if (!is.null(declared) && identical(declared$id, "first_pass_nulls") && ruvFirstPassCurrent()) {
+                check <- ruvDesignCorrelationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics", declared$method)
+                ruvSignalDesignCorrelation(check, "transcriptomics", declared$first_pass_share %||% NA_real_, grid$chosen$k)
             }
             for (w in names(s$W)) object@design_matrix[[w]] <- unname(s$W[[w]])
             # KIT-312 (VAL-553): the supplied controls are never tested and no later consumer holds them: they leave the
@@ -586,7 +624,9 @@ trxRuvsOperation <- function(binding) {
                         list(ruv_control_count_kept_by_exemption = length(qcKeptByExemptionIds(object@args))),
                     # KIT-129 fourth pass item 4: the factor-tied-to-groups check on this run's W (statistic, threshold, outcome).
                     ruvGroupAssociationCheck(if (length(s$W)) s$W, as.character(x$design$group), "transcriptomics",
-                        declared$id, declared$k_rule, grid$chosen$k, grid$k_record$k_estimate %||% NA_integer_)[ruvGroupAssociationRecordFields]))
+                        declared$id, declared$k_rule, grid$chosen$k, grid$k_record$k_estimate %||% NA_integer_)[ruvGroupAssociationRecordFields],
+                    if (!is.null(first_pass_check)) ruvFirstPassRecordFields(first_pass_check, declared$first_pass_share,
+                        declared$first_pass_min, declared$method)))
         })
 }
 
@@ -604,23 +644,29 @@ trxDaDesign <- function(object) {
 #' The realised DE formula of a design (rmd:529-533): `~ 0 + group + W_1 + ... + W_k`.
 #' @param design A design (its column names are read).
 #' @noRd
-trxDaFormula <- function(design) {
+trxDaFormula <- function(design, batch_column = NULL) {
     w_terms <- colnames(design)[startsWith(colnames(design), "W_")]
+    # KIT-314: a state that declares a batch carries it as a fixed term after the factors, never as a W.
+    batch_term <- if (!is.null(batch_column)) {
+        if (!batch_column %in% colnames(design)) trxAbort("the declared batch is not a column of the design", c("trx_da_rank_deficient", "trx_error"))
+        batch_column
+    }
     # KIT-129 W4: a state without factors (the design none, or a k of 0) is tested on the groups alone.
-    if (!length(w_terms)) return("~ 0 + group")
-    paste("~ 0 + group", paste(w_terms, collapse = " + "), sep = " + ")
+    paste(c("~ 0 + group", w_terms, batch_term), collapse = " + ")
 }
 
 #' The realised formula of a state, from its design alone.
 #' @noRd
 trxRealisedFormula <- function(manager, source) {
     if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the transcriptomics DA needs the session's state owner", class = "saved_entity_scope")
-    trxDaFormula(readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, source)$design_matrix)
+    batch <- readWorkflowStateMetadata(manager, source)$data$slots$args[["ruvBatchDeclaration", exact = TRUE]]
+    trxDaFormula(readWorkflowOmicsMetadata(transcriptomicsDeclarationBinding, manager, source)$design_matrix, batch$ruv_batch_column)
 }
 
 #' The DE design (rmd:532-536) with its rank check.
 #' @noRd
 trxDaModelMatrix <- function(pdata, formula) {
+    if ("batch" %in% all.vars(stats::as.formula(formula))) pdata <- ruvBatchFactorDesign(pdata, "batch")
     design_final <- stats::model.matrix(stats::as.formula(formula), data = pdata)
     colnames(design_final) <- make.names(colnames(design_final))
     if (qr(design_final)$rank < ncol(design_final)) {
@@ -656,7 +702,7 @@ trxDaApply <- function(fit, contrast_entry) {
 #' @noRd
 trxDaPreflight <- function(object, contrasts, formula) {
     pdata <- trxDaDesign(object)
-    if (!identical(formula, trxDaFormula(pdata))) {
+    if (!identical(formula, trxDaFormula(pdata, object@args$ruvBatchDeclaration$ruv_batch_column))) {
         trxAbort(sprintf("the formula '%s' is not the head's realised one", formula), c("trx_da_formula_mismatch", "trx_error"))
     }
     # KIT-093 revision 1.2 (any number of groups, pairwise contrasts): every contrast line is checked, not only the first.
@@ -802,7 +848,10 @@ trxRouteRecordOutcomes <- function(binding, context, operation, record, outcomes
                 ruv_control_list_found = if (length(listed)) listed - length(o$ruv_control_list_unmatched %||% character()),
                 ruv_control_count = o$ruv_control_count,
                 ruv_first_pass_rule = if (identical(o$ruv_design, "first_pass_nulls")) "edger_qlf_f_test_groups",
-                ruv_da_method = if (isTRUE(o$ruv_applied)) "edger_qlf_factors_in_model" else "edger_qlf_none")
+                ruv_da_method = if (!is.na(o$ruv_batch_column %||% NA_character_)) {
+                    if (isTRUE(o$ruv_applied)) "edger_qlf_factors_batch_in_model" else "edger_qlf_batch"
+                } else if (isTRUE(o$ruv_applied)) "edger_qlf_factors_in_model" else "edger_qlf_none",
+                ruv_batch_column = o$ruv_batch_column %||% NA_character_, ruv_batch_levels = o$ruv_batch_levels %||% NA_character_)
         }
     } else if (identical(operation, "trx_ruviii_export")) {
         outcomes[c("ruviii_m_source", "k", "negative_control_count")] <- list(value$m_source, value$k, value$control_count)
@@ -831,7 +880,8 @@ trxRouteReplay <- local({
             # list is a declared parameter of the transcriptomics design, so the record holds it).
             recorded <- previous[[length(previous)]]$parameters
             if ("ruv_design" %in% vapply(recorded, function(parameter) parameter$name, character(1))) {
-                design <- workflowReplayParameters(recorded, trxRuvDesignParameterNames)
+                design <- workflowReplayParameters(recorded, c(trxRuvDesignParameterNames, RUV_FIRST_PASS_PARAMETERS,
+                    intersect("ruv_batch_column", vapply(recorded, function(parameter) parameter$name, character(1)))))
                 return(runTrxReferenceRuvs(manager, NULL, config, description, state_name = step$state, design_parameters = design))
             }
             grid <- workflowReplayParameters(previous[[length(previous)]]$parameters, workflowOperationEntry("trx_ruv_grid")$parameters)
@@ -1214,7 +1264,7 @@ trxIntegrationInputCorrection <- function(manager, state, export, samples, techn
         replicate_structure = if (by_technical) "technical_replicates" else "group", grouping_variable = grouping,
         matrix = "ruviii_export_values", levels = "restored_to_tmm_logcpm", da_tests = "counts_with_ruvs_factors_in_model")
     outcomes <- workflowRecordStepOutcomes(manager$.context, "trx_ruvs", "trx_ruvs", state$record, list())
-    if (all(RUV_DESIGN_RECORD_FIELDS %in% names(outcomes))) correction <- c(correction, outcomes[RUV_DESIGN_RECORD_FIELDS])
+    if (!is.null(ruvDesignRecordOutcomes(outcomes))) correction <- c(correction, ruvDesignRecordOutcomes(outcomes))
     correction <- lapply(correction, function(value) if (is.null(value)) NA else value)
     correction$grouping_levels <- I(if (is.character(grouping) && length(grouping) == 1L && isTRUE(grouping %in% names(samples)))
         unique(as.character(samples[[grouping]])) else character())
@@ -1373,7 +1423,8 @@ trxRunProduct <- function(manager, operation, source, parameters, dependencies =
 trxNormRuvRequest <- function(settings) {
     design <- settings[["ruv_design", exact = TRUE]]
     if (!omicGuiRuvDesignEnabled("transcriptomics") || !is.character(design) || identical(design, "legacy")) return(list(grid = settings, design = NULL))
-    list(grid = NULL, design = trxCanonicalRuvDesignParameters(settings)[trxRuvDesignParameterNames])
+    canonical <- trxCanonicalRuvDesignParameters(settings)
+    list(grid = NULL, design = canonical[c(trxRuvDesignParameterNames, intersect("ruv_batch_column", names(canonical)))])
 }
 
 #' The choice of a declared RUV design on a source (KIT-129 W4), rooted in the head as `trxRunProduct` roots the grid.
@@ -1381,9 +1432,16 @@ trxNormRuvRequest <- function(settings) {
 #' @noRd
 trxRunRuvDesign <- function(manager, source, logcpm, design_parameters) {
     # Audit F-07: the identity is taken from the canonical parameters.
+    given <- design_parameters[intersect(RUV_FIRST_PASS_PARAMETERS, names(design_parameters))]
     design_parameters <- trxCanonicalRuvDesignParameters(design_parameters)
-    run <- runSavedOperation(manager, trxRuvGridOperation(transcriptomicsDeclarationBinding, "declared"), source,
-        c(list(logcpm = logcpm$entity_id), design_parameters[trxRuvDesignParameterNames]), list(logcpm))
+    # KIT-313: a first-pass design carries the variant's share and floor (the omic's default unless a record made before
+    # replays), as `workflowRequestOperation` does on the worker.
+    request <- ruvFirstPassRequest("trx_ruv_grid", c(design_parameters[trxRuvDesignParameterNames], given))
+    first_pass <- request[intersect(RUV_FIRST_PASS_PARAMETERS, names(request))]
+    batch_parameters <- design_parameters[intersect("ruv_batch_column", names(design_parameters))]
+    run <- runSavedOperation(manager, trxRuvGridOperation(transcriptomicsDeclarationBinding, "declared", first_pass = length(first_pass) > 0L,
+            batch = length(batch_parameters) > 0L),
+        source, c(list(logcpm = logcpm$entity_id), design_parameters[trxRuvDesignParameterNames], first_pass, batch_parameters), list(logcpm))
     if (is.null(manager$.context$snapshot$products[[run$reference$entity_id]])) rootWorkflowProduct(manager, run$reference, list(source, logcpm))
     run
 }

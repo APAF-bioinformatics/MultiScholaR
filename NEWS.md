@@ -4,6 +4,14 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
+   the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
+   batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
+   pre-selected choice of every omic is unchanged.
+ * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
+   when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
+   removes compounds that are low compared with the rest of the table. Nothing is changed or removed.
+
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
@@ -29,6 +37,21 @@
    controls approach), so any other approach is refused until you clear the list and run the quality control again (lipidomics
    and metabolomics also refuse skipping RUV). To use a list in a project made with 0.9.1, enter the list in the design tab and run the quality control again; other
    projects replay as recorded.
+
+ * RUV option "Estimate from control features chosen from the data" (`first_pass_nulls`) is now described by its assumption
+   (draft wording, the owner's): most features do not change between your groups, and the controls are the features that
+   changed least in a first test of the groups, at most a declared share of them (`ruv_first_pass_control_share`, with a
+   floor `ruv_first_pass_control_min`; declared parameters of a first-pass variant of each RUV declaration, not exposed in
+   the application; the shipped share stays 75 percent until the validation run of KIT-313 sets it). In transcriptomics the
+   first-pass factors are now estimated by RUVSeq's RUVs with the groups as replicate sets (the other omics already used
+   RUV-III), after the counted transcriptomics sets showed the earlier RUVg estimate following the groups. A new check
+   compares all estimated factors together with the groups (their first canonical correlation) and records the value, with a
+   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain, and the domain is empty
+   until the validation sets its limits. Analysis records made before this change replay as recorded (the earlier 75 percent
+   rule, RUVg in transcriptomics, with no check, no warning, no refusal and none of the new record fields, so that the
+   products are the ones the earlier version wrote); a record made with this change replays with the check's bounds it
+   recorded, never against the limits as they stand later; new records name the rule `first_pass_least_changed`
+   (KIT-313; VAL-550, VAL-554, VAL-555, VAL-592).
 
 ## MultiScholaR 0.9.1 (2026-12-04), the first alpha for testing on real data
 

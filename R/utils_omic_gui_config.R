@@ -264,7 +264,7 @@ omicGuiConfigSchema <- function() {
         # the optional ones.
         norm_ruv_designs = c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls",
             "legacy", "none"),
-        norm_ruv_designs_optional = "legacy_correction",
+        norm_ruv_designs_optional = c("legacy_correction", "batch_in_model", "groups_all_features_batch"),
         # An option: `status` says whether its figure is measured, pending (a simulation still running) or
         # unavailable (with the reason). A measured option carries `norm_ruv_figure`; no other carries a number.
         norm_ruv_option = c(id = "chr1", tier = "chr1", label = "chr1", description = "chr1", tooltip = "chr1",
@@ -1367,6 +1367,14 @@ omicGuiRuvDesignEnabled <- function(omic = NULL) {
     if (is.null(override)) TRUE else isTRUE(override)
 }
 
+#' KIT-314 (VAL-560 B). Whether the two batch options are shown: only when test features set the panel option explicitly
+#' to TRUE (`MULTISCHOLAR_TEST_FEATURES=1`), until the simulator's decision table is read. The omic's own default of
+#' `omicGuiRuvDesignEnabled()` is not enough: with the panel on by default for every omic it no longer separates the
+#' two settings.
+#' @return One logical.
+#' @noRd
+omicGuiRuvBatchOptionsEnabled <- function() isTRUE(getOption("MultiScholaR.ruv_design_panel", NULL))
+
 #' The log2 step's texts of lipidomics and metabolomics (KIT-172; proposed wording, implemented as proposed, the owner
 #' edits before release, VAL-41): the section's sentence, the recorded-offset sentence of a project whose record used an
 #' offset (`%s` the offset), the step-log line of the values set to missing (`%s` the counts per assay), the
@@ -1513,12 +1521,14 @@ omicGuiRuvKRules <- function() {
 #' set exists; `k_rules_pending` are the combinations without a measured figure of their own: none since the new
 #' arms were scored). The two legacy designs' descriptions end with what their test reads (`omicGuiRuvTable`).
 #' @param features The omic's features in words (`proteins`, `genes`, `lipids`, `metabolites`).
-#' @param method The RUV method's name by kind of design: `replicates` and `controls`.
+#' @param method The RUV method's name by kind of design: `replicates` and `controls`, and `first_pass` where it differs
+#'   from `controls` (transcriptomics: RUVs for the first-pass design since KIT-313, RUVg for a supplied list).
 #' @return A named list of options without their figures.
 #' @noRd
 omicGuiRuvDesignCatalogue <- function(features, method) {
     in_model <- paste("The estimated factors are included as covariates in the differential model, which is fitted",
         "to the uncorrected values; the corrected values are used for plots and export only.")
+    first_pass_method <- if ("first_pass" %in% names(method)) method[["first_pass"]] else method[["controls"]]
     earlier <- sprintf(paste("The %s that differ least between the groups in a first test serve as controls; an",
         "automatic search chooses how many of them, and the number of factors."), features)
     list(
@@ -1549,12 +1559,27 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
             k_rules = c("num_sv_be", "sweep_bounded", "user"), k_rule = "num_sv_be"),
         first_pass_nulls = list(id = "first_pass_nulls", tier = "valid_with_conditions",
             label = sprintf("Estimate from control %s chosen from the data", features),
-            description = sprintf(paste("A first test of the groups is run; the 25%% most significant %s are set",
-                "aside and all the others serve as controls (%s)."), features, method[["controls"]]),
-            tooltip = sprintf(paste("%s with negative controls chosen from the data: a first test of the groups is",
-                "run and the 25%% most significant %s are left out. %s"), method[["controls"]], features, in_model),
-            replicate_structure = "group", control_rule = "first_pass_drop_top_25", test_form = "factors_in_model",
+            description = sprintf("%s (%s)", omicGuiRuvFirstPassAssumption(features), first_pass_method),
+            tooltip = sprintf("%s with negative controls chosen from the data. %s %s", first_pass_method,
+                omicGuiRuvFirstPassAssumption(features), in_model),
+            replicate_structure = "group", control_rule = "first_pass_least_changed", test_form = "factors_in_model",
             k_rules = c("num_sv_be", "sweep_bounded", "user"), k_rule = "num_sv_be"),
+        # KIT-314 (VAL-559, VAL-560): the two candidate options for a declared batch; DRAFT wording for the owner (VAL-560 F).
+        batch_in_model = list(id = "batch_in_model", tier = "valid_with_conditions",
+            label = "Use the batch you entered in the model",
+            description = "Uses the batch you entered in the statistical model. Does not remove other unwanted variation.",
+            tooltip = sprintf(paste("No removal of unwanted variation. The differential model is the groups plus the batch",
+                "you entered in the design (~ group + batch), fitted to the normalised values of the %s."), features),
+            test_form = "batch_in_model", k_rules = character()),
+        groups_all_features_batch = list(id = "groups_all_features_batch", tier = "valid_with_conditions",
+            label = sprintf("Estimate from all %s within your groups, and use the batch you entered", features),
+            description = paste("Removes unwanted variation as the default does, and also uses the batch you entered in the",
+                "statistical model."),
+            tooltip = sprintf(paste("%s with the experimental groups as replicate sets and all %s as negative controls. %s",
+                "The batch you entered in the design is also a term of the differential model (~ group + batch + the factors)."),
+                method[["replicates"]], features, in_model),
+            replicate_structure = "group", control_rule = "all_features", test_form = "factors_and_batch_in_model",
+            k_rules = c("num_sv_be", "user"), k_rule = "num_sv_be"),
         legacy = list(id = "legacy", tier = "legacy", label = "Approach of earlier versions", description = earlier,
             tooltip = sprintf(paste("The approach of earlier versions: the least significant %s of a first test are",
                 "the negative controls, and a search over the share of controls (a sweep) chooses how many and k."),
@@ -1587,8 +1612,20 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
 #'   section is shown only with its gate on, so today's tab is unchanged.
 #' @noRd
 omicGuiRuvTable <- function(features, method, rows, selected_with_technical_replicates = "technical_replicates",
-    k_rules_not_offered = NULL, selected = "groups_all_features") {
+    k_rules_not_offered = NULL, selected = "groups_all_features", batch_options = TRUE) {
     catalogue <- omicGuiRuvDesignCatalogue(features, method)
+    # KIT-314: the two batch options, not yet checked on the simulator (a pending row, no number); shown only by
+    # `omicNormRuvMarkTable()` when test features are on and a batch is declared. DRAFT wording for the owner.
+    if (isTRUE(batch_options)) {
+        batch_note <- "Not yet checked on our simulations."
+        batch_source <- "KIT-314: candidate option; the simulator's decision table (cells B0 to BM) is not yet read"
+        at <- match("legacy", names(rows), nomatch = length(rows) + 1L)
+        rows <- append(rows, list(
+            batch_in_model = list(status = "pending", note = batch_note, source = batch_source),
+            groups_all_features_batch = list(status = "pending", note = batch_note, source = batch_source,
+                needs = rows[["groups_all_features"]]$needs)),
+            after = at - 1L)
+    }
     reads <- c(corrected_then_tested = "The values are corrected first, and the differential test is run on the corrected values.",
         factors_in_model = paste("The estimated factors are included as covariates in the differential test, which",
             "is run on the uncorrected values."))
@@ -1647,6 +1684,13 @@ omicGuiRuvTexts <- function(features) {
             "spreadsheet) is read as one identifier."),
         seed = "Random seed for the estimated number:",
         k_missing = "Enter the number of factors (k) as a whole number of 1 or more.",
+        # KIT-314 (DRAFT wording for the owner, VAL-560 F): the batch options' refusals. `%s`: the group pairs.
+        batch_aliased = paste("Your batches and groups cannot be separated (a batch lies within one group, a batch holds",
+            "several whole groups, or the batches are the same as the groups), so a difference between these groups could be a",
+            "batch difference. This option cannot be used for: %s."),
+        batch_too_few_df = "there are too few samples left over after the groups and the batches for this option.",
+        batch_combined_too_few_df = "there are too few samples left over after the groups, the batches and one removed factor for this option.",
+        batch_supplied_list = "a supplied control list needs the supplied-controls option.",
         seed_invalid = "Enter the random seed for the estimated number as a whole number.",
         list_missing = sprintf("Enter at least one control %s identifier in the design tab and save the design again.", feature),
         # KIT-129 fourth pass item 3: what the run did, under the options.
@@ -1709,7 +1753,11 @@ omicGuiRuvRecordTexts <- function() {
         design_groups_all_features = "all features as controls, the experimental groups as replicates (recommended)",
         design_technical_replicates = "all features as controls, the declared technical replicates as replicates",
         design_supplied_controls = "a supplied list of control features, the experimental groups as replicates",
-        design_first_pass_nulls = "controls chosen from the data: the features outside the 25% most significant of a first test",
+        design_first_pass_nulls = "controls chosen from the data: the features that changed least in a first test of the groups",
+        design_first_pass_nulls_earlier = "controls chosen from the data: the features outside the 25% most significant of a first test",
+        design_batch_in_model = "no removal of unwanted variation; the batch entered in the design is in the differential model",
+        design_groups_all_features_batch = paste("all features as controls, the experimental groups as replicates; the batch",
+            "entered in the design is also in the differential model"),
         design_none = "no correction for unwanted variation",
         replicates = "Replicates",
         # %s: the design's column
@@ -1731,6 +1779,10 @@ omicGuiRuvRecordTexts <- function() {
         # KIT-312 (a draft for the owner's wording): the listed controls the quality filters kept although they failed a rule.
         list_kept = "Supplied controls kept through the quality filters",
         first_pass = "First test for the controls",
+        first_pass_share = "Share of the features kept as controls",
+        # %s: the share in percent, the features, the fewest controls
+        first_pass_share_value = "at most %s%% of the %s kept as controls (fewest kept: %s)",
+        design_correlation = "Canonical correlation of the estimated factors with the groups",
         first_limma_f_test_groups = "limma F test of the groups",
         first_dpcde_f_test_groups = "limpa dpcDE F test of the groups",
         first_limma_smallest_pairwise_p = "limma, the smallest p-value over the pairwise comparisons of the groups",
@@ -1779,7 +1831,8 @@ omicGuiRuvRecordTexts <- function() {
         controls_all = "all %s",
         # %s: the number of listed controls found, the features
         controls_supplied = "a supplied list of %s %s",
-        controls_first_pass = "the %s outside the 25%% most significant of a first test")
+        controls_first_pass = "the %s that changed least in a first test of the groups",
+        controls_first_pass_earlier = "the %s outside the 25%% most significant of a first test")
 }
 
 #' The scenarios of KIT-124's simulations in words, for `fdp_where`: the condition only (the column heading says
@@ -1801,6 +1854,24 @@ omicGuiRuvCells <- function() {
 omicGuiRuvSuppliedNote <- function(features, contaminated) {
     sprintf(paste("Use when you have %s known not to differ between the groups. Only as good as the list: when one",
         "listed feature in five truly differed, false discoveries rose to %.1f%%."), features, 100 * contaminated)
+}
+
+#' The assumption of the design first_pass_nulls in plain words (KIT-313 3.5; DRAFT wording, the owner's, VAL-41): what the
+#' controls are, what goes wrong when many features change, and what the check does. The stopping sentence is part of the
+#' text only once the limits of the joint check hold a stratum whose refusal is accepted (`ruvDesignCorrelationLimits`).
+#' @param features The omic's features in words.
+#' @return One string.
+#' @noRd
+omicGuiRuvFirstPassAssumption <- function(features) {
+    shares <- unique(ruvFirstPassDefaults()$share)
+    kept <- if (length(shares) == 1L) sprintf("at most %s%% of the %s", format(100 * shares), features) else
+        sprintf("a share of the %s set for each omic", features)
+    paste0(sprintf(paste("Assumes that most %s do not change between your groups. The controls are the %s that changed least in a",
+        "first test of the groups (%s). If many %s do change, the factors can absorb the differences between your groups. The app",
+        "checks whether the estimated factors almost coincide with your groups"), features, features, kept, features),
+        if (any(ruvDesignCorrelationLimits()$refuse_acceptance_outcome %in% "accepted")) {
+            ", and may stop when they do for designs it has been checked on; for other designs it may show a warning."
+        } else ", and may show a warning when they do.")
 }
 
 #' The caution that leads the note of controls chosen from the data (ruling R3, the user, 2026-11-19), with the omic's
@@ -1974,7 +2045,7 @@ omicGuiRuvTableDiaLimpa <- function() {
 #' @noRd
 omicGuiRuvTableTrx <- function() {
     cell <- omicGuiRuvCells()
-    omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg"), list(
+    omicGuiRuvTable("genes", c(replicates = "RUVSeq's RUVs", controls = "RUVSeq's RUVg", first_pass = "RUVSeq's RUVs"), list(
         groups_all_features = list(status = "measured", fdp = 0.055, fdp_where = cell[["c2"]], power = 0.77,
             # VAL-511 item 21 (the owner's sentence, verbatim).
             note = paste("The general-purpose choice. In simulation it matched an analysis given the true unwanted factor",

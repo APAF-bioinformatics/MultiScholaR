@@ -271,7 +271,7 @@ protIntegrationInputCorrection <- function(manager, state, design) {
   # records none, and its correction is as before.
   operation <- if (!is.null(products$ruv_covariates_science)) "protein_ruv_covariates" else "normalization-ruv"
   outcomes <- workflowRecordStepOutcomes(manager$.context, state, operation, record, list())
-  if (all(RUV_DESIGN_RECORD_FIELDS %in% names(outcomes))) correction <- c(correction, outcomes[RUV_DESIGN_RECORD_FIELDS])
+  if (!is.null(ruvDesignRecordOutcomes(outcomes))) correction <- c(correction, ruvDesignRecordOutcomes(outcomes))
   correction <- lapply(correction, function(value) if (is.null(value)) NA else value)
   grouping <- correction$grouping_variable
   correction$grouping_levels <- I(if (is.character(grouping) && grouping %in% names(design))

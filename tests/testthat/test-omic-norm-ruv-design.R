@@ -6,6 +6,9 @@
 
 ruvDesignOmics <- c("proteomics", "lipidomics", "metabolomics", "transcriptomics")
 ruvDesignIds <- c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "legacy", "none")
+# KIT-314: the two candidate options every omic's table carries (pending, after the first-pass nulls; lipidomics and
+# metabolomics since the wiring of VAL-561). The panel shows them only with test features on and a declared batch.
+ruvDesignBatchIds <- c("batch_in_model", "groups_all_features_batch")
 
 # Each table's measured figures: false discovery proportion in the worst cell, and power (ticket 1a to 1d; since
 # decision M15 of 2026-11-18 the first-pass nulls' is the one measured with the estimated number). Since the KIT-129
@@ -42,7 +45,10 @@ ruvDesignKRules <- list(
     first_pass_nulls = list(rules = c("num_sv_be", "sweep_bounded", "user"), default = "num_sv_be", pending = NULL),
     legacy = list(rules = character(), default = NULL, pending = NULL),
     legacy_correction = list(rules = character(), default = NULL, pending = NULL),
-    none = list(rules = character(), default = NULL, pending = NULL))
+    none = list(rules = character(), default = NULL, pending = NULL),
+    # KIT-314
+    batch_in_model = list(rules = character(), default = NULL, pending = NULL),
+    groups_all_features_batch = list(rules = c("num_sv_be", "user"), default = "num_sv_be", pending = NULL))
 
 #' Every table of the four omics, named `<omic>.<table>`.
 ruvDesignTables <- function() {
@@ -85,6 +91,8 @@ test_that("every omic carries the preset table: every design once, in four tiers
     for (name in names(tables)) {
         options <- ruvDesignOptions(tables[[name]])
         expected <- if (identical(name, "proteomics.dia_limpa")) append(ruvDesignIds, "legacy_correction", 5L) else ruvDesignIds
+        # KIT-314: the two candidate rows sit after the first-pass nulls in every table.
+        expected <- append(expected, ruvDesignBatchIds, 4L)
         expect_identical(names(options), expected, info = name)
         tiers <- vapply(options, `[[`, "", "tier")
         expect_identical(unname(tiers[ruvDesignIds]), c("recommended", "valid_with_conditions", "valid_with_conditions",
@@ -138,7 +146,10 @@ test_that("each measured figure is the ticket's; the cells still running are pen
     expect_identical(trx$status, "unavailable")
     expect_match(trx$unavailable, "added together into one set of counts before the analysis", fixed = TRUE)
     statuses <- unlist(lapply(tables, \(table) vapply(table$options, `[[`, "", "status")))
-    expect_identical(sum(statuses == "pending"), 0L)
+    # KIT-314: the two candidate rows are pending ("Not yet checked on our simulations") in the five tables.
+    expect_identical(sum(statuses == "pending"), 10L)
+    expect_identical(unname(unlist(lapply(tables, \(table) vapply(Filter(\(option) identical(option$status, "pending"), table$options),
+        `[[`, "", "id")))), rep(ruvDesignBatchIds, 5L))
     expect_identical(sum(statuses == "unavailable"), 1L)
 })
 
@@ -540,6 +551,8 @@ test_that("the k rule's choices follow the selected design, and the route's tabl
     })))
     expect_identical(lapply(updates, `[[`, "id"), list("ruv_design"))
     limpa <- norm$ruv_design$tables$dia_limpa
+    # KIT-314: the panel leaves the two candidate rows out while no batch is declared (here none is), so the choices are the table's other options.
+    limpa$options <- Filter(\(option) !option$id %in% ruvDesignBatchIds, limpa$options)
     expect_identical(updates[[1L]]$values, vapply(limpa$options, `[[`, "", "id"))
     expect_identical(updates[[1L]]$selected, limpa$selected)
     shown <- vapply(updates[[1L]]$names, as.character, "")
