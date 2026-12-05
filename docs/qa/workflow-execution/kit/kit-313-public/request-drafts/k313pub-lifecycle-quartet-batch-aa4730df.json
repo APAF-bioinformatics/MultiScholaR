@@ -1,7 +1,7 @@
 {
-  "requested_by": "KIT-313 5.1 one-unit public lifecycle run: quartet_batch unit qbatch-R_ILM_L1_B1, the four shares plus the legacy cell plus none, then the scorer and the checker; DRAFT, not sent, not on run-tests (independent audit first)",
-  "label": "k313pub-lifecycle-quartet-batch-8783a0d9",
-  "package_commit": "8783a0d9a396e448da4d717b0e06fe336973a36d",
+  "requested_by": "KIT-313 5.4 one-unit public lifecycle: quartet_batch unit qbatch-R_ILM_L1_B1, legacy cell first, then the four shares and none, scorer, checker. Audit AUDIT-KIT-313-public-harness-20261205 READY, coordinator send 2026-12-05. Projected cost about 25 min, about 1.7 core-h (5.4 ceiling 75). Decision: PASS on every check = the public harness may go to its freeze candidate; FAIL from test mechanics with no result = fix and re-send under VAL-537, recorded; FAIL from a valid result (e.g. legacy cell not exactly equal) = reported to the coordinator, never re-run, never weakened.",
+  "label": "k313pub-lifecycle-quartet-batch-aa4730df",
+  "package_commit": "aa4730df731cf4efa0abf1ceb23c763a9f2b34cd",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -25,7 +25,7 @@
         "-",
         "datasets=quartet_bal,quartet_pairs,quartet_batch",
         "k313pub-lifecycle-1",
-        "counted;units=qbatch-R_ILM_L1_B1;opts=first_pass_nulls_s075,first_pass_nulls_s050,first_pass_nulls_s025,first_pass_nulls_s010,first_pass_nulls_legacy,none"
+        "counted;units=qbatch-R_ILM_L1_B1;opts=first_pass_nulls_legacy,first_pass_nulls_s075,first_pass_nulls_s050,first_pass_nulls_s025,first_pass_nulls_s010,none"
       ],
       "env": {
         "OMP_NUM_THREADS": "1",

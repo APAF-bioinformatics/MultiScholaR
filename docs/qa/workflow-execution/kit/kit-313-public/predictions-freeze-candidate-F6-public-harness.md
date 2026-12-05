@@ -41,8 +41,8 @@ file is missing or differs, or the pin list is absent or malformed.
   record's copy by step (the copy is dropped, then all but share and outcome, when over 2 KB).
 - `counted.R` and `score-job.R`: one line each, the pin check.
 
-## F6.3 One-unit lifecycle request (prepared, NOT sent): `request-drafts/k313pub-lifecycle-quartet-batch-8783a0d9.json`
-Package commit 8783a0d9 (docs-only commits after it do not change behaviour). Unit `qbatch-R_ILM_L1_B1` of `quartet_batch`, options s075, s050,
+## F6.3 One-unit lifecycle request (prepared, NOT sent): `request-drafts/k313pub-lifecycle-quartet-batch-aa4730df.json`
+Package commit aa4730df (run tree: R/ and tests/ equal head A). Projected about 25 min, about 1.7 core-h. Options run legacy first. Decision: PASS on every check = the public harness may go to its freeze candidate; FAIL from test mechanics with no result = fix and re-send under VAL-537, recorded; FAIL from a valid result = reported to the coordinator, never re-run, never weakened. The runner CPU model is recorded by run-tests in scripts/cpu.txt. Unit `qbatch-R_ILM_L1_B1` of `quartet_batch`, options s075, s050,
 s025, s010, legacy and none (`counted.R`), then the scorer job (`score-job.R`), then the checker `lifecycle-check.R` (one script, replaces
 the by-hand reading). Checks, each with a PASS/FAIL verdict: cell present; per share cell the control count equals the expected keep count
 (`ruvFirstPassKeepCount`, transcriptomics rounding) for the tested genes; check fields present and `ruv-check.json` present; check fields
@@ -64,4 +64,4 @@ failure (VAL-54/VAL-537, max three).
 ## F6.5 Fixture tests (run-tests, GitHub runners)
 Fail-first base 47488927102: 7 of 7 error. Head aa4730df, run 47493964170: 8 of 8 pass. K313-6 took the one correction pass (head2) and two
 VAL-537 instrument re-sends (no result: the assertion read a field that is not a control count). K313-8 (checker) has no base run.
-Spend 5.23 core-h (ceiling 75). Decisions 1-5 of the coordinator are recorded in `runs.tsv`.
+Spend 5.29 core-h (ceiling 75). Decisions 1-5 of the coordinator are recorded in `runs.tsv`.
