@@ -1072,11 +1072,12 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
     expect_true(all(key(thresholds) %in% key(consequences)))
     expect_identical(anyDuplicated(key(consequences)), 0L)
     # the shipped arm of each calibrated combination (KIT-129 final figures, 2026-11-20): recommended 34 (calibrated on
-    # arm 7), supplied list 35 (arm 8); first-pass nulls with the separation rule (arm 5): KIT-124 arm 40, still the shipped
-    # computation in the RUV-III omics (audit F4); transcriptomics has no such row measured (NA, below)
+    # arm 7), supplied list 35 (arm 8); first-pass nulls with the separation rule (arm 5): KIT-124 arm 40 (the confirmation round's
+    # shipped-code figures; the harness's approximate contrast step is not used for classic, DIA-limpa, lipidomics and
+    # metabolomics, CHECK-classic-sim-contrasts-20261206); transcriptomics has its own rows (arm 31) and an NA sweep row
     expect_identical(consequences$arm[match(key(thresholds), key(consequences))],
         unname(c(`7` = 34L, `8` = 35L, `5` = 40L)[as.character(thresholds$arm)]))
-    expect_identical(consequences$arm[key(consequences) == "proteomics first_pass_nulls num_sv_be"], 31L)
+    expect_identical(consequences$arm[key(consequences) == "transcriptomics first_pass_nulls num_sv_be"], 31L)
     root <- testthat::test_path("..", "..")
     read <- function(path) {
         # KIT-313 3.6: the first-pass rows read the validation run's own table (columns sim, arm, cell, fdp)
@@ -1132,15 +1133,15 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
     percent <- function(x) ifelse(is.na(x), NA_character_, sprintf("%.1f%%", 100 * x))
     expect_identical(stats::setNames(percent(consequences$fdp_06), key(consequences)), c(
         "proteomics groups_all_features num_sv_be" = "6.3%", "proteomics supplied_controls num_sv_be" = "6.0%",
-        "proteomics first_pass_nulls num_sv_be" = "28.6%", "proteomics first_pass_nulls sweep_bounded" = "28.0%",
+        "proteomics first_pass_nulls sweep_bounded" = "28.0%",
         "dia_limpa groups_all_features num_sv_be" = "6.6%", "dia_limpa supplied_controls num_sv_be" = "7.3%",
-        "dia_limpa first_pass_nulls num_sv_be" = "29.8%", "dia_limpa first_pass_nulls sweep_bounded" = "30.2%",
+        "dia_limpa first_pass_nulls sweep_bounded" = "30.2%",
         "transcriptomics groups_all_features num_sv_be" = "5.2%", "transcriptomics supplied_controls num_sv_be" = "4.8%",
         "transcriptomics first_pass_nulls num_sv_be" = "19.7%", "transcriptomics first_pass_nulls sweep_bounded" = NA_character_,
         "lipidomics groups_all_features num_sv_be" = "14.8%", "lipidomics supplied_controls num_sv_be" = "13.6%",
-        "lipidomics first_pass_nulls num_sv_be" = "50.6%", "lipidomics first_pass_nulls sweep_bounded" = "56.2%",
+        "lipidomics first_pass_nulls sweep_bounded" = "56.2%",
         "metabolomics groups_all_features num_sv_be" = "14.8%", "metabolomics supplied_controls num_sv_be" = "13.6%",
-        "metabolomics first_pass_nulls num_sv_be" = "50.6%", "metabolomics first_pass_nulls sweep_bounded" = "56.2%"))
+        "metabolomics first_pass_nulls sweep_bounded" = "56.2%"))
     expect_identical(unique(percent(consequences$uncorrected_06[consequences$omic == "proteomics"])),
         "59.3%")
     # a check against a limit records its approach's figures

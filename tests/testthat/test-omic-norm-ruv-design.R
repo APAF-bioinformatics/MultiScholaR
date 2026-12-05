@@ -16,19 +16,19 @@ ruvDesignFigures <- list(
     classic = list(groups_all_features = c(0.067, 0.92), technical_replicates = c(0.055, 0.90),
         # KIT-201 (VAL-131, D2): the Legacy figure is KIT-124 S1 arm 28's, the legacy test with TREAT's trend and robust
         # settings (scored/exact-gha: worst cell C5 0.389, C0 0.101); it was arm 3's 0.385.
-        supplied_controls = c(0.054, 0.91), first_pass_nulls = c(0.078, 0.91), legacy = c(0.389, 0.92),
+        supplied_controls = c(0.054, 0.91), first_pass_nulls = c(0.079, 0.92), legacy = c(0.389, 0.92),
         none = c(0.052, 0.49)),
     dia_limpa = list(groups_all_features = c(0.056, 0.91), technical_replicates = c(0.056, 0.77),
-        supplied_controls = c(0.056, 0.91), first_pass_nulls = c(0.146, 0.92), legacy = c(0.435, 0.90),
+        supplied_controls = c(0.056, 0.91), first_pass_nulls = c(0.147, 0.92), legacy = c(0.435, 0.90),
         legacy_correction = c(0.466, 0.91), none = c(0.191, 0.56)),
     transcriptomics = list(groups_all_features = c(0.055, 0.77), supplied_controls = c(0.056, 0.76),
         first_pass_nulls = c(0.083, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005)),
     feature = list(groups_all_features = c(0.085, 0.47), technical_replicates = c(0.063, 0.34),
-        supplied_controls = c(0.079, 0.40), first_pass_nulls = c(0.174, 0.44), legacy = c(0.557, 0.42),
+        supplied_controls = c(0.079, 0.40), first_pass_nulls = c(0.203, 0.48), legacy = c(0.557, 0.42),
         none = c(0.059, 0.003)))
 
 # The figures measured with the separation rule, where it is not the pre-selected rule (the same definition). The first-pass
-# nulls have one in the RUV-III omics (KIT-124 arm 40; arm 31 equals the earlier computation there, audit F4) and none in
+# nulls have one in classic proteomics, DIA-limpa, lipidomics and metabolomics (KIT-124 arm 40, the shipped code's) and none in
 # transcriptomics (the estimator changed; KIT-313 3.6).
 ruvDesignSeparationFigures <- list(
     classic = list(supplied_controls = c(0.060, 0.91), first_pass_nulls = c(0.079, 0.91)),
@@ -147,12 +147,18 @@ test_that("each measured figure is the ticket's; the cells still running are pen
 test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R1 to R3)", {
     tables <- ruvDesignTables()
     # R3: the caution leads the note of controls from the data, with the omic's own figure under association.
-    # KIT-313 3.6: the first-pass rule at share 0.75 with the estimated number of factors, at correlations 0.3 and 0.6
-    # (predictions.md AR2); the separation rule was not measured with it.
-    caution <- c(proteomics.classic = "reported more false discoveries than the 5% target (7.8% at a correlation of 0.3 and 28.6% at a correlation of 0.6).",
-        proteomics.dia_limpa = "far more false discoveries than the 5% target (14.6% at a correlation of 0.3 and 29.8% at a correlation of 0.6).",
-        lipidomics.features = "far more false discoveries than the 5% target (17.4% at a correlation of 0.3 and 50.6% at a correlation of 0.6).",
-        metabolomics.features = "far more false discoveries than the 5% target (17.4% at a correlation of 0.3 and 50.6% at a correlation of 0.6).",
+    # KIT-129 final figures (2026-11-20): the shipped method's figure at a correlation of 0.3; since decision M42 also
+    # its figure at 0.6, measured with the separation rule (scored/confirm06-gha). Transcriptomics (KIT-313 3.6): the new
+    # first-pass rule at share 0.75 with the estimated number of factors, at 0.3 and 0.6 (predictions.md AR2).
+    at06 <- "at a correlation of 0.6, with the separation rule for the number of factors)."
+    caution <- c(proteomics.classic = paste("reported more false discoveries than the 5% target (7.9% at a correlation of 0.3,",
+            "with the estimated number of factors; 28.0%", at06),
+        proteomics.dia_limpa = paste("far more false discoveries than the 5% target (14.7% at a correlation of 0.3, with the",
+            "estimated number of factors; 30.2%", at06),
+        lipidomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
+            "estimated number of factors; 56.2%", at06),
+        metabolomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
+            "estimated number of factors; 56.2%", at06),
         transcriptomics.genes = "more false discoveries than the 5% target (8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6).")
     # The last sentence points at the check's verdict only where the check has a detection limit for this approach
     # (classic proteomics today); elsewhere it says the check gives none.
@@ -182,13 +188,10 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
         "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
         "measured there."))
-    # KIT-313 3.6: transcriptomics says it was not measured with the separation rule; the other omics keep KIT-124's figure
+    # R1 (head A text kept for classic, DIA-limpa, lipidomics and metabolomics); transcriptomics (KIT-313 3.6) says it was not
+    # measured with the separation rule
     expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
         "not measured with the separation rule for the number of factors.", fixed = TRUE)
-    expect_match(ruvDesignOptions(tables[["proteomics.dia_limpa"]])$first_pass_nulls$note,
-        "in every scenario tested that had unwanted variation (7.1% to 14.6%; 9.0% in the reference scenario)", fixed = TRUE)
-    expect_match(ruvDesignOptions(tables[["lipidomics.features"]])$first_pass_nulls$note,
-        "With three groups it reported 7.2% false discoveries; 4.1% to 6.2% in the other scenarios tested.", fixed = TRUE)
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
         features <- tables[[name]]$features
