@@ -3412,8 +3412,10 @@ completeWorkflowAction <- function(owner, operation, value, context = NULL, vari
     # KIT-129 sixth pass item 5: a new design's request parameters are recorded beside the registry's names (a request
     # that names no design, today's, records the registry's names only, as before).
     recorded <- entry$parameters
+    # KIT-313: a first-pass request carries the variant's share and floor, as the worker's `workflowRequestOperation` ran it.
+    values <- ruvFirstPassRequest(operation, values)
     if (!is.null(values[["ruv_design", exact = TRUE]]) || !is.null(values[["ruv_control_rule", exact = TRUE]])) {
-        recorded <- union(recorded, intersect(RUV_DESIGN_REQUEST_PARAMETERS, names(values)))
+        recorded <- union(recorded, intersect(c(RUV_DESIGN_REQUEST_PARAMETERS, RUV_FIRST_PASS_PARAMETERS), names(values)))
     }
     # KIT-312: a quality filter that ran with supplied controls records the list beside its hash and count.
     if (length(qcProtectedFeatures(values)) && operation %in% QC_PROTECTED_OPERATIONS) {
