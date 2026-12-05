@@ -16,6 +16,8 @@ test_that("KIT-302 OQ-6: the design step's pivot returns list-columns for a prot
   )
   wide <- suppressWarnings(tidyr::pivot_wider(long, id_cols = "Protein.Ids", names_from = "Run", values_from = "Abundance"))
   expect_true(is.list(wide[["126_S1"]]))
+  # The design save then stops with an R error on the list-column; no list-column reaches the S4 table (K302I-10).
+  expect_error(protDesignPlainLog2(wide, "Protein.Ids"))
 })
 
 test_that("KIT-302 OQ-6: a protein table with the same id on two rows of one file is refused with the count and an example", {
@@ -118,6 +120,42 @@ test_that("KIT-302 detection: a zip holding proteins.xlsx and psms.txt is classi
   expect_identical(detectProtImportPsmFile(txt_only)$kind, "psm")
   rolled <- quietImport(txt_only, psm_rollup = kit302Options())
   expect_identical(rolled$column_mapping$batch_col, "Batch")
+})
+
+test_that("KIT-302 detection (K302I-01): a zip of .txt PSM members is detected as pd_tmt / psm through the GUI check", {
+  zipped <- kit302WriteZip(list(`mix1_PSMs.txt` = plantedFile(), `mix2_PSMs.txt` = plantedFile()), tempfile(fileext = ".zip"))
+  local_data <- new.env()
+  runProtImportFormatDetection(zipped, useShinyFiles = TRUE, localData = local_data,
+    logInfo = function(...) invisible(NULL), logError = function(...) invisible(NULL))
+  expect_identical(local_data$detected_format, "pd_tmt")
+  expect_identical(local_data$psm_info$kind, "psm")
+  expect_equal(local_data$psm_info$n_matches, 32)
+})
+
+test_that("KIT-302 detection (K302I-01): a file whose header cannot be read clears the PSM state of the earlier file", {
+  local_data <- new.env()
+  runProtImportFormatDetection(plantedFile(), useShinyFiles = TRUE, localData = local_data)
+  expect_false(is.null(local_data$psm_info))
+  local_data$psm_rollup <- list(counts = data.frame())
+  unreadable <- tempfile(fileext = ".zip")
+  writeLines("not a zip", unreadable)
+  runProtImportFormatDetection(unreadable, useShinyFiles = TRUE, localData = local_data,
+    logInfo = function(...) invisible(NULL), logError = function(...) invisible(NULL))
+  expect_null(local_data$psm_info)
+  expect_null(local_data$psm_rollup)
+  expect_identical(local_data$detected_format, "unknown")
+})
+
+test_that("KIT-302 detection (K302I-07): macOS archive entries are not members, and only the first line of a member is read", {
+  directory <- tempfile("kit302-mac-")
+  dir.create(file.path(directory, "__MACOSX"), recursive = TRUE)
+  file.copy(plantedFile(), file.path(directory, "a_PSMs.txt"))
+  writeLines("resource fork", file.path(directory, "__MACOSX", "._a_PSMs.txt"))
+  zipped <- tempfile(fileext = ".zip")
+  zip::zip(zipped, files = c("a_PSMs.txt", "__MACOSX/._a_PSMs.txt"), root = directory, mode = "mirror")
+  expect_identical(selectPdZipMembers(c("a_PSMs.txt", "__MACOSX/._a_PSMs.txt", "._b.txt", "sub/._c.txt")), "a_PSMs.txt")
+  expect_identical(detectProtImportPsmFile(zipped)$kind, "psm")
+  expect_equal(detectProtImportPsmFile(zipped)$n_matches, 16)
 })
 
 # --- Refusals ---------------------------------------------------------------------------------------------------------
@@ -253,9 +291,33 @@ test_that("KIT-302 roll-up: rows reach R5 and the sum in file order (the later, 
   expect_identical(rolled$data$Abundance[rolled$data$Protein.Ids == "B" & rolled$data$Run == "b1_126"], 602)
 })
 
-test_that("KIT-302 options: invalid roll-up options are refused", {
-  expect_error(quietImport(plantedFile(), psm_rollup = kit302Options(q_threshold = 2)))
-  expect_error(quietImport(plantedFile(), psm_rollup = kit302Options(interference_cut = 40)))
+test_that("KIT-302 options: invalid roll-up options are refused with a class and plain words", {
+  for (bad in list(kit302Options(q_threshold = 2), kit302Options(q_threshold = NA_real_),
+    kit302Options(interference_cut = 40), kit302Options(q_treshold = 0.05))) {
+    expect_error(quietImport(plantedFile(), psm_rollup = bad), class = "prot_import_psm_options")
+  }
+  message <- tryCatch(quietImport(plantedFile(), psm_rollup = kit302Options(q_threshold = NA_real_)),
+    error = conditionMessage)
+  expect_match(message, "confidence cut-off", ignore.case = TRUE)
+  expect_error(quietImport(plantedFile(), psm_rollup = kit302Options(mapping = data.frame(file = "f1.raw", group = 1))),
+    class = "prot_import_psm_mapping")
+})
+
+test_that("KIT-302 R4: a ';' accession with # Proteins 1 is dropped on its own, and an .xlsx above the cap is refused", {
+  data <- rbind(kit302Row(1, "A"), kit302Row(2, "B;C", n_proteins = 1L), kit302Row(3, "B"))
+  rolled <- quietImport(kit302WritePsm(data, tempfile(fileext = ".txt")), psm_rollup = kit302Options())
+  expect_equal(kit302Count(rolled$psm_rollup, "total", "removed_r4_shared"), 1)
+  expect_equal(kit302Count(rolled$psm_rollup, "total", "matches_kept"), 2)
+  xlsx <- tempfile(fileext = ".xlsx")
+  openxlsx::write.xlsx(kit302PlantedPsms(), xlsx)
+  testthat::local_mocked_bindings(pdPsmXlsxMaxBytes = function() 10)
+  expect_error(quietImport(xlsx, psm_rollup = kit302Options()), class = "prot_import_psm_xlsx_too_large")
+  expect_match(tryCatch(quietImport(xlsx, psm_rollup = kit302Options()), error = conditionMessage),
+    "tab-separated text", fixed = TRUE)
+  expect_true(isTRUE(detectProtImportPsmFile(xlsx)$too_large))
+  expect_match(as.character(buildProtImportFormatSpecificOptionsUi("pd_tmt", shiny::NS("m"),
+    psmInfo = list(kind = "psm", n_matches = NA_real_, n_plexes = NA_real_, too_large = TRUE))), "tab-separated text",
+    fixed = TRUE)
 })
 
 # --- GUI side --------------------------------------------------------------------------------------------------------
@@ -311,21 +373,79 @@ test_that("KIT-302 GUI: the Import button passes no options; only the box's conf
       seen$calls <- c(seen$calls, list(list(rollup = environment(runProcessing)$psmRollup)))
       invisible(NULL)
     },
+    showNotificationFn = function(...) invisible(NULL),
     reqFn = function(x) if (!isTRUE(x)) stop("req")
   )
   register(local_data)
   handlers[["input$process_data"]]()
-  expect_null(seen$calls[[1L]]$rollup)
+  expect_length(seen$calls, 0L)
   handlers[["input$psm_confirm"]]()
-  expect_equal(seen$calls[[2L]]$rollup$q_threshold, 0.02)
-  expect_equal(seen$calls[[2L]]$rollup$interference_cut, 50)
+  expect_equal(seen$calls[[1L]]$rollup$q_threshold, 0.02)
+  expect_equal(seen$calls[[1L]]$rollup$interference_cut, 50)
   # Another file: the detection clears the PSM state, and the confirm event then starts nothing.
   runProtImportFormatDetection("x.tsv", useShinyFiles = TRUE, localData = local_data,
     readHeaders = function(path) c("Accession", "Abundance: F1: 126, S1"), detectPsm = function(path) NULL)
   expect_null(local_data$psm_info)
   expect_error(handlers[["input$psm_confirm"]](), "req")
-  expect_length(seen$calls, 2L)
+  expect_length(seen$calls, 1L)
   expect_true("psmRollup" %in% names(formals(readProtImportDataWithStatus)))
+})
+
+test_that("KIT-302 GUI (K302I-04): after an import the box shows the options that were used, with the counts", {
+  rolled <- quietImport(plantedFile(), psm_rollup = kit302Options(q_threshold = 0.05, interference_cut = 30))
+  box <- as.character(buildProtImportFormatSpecificOptionsUi("pd_tmt", shiny::NS("m"),
+    psmInfo = list(kind = "psm", n_matches = 16, n_plexes = 2), psmRollup = rolled$psm_rollup))
+  expect_match(box, 'value="0.05"', fixed = TRUE)
+  expect_match(box, 'value="30" checked', fixed = TRUE)
+  expect_match(box, "Confidence cut-off used: 0.05.", fixed = TRUE)
+  expect_match(box, "Of 16 matches, ", fixed = TRUE)
+})
+
+test_that("KIT-302 GUI: the notice states every count of the roll-up, and says when the file has no q-value column", {
+  rolled <- quietImport(plantedFile(), psm_rollup = kit302Options())
+  notice <- formatProtImportPsmNotice(rolled$psm_rollup)
+  expect_match(notice, "Of 16 matches, 6 were used.", fixed = TRUE)
+  expect_match(notice, "1 with a q-value above the cut-off; 1 with no q-value; 1 marked as rejected", fixed = TRUE)
+  expect_match(notice, "3 proteins in 2 experiments", fixed = TRUE)
+  data <- kit302PlantedPsms()
+  data[["Percolator q-Value"]] <- NULL
+  rolled_without <- quietImport(kit302WritePsm(data, tempfile(fileext = ".txt")), psm_rollup = kit302Options())
+  expect_match(formatProtImportPsmNotice(rolled_without$psm_rollup), "no q-value filter was applied", fixed = TRUE)
+})
+
+test_that("KIT-302 GUI (K302I-08): the Import button on a PSM file points to the box's button and starts nothing", {
+  notices <- character()
+  calls <- 0L
+  handlers <- list()
+  capture <- function(eventExpr, handlerExpr, ...) {
+    handler_expr <- substitute(handlerExpr)
+    frame <- parent.frame()
+    handlers[[paste(deparse(substitute(eventExpr)), collapse = "")]] <<- function() eval(handler_expr, frame)
+    invisible(NULL)
+  }
+  local_data <- new.env()
+  local_data$psm_info <- list(kind = "psm", n_matches = 16, n_plexes = 2)
+  registerProtImportObservers(
+    input = list(), output = list(), session = list(), workflowData = list(), localData = local_data,
+    experimentPaths = list(), useShinyFiles = TRUE, searchResultsPathReactive = function() "x.txt",
+    fastaPathReactive = function() NULL, activeFormatReactive = function() "pd_tmt", observeEventFn = capture,
+    startProcessingFn = function(...) NULL,
+    runProcessingSafelyFn = function(...) calls <<- calls + 1L,
+    showNotificationFn = function(ui, ...) notices <<- c(notices, ui),
+    reqFn = function(x) if (!isTRUE(x)) stop("req")
+  )
+  handlers[["input$process_data"]]()
+  expect_identical(calls, 0L)
+  expect_match(notices, "Combine the matches and import", fixed = TRUE)
+  expect_false(any(grepl("psm_rollup", notices, fixed = TRUE)))
+})
+
+test_that("KIT-302 GUI (K302I-11): the mapping table is read exactly as written", {
+  path <- tempfile(fileext = ".tsv")
+  writeLines(c("spectrum_file\tplex", " f1.raw \t01", "f2.raw\t02"), path)
+  options <- readProtImportPsmRollupOptions(list(psm_mapping_standard = list(datapath = path)))
+  expect_identical(options$mapping$spectrum_file, c(" f1.raw ", "f2.raw"))
+  expect_identical(options$mapping$plex, c("01", "02"))
 })
 
 # --- The analysis record and the import summary ----------------------------------------------------------------------
@@ -344,6 +464,37 @@ test_that("KIT-302 record: the sheet of a record that carries the roll-up lists 
   tables <- workflowAnalysisRecordTables(utils::modifyList(list(software = list(), inputs = list(), design = list(),
     steps = list(), analyses = list(), external_resources = list()), record))
   expect_identical(names(tables$psm_rollup), c("plex", "step", "n"))
+})
+
+test_that("KIT-302 record (K302I-03): a record with a PSM import carries the roll-up as one field, writes and reads back; a protein import's record names are unchanged", {
+  owner <- function(result) {
+    root <- tempfile("kit302-record-")
+    dir.create(root)
+    manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit302-record", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+    recordDIAImportMetadata(manager, result$data, result, list(entity_id = "import-1"))
+    manager
+  }
+  rolled <- quietImport(plantedFile(), psm_rollup = kit302Options(interference_cut = 50))
+  psm_manager <- owner(rolled)
+  withr::defer(closeDIAStateAdapter(psm_manager))
+  psm_record <- buildWorkflowAnalysisRecord(psm_manager)
+  expect_true("psm_rollup" %in% names(psm_record))
+  expect_identical(psm_record$psm_rollup$counts, rolled$psm_rollup$counts)
+  expect_equal(psm_record$psm_rollup$options$q_threshold, 0.01)
+  path <- withr::local_tempfile(fileext = ".json")
+  writeWorkflowAnalysisRecord(psm_manager, path)
+  back <- jsonlite::read_json(path, simplifyVector = FALSE)
+  expect_equal(back$psm_rollup$options$interference_cut, 50)
+  expect_equal(length(back$psm_rollup$counts$n), nrow(rolled$psm_rollup$counts))
+  tables <- workflowAnalysisRecordTables(back)
+  expect_identical(names(tables$psm_rollup), c("plex", "step", "n"))
+
+  protein <- list(data = data.frame(Protein.Ids = c("P1", "P2"), Run = "b1_126", Abundance = c(1, 2), Batch = "b1"),
+    data_type = "protein", column_mapping = list(protein_col = "Protein.Ids", run_col = "Run", quantity_col = "Abundance"))
+  protein_manager <- owner(protein)
+  withr::defer(closeDIAStateAdapter(protein_manager))
+  protein_record <- buildWorkflowAnalysisRecord(protein_manager)
+  expect_identical(names(protein_record), setdiff(names(psm_record), "psm_rollup"))
 })
 
 # --- S-2: protein-level outputs do not change ------------------------------------------------------------------------
