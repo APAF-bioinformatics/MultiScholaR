@@ -37,3 +37,10 @@ ceiling was set for one dependents request; my dependents list and the second ch
 **Process note (I09, implementation audit).** The 8 core-h ceiling was crossed at step 2 (11.84) and raised after the fact by VAL-620
 (steps 3 to 6 ran before it). Step 6 was the F-04 probe edit's single correction: step 3 was its first attempt, steps 4 and 5 were
 instrument re-sends (VAL-537), and step 6 corrected the assertion after step 5's result.
+
+**Audit fix pass (2026-12-05, staging merged at 3c77d97e, no NEWS conflict).** I01 (note advice: lower the percentile, or raise the
+share allowed below it; only a lower percentile keeps a compound below the cutoff in every sample; marked "DRAFT wording, VAL-41"),
+I03 (`state_update_trigger` read in the render; T5b), I04 (T4b constants, T4c boundaries; T7 numeric column outside the design and
+offset 0), I05 (probe: controller reads only, hint reads tagged by call and pinned to 2 x assays; other controller reads at most 4 and
+none with the hint's cap), I06 (reader skips with a log line when rows x samples x 8 bytes pass 64 MiB; T7b; assumption 9 in the ticket).
+Runs 7 and 8 in `runs.tsv`; spend 32.88 core-h of VAL-620's 35.
