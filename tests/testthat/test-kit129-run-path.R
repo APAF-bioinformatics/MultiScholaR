@@ -1774,10 +1774,10 @@ kit313StripMarker <- function(record) {
 }
 
 # A planted bound every small design is inside (refusal and warning at 0), so that a refusal would show.
-kit313PlantedLimits <- function(omic, estimators) {
+kit313PlantedLimits <- function(omic, estimators, bound = 0) {
     grid <- expand.grid(estimator = estimators, groups = 2:6, k = 1:3, stringsAsFactors = FALSE)
-    data.frame(omic = omic, estimator = grid$estimator, samples_per_group = 1L, groups = grid$groups, k = grid$k, warn_above = 0,
-        refuse_above = 0, basis = "simulator", setting_run = "test", acceptance_run = "test", warn_acceptance_outcome = "accepted",
+    data.frame(omic = omic, estimator = grid$estimator, samples_per_group = 1L, groups = grid$groups, k = grid$k, warn_above = bound,
+        refuse_above = bound, basis = "simulator", setting_run = "test", acceptance_run = "test", warn_acceptance_outcome = "accepted",
         refuse_acceptance_outcome = "accepted", stringsAsFactors = FALSE)
 }
 
@@ -1840,6 +1840,114 @@ test_that("(KIT-313 T6b) transcriptomics: a record without the first-pass marker
     expect_identical(replay$states, unlist(owner$.context$snapshot$state_history))
     expect_identical(as.character(replay$mismatches), character())
     # non-vacuity: the current rule (RUVs, least changed) refuses at that bound
+    current <- kit129TrxOwner()
+    expect_error(kit129Quiet(runTrxReferenceRuvs(current$owner, NULL, list(), design_parameters = design)), "follow your groups")
+})
+
+# KIT-313 (decision of 2026-12-05): a step run at the current rule records the check's bounds, and its replay uses them, never the
+# live limits table: a record made under table A (a bound no design exceeds) replays under table B (bound 0, which refuses a live run)
+# to the same states, with no mismatch and the recorded check fields; a fresh run under table B refuses.
+kit313CheckFields <- function(record, operation) {
+    step <- Filter(function(step) identical(step$operation, operation), record$steps)[[1L]]
+    grep("^ruv_design_correlation", names(step$outcomes), value = TRUE)
+}
+
+test_that("(KIT-313 table A to B) classic proteomics and DIA: a record under one limits table replays identically under another, which refuses a fresh run", {
+    skip_if_not_installed("sva")
+    live <- kit313PlantedLimits("proteomics", "RUV-III", 1)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+    parameters <- c(kit129ProtParameters(), list(ruv_design = "first_pass_nulls", ruv_k_rule = "user", ruv_k_seed = NULL))
+    newManager <- function(root) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-ab", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+        manager
+    }
+    normalise <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+        commit <- diaNormalizationCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run$value
+    }))
+    root <- withr::local_tempdir()
+    manager <- newManager(root)
+    withr::defer(closeDIAStateAdapter(manager))
+    normalise(manager)
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(manager, json)
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    expect_true(length(kit313CheckFields(record, "normalization-ruv")) > 0L)
+    live <- kit313PlantedLimits("proteomics", "RUV-III", 0)
+    project <- kit129ReplayProject(root, c("initial", "protein_replicate_filtered"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin, kit129ReplayInputs(record, root),
+        list(), withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
+    other <- newManager(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(other))
+    expect_error(normalise(other), "follow your groups")
+})
+
+test_that("(KIT-313 table A to B) DIA with limpa: a record under one limits table replays identically under another, which refuses a fresh run", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    skip_if_not_installed("sva")
+    skip_if_not_installed("limpa")
+    skip_if_not_installed("fastlimpadpc")
+    live <- kit313PlantedLimits("dia_limpa", "RUV-III", 1)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    sim <- kit129LimpaSimulate(129L, proteins = 120L, per_group = 5L)
+    quantified <- kit129Quiet(kit129LimpaQuantify(sim, "fastlimpadpc"))
+    parameters <- resolveDIARuvCovariatesParameters(list(), "group", ruv_control_rule = "first_pass_drop_top_25", ruv_k_rule = "user",
+        ruv_k = 1L, ruv_k_seed = 5L)
+    newManager <- function(root) {
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit313-ab-limpa", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA_LIMPA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("correlation_filtered", quantified, list(), "fixture")
+        manager
+    }
+    runStep <- function(manager) kit129Quiet(withDIAStateScope(manager, function() {
+        run <- computeDIAReferenceRuvCovariates(manager, getDIAStateReference(manager), parameters)
+        commit <- diaRuvCovariatesCommit(manager, parameters, run)
+        commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        run
+    }))
+    root <- withr::local_tempdir()
+    manager <- newManager(root)
+    withr::defer(closeDIAStateAdapter(manager))
+    runStep(manager)
+    expect_true(length(kit313CheckFields(buildWorkflowAnalysisRecord(manager), "protein_ruv_covariates")) > 0L)
+    live <- kit313PlantedLimits("dia_limpa", "RUV-III", 0)
+    saved <- kit129SaveReopenReplay(manager, root, c("initial", "correlation_filtered"))
+    expect_identical(saved$replay$states, unlist(manager$.context$snapshot$state_history))
+    expect_identical(as.character(saved$replay$mismatches), character())
+    other <- newManager(withr::local_tempdir())
+    withr::defer(closeDIAStateAdapter(other))
+    expect_error(runStep(other), "follow your groups")
+})
+
+test_that("(KIT-313 table A to B) transcriptomics: a record under one limits table replays identically under another, which refuses a fresh run", {
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    live <- kit313PlantedLimits("transcriptomics", "RUVs", 1)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() live, .package = "MultiScholaR")
+    design <- trxRuvDesignParameters("first_pass_nulls", 2L, "user")
+    fixture <- kit129TrxOwner()
+    owner <- fixture$owner
+    kit129Quiet(runTrxReferenceRuvs(owner, NULL, list(), design_parameters = design))
+    json <- file.path(withr::local_tempdir(), "analysis_record.json")
+    writeWorkflowAnalysisRecord(owner, json)
+    record <- jsonlite::read_json(json, simplifyVector = FALSE)
+    expect_true(length(kit313CheckFields(record, "trx_ruvs")) > 0L)
+    live <- kit313PlantedLimits("transcriptomics", "RUVs", 0)
+    project <- kit129ReplayProject(fixture$source_dir, c("initial", "trx_raw_data_s4"))
+    replay <- kit129Quiet(project$harness$kitReplayJourney(record, project$prepared, project$origin,
+        kit129ReplayInputs(record, fixture$source_dir), fixture$paths, withr::local_tempdir(), project$api))
+    expect_identical(replay$states, unlist(owner$.context$snapshot$state_history))
+    expect_identical(as.character(replay$mismatches), character())
     current <- kit129TrxOwner()
     expect_error(kit129Quiet(runTrxReferenceRuvs(current$owner, NULL, list(), design_parameters = design)), "follow your groups")
 })
