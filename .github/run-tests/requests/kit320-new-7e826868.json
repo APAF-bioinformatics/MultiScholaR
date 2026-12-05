@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-320 implementer: 5.1 new file base 539a9d2b vs head 7e826868 with R CMD check on both; predictions docs/qa/workflow-execution/kit/kit-320/predictions.md on kit-320",
+  "label": "KIT-320 new file and check",
+  "package_commit": "7e826868bbb3b6e1ca9137125b19f087ae0154c8",
+  "base_commit": "539a9d2b632e310c3be6f3e7eab19732da5ae070",
+  "tools_ref": "",
+  "tests": [
+    "test-kit320-batch-exact-se.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
