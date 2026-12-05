@@ -548,19 +548,22 @@ test_that("keyed plan (design B, variant N2): exactly the declared SC-2 differen
 test_that("k317-plan-check: every omission of the producer is refused; a good plan passes (I-01)", {
     source(file.path(root, "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R"), local = TRUE)
     good <- data.frame(
-        run = c("cox-sup", "cox-none", "bim", "gab", "h01a", "h01b", "plain"),
-        set = c("cox", "cox", "bd", "bd", "tl4_h", "tl4_h", "p15"),
-        unit = c("u", "u", "u", "u", "H01a", "H01b", "u"),
-        option = c("supplied_controls", "none", "batch_in_model", "groups_all_features_batch", "none", "none", "none"),
-        option_class = c("w_in_model", "none", "batch_in_model", "w_in_model", "none", "none", "none"),
-        supplied_controls_file = c("ctl.txt", "", "", "", "", "", ""),
-        controls_untested = c("TRUE", "FALSE", "FALSE", "FALSE", "FALSE", "FALSE", "FALSE"),
+        run = c("cox-sup", "cox-none", "cox-gaf", "cox-la", "cox-fpn", "bim", "gab", "h01a", "h01b", "plain"),
+        set = c("cox", "cox", "cox", "cox", "cox", "bd", "bd", "tl4_h", "tl4_h", "p15"),
+        unit = c("u", "u", "u", "u", "u", "u", "u", "H01a", "H01b", "u"),
+        option = c("supplied_controls", "none", "groups_all_features", "legacy_automatic", "first_pass_nulls", "batch_in_model",
+                   "groups_all_features_batch", "none", "none", "none"),
+        option_class = c("w_in_model", "none", "w_in_model", "correcting", "w_in_model", "batch_in_model", "w_in_model", "none", "none", "none"),
+        supplied_controls_file = c("ctl.txt", rep("", 9)),
+        controls_untested = c("TRUE", rep("FALSE", 9)),
         controls_tested_label = "FALSE",
-        truth_modes = c("standard", "standard", "standard", "standard", "tl4", "tl4", "qpcr"),
-        truth_frame_rules = c("uncentred,species:human", "species:human", "uncentred", "uncentred", "uncentred", "uncentred", "uncentred"),
-        null_error_summary = c("TRUE", "TRUE", "TRUE", "TRUE", "TRUE", "TRUE", "FALSE"),
-        batch_in_model = c("FALSE", "FALSE", "FALSE", "TRUE", "FALSE", "FALSE", "FALSE"),
-        pair_group = c("", "", "", "", "split:H01", "split:H01", ""), split_pair = c("", "", "", "", "H01", "H01", ""),
+        truth_ids = c(rep("k161", 5), rep("t", 5)),
+        truth_modes = c(rep("standard", 7), "tl4", "tl4", "qpcr"),
+        # VAL-589: species:human on the Cox rows none, the shipped default and legacy Automatic only
+        truth_frame_rules = c("uncentred", "species:human", "species:human", "species:human", "uncentred", rep("uncentred", 5)),
+        null_error_summary = c(rep("TRUE", 9), "FALSE"),
+        batch_in_model = c(rep("FALSE", 6), "TRUE", rep("FALSE", 3)),
+        pair_group = c(rep("", 7), "split:H01", "split:H01", ""), split_pair = c(rep("", 7), "H01", "H01", ""),
         stringsAsFactors = FALSE)
     expect_equal(nrow(k317PlanCheck(good)), 0L)
     plant <- function(run, col, value) { p <- good; p[[col]][p$run == run] <- value; k317PlanCheck(p) }
@@ -570,12 +573,33 @@ test_that("k317-plan-check: every omission of the producer is refused; a good pl
     expect_true(hit(plant("cox-sup", "controls_tested_label", "TRUE"), "controls_flags", "controls_tested_label"))
     expect_true(hit(plant("cox-none", "null_error_summary", "FALSE"), "null_error_summary_missing", "null_error_summary"))
     expect_true(hit(plant("h01a", "null_error_summary", ""), "null_error_summary_missing", "null_error_summary"))
-    expect_true(hit(plant("cox-none", "truth_frame_rules", "uncentred"), "cox_frame_missing", "truth_frame_rules"))
+    # a blank truth_modes is scored as standard (a null class): the summary is still required
+    expect_true(hit(plant("plain", "truth_modes", ""), "null_error_summary_missing", "null_error_summary"))
     expect_true(hit(plant("gab", "batch_in_model", "FALSE"), "batch_flag_missing", "batch_in_model"))
     expect_true(hit(plant("gab", "option_class", "correcting"), "option_class_mismatch", "option_class"))
     expect_true(hit(plant("bim", "option_class", "w_in_model"), "option_class_mismatch", "option_class"))
     expect_true(hit(plant("h01b", "split_pair", ""), "split_pair_layout", "split_pair"))
     expect_true(hit(plant("h01a", "split_pair", "H02"), "split_pair_layout", "split_pair"))
+    # N-01 (VAL-589): the Cox frame is required on none, groups_all_features and legacy_automatic, and refused on the other Cox rows
+    for (r in c("cox-none", "cox-gaf", "cox-la")) expect_true(hit(plant(r, "truth_frame_rules", "uncentred"), "cox_frame_missing", "truth_frame_rules"), info = r)
+    for (r in c("cox-sup", "cox-fpn")) {
+        expect_true(hit(plant(r, "truth_frame_rules", "species:human"), "cox_frame_unexpected", "truth_frame_rules"), info = r)
+        expect_false(hit(plant(r, "truth_frame_rules", "uncentred"), "cox_frame_missing", "truth_frame_rules"), info = r)
+    }
+    expect_false(hit(plant("cox-none", "truth_frame_rules", "species:human"), "cox_frame_unexpected", "truth_frame_rules"))
+    # the frame belongs to a Cox row only
+    expect_equal(nrow(plant("plain", "truth_frame_rules", "uncentred")), 0L)
+    # N-03: the lists are read by position as the scorer reads them; one truth with "uncentred,species:human" is scored as uncentred
+    v <- plant("cox-none", "truth_frame_rules", "uncentred,species:human")
+    expect_true(hit(v, "truth_list_length", "truth_frame_rules"))
+    expect_true(hit(v, "cox_frame_missing", "truth_frame_rules"))
+    expect_true(hit(plant("plain", "truth_modes", "qpcr,standard"), "truth_list_length", "truth_modes"))
+    # the frame is read at the position of the Cox truth (k161) in a row of two truths
+    two <- good; two$truth_ids[two$run == "cox-none"] <- "k161share,k161"; two$truth_modes[two$run == "cox-none"] <- "standard,standard"
+    two$truth_frame_rules[two$run == "cox-none"] <- "species:human,uncentred"
+    expect_true(hit(k317PlanCheck(two), "cox_frame_missing", "truth_frame_rules"))
+    two$truth_frame_rules[two$run == "cox-none"] <- "uncentred,species:human"
+    expect_false(hit(k317PlanCheck(two), "cox_frame_missing", "truth_frame_rules"))
     # a column the producer never wrote is the same as blank
     p <- good[, setdiff(names(good), "null_error_summary")]
     expect_true(hit(k317PlanCheck(p), "null_error_summary_missing", "null_error_summary"))
@@ -594,6 +618,18 @@ test_that("k317-plan-check: every omission of the producer is refused; a good pl
     expect_true(hit(k317PlanCheck(g2, check_files = TRUE), "supplied_list_miskeyed", "supplied_controls_file"))
     writeLines(IDS[11:60], f)
     expect_equal(nrow(k317PlanCheck(g2, check_files = TRUE)), 0L)
+    # N-04: SEQC-like row, the first truth (qPCR) has no null class and the ERCC truth has them: the list is checked against every truth
+    dir.create(file.path(d, "truth", "k163qpcr"), recursive = TRUE)
+    dir.create(file.path(d, "truth", "k163ercc"), recursive = TRUE)
+    wtsv(data.frame(key = IDS, class = c(rep("changed", 30), rep("near_equal", 30)), expected = 0.3, truth_status = "scored", reason = NA_character_),
+         file.path(d, "truth", "k163qpcr", "B-A.tsv"))
+    wtsv(truth, file.path(d, "truth", "k163ercc", "B-A.tsv"))
+    sq <- g2; sq$set <- "seqc"; sq$truth_ids <- "k163qpcr,k163ercc"; sq$truth_modes <- "qpcr,standard"; sq$truth_frame_rules <- "uncentred,uncentred"
+    sq$truth_dir <- file.path(d, "truth")
+    writeLines(c("ERCC-99999", "ERCC-99998"), f)
+    expect_true(hit(k317PlanCheck(sq, check_files = TRUE), "supplied_list_miskeyed", "supplied_controls_file"))
+    writeLines(IDS[11:60], f)
+    expect_equal(nrow(k317PlanCheck(sq, check_files = TRUE)), 0L)
     # the command line: exit 1 and only class and column names; exit 0 and nothing for a good plan
     rs <- file.path(R.home("bin"), "Rscript")
     script <- file.path(root, "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R")
