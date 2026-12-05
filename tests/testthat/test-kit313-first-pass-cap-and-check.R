@@ -155,9 +155,38 @@ test_that("(T9) the first canonical correlation: the per-factor value at k = 1, 
 
 # ---- T8: the limits table, the domain, the reference ---------------------------------------------------------------------------
 
-test_that("(T8) the limits table is empty with its schema; every design is then outside the domain and nothing refuses", {
+test_that("(T8) the limits table holds the shipped-share rows of section 5: schema, 29 accepted, 3 rejected that never apply", {
     limits <- ruvDesignCorrelationLimits()
-    expect_identical(nrow(limits), 0L)
+    expect_identical(nrow(limits), 32L)
+    expect_identical(sum(limits$refuse_acceptance_outcome == "accepted"), 29L)
+    expect_identical(sum(limits$refuse_acceptance_outcome == "rejected"), 3L)
+    # no warning domain anywhere; every refusal bound is a proportion; refuse_above >= warn_above holds by construction
+    expect_true(all(is.na(limits$warn_above)) && all(is.na(limits$warn_acceptance_outcome)))
+    expect_true(all(limits$refuse_above > 0 & limits$refuse_above < 1))
+    expect_false(anyDuplicated(limits[c("omic", "estimator", "samples_per_group", "groups", "k")]) > 0L)
+    expect_identical(unique(limits$setting_run), "47519364701")
+    expect_identical(unique(limits$acceptance_run), "47528887122")
+    # the rejected rows: lipidomics and metabolomics 6 x 2 k = 2, transcriptomics 6 x 2 k = 3 (VAL-639, VAL-640)
+    rejected <- limits[limits$refuse_acceptance_outcome == "rejected", ]
+    expect_setequal(paste(rejected$omic, rejected$samples_per_group, rejected$groups, rejected$k),
+        c("lipidomics 6 2 2", "metabolomics 6 2 2", "transcriptomics 6 2 3"))
+    # an accepted row applies to a design of its own stratum; a rejected stratum has no row to fall back on (no smaller
+    # accepted row of the same groups and k), so nothing refuses or warns from it, whatever the design's size
+    stratum <- function(omic, estimator, spg, groups, k) ruvDesignCorrelationStratum(limits, omic, estimator, groups, k, spg, "refusal")
+    for (i in which(limits$refuse_acceptance_outcome == "accepted")) {
+        row <- limits[i, ]
+        expect_identical(stratum(row$omic, row$estimator, row$samples_per_group, row$groups, row$k)$refuse_above, row$refuse_above)
+    }
+    for (spg in c(6L, 8L, 12L)) expect_null(stratum("transcriptomics", "RUVs", spg, 2L, 3L), info = spg)
+    for (omic in c("lipidomics", "metabolomics")) {
+        # 12 per group k = 2 is accepted; 6 to 11 per group have no smaller accepted row to use
+        for (spg in 6:11) expect_null(stratum(omic, "RUV-III", spg, 2L, 2L), info = paste(omic, spg))
+        expect_identical(stratum(omic, "RUV-III", 12L, 2L, 2L)$samples_per_group, 12L)
+    }
+})
+
+test_that("(T8) the limits table schema; a design outside every row is outside the domain and nothing refuses", {
+    limits <- ruvDesignCorrelationLimits()
     expect_identical(names(limits), c("omic", "estimator", "samples_per_group", "groups", "k", "warn_above", "refuse_above", "basis",
         "setting_run", "acceptance_run", "warn_acceptance_outcome", "refuse_acceptance_outcome"))
     set.seed(8)
@@ -370,7 +399,11 @@ test_that("(T12) a first-pass request runs the first-pass variant with the omic'
         chosen <- choose(case[[1L]], case[[2L]])
         expect_true(all(RUV_FIRST_PASS_PARAMETERS %in% chosen$declaration$parameters), info = case[[1L]])
         expect_identical(chosen$parameters$ruv_first_pass_control_share, RUV_FIRST_PASS_EARLIER_SHARE, info = case[[1L]])
-        expect_identical(chosen$parameters$ruv_first_pass_control_min, 0L, info = case[[1L]])
+        # the floor set by KIT-313 section 5: 20 in classic proteomics, lipidomics and metabolomics, none in DIA with limpa and
+        # transcriptomics (selection a6fb38f4)
+        expect_identical(chosen$parameters$ruv_first_pass_control_min,
+            c(lipid_ruv = 20L, metab_ruv = 20L, trx_ruv_grid = 0L, `normalization-ruv` = 20L, protein_ruv_covariates = 0L)[[case[[1L]]]],
+            info = case[[1L]])
         # a share given is kept
         given <- choose(case[[1L]], c(case[[2L]], list(ruv_first_pass_control_share = 0.25)))
         expect_identical(given$parameters$ruv_first_pass_control_share, 0.25, info = case[[1L]])
@@ -456,10 +489,14 @@ test_that("(T7) the assumption is in the preset text of every omic, the record w
         expect_match(option$tooltip, "Assumes that most", fixed = TRUE)
         expect_identical(option$control_rule, "first_pass_least_changed")
     }
+    # the table holds accepted refusal rows (KIT-313 section 5), so the stopping sentence is part of the text
     assumption <- omicGuiRuvFirstPassAssumption("genes")
     expect_match(assumption, "at most 75% of the genes", fixed = TRUE)
-    expect_match(assumption, "may show a warning", fixed = TRUE)
-    expect_no_match(assumption, "may stop")
+    expect_match(assumption, "may stop when they do for designs it has been checked on", fixed = TRUE)
+    empty <- utils::head(ruvDesignCorrelationLimits(), 0L)
+    local_mocked_bindings(ruvDesignCorrelationLimits = function() empty, .package = "MultiScholaR")
+    expect_match(omicGuiRuvFirstPassAssumption("genes"), "may show a warning", fixed = TRUE)
+    expect_no_match(omicGuiRuvFirstPassAssumption("genes"), "may stop")
     local_mocked_bindings(ruvDesignCorrelationLimits = function() kit313Limits("lipidomics", "RUV-III", 6L, 2L, 1L, 0.5, 0.8),
         .package = "MultiScholaR")
     expect_match(omicGuiRuvFirstPassAssumption("genes"), "may stop when they do for designs it has been checked on", fixed = TRUE)
