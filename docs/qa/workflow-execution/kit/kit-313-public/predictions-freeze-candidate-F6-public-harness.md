@@ -167,37 +167,64 @@ matched the counted one 118 of 118 (trx), which supports it. For lipidomics and 
 the single Skip entry, the recorded RUV mode); the cells set the gate option explicitly, so the same branch should run, but it cannot be ruled out by reading. Their `none` and
 `groups_all_features` reference cells are therefore **re-run in the same request** (public cell count 7 instead of 6), and the projection below includes them.
 
-## F6.10 Public request drafts and projection (audit FZ-04; drafts not on run-tests, nothing sent)
-Drafts: `request-drafts-public/k313pub-<request>-39a84f88.json`, one per counted request of the declared sets (SEQC seqc units only, TMT R0-full only, no airway, cox, ion1 or `tmt_tech`),
-options `first_pass_nulls_s075, _s050, _s025, _s010, _legacy` and `none` (plus `groups_all_features` for lipidomics and metabolomics), package and tools commit 39a84f881. The counted
-requests' design-B (T-L4) and N2 (lipidomics) cells are not repeated: the declared 5.4 cells are the shares plus legacy on design A and N1 (stated assumption).
-Projection per request (`public-projection.tsv`): counted-plan script minutes (the counted run's own parallel gain; R4b planned 94.0 min, observed 88.5) times the public cells over the
-counted cells (transcriptomics: the lifecycle's measured 515 s per quartet unit against the plan's 507.4 s per unit gives 1.015 at six cells), plus scoring at the lifecycle's measured
-92/515 of the counting time, plus 13.8 min of fixed setup per request (lifecycle: scripts job 23.05 min against 10.2 min of scripts, plus plan and results 0.9 min), times 4 / 60.
-The last column of the TSV gives the serial cross-check (units x 515 s scaled by the plan's cost per cell).
+**Reading of 5.1 (i) and (ii) for the public run (audit G-03).** `none` is re-run in every request (it is the scorer's baseline), so the reuse that matters is the counted 0.75 cell, the non-inferiority
+comparator. Per request, the reference is the `metrics.tsv` and the `records-summary.tsv` of the counted run on `origin/kit-317-baseline-091` (`docs/qa/kit-317/baseline-091/<run id>/`):
+R1a 47175225372, R1b 47175231472, R2 (TMT, script 3) 47175237252, R4a 47175248968, R4b 47175255274, R5a (seqc, script 2) 47175260779, R5b 47175266220, R6a 47175272898, R6b 47175278604, R6c 47175284294,
+R8 47175297322. Rule (ii): the in-run `first_pass_nulls_legacy` cell's metrics equal the counted `first_pass_nulls` rows exactly, per metric (`k313LcMetricsEqual`, `seconds` excluded), as in the lifecycle
+(125 of 125). Rule (i): the pre-RUV sha256 of every cell equals the counted unit's (`records-summary.tsv`). For lipidomics and metabolomics (ST002402, T-L4), (ii) is the actual test of the KIT-315 entry path,
+since the re-run of `none` and `groups_all_features` does not exercise the first-pass branch. On a rule (ii) failure, as 5.1 says, the in-run legacy cell becomes the reference for that set, or the set is
+reported not comparable; the failure is an unfavourable valid result, never re-run and never weakened.
 
-| request | set | units | counted cells | public cells | counted plan script min | projected script min | projected job min | core-h (all cells) | core-h without s050 | core-h also without lipid/metab s010 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| R1a-dia | p15 DIA | 1 | 6 | 6 | 63.9 | 63.9 | 89.1 | 5.94 | 5.1 | 5.1 |
-| R1b-limpa | p15 DIA with limpa | 1 | 6 | 6 | 70.7 | 70.7 | 97.1 | 6.48 | 5.55 | 5.55 |
-| R2-lfq-tmt | tmt | 1 | 6 | 6 | 21.2 | 21.2 | 38.8 | 2.59 | 2.31 | 2.31 |
-| R4a-trx-quartet-bal-pairs | Quartet RNA (qbal, qpair x12) | 13 | 5 | 6 | 88.2 | 89.5 | 119.3 | 7.95 | 6.78 | 6.78 |
-| R4b-trx-quartet-batch | Quartet RNA (qbatch x21) | 21 | 5 | 6 | 94.0 | 95.4 | 126.3 | 8.42 | 7.17 | 7.17 |
-| R5a-trx-airway-seqc | SEQC (6 sites) | 6 | 6 | 6 | 36.4 | 36.9 | 57.3 | 3.82 | 3.34 | 3.34 |
-| R5b-trx-schurch | Schurch (full + 10 draws) | 11 | 5 | 6 | 22.4 | 22.7 | 40.6 | 2.71 | 2.41 | 2.41 |
-| R6a-metab-a15-c0 | T-L4 A15 and C0 (designs A and B) | 11 | 8 | 7 | 73.0 | 63.9 | 89.1 | 5.94 | 5.22 | 4.51 |
-| R6c-metab-c2 | T-L4 C2 (designs A and B) | 10 | 8 | 7 | 37.7 | 33.0 | 52.7 | 3.51 | 3.14 | 2.77 |
-| R6b-metab-h | T-L4 H (20 half-units, design A) | 20 | 6 | 7 | 109.1 | 127.3 | 163.8 | 10.92 | 9.49 | 8.06 |
-| R7-lipid-s01 | ST002402 lipid_s0 and lipid_s1 (20 units, N1 and N2) | 20 | 11 | 7 | 152.1 | 96.8 | 127.9 | 8.53 | 7.44 | 6.35 |
-| R8-lipid-s23 | ST002402 lipid_s2 and lipid_s3 (20 units, N1 and N2) | 20 | 11 | 7 | 185.9 | 118.3 | 153.2 | 10.22 | 8.89 | 7.56 |
-| R9-lipid-full | ST002402 lipid_full (5 splits, N1 and N2) | 5 | 11 | 7 | 36.9 | 23.5 | 41.5 | 2.77 | 2.5 | 2.24 |
-| **TOTAL** |  |  |  |  |  |  |  | **79.8** | **69.34** | **64.15** |
+## F6.10 Public request drafts and projection (audit FZ-04, G-01 to G-05; drafts not on run-tests, nothing sent)
+Scope (VAL-623 (a)): the public requests run only the units the ticket's set table names. The ST002402 requests R7 (lipid_s0, lipid_s1) and R9 (lipid_full) are dropped, and Quartet R4a runs the
+balanced unit only (`units=re:^qbal$`, no qpair units); these were added by the earlier drafts, not by the ticket, so this conforms to the declared scope and removes no option.
+Drafts: `request-drafts-public/k313pub-<request>-39a84f88.json`, 11 requests (p15 DIA, p15 limpa, TMT R0-full, Quartet balanced, Quartet batch, SEQC seqc units only, Schurch, T-L4 A15/C0, C2 and H,
+ST002402 s2/s3), no airway, cox, ion1 or `tmt_tech`; options `first_pass_nulls_s075, _s050, _s025, _s010, _legacy` and `none` (plus `groups_all_features` for the lipidomics and metabolomics requests),
+package and tools commit 39a84f881.
+Interpretation (VAL-623 (b), provisional, owner to confirm): the public cells are design A only for T-L4 (metabolomics; forced: the counted design-B cells are `technical_replicates` and `none` only, so there
+is no counted 0.75 comparator) and normalisation N1 only for ST002402 (lipidomics; a choice: N1 is the shipped normalisation, a counted N2 `first_pass_nulls` cell exists but is not repeated, so the s2 guard
+covers N1). VAL-623 (c) corrects VAL-622, whose row swapped the omics: T-L4 is metabolomics and ST002402 is lipidomics.
+Projection per request (`public-projection.tsv`): counted-plan script minutes (the counted run's own parallel gain; R4b planned 94.0 min, observed 88.5) times the public cells over the counted cells
+(transcriptomics: the lifecycle's measured 515 s per quartet unit against the plan's 507.4 s per unit gives 1.015 at six cells; Quartet balanced is the balanced unit's share, 1 - 7,715/11,314 of the counted
+r4a cell seconds), plus scoring at the lifecycle's measured 92/515 of the counting time, plus 13.8 min of fixed setup per request (lifecycle: scripts job 23.05 min against 10.2 min of scripts, plus plan and
+results 0.9 min), times 4 / 60. The last column is the serial cross-check (units x 515 s scaled by the plan's cost per cell; for Quartet balanced the counted cell seconds of the unit, times 1.2).
 
-Remaining under the 5.4 ceiling: 75 - 11.09 = 63.91 core-h. **All three variants exceed it** (79.80 with every cell, 69.34 without the 0.50 cells, 64.15 without the 0.50 cells and the
-lipid/metab 0.10 cells; F4's omission order, never `s075`, legacy or TMT). The total is reported to the coordinator; nothing is sent.
+| request | set | units | counted cells | public cells | counted plan script min | projected script min | projected job min | core-h (all cells) | core-h without s050 | core-h also without lipid s010 | serial cross-check script min |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| R1a-dia | p15 DIA | 1 | 6 | 6 | 63.9 | 63.9 | 89.1 | 5.94 | 5.1 | 5.1 | 91.0 |
+| R1b-limpa | p15 DIA with limpa | 1 | 6 | 6 | 70.7 | 70.7 | 97.1 | 6.48 | 5.55 | 5.55 | 73.0 |
+| R2-lfq-tmt | tmt | 1 | 6 | 6 | 21.2 | 21.2 | 38.8 | 2.59 | 2.31 | 2.31 | 48.0 |
+| R4a-trx-quartet-bal-pairs | Quartet RNA balanced (qbal, one unit) | 1 | 5 | 6 | 28.056549407813325 | 28.5 | 47.4 | 3.16 | 2.78 | 2.78 | 72.0 |
+| R4b-trx-quartet-batch | Quartet RNA (qbatch x21) | 21 | 5 | 6 | 94.0 | 95.4 | 126.3 | 8.42 | 7.17 | 7.17 | 180.0 |
+| R5a-trx-airway-seqc | SEQC (6 sites) | 6 | 6 | 6 | 36.4 | 36.9 | 57.3 | 3.82 | 3.34 | 3.34 | 114.0 |
+| R5b-trx-schurch | Schurch (full + 10 draws) | 11 | 5 | 6 | 22.4 | 22.7 | 40.6 | 2.71 | 2.41 | 2.41 | 189.0 |
+| R6a-metab-a15-c0 | T-L4 A15 and C0 (design A only) | 11 | 8 | 7 | 73.0 | 63.9 | 89.1 | 5.94 | 5.22 | 4.51 | 60.0 |
+| R6c-metab-c2 | T-L4 C2 (design A only) | 10 | 8 | 7 | 37.7 | 33.0 | 52.7 | 3.51 | 3.14 | 2.77 | 55.0 |
+| R6b-metab-h | T-L4 H (20 half-units, design A) | 20 | 6 | 7 | 109.1 | 127.3 | 163.8 | 10.92 | 9.49 | 8.06 | 150.0 |
+| R8-lipid-s23 | ST002402 lipid_s2 and lipid_s3 (20 units, N1 only; provisional) | 20 | 11 | 7 | 185.9 | 118.3 | 153.2 | 10.22 | 8.89 | 7.56 | 194.0 |
+| **TOTAL** |||||||| **63.71** | **55.4** | **51.56** | 1226.0 |
+
+Ceiling (VAL-622, in force): 100 core-h for the 5.4 public run; 11.09 spent, 88.91 left. All three variants are within it: 63.71 core-h with every cell, 55.40 without the 0.50 cells, 51.56 also without the lipidomics
+0.10 cells. No cell is dropped (VAL-622: the F4 omission order is not used). Nothing is sent before the independent audit.
+
+`counted.R` timeouts (audit G-04): each is at least 1.5 x the counted run's own `counted.R` time (the drafts keep the larger of that and 1.6 x the projected script minutes); each request's sum is below the 360-minute job limit.
+
+| request | counted run (baseline-091) | counted.R observed min | 1.5 x observed | draft timeout min |
+|---|---|---|---|---|
+| R1a-dia | 47175225372 | 102.7 | 155 | 155 |
+| R1b-limpa | 47175231472 | 66.5 | 100 | 114 |
+| R2-lfq-tmt | 47175237252 (script 3) | 34.9 | 53 | 53 |
+| R4a-trx-quartet-bal-pairs | 47175248968 | 64.1 | 97 | 97 |
+| R4b-trx-quartet-batch | 47175255274 | 88.5 | 133 | 153 |
+| R5a-trx-airway-seqc | 47175260779 (script 2) | 31.1 | 47 | 60 |
+| R5b-trx-schurch | 47175266220 | 28.3 | 43 | 43 |
+| R6a-metab-a15-c0 | 47175272898 | 43.6 | 66 | 103 |
+| R6c-metab-c2 | 47175284294 | 44.6 | 67 | 67 |
+| R6b-metab-h | 47175278604 | 112.4 | 169 | 204 |
+| R8-lipid-s23 | 47175297322 | 151.6 | 228 | 228 |
 
 Group counts of the public designs (taken from the committed notes of the public data sets, `declaration-inputs.md`, `plan-config.tsv`, `PREP-NOTES.md`; no values copied, `data/benchmark/` not opened):
 - p15 DIA and limpa (`p15-full`): 16 runs, four mixes, so 4 groups and six pairwise contrasts; 4 per group if the 16 runs are balanced over the mixes (derived).
 - TMT (`R0-full`): 50 samples (5 plexes x 10 channels), 5 groups (`L0125`, `L05`, `L0667`, `L1`, `Norm`); `Norm` is on two channels per plex, so 10 per group if the other levels are balanced (derived).
-- Quartet RNA: 4 groups in the set (D5, D6, F7, M8; 3 per group, F3); the units are two-group, 6 samples (3 per group), as the lifecycle's own record shows (groups 2, samples per group 3).
+- Quartet RNA: 4 groups in the set (D5, D6, F7, M8; 3 per group, F3); the `qbatch` units are two-group, 6 samples (3 per group), as the lifecycle's own record shows (groups 2, samples per group 3).
 - Also, from F3 and the plan: SEQC 2 groups per site (8 per group at 16 samples); `schurch_n6` 2 groups of 6, Schurch full 2 groups (size not read); T-L4 design B 4 groups (15 per group); ST002402 2 groups, 12 samples per unit.

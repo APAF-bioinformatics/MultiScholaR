@@ -1,5 +1,5 @@
 {
-  "requested_by": "KIT-313 5.4 public set T-L4 A15 and C0 (designs A and B): shares 0.75/0.5/0.25/0.1 + legacy + none + groups_all_features re-run; DRAFT not sent; projection 5.9 core-h of the 63.92 left (ceiling 75); run commit 39a84f88",
+  "requested_by": "KIT-313 5.4 public T-L4 A15 and C0 (design A only): s075/s050/s025/s010 + legacy + none + gaf; about 5.9 core-h; ceiling 100, 88.91 left (VAL-622/623); run commit 39a84f88",
   "label": "k313pub-r6a-metab-a15-c0-39a84f88",
   "package_commit": "39a84f881812c056b9f170dfbf61221d0b0b02c2",
   "base_commit": "none",
