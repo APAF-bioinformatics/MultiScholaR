@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-319 audit fix pass (I01, I03-I06): kit319 file plus the KIT-082 probe file on the merged head; base f163ad80 plus the new test files (fail-first)",
+  "label": "KIT-319 fix pass, base+files 76620120 vs head e9e3fe0f",
+  "package_commit": "e9e3fe0fed68b1aea5a8914096622a20ec8ba83d",
+  "base_commit": "76620120f2e4b6f97cd7a226e21ac6b814c657ec",
+  "tools_ref": "",
+  "tests": [
+    "test-kit319-concentration-hint.R",
+    "test-workflow-omics-application-reads.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
