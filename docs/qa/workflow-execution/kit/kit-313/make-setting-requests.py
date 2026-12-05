@@ -48,7 +48,7 @@ for sim in ["s1", "s2", "s3", "s4"]:
             env = {"OMP_NUM_THREADS": "1", "OPENBLAS_NUM_THREADS": "1", "K124_ARMS": "1,2,7,23,31,32,33,34,41,42,43"}
             if sim == "s2": env["K124_FIRST_RUN"] = str(first)
             name = "k313-%s-%s" % (tag, FREEZE[:8])
-            req = {"requested_by": "KIT-313 5.2 %s shard %s: cells %s runs %d-%d; commit %s (S1-S3 as the freeze, S4 sha256 76f22f2e), R tree head A 7815b1edc; ceiling VAL-615" % (
+            req = {"requested_by": "KIT-313 5.2 %s shard %s: cells %s runs %d-%d; commit %s (S1-S3 as the freeze, S4 sha256 76f22f2e), R tree head A 7815b1edc; ceiling VAL-618 (740 core-h)" % (
                        "setting" if mode == "set" else "acceptance", tag, ",".join(cells), first, first + n - 1, FREEZE[:8]),
                    "label": "KIT-313 %s %s head A commit %s" % (mode, tag, FREEZE[:8]), "package_commit": FREEZE, "base_commit": "none", "tools_ref": FREEZE,
                    "tests": [], "shards": 1, "file_timeout_minutes": 45, "file_timeouts": {},
