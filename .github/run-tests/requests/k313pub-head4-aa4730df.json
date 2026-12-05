@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-313 5.4 public harness, VAL-537 instrument re-send 2 for K313-6 (the guard read the control set length, not whether RUV was applied; head 3 run 47492502160 had no result for it), head only",
+  "label": "k313pub-head4-aa4730df",
+  "package_commit": "aa4730df731cf4efa0abf1ceb23c763a9f2b34cd",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/fixture-test.R",
+      "args": [
+        "k313pub-head4",
+        "test-k313-public.R"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313pub-head4",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
