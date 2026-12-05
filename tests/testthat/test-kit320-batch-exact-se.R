@@ -207,8 +207,31 @@ for (omic in c("lipid", "metab")) {
     })
 }
 
+# A long table in a canonical order (the KIT-201 pattern): columns by name, rows by every character column, no row names.
+kit320Canon <- function(table) {
+    table <- as.data.frame(table)
+    table <- table[, sort(names(table)), drop = FALSE]
+    keys <- names(table)[vapply(table, is.character, logical(1))]
+    if (length(keys)) table <- table[do.call(order, unname(as.list(table[keys]))), , drop = FALSE]
+    rownames(table) <- NULL
+    table
+}
+
+# The DA's long tables of the head's accepted manifest, by contrast and assay.
+kit320DaTables <- function(manager, long_table) withDIAStateScope(manager, function() {
+    context <- manager$.context
+    manifest <- resolveWorkflowStateValue(context, context$snapshot$da_results)
+    out <- list()
+    for (contrast in names(manifest$results)) {
+        entry <- manifest$results[[contrast]]
+        for (assay in names(entry$assays))
+            out[[paste(contrast, assay)]] <- kit320Canon(materializeWorkflowTable(context, entry$assays[[assay]]$tables[[long_table]]))
+    }
+    out
+})
+
 # The in-file surrogate of the replay (the record made at the earlier rule; the base-built record is the runner request's half).
-kit320Replay <- function(owner, source_dir, preconditions, paths = list(), env = parent.frame()) {
+kit320Replay <- function(owner, source_dir, preconditions, paths = list(), env = parent.frame(), long_table = NULL) {
     json <- file.path(withr::local_tempdir(.local_envir = env), "analysis_record.json")
     writeWorkflowAnalysisRecord(owner, json)
     record <- jsonlite::read_json(json, simplifyVector = FALSE)
@@ -225,7 +248,15 @@ kit320Replay <- function(owner, source_dir, preconditions, paths = list(), env =
     inputs <- stats::setNames(vapply(inputs, function(input) files[basename(files) == input$basename][[1L]], ""),
         vapply(inputs, function(input) input$role, ""))
     replay <- kit320Quiet(harness$kitReplayJourney(record, prepared, store_root, inputs, paths, withr::local_tempdir(.local_envir = env), api))
-    list(record = record, replay = replay)
+    # With `long_table`: the origin's DA tables and the replayed ones, read from the reopened prepared project.
+    da <- NULL
+    if (!is.null(long_table)) {
+        identity <- readSavedStoreIdentity(file.path(prepared, ".workflow-entities", "store.json"))
+        reopened <- newDIAStateAdapter(newWorkflowEntityStore(prepared, identity$project_id, identity$workflow_id), reopen = TRUE)
+        on.exit(closeDIAStateAdapter(reopened), add = TRUE)
+        da <- list(origin = kit320DaTables(owner, long_table), replayed = kit320DaTables(reopened, long_table))
+    }
+    list(record = record, replay = replay, da = da)
 }
 
 # A lipid or metabolite session owner on the batch fixture (two assays, features with missing values), the state before RUV.
@@ -250,8 +281,11 @@ kit320Under <- function(earlier, expr) if (earlier) withr::with_options(list(Mul
 
 kit320DaSettings <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
 
-kit320StateArgs <- function(fixture, prefix) {
-    readWorkflowStateMetadata(fixture$owner, fixture$owner$.context$snapshot$states[[paste0(prefix, "_ruv_corrected")]])$data$slots$args
+# The RUV state's args as the DA kernel sees them: `ruv_factors` and `ruv_uncorrected_assays` are owned args entries
+# (`args_as_owned`); the metadata record holds only their saved references.
+kit320StateArgs <- function(fixture, binding) {
+    reference <- fixture$owner$.context$snapshot$states[[paste0(binding$prefix, "_ruv_corrected")]]
+    readWorkflowOmicsState(binding, fixture$owner, reference)@args
 }
 
 for (omic in c("lipidomics", "metabolomics")) {
@@ -271,7 +305,7 @@ for (omic in c("lipidomics", "metabolomics")) {
             fixture <- kit320OwnerFixture(omic, env)
             ruv <- kit320Quiet(kit320Under(earlier, runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit320BatchParameters, list())))
             process <- kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
-            args <- kit320StateArgs(fixture, prefix)
+            args <- kit320StateArgs(fixture, binding)
             kernel <- kit320Quiet(if (identical(omic, "lipidomics")) runLipidsDA(fixture$object, fixture$contrasts, "~ 0 + group", 0.05, 0,
                 TRUE, TRUE, ruv_factors = args$ruv_factors) else runMetabolitesDA(fixture$object, fixture$contrasts, "~ 0 + group", 0.05, 0,
                 TRUE, TRUE, ruv_factors = args$ruv_factors))
@@ -313,29 +347,36 @@ for (omic in c("lipidomics", "metabolomics")) {
         }
         made <- function(earlier) {
             fixture <- kit320OwnerFixture(omic, env)
-            ruv <- kit320Quiet(kit320Under(earlier, runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit320BatchParameters, list())))
+            ruv <- kit320Quiet(kit320Under(earlier, runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit320BatchParameters,
+                fixture$workflow$config_list)))
             kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
             fixture
         }
         # (1) made at the earlier rule, with its DA; (2) no row, no field (names, so that a NULL element would show)
         earlier <- made(TRUE)
-        args <- kit320StateArgs(earlier, binding$prefix)
+        args <- kit320StateArgs(earlier, binding)
         expect_false("ruv_batch_se" %in% names(args$ruvFactorsDeclaration))
         for (assay in names(args$ruv_factors)) expect_false("ruv_batch_se" %in% names(args$ruv_factors[[assay]]), info = assay)
         history <- unlist(earlier$owner$.context$snapshot$state_history)
         expect_gt(length(history), 2L)
         # (3) replayed with no option set: the record's missing row sets the earlier token; (4) the replayed states, the DA's included,
         # are the made ones, so the replayed RUV state carries no field
-        saved <- kit320Replay(earlier$owner, earlier$source_dir, history[1:2], earlier$paths)
+        saved <- kit320Replay(earlier$owner, earlier$source_dir, history[1:2], earlier$paths, long_table = binding$long_table)
         expect_length(row_of(saved$record), 0L)
         expect_identical(saved$replay$states, history)
         expect_identical(as.character(saved$replay$mismatches), character())
+        # (4b) the DA result tables of the replayed record are the made ones (the state fingerprints do not cover the DA)
+        expect_gt(length(saved$da$origin), 0L)
+        expect_identical(names(saved$da$replayed), names(saved$da$origin))
+        expect_identical(saved$da$replayed, saved$da$origin)
         # (5) the same project made at the current rule records the row and the field
         current <- made(FALSE)
-        expect_identical(kit320StateArgs(current, binding$prefix)$ruvFactorsDeclaration[["ruv_batch_se"]], "exact_per_comparison")
-        written <- kit320Replay(current$owner, current$source_dir, unlist(current$owner$.context$snapshot$state_history)[1:2], current$paths)
+        expect_identical(kit320StateArgs(current, binding)$ruvFactorsDeclaration[["ruv_batch_se"]], "exact_per_comparison")
+        written <- kit320Replay(current$owner, current$source_dir, unlist(current$owner$.context$snapshot$state_history)[1:2], current$paths,
+            long_table = binding$long_table)
         expect_length(row_of(written$record), 1L)
         expect_identical(as.character(written$replay$mismatches), character())
+        expect_identical(written$da$replayed, written$da$origin)
     })
 }
 
@@ -348,8 +389,9 @@ test_that("T4 classic: a batch_in_model record made at the earlier rule replays 
         # a batch that crosses the groups: within every group the samples alternate between the two batches
         object@design_matrix$batch <- stats::ave(seq_len(nrow(object@design_matrix)), object@design_matrix[[object@group_id]],
             FUN = function(i) rep(c("b1", "b2"), length.out = length(i)))
-        parameters <- list(norm_method = "quantile", ruv_mode = "skip", grouping = "group", ruv_design = "batch_in_model", ruv_k_rule = "user",
-            ruv_k_seed = NULL, ruv_batch_column = "batch")
+        parameters <- list(norm_method = "quantile", ruv_mode = "skip", auto_percentage_min = NULL, auto_percentage_max = NULL,
+            separation_metric = NULL, k_penalty_weight = NULL, adaptive_k_penalty = NULL, ruv_percentage = NULL, ruv_k = NULL,
+            grouping = "group", ruv_design = "batch_in_model", ruv_k_rule = "user", ruv_k_seed = NULL, ruv_batch_column = "batch")
         root <- withr::local_tempdir(.local_envir = env)
         manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit320-classic", "DIA"), WorkflowState$new(audit_enabled = FALSE))
         withr::defer(closeDIAStateAdapter(manager), envir = env)
