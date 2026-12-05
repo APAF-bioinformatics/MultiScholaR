@@ -59,9 +59,9 @@ Run copies and tooling (`docs/qa/workflow-execution/kit/kit-313/sim/`, this comm
 | `k313_common.R` | `80f76cadd541fd2954240ad1f7a5d93657bff5e3970fb31018899e59fdc78c38` |
 | `s1_classic.R` | `88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237` |
 | `s2_limpa.R` | `5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169` |
-| `s3_trx.R` | `718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45` |
-| `s4_lipid_metab.R` | `60dd2f265d91c6ec50176985b2be2cf189603a68a2e45b3901dbe272dfb87028` |
-| `k313_lifecycle.R` | `05e9ab8297323a1a24128d9c0096797925f4fdae39606368ab35ab8f10b0688a` |
+| `s3_trx.R` | `772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c` |
+| `s4_lipid_metab.R` | `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff` (after A1, A2; was 60dd2f26...) |
+| `k313_lifecycle.R` | `5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69` (after A1; was 05e9ab82...) |
 
 Each run copy carries a header listing its differences from the base; `git diff --no-index` against the base shows only those
 hunks (about 52 to 67 changed lines per script). The data generation of every existing cell is not touched: the only edits
@@ -229,3 +229,52 @@ runs two commits in one process; the claim rests on the absence tests above and 
   (`kit313CheckFields`), which is the coverage for them.
 - T3 (guard, no refusal, step complete) is covered by the table A runs of the A to B tests in all five routes (a bound no design exceeds: the
   step completes, nothing is refused), named T3 in their titles.
+
+**A3 (2026-12-05, coordinator decision 1, before the pilot; the L-rows are unchanged).** The S3 run copy's new arms 31-34 called `trxRuvs`
+(RUVs on raw filtered counts); the shipped `first_pass_nulls` runs `trxRuvFactors(..., "RUVs")` on upper-quartile counts
+(`R/utils_workflow_trx_declarations.R:~573`, N-10), and arm 23 already uses upper-quartile counts. The arms now call
+`trxRuvFactors(y, n$log_cpm_tmm, design, controls, E, "RUVs")`. New sha256: `s3_trx.R` `772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c`. Other files unchanged. The probe
+re-send of S3 (all of the S3 checks) is recorded in `runs.tsv` and `spend.tsv` as engineering under VAL-537.
+
+## Freeze addendum (2026-12-05, before the pilot)
+Coordinator decisions: no scope cuts; the 5.2 ceiling is set to the pilot's projection plus 10 percent, recorded before the setting send; the 5.6
+cut order applies only if the projection exceeds 1,200 core-h and the coordinator is told before any cut; head A is pinned below; KIT-314
+does not enter the run head before head B.
+
+## F1 Run head A
+Head A (R tree) = `origin/v0.9-staging` 7815b1edc2ef439f619bdd9722f640d983fb2f8e. Requests name as `package_commit` the freeze commit on `kit-313-validation` (same R tree; it carries the A3 sim files). Its `R/` and `tests/` trees equal branch kit-313 14d1d12c3
+(Addendum 2 READY): `git diff --stat 14d1d12c3 7815b1edc -- R tests DESCRIPTION NAMESPACE src inst` is empty (read 2026-12-05).
+KIT-312 and KIT-315 are merged; the limits table is empty; share default 0.75. If KIT-314 merges into staging before a request, head A
+is the commit named here, not the new staging tip (every request names its `package_commit`).
+
+## F2 Pinned files as they stand (supersedes the hash tables above where they differ; A1 and A2 are in the amendment rows)
+Base scripts (35e5a25a on `sim-k124-exact`; re-read 2026-12-05, all four equal the pins above). Run copies in `kit-313/sim/`:
+`k313_common.R` 80f76cad...c38 (`80f76cadd541fd2954240ad1f7a5d93657bff5e3970fb31018899e59fdc78c38`), `s1_classic.R`
+`88091b4a2eca1c0d94a13a4a2a942db60d3ac7b1b04bf10a88ae53d93e9fa237`, `s2_limpa.R`
+`5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169`, `s3_trx.R`
+`772d6d2204cfdc89fb65fbba84a527d7e80bc76d6aed5fbbb3f88020dc741b7c (after A3)`, `s4_lipid_metab.R` (after A1 and A2)
+`5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`, `k313_lifecycle.R`
+`5e4aa29670255080c26a61f8fd5774915f41097b804fd94d67e824f1c33bbd69`. (The table in S5.1 lists the pre-A1 S4 and lifecycle hashes.)
+S3 was changed by A3 and is re-pinned above.
+
+## F3 Public groups (P10), read from committed kit-295 records only (`plan-config.tsv`, `declaration-inputs.md` item 34; `data/benchmark/` not opened)
+| Design | Groups | Smallest group | Source / status |
+|---|---|---|---|
+| T-L4 design B (Z168) | 4 (4 materials, 15 batches, 60 units) | 15 | declaration-inputs.md item 34. VAL-556's premise ("p15 and T-L4 have more than 4") differs for T-L4: exactly 4; owner to be told, no decision changes |
+| Quartet RNA (balanced, batch) | 4 (D5, D6, F7, M8; 3 per group) | 3 | plan-config rows; per-group size to be confirmed from the committed design table before the public request |
+| SEQC A-B (per site) | 2 | 8 if 16 samples per site (samples_per_unit 16) | counted-plan.tsv |
+| Schurch full, schurch_n6 | 2 (Snf2, WT) | 6 for `schurch_n6`; full: not read | plan-config rows |
+| ST002402 lipid | 2 (B, A) | 6 if 12 samples per unit | counted-plan.tsv |
+| p15 DIA / limpa, TMT | NOT determined from the records read | - | to read from the committed design/sample tables before the public request |
+Status (inside/outside the calibrated domain) cannot be written until the limits commit; it is a post-run column.
+
+## F4 Public run estimate (ceiling 75 core-h; counted per-request script minutes, `kit-295/counted-plan.tsv`; project minutes x 4 / 60)
+Cells per set: four shares plus `first_pass_nulls_legacy` (references reused under 5.1). Audit 2.4's 56 core-h for four shares; five cells
+~ 70 core-h before the one-unit lifecycle (at most 2 probes, ~3 core-h) and TMT: leaves ~ 2 core-h reserve against 75. The pre-send estimate
+must be written per request after the harness option ids exist (none exist today: `first_pass_nulls_s075`... are in no branch).
+Omission order if over: 0.50 cells of all sets, then 0.10 cells of lipid/metab; never `s075`, legacy or TMT.
+
+## F5 Pilot requests
+Four drafts in `request-drafts/` (one per simulator; seeds 9001-9020, all cells, arms 1,2,7,23,31-34,41-43; not on run-tests). Projection to
+commit per simulator before the setting request (5.6): per-cell seconds per seed from `*-timing.tsv`, k distribution per cell, S and A of the
+single-cell strata.

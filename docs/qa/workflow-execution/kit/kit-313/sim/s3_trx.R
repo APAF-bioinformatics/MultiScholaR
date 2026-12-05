@@ -3,7 +3,7 @@
 #   (3) the new arms 31-34 (first-pass, shares 0.75/0.50/0.25/0.10, k = E) and 41-43 (floors 20/50/100 at share 0.10), on
 #       request through K124_ARMS, and the joint-check statistics of arm 23 and the new arms; (4) the columns of
 #       k313_common.R (share, floor, n_controls, joint_corr, factor_corr_max, check_bound, check_outcome, se_inflation,
-#       generated_share, tested_share, generated_true_ba, fingerprint); (5) for more than 3 groups the n_eff signed genes are split round-robin across B, C, D, ... with no random draw (C7's single sample.int call is untouched); the new arms use trxRuvs (RUVs, the groups as replicate sets) with the controls of the cap helper, rounding "complement".
+#       generated_share, tested_share, generated_true_ba, fingerprint); (5) for more than 3 groups the n_eff signed genes are split round-robin across B, C, D, ... with no random draw (C7's single sample.int call is untouched); the new arms use trxRuvFactors(..., "RUVs") (upper-quartile counts, the groups as replicate sets; amendment A3) with the controls of the cap helper, rounding "complement".
 #   The data generation of every existing cell is unchanged; the fingerprint column lets the run check that against the base.
 #
 # KIT-124 simulator S3 (transcriptomics), ticket revision 1.2. Evidence only: nothing under R/, tests/ or tools/ changes.
@@ -450,14 +450,14 @@ oneRun <- function(cl, run) {
         controls <- genes[order(prep$first_p)[-seq_len(ceiling(0.25 * length(genes)))]]
         withW(RUVSeq::RUVg(uq, controls, separationK(controls))$W)
     })
-    # KIT-313: the new first-pass arm, RUVs with the groups as replicate sets (the package's trxRuvs), the controls of the cap helper
+    # KIT-313: the new first-pass arm, RUVs with the groups as replicate sets (the package's trxRuvFactors, upper-quartile counts, as the shipped first_pass_nulls runs it; A3 2026-12-05), the controls of the cap helper
     k313Arm <- function(label) {
         share <- k313Share(label); floor <- k313Floor(label)
         keep <- ruvFirstPassKeepCount(length(genes), share, floor, "complement")
         controls <- genes[utils::tail(order(prep$first_p), keep)]
         arm_stats[[label]] <<- list(share = share, floor = floor, n_controls = length(controls))
         if (E == 0L) return(noRuv())
-        s <- trxRuvs(y, n$log_cpm_tmm, design, controls, E)
+        s <- trxRuvFactors(y, n$log_cpm_tmm, design, controls, E, "RUVs")
         arm_stats[[label]] <<- utils::modifyList(arm_stats[[label]], k313Stats(s$W, design$group, "transcriptomics", "RUVs"))
         withW(s$W)
     }
