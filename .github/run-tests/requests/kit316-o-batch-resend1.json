@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-316 implementer: E18 addendum, VAL-537 re-send 1: the panel test file on the head alone after T12 was moved below its helpers (test order only); engineering",
+  "label": "KIT-316 E18 re-send 1: panel file at 31d799fb",
+  "package_commit": "31d799fb09e8b1054bfe869032f35474c15e36a6",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
