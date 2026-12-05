@@ -180,6 +180,13 @@ Budget: the engineering ceiling is 124 core-h (coordinator, 2026-12-05: 79 raise
 
 **Verification.** Prediction E18; the run in `runs.tsv` when it is in.
 
+## KIT-314 landed: origin/v0.9-staging 61a21c02 merged, the run copies re-pinned (coordinator, 2026-12-05)
+
+- **Merge** 25635cef7: origin/v0.9-staging 61a21c028 (KIT-314 landed there with merge 9c44a281; KIT-319 and ledger rows beside it), a normal merge, no conflict; NEWS keeps every draft entry (KIT-316, KIT-314, KIT-319, KIT-315, KIT-312).
+- **What it brings beyond the heads already merged here** (origin/kit-314 d2978e775, staging 3c77d97e9): package code in one file, `R/mod_omic_qc_tabs.R` (KIT-319's note in the intensity-filter tab of lipidomics and metabolomics), its test file, two other test files of the QC tab, records and ledger rows. No function this ticket's code, tests or run copies read is changed.
+- **Pins.** The five KIT-314 run copies and the five KIT-313 ones are byte-identical at the landed head (sha256 as pinned); the pin's commit now names the landed merge 9c44a2811 in place of 001e3a5ec. Nothing else in the run copies changes for the landing.
+- **What is repeated for it:** nothing by itself. The lifecycle of record and the unit-test pass of record run on the head that also holds the harness items below (arm 65, the reference arms, the three medians), once.
+
 ## On-disk audit F-01 and F-03 (coordinator, 2026-12-05; `tickets/kit/audits/AUDIT-ONDISK-20261205.md`; predictions E14 and M1)
 
 **F-01, bounded item.** On a managed proteomics session the diagnostics must never be computed in the application. Files: `R/mod_omic_norm_ruv_diagnostics.R` (`registerProtNormRuvDiagnosticsRequests` alone) and one test added to `test-kit316-ruv-diagnostics-panel.R`. Exit: the fail-first pair of E14 as predicted.

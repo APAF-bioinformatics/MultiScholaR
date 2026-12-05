@@ -38,8 +38,8 @@ K316_PINS <- list(
         s2_limpa.R = "5c9da751afd0a8ad2af3ce97a1593927a8f6bd7205e7ecfca477167ec4400169",
         s3_trx.R = "718a46449fd2a1ea08b17355f86ac63aa60ec4bd3d58f6db0a98b90a0d09da45",
         s4_lipid_metab.R = "5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff")),
-    # origin/kit-314 at 001e3a5ec (Part B and C on staging b51b7ba1; not landed yet: re-pinned again when it lands)
-    list(commit = "001e3a5ec5a42296ffeda7fa4dcec5e1ded7814e", dir = "docs/qa/workflow-execution/kit/kit-314/sim", files = c(
+    # KIT-314 as landed on v0.9-staging (merge 9c44a281, 2026-12-05); the five files are byte-identical to 001e3a5ec's
+    list(commit = "9c44a2811c871daba7f01d19420922bdf1acd552", dir = "docs/qa/workflow-execution/kit/kit-314/sim", files = c(
         k314_common.R = "38c9c11884761c977f759759d55327a9c5be369eb78c7848bc1014ba7a809bfb",
         k314_s1.R = "46946d6b4ff3505567550d50a47b8f4dd1d7c5064ff7fa0711a9803881f9f0d0",
         k314_s2.R = "6066b0b2b79bfcef6b75f7e4c2ec10978ebc59fce7da68882d40e413166d9145",
