@@ -9,6 +9,7 @@
    declared batch explains, the patterns in the residuals and how far they overlap each group comparison, whether a pattern
    follows a recorded column, whether the supplied controls differ between groups, and after a run how the estimated factors
    sit against your groups and your batch and what the factors cost each comparison. They describe; no setting, default or limit reads them. Their values are kept in the analysis record.
+
  * DRAFT WORDING FOR THE OWNER (KIT-302, VAL-487, VAL-593, VAL-594). Proteome Discoverer TMT import now accepts a table of
    peptide-spectrum matches (the PSMs export) as well as a protein table. MultiScholaR recognises the PSMs table from its
    columns, shows how the matches would be combined and asks you to confirm before it does anything. The matches are combined

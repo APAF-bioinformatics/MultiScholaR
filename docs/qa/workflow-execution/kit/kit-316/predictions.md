@@ -671,3 +671,14 @@ Projection: about 5.5 core-h (the E18 pair: 2.47 and 2.42).
 - The redaction holds: `dg` and `se` hold keys alone.
 - **Presence (`k316_score.py presence` on the downloaded rows):** for every "yes" cell of S5.2 the leaves the scorer reads exist and the diagnostic is `ok` in at least one lifecycle run, on the mark's own cell or on the lifecycle cell that stands for it (C3 and S13: CR; C1 and C5: C0; S3: R6N12; T05 and T1: T025; the other declared cells: S8). A leaf found absent because the scorer names it wrongly is corrected in the scorer and the check repeated locally: no run is needed for that, and it is reported. A leaf the rows do not hold is an instrument defect, reported.
 - Projection: about 6.1 core-h for the four (0.80, 1.62, 2.28, 1.36 at the last send, plus D8 on limpa).
+
+### CP-P. The full pass with R CMD check on the final tree, with base sides (I-06; committed before the requests; engineering line; sent after CP-F and CP-L have been read)
+
+Final tree: the correction pass on origin/v0.9-staging 487b06736 (merged into kit-316 by a normal merge; KIT-302's import and its record section came with it). Base: 487b06736 alone.
+
+- **Head, 126 files in 5 shards** (the 125 of run 47492537778 and `test-kit302-psm-import.R`): the two KIT-316 files, `test-kit261-norm-run-button.R` and `test-kit302-psm-import.R` are `ok`. Not `ok`: the 22 files that were not `ok` in run 47492537778 other than `test-kit261-norm-run-button.R` (corrected since, E15), and no other. No time-out, no crash.
+- **Base side of every file not `ok` on the head:** the same failing tests, apart from differences of the four classes this ticket has named since E9 (lists of registered operations and publications; UI digests and registered outputs; request, call and notice lists; counts of store entries). No state, table, existing figure, statistic or output hash differs between the sides.
+- **`test-prot-norm-core.R`:** its failures are the same on base and head, the 50 record and provenance digests that moved against the earlier base among them: they came with KIT-313 and KIT-314, which the base now holds. **If they differ between the sides, the pass stops there and it is reported** (the coordinator's instruction).
+- **R CMD check, head against base:** the same status and the same notes on both sides; nothing new on the head.
+- **`test-kit247-design-resave.R` alone, 90-minute limit:** `ok`.
+- Projection: full pass about 35.5 core-h, the check pair 1.8, the base side about 9.4 (22 files, 7,400 s at the earlier head), the resave file 5.4: about 52; with CP-F 57.6, against 69.82 free on the engineering line (140.18 of 210).
