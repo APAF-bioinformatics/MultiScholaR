@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-318 re-check of test-omic-norm-module.R after staging moved (coordinator ruling, 3.29 core-h left of 29; projection about 2.1): base staging 6f1102e7, head the merge 7aaad96d; prediction committed at the head",
+  "label": "KIT-318 omic-norm-module re-check",
+  "package_commit": "7aaad96dd93b448f80400cadca4bdfcb4c405b71",
+  "base_commit": "6f1102e76119e862cbfccc50c13479058379b633",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-norm-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
