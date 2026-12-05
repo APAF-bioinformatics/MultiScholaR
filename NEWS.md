@@ -46,6 +46,12 @@
 
 ### Changes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-318, VAL-597, VAL-643). Transcriptomics: the automatic and manual RUV step now estimates its
+   unwanted-variation factors on upper-quartile-normalised counts by default, as the declared designs do, so the first factor no longer
+   reproduces sequencing depth. You can choose the raw filtered counts of earlier versions in the normalisation tab. The
+   differential-expression model is unchanged; its results on this path change because the factors change. Records made before this
+   change that carry no mark of it replay as they were.
+
  * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
    is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
    design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
@@ -61,12 +67,13 @@
    (draft wording, the owner's): most features do not change between your groups, and the controls are the features that
    changed least in a first test of the groups, at most a declared share of them (`ruv_first_pass_control_share`, with a
    floor `ruv_first_pass_control_min`; declared parameters of a first-pass variant of each RUV declaration, not exposed in
-   the application; the shipped share stays 75 percent until the validation run of KIT-313 sets it). In transcriptomics the
+   the application; the validation run of KIT-313 found no share that kept the results of the 75 percent rule, so the shipped
+   share stays 75 percent, with a floor of 20 controls in classic proteomics, lipidomics and metabolomics). In transcriptomics the
    first-pass factors are now estimated by RUVSeq's RUVs with the groups as replicate sets (the other omics already used
    RUV-III), after the counted transcriptomics sets showed the earlier RUVg estimate following the groups. A new check
    compares all estimated factors together with the groups (their first canonical correlation) and records the value, with a
-   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain, and the domain is empty
-   until the validation sets its limits. Analysis records made before this change replay as recorded (the earlier 75 percent
+   warning where it is above what unrelated factors reach; it refuses only inside a calibrated domain: 29 limits (25 of the 27 combinations of samples per group, groups and
+   number of factors) were accepted on simulated data, and no design is warned about by a limit of its own. Analysis records made before this change replay as recorded (the earlier 75 percent
    rule, RUVg in transcriptomics, with no check, no warning, no refusal and none of the new record fields, so that the
    products are the ones the earlier version wrote); a record made with this change replays with the check's bounds it
    recorded, never against the limits as they stand later; new records name the rule `first_pass_least_changed`

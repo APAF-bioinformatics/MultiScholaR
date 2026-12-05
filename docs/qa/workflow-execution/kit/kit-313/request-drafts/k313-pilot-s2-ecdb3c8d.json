@@ -1,0 +1,47 @@
+{
+  "requested_by": "KIT-313 5.2 pilot s2, seeds 9001-9020, projection only. R tree head A 7815b1edc = freeze ecdb3c8d (A1-A3). sha256: common 80f76cad s1 88091b4a s2 5c9da751 s3 772d6d22 s4 5463f8d6 lifecycle 5e4aa296",
+  "label": "KIT-313 pilot s2 head A 7815b1ed freeze ecdb3c8d",
+  "package_commit": "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16",
+  "base_commit": "none",
+  "tools_ref": "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "ruv",
+    "RUVSeq",
+    "EDASeq",
+    "limpa",
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/sim/s2_limpa.R",
+      "args": [
+        "k313-pilot-s2",
+        "20",
+        "20",
+        "4",
+        "all"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "K124_ARMS": "1,2,7,23,31,32,33,34,41,42,43",
+        "K124_FIRST_RUN": "9001"
+      },
+      "out": "k313-pilot-s2",
+      "out_pattern": "\\.(tsv|log|txt)$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [
+    "sim-k124-exact"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
