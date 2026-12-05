@@ -461,6 +461,7 @@ for (omic in c("lipidomics", "metabolomics")) local({
       if (managed) {
         omicsManagedChainMocks(fixture, probe, window = FALSE)
         # KIT-319: every bounded read of the store by `readSavedWorkflowTable` is recorded, with what it asked for.
+        probe$reads <- list()
         saved_read <- readSavedWorkflowTable
         testthat::local_mocked_bindings(readSavedWorkflowTable = function(store, reference, columns, ...) {
           asked <- list(...)
