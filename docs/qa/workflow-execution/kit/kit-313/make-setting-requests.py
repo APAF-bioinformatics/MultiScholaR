@@ -5,6 +5,7 @@ Seeds: setting 1..1000 (single-cell strata G4, G6, C1, C7: 1..S); acceptance 100
 S and A per pilot (exact 95 percent lower bound of the modal-k share): two-sided bound (VAL-617): S4 G4 2500/1203, every other single-cell stratum 1500/662."""
 import csv, json, math, sys, collections, os
 mode, outdir, FREEZE = sys.argv[1], sys.argv[2], sys.argv[3]
+EXTRA = sys.argv[4] if len(sys.argv) > 4 else ""   # appended to requested_by (acceptance: the limits and selection hashes)
 assert len(FREEZE) == 40 and FREEZE != "ecdb3c8dcc5815f3b7001e512d6d23d93c624a16", "the pilot freeze carries the old S4; use the AN2 commit or later"
 TARGET = 13000.0   # core-seconds of script work per shard (about 54 minutes on 4 workers; the pilot's job overhead is about 10 minutes)
 SETTING = ["C0","C1","C2","C3","C4","C5","C7","S1","S2","S3","S4","S8","S11","S12","S13","H65","G4","G6","G4-H65","G6-H65"]
@@ -56,6 +57,7 @@ for sim in ["s1", "s2", "s3", "s4"]:
                    "scripts": [{"path": "docs/qa/workflow-execution/kit/kit-313/sim/" + FILES[sim], "args": args, "env": env,
                                 "out": "k313-%s" % tag, "out_pattern": "\\.(tsv|log|txt)$", "timeout_minutes": 120}],
                    "fetch_refs": ["sim-k124-exact"], "blas": "reference", "os": "ubuntu-22.04"}
+            req["requested_by"] = (req["requested_by"] + EXTRA)[:300]
             json.dump(req, open(os.path.join(outdir, name + ".json"), "w"), indent=2)
             plan.append((name, sim, ",".join(cells), first, n, round(n * sum(have[c] for c in cells) / 3600, 3)))
 w = csv.writer(open(os.path.join(outdir, "plan.tsv"), "w"), delimiter="\t"); w.writerow(["request", "sim", "cells", "first_run", "runs", "script_core_hours"]); w.writerows(plan)
