@@ -1,3 +1,8 @@
 run_name	run_id	job_minutes	core_hours	cumulative_core_hours	ceiling_core_hours
 kit318-new-file-a2fa962a	47491167363	47.2	3.14	3.14	30 (engineering)
 kit318-dependents-check-a2fa962a	47492451247	541.2	36.08	39.22	30 (engineering): EXCEEDED by 9.22 core-h
+kit318-lifecycle-21c5e5ec	47496608847	13.1	0.87	0.87	40 (check budget)
+kit318-pilot-a-21c5e5ec	47497831242	13.5	0.90	1.77	40 (check budget)
+kit318-pilot-b-21c5e5ec	47497833680	11.5	0.77	2.54	40 (check budget)
+kit318-pilot-c-21c5e5ec	47497836119	14.7	0.98	3.52	40 (check budget)
+kit318-pilot-d-21c5e5ec	47497838698	14.3	0.95	4.47	40 (check budget)
