@@ -1327,11 +1327,10 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             run = paste0(prefix, "-norm-run"), export = paste0(prefix, "-norm-export-session")),
         skip_correlation_flags = skip_correlation_flags, final_pca = final_pca,
         managed_correlation_notify = managed_correlation_notify,
-        # KIT-315 (VAL-561): the declared `none` is the single Skip entry; the "Recommended" label is not shown (OQ-2,
-        # pending the owner). VAL-643 (3): `groups_all_features` is pre-selected, as in proteomics and transcriptomics.
+        # KIT-315 (VAL-561): the declared `none` is the single Skip entry. VAL-643 (3): `groups_all_features` is pre-selected
+        # and carries the "Recommended" label, as in proteomics and transcriptomics (the label was hidden under VAL-575, OQ-2).
         ruv_design = omicGuiRuvDesign(prefix, list(features = omicGuiRuvTableFeature(tolower(noun))),
-            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]], skip_design = "none",
-            hidden_tier_labels = "recommended"))
+            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]], skip_design = "none"))
 }
 
 # ------------------------------------------------------------------------------------------------

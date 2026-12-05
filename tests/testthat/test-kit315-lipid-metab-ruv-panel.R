@@ -101,7 +101,7 @@ test_that("KIT-315 T2: with the option unset a declared design chosen in the lip
 
 # ---- T3: pre-selection, the single Skip entry, no badge ---------------------------------------------------------------
 
-test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_replicates with technical replicates), every option stays offered; the `none` row is the single Skip entry; no Recommended badge", {
+test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_replicates with technical replicates), every option stays offered; the `none` row is the single Skip entry; the Recommended badge is shown (VAL-643)", {
     for (setting in list(NULL, TRUE)) {
         withr::local_options(list(MultiScholaR.ruv_design_panel = setting))
         for (omic in kit315Omics) {
@@ -130,8 +130,8 @@ test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_
     kit315Unset()
     for (omic in kit315Omics) {
         html <- kit315Html(kit315Ui(omic))
-        # no badge on screen; the legacy radio does not offer a second Skip
-        expect_false(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
+        # the Recommended badge is on screen (VAL-643); the legacy radio does not offer a second Skip
+        expect_true(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
         expect_false(grepl('name="norm-ruv_mode" value="skip"', html, fixed = TRUE), info = omic)
         expect_identical(kit315Defaults(omic)[["ruv_mode"]], "automatic", info = omic)
         # Automatic and Manual stay under `legacy`
