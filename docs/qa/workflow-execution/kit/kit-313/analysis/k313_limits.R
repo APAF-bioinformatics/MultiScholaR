@@ -566,7 +566,8 @@ k313SelectFloor <- function(rows, sim, strata) {
     need <- max(K313$floor_minimum, max(c(0, seen_k), na.rm = TRUE) + 1L)
     narrow <- d[d$arm == K313_SHARE_ARMS[["0.1"]], , drop = FALSE]
     key <- \(x) paste(x$cell, x$run, sep = "|")
-    refuse <- strata[strata$sim == sim & !(strata$adjacent_rule_withheld %in% TRUE), , drop = FALSE]
+    withheld <- if (is.null(strata$adjacent_rule_withheld)) rep(FALSE, nrow(strata)) else strata$adjacent_rule_withheld %in% TRUE
+    refuse <- strata[strata$sim == sim & !withheld, , drop = FALSE]
     seven <- k313ArmMeasures(rows, sim, K313_ALL_FEATURES_ARM)
     base <- k313ArmMeasures(rows, sim, K313_SHARE_ARMS[["0.75"]])
     table <- k313Bind(lapply(names(K313_FLOOR_ARMS), \(f) {
