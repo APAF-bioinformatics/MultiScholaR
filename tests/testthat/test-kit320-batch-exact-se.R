@@ -85,16 +85,25 @@ test_that("T1 classic: the batch alone in the model gives each feature's exact s
     expect_equal(unname(fit$coefficients[, 1L]), unname(earlier$contrasts_results$fit.eb$coefficients[ids, 1L]), tolerance = 1e-10)
 })
 
-test_that("T2 limpa: a batch-only state takes the exact step with the observation weights (the M29 oracle)", {
+test_that("T2 limpa: a batch-only state takes the exact step with real dpcDE weights (the M29 oracle), and dpcDE's sigma is invariant to the reparameterisation", {
     skip_if_not_installed("limpa")
     set.seed(3201L)
     design <- kit320Design()
     rownames(design) <- design$Run
-    x <- kit320Matrix(missing = FALSE)
-    se <- matrix(stats::runif(length(x), 0.1, 0.5), nrow(x), ncol(x), dimnames = dimnames(x))
-    nobs <- matrix(2L, nrow(x), ncol(x), dimnames = dimnames(x))
-    elist <- methods::new("EList", list(E = x, genes = data.frame(NPrec = rep(2L, nrow(x)), PropObs = rep(1, nrow(x)), row.names = rownames(x)),
-        other = list(standard.error = se, n.observations = nobs)))
+    # real DPC-Quant output: 40 proteins of four precursors, values under a detection limit missing (MNAR), 12 samples
+    proteins <- 40L
+    protein <- rep(sprintf("PG_%03d", seq_len(proteins)), each = 4L)
+    precursor <- matrix(stats::rnorm(proteins, 22, 2)[rep(seq_len(proteins), each = 4L)], length(protein), 12L) +
+        outer(rep(c(rep(1, 8L), rep(0, proteins - 8L)), each = 4L), as.numeric(design$group == "treated")) +
+        outer(rep(stats::rnorm(proteins, sd = 0.8), each = 4L), as.numeric(design$batch == "b3")) +
+        matrix(stats::rnorm(length(protein) * 12L, 0, 0.5), length(protein), 12L)
+    precursor[precursor < stats::quantile(precursor, 0.1)] <- NA_real_
+    dimnames(precursor) <- list(paste(protein, rep(1:4, proteins), sep = "_"), design$Run)
+    elist <- kit320Quiet(limpa::dpcQuant(precursor, protein))
+    expect_false(anyNA(elist$E))
+    x <- elist$E
+    se <- elist$other$standard.error
+    nobs <- elist$other$n.observations %||% matrix(2L, nrow(x), ncol(x), dimnames = dimnames(x))
     object <- function(covariates) {
         methods::new("ProteinQuantitativeData", protein_quant_table = as.data.frame(c(list(Protein.Group = rownames(x)), as.data.frame(x)),
             check.names = FALSE, stringsAsFactors = FALSE), protein_id_column = "Protein.Group",
@@ -103,9 +112,6 @@ test_that("T2 limpa: a batch-only state takes the exact step with the observatio
             args = list(limpa_dpc_quant_results = list(quantified_elist = elist, standard_errors = se, n_observations = nobs),
                 ruvCovariates = covariates))
     }
-    # dpcDE's role in the route: a weighted fit of the model (non-uniform positive weights; a zero weight would be missing)
-    testthat::local_mocked_bindings(dpcDE = function(y, design, plot = TRUE, ...) limma::lmFit(y$E, design, weights = 1 / y$other$standard.error^2),
-        .package = "limpa")
     run <- function(object) kit320Quiet(differentialAbundanceAnalysis(object,
         contrasts_tbl = data.frame(contrasts = "treated_vs_control=grouptreated-groupcontrol", stringsAsFactors = FALSE),
         formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE,
@@ -113,12 +119,20 @@ test_that("T2 limpa: a batch-only state takes the exact step with the observatio
     base_state <- list(k = 0L, ruv_mode = "none", ruv_k_rule = NA_character_, ruv_batch_column = "batch")
     current <- run(object(c(base_state, list(ruv_batch_se = "exact_per_comparison"))))
     earlier <- run(object(base_state))
-    oracle <- kit320Oracle(x, design, "~ 0 + group + batch", kit320Contrast, weights = 1 / se^2)
+    # the oracle: the real dpcDE on the model and on the comparison's reparameterised design
+    model <- stats::model.matrix(~ 0 + group + batch, design)
+    contrast <- limma::makeContrasts(contrasts = kit320Contrast, levels = colnames(model))
+    reparameterised <- limma::contrastAsCoef(model, contrast)$design
+    fit_model <- kit320Quiet(limpa::dpcDE(elist, model, plot = FALSE))
+    fit_exact <- kit320Quiet(limpa::dpcDE(elist, reparameterised, plot = FALSE))
+    approximate <- limma::contrasts.fit(fit_model, contrast)
+    # dpcDE's weights, trend and correlation do not depend on the parameterisation: sigma is the same
+    expect_equal(unname(fit_model$sigma), unname(fit_exact$sigma), tolerance = 1e-8)
     fit <- current$contrasts_results$fit.eb
     ids <- rownames(fit$stdev.unscaled)
-    ratio <- oracle$approximate$stdev.unscaled[ids, 1L] / oracle$exact$stdev.unscaled[ids, 1L]
+    ratio <- approximate$stdev.unscaled[ids, 1L] / fit_exact$stdev.unscaled[ids, 1L]
     expect_gte(max(abs(ratio - 1)), 0.01)
-    expect_equal(unname(fit$stdev.unscaled[, 1L]), unname(oracle$exact$stdev.unscaled[ids, 1L]), tolerance = 1e-10)
+    expect_equal(unname(fit$stdev.unscaled[, 1L]), unname(fit_exact$stdev.unscaled[ids, 1L]), tolerance = 1e-10)
     # G1 (b): the estimate is the same, the standard error is not (every limpa protein carries weights)
     expect_equal(unname(fit$coefficients[, 1L]), unname(earlier$contrasts_results$fit.eb$coefficients[ids, 1L]), tolerance = 1e-10)
     expect_gt(max(abs(fit$stdev.unscaled[, 1L] / earlier$contrasts_results$fit.eb$stdev.unscaled[ids, 1L] - 1)), 1e-4)
@@ -194,7 +208,7 @@ for (omic in c("lipid", "metab")) {
 }
 
 # The in-file surrogate of the replay (the record made at the earlier rule; the base-built record is the runner request's half).
-kit320Replay <- function(owner, source_dir, preconditions, paths, env = parent.frame()) {
+kit320Replay <- function(owner, source_dir, preconditions, paths = list(), env = parent.frame()) {
     json <- file.path(withr::local_tempdir(.local_envir = env), "analysis_record.json")
     writeWorkflowAnalysisRecord(owner, json)
     record <- jsonlite::read_json(json, simplifyVector = FALSE)
@@ -214,44 +228,156 @@ kit320Replay <- function(owner, source_dir, preconditions, paths, env = parent.f
     list(record = record, replay = replay)
 }
 
+# A lipid or metabolite session owner on the batch fixture (two assays, features with missing values), the state before RUV.
+kit320OwnerFixture <- function(omic, env = parent.frame()) {
+    root <- withr::local_tempdir(.local_envir = env)
+    design <- kit320OmicsDesign()
+    x_by_assay <- list(pos = kit320Matrix("pos", 40L, seed = 3202L), neg = kit320Matrix("neg", 40L, seed = 3203L))
+    object <- kit320OmicsObject(if (identical(omic, "lipidomics")) "lipid" else "metab", x_by_assay, design)
+    fixture <- if (identical(omic, "lipidomics")) lipidDeclarationsOwner(root, object = object) else metabDeclarationsOwner(root, object = object)
+    withr::defer(closeDIAStateAdapter(fixture$owner), envir = env)
+    fixture$object <- object
+    fixture$contrasts <- data.frame(contrasts = "groupB-groupA", friendly_names = "B vs A", full_format = "B_vs_A=groupB-groupA",
+        stringsAsFactors = FALSE)
+    fixture
+}
+
+kit320BatchParameters <- list(ruv_design = "batch_in_model", ruv_grouping_variable = "group", ruv_k = NULL, ruv_k_rule = NULL, ruv_k_seed = NULL,
+    ruv_batch_column = "batch")
+
+# `expr` under the earlier rule (the option) or the current one.
+kit320Under <- function(earlier, expr) if (earlier) withr::with_options(list(MultiScholaR.ruv_batch_se = "contrasts_fit"), expr) else expr
+
+kit320DaSettings <- list(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0)
+
+kit320StateArgs <- function(fixture, prefix) {
+    readWorkflowStateMetadata(fixture$owner, fixture$owner$.context$snapshot$states[[paste0(prefix, "_ruv_corrected")]])$data$slots$args
+}
+
 for (omic in c("lipidomics", "metabolomics")) {
-    test_that(paste("T4", omic, "a record made at the earlier rule replays bit-identical under the marker and writes no field; a new run records the row and the field"), {
+    test_that(paste("I-01", omic, "the shipped declared route: RUV step, then DA, by value against the kernel under both rules"), {
         skip_if_not_installed("ruv")
+        env <- environment()
         binding <- omicsDeclarationBindings()[[omic]]
-        parameters <- list(ruv_design = "batch_in_model", ruv_grouping_variable = "group", ruv_k = NULL, ruv_k_rule = NULL, ruv_k_seed = NULL,
-            ruv_batch_column = "batch")
-        owner_of <- function(root) if (identical(omic, "lipidomics")) lipidDeclarationsOwner(root) else metabDeclarationsOwner(root)
+        prefix <- binding$prefix
+        long <- if (identical(omic, "lipidomics")) "da_lipids_long" else "da_metabolites_long"
+        id <- if (identical(omic, "lipidomics")) "lipid_id" else "metabolite_id"
+        key <- function(t) {
+            t <- as.data.frame(t)[order(t$assay, t[[id]]), c("assay", id, "logFC", "P.Value", "fdr_qvalue")]
+            rownames(t) <- NULL
+            t
+        }
+        journey <- function(earlier) {
+            fixture <- kit320OwnerFixture(omic, env)
+            ruv <- kit320Quiet(kit320Under(earlier, runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit320BatchParameters, list())))
+            process <- kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
+            args <- kit320StateArgs(fixture, prefix)
+            kernel <- kit320Quiet(if (identical(omic, "lipidomics")) runLipidsDA(fixture$object, fixture$contrasts, "~ 0 + group", 0.05, 0,
+                TRUE, TRUE, ruv_factors = args$ruv_factors) else runMetabolitesDA(fixture$object, fixture$contrasts, "~ 0 + group", 0.05, 0,
+                TRUE, TRUE, ruv_factors = args$ruv_factors))
+            list(process = process, args = args, kernel = kernel)
+        }
+        earlier <- journey(TRUE)
+        current <- journey(FALSE)
+        # (a) the method code; (b) the field on every assay entry of the hydrated state, none under the earlier rule (names, not `$`)
+        expect_identical(workflowRuvDaMethodOfArgs(earlier$args), "limma_ruv_batch")
+        expect_identical(workflowRuvDaMethodOfArgs(current$args), "limma_ruv_batch_exact_se")
+        if (!is.null(current$process$model)) expect_identical(current$process$model$ruv_da_method, "limma_ruv_batch_exact_se")
+        for (assay in names(current$args$ruv_factors)) {
+            expect_false("ruv_batch_se" %in% names(earlier$args$ruv_factors[[assay]]), info = assay)
+            expect_identical(current$args$ruv_factors[[assay]][["ruv_batch_se"]], "exact_per_comparison", info = assay)
+        }
+        expect_false("ruv_batch_se" %in% names(earlier$args$ruvFactorsDeclaration))
+        # (c) the process route equals the kernel the in-process tests prove exact, under both rules
+        for (state in list(earlier, current)) {
+            expect_equal(key(state$process$results[[long]]), key(state$kernel[[long]]), tolerance = 1e-12)
+        }
+        # (d) the features with missing values change (exact against contrasts.fit); complete features agree
+        a <- key(earlier$process$results[[long]])
+        b <- key(current$process$results[[long]])
+        incomplete <- a[[id]] %in% c(sprintf("pos_%03d", 1:12), sprintf("neg_%03d", 1:12))
+        expect_true(any(incomplete))
+        expect_gt(max(abs(b$P.Value[incomplete] / a$P.Value[incomplete] - 1), na.rm = TRUE), 1e-3)
+        expect_equal(a$P.Value[!incomplete], b$P.Value[!incomplete], tolerance = 1e-10)
+    })
+}
+
+for (omic in c("lipidomics", "metabolomics")) {
+    test_that(paste("T4", omic, "a record made at the earlier rule (RUV and DA) replays bit-identical under the marker and writes no field; a new run records the row and the field"), {
+        skip_if_not_installed("ruv")
+        env <- environment()
+        binding <- omicsDeclarationBindings()[[omic]]
         row_of <- function(record) {
             step <- Filter(function(step) identical(step$operation, paste0(binding$prefix, "_ruv")), record$steps)[[1L]]
             Filter(function(p) identical(p$name, "ruv_batch_se"), step$parameters)
         }
-        field_of <- function(fixture) {
-            state <- fixture$owner$.context$snapshot$states[[paste0(binding$prefix, "_ruv_corrected")]]
-            readWorkflowStateMetadata(fixture$owner, state)$data$slots$args$ruvFactorsDeclaration$ruv_batch_se
+        made <- function(earlier) {
+            fixture <- kit320OwnerFixture(omic, env)
+            ruv <- kit320Quiet(kit320Under(earlier, runWorkflowOmicsReferenceRuv(binding, fixture$owner, kit320BatchParameters, list())))
+            kit320Quiet(runWorkflowOmicsReferenceDaAnalysis(binding, fixture$owner, ruv$reference, kit320DaSettings, fixture$contrasts))
+            fixture
         }
-        # (1) made at the earlier rule; (2) no row, no field
-        earlier <- owner_of(withr::local_tempdir())
-        withr::defer(closeDIAStateAdapter(earlier$owner))
-        withr::with_options(list(MultiScholaR.ruv_batch_se = "contrasts_fit"), kit320Quiet(runWorkflowOmicsReferenceRuv(binding, earlier$owner,
-            parameters, earlier$workflow$config_list)))
-        expect_null(field_of(earlier))
-        preconditions <- unlist(earlier$owner$.context$snapshot$state_history)[1:2]
-        # (3) replayed with no option set: the record's missing row sets the earlier token
-        saved <- kit320Replay(earlier$owner, earlier$source_dir, preconditions, earlier$paths)
+        # (1) made at the earlier rule, with its DA; (2) no row, no field (names, so that a NULL element would show)
+        earlier <- made(TRUE)
+        args <- kit320StateArgs(earlier, binding$prefix)
+        expect_false("ruv_batch_se" %in% names(args$ruvFactorsDeclaration))
+        for (assay in names(args$ruv_factors)) expect_false("ruv_batch_se" %in% names(args$ruv_factors[[assay]]), info = assay)
+        history <- unlist(earlier$owner$.context$snapshot$state_history)
+        expect_gt(length(history), 2L)
+        # (3) replayed with no option set: the record's missing row sets the earlier token; (4) the replayed states, the DA's included,
+        # are the made ones, so the replayed RUV state carries no field
+        saved <- kit320Replay(earlier$owner, earlier$source_dir, history[1:2], earlier$paths)
         expect_length(row_of(saved$record), 0L)
-        # (4) the replayed states are the made ones
-        expect_identical(saved$replay$states, unlist(earlier$owner$.context$snapshot$state_history))
+        expect_identical(saved$replay$states, history)
         expect_identical(as.character(saved$replay$mismatches), character())
         # (5) the same project made at the current rule records the row and the field
-        current <- owner_of(withr::local_tempdir())
-        withr::defer(closeDIAStateAdapter(current$owner))
-        kit320Quiet(runWorkflowOmicsReferenceRuv(binding, current$owner, parameters, current$workflow$config_list))
-        expect_identical(field_of(current), "exact_per_comparison")
+        current <- made(FALSE)
+        expect_identical(kit320StateArgs(current, binding$prefix)$ruvFactorsDeclaration[["ruv_batch_se"]], "exact_per_comparison")
         written <- kit320Replay(current$owner, current$source_dir, unlist(current$owner$.context$snapshot$state_history)[1:2], current$paths)
         expect_length(row_of(written$record), 1L)
         expect_identical(as.character(written$replay$mismatches), character())
     })
 }
+
+test_that("T4 classic: a batch_in_model record made at the earlier rule replays to the same states and writes no field; a new run records the row", {
+    skip_if_not_installed("sva")
+    withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
+    env <- environment()
+    made <- function(earlier) {
+        object <- makeWorkflowCheckpointProtein(readWorkflowCheckpointRecipe("small"))
+        # a batch that crosses the groups: within every group the samples alternate between the two batches
+        object@design_matrix$batch <- stats::ave(seq_len(nrow(object@design_matrix)), object@design_matrix[[object@group_id]],
+            FUN = function(i) rep(c("b1", "b2"), length.out = length(i)))
+        parameters <- list(norm_method = "quantile", ruv_mode = "skip", grouping = "group", ruv_design = "batch_in_model", ruv_k_rule = "user",
+            ruv_k_seed = NULL, ruv_batch_column = "batch")
+        root <- withr::local_tempdir(.local_envir = env)
+        manager <- newDIAStateAdapter(newWorkflowEntityStore(root, "kit320-classic", "DIA"), WorkflowState$new(audit_enabled = FALSE))
+        withr::defer(closeDIAStateAdapter(manager), envir = env)
+        manager$.context$reference_states <- TRUE
+        manager$setWorkflowType("DIA")
+        setDIAStepProvenance(manager, "design_builder")
+        manager$saveState("protein_replicate_filtered", object, list(), "fixture")
+        kit320Quiet(kit320Under(earlier, withDIAStateScope(manager, function() {
+            run <- computeDIAReferenceNormalization(manager, getDIAStateReference(manager), parameters)
+            commit <- diaNormalizationCommit(manager, parameters, run)
+            commitDIAReferenceState(manager, commit$state_name, commit$checkpoint, commit$config, commit$description)
+        })))
+        list(manager = manager, root = root)
+    }
+    step_of <- function(record) Filter(function(step) identical(step$operation, "normalization-ruv"), record$steps)[[1L]]
+    row_of <- function(step) Filter(function(p) identical(p$name, "ruv_batch_se"), step$parameters)
+    earlier <- made(TRUE)
+    saved <- kit320Replay(earlier$manager, earlier$root, c("initial", "protein_replicate_filtered"), list())
+    expect_length(row_of(step_of(saved$record)), 0L)
+    expect_identical(step_of(saved$record)$outcomes$ruv_da_method, "ruv_batch_trend_robust")
+    expect_identical(saved$replay$states, unlist(earlier$manager$.context$snapshot$state_history))
+    expect_identical(as.character(saved$replay$mismatches), character())
+    current <- made(FALSE)
+    written <- kit320Replay(current$manager, current$root, c("initial", "protein_replicate_filtered"), list())
+    expect_length(row_of(step_of(written$record)), 1L)
+    expect_identical(step_of(written$record)$outcomes$ruv_da_method, "ruv_batch_exact_se_trend_robust")
+    expect_identical(as.character(written$replay$mismatches), character())
+})
 
 test_that("T5 the method codes, the marker and its helpers", {
     # classic and limpa: with the field the new code, without it the earlier code; factors keep their codes
@@ -343,4 +469,14 @@ test_that("G2 the label and the limpa report sentence", {
     expect_false(grepl(old, sentence(ruvcov_se_method = "exact_per_comparison"), fixed = TRUE))
     expect_true(grepl(old, sentence(ruvcov_se_method = "contrasts_fit"), fixed = TRUE))
     expect_true(grepl(old, sentence(), fixed = TRUE))
+    # VAL-657 (1): design none with a covariate in the model says the standard error is approximate; the group-only and legacy texts do not
+    approximate <- "the standard error of a comparison is approximate for a feature with missing values or observation weights"
+    expect_true(grepl(approximate, sentence(ruvcov_se_method = "contrasts_fit", da_formula_used = "~ 0 + group + age"), fixed = TRUE))
+    expect_false(grepl(approximate, sentence(ruvcov_se_method = "contrasts_fit", da_formula_used = "~ 0 + group"), fixed = TRUE))
+    expect_false(grepl(approximate, sentence(da_formula_used = "~ 0 + group + age"), fixed = TRUE))
+    # I-06: the report source reads the RUV step's outcome from the record
+    record_path <- file.path(withr::local_tempdir(), "analysis_record.json")
+    jsonlite::write_json(list(steps = list(list(operation = "protein_ruv_covariates", parameters = list(),
+        outcomes = list(ruv_se_method = "exact_per_comparison")))), record_path, auto_unbox = TRUE)
+    expect_identical(workflowRecordReportParameters(record_path, list(), list())$ruvcov_se_method, "exact_per_comparison")
 })

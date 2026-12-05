@@ -60,8 +60,13 @@ Held: new file on head 83 passed, 0 failed, 0 errors, 0 skipped. 0.75 core-h. To
 
 ## Stored references that moved (VAL-410 re-record; not updated here)
 - test-workflow-omics-binding-steps (KIT-094 snapshot): lipid and metab step 9 parameters 15 -> 16 (the fixed row ruv_batch_se); already failing on both sides.
-- test-workflow-omics-declarations (KIT-073 snapshot): same cause; already failing on both sides.
+- test-workflow-omics-declarations (KIT-073 snapshot): predicted to move by the same cause; NOT OBSERVED (`same` on both sides, failure message identical).
 - test-workflow-saved-da (KIT-112 W1 (a), W2): the limpa_one_contrast provenance digest (frozen b277eb81...) takes a new head value 6e837d3f... (base 07dd1e74...); failing on both sides.
-- test-omic-norm-module: lipid and metab manual and automatic provenance/state digests differ head from base; failing on both sides.
+- test-omic-norm-module: lipid and metab manual and automatic provenance digests (states and outputs identical) differ head from base; failing on both sides.
 - study_parameters.txt lists ruv_batch_se for current-rule batch states; limpa report sentence for batch and factor states.
 No stored reference file was edited.
+
+## Record corrections (implementation audit I-07)
+- Run 2 did not repeat R CMD check (the code was unchanged since Run 1); this was a deviation from the predicted "plus R CMD check" and is recorded here.
+- G2's base half (fail-first by value) was never observed: base G2 errored on the instrument defect in Run 1 and Run 3 was head only. The merged-tree run observes it.
+- Predicted verdicts missed in Run 2: `test-workflow-saved-da` and `test-omic-norm-module` (message-changed, provenance digests only, predicted `same`), the kit314 count changes (predicted `same`).

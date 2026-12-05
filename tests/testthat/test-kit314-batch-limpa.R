@@ -78,7 +78,7 @@ test_that("T6 limpa: the kernel declares the batch beside W (combined) or alone 
     expect_identical(workflowRuvDaMethodOfArgs(alone$final@args), "dpcde_ruv_batch_exact_se")
     earlier <- withr::with_options(list(MultiScholaR.ruv_batch_se = "contrasts_fit"),
         suppressMessages(diaRuvCovariatesByRuleKernel(kit314LimpaObject(fixture), kit314LimpaParameters(design = "batch_in_model"), store)))
-    expect_null(earlier$final@args$ruvCovariates$ruv_batch_se)
+    expect_false("ruv_batch_se" %in% names(earlier$final@args$ruvCovariates))
     expect_identical(workflowRuvDaMethodOfArgs(earlier$final@args), "dpcde_ruv_batch")
     expect_identical(alone$parameters$ruv_batch_column, "batch")
     expect_identical(workflowRuvDaMethodOfArgs(list(ruvCovariates = list(k = 0L, ruv_mode = "none", ruv_k_rule = "num_sv_be"))), "dpcde_ruv_none")

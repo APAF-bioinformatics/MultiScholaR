@@ -729,7 +729,11 @@ FormatDEDetails <- function(numbers) {
       paste("Each comparison was fitted as a coefficient of the model, feature by feature (limma contrastAsCoef),",
         "so its standard error is exact for features with missing values and observation weights,",
         "and p-values were calculated using the 'eBayes' function.") else
-      "Contrasts were applied with 'contrasts.fit' and p-values \nwere calculated using the 'eBayes' function."
+      paste0("Contrasts were applied with 'contrasts.fit' and p-values \nwere calculated using the 'eBayes' function.",
+        # VAL-657 (1): a model with terms besides the group means (a covariate) forms its standard errors with contrasts.fit, approximate
+        # for a feature with missing values or observation weights (the record label's wording)
+        if (identical(numbers$ruvcov_se_method, "contrasts_fit") && length(attr(stats::terms(stats::as.formula(formula_used)), "term.labels")) > 1L)
+          " With terms besides the group means in the model, the standard error of a comparison is approximate for a feature with missing values or observation weights.")
     return(glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
