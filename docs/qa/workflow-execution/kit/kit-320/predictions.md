@@ -1,0 +1,46 @@
+# KIT-320 predictions (written before any run)
+
+Head `b5a4a5182` on branch kit-320 (code, the three edited expectations, NEWS), `539a9d2b6` = base: v0.9-staging `cc090a899` plus the new
+test file only, no code change. KIT-318 has not landed on the branch point (no kit318 tests exist), so the marker row rebase and KIT-318's
+two dependents are not in this list. Env `MULTISCHOLAR_TRX_MANIFEST_NOTE=1` on both sides. Counts of expectations are approximate; the
+classes (value failure, error, pass) are the prediction.
+
+## Run 1 (5.1 alone): `test-kit320-batch-exact-se.R`, base against head, with R CMD check on both
+
+New file, 9 test blocks (T1, T2, T3 lipid, T3 metab, T4 lipidomics, T4 metabolomics, T5, G1, G2).
+- Head: all 9 blocks pass, 0 failed, 0 errors, 0 skipped. Any skip is an instrument gap (a package missing), not a result.
+- Base, by value (no new helper is called before the comparison): T1 1 failed (exact standard deviation); T2 2 failed (exact standard
+  deviation; G1 (b) "differs"); T3 lipid and metab 3 failed each (pos and neg exact, mixed neg exact); T4 each 1 failed (the field is
+  absent on a current-rule run), its earlier-rule half and the replay half pass (guard); G2 3 failed (label, exact sentence, old sentence
+  absent for the exact state), the old-sentence and legacy checks pass.
+- Base, errors: T5 stops with 1 error at `ruvBatchSeInForce` (absent on base) after about 8 failed value expectations (4 new method codes,
+  3 table rows, the marker row). G1 passes on base and head (guards).
+- Verdict `only-on-head` for the new file (base lacks it as a test of head code: the file is present on both, so the compare shows
+  base failures against head passes, verdict `fixed`).
+- R CMD check: no new finding against base (the code diff adds one marker row, two helpers, one report-source row, no new export or Rd).
+
+## Run 2 (5.2, sent only after Run 1 is read): the changed files and every dependent, base against head, with R CMD check on both
+
+Dependents (grep-derived, existing on the branch point): test-kit314-batch-{classic,limpa,omics,options,declaration,audit,trx}, test-prot-ruv-factors-in-model,
+test-dia-limpa-ruv-rules, test-kit127-omics-ruv-factors, test-kit129-run-path, test-omic-norm-ruv-design, test-workflow-saved-da,
+test-kit128-tech-reps-lipid-metab, test-kit201-treat-moderation, test-workflow-omics-da-contrasts, test-kit309-lipid-metab-app-route,
+test-workflow-analysis-record, test-workflow-operation-registry, test-workflow-lipid-declarations, test-workflow-metab-declarations,
+test-workflow-dia-products, test-workflow-prot-declarations, test-omic-norm-module, test-omic-da-module, test-omics-summary-core,
+test-omic-summary-module, test-module-ci-prot-da, test-module-ci-trx-da, test-trx-norm-module, the two frozen snapshots
+(test-workflow-omics-binding-steps, test-workflow-omics-declarations), test-kit236-report-sentences, test-kit227-report-ruv-sentences,
+test-prot-summary-report-templates, test-kit280-prot-threshold-values, test-prot-missing-value-counts, test-kit242-normalisation-fallback,
+test-kit224-ruv-feature-levels, test-ruv-control-anova-grouping, test-kit312-{audit-repairs,correction-pass,gui-control-list,
+qc-modules-control-list,supplied-controls-qc-exempt,trx-controls-removed}, test-kit313-{first-pass-cap-and-check,replay-091-records},
+test-kit315-lipid-metab-ruv-panel (49 files).
+- Expected `same` on base and head (counts equal) for every file except:
+  - `test-workflow-omics-binding-steps.R` and `test-workflow-omics-declarations.R`: frozen snapshots already failing on both sides
+    (VAL-181, VAL-189, VAL-320); verdict `message-changed` (the fixed row on lipid_ruv and metab_ruv).
+  - the three edited files (test-kit314-batch-classic, test-kit314-batch-limpa, test-workflow-prot-declarations): base runs the unedited
+    expectations, head the edited ones; both pass; verdict `same`.
+- Files that already fail on base keep their base failures (message identical). No `new-failure`.
+- R CMD check: 0 errors, no finding only on head.
+
+## Ceiling
+
+First pass 38 core-h (priced 34.4 from the recorded per-file seconds, A1-08), one correction pass 10 (48 total). Core-h = job minutes x 4 / 60.
+Stop at the ceiling. One send each; a resend only for a mechanics failure with no result, under a new request name, recorded.
