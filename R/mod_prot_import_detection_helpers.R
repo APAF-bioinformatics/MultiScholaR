@@ -71,7 +71,7 @@ runProtImportFormatDetection <- function(
       , filename = filename
     )
 
-    applyDetectedFormat(
+    detected <- applyDetectedFormat(
       localData = localData
       , formatInfo = format_info
       , logInfo = logInfo
@@ -88,6 +88,7 @@ runProtImportFormatDetection <- function(
     } else if (!is.null(localData$psm_info)) {
       localData$psm_info <- NULL
     }
+    detected
   }, error = function(e) {
     resetDetectionState(
       localData = localData

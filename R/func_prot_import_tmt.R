@@ -232,7 +232,7 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
     if (!is.null(psm_rollup)) stopPdPsmRollupUnused()
 
     # Use purrr::imap to iterate and process files with better error handling
-    all_data_list <- purrr::imap(files_to_process, ~{
+    all_data_list <- tryCatch(purrr::imap(files_to_process, ~{
       # Use the index provided by imap to create a guaranteed unique batch name
       batch_name <- paste0("b", .y) # .y is the index (1, 2, 3...)
       
@@ -257,6 +257,12 @@ importProteomeDiscovererTMTData <- function(filepath, psm_rollup = NULL) {
       message(sprintf("   >>>>>> FILE %d COMPLETE <<<<<<", .y))
       message(sprintf("   Returned %d rows", nrow(result)))
       return(result)
+    }), error = function(e) {
+      # KIT-302: purrr wraps an error raised for one file; the repeated-protein refusal keeps its class for the caller.
+      cause <- e
+      while (!is.null(cause$parent) && !grepl("^prot_import_repeated_protein$", class(cause)[[1L]])) cause <- cause$parent
+      if (inherits(cause, "prot_import_repeated_protein")) stop(cause)
+      stop(e)
     })
     
     # Combine all processed data with error handling
