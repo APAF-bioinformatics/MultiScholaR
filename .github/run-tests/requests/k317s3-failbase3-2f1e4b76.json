@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 S3 harness lane: S3 landing fail-first base: 4f91fc00b plus the landing test file (expected: fail)",
+  "label": "S3 landing fail-first base: 4f91fc00b plus the landing test file (expected: fail)",
+  "package_commit": "2f1e4b7691483e159878cfbaa5db4715b1fa437d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
