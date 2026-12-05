@@ -497,7 +497,8 @@ test_that("H-03: the import-time identifiers are read from the object's slots, p
 
 test_that("H-01 (a, c, d): controls flags, the w-from-design set and batch_in_model's k", {
     env <- new.env(parent = globalenv()); src295(env)
-    expect_identical(env$k295CellRuv("prot_dia", "groups_all_features_batch"), "factors_in_model")
+    expect_identical(env$k295CellRuv("prot_dia", "groups_all_features_batch"), env$k295CellRuv("prot_dia", "groups_all_features"))      # M-05: A and BD cells are read alike
+    expect_identical(env$k295CellRuv("trx_screen", "groups_all_features_batch"), "factors_in_model")
     expect_identical(env$k295CellRuv("prot_dia", "batch_in_model"), "off")
     expect_true(env$k295WantsWFromDesign("proteomics", "groups_all_features_batch"))
     for (om in list(c("proteomics", "prot_dia"), c("transcriptomics", "trx_screen"), c("other", "lipid_canonical"), c("other", "metab_lc"))) {
