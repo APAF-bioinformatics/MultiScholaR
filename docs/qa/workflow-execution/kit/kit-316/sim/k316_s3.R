@@ -102,7 +102,7 @@ edits <- list(
         '        values <- inputs$assays$genes$values\n',
         '        inputs$assays$genes$run <- k316RunOf(values, W, E, all_features = TRUE)\n',
         '        piece <- k316After(inputs, lists$oracle)\n',
-        '        direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && E > 0L) k316Same(piece$leaves, k316DirectAfter(values, declared, W, "genes"), "genes", "d7")\n',
+        '        direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && E > 0L) k316Same(piece$leaves, k316DirectAfter(values, declared, W, "genes"), "genes", c("d6", "d7"))\n',
         '        arm_stats[["k316:62"]] <<- k316Pack(list(piece), direct, k316PeakMb())\n',
         '        noRuv()\n',
         '    })\n',

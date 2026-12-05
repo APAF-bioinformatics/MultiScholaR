@@ -3076,7 +3076,10 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
                 replicates <- getRuvIIIReplicateMatrixHelper(assay$design, !!rlang::sym(object@sample_id), !!rlang::sym(grouping))
                 ruvDiagD8Kernel(assay$values, replicates[runs, , drop = FALSE], k, units = assay$units,
                     groups = length(unique(as.character(assay$design[[object@group_id]]))))
-            })
+            },
+            # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
+            association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
+            first_pass_check = !is.null(record[["ruv_first_pass"]]))
         assay
     })
     inputs

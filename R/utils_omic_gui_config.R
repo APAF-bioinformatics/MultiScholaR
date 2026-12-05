@@ -1713,6 +1713,7 @@ omicGuiRuvTexts <- function(features) {
         diag_d3_batch_heading = "Patterns left after the groups and the batch",
         diag_d4_heading = "What the patterns go with",
         diag_d5_heading = "Your control features between the groups",
+        diag_d6_heading = "The estimated factors",
         diag_d7_heading = "Effect on your comparisons",
         diag_d8_heading = "Controls not used for the estimate, before and after",
         # Rule L. %s: the labels rearranged, where, the level, the arrangements.
@@ -1781,6 +1782,10 @@ omicGuiRuvTexts <- function(features) {
             "show nothing here."),
         diag_d5_none_in_data = sprintf("None of the %%s control %s of your list is in the data.", features),
         diag_d5_none_usable = sprintf("None of your %%s control %s was measured in enough samples of every group.", features),
+        # D6. %s: the factor's number (or the number of factors), its correlation, the 95 % point of random factors.
+        diag_d6 = "Factor %s against your groups: %s (a factor unrelated to your groups: at most %s in 95 of 100).",
+        diag_d6_batch = "Factor %s against your batch: %s (a factor unrelated to your batch: at most %s in 95 of 100).",
+        diag_d6_joint = "All %s factors together: %s (unrelated factors: at most %s).",
         diag_d7 = sprintf(paste("%%s: with the factors in the statistical model the standard error of a typical %s's fold change,",
             "before the test's variance moderation, changes by a factor of %%s: noise %%s, overlap with this comparison %%s",
             "(each the median of %%s %s; the three need not multiply exactly)."), feature, features),
@@ -1813,6 +1818,8 @@ omicGuiRuvTexts <- function(features) {
         diag_axis_flat = "Expected when no control differs",
         diag_axis_pattern = "Pattern %s (groups removed)",
         diag_axis_group = "Group",
+        diag_axis_factor = "Factor %s",
+        diag_axis_factor_value = "Value of the factor in each sample",
         diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
         diag_axis_before = "Before the removal",
         diag_axis_after = "After the removal",

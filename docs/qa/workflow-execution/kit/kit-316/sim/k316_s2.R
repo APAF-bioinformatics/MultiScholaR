@@ -80,7 +80,7 @@ edits <- list(
         '            inputs <- ruvDiagnosticsObjectInputs(state)\n',
         '            inputs$assays$proteins$run <- k316RunOf(inputs$assays$proteins$values, factors$W, k_e, all_features = TRUE, test_values = elist$E)\n',
         '            piece <- k316After(inputs, ids[oracle])\n',
-        '            direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && k_e > 0L) k316Same(piece$leaves, k316DirectAfter(elist$E, declared, factors$W, "proteins"), "proteins", "d7")\n',
+        '            direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && k_e > 0L) k316Same(piece$leaves, k316DirectAfter(elist$E, declared, factors$W, "proteins"), "proteins", c("d6", "d7"))\n',
         '            arm_stats[["k316:62"]] <<- k316Pack(list(piece), direct, k316PeakMb())\n',
         '            noRuv()\n',
         '        },\n',

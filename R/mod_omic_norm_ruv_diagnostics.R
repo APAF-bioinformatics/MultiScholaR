@@ -33,7 +33,7 @@ ruvDiagLevelSentence <- function(level, texts, labels, statistic, within = TRUE)
 
 #' The sentences of one diagnostic of one assay, from its saved values: every number by `formatRuvDiagnosticNumber`,
 #' every word from a template of the texts table. A diagnostic that is not shown gives no sentence.
-#' @param id `d1`, `d2`, `d3`, `d3_batch`, `d4`, `d5`, `d7` or `d8`.
+#' @param id `d1`, `d2`, `d3`, `d3_batch`, `d4`, `d5`, `d6`, `d7` or `d8`.
 #' @param d The diagnostic's saved value (a list with a `status`).
 #' @param texts The texts table (`omicGuiRuvTexts`).
 #' @param context `list(stage, scale, technical_replicates, route)`: the product's stage and scale name, whether the
@@ -51,7 +51,8 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
         return(sprintf(texts[["diag_not_computed_size"]], count(d$features_complete), count(d$samples)))
     }
     if (identical(d$status, "timed_out")) return(sprintf(texts[["diag_timed_out"]], ruvDiagFormat(d$seconds, "seed")))
-    if (identical(d$status, "legacy_option")) return(texts[["diag_legacy"]])
+    # A legacy option: one sentence in place of D6, D7 and D8 (ticket 3.3), under D7's heading.
+    if (identical(d$status, "legacy_option")) return(if (identical(id, "d7")) texts[["diag_legacy"]] else character(0))
     switch(id,
         d1 = {
             if (!identical(d$status, "ok")) return(character(0))
@@ -121,6 +122,18 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
                 ruvDiagLevelSentence(d$level, texts, "group", "share", within = FALSE),
                 sprintf(texts[["diag_d5_shift"]], d$pairs$group_b[[largest]], d$pairs$group_a[[largest]], ratio(abs(shift)), lower),
                 texts[["diag_d5_either"]], texts[["diag_d5_normalisation"]], texts[["diag_d5_unreached"]])
+        },
+        d6 = {
+            if (!identical(d$status, "ok")) return(character(0))
+            correlation <- function(x) ruvDiagFormat(x, "correlation")
+            # Under KIT-313's check its own text reads the joint value; with one factor the joint value is that factor's.
+            joint <- d$k > 1L && !isTRUE(d$first_pass_check)
+            c(sprintf(texts[["diag_d6"]], count(d$factors$factor), correlation(d$factors$group), correlation(d$factors$group_reference)),
+                if (isTRUE(d$batch_declared)) {
+                    sprintf(texts[["diag_d6_batch"]], count(d$factors$factor), correlation(d$factors$batch),
+                        correlation(d$factors$batch_reference))
+                },
+                if (joint) sprintf(texts[["diag_d6_joint"]], count(d$k), correlation(d$joint), correlation(d$joint_reference)))
         },
         d7 = {
             if (identical(d$status, "technical_replicates")) return(texts[["diag_d7_technical"]])
@@ -224,6 +237,22 @@ plotRuvDiagD5 <- function(d5, texts, technical_replicates = FALSE) {
     plotRuvDiagBins(d5$bins, expected, texts[["diag_axis_p"]], texts[["diag_axis_controls"]], texts[["diag_axis_flat"]])
 }
 
+#' D6's plot: each factor's sample values by group, one panel per factor, colour by the batch when declared.
+#' @noRd
+plotRuvDiagD6 <- function(d6, texts) {
+    k <- ncol(d6$scores)
+    panels <- sprintf(texts[["diag_axis_factor"]], seq_len(k))
+    data <- data.frame(panel = factor(rep(panels, each = nrow(d6$scores)), levels = panels), value = as.vector(d6$scores),
+        group = rep(d6$group, k))
+    batch <- d6$labels$batch
+    if (!is.null(batch)) data$batch <- rep(batch, k)
+    plot <- ggplot2::ggplot(data, ggplot2::aes(x = .data$group, y = .data$value)) +
+        ggplot2::labs(x = texts[["diag_axis_group"]], y = texts[["diag_axis_factor_value"]]) +
+        ggplot2::facet_wrap(ggplot2::vars(.data$panel), scales = "free_y") + ggplot2::theme_minimal()
+    if (is.null(batch)) return(plot + ggplot2::geom_point(size = 3, alpha = 0.7))
+    plot + ggplot2::geom_point(ggplot2::aes(colour = .data$batch), size = 3, alpha = 0.7) + ggplot2::labs(colour = "batch")
+}
+
 #' D7's plot: per group pair one mark on a log2 axis, the median product, with the line at 1 (no change).
 #' @noRd
 plotRuvDiagD7 <- function(d7, texts) {
@@ -250,7 +279,7 @@ plotRuvDiagD8 <- function(d8, texts) {
 
 #' The diagnostics in the order they are shown, and those with a plot.
 #' @noRd
-RUV_DIAGNOSTICS_SHOWN <- c("d1", "d2", "d3", "d3_batch", "d4", "d5", "d7", "d8")
+RUV_DIAGNOSTICS_SHOWN <- c("d1", "d2", "d3", "d3_batch", "d4", "d5", "d6", "d7", "d8")
 
 #' What the section shows for one assay row: per diagnostic the saved value of the latest stage that holds it (the
 #' values after a run replace those before it; ticket 3.2), with the stage and scale it belongs to.
@@ -275,7 +304,7 @@ ruvDiagnosticsView <- function(state, slot = 1L) {
 #' @noRd
 ruvDiagnosticHasPlot <- function(id, d) {
     if (!identical(d$status, "ok")) return(FALSE)
-    switch(id, d2 = TRUE, d3 = , d3_batch = is.list(d$estimate), d4 = TRUE, d5 = !is.null(d$bins),
+    switch(id, d2 = TRUE, d3 = , d3_batch = is.list(d$estimate), d4 = TRUE, d5 = !is.null(d$bins), d6 = TRUE,
         d7 = any(!is.na(d$pairs$product)), d8 = TRUE, FALSE)
 }
 
@@ -285,7 +314,7 @@ plotRuvDiagnostic <- function(id, entry, texts, colour_by = NULL) {
     d <- entry$value
     switch(id, d2 = plotRuvDiagD2(d, texts, entry$technical_replicates), d3 = , d3_batch = plotRuvFactorCount(d$estimate),
         d4 = plotRuvDiagD4(d, texts, colour_by), d5 = plotRuvDiagD5(d, texts, entry$technical_replicates),
-        d7 = plotRuvDiagD7(d, texts), d8 = plotRuvDiagD8(d, texts))
+        d6 = plotRuvDiagD6(d, texts), d7 = plotRuvDiagD7(d, texts), d8 = plotRuvDiagD8(d, texts))
 }
 
 #' The section's tags inside the RUV design section: a labelled region, its plots in a native disclosure that is open

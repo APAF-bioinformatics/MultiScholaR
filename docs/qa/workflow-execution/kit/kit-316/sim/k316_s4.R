@@ -136,7 +136,7 @@ edits <- list(
         '    value <- k316S4After(view, allComplete, all_features = TRUE)\n',
         '    first <- ASSAYS[[1L]]\n',
         '    direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && is.matrix(value$factors[[first]])) {\n',
-        '        k316Same(value$piece$leaves, k316DirectAfter(view$assays[[first]]$y, view$k316$design, value$factors[[first]], first), first, "d7")\n',
+        '        k316Same(value$piece$leaves, k316DirectAfter(view$assays[[first]]$y, view$k316$design, value$factors[[first]], first), first, c("d6", "d7"))\n',
         '    }\n',
         '    K316_RUN$pack <- k316Pack(list(value$piece), direct, k316PeakMb())\n',
         '    k316NoRuv(view, value$refused)\n',

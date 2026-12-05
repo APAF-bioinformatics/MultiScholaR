@@ -2421,7 +2421,10 @@ diaRuvDiagnosticsRunInputs <- function(manager, source) {
     assay$run <- list(legacy = FALSE, terms = if (is.matrix(W) && ncol(W) > 0L) W[runs, , drop = FALSE],
         test_values = as.matrix(tested)[, runs, drop = FALSE],
         all_features = isTRUE(rule %in% c("all_features", "groups_all_features", "technical_replicates")),
-        estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel)
+        estimate = assay$estimate, supplied = supplied, k = k, ruv_values = assay$values, kernel = kernel,
+        # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
+        association_factors = unlist(value$ruv_result[["ruv_group_association"]][["ruv_group_association_factors"]]),
+        first_pass_check = !is.null(value$ruv_result[["ruv_first_pass"]]))
     inputs$assays$proteins <- assay
     inputs
 }
