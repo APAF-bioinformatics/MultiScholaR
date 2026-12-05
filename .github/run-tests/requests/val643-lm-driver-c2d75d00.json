@@ -1,0 +1,22 @@
+{
+  "requested_by": "VAL-643 driver fix: test-omic-norm-module.R, base 09975b0a7 versus head c2d75d00b02ce715be3366decac89e8b7813122a; predictions val643-lm-driver-c2d75d00.md; ceiling 32 core-h total",
+  "label": "VAL-643 driver fix",
+  "package_commit": "c2d75d00b02ce715be3366decac89e8b7813122a",
+  "base_commit": "09975b0a7dd00aadbf7c5af3637274e3eb2f2956",
+  "tests": [
+    "test-omic-norm-module.R"
+  ],
+  "check": false,
+  "tools_ref": "",
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
