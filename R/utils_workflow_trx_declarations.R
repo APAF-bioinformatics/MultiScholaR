@@ -15,6 +15,10 @@ transcriptomicsPartitionMerge <- c(count_data = "concatenate", design_matrix = "
 trxRuvGridParameterNames <- c("ruv_mode", "percentage_min", "percentage_max", "percentage_step", "k_penalty_weight", "manual_k",
     "manual_percentage")
 
+#' The counts the legacy RUVs step may estimate its factors on (KIT-318, VAL-643): the default first, `raw` the earlier rule.
+#' @noRd
+TRX_RUV_ESTIMATION_COUNTS <- c("upper_quartile", "raw")
+
 #' The grid's parameters with the notebook's values as defaults (rmd:248-298; KIT-093's trxRuvGrid defaults).
 #' @param ruv_mode `automatic` (the notebook) or `manual`; there is no skip mode.
 #' @return The named list `trx_ruv_grid` takes after `logcpm`.
@@ -326,9 +330,12 @@ trxPartitionedLogCpm <- function(binding, store) {
 #'   same product chosen by a declared design instead of the grid (`trxRuvDesignParameterNames`, `trxChooseRuvDesign`);
 #'   the RUVs step reads either.
 #' @noRd
-trxRuvGridOperation <- function(binding, ruv_design = c("legacy", "declared"), first_pass = FALSE, batch = FALSE) {
+trxRuvGridOperation <- function(binding, ruv_design = c("legacy", "declared"), first_pass = FALSE, batch = FALSE, estimation = FALSE) {
     if (identical(match.arg(ruv_design), "declared")) return(trxRuvDesignOperation(binding, first_pass = first_pass, batch = batch))
-    newOmicsOperation(binding, "trx_ruv_grid", "whole_matrix", parameters = c("logcpm", trxRuvGridParameterNames),
+    # KIT-318 (VAL-643): the variant that declares `ruv_estimation_counts` (`workflowRequestOperation` selects it when the request
+    # names the counts the factors are estimated on); a request without it runs today's declaration, whose default is upper quartile.
+    newOmicsOperation(binding, "trx_ruv_grid", "whole_matrix",
+        parameters = c("logcpm", trxRuvGridParameterNames, if (isTRUE(estimation)) "ruv_estimation_counts"),
         product_type = "trx.ruv_grid", output_class = NULL,
         fixed = list(max_k = "3 below 15 samples, else 4 (the kernel's rule)",
             controls = "inferred: the least significant genes of the preliminary ~ group QL GLM, coefficient 2"),
@@ -447,8 +454,15 @@ trxChooseRuv <- function(x, log_cpm, parameters) {
         trxAbort(sprintf("manual k %d is above the cap of %d for %d samples", k, grid$max_acceptable_k, ncol(x$counts)),
             c("trx_ruv_k_above_cap", "trx_error"))
     }
+    # KIT-318 (VAL-643): the counts the legacy RUVs step estimates its factors on; absent = the default (upper quartile).
+    estimation <- parameters[["ruv_estimation_counts", exact = TRUE]]
+    if (!is.null(estimation) && !(is.character(estimation) && length(estimation) == 1L && estimation %in% TRX_RUV_ESTIMATION_COUNTS)) {
+        trxAbort(sprintf("ruv_estimation_counts must be one of %s, not %s", paste(TRX_RUV_ESTIMATION_COUNTS, collapse = " or "),
+            substr(deparse1(estimation), 1L, 40L)), c("trx_ruv_estimation_invalid", "trx_error"))
+    }
     c(grid, list(mode = mode, settings = parameters[trxRuvGridParameterNames],
-        chosen = list(k = k, percentage = grid$best$percentage, n_controls = grid$best$n_controls, control_genes = grid$control_genes)))
+        chosen = list(k = k, percentage = grid$best$percentage, n_controls = grid$best$n_controls, control_genes = grid$control_genes)),
+        if (!is.null(estimation)) list(ruv_estimation_counts = estimation))
 }
 
 #' The record's RUV outcomes from the grid product (KIT095-F11): the names KIT-097's template and report read.
@@ -583,11 +597,13 @@ trxRuvsOperation <- function(binding) {
             grid <- trxProductValue(store$manager, parameters$grid)
             log_cpm <- trxSavedMatrix(store$manager, trxProductValue(store$manager, parameters$logcpm)$log_cpm)
             declared <- grid[["ruv_design", exact = TRUE]]
-            s <- if (is.null(declared) && !trxRuvEstimationCurrent()) {
+            raw_counts <- identical(grid[["ruv_estimation_counts", exact = TRUE]], "raw")
+            s <- if (is.null(declared) && (!trxRuvEstimationCurrent() || raw_counts)) {
                 trxRuvs(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k)
             } else if (is.null(declared)) {
-                # KIT-318 (VAL-597): the legacy step estimates its factors on upper-quartile counts, as the declared designs do; the
-                # DE still fits the raw counts. A record made before (no marker) replays on raw counts (`trxRuvs`, above).
+                # KIT-318 (VAL-597, VAL-643): the legacy step estimates its factors on upper-quartile counts, as the declared designs do,
+                # unless the request chose raw counts (`ruv_estimation_counts`); the DE still fits the raw counts. A record made before
+                # (no marker) replays on raw counts (`trxRuvs`, above).
                 c(trxRuvFactors(x$counts, log_cpm, x$design, grid$chosen$control_genes, grid$chosen$k, "RUVs"),
                     list(control_source = grid$control_source))
             } else {
@@ -622,7 +638,9 @@ trxRuvsOperation <- function(binding) {
             list(final = final, corrected = store$table(trxMatrixTable(s$log_cpm_ruvs)), W = s$W, k = grid$chosen$k,
                 control_source = s$control_source, logcpm = trxProductReference(store$manager, parameters$logcpm),
                 grid = trxProductReference(store$manager, parameters$grid),
-                outcomes = if (is.null(declared)) trxRuvOutcomes(grid) else c(trxRuvDesignOutcomes(grid),
+                outcomes = if (is.null(declared)) c(trxRuvOutcomes(grid),
+                    # KIT-318: the counts used, written only by a step that carries the marker (an earlier record gains no name).
+                    if (trxRuvEstimationCurrent()) list(ruv_estimation_counts = if (raw_counts) "raw" else "upper_quartile")) else c(trxRuvDesignOutcomes(grid),
                     # KIT-312: the controls removed at the end of the step and their digest
                     if (!is.null(removed)) list(ruv_controls_removed = removed, ruv_controls_removed_sha256 = trxControlListSha256(removed)),
                     # KIT-312: the listed controls the quality filters kept although they failed a rule (a held list only)
@@ -890,8 +908,10 @@ trxRouteReplay <- local({
                     intersect("ruv_batch_column", vapply(recorded, function(parameter) parameter$name, character(1)))))
                 return(runTrxReferenceRuvs(manager, NULL, config, description, state_name = step$state, design_parameters = design))
             }
-            grid <- workflowReplayParameters(previous[[length(previous)]]$parameters, workflowOperationEntry("trx_ruv_grid")$parameters)
-            runTrxReferenceRuvs(manager, grid[trxRuvGridParameterNames], config, description, state_name = step$state)
+            grid <- workflowReplayParameters(previous[[length(previous)]]$parameters,
+                c(workflowOperationEntry("trx_ruv_grid")$parameters, "ruv_estimation_counts"))
+            runTrxReferenceRuvs(manager, grid[intersect(c(trxRuvGridParameterNames, "ruv_estimation_counts"), names(grid))], config, description,
+                state_name = step$state)
         },
         ruviii_export = function(binding, manager, step, parameters, config, description) {
             runTrxReferenceRuviiiExport(manager, parameters$ruviii_m_source)
@@ -1473,7 +1493,8 @@ runTrxReferenceRuvs <- function(manager, grid_parameters, config, description = 
         source <- getWorkflowStateReference(manager)
         logcpm <- trxRunProduct(manager, "trx_tmm_logcpm", source, list())
         grid <- if (is.null(design_parameters)) {
-            trxRunProduct(manager, "trx_ruv_grid", source, c(list(logcpm = logcpm$reference$entity_id), grid_parameters[trxRuvGridParameterNames]),
+            trxRunProduct(manager, "trx_ruv_grid", source, c(list(logcpm = logcpm$reference$entity_id),
+                grid_parameters[intersect(c(trxRuvGridParameterNames, "ruv_estimation_counts"), names(grid_parameters))]),
                 list(logcpm$reference))
         } else {
             trxRunRuvDesign(manager, source, logcpm$reference, design_parameters)

@@ -242,7 +242,9 @@ workflowRequestOperation <- function(manager, entry, source, parameters) {
         # KIT-129 fifth pass item 3: the design supplied_controls has its own declaration (the list's identity).
         `normalization-ruv` = selected("ruv_design", diaNormalizationOperation("declared", supplied = supplied, first_pass = first_pass, batch = batch)),
         protein_ruv_covariates = selected("ruv_control_rule", diaRuvCovariatesOperation("declared", first_pass = first_pass, batch = batch)),
-        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)),
+        # KIT-318 (VAL-643): a legacy request that names the counts runs the variant that declares `ruv_estimation_counts`.
+        trx_ruv_grid = selected("ruv_design", trxRuvGridOperation(binding, "declared", first_pass = first_pass, batch = batch)) %||%
+            if (given("ruv_estimation_counts") && !given("ruv_design")) trxRuvGridOperation(binding, "legacy", estimation = TRUE),
         lipid_ruv = , metab_ruv = selected("ruv_design", omicsRuvOperation(binding, "declared", supplied = supplied,
             first_pass = first_pass, batch = batch)),
         NULL)
@@ -559,7 +561,7 @@ workflowOperationDefaults <- local({
         trx_expression_filter = list(), trx_qc_finalize = list(), trx_reset = list(), trx_tmm_logcpm = list(),
         trx_ruv_grid = list(logcpm = "input", ruv_mode = "no_shipped_default", percentage_min = "no_shipped_default",
             percentage_max = "no_shipped_default", percentage_step = "no_shipped_default", k_penalty_weight = "no_shipped_default",
-            manual_k = "no_shipped_default", manual_percentage = "no_shipped_default"),
+            manual_k = "no_shipped_default", manual_percentage = "no_shipped_default", ruv_estimation_counts = "no_shipped_default"),
         trx_ruvs = list(logcpm = "input", grid = "input"),
         trx_da_contrast = list(formula = "input", qvalue = "no_shipped_default", lfc = "no_shipped_default", contrast = "input",
             friendly_name = "input"),
@@ -688,7 +690,8 @@ workflowParameterLabels <- local({
         trx_ruv_grid = list(logcpm = "TMM logCPM (input)", ruv_mode = "RUV mode (automatic or manual)",
             percentage_min = "Negative-control percentage grid, minimum", percentage_max = "Negative-control percentage grid, maximum",
             percentage_step = "Negative-control percentage grid, step", k_penalty_weight = "Penalty weight on k",
-            manual_k = "Number of unwanted factors k (manual mode)", manual_percentage = "Negative-control percentage (manual mode)"),
+            manual_k = "Number of unwanted factors k (manual mode)", manual_percentage = "Negative-control percentage (manual mode)",
+            ruv_estimation_counts = "Counts the unwanted factors are estimated on (upper quartile or raw)"),
         trx_ruvs = list(logcpm = "TMM logCPM (input)", grid = "RUV grid result (input)"),
         trx_da_contrast = list(formula = "Model formula (realised from the RUVs design)", qvalue = "FDR (BH) threshold",
             lfc = "Log fold-change display threshold (no treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)"),
