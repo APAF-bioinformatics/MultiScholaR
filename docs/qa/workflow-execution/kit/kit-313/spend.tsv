@@ -39,3 +39,5 @@ k313-headb3-small-bc3c0feb	47553308995	17.9	1.19
 # head B total about 22.4 core-h (21.2 + 1.19), inside the 24 ceiling; kit129 (M36) not re-run after bc3c0feb6
 # head B ceiling raised to 25 core-h in total by the coordinator, 2026-12-06, for the kit129 head-only run on bc3c0feb6
 # head B ceiling raised to 28 core-h in total by the coordinator, 2026-12-06: four omics restored to head-A figures (CHECK-classic-sim-contrasts-20261206), kit129 and omic-norm head-only on the new commit; the kit129 request of bc3c0feb6 (47555490436) cancelled, superseded
+k313-headb5-kit129-omicnorm-8d7e86b8	47555827764	37.0	2.47	
+# head B total about 24.9 core-h (22.4 + 2.47), plus the cancelled kit129 request 47555490436 (job-minutes not read), inside the 28 ceiling
