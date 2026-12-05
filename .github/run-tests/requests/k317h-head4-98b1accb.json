@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-317 harness correction pass: head with VAL-589 and scorer 243b44ec (expected: pass)",
+  "label": "head with VAL-589 and scorer 243b44ec (expected: pass)",
+  "package_commit": "98b1accbba84468f4ea3345c6e7a9e623167286d",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
