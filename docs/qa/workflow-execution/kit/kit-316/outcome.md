@@ -430,7 +430,7 @@ No counted request has been sent. What each finding got:
 6. The BP50 counting rule: a relabelled layout left with one batch level is counted, class "not applicable", never redrawn.
 7. Lipid/metab's A2 for D5 "not checked" by the derivation (0.86, below 0.90); with CP-A, its order of D5 stays checked.
 8. Ticket section 7's rows: the diagnostics and their one frame; the references and the scale; the validation design; the product carrier.
-9. The readings fixed by the scorer (CP-S 1 to 5) and the gate.
+9. The readings fixed by the scorer (CP-S 1 to 5) and the gate as CP-G has it (per feature, on the features measured in every sample), with the answer to the comparator question of CP-G.
 10. This pass's departure on I-01 (the count estimate removed from the D8 path instead of limited) and the new automatic size limit with its basis.
 
 **Draft strings.** This pass adds no string and changes none; the list below stands.
@@ -485,6 +485,53 @@ At 12 samples: 194 s for 20,000 features (predicted 133) and 694 s for 60,000 (p
 **Presence check (CP-L; `sim/k316_score.py presence` on the rows of runs 47539962610, 47534653820, 47534656602 and 47539965254; `pilot/presence-check.tsv`).** 247 lines, **none absent** among the marks a script checks; the gate holds in both gated scripts (`pass` 30 and 30, no `fail`). 13 lines are marks a script does not check, as frozen: transcriptomics has no `se` column (A3 D1 against arm 51 on S8, BC, BM; A3 D7 on arms 7, 8, 31, 51, 52), and lipid/metab has no D8 value with 5 standards (A3 D8 on four cells, A4 D8 with the degraded list). No leaf was named wrongly; the scorer was not changed for it.
 
 **Simulator line after the lifecycles: 82.18 core-h spent** (66.63 before the pass; grid 6.13; CP-L 5.29; the two runs without a result 2.09; CP-G 2.04). With the counted plan of 382.1 that is 464.3 of 470: **5.7 core-h spare, less than one four-hour job.** A failed counted job that must be re-sent would cross the ceiling; reported for a decision before the counted sends.
+
+**CP-P, the full pass with R CMD check on the final tree, with base sides (I-06; package tree of e67e063b4, equal to c37948d66 outside `docs/`; base v0.9-staging 487b06736; engineering line, 55.26 core-h against about 52 projected).**
+
+| request | run | result |
+|---|---|---|
+| full pass, 126 files, 5 shards | 47538012342 | 104 `ok`, 22 failed, no time-out, no crash; 29,992 expectations pass |
+| base side, the 22 files at 487b06736 | 47538006319 | 22 failed |
+| R CMD check, head against base | 47538009418 | 0 errors, 3 warnings, 3 notes on both sides; the 6 findings identical, none only on the head |
+| `test-kit247-design-resave.R`, 90-minute limit | 47538015574 | `ok` (190 expectations, 3,784 s) |
+
+- **As predicted.** The 22 failing files are the 22 named before the run and no other. The two KIT-316 files (417 and 700 expectations), `test-kit261-norm-run-button.R` (135) and `test-kit302-psm-import.R` (247) are `ok`.
+- **`test-prot-norm-core.R`: 387 failures on the head and 387 on the base, the same failures message for message, none on one side only.** The 50 record and provenance digests that moved against the earlier base are therefore the base's, and KIT-316 moves none. They are also the same as on the earlier head (run 47492537778, before KIT-302 landed), so KIT-302 did not move them: they came with what staging gained before that, KIT-313 and KIT-314. The run does not separate those two tickets.
+- **14 of the 22 files fail identically on both sides** (the same failures, message for message): `test-dia-limpa-ruv-rules.R`, the four `test-gui-entry-*.R`, `test-kit127-omics-ruv-factors.R`, `test-kit254-omics-correlation-skip.R`, the three `test-module-ci-trx-*.R`, `test-omic-design-module.R`, `test-omic-enrich-module.R`, `test-prot-norm-core.R`, `test-prot-ruv-factors-in-model.R`.
+- **8 files differ between the sides, in the four named classes only** (read failure by failure, by step and field):
+
+| file | on the head only (step and field) | same step and field, other message | class |
+|---|---|---|---|
+| `test-workflow-operation-registry.R` | 0 | 2 | registered operations (the three `*_ruv_diagnostics`) |
+| `test-workflow-omics-declarations.R` | 3 | 1 | registered operations |
+| `test-workflow-omics-binding-steps.R` | 1 | 0 | registered operations |
+| `test-workflow-trx-declarations.R` | 1 | 0 | registered operations |
+| `test-omic-norm-module.R` | 1 (and 1 on the base only: the same registered-output list) | 36 | UI digests (4 `html`) and registered outputs (32) |
+| `test-trx-norm-module.R` | 2 | 16 | the worker's operations and notices (2); registered outputs (16) |
+| `test-omic-da-module.R` | 6 | 3 | counts of store entries (7), the worker's operations (1), notices (1) |
+| `test-omic-summary-module.R` | 8 | 4 | counts of store entries (10), calls (1), notices (1) |
+
+  Where a step fails on both sides with another message, the head's message shows the count or list difference first and then the base's own difference unchanged (for example the same two output hashes of `top_de_genes.tsv` and `transcriptomics_normalized_data.tsv` on both sides). No state, table, existing figure, statistic or output hash differs between the sides in any message read. **Limit:** a UI or outputs digest is one hash of the whole; that the only change inside it is the diagnostics section is shown by the registered-output lists and the panel tests, not by the digest.
+- Staging has moved since by ledger rows only (322b4e761; no file outside `docs/` differs from 487b06736).
+
+**Engineering line after the pass: 198.79 of 210 core-h** (140.18 before; pair 3.35; full pass 38.12; base side 9.92; resave 4.93; R CMD check 2.29).
+
+**The pin (I-10).** The freeze, the run copies, the scorer and the shard plan as pushed with this record (the commit that holds this paragraph; its id is in the stop report). sha256:
+
+| file | sha256 |
+|---|---|
+| `predictions.md` | `3a04f0b5940458d175037e67749b24a0c1faf098e6c5d8975f54cf95a34cc663` |
+| `sim/k316_common.R` | `ef2fb4be158b95aed95d3ef9472e30dedab1d0ecfb2cfd565139f005d42358e9` |
+| `sim/k316_s1.R` | `cf25e60f2584609d0a81bf1fd588751bca024e4210dd91f9a58d4fd20a5019ef` |
+| `sim/k316_s2.R` | `5cb2b0b340114f7b2c3cbff7497ae71ee51e17eab1ca307c95021ebea8eba9b9` |
+| `sim/k316_s3.R` | `8551fb558f41e0c7573b43f95685a9f999dd7e11cec8c98533862798d2145c6e` |
+| `sim/k316_s4.R` | `9537fe3a46b6f927e6895dae951ff00d3abfe6c129c4a9c27ffdbc9383d410d8` |
+| `sim/k316_lifecycle.R` | `a71e5d6268b453b82443bed0a97720a43378ef7f4abeaa3cb90057e1e9db6e49` |
+| `sim/k316_score.py` | `168a31d44c299af96c1cb8c6d46d7e58fb2ecaa4c6ed38d773273272b683e32b` |
+| `sim/k316_counted_plan.py` | `ecd937a34250c95f3ca48dfa6d5a0f5830716d41a03b41aa5fe848b89cd372e5` |
+| `pilot/counted-plan.tsv` | `6ca3a13b0b900829929bc0ea6c5c20c53b5227eea7198d7181e85362a16ffeee` |
+
+**Limits of the lifecycles of record.** Limpa and transcriptomics ran on e7fb2a0da (runs 47534653820 and 47534656602), before `sim/k316_common.R` changed for the gate; classic and lipid/metab ran on ccc0d76a1 with it. The change reaches the limpa and transcriptomics run copies in one place: `k316SeRatios` has a new argument that they do not pass (its default keeps nothing). They were not sent again (3.4 core-h, against 5.7 spare on the simulator line). The gate's refit adds a little work to arm 62 in every counted run of classic and lipid/metab (the features measured in every sample only); the shard plan's 12 of 16 core-h per job has the room.
 
 ## Not verified on this base (stated so that no reader takes them as tested)
 
