@@ -106,6 +106,8 @@ mod_omic_qc_intensity_ui <- function(id, config) {
             shiny::numericInput(ns("min_groups"), texts[["intensity_min_groups_label"]], value = 1, min = 1, max = 10,
                 step = 1),
             shiny::helpText(texts[["intensity_min_groups_help"]]),
+            # KIT-319 (VAL-596): a display-only note when an assay looks like concentrations (empty otherwise).
+            shiny::uiOutput(ns("concentration_hint")),
             shiny::h5(texts[["intensity_low_heading"]]),
             shiny::sliderInput(ns("intensity_cutoff_percentile"), "Intensity Cutoff Percentile (%)", min = 1, max = 50,
                 value = 10, step = 1),
@@ -170,6 +172,92 @@ omicQcIntensityText <- function(stats, percentile, proportion, texts, prefix) {
         "", sprintf("State saved as: '%s_intensity_filtered'", prefix), sep = "\n")
 }
 
+# KIT-319 (VAL-596, VAL-601, VAL-603): the concentration hint. Frozen before its test request, not calibrated on real
+# exports (no fixture can set them): LC-MS peak areas are large (thousands and above) over a wide range; calibrated
+# concentrations in small units are small over a wide range. A log-transformed table is small over a narrow range and is
+# not flagged; peak areas normalised before import (ratios, fractions of total signal) are small over a wide range and
+# are flagged (known false positive); concentrations in large units are not flagged (known miss). Absence of the hint says
+# nothing. An assay larger than the row cap is judged on its first rows in saved order.
+CONCENTRATION_HINT_MEDIAN <- 100
+CONCENTRATION_HINT_RATIO <- 100
+CONCENTRATION_HINT_ROW_CAP <- 5000L
+CONCENTRATION_HINT_MIN_VALUES <- 30L
+CONCENTRATION_HINT_MIN_FEATURES <- 5L
+
+#' Whether one assay's values look like concentrations rather than peak areas (KIT-319): over the finite, positive
+#' values, the median is below `CONCENTRATION_HINT_MEDIAN` and the ratio of the 95th to the 5th percentile is above
+#' `CONCENTRATION_HINT_RATIO`. Zeros and missing values are not values; with fewer than 30 values or 5 features holding
+#' one, there is no hint.
+#' @param values The assay's sample columns (features in rows), a matrix or data frame of numbers.
+#' @return `list(looks_like_concentrations, median, ratio, n_values)`.
+#' @noRd
+omicsConcentrationHint <- function(values) {
+    values <- as.matrix(values)
+    present <- is.finite(values) & values > 0
+    n_values <- sum(present)
+    if (n_values < CONCENTRATION_HINT_MIN_VALUES || sum(rowSums(present) > 0) < CONCENTRATION_HINT_MIN_FEATURES) {
+        return(list(looks_like_concentrations = FALSE, median = NA_real_, ratio = NA_real_, n_values = n_values))
+    }
+    shown <- values[present]
+    edges <- stats::quantile(shown, probs = c(0.05, 0.95), names = FALSE)
+    middle <- stats::median(shown)
+    ratio <- edges[[2L]] / edges[[1L]]
+    list(looks_like_concentrations = middle < CONCENTRATION_HINT_MEDIAN && ratio > CONCENTRATION_HINT_RATIO,
+        median = middle, ratio = ratio, n_values = n_values)
+}
+
+#' The names of the head state's assays that look like concentrations (KIT-319). Per assay it reads only the design's
+#' sample columns and at most `CONCENTRATION_HINT_ROW_CAP` rows (the first, in saved order) through
+#' `readSavedWorkflowTable`, keeps the statistic and releases the rows before it returns; no worker request, no product,
+#' no state write. On any error it logs and returns NULL (no hint); the tab and Apply do not depend on it.
+#' @param config An omic GUI configuration.
+#' @param manager The session's state owner.
+#' @return A character vector (possibly empty), or NULL when there is no hint to give.
+#' @noRd
+omicQcConcentrationHints <- function(config, manager) {
+    binding <- config$binding$binding
+    tryCatch({
+        meta <- config$binding$read_metadata(manager)
+        if (is.null(meta) || !identical(meta$class, binding$class)) return(NULL)
+        id_column <- meta$slots[[binding$id_slot]]
+        design_samples <- as.character(meta$design_matrix[[meta$slots$sample_id]])
+        withWorkflowStateScope(manager, function() {
+            store <- manager$.context$store
+            tables <- readWorkflowStateMetadata(manager, meta$reference)$data$components[[binding$data_slot]]
+            flagged <- vapply(names(tables), function(assay) {
+                scope <- newWorkflowTableReadScope(store, tables[[assay]], reader = "duckdb")
+                on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+                prototype <- readSavedWorkflowTablePrototype(scope)
+                numeric_columns <- names(prototype)[vapply(prototype, is.numeric, logical(1))]
+                samples <- omicsIntensityFilterSampleColumns(names(prototype), numeric_columns, design_samples,
+                    id_column, assay)
+                if (!scope$metadata$rows) return(FALSE)
+                page <- readSavedWorkflowTable(store, scope$reference, samples, offset = 0L,
+                    limit = min(scope$metadata$rows, CONCENTRATION_HINT_ROW_CAP), max_rows = CONCENTRATION_HINT_ROW_CAP,
+                    max_columns = length(samples), scope = scope)
+                hint <- omicsConcentrationHint(page$data)
+                page <- NULL
+                isTRUE(hint$looks_like_concentrations)
+            }, logical(1))
+            names(tables)[flagged]
+        })
+    }, error = function(e) {
+        logger::log_error(paste("Concentration hint not shown:", conditionMessage(e)))
+        NULL
+    })
+}
+
+#' The hint's note above the two sliders (the owner's wording; KIT-319 draft): a muted paragraph naming the flagged
+#' assays, or NULL. It states the observation and the filter's rule and does not assert the table holds concentrations.
+#' @noRd
+omicQcConcentrationHintUi <- function(assays, percentile) {
+    if (!length(assays)) return(NULL)
+    shiny::p(class = "text-muted", sprintf(paste("The values in %s are mostly small, over a wide range. The intensity",
+        "filter's cutoff is a percentile of this table's own values (currently %s%%), so a compound that is low in most",
+        "samples is removed, even if it is well measured. Check the filter's result before you continue; you can lower",
+        "the percentile or the share of samples."), paste(assays, collapse = ", "), percentile))
+}
+
 #' The intensity filter sub-tab inside its module session: Apply (the declared filter through the core's QC action,
 #' its counts, text and figure) and Revert, then the outputs (mod_lipid_qc_intensity_server_helpers.R:126-271).
 #' @noRd
@@ -179,6 +267,23 @@ registerOmicQcIntensity <- function(input, output, session, workflow_data, omic_
     working <- config$qc$notification_ids[["intensity"]]
     stats <- shiny::reactiveVal(NULL)
     plot <- shiny::reactiveVal(NULL)
+
+    # KIT-319: keyed on the head state's reference; it runs again after Apply or Revert (`stats` changes), not when a
+    # slider moves.
+    seen <- new.env(parent = emptyenv())
+    hint <- shiny::reactive({
+        stats()
+        shiny::req(workflow_data$state_manager)
+        manager <- workflow_data$state_manager
+        reference <- tryCatch(getWorkflowStateReference(manager), error = function(e) NULL)
+        if (is.null(reference) || !identical(reference, seen$reference)) {
+            seen$assays <- omicQcConcentrationHints(config, manager)
+            seen$reference <- reference
+        }
+        seen$assays
+    })
+    output$concentration_hint <- shiny::renderUI(omicQcConcentrationHintUi(hint(),
+        input$intensity_cutoff_percentile %||% 10L))
 
     apply_after_start <- qcClickAfterStart(input, "apply_filter")
     shiny::observeEvent(input$apply_filter, {
