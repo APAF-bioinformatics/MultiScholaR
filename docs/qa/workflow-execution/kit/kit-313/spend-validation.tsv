@@ -1,0 +1,5 @@
+run_name	run_id	job_minutes	core_hours	cumulative_core_hours_section5
+k313-pilot-s1-ecdb3c8d	47490507508	28.8	1.92	1.92
+k313-pilot-s2-ecdb3c8d	47490511830	34.0	2.27	4.19
+k313-pilot-s3-ecdb3c8d	47490513830	76.9	5.13	9.32
+k313-pilot-s4-ecdb3c8d	47490516011	30.8	2.05	11.37
