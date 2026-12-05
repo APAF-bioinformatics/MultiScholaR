@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-313 head B: new and changed test files, base head A (fd14c8f1e) plus the head-B test files versus head B e35a831f; predictions HB1",
+  "label": "KIT-313 head B (b), base 457842b7 versus head e35a831f",
+  "package_commit": "e35a831fafdb3365bd30300dae82d3c51aeef003",
+  "base_commit": "457842b74bd6103afa4637037168490c1a6ff517",
+  "tools_ref": "",
+  "tests": [
+    "test-kit129-run-path.R",
+    "test-kit313-first-pass-cap-and-check.R",
+    "test-kit313-replay-091-records.R",
+    "test-omic-norm-ruv-design.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

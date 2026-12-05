@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-313 head B: dependents (reduced list, ceiling) and R CMD check, base head A (fd14c8f1e) versus head B e35a831f; predictions HB1",
+  "label": "KIT-313 head B (c)(d), base fd14c8f1 versus head e35a831f",
+  "package_commit": "e35a831fafdb3365bd30300dae82d3c51aeef003",
+  "base_commit": "fd14c8f1e03b33d840e654041d146b5f0c8312cd",
+  "tools_ref": "",
+  "tests": [
+    "test-dia-limpa-ruv-rules.R",
+    "test-kit127-omics-ruv-factors.R",
+    "test-kit174-ruv-grouping.R",
+    "test-kit224-ruv-feature-levels.R",
+    "test-kit315-lipid-metab-ruv-panel.R",
+    "test-prot-ruv-factors-in-model.R",
+    "test-trx-ruv-designs.R",
+    "test-workflow-analysis-record.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
