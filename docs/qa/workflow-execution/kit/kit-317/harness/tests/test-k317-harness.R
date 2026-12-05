@@ -655,7 +655,7 @@ test_that("N-04/P-02/P-04: the three per-job maps are the builder's output, hold
         all_units[[jb]] <- mu
     }
     expect_identical(sum(lengths(all_units)), length(unique(unlist(all_units))) + 0L + sum(duplicated(unlist(all_units))))
-    expect_identical(Reduce(`+`, fpn_n), c(trx = 5L, other = 10L))      # 15 first_pass_nulls pairs: 5 transcriptomics, 10 other omics
+    expect_identical(Reduce(`+`, fpn_n), c(trx = 6L, other = 10L))      # 16 first_pass_nulls pairs: 6 transcriptomics (5 + the quartet_batch refusal unit, r0.5 H-03), 10 other omics
     for (id in c("l0-seqc-site", "l0-qpair-refusal", "l0-lipid-identity", "l0-lipid-s3-refusal")) {
         row <- cells[cells$l0_id == id, ]
         expect_identical(row$source_file, "docs/qa/kit-317/baseline-091/manifest.tsv", info = id)
@@ -1357,6 +1357,6 @@ test_that("H-03: l0-cells.tsv carries the quartet_batch refusal unit P_ILM_L6_B1
     expect_match(r$note, "ruv_factors_follow_groups", fixed = TRUE)
     m <- utils::read.delim(file.path(hdir, "l0-map-b.tsv"), colClasses = "character", na.strings = character())
     q <- m[grepl("^[^|]*\\|qbatch-P_ILM_L6_B1\\|", m$l0_key) & m$kind == "baseline", ]
-    expect_true(nrow(q) >= 1L)
-    expect_true(all(q$fields == "fingerprint;matrix_pre_ruv"))
+    expect_setequal(vapply(strsplit(q$l0_key, "|", fixed = TRUE), `[`, "", 4L), c("first_pass_nulls", "none"))      # one pair per option the unit runs
+    expect_identical(q$fields[grepl("\\|first_pass_nulls\\|", q$l0_key)], "fingerprint;matrix_pre_ruv")      # the refusal cell has no call counts to compare
 })

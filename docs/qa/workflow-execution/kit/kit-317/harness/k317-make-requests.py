@@ -57,7 +57,7 @@ JOBS = [
 BATCH3 = "batch_in_model,groups_all_features_batch,none"; BATCH2 = "batch_in_model,groups_all_features_batch"
 BD_PLAN = {
     ("r2-lfq-tmt", "R0-full"): (BATCH3, "", 6, 3),
-    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 3),      # available: the batch options carry no technical-replicate precondition (mod_omic_norm_panels.R, omicNormRuvUnavailableReason); read from the code only, not yet run through the GUI (the Addendum 8 check covers it)
+    ("r3-tmt-tech", "tmt_tech-full"): (BATCH3, "", 2, 3),      # available: the batch options carry no technical-replicate precondition (mod_omic_norm_panels.R, omicNormRuvUnavailableReason); GUI check 5 (run 47521462177) completed both tmt_tech batch cells, applied design equal to the requested one, 5-level Mixture
     ("r4a-trx-quartet-bal-pairs", "re:^qbal"): (BATCH3, "", 5, 3),
     ("r4a-trx-quartet-bal-pairs", "re:^qpair-"): (BATCH2, "", 60, 19.2),      # refusal-only: 24 cells at 0.8, no none (BD)
     ("r5a-trx-airway-seqc", "airway-full"): (BATCH3, "", 5, 3),

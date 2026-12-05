@@ -43,11 +43,13 @@ for c in cells:
     rs = os.path.join(root, ud, "records-summary.tsv")
     for r in csv.DictReader(open(rs, newline=""), delimiter="\t"):
         if r["induced"]: continue
+        if r["option"] not in (c["opts"] + "," + c["n2"] + "," + c["designb"]).split(","): continue      # r0.5 H-03: one pair per option this L0 cell runs (the quartet_batch refusal unit runs first_pass_nulls and none only)
         key = "|".join([st, c["units"], c["route"], r["option"], r["variant"], r["design"]])
         # supplied cells compare the matched count; first_pass_nulls on a transcriptomics route is a changed option (KIT-313: RUVs in place of RUVg), so its call counts are expected to
         # differ from 0.9.1 and are not compared (amended r0.5 T-04, Round 4 ruling 3; U-04); the other omics keep the counts, so L0 tests the non-transcriptomics identity prediction blind
+        # r0.5 H-01 (KIT-318, VAL-654, 4.2a): the transcriptomics legacy_automatic and legacy_manual pairs drop call_counts too (the legacy grid's RUVs factors move W and the calls by design)
         fields = ("controls_matched" if r["option"] == "supplied_controls" else
-                  "fingerprint;matrix_pre_ruv" if (r["option"] == "first_pass_nulls" and c["route"] == "trx_screen") else "fingerprint;matrix_pre_ruv;call_counts")
+                  "fingerprint;matrix_pre_ruv" if (r["option"] in ("first_pass_nulls", "legacy_automatic", "legacy_manual") and c["route"] == "trx_screen") else "fingerprint;matrix_pre_ruv;call_counts")
         rows.setdefault(c["job"], []).append(dict(pair_id=f"{c['l0_id']}:{r['run']}", kind="baseline", l0_key=key, ref_key=f"{ud}#{r['run']}", fields=fields))
 # S3 (PROVISIONAL until KIT-314 lands): within-job pairs of the design BD cells, which have no 0.9.1 baseline (1.3): every BD batch option shares the fingerprint and the
 # pre-RUV matrix of the BD `none`; the BD `none` matrix equals design A's (its fingerprint differs by design). A refusal-only unit (qpair, lipid_s3) runs only its two batch
