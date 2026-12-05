@@ -1,0 +1,36 @@
+{
+  "requested_by": "KIT-313 5.2 setting step (analysis script ad8dfe487 sha256 4f9cc187, seed table 8c5b556b): runs k313_limits.R set on the merged setting outputs of the 100 shards (package AN2 55afa951) from branch kit-313-setting-data; one run, ceiling 3 core-h",
+  "label": "KIT-313 set step run commit ec16b825",
+  "package_commit": "ec16b82539d14435e4e2accc7b522672b6c8d495",
+  "base_commit": "none",
+  "tools_ref": "ec16b82539d14435e4e2accc7b522672b6c8d495",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "digest"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313/analysis/run-set.R",
+      "args": [
+        "k313-set-out",
+        "k313-setting-55afa951"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313-set-out",
+      "out_pattern": "\\.(tsv|txt|sha256)$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [
+    "kit-313-setting-data"
+  ],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
