@@ -185,10 +185,31 @@ test_that("(T8) the limits table holds the shipped-share rows of section 5: sche
     }
 })
 
+test_that("(T8, VAL-644 (2)) the transcriptomics 3 per group, 2 groups, k = 2 row applies to 3 per group only; no other row is restricted", {
+    limits <- ruvDesignCorrelationLimits()
+    stratum <- function(spg, k, bound = "refusal", groups = 2L) ruvDesignCorrelationStratum(limits, "transcriptomics", "RUVs", groups, k, spg, bound)
+    expect_identical(stratum(3L, 2L)$refuse_above, 0.0844785137323694)
+    for (spg in c(4L, 5L, 6L, 8L, 12L)) {
+        expect_null(stratum(spg, 2L), info = spg)
+        # outside the domain, so the check refuses nothing there whatever the value
+        expect_identical(ruvDesignCorrelationCheck(cbind(rep(c(1, -1), each = spg), (seq_len(2L * spg) - spg)^2), rep(c("A", "B"), each = spg), "transcriptomics",
+            "RUVs", limits)$ruv_design_correlation_refusal_domain, "outside", info = spg)
+    }
+    # k = 1 at 4 per group still uses the 3 per group row; the other rows keep their size ranges
+    expect_identical(stratum(4L, 1L)$samples_per_group, 3L)
+    expect_identical(stratum(7L, 1L)$samples_per_group, 6L)
+    expect_identical(sum(!is.na(limits$max_samples_per_group)), 1L)
+    expect_identical(limits$max_samples_per_group[!is.na(limits$max_samples_per_group)], 3L)
+    # a planted row with a size maximum is used up to it and not above (the lookup, with and without the column)
+    planted <- cbind(kit313Limits("lipidomics", "RUV-III", 3L, 2L, 1L, NA, 0.5), max_samples_per_group = 4L)
+    expect_identical(ruvDesignCorrelationStratum(planted, "lipidomics", "RUV-III", 2L, 1L, 4L, "refusal")$samples_per_group, 3L)
+    expect_null(ruvDesignCorrelationStratum(planted, "lipidomics", "RUV-III", 2L, 1L, 5L, "refusal"))
+})
+
 test_that("(T8) the limits table schema; a design outside every row is outside the domain and nothing refuses", {
     limits <- ruvDesignCorrelationLimits()
     expect_identical(names(limits), c("omic", "estimator", "samples_per_group", "groups", "k", "warn_above", "refuse_above", "basis",
-        "setting_run", "acceptance_run", "warn_acceptance_outcome", "refuse_acceptance_outcome"))
+        "setting_run", "acceptance_run", "warn_acceptance_outcome", "refuse_acceptance_outcome", "max_samples_per_group"))
     set.seed(8)
     group <- rep(c("A", "B"), each = 6L)
     W <- cbind(as.numeric(group == "A") + 0.01 * stats::rnorm(12L))
@@ -493,6 +514,9 @@ test_that("(T7) the assumption is in the preset text of every omic, the record w
     assumption <- omicGuiRuvFirstPassAssumption("genes")
     expect_match(assumption, "at most 75% of the genes", fixed = TRUE)
     expect_match(assumption, "may stop when they do for designs it has been checked on", fixed = TRUE)
+    # VAL-644 (1): where the stops fall, and that every other option stays available
+    expect_match(assumption, "A stop falls mainly on data with no unwanted factor, where skipping RUV costs little; every other option stays available.",
+        fixed = TRUE)
     empty <- utils::head(ruvDesignCorrelationLimits(), 0L)
     local_mocked_bindings(ruvDesignCorrelationLimits = function() empty, .package = "MultiScholaR")
     expect_match(omicGuiRuvFirstPassAssumption("genes"), "may show a warning", fixed = TRUE)

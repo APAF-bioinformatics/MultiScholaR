@@ -1824,7 +1824,8 @@ omicGuiRuvFirstPassAssumption <- function(features) {
         "first test of the groups (%s). If many %s do change, the factors can absorb the differences between your groups. The app",
         "checks whether the estimated factors almost coincide with your groups"), features, features, kept, features),
         if (any(ruvDesignCorrelationLimits()$refuse_acceptance_outcome %in% "accepted")) {
-            ", and may stop when they do for designs it has been checked on; for other designs it may show a warning."
+            paste0(", and may stop when they do for designs it has been checked on; for other designs it may show a warning. ",
+                "A stop falls mainly on data with no unwanted factor, where skipping RUV costs little; every other option stays available.")
         } else ", and may show a warning when they do.")
 }
 

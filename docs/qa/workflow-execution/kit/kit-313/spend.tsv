@@ -28,3 +28,5 @@ k313-set-an3-8eeba204	47519364701	12.3	0.82	183.20
 k313-accept-66b95fcd	47528887122	9.3	0.62	183.82
 k313-accept-bycell-0be3681c	47529931671	13.4	0.89	184.71
 # note: KIT-313 engineering ceiling is 215 core-h under VAL-631 (3) (190 under VAL-612, 176 under VAL-604); cumulative 184.71 after the acceptance step and its by-cell description
+k313-headb-new-files-e35a831f	47544736318	46.0	3.07	187.78
+k313-headb-dependents-check-e35a831f	47544733253	87.0	5.80	193.58

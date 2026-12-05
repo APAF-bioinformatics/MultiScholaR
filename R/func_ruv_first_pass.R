@@ -207,19 +207,23 @@ ruvDesignCorrelationReference <- function(group, k, draws = 2000L, level = 0.95)
 #' share of failing runs reached the marks; best detection 43.6 percent): `warn_above` is NA everywhere and the warning
 #' outside the domain is the reference capped at `refuse_above`. Lipidomics and metabolomics share one set of rows (one
 #' lipid-class simulator, S4). Strata below 1,000 null seeds have no row (VAL-617).
+#' Owner decision VAL-644 (2): the transcriptomics 3 per group x 2 groups, k = 2 row applies to 3 per group only
+#' (`max_samples_per_group` = 3; 18.4 percent of the acceptance runs of 6 or more per group exceed it, failing the 5 percent
+#' rule), so a two-group k = 2 transcriptomics design with 4 or more per group is outside both domains.
 #' The UVR-070 table (`ruvGroupAssociationThresholds`) is not this table and is not changed.
 #' Each bound has its own domain and its own acceptance outcome (the split domain of 5.3): `warn_above` (NA = no warning
 #' domain) with `warn_acceptance_outcome`, `refuse_above` (NA = no refusal domain) with `refuse_acceptance_outcome`.
 #' @return A data frame: `omic`, `estimator` (`RUVs`, `RUV-III`), `samples_per_group`, `groups`, `k`, `warn_above`,
 #'   `refuse_above`, `basis` (`simulator`), `setting_run`, `acceptance_run`, `warn_acceptance_outcome`,
-#'   `refuse_acceptance_outcome`.
+#'   `refuse_acceptance_outcome`, `max_samples_per_group` (NA = no upper size; the largest smallest-group size the row applies
+#'   to).
 #' @noRd
 ruvDesignCorrelationLimits <- function() {
-    row <- function(omic, estimator, samples_per_group, groups, k, refuse_above, refuse_outcome) {
+    row <- function(omic, estimator, samples_per_group, groups, k, refuse_above, refuse_outcome, max_samples_per_group = NA_integer_) {
         data.frame(omic = omic, estimator = estimator, samples_per_group = samples_per_group, groups = groups, k = k,
             warn_above = NA_real_, refuse_above = refuse_above, basis = "simulator", setting_run = "47519364701",
             acceptance_run = "47528887122", warn_acceptance_outcome = NA_character_, refuse_acceptance_outcome = refuse_outcome,
-            stringsAsFactors = FALSE)
+            max_samples_per_group = max_samples_per_group, stringsAsFactors = FALSE)
     }
     rbind(
         row("dia_limpa", "RUV-III", 3L, 2L, 1L, 0.497475658976514, "accepted"),
@@ -247,7 +251,7 @@ ruvDesignCorrelationLimits <- function() {
         row("proteomics", "RUV-III", 3L, 4L, 1L, 0.0511914614943144, "accepted"),
         row("proteomics", "RUV-III", 3L, 6L, 1L, 0.0544546717769514, "accepted"),
         row("transcriptomics", "RUVs", 3L, 2L, 1L, 0.0813085063079291, "accepted"),
-        row("transcriptomics", "RUVs", 3L, 2L, 2L, 0.0844785137323694, "accepted"),
+        row("transcriptomics", "RUVs", 3L, 2L, 2L, 0.0844785137323694, "accepted", 3L),
         row("transcriptomics", "RUVs", 6L, 2L, 1L, 0.038983914371981, "accepted"),
         row("transcriptomics", "RUVs", 6L, 2L, 3L, 0.0682859581791925, "rejected"),
         row("transcriptomics", "RUVs", 12L, 2L, 1L, 0.0230402416213663, "accepted"),
@@ -269,9 +273,12 @@ ruvDesignCorrelationStratum <- function(limits, omic, estimator, groups, k, samp
     bound <- match.arg(bound)
     value <- if (bound == "warning") "warn_above" else "refuse_above"
     outcome <- if (bound == "warning") "warn_acceptance_outcome" else "refuse_acceptance_outcome"
+    # a row may name the largest smallest-group size it applies to (`max_samples_per_group`, NA = none; VAL-644 (2))
+    within <- if (is.null(limits$max_samples_per_group)) TRUE else is.na(limits$max_samples_per_group) |
+        samples_per_group <= limits$max_samples_per_group
     accepted <- limits[limits[[outcome]] %in% "accepted" & !is.na(limits[[value]]) & limits$omic %in% omic &
         limits$estimator %in% estimator & limits$groups %in% groups & limits$k %in% k &
-        limits$samples_per_group <= samples_per_group, , drop = FALSE]
+        limits$samples_per_group <= samples_per_group & within, , drop = FALSE]
     if (!nrow(accepted)) return(NULL)
     accepted[which.max(accepted$samples_per_group), , drop = FALSE]
 }
