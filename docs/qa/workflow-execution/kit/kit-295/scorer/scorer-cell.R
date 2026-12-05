@@ -338,13 +338,18 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
             }
             # cox-norm-test (VAL-651 (2)): class means of log2(first group / second group) before between-sample normalisation, same keys, same rows (aggregates only)
             pn_path <- file.path(cell_dir, "matrix_pre_norm.tsv")
-            if (file.exists(pn_path) && length(primary) == 2L) {
+            pn_err <- file.path(cell_dir, "pre-norm-error.txt")
+            if (file.exists(pn_err)) add("prenorm_diag", NA_real_, assay = a, contrast = ct, detail = gsub("[0-9]+", "<n>", paste(readLines(pn_err, warn = FALSE), collapse = " ")))
+            if (file.exists(pn_path) && length(primary) == 2L) tryCatch({
                 pn <- scMatrix(scReadTsv(pn_path))
                 pn <- pn[startsWith(rownames(pn), paste0(a, "\r")), , drop = FALSE]
                 gcol <- g_all[colnames(pn)]
-                m1 <- rowMeans(pn[, which(gcol == primary[[1L]]), drop = FALSE], na.rm = TRUE)
-                m2 <- rowMeans(pn[, which(gcol == primary[[2L]]), drop = FALSE], na.rm = TRUE)
+                i1 <- which(gcol == primary[[1L]]); i2 <- which(gcol == primary[[2L]])
+                m1 <- rowMeans(pn[, i1, drop = FALSE], na.rm = TRUE)
+                m2 <- rowMeans(pn[, i2, drop = FALSE], na.rm = TRUE)
                 lfc <- (m1 - m2)[paste(d_truth$assay, d_truth$feature_id, sep = "\r")]
+                add("prenorm_diag", NA_real_, assay = a, contrast = ct,
+                    detail = sprintf("rows %d cols %d g1 %d g2 %d finite %d of %d primary %s", nrow(pn), ncol(pn), length(i1), length(i2), sum(is.finite(lfc)), length(lfc), paste(primary, collapse = ",")))
                 d_pn <- d_truth
                 d_pn$log2fc <- as.numeric(lfc) * (if (identical(orient, -1L)) -1 else 1)
                 pn_t <- scTruthScore(d_pn, tr, NULL, ts$mode %||% "standard", ts$frame_rule %||% "uncentred")
@@ -356,7 +361,8 @@ scScoreCell <- function(rec_dir, cell_dir, plan, samples, base_cell_dir = NULL, 
                             detail = paste(id, pn_t$error$frame[[i]], pn_t$error$class[[i]]))
                     }
                 }
-            }
+            }, error = function(e) add("prenorm_diag", NA_real_, assay = a, contrast = ct, detail = gsub("[0-9]+", "<n>", substr(conditionMessage(e), 1L, 200L))))
+            if (!file.exists(pn_path)) add("prenorm_diag", NA_real_, assay = a, contrast = ct, detail = "matrix_pre_norm.tsv absent")
             fo <- sc_t$frame_offsets
             for (i in which(fo$frame != "uncentred")) {
                 add("frame_offset", fo$offset[[i]], status = fo$status[[i]], assay = a, contrast = ct, detail = paste(id, fo$frame[[i]]))
