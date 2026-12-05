@@ -1,0 +1,6 @@
+run	option	read_as	differs
+qbatch-R_BGI_L7_B1_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+qbatch-R_BGI_L7_B1_groups_all_features	groups_all_features	factors_in_model	FALSE
+qbatch-R_BGI_L7_B1_legacy_automatic	legacy_automatic	factors_in_model	FALSE
+qbatch-R_BGI_L7_B1_legacy_manual	legacy_manual	factors_in_model	FALSE
+qbatch-R_BGI_L7_B1_none	none	off	FALSE

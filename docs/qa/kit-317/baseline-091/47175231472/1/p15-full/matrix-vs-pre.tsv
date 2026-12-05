@@ -1,0 +1,7 @@
+run	option	read_as	differs
+p15-full_first_pass_nulls	first_pass_nulls	factors_in_model	FALSE
+p15-full_groups_all_features	groups_all_features	factors_in_model	FALSE
+p15-full_legacy_correction	legacy_correction	correction	TRUE
+p15-full_legacy_covariates	legacy_covariates	factors_in_model	FALSE
+p15-full_none	none	off	FALSE
+p15-full_supplied_controls	supplied_controls	factors_in_model	FALSE

@@ -1,0 +1,6 @@
+run	assay	contrast	tested	significant	up	down	k
+qpair-cross_platform-F7_first_pass_nulls	all	F7_vs_D6	22257	3	1	2	2
+qpair-cross_platform-F7_groups_all_features	all	F7_vs_D6	22257	8562	4482	4080	2
+qpair-cross_platform-F7_legacy_automatic	all	F7_vs_D6	22257	8480	4380	4100	2
+qpair-cross_platform-F7_legacy_manual	all	F7_vs_D6	22257	8587	4452	4135	2
+qpair-cross_platform-F7_none	all	F7_vs_D6	22257	8877	4388	4489	0

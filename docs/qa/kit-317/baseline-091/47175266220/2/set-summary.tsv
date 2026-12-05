@@ -1,0 +1,505 @@
+level	variant	design	option	measure	assay	contrast	detail	n_units	median	lower	upper	basis
+schurch_n6			first_pass_nulls	calls_call_rate	all	Snf2-WT		10	0.223747754315423	0.00913321328247617	0.376275536177267	p2.5-p97.5
+schurch_n6			first_pass_nulls	calls_calls	all	Snf2-WT		10	1364.5	55.825	2310.8	p2.5-p97.5
+schurch_n6			first_pass_nulls	calls_down	all	Snf2-WT		10	746.5	49.15	1159.725	p2.5-p97.5
+schurch_n6			first_pass_nulls	calls_tested	all	Snf2-WT		10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			first_pass_nulls	calls_up	all	Snf2-WT		10	618	6.675	1155.35	p2.5-p97.5
+schurch_n6			first_pass_nulls	control_call_share	all	Snf2-WT		10	0.125558688387636	0.00419280034194921	0.270441170568562	p2.5-p97.5
+schurch_n6			first_pass_nulls	control_calls	all	Snf2-WT		10	150.5	5.225	335.4	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_full	all		baseline	10	46.3501240627579	44.7272004318099	49.3668628571166	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_full	all		option	10	56.5665718077355	46.9173855226514	104.272500068727	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_mean	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_mean	all		option	10	56.5660067900129	46.917099892065	104.272450642499	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_primary	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_primary	all		option	10	56.5660067900129	46.917099892065	104.272450642499	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_b_primary	all		sensitivity linear approximation of the test's model	10	56.5660067900129	46.917099892065	104.272450642498	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_w	all		baseline	10	16.4210914910691	13.370157800268	18.9743740675154	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_w	all		option	10	8.03161957658716	7.25713880277973	8.86323747369987	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_w	all		sensitivity linear approximation of the test's model	10	8.03161957658716	7.25713880277972	8.86323747369988	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_w_df	all		baseline	10	20.2845429414425	18.056714288049	22.6733228036325	p2.5-p97.5
+schurch_n6			first_pass_nulls	D_w_df	all		option	10	13.5501844876993	12.7369991818304	14.5251665050342	p2.5-p97.5
+schurch_n6			first_pass_nulls	k_assay	all			10	2	2	3	p2.5-p97.5
+schurch_n6			first_pass_nulls	ks_distance	all	Snf2-WT	this cell	10	0.344467080154168	0.147189314495715	0.439811411411981	p2.5-p97.5
+schurch_n6			first_pass_nulls	lisi_group	all		baseline	10	1.00016890037999	1.00000003481438	1.00313551148017	p2.5-p97.5
+schurch_n6			first_pass_nulls	lisi_group	all		option	10	1	1	1	p2.5-p97.5
+schurch_n6			first_pass_nulls	lisi_group_full_space	all		baseline	10	1.00015974649693	1.00000015724471	1.00222734657381	p2.5-p97.5
+schurch_n6			first_pass_nulls	lisi_group_full_space	all		option	10	1	1	1.00000000000027	p2.5-p97.5
+schurch_n6			first_pass_nulls	n_common_features	all			10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			first_pass_nulls	n_unmapped_keys				10	0	0	0	p2.5-p97.5
+schurch_n6			first_pass_nulls	null_rate_p01	all	Snf2-WT		10	0.21752334094496	0.0564355922280298	0.331731684792584	p2.5-p97.5
+schurch_n6			first_pass_nulls	null_rate_p05	all	Snf2-WT		10	0.347557710267541	0.143874467577085	0.463193076157535	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin01	10	2119.5	879.45	2844.475	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin02	10	510.5	429.125	563.925	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin03	10	363	296.65	419.65	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin04	10	288.5	260.575	339.275	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin05	10	259.5	210.9	312.5	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin06	10	253.5	192.95	302.1	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin07	10	226.5	177.6	270.875	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin08	10	194	168.575	286.85	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin09	10	177	141.4	271.025	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin10	10	177.5	135.925	247.1	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin11	10	172	129.95	246.725	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin12	10	179.5	129.475	251.375	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin13	10	162.5	132.35	230.325	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin14	10	160	115.25	254.525	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin15	10	160	115.375	240.1	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin16	10	152.5	123.675	241.375	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin17	10	147.5	124.025	216.3	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin18	10	148.5	98.975	227.15	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin19	10	146.5	113.25	226.75	p2.5-p97.5
+schurch_n6			first_pass_nulls	p_hist	all	Snf2-WT	bin20	10	141.5	106.45	214.1	p2.5-p97.5
+schurch_n6			first_pass_nulls	partial_r2_df_resid	all		baseline	10	10	10	10	p2.5-p97.5
+schurch_n6			first_pass_nulls	partial_r2_df_resid	all		option	10	8	7	8	p2.5-p97.5
+schurch_n6			first_pass_nulls	partial_r2_group	all		baseline	10	0.352949794710248	0.291677232673432	0.454152832591125	p2.5-p97.5
+schurch_n6			first_pass_nulls	partial_r2_group	all		option	10	0.238890691802362	0.121339113699653	0.334676354800777	p2.5-p97.5
+schurch_n6			first_pass_nulls	pi0	all	Snf2-WT		10	0.466415412669963	0.34525172773408	0.707548840846975	p2.5-p97.5
+schurch_n6			first_pass_nulls	ratio_D_b_primary	all			10	1.20465995829883	0.960419484315474	2.3093344222672	p2.5-p97.5
+schurch_n6			first_pass_nulls	ratio_D_w	all			10	0.496280141501824	0.413708979383282	0.570928381787626	p2.5-p97.5
+schurch_n6			first_pass_nulls	ratio_S	all			10	2.66428782533357	1.94241656412772	4.26477848344534	p2.5-p97.5
+schurch_n6			first_pass_nulls	ratio_S_df	all			10	1.92287881816382	1.45820956306418	3.28975684382087	p2.5-p97.5
+schurch_n6			first_pass_nulls	rle_abs_median	all		baseline	10	0.00567613588639249	0.0035649609540767	0.0094480725780907	p2.5-p97.5
+schurch_n6			first_pass_nulls	rle_abs_median	all		option	10	0.00530758525217878	0.00201377455192576	0.00807608813410963	p2.5-p97.5
+schurch_n6			first_pass_nulls	rle_abs_median	all		sensitivity	10	0.00530758525217812	0.00201377455192727	0.00807608813410639	p2.5-p97.5
+schurch_n6			first_pass_nulls	rle_iqr	all		baseline	10	0.279760559745865	0.215453910558117	0.354640061215493	p2.5-p97.5
+schurch_n6			first_pass_nulls	rle_iqr	all		option	10	0.174996232013738	0.135700110296245	0.186899641551818	p2.5-p97.5
+schurch_n6			first_pass_nulls	rle_iqr	all		sensitivity	10	0.174996232013742	0.135700110296246	0.186899641551822	p2.5-p97.5
+schurch_n6			first_pass_nulls	S	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			first_pass_nulls	S	all		option	10	6.66515083459976	5.75079430468721	13.5847453662619	p2.5-p97.5
+schurch_n6			first_pass_nulls	S	all		sensitivity linear approximation of the test's model	10	6.66515083459976	5.75079430468721	13.5847453662619	p2.5-p97.5
+schurch_n6			first_pass_nulls	S_df	all		baseline	10	2.32029020966949	2.0568624294988	2.6527160607049	p2.5-p97.5
+schurch_n6			first_pass_nulls	S_df	all		option	10	4.11920184094533	3.47126148024488	8.07053147378219	p2.5-p97.5
+schurch_n6			first_pass_nulls	S_df	all		sensitivity linear approximation of the test's model	10	4.11920184094533	3.47126148024488	8.07053147378216	p2.5-p97.5
+schurch_n6			first_pass_nulls	S_mean	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			first_pass_nulls	S_mean	all		option	10	6.66515083459976	5.75079430468721	13.5847453662619	p2.5-p97.5
+schurch_n6			first_pass_nulls	samples_matched			exact	10	12	12	12	p2.5-p97.5
+schurch_n6			first_pass_nulls	samples_retained				10	12	12	12	p2.5-p97.5
+schurch_n6			first_pass_nulls	seconds				10	117.816846489906	115.344495618344	121.090722453594	p2.5-p97.5
+schurch_n6			first_pass_nulls	silhouette_group	all		baseline	10	0.622276893367224	0.555696972888793	0.694532269126653	p2.5-p97.5
+schurch_n6			first_pass_nulls	silhouette_group	all		option	10	0.809526240367378	0.782431172804264	0.908087470053196	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_bias	all	Snf2-WT	k163 uncentred null	10	-0.0431558821018557	-0.155190027349923	-0.0207599670690719	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_calls_on_excluded_reference	all	Snf2-WT	k163	10	17.5	0	27.55	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_calls_outside_reference	all	Snf2-WT	k163	10	150.5	5.225	335.4	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_error_n	all	Snf2-WT	k163 uncentred null	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_error_n	all	Snf2-WT	k163 uncentred positive	10	0	0	0	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_fdp	all	Snf2-WT	k163	10	0.241846122659519	0.105397173789736	0.343108335644209	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_calls	all	Snf2-WT	k163	10	1349	55.825	2286.375	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_false_calls	all	Snf2-WT	k163	10	251	9.45	580.075	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_null_calls	all	Snf2-WT	k163	10	150.5	5.225	335.4	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_nulls_tested	all	Snf2-WT	k163	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_positive_direction_only	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_positive_no_sign	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_positives_tested	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_scored	all	Snf2-WT	k163	10	6002	5949.525	6065.3	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_tested	all	Snf2-WT	k163	10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_true_calls	all	Snf2-WT	k163	10	958	45.275	1765.925	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_true_calls_in_denominator	all	Snf2-WT	k163	10	958	45.275	1765.925	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_true_calls_outside_denominator	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_truth_not_scored	all	Snf2-WT	k163	10	241	198.9	254.625	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_unmapped	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_n_wrong_sign_calls	all	Snf2-WT	k163	10	119	3.675	301.925	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_null_call_rate	all	Snf2-WT	k163	10	0.125558688387636	0.00419280034194921	0.270441170568562	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_rmse	all	Snf2-WT	k163 uncentred null	10	0.571797304855221	0.321019822182082	1.29368513918068	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_tpr	all	Snf2-WT	k163	10	0.199636943700486	0.00944789375751245	0.367653031798686	p2.5-p97.5
+schurch_n6			first_pass_nulls	truth_tpr_denominator	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			groups_all_features	calls_call_rate	all	Snf2-WT		10	0.524303730866326	0.427937920288667	0.612246820248511	p2.5-p97.5
+schurch_n6			groups_all_features	calls_calls	all	Snf2-WT		10	3197	2602.275	3747.925	p2.5-p97.5
+schurch_n6			groups_all_features	calls_down	all	Snf2-WT		10	1619	1368.925	1946.675	p2.5-p97.5
+schurch_n6			groups_all_features	calls_tested	all	Snf2-WT		10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			groups_all_features	calls_up	all	Snf2-WT		10	1576.5	1233.35	1804.85	p2.5-p97.5
+schurch_n6			groups_all_features	control_call_share	all	Snf2-WT		10	0.170317725752508	0.0557404747824618	0.320352211538462	p2.5-p97.5
+schurch_n6			groups_all_features	control_calls	all	Snf2-WT		10	205.5	68.55	399.9	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_full	all		baseline	10	46.3501240627579	44.7272004318099	49.3668628571166	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_full	all		option	10	45.0401880167882	43.6818002570909	45.8558220619697	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_mean	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_mean	all		option	10	45.0396142311783	43.6817206338063	45.8554002960145	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_primary	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_primary	all		option	10	45.0396142311783	43.6817206338063	45.8554002960145	p2.5-p97.5
+schurch_n6			groups_all_features	D_b_primary	all		sensitivity linear approximation of the test's model	10	45.0396142311784	43.6817206338063	45.8554002960145	p2.5-p97.5
+schurch_n6			groups_all_features	D_w	all		baseline	10	16.4210914910691	13.370157800268	18.9743740675154	p2.5-p97.5
+schurch_n6			groups_all_features	D_w	all		option	10	7.97975150555749	6.54932595456101	8.58337015685589	p2.5-p97.5
+schurch_n6			groups_all_features	D_w	all		sensitivity linear approximation of the test's model	10	7.9797515055575	6.54932595456101	8.58337015685589	p2.5-p97.5
+schurch_n6			groups_all_features	D_w_df	all		baseline	10	20.2845429414425	18.056714288049	22.6733228036325	p2.5-p97.5
+schurch_n6			groups_all_features	D_w_df	all		option	10	13.3059735404066	11.9020674014619	14.3867104325481	p2.5-p97.5
+schurch_n6			groups_all_features	k_assay	all			10	2	2	3	p2.5-p97.5
+schurch_n6			groups_all_features	ks_distance	all	Snf2-WT	this cell	10	0.542246889808752	0.475031925110505	0.604453201163055	p2.5-p97.5
+schurch_n6			groups_all_features	lisi_group	all		baseline	10	1.00016890037999	1.00000003481438	1.00313551148017	p2.5-p97.5
+schurch_n6			groups_all_features	lisi_group	all		option	10	1	1	1.00000000000001	p2.5-p97.5
+schurch_n6			groups_all_features	lisi_group_full_space	all		baseline	10	1.00015974649693	1.00000015724471	1.00222734657381	p2.5-p97.5
+schurch_n6			groups_all_features	lisi_group_full_space	all		option	10	1	1	1.00000000000133	p2.5-p97.5
+schurch_n6			groups_all_features	n_common_features	all			10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			groups_all_features	n_unmapped_keys				10	0	0	0	p2.5-p97.5
+schurch_n6			groups_all_features	null_rate_p01	all	Snf2-WT		10	0.453370841338058	0.372573748213407	0.543662103372547	p2.5-p97.5
+schurch_n6			groups_all_features	null_rate_p05	all	Snf2-WT		10	0.575306060509395	0.503762535438975	0.647998849225051	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin01	10	3508	3063.3	3966.8	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin02	10	395.5	323.975	429.1	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin03	10	265.5	217.25	302.525	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin04	10	211	185.225	238.175	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin05	10	184	135.85	208.175	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin06	10	158	115.275	177.1	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin07	10	129.5	108.45	152.55	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin08	10	122.5	91.45	144.75	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin09	10	103.5	88.675	154.75	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin10	10	110.5	86.025	141.1	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin11	10	98.5	84.225	140.475	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin12	10	95.5	80.675	137.5	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin13	10	85.5	72.125	124.975	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin14	10	93	81.45	105.425	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin15	10	84	62.7	112.975	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin16	10	91	63	102.325	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin17	10	92	71.925	109.2	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin18	10	94	71.8	103.55	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin19	10	87	73.125	102.55	p2.5-p97.5
+schurch_n6			groups_all_features	p_hist	all	Snf2-WT	bin20	10	81.5	60	105.975	p2.5-p97.5
+schurch_n6			groups_all_features	partial_r2_df_resid	all		baseline	10	10	10	10	p2.5-p97.5
+schurch_n6			groups_all_features	partial_r2_df_resid	all		option	10	8	7	8	p2.5-p97.5
+schurch_n6			groups_all_features	partial_r2_group	all		baseline	10	0.352949794710248	0.291677232673432	0.454152832591125	p2.5-p97.5
+schurch_n6			groups_all_features	partial_r2_group	all		option	10	0.497429683777478	0.378429107611674	0.616092536283337	p2.5-p97.5
+schurch_n6			groups_all_features	pi0	all	Snf2-WT		10	0.277195442047252	0.206317242601944	0.324651580910035	p2.5-p97.5
+schurch_n6			groups_all_features	ratio_D_b_primary	all			10	0.97347208212502	0.906115569529471	0.980651550590207	p2.5-p97.5
+schurch_n6			groups_all_features	ratio_D_w	all			10	0.474504845585964	0.407214053385973	0.513506245929441	p2.5-p97.5
+schurch_n6			groups_all_features	ratio_S	all			10	2.04151772356865	1.82602998771209	2.39882377035872	p2.5-p97.5
+schurch_n6			groups_all_features	ratio_S_df	all			10	1.47955191183852	1.3444152820714	1.67317190076201	p2.5-p97.5
+schurch_n6			groups_all_features	rle_abs_median	all		baseline	10	0.00567613588639249	0.0035649609540767	0.0094480725780907	p2.5-p97.5
+schurch_n6			groups_all_features	rle_abs_median	all		option	10	0.00500969315517008	0.00205334046401181	0.00788827142603216	p2.5-p97.5
+schurch_n6			groups_all_features	rle_abs_median	all		sensitivity	10	0.00500969315516897	0.00205334046401293	0.00788827142603175	p2.5-p97.5
+schurch_n6			groups_all_features	rle_iqr	all		baseline	10	0.279760559745865	0.215453910558117	0.354640061215493	p2.5-p97.5
+schurch_n6			groups_all_features	rle_iqr	all		option	10	0.175585551981465	0.123550323736513	0.182473324952771	p2.5-p97.5
+schurch_n6			groups_all_features	rle_iqr	all		sensitivity	10	0.175585551981488	0.123550323736511	0.182473324952774	p2.5-p97.5
+schurch_n6			groups_all_features	S	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			groups_all_features	S	all		option	10	5.58765189696403	5.253577485962	6.7647681459072	p2.5-p97.5
+schurch_n6			groups_all_features	S	all		sensitivity linear approximation of the test's model	10	5.58765189696403	5.253577485962	6.7647681459072	p2.5-p97.5
+schurch_n6			groups_all_features	S_df	all		baseline	10	2.32029020966949	2.0568624294988	2.6527160607049	p2.5-p97.5
+schurch_n6			groups_all_features	S_df	all		option	10	3.3650056355357	3.12817603347528	3.68566821960663	p2.5-p97.5
+schurch_n6			groups_all_features	S_df	all		sensitivity linear approximation of the test's model	10	3.3650056355357	3.12817603347528	3.68566821960663	p2.5-p97.5
+schurch_n6			groups_all_features	S_mean	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			groups_all_features	S_mean	all		option	10	5.58765189696403	5.253577485962	6.7647681459072	p2.5-p97.5
+schurch_n6			groups_all_features	samples_matched			exact	10	12	12	12	p2.5-p97.5
+schurch_n6			groups_all_features	samples_retained				10	12	12	12	p2.5-p97.5
+schurch_n6			groups_all_features	seconds				10	116.723101377487	112.805558365583	119.650321024656	p2.5-p97.5
+schurch_n6			groups_all_features	silhouette_group	all		baseline	10	0.622276893367224	0.555696972888793	0.694532269126653	p2.5-p97.5
+schurch_n6			groups_all_features	silhouette_group	all		option	10	0.773833387137904	0.761073249742264	0.815235517911877	p2.5-p97.5
+schurch_n6			groups_all_features	truth_bias	all	Snf2-WT	k163 uncentred null	10	-0.0164671665546737	-0.0319858627865248	0.00564421306871222	p2.5-p97.5
+schurch_n6			groups_all_features	truth_calls_on_excluded_reference	all	Snf2-WT	k163	10	19.5	8.675	26.775	p2.5-p97.5
+schurch_n6			groups_all_features	truth_calls_outside_reference	all	Snf2-WT	k163	10	205.5	68.55	399.9	p2.5-p97.5
+schurch_n6			groups_all_features	truth_error_n	all	Snf2-WT	k163 uncentred null	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			groups_all_features	truth_error_n	all	Snf2-WT	k163 uncentred positive	10	0	0	0	p2.5-p97.5
+schurch_n6			groups_all_features	truth_fdp	all	Snf2-WT	k163	10	0.0627962264686087	0.026216000272805	0.120418486755174	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_calls	all	Snf2-WT	k163	10	3178.5	2585.75	3726.275	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_false_calls	all	Snf2-WT	k163	10	212	69.9	449.6	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_null_calls	all	Snf2-WT	k163	10	205.5	68.55	399.9	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_nulls_tested	all	Snf2-WT	k163	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_positive_direction_only	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_positive_no_sign	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_positives_tested	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_scored	all	Snf2-WT	k163	10	6002	5949.525	6065.3	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_tested	all	Snf2-WT	k163	10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_true_calls	all	Snf2-WT	k163	10	2985.5	2491.65	3351.175	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_true_calls_in_denominator	all	Snf2-WT	k163	10	2985.5	2491.65	3351.175	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_true_calls_outside_denominator	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_truth_not_scored	all	Snf2-WT	k163	10	241	198.9	254.625	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_unmapped	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			groups_all_features	truth_n_wrong_sign_calls	all	Snf2-WT	k163	10	13	0.9	49.7	p2.5-p97.5
+schurch_n6			groups_all_features	truth_null_call_rate	all	Snf2-WT	k163	10	0.170317725752508	0.0557404747824618	0.320352211538462	p2.5-p97.5
+schurch_n6			groups_all_features	truth_rmse	all	Snf2-WT	k163 uncentred null	10	0.211189894725977	0.181959097270997	0.279606484699785	p2.5-p97.5
+schurch_n6			groups_all_features	truth_tpr	all	Snf2-WT	k163	10	0.622030360272642	0.525026706533859	0.699841590067151	p2.5-p97.5
+schurch_n6			groups_all_features	truth_tpr_denominator	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			legacy_automatic	calls_call_rate	all	Snf2-WT		10	0.482923427636833	0.392778348199781	0.655228566406054	p2.5-p97.5
+schurch_n6			legacy_automatic	calls_calls	all	Snf2-WT		10	2948.5	2405.05	3983.9	p2.5-p97.5
+schurch_n6			legacy_automatic	calls_down	all	Snf2-WT		10	1510.5	1220.65	2010.5	p2.5-p97.5
+schurch_n6			legacy_automatic	calls_tested	all	Snf2-WT		10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			legacy_automatic	calls_up	all	Snf2-WT		10	1438	1137.15	1973.4	p2.5-p97.5
+schurch_n6			legacy_automatic	control_call_share	all	Snf2-WT		10	0.099262217552723	0.0105151821862348	0.508310747995425	p2.5-p97.5
+schurch_n6			legacy_automatic	control_calls	all	Snf2-WT		10	118	12.75	612.325	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_full	all		baseline	10	46.3501240627579	44.7272004318099	49.3668628571166	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_full	all		option	10	46.3789281015031	45.2815919553917	54.6493885113624	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_mean	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_mean	all		option	10	46.3769432036655	45.2806397281952	54.6472788728491	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_primary	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_primary	all		option	10	46.3769432036655	45.2806397281952	54.6472788728491	p2.5-p97.5
+schurch_n6			legacy_automatic	D_b_primary	all		sensitivity linear approximation of the test's model	10	46.3769432036655	45.2806397281952	54.6472788728486	p2.5-p97.5
+schurch_n6			legacy_automatic	D_w	all		baseline	10	16.4210914910691	13.370157800268	18.9743740675154	p2.5-p97.5
+schurch_n6			legacy_automatic	D_w	all		option	10	10.6731437158768	8.6793738938685	14.6787716945857	p2.5-p97.5
+schurch_n6			legacy_automatic	D_w	all		sensitivity linear approximation of the test's model	10	10.6731437158768	8.67937389386851	14.6787716945858	p2.5-p97.5
+schurch_n6			legacy_automatic	D_w_df	all		baseline	10	20.2845429414425	18.056714288049	22.6733228036325	p2.5-p97.5
+schurch_n6			legacy_automatic	D_w_df	all		option	10	16.2220461610204	14.1244650710793	19.6124097598987	p2.5-p97.5
+schurch_n6			legacy_automatic	k_assay	all			10	2	1	2	p2.5-p97.5
+schurch_n6			legacy_automatic	ks_distance	all	Snf2-WT	this cell	10	0.523050740355073	0.463881485501427	0.641930397776387	p2.5-p97.5
+schurch_n6			legacy_automatic	lisi_group	all		baseline	10	1.00016890037999	1.00000003481438	1.00313551148017	p2.5-p97.5
+schurch_n6			legacy_automatic	lisi_group	all		option	10	1.00000000007579	1	1.00000799456894	p2.5-p97.5
+schurch_n6			legacy_automatic	lisi_group_full_space	all		baseline	10	1.00015974649693	1.00000015724471	1.00222734657381	p2.5-p97.5
+schurch_n6			legacy_automatic	lisi_group_full_space	all		option	10	1.00000000007518	1.00000000000002	1.00001008992483	p2.5-p97.5
+schurch_n6			legacy_automatic	n_common_features	all			10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			legacy_automatic	n_unmapped_keys				10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_automatic	null_rate_p01	all	Snf2-WT		10	0.413403760951675	0.339323319245942	0.584548454738745	p2.5-p97.5
+schurch_n6			legacy_automatic	null_rate_p05	all	Snf2-WT		10	0.546395630350425	0.48256125509074	0.68683974820445	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin01	10	3336	2952.675	4176.1	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin02	10	441	298.45	489	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin03	10	286	206.275	330.975	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin04	10	221.5	143.575	244.525	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin05	10	187.5	138.225	218.7	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin06	10	164.5	110.475	200.55	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin07	10	149	102.9	184.975	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin08	10	131	93.475	155.325	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin09	10	121	70.15	147.425	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin10	10	115.5	93.575	136.175	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin11	10	107.5	65.575	134.55	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin12	10	105	74.225	126.3	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin13	10	90.5	63.925	134	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin14	10	105.5	59.9	129.725	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin15	10	99	68.8	127.425	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin16	10	86.5	63.225	114.075	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin17	10	89.5	58.15	102.65	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin18	10	92	57	115.65	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin19	10	96	51.475	120.75	p2.5-p97.5
+schurch_n6			legacy_automatic	p_hist	all	Snf2-WT	bin20	10	81.5	60.25	112.275	p2.5-p97.5
+schurch_n6			legacy_automatic	partial_r2_df_resid	all		baseline	10	10	10	10	p2.5-p97.5
+schurch_n6			legacy_automatic	partial_r2_df_resid	all		option	10	8	8	9	p2.5-p97.5
+schurch_n6			legacy_automatic	partial_r2_group	all		baseline	10	0.352949794710248	0.291677232673432	0.454152832591125	p2.5-p97.5
+schurch_n6			legacy_automatic	partial_r2_group	all		option	10	0.401767179014615	0.326380922861262	0.645019527986279	p2.5-p97.5
+schurch_n6			legacy_automatic	pi0	all	Snf2-WT		10	0.272222040867465	0.189517719707974	0.361329102110296	p2.5-p97.5
+schurch_n6			legacy_automatic	ratio_D_b_primary	all			10	1.0080386402851	0.982314715272279	1.1254332312478	p2.5-p97.5
+schurch_n6			legacy_automatic	ratio_D_w	all			10	0.666586938562213	0.529459038113896	0.945068454271566	p2.5-p97.5
+schurch_n6			legacy_automatic	ratio_S	all			10	1.49476349620219	1.06590128936653	1.9838294709441	p2.5-p97.5
+schurch_n6			legacy_automatic	ratio_S_df	all			10	1.24554141589536	1.01628750515671	1.53362084331893	p2.5-p97.5
+schurch_n6			legacy_automatic	rle_abs_median	all		baseline	10	0.00567613588639249	0.0035649609540767	0.0094480725780907	p2.5-p97.5
+schurch_n6			legacy_automatic	rle_abs_median	all		option	10	0.00464837276893748	0.00190253870129551	0.00786551309353455	p2.5-p97.5
+schurch_n6			legacy_automatic	rle_abs_median	all		sensitivity	10	0.00464837276893704	0.00190253870129667	0.00786551309353462	p2.5-p97.5
+schurch_n6			legacy_automatic	rle_iqr	all		baseline	10	0.279760559745865	0.215453910558117	0.354640061215493	p2.5-p97.5
+schurch_n6			legacy_automatic	rle_iqr	all		option	10	0.226253513820795	0.18298393223718	0.239328200434839	p2.5-p97.5
+schurch_n6			legacy_automatic	rle_iqr	all		sensitivity	10	0.226253513820811	0.182983932237186	0.239328200434831	p2.5-p97.5
+schurch_n6			legacy_automatic	S	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			legacy_automatic	S	all		option	10	4.28246704816835	3.31296867463962	6.01621410334092	p2.5-p97.5
+schurch_n6			legacy_automatic	S	all		sensitivity linear approximation of the test's model	10	4.28246704816835	3.31296867463964	6.01621410334089	p2.5-p97.5
+schurch_n6			legacy_automatic	S_df	all		baseline	10	2.32029020966949	2.0568624294988	2.6527160607049	p2.5-p97.5
+schurch_n6			legacy_automatic	S_df	all		option	10	2.79750102581654	2.44239139847154	3.74273369042785	p2.5-p97.5
+schurch_n6			legacy_automatic	S_df	all		sensitivity linear approximation of the test's model	10	2.79750102581654	2.44239139847154	3.74273369042782	p2.5-p97.5
+schurch_n6			legacy_automatic	S_mean	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			legacy_automatic	S_mean	all		option	10	4.28246704816835	3.31296867463962	6.01621410334092	p2.5-p97.5
+schurch_n6			legacy_automatic	samples_matched			exact	10	12	12	12	p2.5-p97.5
+schurch_n6			legacy_automatic	samples_retained				10	12	12	12	p2.5-p97.5
+schurch_n6			legacy_automatic	seconds				10	80.5629353523254	79.4503611981869	83.6559420704841	p2.5-p97.5
+schurch_n6			legacy_automatic	silhouette_group	all		baseline	10	0.622276893367224	0.555696972888793	0.694532269126653	p2.5-p97.5
+schurch_n6			legacy_automatic	silhouette_group	all		option	10	0.716970246999878	0.659815827099284	0.789575831885398	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_bias	all	Snf2-WT	k163 uncentred null	10	-0.00973284611013222	-0.0241902046032903	0.0102501374866735	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_calls_on_excluded_reference	all	Snf2-WT	k163	10	17	1.125	76	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_calls_outside_reference	all	Snf2-WT	k163	10	118	12.75	612.325	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_error_n	all	Snf2-WT	k163 uncentred null	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_error_n	all	Snf2-WT	k163 uncentred positive	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_fdp	all	Snf2-WT	k163	10	0.0417473428664476	0.00525145237084006	0.200702662450169	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_calls	all	Snf2-WT	k163	10	2935	2400.55	3907.9	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_false_calls	all	Snf2-WT	k163	10	120.5	12.75	785.35	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_null_calls	all	Snf2-WT	k163	10	118	12.75	612.325	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_nulls_tested	all	Snf2-WT	k163	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_positive_direction_only	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_positive_no_sign	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_positives_tested	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_scored	all	Snf2-WT	k163	10	6002	5949.525	6065.3	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_tested	all	Snf2-WT	k163	10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_true_calls	all	Snf2-WT	k163	10	2805.5	2344.15	3277.525	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_true_calls_in_denominator	all	Snf2-WT	k163	10	2805.5	2344.15	3277.525	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_true_calls_outside_denominator	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_truth_not_scored	all	Snf2-WT	k163	10	241	198.9	254.625	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_unmapped	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_n_wrong_sign_calls	all	Snf2-WT	k163	10	2	0	173.025	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_null_call_rate	all	Snf2-WT	k163	10	0.099262217552723	0.0105151821862348	0.508310747995425	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_rmse	all	Snf2-WT	k163 uncentred null	10	0.232601111406093	0.153725083755764	0.409970973557348	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_tpr	all	Snf2-WT	k163	10	0.584112019081717	0.493126413423728	0.687038056175861	p2.5-p97.5
+schurch_n6			legacy_automatic	truth_tpr_denominator	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			legacy_manual	calls_call_rate	all	Snf2-WT		10	0.517703112389995	0.403807663376294	0.655265481910566	p2.5-p97.5
+schurch_n6			legacy_manual	calls_calls	all	Snf2-WT		10	3161	2458.975	3984.125	p2.5-p97.5
+schurch_n6			legacy_manual	calls_down	all	Snf2-WT		10	1580.5	1248.85	2010.5	p2.5-p97.5
+schurch_n6			legacy_manual	calls_tested	all	Snf2-WT		10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			legacy_manual	calls_up	all	Snf2-WT		10	1561	1210.125	1973.625	p2.5-p97.5
+schurch_n6			legacy_manual	control_call_share	all	Snf2-WT		10	0.102239464882943	0.0253233805668016	0.507948137197681	p2.5-p97.5
+schurch_n6			legacy_manual	control_calls	all	Snf2-WT		10	125	31.025	611.875	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_full	all		baseline	10	46.3501240627579	44.7272004318099	49.3668628571166	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_full	all		option	10	46.9466151308798	45.0659153703976	54.1558324112829	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_mean	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_mean	all		option	10	46.946277625933	45.0651711603882	54.154561266359	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_primary	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_primary	all		option	10	46.946277625933	45.0651711603882	54.154561266359	p2.5-p97.5
+schurch_n6			legacy_manual	D_b_primary	all		sensitivity linear approximation of the test's model	10	46.946277625933	45.0651711603884	54.1545612663591	p2.5-p97.5
+schurch_n6			legacy_manual	D_w	all		baseline	10	16.4210914910691	13.370157800268	18.9743740675154	p2.5-p97.5
+schurch_n6			legacy_manual	D_w	all		option	10	10.1942176903982	8.69875033244912	10.7404514135751	p2.5-p97.5
+schurch_n6			legacy_manual	D_w	all		sensitivity linear approximation of the test's model	10	10.1942176903982	8.69875033244912	10.740451413575	p2.5-p97.5
+schurch_n6			legacy_manual	D_w_df	all		baseline	10	20.2845429414425	18.056714288049	22.6733228036325	p2.5-p97.5
+schurch_n6			legacy_manual	D_w_df	all		option	10	15.4155040736174	14.130607009135	16.2625972912136	p2.5-p97.5
+schurch_n6			legacy_manual	k_assay	all			10	2	2	2	p2.5-p97.5
+schurch_n6			legacy_manual	ks_distance	all	Snf2-WT	this cell	10	0.54933278135975	0.466155455461469	0.642098978762702	p2.5-p97.5
+schurch_n6			legacy_manual	lisi_group	all		baseline	10	1.00016890037999	1.00000003481438	1.00313551148017	p2.5-p97.5
+schurch_n6			legacy_manual	lisi_group	all		option	10	1.00000000000008	1	1.0000000185745	p2.5-p97.5
+schurch_n6			legacy_manual	lisi_group_full_space	all		baseline	10	1.00015974649693	1.00000015724471	1.00222734657381	p2.5-p97.5
+schurch_n6			legacy_manual	lisi_group_full_space	all		option	10	1.00000000000242	1.00000000000002	1.00000000026826	p2.5-p97.5
+schurch_n6			legacy_manual	n_common_features	all			10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			legacy_manual	n_unmapped_keys				10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_manual	null_rate_p01	all	Snf2-WT		10	0.445388554878473	0.351896096279827	0.584622285747769	p2.5-p97.5
+schurch_n6			legacy_manual	null_rate_p05	all	Snf2-WT		10	0.576105506276962	0.486374475436016	0.686618255177379	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin01	10	3517.5	2961.625	4174.75	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin02	10	412	301.575	467.925	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin03	10	267	206.95	311.325	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin04	10	201.5	142.225	241.85	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin05	10	182	138	213.375	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin06	10	155	111.15	202.65	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin07	10	128	98.25	171.3	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin08	10	128	91.9	154.85	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin09	10	108.5	71.725	132.75	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin10	10	111.5	89.675	132.2	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin11	10	101.5	65.575	128.625	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin12	10	104.5	75.35	135.325	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin13	10	83.5	63.925	113.2	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin14	10	91.5	64.8	125.975	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin15	10	92.5	68.125	124.2	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin16	10	78.5	60.7	111.75	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin17	10	90	57.475	100.875	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin18	10	82	58.125	113.325	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin19	10	78.5	51.025	96.425	p2.5-p97.5
+schurch_n6			legacy_manual	p_hist	all	Snf2-WT	bin20	10	80.5	59.475	101.775	p2.5-p97.5
+schurch_n6			legacy_manual	partial_r2_df_resid	all		baseline	10	10	10	10	p2.5-p97.5
+schurch_n6			legacy_manual	partial_r2_df_resid	all		option	10	8	8	8	p2.5-p97.5
+schurch_n6			legacy_manual	partial_r2_group	all		baseline	10	0.352949794710248	0.291677232673432	0.454152832591125	p2.5-p97.5
+schurch_n6			legacy_manual	partial_r2_group	all		option	10	0.476578641188926	0.357983273609967	0.64510325393251	p2.5-p97.5
+schurch_n6			legacy_manual	pi0	all	Snf2-WT		10	0.254939729010663	0.186832038296376	0.317063536118778	p2.5-p97.5
+schurch_n6			legacy_manual	ratio_D_b_primary	all			10	1.00490574309125	0.983399321267915	1.11522366964266	p2.5-p97.5
+schurch_n6			legacy_manual	ratio_D_w	all			10	0.618373471310443	0.515645106196075	0.710675876644548	p2.5-p97.5
+schurch_n6			legacy_manual	ratio_S	all			10	1.69120471225788	1.42067677047208	2.00105760397924	p2.5-p97.5
+schurch_n6			legacy_manual	ratio_S_df	all			10	1.36174219486813	1.22548910279286	1.55338133516236	p2.5-p97.5
+schurch_n6			legacy_manual	rle_abs_median	all		baseline	10	0.00567613588639249	0.0035649609540767	0.0094480725780907	p2.5-p97.5
+schurch_n6			legacy_manual	rle_abs_median	all		option	10	0.00383583963514766	0.00230067823404022	0.00804545926573904	p2.5-p97.5
+schurch_n6			legacy_manual	rle_abs_median	all		sensitivity	10	0.00383583963515011	0.00230067823403194	0.0080454592657343	p2.5-p97.5
+schurch_n6			legacy_manual	rle_iqr	all		baseline	10	0.279760559745865	0.215453910558117	0.354640061215493	p2.5-p97.5
+schurch_n6			legacy_manual	rle_iqr	all		option	10	0.2062807747867	0.173356915606266	0.226079321733351	p2.5-p97.5
+schurch_n6			legacy_manual	rle_iqr	all		sensitivity	10	0.206280774786706	0.173356915606265	0.226079321733355	p2.5-p97.5
+schurch_n6			legacy_manual	S	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			legacy_manual	S	all		option	10	4.69552531769679	4.28586139045607	6.01372713656007	p2.5-p97.5
+schurch_n6			legacy_manual	S	all		sensitivity linear approximation of the test's model	10	4.69552531769679	4.28586139045607	6.01372713656004	p2.5-p97.5
+schurch_n6			legacy_manual	S_df	all		baseline	10	2.32029020966949	2.0568624294988	2.6527160607049	p2.5-p97.5
+schurch_n6			legacy_manual	S_df	all		option	10	3.04482338091831	2.78595208331265	3.75899912831445	p2.5-p97.5
+schurch_n6			legacy_manual	S_df	all		sensitivity linear approximation of the test's model	10	3.04482338091831	2.78595208331265	3.75899912831444	p2.5-p97.5
+schurch_n6			legacy_manual	S_mean	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			legacy_manual	S_mean	all		option	10	4.69552531769679	4.28586139045607	6.01372713656007	p2.5-p97.5
+schurch_n6			legacy_manual	samples_matched			exact	10	12	12	12	p2.5-p97.5
+schurch_n6			legacy_manual	samples_retained				10	12	12	12	p2.5-p97.5
+schurch_n6			legacy_manual	seconds				10	80.6605147123337	79.0563290834427	82.0768117308617	p2.5-p97.5
+schurch_n6			legacy_manual	silhouette_group	all		baseline	10	0.622276893367224	0.555696972888793	0.694532269126653	p2.5-p97.5
+schurch_n6			legacy_manual	silhouette_group	all		option	10	0.737471492810092	0.716372207311623	0.789418518469921	p2.5-p97.5
+schurch_n6			legacy_manual	truth_bias	all	Snf2-WT	k163 uncentred null	10	-0.00118571290922301	-0.0233201814981055	0.0261713411248087	p2.5-p97.5
+schurch_n6			legacy_manual	truth_calls_on_excluded_reference	all	Snf2-WT	k163	10	19	3.45	76	p2.5-p97.5
+schurch_n6			legacy_manual	truth_calls_outside_reference	all	Snf2-WT	k163	10	125	31.025	611.875	p2.5-p97.5
+schurch_n6			legacy_manual	truth_error_n	all	Snf2-WT	k163 uncentred null	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			legacy_manual	truth_error_n	all	Snf2-WT	k163 uncentred positive	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_manual	truth_fdp	all	Snf2-WT	k163	10	0.0429231519995965	0.0109091086074445	0.200635991397138	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_calls	all	Snf2-WT	k163	10	3143	2453.525	3908.125	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_false_calls	all	Snf2-WT	k163	10	126.5	31.025	785.125	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_null_calls	all	Snf2-WT	k163	10	125	31.025	611.875	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_nulls_tested	all	Snf2-WT	k163	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_positive_direction_only	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_positive_no_sign	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_positives_tested	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_scored	all	Snf2-WT	k163	10	6002	5949.525	6065.3	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_tested	all	Snf2-WT	k163	10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_true_calls	all	Snf2-WT	k163	10	3035.5	2395.725	3288.75	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_true_calls_in_denominator	all	Snf2-WT	k163	10	3035.5	2395.725	3288.75	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_true_calls_outside_denominator	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_truth_not_scored	all	Snf2-WT	k163	10	241	198.9	254.625	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_unmapped	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			legacy_manual	truth_n_wrong_sign_calls	all	Snf2-WT	k163	10	2.5	0	173.25	p2.5-p97.5
+schurch_n6			legacy_manual	truth_null_call_rate	all	Snf2-WT	k163	10	0.102239464882943	0.0253233805668016	0.507948137197681	p2.5-p97.5
+schurch_n6			legacy_manual	truth_rmse	all	Snf2-WT	k163 uncentred null	10	0.224441024811567	0.159810913935905	0.409933236170414	p2.5-p97.5
+schurch_n6			legacy_manual	truth_tpr	all	Snf2-WT	k163	10	0.632990028466738	0.500692146074809	0.689648665689783	p2.5-p97.5
+schurch_n6			legacy_manual	truth_tpr_denominator	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			none	calls_call_rate	all	Snf2-WT		10	0.468933160739036	0.395912565034728	0.557224192225251	p2.5-p97.5
+schurch_n6			none	calls_calls	all	Snf2-WT		10	2862.5	2419.85	3394.075	p2.5-p97.5
+schurch_n6			none	calls_down	all	Snf2-WT		10	1477	1241.35	1759.8	p2.5-p97.5
+schurch_n6			none	calls_tested	all	Snf2-WT		10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			none	calls_up	all	Snf2-WT		10	1367	1178.5	1634.275	p2.5-p97.5
+schurch_n6			none	control_call_share	all	Snf2-WT		10	0.031987980265948	0.00302564504828997	0.279196379344817	p2.5-p97.5
+schurch_n6			none	control_calls	all	Snf2-WT		10	39	3.575	344.2	p2.5-p97.5
+schurch_n6			none	D_b_full	all		baseline	10	46.3501240627579	44.7272004318099	49.3668628571166	p2.5-p97.5
+schurch_n6			none	D_b_full	all		option	10	46.3501240627579	44.7272004318099	49.3668628571166	p2.5-p97.5
+schurch_n6			none	D_b_mean	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			none	D_b_mean	all		option	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			none	D_b_primary	all		baseline	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			none	D_b_primary	all		option	10	46.3490461208279	44.7269131914874	49.3655898927279	p2.5-p97.5
+schurch_n6			none	D_w	all		baseline	10	16.4210914910691	13.370157800268	18.9743740675154	p2.5-p97.5
+schurch_n6			none	D_w	all		option	10	16.4210914910691	13.370157800268	18.9743740675154	p2.5-p97.5
+schurch_n6			none	D_w_df	all		baseline	10	20.2845429414425	18.056714288049	22.6733228036325	p2.5-p97.5
+schurch_n6			none	D_w_df	all		option	10	20.2845429414425	18.056714288049	22.6733228036325	p2.5-p97.5
+schurch_n6			none	k_assay	all			10	0	0	0	p2.5-p97.5
+schurch_n6			none	ks_distance	all	Snf2-WT	this cell	10	0.507619881791782	0.461949628248611	0.569258091345687	p2.5-p97.5
+schurch_n6			none	lisi_group	all		baseline	10	1.00016890037999	1.00000003481438	1.00313551148017	p2.5-p97.5
+schurch_n6			none	lisi_group	all		option	10	1.00016890037999	1.00000003481438	1.00313551148017	p2.5-p97.5
+schurch_n6			none	lisi_group_full_space	all		baseline	10	1.00015974649693	1.00000015724471	1.00222734657381	p2.5-p97.5
+schurch_n6			none	lisi_group_full_space	all		option	10	1.00015974649693	1.00000015724471	1.00222734657381	p2.5-p97.5
+schurch_n6			none	n_common_features	all			10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			none	n_unmapped_keys				10	0	0	0	p2.5-p97.5
+schurch_n6			none	null_rate_p01	all	Snf2-WT		10	0.404710152810141	0.343093080556025	0.479993307360257	p2.5-p97.5
+schurch_n6			none	null_rate_p05	all	Snf2-WT		10	0.537004248232068	0.478677693906467	0.605046024893326	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin01	10	3278	2925.725	3685.3	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin02	10	440.5	374.375	473.825	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin03	10	305.5	258.7	332.775	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin04	10	222.5	190.7	272.425	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin05	10	185	158.275	214.325	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin06	10	166	141.7	198.625	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin07	10	152.5	130.575	172.975	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin08	10	138	98.075	170.525	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin09	10	131.5	98	146.1	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin10	10	120	102.35	130	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin11	10	124	97.25	140.775	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin12	10	114	88.475	141.05	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin13	10	105.5	74.525	129.625	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin14	10	99	78.6	122.975	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin15	10	92	81.025	116.75	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin16	10	99	84.45	114.1	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin17	10	95.5	75.45	113.65	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin18	10	96	68.45	116.875	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin19	10	89.5	63.575	120.2	p2.5-p97.5
+schurch_n6			none	p_hist	all	Snf2-WT	bin20	10	90	69.15	127.05	p2.5-p97.5
+schurch_n6			none	partial_r2_df_resid	all		baseline	10	10	10	10	p2.5-p97.5
+schurch_n6			none	partial_r2_df_resid	all		option	10	10	10	10	p2.5-p97.5
+schurch_n6			none	partial_r2_group	all		baseline	10	0.352949794710248	0.291677232673432	0.454152832591125	p2.5-p97.5
+schurch_n6			none	partial_r2_group	all		option	10	0.352949794710248	0.291677232673432	0.454152832591125	p2.5-p97.5
+schurch_n6			none	pi0	all	Snf2-WT		10	0.29050241468466	0.235469347967991	0.390540347226681	p2.5-p97.5
+schurch_n6			none	ratio_D_b_primary	all			10	1	1	1	p2.5-p97.5
+schurch_n6			none	ratio_D_w	all			10	1	1	1	p2.5-p97.5
+schurch_n6			none	ratio_S	all			10	1	1	1	p2.5-p97.5
+schurch_n6			none	ratio_S_df	all			10	1	1	1	p2.5-p97.5
+schurch_n6			none	rle_abs_median	all		baseline	10	0.00567613588639249	0.0035649609540767	0.0094480725780907	p2.5-p97.5
+schurch_n6			none	rle_abs_median	all		option	10	0.00567613588639249	0.0035649609540767	0.0094480725780907	p2.5-p97.5
+schurch_n6			none	rle_iqr	all		baseline	10	0.279760559745865	0.215453910558117	0.354640061215493	p2.5-p97.5
+schurch_n6			none	rle_iqr	all		option	10	0.279760559745865	0.215453910558117	0.354640061215493	p2.5-p97.5
+schurch_n6			none	S	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			none	S	all		option	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			none	S_df	all		baseline	10	2.32029020966949	2.0568624294988	2.6527160607049	p2.5-p97.5
+schurch_n6			none	S_df	all		option	10	2.32029020966949	2.0568624294988	2.6527160607049	p2.5-p97.5
+schurch_n6			none	S_mean	all		baseline	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			none	S_mean	all		option	10	2.90667070130124	2.46234590117024	3.56738846858164	p2.5-p97.5
+schurch_n6			none	samples_matched			exact	10	12	12	12	p2.5-p97.5
+schurch_n6			none	samples_retained				10	12	12	12	p2.5-p97.5
+schurch_n6			none	seconds				10	40.2894971370697	38.648403942585	41.9269943356514	p2.5-p97.5
+schurch_n6			none	silhouette_group	all		baseline	10	0.622276893367224	0.555696972888793	0.694532269126653	p2.5-p97.5
+schurch_n6			none	silhouette_group	all		option	10	0.622276893367224	0.555696972888793	0.694532269126653	p2.5-p97.5
+schurch_n6			none	truth_bias	all	Snf2-WT	k163 uncentred null	10	-0.00681127382264546	-0.0202752336202269	0.0114527037608955	p2.5-p97.5
+schurch_n6			none	truth_calls_on_excluded_reference	all	Snf2-WT	k163	10	3.5	0.225	37.425	p2.5-p97.5
+schurch_n6			none	truth_calls_outside_reference	all	Snf2-WT	k163	10	39	3.575	344.2	p2.5-p97.5
+schurch_n6			none	truth_error_n	all	Snf2-WT	k163 uncentred null	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			none	truth_error_n	all	Snf2-WT	k163 uncentred positive	10	0	0	0	p2.5-p97.5
+schurch_n6			none	truth_fdp	all	Snf2-WT	k163	10	0.0138831589066078	0.00147268667256155	0.108492749090624	p2.5-p97.5
+schurch_n6			none	truth_n_calls	all	Snf2-WT	k163	10	2861	2419.4	3360.5	p2.5-p97.5
+schurch_n6			none	truth_n_false_calls	all	Snf2-WT	k163	10	39	3.575	365.825	p2.5-p97.5
+schurch_n6			none	truth_n_null_calls	all	Snf2-WT	k163	10	39	3.575	344.2	p2.5-p97.5
+schurch_n6			none	truth_n_nulls_tested	all	Snf2-WT	k163	10	1217.5	1181.225	1249.55	p2.5-p97.5
+schurch_n6			none	truth_n_positive_direction_only	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			none	truth_n_positive_no_sign	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			none	truth_n_positives_tested	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
+schurch_n6			none	truth_n_scored	all	Snf2-WT	k163	10	6002	5949.525	6065.3	p2.5-p97.5
+schurch_n6			none	truth_n_tested	all	Snf2-WT	k163	10	6107.5	6076.225	6141.075	p2.5-p97.5
+schurch_n6			none	truth_n_true_calls	all	Snf2-WT	k163	10	2791	2415.825	3019.2	p2.5-p97.5
+schurch_n6			none	truth_n_true_calls_in_denominator	all	Snf2-WT	k163	10	2791	2415.825	3019.2	p2.5-p97.5
+schurch_n6			none	truth_n_true_calls_outside_denominator	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			none	truth_n_truth_not_scored	all	Snf2-WT	k163	10	241	198.9	254.625	p2.5-p97.5
+schurch_n6			none	truth_n_unmapped	all	Snf2-WT	k163	10	0	0	0	p2.5-p97.5
+schurch_n6			none	truth_n_wrong_sign_calls	all	Snf2-WT	k163	10	0	0	21.625	p2.5-p97.5
+schurch_n6			none	truth_null_call_rate	all	Snf2-WT	k163	10	0.031987980265948	0.00302564504828997	0.279196379344817	p2.5-p97.5
+schurch_n6			none	truth_rmse	all	Snf2-WT	k163 uncentred null	10	0.185607232847652	0.137198482532238	0.297035405603273	p2.5-p97.5
+schurch_n6			none	truth_tpr	all	Snf2-WT	k163	10	0.582668694115563	0.50052827843381	0.635243872846396	p2.5-p97.5
+schurch_n6			none	truth_tpr_denominator	all	Snf2-WT	k163	10	4790.5	4745.225	4827	p2.5-p97.5
