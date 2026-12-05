@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-302 step 4: correction pass for the two T1 failure groups (zip class, detection return value)",
+  "label": "KIT-302 T2 correction on a4b5fcf3",
+  "package_commit": "a4b5fcf3caeb099870c970fc956221182f78b07d",
+  "base_commit": "1268515a07d96a8eaf3296283ffd14cfb24384ea",
+  "tools_ref": "",
+  "tests": [
+    "test-kit302-psm-import.R",
+    "test-prot-01c-import-module-contracts.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
