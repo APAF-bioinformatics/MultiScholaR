@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-316 implementer: on-disk audit F-03, second measurement (prediction M2): the diagnostics action before and after a run at the KIT-086 large size, R's used memory at each reset, a fresh shuffle inside the action; generated data; seconds, megabytes, statuses only",
+  "label": "KIT-316 M2 action memory at 87429199",
+  "package_commit": "874291992bcd1dfb7950caa8cdd0547591be09dc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-316/sim/k316_action_memory.R",
+      "args": [
+        "k316-action-memory"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "OPENBLAS_NUM_THREADS": "1"
+      },
+      "out": "k316-action-memory",
+      "out_pattern": "\\.tsv$",
+      "timeout_minutes": 240
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
