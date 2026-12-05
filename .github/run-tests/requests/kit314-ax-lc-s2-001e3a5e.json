@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-314 F9 lifecycle of record s2 at the merged head, seeds 9001-9005 only, not counted (S4 verifies N-09)",
+  "label": "KIT-314 lifecycle of record s2 at 001e3a5e",
+  "package_commit": "001e3a5ec5a42296ffeda7fa4dcec5e1ded7814e",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-314/sim/k314_ci.R",
+      "args": [
+        "k314_lifecycle.R",
+        "s2",
+        "k314-lc-s2",
+        "4"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k314-lc-s2",
+      "timeout_minutes": 180
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-314 merged-head pass: new file base 2c0c0e62 (staging + audit test + fixtures) vs head 001e3a5e",
+  "label": "KIT-314 new file merged base 2c0c0e62 vs head 001e3a5e",
+  "package_commit": "001e3a5ec5a42296ffeda7fa4dcec5e1ded7814e",
+  "base_commit": "2c0c0e62d0364fea386b59a69e4ae6dd0664af1b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit314-batch-audit.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 60,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
