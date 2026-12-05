@@ -409,10 +409,21 @@ for (unit_id in unit_ids) {
                 k295Write(unique(data.frame(set = set_id, app_contrast = cln$app_label, truth_contrast = gsub("|", "-", cln$declared, fixed = TRUE),
                                      orientation = if ("orientation" %in% names(cln)) cln$orientation else NA_character_, stringsAsFactors = FALSE)), cmap)
             } else cmap <- ""
+            # KIT-317 S5 (provisional): the supplied list at truth-key level. A featureKey route maps the runner's list through the preparation's
+            # featureKey (keys with status ok only); an identity route is the list itself; other adapters write none (lipid and metabolomics leave the list untested)
+            controls_keys_of <- function(run) {
+                f <- as.character(allx$controls_file[allx$run == run][1L])
+                if (is.na(f) || !nzchar(f) || !file.exists(f)) return("")
+                ids <- readLines(f, warn = FALSE)
+                keys <- if (identical(cfu$key_adapter, "featureKey") && exists("key_of")) { kk <- key_of(ids); as.character(kk$key[as.character(kk$status) %in% "ok"]) } else if (identical(cfu$key_adapter, "identity")) ids else return("")
+                kf <- file.path(job, paste0("controls-keys-", gsub("[^A-Za-z0-9_.-]", "_", run), ".txt"))
+                writeLines(unique(keys[!is.na(keys) & nzchar(keys)]), kf)
+                kf
+            }
             plan <- k295BuildPlan(allx, config,
                 design_file_of = function(run) file.path(cells_work, run, "design.tsv"),
                 primary_of = function(run) { p <- file.path(cells_work, run, "primary-groups.txt"); if (file.exists(p)) readLines(p, n = 1L) else "" },
-                truth_dir = truth_dir, contrast_map = cmap, records_dir = rec_out, contrast_labels = cln, truth_dir_of = truth_dir_of)
+                truth_dir = truth_dir, contrast_map = cmap, records_dir = rec_out, contrast_labels = cln, truth_dir_of = truth_dir_of, controls_keys_of = controls_keys_of)
             n_drop <- 0L
             if (!is.null(plan)) {
                 ok2 <- vapply(strsplit(plan$primary, ",", fixed = TRUE), length, 1L) == 2L

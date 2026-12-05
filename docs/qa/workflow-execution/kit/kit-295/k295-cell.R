@@ -74,6 +74,10 @@ k295CellRuv <- function(route, option) {
     omic <- if (startsWith(route, "prot")) "proteomics" else if (route == "trx_screen") "transcriptomics" else
         if (route == "lipid_canonical") "lipidomics" else "metabolomics"
     if (option == "none") return("off")
+    # KIT-317 (KIT-314 arms): the batch term alone leaves no W and the matrix is the pre-RUV one; the groups design with the batch keeps W in the model.
+    # Provisional until KIT-314 lands and the cell tables are read once (slot S3).
+    if (option == "batch_in_model") return("off")
+    if (option == "groups_all_features_batch") return("factors_in_model")
     if (omic == "transcriptomics") return("factors_in_model")
     if (route == "prot_dia_limpa") return(if (option == "legacy_correction") "correction" else "factors_in_model")
     if (omic %in% c("lipidomics", "metabolomics")) {

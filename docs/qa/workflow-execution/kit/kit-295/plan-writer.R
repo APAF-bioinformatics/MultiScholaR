@@ -6,6 +6,7 @@
 #' option but `none` keeps the data uncorrected with W in the model.
 k295OptionClass <- function(route, option) {
     if (identical(option, "none")) return("none")
+    if (identical(option, "batch_in_model")) return("batch_in_model")      # KIT-317 SC-7: the batch is a term of the test model, no W; groups_all_features_batch keeps W (w_in_model, below)
     if (route %in% c("trx_screen")) return("w_in_model")
     if (identical(option, "legacy_correction")) return("correcting")
     if (option %in% c("legacy_automatic", "legacy_manual")) return("correcting")
@@ -108,7 +109,7 @@ k295TreatLfc <- function(record_path) {
 #' `bootstrap`, `seed` and `treat_lfc` (from `record_of(run)`). The declared primary groups of the config are checked against the
 #' cell's own primary (`primary_ok`).
 k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir = "", contrast_map = "", records_dir = NULL,
-                          contrast_labels = NULL, truth_dir_of = NULL) {
+                          contrast_labels = NULL, truth_dir_of = NULL, controls_keys_of = NULL) {
     done <- if ("exit" %in% names(cells)) cells$exit %in% "completed" else rep(TRUE, nrow(cells))
     keep <- cells[!(cells$induced %in% c("failure", "refusal", "trace", "alone")) & done, , drop = FALSE]
     if (!nrow(keep)) return(NULL)
@@ -150,7 +151,14 @@ k295BuildPlan <- function(cells, config, design_file_of, primary_of, truth_dir =
                    controls_untested = if (r$route %in% c("lipid_canonical", "metab_lc") && identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
                    controls_tested_label = if (!(r$route %in% c("lipid_canonical", "metab_lc")) && identical(r$option, "supplied_controls")) "TRUE" else "FALSE",
                    linear_label = if (identical(cf$linear_label, "TRUE") || r$route == "prot_dia_limpa" || identical(r$design, "B")) "TRUE" else "FALSE",
-                   sens_exact = cf$sens_exact, stringsAsFactors = FALSE)
+                   sens_exact = cf$sens_exact,
+                   # KIT-317 plan columns (scorer plan-format.md, "KIT-317 additions"): the controls the cell took out of the test, as truth keys;
+                   # the null fold-change error summary (5.3) for every cell; the batch held in the test model; the split pair's parent id
+                   supplied_controls_file = if (identical(r$option, "supplied_controls") && is.function(controls_keys_of)) controls_keys_of(r$run) else "",
+                   null_error_summary = "TRUE",
+                   batch_in_model = if (r$option %in% c("batch_in_model", "groups_all_features_batch")) "TRUE" else "FALSE",
+                   split_pair = if (identical(cf$pair_rule, "split")) sub("[ab]$", "", r$unit) else "",
+                   stringsAsFactors = FALSE)
     })
     rows <- Filter(Negate(is.null), rows)
     if (length(rows)) do.call(rbind, rows) else NULL
