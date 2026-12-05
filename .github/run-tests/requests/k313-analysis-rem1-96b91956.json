@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-313 5.3 remediation 1 (A1-A12 of AUDIT-KIT-313-analysis-20261205): one base/head pair of the analysis-script fixture tests; base 9403f43e = 11dd2cac plus the remediation fixtures, head 96b91956 (correction of the floor-step group); ceiling 3 core-h for the pair",
+  "label": "KIT-313 analysis script remediation 1, base 9403f43e (11dd2cac + new fixtures) versus head 96b91956 (correction of the floor-step group)",
+  "package_commit": "96b91956d32f7702639d4ee2fc5e15d5654fdde8",
+  "base_commit": "9403f43ed0f1700bc0829d50515066e38071aa93",
+  "tools_ref": "",
+  "tests": [
+    "test-kit313-analysis-limits.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
