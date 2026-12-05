@@ -1,0 +1,25 @@
+{
+  "requested_by": "KIT-318 implementer: fail-first pair, new test file test-kit318-trx-legacy-estimation.R and changed test-workflow-trx-declarations.R; base = kit-314 001e3a5e plus the new file (8e9622b1), head = a2fa962a",
+  "label": "KIT-318 new file a2fa962a (base+file 8e9622b1)",
+  "package_commit": "a2fa962ac02ceb38de29e9822bed5164c5cd8edf",
+  "base_commit": "8e9622b1abbdedf79b78a0ba486fc087ddaa74cb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit318-trx-legacy-estimation.R",
+    "test-workflow-trx-declarations.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
