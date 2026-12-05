@@ -146,3 +146,7 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47486132147	kit316-s-parse-2	plan	success	0.50	0.03
 47486132147	kit316-s-parse-2	scripts	success	9.60	0.64
 47486132147	kit316-s-parse-2	results	success	0.52	0.03
+47489091489	kit316-i-d6-1	plan	success	0.57	0.04
+47489091489	kit316-i-d6-1	tests base 1	success	13.32	0.89
+47489091489	kit316-i-d6-1	tests head 1	success	14.18	0.95
+47489091489	kit316-i-d6-1	results	success	0.45	0.03
