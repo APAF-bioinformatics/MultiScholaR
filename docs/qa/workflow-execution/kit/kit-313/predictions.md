@@ -211,11 +211,21 @@ uncorrected (`ruvRecordedUncorrected(ruv_l@args, assay)`, KIT-308), and prints `
 kernel rows with identical p, q and significant sets, which implies those extras carry NA statistics; A2 makes the identity of the extras
 explicit. Not re-sent for this: it is exercised at the pilot. New sha256: `s4_lipid_metab.R` `5463f8d6e3b525f0fefa726bf3e6254d1a6980c6155281f395cdf847319470ff`.
 
-## Deviation D1 from section 5: T6b is an emulation (recorded 2026-12-05)
-For classic proteomics, DIA and transcriptomics (RUVg) the T6b check is an emulation in `test-kit129-run-path.R`, following KIT-312's
-accepted route (VAL-573): the record is made at the head under the earlier option (`MultiScholaR.ruv_first_pass_controls = "drop_top_25"`,
-and `MultiScholaR.ruv_first_pass_estimator = "ruvg"` for transcriptomics), the first-pass marker rows are stripped (`kit313StripMarker`),
-and it is replayed through `kitReplayJourney`, with a planted bound for non-vacuity. Reason: no 0.9.1 record of these omics exists as a
-corpus journey, and building one is out of scope. One test covers classic proteomics and DIA, both reached through the DIA adapter.
-Lipidomics and metabolomics: `test-kit313-replay-091-records.R`, the same route. Open point: a record written by 0.9.1 itself has no
-first-pass check fields in its science product; the emulated record, made at the head, has them (variant "earlier").
+## Deviation D1 from section 5: T6b is an emulation (rewritten 2026-12-05, after G1 and the implementation audit)
+For classic proteomics, DIA (normalisation route and limpa by-rule route) and transcriptomics (RUVg) the T6b check is an emulation in
+`test-kit129-run-path.R`, following KIT-312's accepted route (VAL-573): the record is made at the head under the earlier option
+(`MultiScholaR.ruv_first_pass_controls = "drop_top_25"`, and `MultiScholaR.ruv_first_pass_estimator = "ruvg"` for transcriptomics), the
+first-pass marker rows are stripped (`kit313StripMarker`), the limits table is planted AFTER the record is made, and the record is replayed
+through `kitReplayJourney`. Each test asserts that the earlier-rule record has none of the check's or the variant's fields (VAL-592) and that
+the replay gives identical states and no mismatch; the limpa test also asserts that the product's `ruv_result` has no `ruv_first_pass`
+name. Lipidomics and metabolomics: `test-kit313-replay-091-records.R`, the same route. Reason: no 0.9.1 record of these omics exists as a
+corpus journey, and building one is out of scope. The earlier "open point" (the earlier rule writing the check's fields) is closed by G1:
+the earlier rule runs no check and writes no field. A byte comparison against a product written by 0.9.1 code is not made: no harness here
+runs two commits in one process; the claim rests on the absence tests above and on the code guards.
+
+## Deviation D2 from section 4: T1 and T3
+- T1 asks for four cases (trx, lipid/metab, classic, limpa) of "head carries the statistic": `test-kit313-first-pass-cap-and-check.R` holds the
+  lipidomics case; the other routes show the statistic in the record in the table A to B tests of `test-kit129-run-path.R`
+  (`kit313CheckFields`), which is the coverage for them.
+- T3 (guard, no refusal, step complete) is covered by the table A runs of the A to B tests in all five routes (a bound no design exceeds: the
+  step completes, nothing is refused), named T3 in their titles.
