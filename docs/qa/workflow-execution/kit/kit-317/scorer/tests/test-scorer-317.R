@@ -630,6 +630,16 @@ test_that("k317-plan-check: every omission of the producer is refused; a good pl
     expect_true(hit(k317PlanCheck(sq, check_files = TRUE), "supplied_list_miskeyed", "supplied_controls_file"))
     writeLines(IDS[11:60], f)
     expect_equal(nrow(k317PlanCheck(sq, check_files = TRUE)), 0L)
+    # lipid-like: the controls (LBL_ standards) are excluded rows of the truth, not nulls; a list of them passes, an off-key list is refused
+    dir.create(file.path(d, "truth", "k165"), recursive = TRUE)
+    lk <- c(sprintf("endo_%02d", 1:20), sprintf("LBL_%02d", 1:5))
+    wtsv(data.frame(key = lk, class = c(rep("endogenous", 20), rep("standard", 5)), expected = 0,
+                    truth_status = c(rep("scored", 20), rep("excluded", 5)), reason = NA_character_), file.path(d, "truth", "k165", "B-A.tsv"))
+    lp <- g2; lp$set <- "lipid"; lp$truth_ids <- "k165"; lp$truth_modes <- "all_null"; lp$truth_dir <- file.path(d, "truth")
+    writeLines(sprintf("LBL_%02d", 1:5), f)
+    expect_equal(nrow(k317PlanCheck(lp, check_files = TRUE)), 0L)
+    writeLines(c("sp|P00001|X", "sp|P00002|Y"), f)
+    expect_true(hit(k317PlanCheck(lp, check_files = TRUE), "supplied_list_miskeyed", "supplied_controls_file"))
     # the command line: exit 1 and only class and column names; exit 0 and nothing for a good plan
     rs <- file.path(R.home("bin"), "Rscript")
     script <- file.path(root, "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R")

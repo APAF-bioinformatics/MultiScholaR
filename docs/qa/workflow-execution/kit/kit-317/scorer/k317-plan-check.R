@@ -51,11 +51,9 @@ k317PlanCheck <- function(plan, check_files = FALSE) {
                         td <- col("truth_dir")[[i]]
                         tf <- if (nzchar(td)) unlist(lapply(ids, function(id) list.files(file.path(td, id), "[.]tsv$", full.names = TRUE)))
                         if (length(tf)) {
-                            # the nulls of every truth of the row (SEQC: the qPCR truth has none, the ERCC truth has them)
-                            tn <- unique(unlist(lapply(tf, function(f2) {
-                                tp <- scTruthPrep(scReadTsv(f2, id_cols = "key"))$table
-                                tp$key[tp$role == "null"]
-                            })))
+                            # the key space: every truth key of any role (null, positive, excluded) of every truth of the row. The lipid
+                            # controls (LBL_ standards) are `excluded` rows of the truth, not nulls, so a null-only intersection would refuse them
+                            tn <- unique(unlist(lapply(tf, function(f2) as.character(scReadTsv(f2, id_cols = "key")$key))))
                             if (length(tn) && !any(keys %in% tn)) bad(i, "supplied_list_miskeyed", "supplied_controls_file")
                         }
                     }
