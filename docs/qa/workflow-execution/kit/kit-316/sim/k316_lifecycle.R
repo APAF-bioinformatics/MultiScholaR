@@ -30,7 +30,10 @@
 #             `not_computable` on none, for the oracle and the degraded list (a column of `not_computable` fails; the
 #             detail holds the reason with its digits masked). The instrument gate (I-03; classic and lipid/metab,
 #             whose test is the plain limma fit): where arms 7 and 62 are both `ok` in a run and D7 is `ok`, arm 62's
-#             statuses hold `t7.gate.status`, never `fail`, and `pass` on at least one run of every such cell.
+#             statuses hold `t7.gate.status`, never `fail`, and `pass` on at least one run of every such cell. The gate
+#             is judged per feature on the features measured in every sample; the detail holds, per cell, the fewest
+#             features compared in a run, the largest relative difference among them and the largest among all
+#             features both sides tested (the size of the approximation of a test that is not the exact one).
 #   base      the unpatched KIT-313 script, cells C0 and S8, the same 5 runs, arm 1: the data fingerprints equal the
 #             run copy's (the existing cells' data did not move).
 #   forced    cell C0, 5 runs, arms 1, 61, 62, K316_FORCE_FEW=9102 (that run's arm 61 reads 15 features) and
@@ -144,12 +147,21 @@ if (!is.null(runs)) {
             a7 <- rowsOf(runs, cell, "7"); a7 <- a7[a7$status == "ok", , drop = FALSE]
             a62 <- a62[a62$run %in% a7$run, , drop = FALSE]
             a62 <- a62[vapply(a62$dg_status, function(text) all(vapply(facts$assays, function(assay) identical(valueOf(text, paste0(assay, ".d7.status")), "ok"), logical(1L))), logical(1L)), , drop = FALSE]
-            if (nrow(a62)) gates[[cell]] <- valueOf(a62$dg_status, "t7.gate.status")
+            if (nrow(a62)) {
+                gates[[cell]] <- valueOf(a62$dg_status, "t7.gate.status")
+                number <- function(key) suppressWarnings(as.numeric(valueOf(a62$dg_status, key)))
+                top <- function(values) if (any(is.finite(values))) formatC(max(values, na.rm = TRUE), digits = 3L, format = "g") else "none"
+                compared <- number("t7.gate.n.status")
+                sizes[[cell]] <- paste0("fewest compared ", if (any(is.finite(compared))) min(compared, na.rm = TRUE) else "none",
+                    ", largest difference ", top(number("t7.gate.largest.status")), ", over all features ", top(number("t7.gate.all.status")))
+            }
         }
-        tally <- paste(vapply(names(gates), function(cell) paste0(cell, " ", paste(names(table(gates[[cell]], useNA = "ifany")), table(gates[[cell]], useNA = "ifany"), collapse = ",")), ""), collapse = "; ")
+        tally <- paste(vapply(names(gates), function(cell) paste0(cell, " ", paste(names(table(gates[[cell]], useNA = "ifany")), table(gates[[cell]], useNA = "ifany"), collapse = ","),
+            " (", sizes[[cell]], ")"), ""), collapse = "; ")
+        sizes <- list()
         addCheck("complete: the instrument gate is read on every run with arms 7 and 62 `ok` and D7 `ok`, and never fails",
             length(gates) > 0L && !anyNA(unlist(gates)) && !any(unlist(gates) == "fail"), tally)
-        addCheck("complete: the instrument gate is `pass` on at least one run of every such cell (the two medians cover the same features)",
+        addCheck("complete: the instrument gate is `pass` on at least one run of every such cell (per feature, on the features measured in every sample)",
             length(gates) > 0L && all(vapply(gates, function(values) any(values == "pass", na.rm = TRUE), logical(1L))), tally)
     }
     reference <- runs[as.character(runs$arm) == "31", , drop = FALSE]

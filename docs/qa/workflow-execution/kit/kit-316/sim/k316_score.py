@@ -9,12 +9,14 @@ usage: python3 -I k316_score.py presence <dir> <out tsv>    which leaves the mar
 <dir> is searched for the row files; a (script, cell, run, arm) seen twice is an error.
 
 THE INSTRUMENT GATE (read before any mark; T7's identity). Where the test is the plain limma fit (classic and
-lipid/metab), in every run of two groups in which arms 7 and 62 are `ok`, D7 is `ok` and the two medians cover the same
-features (`n` of arm 7's `se` equals `features` of D7's pair): arm 7's median ratio to arm 1 of the unmoderated standard
-errors equals arm 62's median product of D7 within 1e-8 (relative). The run copy judges the same blind
-(`t7.gate.status` in arm 62's statuses); the scorer recomputes it from the values and reads the status where the values
-are redacted. The gate fails when any run fails, or when a script that has the gate holds no run in which it could be
-read. A failed gate is an instrument defect (VAL-54), never a result: the scorer then prints no mark and exits 2.
+lipid/metab), in every run of two groups in which arms 7 and 62 are `ok` and the run has factors: per feature measured
+in every sample, arm 7's ratio to arm 1 of the unmoderated standard errors equals D7's product of the same factors
+within 1e-8 (relative). It is judged in the run copy, which holds the two per-feature vectors (k316T7Gate;
+`t7.gate.status` in arm 62's statuses: `pass`, `fail`, or `none_complete` when no such feature was compared); the
+scorer reads that status. The features with a missing value are left out because the classic script's test takes its
+comparisons by limma::contrasts.fit, which is approximate for them once the factors are in the model, while D7 takes
+them exactly. The gate fails when any run fails, or when a script that has the gate holds no run that passes. A failed
+gate is an instrument defect (VAL-54), never a result: the scorer then prints no mark and exits 2.
 
 HOW THE MARKS ARE READ (one decision per statistic and script; lipid/metab per assay, the worse; the point estimate
 decides and the exact 95 % bounds are printed; denominators are the runs in which the diagnostic returned a value;
@@ -283,33 +285,19 @@ def gate(data):
     for script in GATED:
         if script not in data:
             continue
-        counts = {"pass": 0, "fail": 0, "sets_differ": 0}
+        counts = {"pass": 0, "fail": 0, "none_complete": 0}
         for cell, runs in data[script].items():
             for run, arms in runs.items():
                 a7, a62 = arms.get("7"), arms.get("62")
                 if a7 is None or a62 is None or a7.status != "ok" or a62.status != "ok":
                     continue
-                outcomes = []
-                for assay in SCRIPTS[script][1]:
-                    if not ok(a62, "d7", assay):
-                        continue
-                    prefix = assay + "." if len(SCRIPTS[script][1]) > 1 else ""
-                    products = a62.vec(key("d7_product", assay))
-                    mine, n, features = a7.sev(prefix + "se"), a7.sev(prefix + "n"), a62.one(key("d7_features", assay))
-                    if len(products) == 1 and products[0] is not None and mine is not None:
-                        if n != features:
-                            outcomes.append("sets_differ")
-                        else:
-                            outcomes.append("pass" if abs(mine - products[0]) <= 1e-8 * max(1.0, abs(mine)) else "fail")
-                if not outcomes:                       # redacted rows: the run copy's own judgement
-                    held = a62.st.get("t7.gate.status")
-                    outcomes = [held] if held in counts else []
-                if outcomes:
-                    counts["fail" if "fail" in outcomes else "sets_differ" if "sets_differ" in outcomes else "pass"] += 1
+                held = a62.st.get("t7.gate.status")
+                if held in counts:
+                    counts[held] += 1
         bad = counts["fail"] > 0 or counts["pass"] == 0
         failed = failed or bad
         lines.append([SCRIPTS[script][0], "instrument gate (T7 identity, arm 7 against arm 62)", "", "", str(sum(counts.values())),
-                      "", "", "", "pass %d, sets differ %d, fail %d" % (counts["pass"], counts["sets_differ"], counts["fail"]),
+                      "", "", "", "pass %d, none complete %d, fail %d" % (counts["pass"], counts["none_complete"], counts["fail"]),
                       "INSTRUMENT DEFECT (VAL-54)" if bad else "holds"])
     return lines, failed
 

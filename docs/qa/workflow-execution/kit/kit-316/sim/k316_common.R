@@ -24,8 +24,8 @@
 # largest absolute difference between the product's numbers and the statistics called directly), and on every row `gen`
 # (the generator's realised settings). The reason of a D8 whose factor estimate was refused is the status key
 # `<assay>.d8.reason.status` (implementation audit I-01). In the scripts whose test is the plain limma fit (classic,
-# lipid/metab) arm 62's statuses gain `t7.gate.status` (`pass`, `fail` or `sets_differ`; k316T7Gate), the scorer's
-# instrument gate.
+# lipid/metab) arm 62's statuses gain `t7.gate.status` (`pass`, `fail` or `none_complete`; k316T7Gate), the scorer's
+# instrument gate, judged per feature on the features measured in every sample.
 # The reference arms (1, 2, 7, 8, and 31, 51, 52, 17 where the cell has them; every arm whose test is limma's) gain the
 # column `se` on their `full` row (ticket 5.1; key=value pairs; in lipid/metab per assay, keys "pos." and "neg."; with
 # more than one comparison per comparison, keys "c<number>."): over the features the arm and arm 1 both tested, the
@@ -348,11 +348,13 @@ k316LimpaTable <- function(result, id_column) k316WithSe(k314LimpaTable(result, 
 
 # The column `se` of a reference arm's row: its tables against arm 1's (each one table, or a named list per assay;
 # `complete_ids` the ids of the features measured in every sample, likewise). A key is written only with a finite value;
-# NULL when no table carries standard errors.
-k316SeRatios <- function(tables, reference, complete_ids) {
+# NULL when no table carries standard errors. `arm`: arm 1 clears and arm 7 keeps, for the instrument gate of the same
+# run (k316T7Gate), its per-feature ratio of the unmoderated standard errors, per assay (runs of one comparison).
+k316SeRatios <- function(tables, reference, complete_ids, arm = NA) {
     if (is.data.frame(tables)) {
         tables <- list(tables); reference <- list(reference); complete_ids <- list(complete_ids)
     }
+    if (as.character(arm) %in% c("1", "7")) K316_GATE$ratios <- if (identical(as.character(arm), "7")) list()
     out <- list()
     for (i in seq_along(tables)) {
         at <- if (is.null(names(tables))) i else names(tables)[[i]]
@@ -366,6 +368,9 @@ k316SeRatios <- function(tables, reference, complete_ids) {
             b <- base[base$contrast == comparison, , drop = FALSE]
             b <- b[match(a$id, b$id), , drop = FALSE]
             key <- paste0(prefix, if (length(comparisons) > 1L) paste0("c", comparison, "."))
+            if (identical(as.character(arm), "7") && length(comparisons) == 1L) {
+                K316_GATE$ratios[[if (is.character(at)) at else "one"]] <- stats::setNames(a$se / b$se, a$id)
+            }
             ratio <- function(column) {
                 value <- a[[column]] / b[[column]]
                 value[is.finite(value)]
@@ -388,44 +393,58 @@ k316SeRatios <- function(tables, reference, complete_ids) {
     list(se = paste(paste0(names(out), "=", vapply(out, function(value) formatC(value, digits = 15L, format = "g"), "")), collapse = ";"))
 }
 
-# The instrument gate of the scorer (implementation audit I-03; T7's identity), read before any mark: where the test is
-# the plain limma fit, arm 7's median ratio to arm 1 of the unmoderated standard errors (`se` of the column `se`) is
-# arm 62's median product of D7 (the same factors in the same two fits), per assay, within `tolerance` (relative).
-# The identity is exact only when both medians run over the same features, so it is read where the two counts agree
-# (`n` of `se`, `features` of D7's pair). Read on runs of two groups only (one comparison: `se` without a comparison
-# prefix, one value of D7's product). `pass`; `fail` (the counts agree and the values do not); `sets_differ` (an
-# assay's counts differ and no assay fails: the identity is not exact there and is not read); NULL when a run has no
-# such pair of values (more groups, no factor, a refused arm).
-k316T7Gate <- function(se_text, dg_text, tolerance = 1e-8) {
-    read <- function(text) {
-        if (is.null(text) || length(text) != 1L || is.na(text) || !nzchar(text)) return(character())
-        pairs <- strsplit(as.character(text), ";", fixed = TRUE)[[1L]]
-        stats::setNames(sub("^[^=]*=?", "", pairs), sub("=.*$", "", pairs))
+# The instrument gate of the scorer (implementation audit I-03; T7's identity), read before any mark and judged per
+# feature: D7's product of a feature is arm 7's unmoderated standard error over arm 1's (the same factors in the same
+# two fits). It is judged on the features measured in every sample, where every contrast step is exact: the classic
+# script's test (`runTestsContrasts`) takes its comparisons by `limma::contrasts.fit`, which is approximate for a
+# feature with a missing value once the factors are in the model, and D7 takes them by `ruvExactContrastsFit`.
+# Runs of one comparison only. k316SeRatios keeps arm 7's ratios of the run; arm 62 calls this with its inputs and
+# packs the value as a piece. `t7.gate.status` is `pass` (every compared feature within `tolerance`, relative), `fail`
+# or `none_complete` (no feature measured in every sample that both sides tested); NULL when the run has no ratios of
+# arm 7 or no factors. Under K316_LIFECYCLE every feature is fitted again and three statuses say how many features
+# were compared for the gate (`t7.gate.n.status`), the largest relative difference among them
+# (`t7.gate.largest.status`) and the largest among all features both sides tested (`t7.gate.all.status`: the size of
+# the approximation of a test that is not the exact one).
+K316_GATE <- new.env()
+k316T7Gate <- function(inputs, tolerance = 1e-8) {
+    held <- K316_GATE$ratios
+    K316_GATE$ratios <- NULL
+    if (!length(held)) return(NULL)
+    lifecycle <- nzchar(Sys.getenv("K316_LIFECYCLE"))
+    read_any <- FALSE; gate_gap <- numeric(); all_gap <- numeric()
+    for (assay in names(inputs$assays)) {
+        entry <- inputs$assays[[assay]]
+        ratios <- if (assay %in% names(held)) held[[assay]] else held[["one"]]
+        if (is.null(ratios) || is.null(entry$run$terms) || !is.null(entry$units)) next
+        read <- ruvDiagDesign(entry$design, inputs$group_column)
+        values <- entry$run$test_values[, read$keep, drop = FALSE]
+        values[!is.finite(values)] <- NA_real_
+        complete <- rowSums(is.na(values)) == 0L
+        rows <- rownames(values) %in% names(ratios) & (lifecycle | complete)
+        fits <- if (any(rows)) ruvDiagD7Fits(values[rows, , drop = FALSE], read$group, as.matrix(entry$run$terms)[read$keep, , drop = FALSE])
+        if (!is.null(fits) && (fits$q < 1L || nrow(fits$pairs) != 1L)) next
+        read_any <- TRUE
+        if (is.null(fits)) next
+        product <- fits$product[, 1L]
+        gap <- abs(product - ratios[rownames(values)[rows]]) / pmax(1, abs(product))
+        gate_gap <- c(gate_gap, gap[is.finite(gap) & complete[rows]])
+        all_gap <- c(all_gap, gap[is.finite(gap)])
     }
-    number <- function(set, key) if (key %in% names(set)) suppressWarnings(as.numeric(set[[key]])) else NA_real_
-    se <- read(se_text)
-    dg <- read(dg_text)
-    products <- grep("[.]d7[.]pairs[.]product$", names(dg), value = TRUE)
-    outcomes <- character()
-    for (key in products) {
-        assay <- sub("[.]d7[.]pairs[.]product$", "", key)
-        prefix <- if (paste0(assay, ".se") %in% names(se)) paste0(assay, ".") else if (length(products) == 1L) "" else next
-        a <- number(se, paste0(prefix, "se"))
-        b <- number(dg, key)                                              # NA for more than one comparison ("x|y")
-        if (is.na(a) || is.na(b)) next
-        same <- identical(number(se, paste0(prefix, "n")), number(dg, paste0(assay, ".d7.pairs.features")))
-        outcomes[[assay]] <- if (!same) "sets_differ" else if (abs(a - b) <= tolerance * max(1, abs(a))) "pass" else "fail"
+    if (!read_any) return(NULL)
+    leaves <- list(t7.gate.status = if (!length(gate_gap)) "none_complete" else if (max(gate_gap) <= tolerance) "pass" else "fail")
+    if (lifecycle) {
+        largest <- function(gaps) if (length(gaps)) formatC(max(gaps), digits = 3L, format = "g") else "none"
+        leaves <- c(leaves, list(t7.gate.n.status = as.character(length(gate_gap)), t7.gate.largest.status = largest(gate_gap),
+            t7.gate.all.status = largest(all_gap)))
     }
-    if (!length(outcomes)) return(NULL)
-    if (any(outcomes == "fail")) "fail" else if (any(outcomes == "sets_differ")) "sets_differ" else "pass"
+    list(leaves = leaves, seconds = numeric())
 }
 
 # ---- the rows ---------------------------------------------------------------------------------------------------------
 # Wraps k313Complete (already wrapped by KIT-314) so that every row carries the k316 columns: an arm's own on its `full`
 # row (entry "k316:<arm>" of the arm statistics), `gen` on every row (entry "k316:gen"). Under K316_REDACT the values are
-# blank and `dg` and `se` keep their keys alone. `t7_gate`: the script's test is the plain limma fit, so arm 62's
-# statuses carry the instrument gate against arm 7's row of the same run (k316T7Gate).
-k316OverrideComplete <- function(measures, t7_gate = FALSE) {   # `measures`: the script's measure columns, blank under K316_REDACT
+# blank and `dg` and `se` keep their keys alone.
+k316OverrideComplete <- function(measures) {   # `measures`: the script's measure columns, blank under K316_REDACT
     base <- get("k313Complete", envir = globalenv())
     redact <- nzchar(Sys.getenv("K316_REDACT"))
     wrapped <- function(rows, stats = list(), info = list()) {
@@ -433,13 +452,6 @@ k316OverrideComplete <- function(measures, t7_gate = FALSE) {   # `measures`: th
         own <- grep("^k316:", names(stats), value = TRUE)
         extra <- stats[own]
         stats[own] <- NULL
-        if (t7_gate && is.list(extra[["k316:62"]])) {
-            gate <- k316T7Gate(extra[["k316:7"]]$se, extra[["k316:62"]]$dg)
-            if (!is.null(gate)) {
-                held <- extra[["k316:62"]]$dg_status
-                extra[["k316:62"]]$dg_status <- paste(c(if (!is.null(held) && !is.na(held)) held, paste0("t7.gate.status=", gate)), collapse = ";")
-            }
-        }
         rows <- base(rows, stats, info)
         for (column in K316_COLUMNS) rows[[column]] <- NA_character_
         for (name in own) {

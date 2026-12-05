@@ -13,7 +13,7 @@ source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
 edits <- list(
     edit('k314OverrideComplete()',
-        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"), t7_gate = TRUE)'),
+        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))'),
     edit('"seconds", K313_COLUMNS, K314_COLUMNS)', '"seconds", K313_COLUMNS, K314_COLUMNS, K316_COLUMNS)'),
     # the standard errors of every test beside its table, and the reference arms' ratios to arm 1
     edit('    data.frame(id = rownames(tab), p = tab$raw_pvalue, q = tab$fdr_qvalue, estimate = tab$logFC, stringsAsFactors = FALSE)\n}',
@@ -22,7 +22,7 @@ edits <- list(
     edit('        if (arm == 1L && status == "ok") reference <- tab\n', paste0(
         '        if (arm == 1L && status == "ok") reference <- tab\n',
         '        if (status == "ok" && !(arm %in% K316_ARMS) && !is.null(tab) && !is.null(reference)) {\n',
-        '            arm_stats[[paste0("k316:", arm)]] <- k316SeRatios(tab, reference, rownames(x)[complete])\n',
+        '            arm_stats[[paste0("k316:", arm)]] <- k316SeRatios(tab, reference, rownames(x)[complete], arm = arm)\n',
         '        }\n')),
     edit('`S8-k314` = list(batch = TRUE)))\ncell_names <- names(cell_table)', paste0(
         '`S8-k314` = list(batch = TRUE)))\n',
@@ -79,7 +79,8 @@ edits <- list(
         '            inputs$assays$proteins$run <- k316RunOf(inputs$assays$proteins$values, factors$W, k, all_features = TRUE)\n',
         '            piece <- k316After(inputs, names(which(sim$oracle)))\n',
         '            direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && k > 0L) k316Same(piece$leaves, k316DirectAfter(x, declared, factors$W, "proteins"), "proteins", c("d6", "d7"))\n',
-        '            arm_stats[["k316:62"]] <<- k316Pack(list(piece), direct, k316PeakMb())\n',
+        '            peak <- k316PeakMb()                                  # the instrument gate is not the arm\'s memory\n',
+        '            arm_stats[["k316:62"]] <<- k316Pack(list(piece, k316T7Gate(inputs)), direct, peak)\n',
         '            no_ruv\n',
         '        },\n',
         '        `63` = function() {\n',

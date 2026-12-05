@@ -35,7 +35,7 @@ source(file.path(dirname(this_file), "k316_common.R"))
 edit <- function(from, to, all = FALSE) list(from = from, to = to, all = all)
 edits <- list(
     edit('k314OverrideComplete()',
-        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"), t7_gate = TRUE)'),
+        'k314OverrideComplete()\nk316OverrideComplete(c("n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse"))'),
     edit('"51" = 51L, "52" = 52L)', '"51" = 51L, "52" = 52L, stats::setNames(61:65, 61:65))'),
     # the new cells and the rule cells, after the base cells and KIT-314's have their positions (KIT-314's loop, which
     # follows, gives its cells their indexes: BN and BA have the same ones here)
@@ -104,7 +104,7 @@ edits <- list(
         '    piece <- k316After(inputs, k316Standards(view), label, d8 = supplied)\n',
         '    refused <- Filter(Negate(is.null), lapply(estimated, `[[`, "refusal"))\n',
         '    for (assay in names(refused)) piece$leaves[[paste0(label, assay, ".refused.status")]] <- refused[[assay]]$reason\n',
-        '    list(piece = piece, refused = refused, factors = lapply(estimated, `[[`, "w"))\n',
+        '    list(piece = piece, refused = refused, factors = lapply(estimated, `[[`, "w"), inputs = inputs)\n',
         '}\n',
         'armFunctions[["61"]] <- function(view) {\n',
         '    run <- view$k316$run\n',
@@ -149,7 +149,8 @@ edits <- list(
         '    direct <- if (nzchar(Sys.getenv("K316_LIFECYCLE")) && is.matrix(value$factors[[first]])) {\n',
         '        k316Same(value$piece$leaves, k316DirectAfter(view$assays[[first]]$y, view$k316$design, value$factors[[first]], first), first, c("d6", "d7"))\n',
         '    }\n',
-        '    K316_RUN$pack <- k316Pack(list(value$piece), direct, k316PeakMb())\n',
+        '    peak <- k316PeakMb()                                  # the instrument gate is not the arm\'s memory\n',
+        '    K316_RUN$pack <- k316Pack(list(value$piece, k316T7Gate(value$inputs)), direct, peak)\n',
         '    k316NoRuv(view, value$refused)\n',
         '}\n',
         'armFunctions[["63"]] <- function(view) {              # arm 8\'s factors (the standards, k = E) with D8, and arm 9\'s\n',
@@ -251,7 +252,7 @@ edits <- list(
         '            if (arm %in% as.character(K316_ARMS)) arm_stats[[paste0("k316:", arm)]] <- K316_RUN$pack\n',
         '            if (subset == "full" && arm == "1") K316_RUN$first <- K316_RUN$tables\n',
         '            if (subset == "full" && !(arm %in% as.character(K316_ARMS)) && identical(scored$status, "ok") && !is.null(K316_RUN$first)) {\n',
-        '                arm_stats[[paste0("k316:", arm)]] <- k316SeRatios(K316_RUN$tables, K316_RUN$first,\n',
+        '                arm_stats[[paste0("k316:", arm)]] <- k316SeRatios(K316_RUN$tables, K316_RUN$first, arm = arm,\n',
         '                    lapply(view$assays, function(a) rownames(a$y)[rowSums(!is.finite(a$y)) == 0L]))\n',
         '            }\n')),
     # arm 61 does not use E: its seconds stay its own
