@@ -1,7 +1,7 @@
 {
-  "requested_by": "KIT-313 5.1 one-unit public lifecycle run: quartet_batch unit qbatch-R_ILM_L1_B1, the four shares plus the legacy cell plus none; DRAFT, not sent, not on run-tests (audit first)",
-  "label": "k313pub-lifecycle-quartet-batch-7ddc3225",
-  "package_commit": "7ddc322548425d540861f70f1cc1e5af83bbe053",
+  "requested_by": "KIT-313 5.1 one-unit public lifecycle run: quartet_batch unit qbatch-R_ILM_L1_B1, the four shares plus the legacy cell plus none, then the scorer and the checker; DRAFT, not sent, not on run-tests (independent audit first)",
+  "label": "k313pub-lifecycle-quartet-batch-8783a0d9",
+  "package_commit": "8783a0d9a396e448da4d717b0e06fe336973a36d",
   "base_commit": "none",
   "tools_ref": "",
   "tests": [],
@@ -47,6 +47,21 @@
       "out": "k313pub-lifecycle-score",
       "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
       "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-313-public/lifecycle-check.R",
+      "args": [
+        "k313pub-lifecycle-1",
+        "k313pub-lifecycle-score",
+        "qbatch-R_ILM_L1_B1",
+        "k313pub-lifecycle-check"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1"
+      },
+      "out": "k313pub-lifecycle-check",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
     }
   ],
   "fetch_refs": [],

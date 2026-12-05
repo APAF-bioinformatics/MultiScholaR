@@ -41,15 +41,27 @@ file is missing or differs, or the pin list is absent or malformed.
   record's copy by step (the copy is dropped, then all but share and outcome, when over 2 KB).
 - `counted.R` and `score-job.R`: one line each, the pin check.
 
-## F6.3 One-unit lifecycle request (prepared, not sent): `request-drafts/k313pub-lifecycle-quartet-batch-7ddc3225.json`
-Unit `qbatch-R_ILM_L1_B1` of `quartet_batch` (one of the 21 counted units), options s075, s050, s025, s010, legacy and none, then the
-scorer job. Reading list (by hand, 5.1): per share cell `ruv_control_count` equals `n - ceiling((1 - share) * n)` for the tested
-genes `n` (`ruvFirstPassKeepCount`, transcriptomics rounding); `ruv_check` present in the four share cells (and `ruv-check.json`);
-no refusal in any cell (`refusal_class` NA); the legacy cell's metrics equal the counted unit's first-pass rows exactly (the counted
-`metrics.tsv` is read on the laptop's side from the counted request's results; the `pre_ruv` sha256 equals the counted unit's);
-`scorer-pins.tsv` all `ok`. A failure is an instrument failure (VAL-54, max three).
+## F6.3 One-unit lifecycle request (prepared, NOT sent): `request-drafts/k313pub-lifecycle-quartet-batch-8783a0d9.json`
+Package commit 8783a0d9 (docs-only commits after it do not change behaviour). Unit `qbatch-R_ILM_L1_B1` of `quartet_batch`, options s075, s050,
+s025, s010, legacy and none (`counted.R`), then the scorer job (`score-job.R`), then the checker `lifecycle-check.R` (one script, replaces
+the by-hand reading). Checks, each with a PASS/FAIL verdict: cell present; per share cell the control count equals the expected keep count
+(`ruvFirstPassKeepCount`, transcriptomics rounding) for the tested genes; check fields present and `ruv-check.json` present; check fields
+absent in the legacy cell; no refusal in any cell; legacy metrics equal the 0.9.1 counted unit's metrics exactly, per metric (seconds
+excluded), likewise `none`; `pre_ruv` equals the counted one; scorer pins all ok; reference hashes recorded. Reference: `reference-091/`
+(from origin/kit-317-baseline-091, run 47175255274, package commit 9df15aeb5; hashes in `reference-sources.tsv`). A failure is an instrument
+failure (VAL-54/VAL-537, max three).
 
-## F6.4 Divergences and open points
-- The run tree is not branch kit-295 itself (its `R/` is older than head A): it is head A with the kit-295 harness overlaid, as the
-  KIT-317 harness branch does. The counted 0.9.1 transport (`k295Download`, range reads) is the kit-295 one; the KIT-317 fetch-once
-  cache and the transport fallback are NOT in this tree.
+## F6.4 Fetch layer and divergences
+- The run tree is head A with the kit-295 harness overlaid (kit-295's `R/` is older). The KIT-317 fetch-once cache and transport fallback
+  are carried in (`kit-317/`, `k295-lib.R`, `counted.R` from origin/kit-317-harness 091045462; scorer untouched); `git diff 7815b1edc <run
+  commit> -- R tests DESCRIPTION NAMESPACE src inst` is empty. The cache key `k317-inputs-v1-2f90d8d2...` exists. ExFold/seqc paths in
+  `counted.R` still use `k295Download` (not relevant to quartet).
+- Pins: `predictions.md` and `runs.tsv` are records and stay out of the pin list.
+- Proteomics gap: share recorded, control count not observable on the classic proteomics route (RUV is not applied on the classic fixture,
+  the saved value holds no control set; `ruv_applied` FALSE). The recorded share (0.5 and 0.75) is asserted; the control-set assertions run
+  only where RUV was applied.
+
+## F6.5 Fixture tests (run-tests, GitHub runners)
+Fail-first base 47488927102: 7 of 7 error. Head aa4730df, run 47493964170: 8 of 8 pass. K313-6 took the one correction pass (head2) and two
+VAL-537 instrument re-sends (no result: the assertion read a field that is not a control count). K313-8 (checker) has no base run.
+Spend 5.23 core-h (ceiling 75). Decisions 1-5 of the coordinator are recorded in `runs.tsv`.
