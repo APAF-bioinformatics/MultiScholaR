@@ -8,6 +8,9 @@ source("docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
 source("docs/qa/workflow-execution/kit/kit-295/k295-cell.R")    # the cell functions the blind checks below use (FT-10: they were not sourced here before)
 source("docs/qa/workflow-execution/kit/kit-295/plan-writer.R")
 k295Prelude()
+source(file.path(K317_DIR, "k317-cache-lib.R"))
+source(file.path(K317_DIR, "harness", "k317-harness-lib.R"))
+k317SetupCheck()   # KIT-317 F-02: before any cell, a missed or incomplete cache restore refuses (k317_cache_absent); no silent download
 # LC-10: the app's console output goes to a private file; only the summary at the end is printed
 k295_private_log <- file.path(k295Tmp(), "val-private", "console.log")
 dir.create(dirname(k295_private_log), recursive = TRUE, showWarnings = FALSE)
@@ -15,6 +18,12 @@ k295_sink <- file(k295_private_log, open = "wt")
 sink(k295_sink, type = "output"); sink(k295_sink, type = "message")
 options(error = function() {      # a failed script still says what failed (the error line only, masked to 300 characters)
     try(sink(type = "message"), silent = TRUE); try(sink(type = "output"), silent = TRUE)
+    if (k317L0Mode()) {       # KIT-317 8.1 (i): nothing of the failure leaves the job but the class; the allowlist and the guard still run
+        cls <- regmatches(geterrmessage(), regexpr("k317_[a-z_]+", geterrmessage()))
+        try(k317L0Finish(get0("out_root"), get0("out_public"), failed = TRUE, error_class = if (length(cls)) cls else "script_error"), silent = TRUE)
+        cat("L0 script failed:", if (length(cls)) cls else "script_error", "\n")
+        quit(status = 1L)
+    }
     all_ln <- readLines(k295_private_log, warn = FALSE)
     at <- grep("^Error|rror in|rror:", all_ln)
     ln <- if (length(at)) all_ln[unique(pmin(length(all_ln), c(at, at + 1L)))] else character()
@@ -31,6 +40,9 @@ a <- commandArgs(trailingOnly = TRUE)
 family <- a[[1L]]; n <- as.integer(a[[2L]]); route <- a[[3L]]; unit_id <- a[[4L]]; extra_s <- a[[5L]]; out <- a[[6L]]
 only <- if (length(a) >= 7L) a[[7L]] else ""
 counted <- "counted" %in% strsplit(only, ";", fixed = TRUE)[[1L]]   # a counted unit: no alone, induced failure, induced refusal or trace cell   # "supplied": none and the supplied-controls arm only (a re-send of wave 2)
+l0 <- k317L0Mode()      # KIT-317 8.1 (i): L0 export mode: every per-cell file stays under RUNNER_TEMP/val-private; only the allowlist is copied to `out_public` at the end
+out_public <- out
+if (l0) out <- k317L0Private(out_public)
 dir.create(out, recursive = TRUE, showWarnings = FALSE)
 writeLines(c(k295Now(), commandArgs(trailingOnly = TRUE)), file.path(out, "started.txt"))
 root <- normalizePath(".")
@@ -172,7 +184,7 @@ for (unit_id in unit_ids) {
                     ex <- file.path(k295Tmp(), "val-private", "exfold.txt")
                     if (!file.exists(ex)) {
                         options(k295.expected = NULL)
-                        k295Download("https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt", ex)
+                        k317Download()("https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt", ex)   # KIT-317 F-02: from the cache (manifest row ercc_exfold), size and SHA-256 checked
                         if (!identical(k295Sha256(ex), "5151b394332477301851404d37b907cb6f27c9aaa2569e288531a839d6ca2b3b")) stop("the ExFold table's SHA-256 differs from the pin", call. = FALSE)
                     }
                     k295SeqcControls(ex, ids)
@@ -372,7 +384,7 @@ for (unit_id in unit_ids) {
                 if (grepl("^seqc", unit_id)) {
                     ex <- file.path(k295Tmp(), "val-private", "exfold.txt")
                     options(k295.expected = NULL)
-                    k295Download("https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt", ex)
+                    k317Download()("https://assets.thermofisher.com/TFS-Assets/LSG/manuals/cms_095046.txt", ex)   # KIT-317 F-02: from the cache
                     if (!identical(k295Sha256(ex), "5151b394332477301851404d37b907cb6f27c9aaa2569e288531a839d6ca2b3b")) stop("the ExFold table's SHA-256 differs from the pin", call. = FALSE)
                     ercc <- k295ErccTruth(ex, ids = unit$ercc_ids)
                 }
@@ -445,6 +457,7 @@ for (unit_id in unit_ids) {
     checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))
     if (file.exists(guard)) file.copy(guard, file.path(out, "guard-stop.txt"), overwrite = TRUE)
     k295Write(checks, file.path(out, "checks.tsv"))
+    if (l0 && nzchar(ctl_file) && file.exists(ctl_file)) file.copy(ctl_file, file.path(out, "controls-list.txt"), overwrite = TRUE)   # private; the supplied checks (a) and (b) of 1.4 read it
     a_s <- if (is.null(alone)) NA_real_ else alone$seconds[[1L]]
     w1 <- attr(wave1, "wall")
     k295Write(data.frame(family = family, unit = unit_id, A_alone_seconds = a_s, wave1_cells = nrow(wave1),
@@ -454,4 +467,5 @@ for (unit_id in unit_ids) {
               file.path(out, "journey-seconds.tsv"))
 }
 sink(type = "message"); sink(type = "output")
+if (l0) k317L0Finish(out_root, out_public)     # the allowlist to the uploaded folder, the identity rows to the private file, then the fail-closed guard (8.1 (i))
 cat(sprintf("counted request: %d unit(s)\n", length(unit_ids)))

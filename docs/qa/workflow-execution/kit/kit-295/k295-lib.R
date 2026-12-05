@@ -5,6 +5,7 @@ K295_DIR <- "docs/qa/workflow-execution/kit/kit-295"
 K295_KIT <- "docs/qa/workflow-execution/kit"
 K295_HARNESS <- file.path(K295_KIT, "kit-159", "harness")
 K295_UA <- "data-fetch/1.0"
+K317_DIR <- "docs/qa/workflow-execution/kit/kit-317"       # the fetch-once cache library and the 0.9.2 harness files (KIT-317 section 6)
 
 #' Install msrval from this checkout into the runner temp folder and attach it
 k295Prelude <- function() {
@@ -247,13 +248,13 @@ k295FetchTicket <- function(n, roles = NULL) {
     for (i in seq_len(nrow(man))) {
         if (nzchar(man$members[[i]]) && !file.exists(file.path(kit, man$members[[i]]))) man$members[[i]] <- ""
     }
-    options(k295.expected = stats::setNames(man$sha256, man$url))
-    msrval::valFetchInputs(man, dest, members_dir = kit, download = k295Download)
+    # KIT-317 F-02: every input comes out of the restored cache, size and SHA-256 checked; no download function, no fallback
+    # (a miss refuses with k317_cache_miss; K317_ALLOW_DOWNLOAD is refused at set-up by k317SetupCheck)
+    if (!exists("k317Download", mode = "function")) source(file.path(K317_DIR, "k317-cache-lib.R"))
+    msrval::valFetchInputs(man, dest, members_dir = kit, download = k317Download(), attempts = 1L, backoff = 0)   # a cache copy is deterministic: no retry
     if (n == 161L && (is.null(roles) || "ionstar_zip" %in% roles)) {
-        z <- m[m$role == "ionstar_zip", ]
-        got <- k295FetchZipMembers(z$url, as.numeric(z$bytes), file.path(kit, "members-ionstar_zip.tsv"),
-                                   file.path(dest, "pxd057758", "ionstar_zip-members"))
-        if (!all(got$status == "verified")) stop("IonStar members not verified by range", call. = FALSE)
+        got <- k317RestoreMembers(161L, "ionstar_zip", file.path(dest, "pxd057758", "ionstar_zip-members"))
+        if (!length(got) || !all(file.exists(got))) stop("IonStar members not restored from the cache", call. = FALSE)
     }
     dest
 }
