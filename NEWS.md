@@ -4,6 +4,22 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-302, VAL-487, VAL-593, VAL-594). Proteome Discoverer TMT import now accepts a table of
+   peptide-spectrum matches (the PSMs export) as well as a protein table. MultiScholaR recognises the PSMs table from its
+   columns, shows how the matches would be combined and asks you to confirm before it does anything. The matches are combined
+   into one value per protein and TMT channel: matches with a q-value above 0.01 (which you can change) or with no q-value,
+   matches marked as rejected, matches that could belong to more than one protein, and spectra with matches to different
+   proteins are left out; a match is used only if every channel has a measured value; the protein value is the sum of its
+   matches. You can also leave out matches with a high isolation interference (50 % or 30 %). Each spectrum file is treated as
+   its own experiment unless you supply a table that says which files belong together. The number of matches left out at every
+   step is shown, saved with the project and written to the analysis record. The validation in the paper uses a separate,
+   declared script for the same rule without the study-specific spike-in consistency step; the import here is checked against
+   that script on a synthetic data set.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-302, OQ-6). A Proteome Discoverer protein table with the same protein on more than one row
+   is now refused at import, with the number of proteins and an example, instead of stopping later with an R error at the
+   design step. If the rows are peptides or peptide-spectrum matches, import the PSMs export instead.
+
  * DRAFT WORDING FOR THE OWNER (KIT-315, VAL-561). Lipidomics and metabolomics now offer the same RUV choices as the other
    omics, in the normalisation tab (the estimate from all features, from technical replicates, from your own control
    list and from controls chosen from the data, together with the Automatic and Manual settings of earlier versions).
