@@ -1,0 +1,29 @@
+{
+  "requested_by": "VAL-410 KIT-190 control: fixture journey at the KIT-190 merge 588c960cf, its first parent and C' (b: RUV group of KIT-073 leaves); predictions in addendum A16; nothing applied",
+  "label": "VAL-410 KIT-190 control",
+  "package_commit": "5f552a3612cb892c684cf85afc1d365998a2de06",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/kit190-control.R",
+      "args": [
+        "588c960cfb0903aab3b32821656de99c590b992a",
+        "out-k190"
+      ],
+      "out": "out-k190",
+      "out_pattern": "\\.(tsv|txt|rds)$",
+      "timeout_minutes": 40
+    }
+  ]
+}
