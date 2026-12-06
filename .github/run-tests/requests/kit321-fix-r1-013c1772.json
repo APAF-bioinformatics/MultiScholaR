@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-321 correction pass (VAL-677) R1: fail-first pair, base 9bf8202b (prior code head 9983fabad plus the new tests) vs head 013c1772; predictions kit-321/predictions.md",
+  "label": "KIT-321 correction fail-first pair",
+  "package_commit": "013c177264cb1e67fd8baca891bf5b541e2676ef",
+  "base_commit": "9bf8202bc14d3b5eab3d99193c05ca578763b35c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
