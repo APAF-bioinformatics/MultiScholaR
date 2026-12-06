@@ -1,0 +1,33 @@
+{
+  "requested_by": "VAL-410 RUV chain control: fixture journey at 67a1a3d97, cea72da6f, 12205bd41 (KIT-224), e69b411ea, 588c960cf against the frozen fixture; addendum A20; nothing applied",
+  "label": "VAL-410 RUV chain control",
+  "package_commit": "1af8952b745a41b60967309963614e7945be0f31",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/ruv-chain-control.R",
+      "args": [
+        "out-chain",
+        "base073=67a1a3d97562b29f55c999a8b666c93128957d98",
+        "pre224=cea72da6fefde36e1d7ff52537cf0e289fb61d8d",
+        "kit224=12205bd41c7542ffff1ede3016da5b1d16ca07ba",
+        "parent190=e69b411ea1d4a61abe5d20cfe5cc30e9106d78f5",
+        "kit190=588c960cfb0903aab3b32821656de99c590b992a"
+      ],
+      "out": "out-chain",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 40
+    }
+  ]
+}
