@@ -1,0 +1,39 @@
+{
+  "requested_by": "KIT-321 implementer: 16 dependents, base eb246fdb9 (v0.9-staging) vs head 150da8e6 (code identical to the final head); no check (ran in request A); predictions kit-321/predictions.md",
+  "label": "KIT-321 dependents",
+  "package_commit": "150da8e6e5d5cdc31e8f002dda64de8fb70aca71",
+  "base_commit": "eb246fdb974f1ec6f30808cb1f9d8b31febe2138",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics.R",
+    "test-kit261-norm-run-button.R",
+    "test-kit307-ruv-control-list-lines.R",
+    "test-kit308-ruv-uncorrected-not-tested.R",
+    "test-kit309-lipid-metab-app-route.R",
+    "test-kit312-gui-control-list.R",
+    "test-omic-norm-ruv-design.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-omic-da-module.R",
+    "test-omic-summary-module.R",
+    "test-prot-05c-norm-module-seams.R",
+    "test-prot-norm-worker-figures.R",
+    "test-omic-gui-config.R",
+    "test-kit129-run-path.R",
+    "test-prot-norm-core.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}

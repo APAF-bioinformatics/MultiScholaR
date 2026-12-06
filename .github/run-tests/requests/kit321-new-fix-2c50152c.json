@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-321 implementer: correction pass, new test file head only after the test-code fixes of run A (instrument defects: block order, first flush, mock-session notice, formatted time-out) and the KIT-317 F-2 assertion",
+  "label": "KIT-321 correction: new tests head only",
+  "package_commit": "2c50152cbd633be92009e04e34f1436afe9cb172",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
