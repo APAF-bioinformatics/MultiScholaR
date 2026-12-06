@@ -1,0 +1,6 @@
+# unresolved source() arguments (not a literal path or file.path of a known directory variable): file, argument
+docs/qa/workflow-execution/kit/kit-295/k295-cell.R	file.path(if (nzchar(root)) root else ".", "docs/qa/workflow-execution/kit/kit-295/k295-lib.R")
+docs/qa/workflow-execution/kit/kit-295/plan-writer.R	file.path(sdir, f)
+docs/qa/workflow-execution/kit/kit-317/harness/k317-harness-lib.R	file.path(K317_HARNESS_KIT, "k317-cache-lib.R")
+# missing files named by the walk
+# quoted names in pinned R files that resolve to an unpinned file of the kit tree: file, token, file

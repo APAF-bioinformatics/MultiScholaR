@@ -1,0 +1,9 @@
+item	run_id	core_hours	note
+CEILING counted requests		160	section 7.1: job minutes x 4 / 60, all 17 jobs, re-sends included; raising it needs a recorded decision before the send it covers (VAL-537)
+CEILING input-cache build		10.5	kit-317-cache lane, closed (about 7.1 used)
+CEILING L0		29.5	VAL-610; closed at 23.28 spent
+CEILING L0 re-send		19.2	VAL-683; closed at 16.97 spent
+CEILING L0 third run of job c		10.5	VAL-685, VAL-688; closed at 7.72 spent (VAL-690)
+CEILING freeze tests		1	pure and scorer tests at the freeze (section 7.1)
+CEILING campaign		230.7	160 + 10.5 + 29.5 + 1 + 19.2 + 10.5 (section 7.1); the harness and scorer build lanes and KIT-316 6.3 and KIT-313's public run sit outside it
+PROJECTION counted requests		about 130	129.5 by the cell rate, 130.2 with the allowance; about 150 with 15 percent re-sends (section 7.1)
