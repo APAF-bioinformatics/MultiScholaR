@@ -1822,7 +1822,7 @@ omicGuiRuvTexts <- function(features) {
             "sample, %%s samples)."), features),
         diag_compute = "Compute",
         diag_compute_pending = "Some of these diagnostics are not computed automatically in this session. Select Compute to compute them.",
-        # the numbers are the measured range of samples and rate (R/func_ruv_diagnostics.R), through the formatter
+        # the numbers are the range of samples and the rate KIT-316 measured (docs/qa/workflow-execution/kit/kit-316), through the formatter
         diag_computing = sprintf(paste("Computing the diagnostics. MultiScholaR will not respond until they are ready, and they",
             "cannot be stopped. Do not select Compute again. For %s to %s samples this takes about %s seconds per %s measured in",
             "every sample, for each assay; with more samples it takes much longer."),
