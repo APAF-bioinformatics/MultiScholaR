@@ -567,6 +567,53 @@ At 12 samples: 194 s for 20,000 features (predicted 133) and 694 s for 60,000 (p
 
 **The eight files whose recordings KIT-316 moves** (the table in "Runs of the correction pass") all read stored references (fixtures `kit073-omics-declarations-frozen.rds` and `kit094-characterisation.rds`, and frozen lists, counts and digests in the test files and the checkpoint helper). None is edited on this branch; they are renewed in the VAL-410 re-record on the merged staging head (inventory A6).
 
+## Scoring of the 42 counted simulator jobs (independent scorer and results auditor, 2026-12-06)
+
+Scored exactly as frozen; nothing was changed to obtain a pass. No R, no re-run, no console or job log read. The full report with every figure is `tickets/kit/audits/SCORE-KIT-316-counted-20261206.md` (not in the repository); this section is the record.
+
+**Inputs.** `predictions.md` sha256 667f0e81...380c7 (the pin plus Addendum CP-H) and the scorer `sim/k316_score.py` sha256 168a31d4...3e32b, both verified before any mark was read. The 42 results artifacts (run 47554539856 and the 41 runs 47574224026 to 47574331648): every one at package 5b059bc47, script exit 0, R 4.6.1, all thirteen arms, not redacted. 303,720 rows in 42 row files, 30,120 cell-seeds (8,940 each in classic, transcriptomics and lipid/metab; 3,300 in DIA-limpa), every cell with its full run block, every seed equal to the rule, 0 crashed rows, 670 refused rows. Scorer: `presence` 247 lines, none absent; `score` exit 0, 3,947 lines, output sha256 1e0b50d1...abd66: **145 pass, 17 fail, 10 not decided, 10 not checked**. An independent recomputation of 133 of its lines from the rows (own code) differs in none.
+
+**Gate (CP-G): holds.** Classic 6,843 runs `pass`, 0 `fail`, equal to the number of two-group runs with arms 7 and 62 `ok` and D7 `ok` (A1-05). Lipid/metab 6,992 `pass`, 0 `fail` (6,698 runs with D7 `ok` in both assays, 294 in one).
+
+**Refused rows (valid results).** BP50 left with one batch level: 1 run of 300 in classic and the same run (2219, seed 432219) in transcriptomics, class `not_applicable_one_batch_level`, counted and not redrawn; 0.65 expected per script. BM, arm 52: refused in 300 of 300 classic runs and 32 of 300 lipid/metab runs by KIT-314's limit (k 5 above 4), none in transcriptomics; KIT-314's own counted runs gave 100 %, 8.2 % and 0 %.
+
+**Marks as the scorer prints them** (lipid/metab: positive / negative assay; "nd" = not decided, "nc" = not checked).
+
+| Mark | classic | DIA-limpa | transcriptomics | lipid/metab |
+|---|---|---|---|---|
+| A1 D2 one-feature law (4 to 6 %) | 4.98 % pass | 4.99 % pass | 4.96 % pass | 4.93 / 5.05 % pass |
+| A1 D2 set level, median; share (at most 7.5 %) | 4.7; 4.1 % pass | 5.7; 6.2 % pass | 5.2; 4.3 % pass | 49.3 / 49.8; 50.8 / 51.0 % **fail** |
+| A1 D4 decoy column | 4.8 % pass | 6.0 % pass | 4.7 % pass | 45.6 / 45.7 % **fail** |
+| A1 D5 oracle controls | 4.8 % pass | 4.1 % pass | 4.3 % pass | 2.3 / 2.2 % pass |
+| A1 D3 largest pattern reached by at most 10 shuffles | 4.7 % pass | 11.6 % **fail** | 40.6 % **fail** | 6.1 / 7.0 % pass |
+| A1 D6; D7 overlap of arm 7 | 2.0 % pass; pass | 3.0 % pass; pass | 4.4 % pass; not judged | 0.6 / 1.0 % pass; pass |
+| A2 D3 (C0); D2, D4 (S8) | 100 % pass | 100 % pass | 100 % pass | 100 % pass |
+| A2 D5 (R6N12) | 100 % pass | 93.3 % pass | 100 % pass | nc (81.0 / 80.7 %) |
+| A2 D7 arm 64 (H65, runs where arm 31 fails) | nd: 0 failing runs | nd: 0 | description: 0 | nd: 0 |
+| A2 D7 arm 7 product above 1.00 (C0, C1) | 0 % pass | 4.4 % pass | not judged | 0 % pass |
+| Orders D3, D2, D5, D6 | pass, all four | nc | pass, all four | pass, all four |
+| A3 D1 against arm 51 (S8, BC, BM) | pass (1e-15) | nc | nc | pass (0) |
+| A3 D3 noise term against D7's | pass; C3 nd (33 runs) | pass; C3 nd (31) | pass, C3 included | pass; C3 nd (23 / 36) |
+| A3 D3 overlap against D7's | pass | pass | pass | pass |
+| A3 D7 against the moderated ratio, arms 7, 8, 31, 52 | 0.011, 0.012, 0.011, 0.007 pass | 0.019, 0.021, 0.019, 0.017 pass | description | at most 0.029 pass |
+| A3 D7, arm 51 (batch alone) | 0.060 **fail** | 0.054 **fail** | | 0.020 / 0.020 pass |
+| A3 D8, S3 and R6N12 | pass | pass (R6N12) | pass | nc |
+| A3 D8, C3 and CR (at most 0.02) | C3 nd (52); CR **fail as printed** | C3 nd (59); CR pass | C3 pass; CR 0.04 **fail** | nc |
+| A4 D3 cannot tell C5 from C0 (at most 0.65) | 0.70 **fail** | 0.54 pass | 0.99 **fail** | 0.54 / 0.52 pass |
+| A4 D5 degraded list, C3 | 100 % pass | 99.8 % pass | 99.2 % pass | nc |
+| A4 D8 degraded list, C0: after below before | +0.06 **fail** | +0.06 **fail** | +0.10 **fail** | nc |
+
+D8's sign agreement, counted from the scorer's unit lines (it prints no verdict): classic 16 of 18 units, transcriptomics 15 of 16, DIA-limpa 1 of 3 (fewer than 5: description); 32 of 37 over the scripts.
+
+**Predictions.** As predicted: P3 for C0 (100 %), P4, P4b for arms 7, 8, 31, 52, P5 (R6N12 100 %, 93.3 %, 100 %; S3 63 % and 69 %; C5 0 % outside DIA-limpa), P6 for classic and DIA-limpa and for BU's D2 (100 %), P7 (BN and BA in every run), P8 (0 exceedances of D5 and D6), A3 D1 (1.0607, 1.3416, 1.0000), A4 D5 in C3, the arm 65 description. Missed: P1 for D3 in DIA-limpa and transcriptomics and for S14 (D3 was computed in every classic and lipid/metab run); P3 for T025 (a pattern counted in 97 to 100 % of runs, not in fewer than 80 %); P4b for arm 51; P5 for DIA-limpa's C5 (15.7 %) and for D3 not seeing the tie in classic and transcriptomics; P6 for transcriptomics S8 with the batch removed (65 %, not about 10 %); A4's direction for D8. **P-R13 and every public-set prediction are not scored: the public stage has not run.**
+
+**The misses, and what kind each is.**
+- *Valid unfavourable results.* (1) D3's shuffle count is not a chance level in transcriptomics (the rule counts a pattern in 58 % of runs with nothing unwanted, 96 % at low counts) nor in DIA-limpa (18.6 %). (2) D7 for the batch-alone option is 0.060 and 0.054 from the moderated ratio; the rows show the variance moderation as the cause, not the approximate contrast step (classic S8: product 0.942, the arm's unmoderated ratio 0.941, moderated 0.860). (3) D8 in transcriptomics CR differs by two controls of fifty in the median run where one is allowed; the mean shares are equal (0.050 and 0.050). (4) A4 for D8: with a degraded list the share after is above the share before (0.25 against 0.18 in classic), because removing a factor that is not tied to the groups makes the changed controls easier to detect. (5) A4 for D3: the largest share is about 0.02 lower when the factor is tied to the groups at 0.3 (0.690 to 0.671 classic, 0.755 to 0.738 transcriptomics).
+- *Not decided, and why.* The first-pass mark: at the shipped share 0.75 arm 31 fails in no run of H65 in any script. A3 D3's noise term and A3 D8 in C3: C3 has no factor, so there is a value only where the rule counts a pattern by mistake.
+- *Instrument defects, reported and not corrected (A1-05: the coordinator's step).* (a) **Scorer:** `A3 D8` compares a median that is a multiple of 0.02 with the limit 0.02 in floating point. Classic CR and DIA-limpa CR have the same exact median, one control of fifty; the scorer prints fail for classic (0.020000000000000004) and pass for DIA-limpa (0.02). On exact arithmetic classic meets the limit, at the limit. (b) **Frozen pool:** in lipid/metab the decoy layout follows the injection order and is tied to the drift in every CR run (correlation 0.81 to 0.85; L1 script fact 3 recorded it before the freeze, S5.2 did not take it up), so CR is not a null cell for D2's set level and D4 there. C3 alone: 4.6 % / 4.6 %, 2.2 % / 3.4 %, 7.0 % / 5.0 %. (c) The scorer skips classic's cells of more than two groups in A3 D7 (the rows hold one comparison under the plain key); by hand they differ by 0.005 to 0.008. (d) The pooled A3 D7 hides single cells: lipid/metab arm 52 in BM differs by 0.26.
+
+**Open for the coordinator and the owner:** whether (a) and (b) are ruled instrument corrections and the marks read again; the consequences of the decision table for D3's level in transcriptomics and DIA-limpa, for D8 in transcriptomics, for the arm 51 figure in the help, and for the two A4 sentences.
+
 ## Not verified on this base (stated so that no reader takes them as tested)
 
 - The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) **is tested since the correction pass** (audit Addendum 1, A1-07): the I-01 route test runs the limpa step on a store with a supplied list and asks D8 through the action; it fails on the base and passes on the head (run 47534919712).
