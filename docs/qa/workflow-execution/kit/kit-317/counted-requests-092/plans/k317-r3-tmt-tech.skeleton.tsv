@@ -1,0 +1,6 @@
+run	option	baseline_run	set	unit	variant	design	option_class	supplied_controls_file	controls_untested	controls_tested_label	null_error_summary	batch_in_model	split_pair	truth_modes	truth_frame_rules	pair_group	truth_dir	truth_ids	replica
+k317-r3-tmt-tech-0-u1@technical_replicates	technical_replicates	k317-r3-tmt-tech-0-u1@none	r3-tmt-tech	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r3-tmt-tech-0-u1@none	none	k317-r3-tmt-tech-0-u1@none	r3-tmt-tech	u1	N1	A			FALSE	FALSE	TRUE	FALSE							FALSE
+k317-r3-tmt-tech-0-u1@batch_in_model@BD	batch_in_model	k317-r3-tmt-tech-0-u1@none@BD	r3-tmt-tech	u1	N1	BD			FALSE	FALSE	TRUE	TRUE							FALSE
+k317-r3-tmt-tech-0-u1@groups_all_features_batch@BD	groups_all_features_batch	k317-r3-tmt-tech-0-u1@none@BD	r3-tmt-tech	u1	N1	BD			FALSE	FALSE	TRUE	TRUE							FALSE
+k317-r3-tmt-tech-0-u1@none@BD	none	k317-r3-tmt-tech-0-u1@none@BD	r3-tmt-tech	u1	N1	BD			FALSE	FALSE	TRUE	FALSE							FALSE

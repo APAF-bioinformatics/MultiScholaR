@@ -1,0 +1,11 @@
+run	option	baseline_run	set	unit	variant	design	option_class	supplied_controls_file	controls_untested	controls_tested_label	null_error_summary	batch_in_model	split_pair	truth_modes	truth_frame_rules	pair_group	truth_dir	truth_ids	replica
+k317-r6b-metab-h-b-0-H1a@groups_all_features	groups_all_features	k317-r6b-metab-h-b-0-H1a@none	r6b-metab-h-b	H1a	N1	A			FALSE	FALSE	TRUE	FALSE	H1						FALSE
+k317-r6b-metab-h-b-0-H1a@first_pass_nulls	first_pass_nulls	k317-r6b-metab-h-b-0-H1a@none	r6b-metab-h-b	H1a	N1	A			FALSE	FALSE	TRUE	FALSE	H1						FALSE
+k317-r6b-metab-h-b-0-H1a@none	none	k317-r6b-metab-h-b-0-H1a@none	r6b-metab-h-b	H1a	N1	A			FALSE	FALSE	TRUE	FALSE	H1						TRUE
+k317-r6b-metab-h-b-0-H1b@groups_all_features	groups_all_features	k317-r6b-metab-h-b-0-H1b@none	r6b-metab-h-b	H1b	N1	A			FALSE	FALSE	TRUE	FALSE	H1						FALSE
+k317-r6b-metab-h-b-0-H1b@first_pass_nulls	first_pass_nulls	k317-r6b-metab-h-b-0-H1b@none	r6b-metab-h-b	H1b	N1	A			FALSE	FALSE	TRUE	FALSE	H1						FALSE
+k317-r6b-metab-h-b-0-H1b@none	none	k317-r6b-metab-h-b-0-H1b@none	r6b-metab-h-b	H1b	N1	A			FALSE	FALSE	TRUE	FALSE	H1						TRUE
+k317-r6b-metab-h-b-0-H1a@groups_all_features_batch@BD	groups_all_features_batch	k317-r6b-metab-h-b-0-H1a@none@BD	r6b-metab-h-b	H1a	N1	BD			FALSE	FALSE	TRUE	TRUE	H1						FALSE
+k317-r6b-metab-h-b-0-H1a@none@BD	none	k317-r6b-metab-h-b-0-H1a@none@BD	r6b-metab-h-b	H1a	N1	BD			FALSE	FALSE	TRUE	FALSE	H1						TRUE
+k317-r6b-metab-h-b-0-H1b@groups_all_features_batch@BD	groups_all_features_batch	k317-r6b-metab-h-b-0-H1b@none@BD	r6b-metab-h-b	H1b	N1	BD			FALSE	FALSE	TRUE	TRUE	H1						FALSE
+k317-r6b-metab-h-b-0-H1b@none@BD	none	k317-r6b-metab-h-b-0-H1b@none@BD	r6b-metab-h-b	H1b	N1	BD			FALSE	FALSE	TRUE	FALSE	H1						TRUE

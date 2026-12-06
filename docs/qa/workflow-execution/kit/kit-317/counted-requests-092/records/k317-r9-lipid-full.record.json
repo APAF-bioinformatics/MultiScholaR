@@ -1,0 +1,35 @@
+{
+  "request": "k317-r9-lipid-full",
+  "l0": false,
+  "package_commit": "d666b660f9034960a0b042b0196ca3380a8c4b9a",
+  "workflow_blob": "d7d75265",
+  "instrument_git_blobs": {
+    "docs/qa/workflow-execution/kit/kit-295/counted.R": "5fb6b4721667a4e3c5a7a1568dc48070ee7988b7",
+    "docs/qa/workflow-execution/kit/kit-295/score-job.R": "893d6fb7018cda105b3cce07f44ccbfea817903d",
+    "docs/qa/workflow-execution/kit/kit-295/k295-lib.R": "14a5e42e0e0233948e54123d90eea10d891e233d",
+    "docs/qa/workflow-execution/kit/kit-295/k295-cell.R": "0310781a0696f57b2f72f0b9240556ec5cae5da6",
+    "docs/qa/workflow-execution/kit/kit-295/plan-writer.R": "1518ed7a94207eb30cce345d779dbfa3d7ea0fe6",
+    "docs/qa/workflow-execution/kit/kit-295/plan-config.tsv": "4f9dca59e8402d3996aa99c2bad5faa1dd49b7e1",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-harness-lib.R": "ae11217d2440be9afb481d8462c84efd6acca615",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-plan-check.R": "95d6e22f88dad7d385bf8446d2a41e2bc7b25cd8",
+    "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R": "5d4f1726a7f32528ac60756a82fb4b9712b2e100",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-blind-compare.R": "73ad47b23c37ee7fc4d4d0d4e29732f0e7d41b6f",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-replica-check.R": "35b77cb9063cf74beb20197ccb80d37869f436fa",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R": "08551cbfd330056e1a7fc66749a6605ca017cb5e",
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-check-artifacts.R": "ffb02e8671c8be87502a6cc2aa282bcdd04e205b",
+    "docs/qa/workflow-execution/kit/kit-317/k317-cache-lib.R": "473aa8456e4710b80100dac34d206e35e0878813",
+    "docs/qa/workflow-execution/kit/kit-317/input-manifest.tsv": "b5396096cbdc746cd04e799d69fec202fc2f33fb",
+    "docs/qa/workflow-execution/kit/kit-317/harness/l0-cells.tsv": "27850d7ba80129ac71c28305324555ec13398eca"
+  },
+  "sizing_rule": "split trigger 1.5 x scaled minutes + 10 > 280; every timeout <= 280 and >= 1.5 x scaled; script + score + 15 <= 345",
+  "job_timeout_sum_minutes": 135,
+  "plan_checks": [
+    "docs/qa/workflow-execution/kit/kit-317/harness/k317-plan-check.R requests|plan",
+    "docs/qa/workflow-execution/kit/kit-317/scorer/k317-plan-check.R (in the job, --files semantics; score-job.R refuses on its rows)"
+  ],
+  "post_run_checks": [],
+  "open_items": [
+    "Landing pass at the KIT-314 landing (v0.9-staging 61a21c02, merge 9c44a281) DONE: U-01 raw arms for batch_in_model and groups_all_features_batch (k295Arm), U-03 applied ruv_design checked against the requested option (k295DesignReset: invalid_option_reset, never scored, exit and outcome both invalid_option_reset), U-05 replica-check gate, U-08 refusal-only bd groups omit none (BD) (declaration 1.3 gives them 2 cells), U-09 L0 ceiling = VAL-610 (26.5 core-h x 1.1 = 29.2), U-10 l0-cells.tsv read with git show at a real package commit, W-01 and W-03 fixtures, counted-job BD tokens and sizing (BD_PLAN)",
+    "r0.5 re-pin DONE (package commit 694cc9326: KIT-316, KIT-320 and KIT-321 merged, KIT-318 and KIT-313 head B landed): H-01 map b drops call_counts on the ten transcriptomics legacy pairs, H-02 pattern row ruv_factors_follow_groups, H-03 l0-quartet-batch-refusal unit, L0 ceiling 29.5 (projection 26.8, 402 min); still to come: the 7 frame digests and 4 trx norm UI checks that KIT-314 changed stay for the VAL-410 re-record (VAL-629); the 8.1 (j) sha256s at the freeze commit"
+  ]
+}

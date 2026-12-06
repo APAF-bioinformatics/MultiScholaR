@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-317 0.9.2 request k317-r3-tmt-tech; not pushed until the freeze and the coordinator's word",
+  "package_commit": "d666b660f9034960a0b042b0196ca3380a8c4b9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "proteomics",
+        "162",
+        "prot_tmt",
+        "-",
+        "datasets=tmt_tech",
+        "k317-r3-tmt-tech-1",
+        "counted;units=tmt_tech-full;opts=technical_replicates,none;bd=batch_in_model,groups_all_features_batch,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317-r3-tmt-tech-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 72
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k317-r3-tmt-tech-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317-r3-tmt-tech-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "label": "KIT-317 0.9.2 counted k317-r3-tmt-tech at freeze d666b660 (VAL-692)"
+}
