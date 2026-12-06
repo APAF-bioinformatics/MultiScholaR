@@ -9,6 +9,9 @@
    declared batch explains, the patterns in the residuals and how far they overlap each group comparison, whether a pattern
    follows a recorded column, whether the supplied controls differ between groups, and after a run how the estimated factors
    sit against your groups and your batch and what the factors cost each comparison. They describe; no setting, default or limit reads them. Their values are kept in the analysis record.
+   They appear in all four omics (proteomics, transcriptomics, lipidomics and metabolomics). In transcriptomics and DIA with limpa the pattern count
+   can be too high: in simulated data with no hidden pattern it found a pattern in 41 % (transcriptomics) and 12 % (DIA with limpa)
+   of runs instead of about 5 %, so read it as an upper bound; the screen says so.
 
  * DRAFT WORDING FOR THE OWNER (KIT-302, VAL-487, VAL-593, VAL-594). Proteome Discoverer TMT import now accepts a table of
    peptide-spectrum matches (the PSMs export) as well as a protein table. MultiScholaR recognises the PSMs table from its
@@ -24,9 +27,8 @@
 
  * DRAFT WORDING FOR THE OWNER (KIT-314). The design builder accepts an optional batch for each sample, and, with test features on and a declared batch,
    the normalisation tab offers two further RUV choices: the batch alone in the model, and the estimate from all features with the
-   batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices; the
-   pre-selected choice of every omic is unchanged. With the batch in the model and no RUV factors, each comparison's standard
-   error is exact per feature (the comparison refitted as a model coefficient), as it is when factors are in the model.
+   batch in the model beside the groups. Nothing changes for a study that enters no batch or does not pick the new choices, and
+   these two choices are never pre-selected (the pre-selection of lipidomics and metabolomics does change, see the next entries).
 
  * DRAFT WORDING FOR THE OWNER (KIT-319, VAL-596, VAL-601). Lipidomics and metabolomics: the intensity filter tab shows a note
    when the table's values look like concentrations rather than raw peak areas, since the filter's low-intensity rule
@@ -38,6 +40,7 @@
    The estimate from all features is the pre-selected choice, as in proteomics and transcriptomics (VAL-643), so a default run is corrected;
    when the design declares technical replicates, the estimate from the technical replicates is pre-selected instead. "Skip RUV"
    stays in the list. When you have supplied a control list, the pre-selected choice is the RUV that uses your list.
+   The test setting `MULTISCHOLAR_TEST_FEATURES=1` no longer changes this screen (the 0.9.1 notes said it shows only the RUV design choices); its remaining effect is to keep the application in the R process.
 
  * DRAFT WORDING FOR THE OWNER (KIT-312, VAL-547, VAL-553). Control features you supply for RUV are entered once, in the design
    tab, and are kept through the quality filters of every omic (the intensity filter in lipidomics and metabolomics, the
@@ -51,6 +54,23 @@
    is claimed.
 
 ### Changes
+
+ * DRAFT WORDING FOR THE OWNER. Classic proteomics, DIA with limpa, lipidomics and metabolomics: when the model has a
+   batch term and no RUV factors, the standard error of each comparison is now exact for every feature (the comparison is fitted
+   as a model coefficient), as it already is when RUV factors are in the model; transcriptomics already was. The standard errors can differ
+   from the earlier approximate ones for features with missing values. A run with the design "none" and a covariate formula still uses the approximate
+   step, and the record, the screen and the DIA limpa report say so. Records made before this change replay as recorded.
+
+ * DRAFT WORDING FOR THE OWNER. When the check of the estimated factors against your groups stops a run, the help
+   text now says that a stop does not mean RUV would harm your data and that every other option stays available. In
+   transcriptomics, the stop for two groups with two factors applies only to designs with 3 samples per group; designs with 4 or
+   more per group are not stopped by it.
+
+ * DRAFT WORDING FOR THE OWNER. In lipidomics and metabolomics the estimate from all features, now pre-selected, carries
+   the "Recommended" label, as in proteomics and transcriptomics; the label was hidden before.
+
+ * DRAFT WORDING FOR THE OWNER. Lists of identifiers that you supply (for example RUV controls) now reach the analysis
+   worker as saved tables, checked by a hash, so a long list is no longer refused for its length.
 
  * DRAFT WORDING FOR THE OWNER (KIT-318, VAL-597, VAL-643). Transcriptomics: the automatic and manual RUV step now estimates its
    unwanted-variation factors on upper-quartile-normalised counts by default, as the declared designs do, so the first factor no longer
@@ -100,9 +120,8 @@
    RETICULATE_PYTHON, the first software check lets reticulate download and set up a Python of its own (about 50 MB,
    observed with reticulate 1.46.0), and a mofapy2 installed into the system Python is then not used. The Results tab
    now shows where the reported model ranks among the training seeds by the final value of MOFA2's training objective
-   (the ELBO), how far it is below the highest and the range over the seeds. The RUV design choices
-   that the test setting `MULTISCHOLAR_TEST_FEATURES=1` showed for lipidomics and metabolomics are now shown in every omic by default, so the setting no longer changes the screen (its remaining effect is to keep the application in the R
-   process); under that setting the lipidomics and metabolomics pre-selection moved from the estimate from all features to Skip RUV (KIT-315; draft wording for the owner). `options(MultiScholaR.integration_gui = FALSE)`
+   (the ELBO), how far it is below the highest and the range over the seeds. The test setting
+   `MULTISCHOLAR_TEST_FEATURES=1` now shows only the RUV design choices. `options(MultiScholaR.integration_gui = FALSE)`
    hides the tabs. The Enrichment tab's defaults are confirmed decisions; the three organism settings say they default
    to human and can be changed for other species (KIT-240, KIT-267).
 
