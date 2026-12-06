@@ -1,0 +1,67 @@
+{
+ "requested_by": "VAL-410 naming round 1 (oda); addendum A25; nothing applied",
+ "label": "VAL-410 naming round 1 oda",
+ "package_commit": "53bd9cc1526504564f123634a71a7ca775e8dbb8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "36e3180b0",
+    "test-omic-da-module.R",
+    "out-oda-36e3180b0",
+    "MULTISCHOLAR_KIT106_W1_DUMP"
+   ],
+   "out": "out-oda-36e3180b0",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 90
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "9414fa336",
+    "test-omic-da-module.R",
+    "out-oda-9414fa336",
+    "MULTISCHOLAR_KIT106_W1_DUMP"
+   ],
+   "out": "out-oda-9414fa336",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 90
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "0b2f824c4",
+    "test-omic-da-module.R",
+    "out-oda-0b2f824c4",
+    "MULTISCHOLAR_KIT106_W1_DUMP"
+   ],
+   "out": "out-oda-0b2f824c4",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 90
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "37c9d98fc",
+    "test-omic-da-module.R",
+    "out-oda-37c9d98fc",
+    "MULTISCHOLAR_KIT106_W1_DUMP"
+   ],
+   "out": "out-oda-37c9d98fc",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 90
+  }
+ ]
+}
