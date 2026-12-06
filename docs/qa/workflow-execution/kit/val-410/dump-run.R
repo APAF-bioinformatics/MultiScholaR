@@ -33,7 +33,7 @@ utils::write.table(row, arguments[[3L]], sep = "\\t", quote = FALSE, row.names =
 '
 script <- file.path(tempdir(), "dump-run-child.R"); writeLines(child, script)
 table <- file.path(out, paste0(tag, ".tests.tsv"))
-withr_env <- do.call(Sys.setenv, as.list(env))
+if (length(env)) do.call(Sys.setenv, as.list(env))
 status <- system2(file.path(R.home("bin"), "Rscript"), c("--vanilla", script, root, file.path(root, "tests", "testthat", file), table),
     stdout = file.path(out, paste0(tag, ".stdout.txt")), stderr = file.path(out, paste0(tag, ".stderr.txt")))
 cat(sprintf("dump-run %s: child exit %s\n", file, status))

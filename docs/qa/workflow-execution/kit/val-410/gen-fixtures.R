@@ -24,6 +24,12 @@ leafDiff <- function(old, new, path = "") {
     if (is.null(old) && !is.null(new)) return(row(if (is.list(new)) "NULL-to-list" else "added",
         if (is.list(new)) paste(utils::head(names(new), 60L), collapse = ",") else paste(class(new), length(new))))
     if (!is.null(old) && is.null(new)) return(row(if (is.list(old)) "list-to-NULL" else "removed", if (is.list(old)) paste(utils::head(names(old), 60L), collapse = ",") else ""))
+    if (isS4(old) && isS4(new) && identical(class(old), class(new))) {
+        rows <- list()
+        for (slot in methods::slotNames(old)) rows <- c(rows, leafDiff(methods::slot(old, slot), methods::slot(new, slot), paste0(path, "@", slot)))
+        if (!length(rows)) rows <- row("differs-opaque", paste(sha(old), sha(new)))
+        return(rows)
+    }
     if (isS4(old) || isS4(new) || is.environment(old) || is.function(old))
         return(row("differs-opaque", paste(sha(old), sha(new))))
     if (is.list(old) && is.list(new)) {
@@ -91,7 +97,13 @@ for (omic in c("lipidomics", "metabolomics")) for (name in setdiff(names(dump073
 env <- new.env(parent = globalenv()); env$frozen <- patched; env$current <- dump073; env$root <- tempfile()
 for (e in body[(at + 1L):loop]) eval(e, env)
 new073 <- env$current
-for (omic in c("lipidomics", "metabolomics")) new073[[omic]]$da$results$contrasts_results <- old073[[omic]]$da$results$contrasts_results
+# The test compares only da$results[products]; every other part of `da` (the manifest, contrasts_results) stays the old snapshot's.
+for (omic in c("lipidomics", "metabolomics")) {
+    products <- setdiff(names(old073[[omic]]$da$results), "contrasts_results")
+    kept <- old073[[omic]]$da
+    kept$results[products] <- new073[[omic]]$da$results[products]
+    new073[[omic]]$da <- kept
+}
 # the names the patched frozen added are only those absent from the old snapshot; report them
 added <- unlist(lapply(c("lipidomics", "metabolomics"), function(o) paste(o, setdiff(names(patched$registry[[o]]), names(old073$registry[[o]])), sep = ":")))
 note("KIT-073: registry entries absent from the old snapshot (added in normalised form): ", paste(added, collapse = ", "))
