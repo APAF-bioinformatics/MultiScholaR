@@ -1,0 +1,34 @@
+{
+  "requested_by": "KIT-317 counted request generation at the freeze commit d666b660 (expected: pass)",
+  "label": "KIT-317 counted request generation at the freeze commit d666b660 (expected: pass)",
+  "package_commit": "d666b660f9034960a0b042b0196ca3380a8c4b9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-counted-generate.R",
+      "args": [
+        "k317-gen-out",
+        "d666b660f9034960a0b042b0196ca3380a8c4b9a"
+      ],
+      "env": {},
+      "out": "k317-gen-out",
+      "out_pattern": "\\.(json|tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
