@@ -55,3 +55,18 @@ Files: the panel file, `test-omic-norm-module.R`, `test-trx-norm-module.R`, `tes
 - `test-module-ci-trx-app.R`: `same`.
 - R CMD check: 0 errors, 3 warnings, 3 notes, identical both sides; install OK.
 Spend: R1 about 2.7 core-h, R2 about 12 core-h (from actuals: panel shape 4.10 with check, module shape about 1.3 core-h per job); cumulative about 44 of the cap 48 (29.05 spent).
+
+# N-01 correction pass (VAL-678; ceiling 14 core-h on top of 48, cap 62)
+
+Fix head: the commit that holds the `ruvDiagnosticsPendingStage(held, runner, stage)` change. Base for (a): `013c17726` code plus the new test, no code change.
+
+## Request (a): fail-first, `test-kit316-ruv-diagnostics-panel.R`, base against head, no check
+- Base: the N-01 test fails (pending `before` instead of NULL after returning with the after stage complete, and for the restored project), then errors at its last three lines (the helper has two arguments on base: "unused argument"). So 2 failed expectations plus 1 error in that block; the helper-level error is a consequence, not a separate result.
+- Head: all blocks pass, 0 failed, 0 errors (about 820 passed). Every other block passes on both sides (A9, I-02, I-01 included).
+Estimated cost 1.9 core-h.
+
+## Request (b): the panel file, `test-omic-norm-module.R`, `test-trx-norm-module.R`, `test-omic-da-module.R`, `test-omic-summary-module.R`, `test-module-ci-trx-app.R`, install and R CMD check on both sides; base `013c17726`, head = the fix
+- Panel file: base (old code, panel file as at 013c17726, without the N-01 test) 0 failed; head 0 failed, 0 errors: verdict `count-changed` (more passed on head).
+- Four module files: `same` (base 013c17726 and head differ in no code path they drive: the change is the stage derivation on a head after a run, which their journeys re-enter only through the same labels already moved; they fail on both sides for VAL-410). If any is `message-changed` against 013c17726 it is reported, not a new failure.
+- `test-module-ci-trx-app.R`: `same`. R CMD check 0 errors, 3 warnings, 3 notes identical both sides; install OK.
+Estimated cost 12 core-h (R2 of the first pass: 10.62).

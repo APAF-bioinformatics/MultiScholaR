@@ -1,7 +1,7 @@
 run_name	run_id	job_minutes	core_hours	cumulative_core_hours	ceiling_core_hours
 kit321-new-150da8e6	47619286133	61.5	4.10	4.10	28 first pass + 8 correction, cap 36
 kit321-dependents-150da8e6	47621089032	357.9	23.86	27.96	28 first pass + 8 correction, cap 36
-kit321-new-fix-2c50152c	47621093006	16.4	1.09	29.05	correction pass (cap 36)
+kit321-new-fix-2c50152c	47621093006	16.4	1.09	29.05	VAL-54 instrument re-send (first pass cap 36)
 kit321-fix-r1-013c1772	47628284952	27.9	1.86	30.91	cap 48 (VAL-677)
 kit321-fix-r2-013c1772	47628287338	159.3	10.62	41.53	cap 48
 kit321-fix-r3-ce250aa3	47630184091	25.7	1.71	43.24	cap 48

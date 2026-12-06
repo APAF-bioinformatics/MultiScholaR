@@ -592,17 +592,17 @@ ruvDiagnosticsComputeStage <- function(normData, runner) {
     if (computed) NULL else stage
 }
 
-#' The stage whose shuffle part is pending in a session without a runner, from the products the head holds (KIT-321): the
-#' latest stage whose cheap part is held and whose shuffle part is not. A returning tab and a restored project offer
-#' "Compute" for it as a fresh one does.
+#' Whether the shuffle part of the stage the tab requests for this head is pending in a session without a runner, from
+#' the products the head holds (KIT-321): its cheap part is held and its shuffle part is not. A returning tab and a
+#' restored project offer "Compute" for it as a fresh one does. Only the stage the tab requests for this head is asked
+#' about: the before stage is computed for a head before any run only (`ruvDiagnosticsBeforeApplies`).
 #' @param held The value of `readRuvDiagnosticsOfHead`.
 #' @param runner The omic's managed runner, or NULL.
-#' @return `before`, `after` or NULL.
+#' @param stage The stage the tab requests for this head, `before` or `after`.
+#' @return `stage`, or NULL.
 #' @noRd
-ruvDiagnosticsPendingStage <- function(held, runner) {
-    if (!is.null(runner)) return(NULL)
-    for (stage in c("after", "before")) if (!is.null(held[[stage]]$cheap) && is.null(held[[stage]]$shuffle)) return(stage)
-    NULL
+ruvDiagnosticsPendingStage <- function(held, runner, stage) {
+    if (is.null(runner) && !is.null(held[[stage]]$cheap) && is.null(held[[stage]]$shuffle)) stage
 }
 
 #' The section's requests for the omics of the shared frame: the before stage on entry to the tab, once per head state
@@ -633,8 +633,9 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         normData$ruv_diagnostics_head <- head$entity_id
         held <- readRuvDiagnosticsOfHead(manager)
         normData$ruv_diagnostics <- held
-        normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held, route$runner())
-        if (ruvDiagnosticsBeforeApplies(manager, binding$prefix) && !identical(held$before$cheap$state, head$entity_id)) {
+        before <- ruvDiagnosticsBeforeApplies(manager, binding$prefix)
+        normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held, route$runner(), if (before) "before" else "after")
+        if (before && !identical(held$before$cheap$state, head$entity_id)) {
             requestOmicNormRuvDiagnostics("before", route, workflowData, normData, addLog)
         }
     }, ignoreInit = FALSE)
@@ -701,7 +702,7 @@ registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
             normData$ruv_diagnostics_head <- key
             held <- readRuvDiagnosticsOfHead(manager)
             normData$ruv_diagnostics <- held
-            normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held, route$runner())
+            normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held, route$runner(), stage)
             if (!identical(held[[stage]]$cheap$state, target$entity_id)) {
                 requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog)
             }
