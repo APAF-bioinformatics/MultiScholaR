@@ -63,6 +63,10 @@ on:
         description: "KIT-282 (VAL-410): stage full on windows only; the installer is uploaded encrypted to the laptop-only key (1 day)"
         type: boolean
         default: false
+      encrypt_linux_archive:
+        description: "Branch run-preview-092 only: stage full on linux (ubuntu-22.04 only; no hosts, test tools, lanes or e2e); the archive is uploaded encrypted to the laptop-only key (1 day)"
+        type: boolean
+        default: false
       k285_e2e_only:
         description: "KIT-285 diagnosis: windows only; the GUI-entry lanes and the figure-path steps are skipped and the e2e step runs the proteomics-enrichment lane alone, with its observation files printed (no upload)"
         type: boolean
@@ -111,6 +115,8 @@ jobs:
       container: ${{ steps.plan.outputs.container }}
       kit167_engine: ${{ steps.plan.outputs.kit167_engine }}
       linux_runners: ${{ steps.plan.outputs.linux_runners }}
+      encrypt_linux: ${{ steps.plan.outputs.encrypt_linux }}
+      tests: ${{ steps.plan.outputs.tests }}
       parity: ${{ steps.plan.outputs.parity }}
       journey: ${{ steps.plan.outputs.journey }}
       journey_e2e: ${{ steps.plan.outputs.journey_e2e }}
@@ -136,6 +142,8 @@ jobs:
           # only (the comparison tables the harness checked, nothing built); and in the windows job exactly one step
           # k282-upload (KIT-282, VAL-410): the installer encrypted to the laptop-only key, only after k282-check,
           # the lifecycle and the e2e lanes passed (the GUI-entry lanes are reported, not required), the folder k282-encrypted only;
+          # and in the linux job exactly one more, preview-upload (branch run-preview-092): the Linux archive encrypted to the
+          # same key, only after preview-check and the lifecycle passed, the folder preview-encrypted only;
           # and in the windows job exactly one step journey-results (KIT-284, VAL-421): stage journey only, after journey-check
           # and journey-upload-check succeeded, the folder journey-out/ only (screenshots, step records, the application's
           # logs; 30 days). No text here may contain the opening of an expression: GitHub replaces it before the shell runs.
@@ -163,15 +171,22 @@ jobs:
               && index($0, "steps.journey-check.outcome == '"'"'success'"'"'") \
               && index($0, "steps.journey-upload-check.outcome == '"'"'success'"'"' }}") && index($0, "retention-days: 30 ") \
               && substr($0, length($0) - 17) == "path: journey-out/" { n++ } END { print n + 0 }')"
+          preview_ok="$(printf '%s\n' "$rows" | awk '
+            index($0, "linux: ") == 1 && index($0, "name: preview-upload") && index($0, "needs.plan.outputs.encrypt_linux == '"'"'true'"'"'") \
+              && index($0, "steps.preview-check.outcome == '"'"'success'"'"'") && index($0, "steps.lifecycle.outcome == '"'"'success'"'"' }}") \
+              && index($0, "retention-days: 1 ") \
+              && substr($0, length($0) - 41) == "path: $" "{{ runner.temp }}/preview-encrypted" { n++ } END { print n + 0 }')"
+          preview_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/preview-encrypted$' "$file")"
+          preview_pin="$(grep -cE "^ +test \"[$]fp\" = 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'" "$file")"
           journey_path="$(grep -cE '^ +path: journey-out/$' "$file")"
           k282_pin="$(grep -cE "^ +if [(][$]fp -ne 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'[)] [{] throw" "$file")"
           k282_path="$(grep -cE '^ +path: \$\{\{ runner.temp \}\}/k282-encrypted$' "$file")"
           upload_jobs="$(printf '%s\n' "$rows" | awk '{ print $1 }' | sort | tr '\n' ' ')"
-          if [ "$uploads" != 5 ] || [ "$journey_ok" != 1 ] || [ "$journey_path" != 1 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
-            || [ "$upload_jobs" != "linux: windows: windows: windows: " ]; then
-            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload, $journey_ok guarded journey-results ($upload_jobs)"; exit 1
+          if [ "$uploads" != 6 ] || [ "$preview_ok" != 1 ] || [ "$preview_path" != 1 ] || [ "$preview_pin" != 1 ] || [ "$journey_ok" != 1 ] || [ "$journey_path" != 1 ] || [ "$snapshot_uploads" != 1 ] || [ "$parity_ok" != 2 ] || [ "$k282_ok" != 1 ] || [ "$k282_path" != 1 ] || [ "$k282_pin" != 1 ] \
+            || [ "$upload_jobs" != "linux: linux: windows: windows: windows: " ]; then
+            echo "::error::uploads: $uploads in the file, $snapshot_uploads in snapshot, $parity_ok guarded parity-results, $k282_ok guarded k282-upload, $preview_ok guarded preview-upload, $journey_ok guarded journey-results ($upload_jobs)"; exit 1
           fi
-          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results, the encrypted Windows installer and the journey results"
+          echo "no cache, no artifact passed between jobs, no upload from a build job except the guarded parity-results, the encrypted Windows installer, the encrypted Linux archive (run-preview-092) and the journey results"
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
@@ -181,6 +196,7 @@ jobs:
           INPUT_PARITY_REQUEST: ${{ inputs.parity_request }}
           INPUT_JOURNEY_REQUEST: ${{ inputs.journey_request }}
           INPUT_ENCRYPT_WINDOWS: ${{ inputs.encrypt_windows_installer }}
+          INPUT_ENCRYPT_LINUX: ${{ inputs.encrypt_linux_archive }}
         run: |
           if [ "$EVENT" = workflow_dispatch ]; then
             stage="$INPUT_STAGE"; platform="$INPUT_PLATFORM"
@@ -217,6 +233,16 @@ jobs:
               || { echo "::error::encrypt_windows_installer is only accepted on refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
             encrypt_windows=true
           fi
+          # run-preview-092: off unless asked; then dispatch only, on that branch only, stage full, platform linux; the
+          # build, archive, install and lifecycle run on ubuntu-22.04 alone (as run-k158-install did)
+          encrypt_linux=false; tests=true
+          if [ "$INPUT_ENCRYPT_LINUX" = true ]; then
+            [ "$EVENT" = workflow_dispatch ] && [ "$stage" = full ] && [ "$platform" = linux ] \
+              || { echo "::error::encrypt_linux_archive needs a dispatch with stage full and platform linux"; exit 1; }
+            [ "$GITHUB_REF" = refs/heads/run-preview-092 ] \
+              || { echo "::error::encrypt_linux_archive is only accepted on refs/heads/run-preview-092, not $GITHUB_REF"; exit 1; }
+            encrypt_linux=true; tests=false; linux_runners='["ubuntu-22.04"]'
+          fi
           if [ "$journey" = true ]; then
             # KIT-237 5.4: dispatch only, on run-k237-journey only, one new request file per run (never reused)
             req="docs/qa/workflow-execution/kit/kit-237/requests/$INPUT_JOURNEY_REQUEST.json"
@@ -239,6 +265,7 @@ jobs:
             echo "stage=$stage"; echo "linux=$linux"; echo "windows=$windows"
             echo "build=$build"; echo "full=$full"; echo "container=$container"; echo "kit167_engine=$kit167_engine"
             echo "linux_runners=$linux_runners"; echo "parity=$parity"; echo "encrypt_windows=$encrypt_windows"
+            echo "encrypt_linux=$encrypt_linux"; echo "tests=$tests"
             echo "journey=$journey"; echo "journey_e2e=$journey_e2e"; echo "journey_gui_entry=$journey_gui_entry"
             echo "journey_timeout=$journey_timeout"
           } | tee -a "$GITHUB_OUTPUT"
@@ -555,6 +582,46 @@ jobs:
           rm -rf "$RUNNER_TEMP/archive" packaging/electron/dist
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
 
+      # run-preview-092: encrypted here because the install step deletes the archive; uploaded only after the lifecycle.
+      # Same scheme as run-k158-install and KIT-282: a random AES-256 passphrase, itself under RSA-OAEP (SHA-256) to
+      # .github/k158/install-public.pem, whose private half is only on the laptop.
+      - name: "Preview: the archive's sha256; the archive encrypted to the laptop's public key (AES-256 passphrase under RSA-OAEP)"
+        id: preview-encrypt
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_linux == 'true' && steps.archive.outcome == 'success' }}
+        run: |
+          set -eu
+          umask 077
+          key=.github/k158/install-public.pem
+          fp="$(openssl pkey -pubin -in "$key" -outform DER | sha256sum | cut -d' ' -f1)"
+          echo "PREVIEW key SPKI sha256 $fp"
+          test "$fp" = 'c8b2e9c68efd5b60baa9bb53cbb19e39511add10d484ac46cebcd68e566e4787'
+          enc="$RUNNER_TEMP/preview-encrypted"; pass="$RUNNER_TEMP/preview-passphrase"
+          mkdir -p "$enc"
+          echo "PREVIEW SHA256 $(cat "$ARCHIVE.sha256")"
+          openssl rand -hex 32 > "$pass"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass "file:$pass" -in "$ARCHIVE" -out "$enc/$(basename "$ARCHIVE").enc"
+          openssl pkeyutl -encrypt -pubin -inkey "$key" -pkeyopt rsa_padding_mode:oaep \
+            -pkeyopt rsa_oaep_md:sha256 -pkeyopt rsa_mgf1_md:sha256 -in "$pass" -out "$enc/passphrase.rsa"
+          shred -u "$pass"
+          test ! -e "$pass"
+          echo "PREVIEW encrypted files (the only files uploaded):"
+          (cd "$enc" && ls -l && sha256sum ./*)
+
+      - name: "Preview: the folder to upload holds only the encrypted archive and the encrypted passphrase"
+        id: preview-check
+        if: ${{ !cancelled() && steps.preview-encrypt.outcome == 'success' }}
+        run: |
+          set -eu
+          enc="$RUNNER_TEMP/preview-encrypted"
+          names="$(cd "$enc" && find . -mindepth 1 | sort | tr '\n' ' ')"
+          echo "PREVIEW folder holds: $names"
+          test "$(find "$enc" -mindepth 1 | wc -l)" = 2
+          test "$(find "$enc" -mindepth 1 -type f | wc -l)" = 2
+          test "$(find "$enc" -type f -name 'MultiScholaR-*-linux-x86_64.tar.gz.enc' | wc -l)" = 1
+          test "$(stat -c %s "$enc/passphrase.rsa")" = 512
+          test "$(head -c 8 "$enc"/MultiScholaR-*-linux-x86_64.tar.gz.enc)" = 'Salted__'
+          echo "PREVIEW check ok"
+
       - name: Install from the archive with install.sh into a scratch folder, as the runner's user; the archive is deleted
         id: install
         if: ${{ !cancelled() && needs.plan.outputs.full == 'true' && steps.archive.outcome == 'success' }}
@@ -621,6 +688,16 @@ jobs:
           (cd packaging/electron && npx --no-install electron-fuses read --app "$DEST/app/multischolar") || status=1
           exit "$status"
 
+      - name: preview-upload
+        if: ${{ !cancelled() && needs.plan.outputs.encrypt_linux == 'true' && steps.preview-check.outcome == 'success' && steps.lifecycle.outcome == 'success' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-092-linux-archive-encrypted
+          path: ${{ runner.temp }}/preview-encrypted
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
       # The Linux library path (outcome.md, defect 2): the installed application's R on this runner and
       # in containers of other distributions; bash and sh started from R, a child R, the entry.
       # Decision M25: /usr/bin/which is a host requirement; the launcher stops without it (shown in the Arch Linux and
@@ -629,7 +706,7 @@ jobs:
       # putting R's original file back for the "before" rows, then the build's (the only difference between the two).
       - name: "Hosts: the installed R without and with /usr/bin/which (M25); host programs, child R, the entry, and the libraries R loads before and after etc/ldpaths (M26); this runner, Arch Linux, Fedora, Debian (network off)"
         id: hosts
-        if: ${{ !cancelled() && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' }}
+        if: ${{ !cancelled() && needs.plan.outputs.tests == 'true' && steps.install.outcome == 'success' && needs.plan.outputs.parity != 'true' }}
         timeout-minutes: 60
         run: |
           status=0
@@ -662,7 +739,7 @@ jobs:
 
       - name: "Test tools: testthat, shinytest2 and what the bundle lacks for them, from the snapshot, in a separate library (installed application's R)"
         id: testtools
-        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        if: ${{ !cancelled() && needs.plan.outputs.tests == 'true' && steps.install.outcome == 'success' }}
         run: |
           echo "TEST_TOOLS=$RUNNER_TEMP/test-tools" >> "$GITHUB_ENV"
           "$DEST/app/resources/runtime/bin/Rscript" --vanilla packaging/verify/test-tools.R "$RUNNER_TEMP/test-tools" \
