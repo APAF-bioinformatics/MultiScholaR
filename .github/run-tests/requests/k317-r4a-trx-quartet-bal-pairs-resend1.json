@@ -1,0 +1,55 @@
+{
+  "requested_by": "KIT-317 7.2 re-send 1, declared amendment VAL-695: script 1 (qbal) timed out at its 26-minute limit with 6 of 8 cells finished (run 47700101877); script 2 finished and is dropped; timeout 1.5 x 60 + 10 = 100 (four-chunk projection; the 60-minute cell limit ends by about 88)",
+  "package_commit": "d666b660f9034960a0b042b0196ca3380a8c4b9a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/counted.R",
+      "args": [
+        "transcriptomics",
+        "163",
+        "trx_screen",
+        "-",
+        "datasets=quartet_bal,quartet_pairs,quartet_batch",
+        "k317-r4a-trx-quartet-bal-pairs-1",
+        "counted;units=re:^qbal;opts=legacy_automatic,legacy_manual,groups_all_features,first_pass_nulls,none;bd=batch_in_model,groups_all_features_batch,none"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317-r4a-trx-quartet-bal-pairs-1",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 100
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-295/score-job.R",
+      "args": [
+        "k317-r4a-trx-quartet-bal-pairs-score"
+      ],
+      "env": {
+        "OMP_NUM_THREADS": "1",
+        "K295_SCORER": "score"
+      },
+      "out": "k317-r4a-trx-quartet-bal-pairs-score",
+      "out_pattern": "\\.(tsv|gz|json|txt|md|log)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "label": "KIT-317 0.9.2 counted re-send 1 of k317-r4a-trx-quartet-bal-pairs (timed-out script only; VAL-695)"
+}
