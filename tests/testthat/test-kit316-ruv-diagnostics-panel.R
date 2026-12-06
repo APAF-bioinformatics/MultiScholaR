@@ -1457,12 +1457,62 @@ test_that("KIT-321 I-02 returning to the tab after a run keeps the after stage p
     })
 })
 
+test_that("KIT-321 N-01 a head after a run never offers the before stage: returning with the after stage complete, and a restored project with it complete", {
+    state <- new.env()
+    state$head <- "h1"
+    state$held <- list()
+    state$applies <- TRUE
+    kit321FrameServer(state)
+    manager <- structure(new.env(), class = "DIAStateAdapter")
+    normData <- NULL
+    tab <- shiny::reactiveVal("other")
+    server <- function(input, output, session) {
+        workflowData <- shiny::reactiveValues(state_manager = manager, ruv_control_list = NULL)
+        normData <<- shiny::reactiveValues(ruv_run_finished = 0L)
+        registerOmicNormRuvDiagnosticsRequests(input, tab, workflowData, list(), normData, function(text) NULL, kit321Frame())
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        tab("norm")
+        session$flushReact()
+        normData$ruv_run_finished <- 1L
+        session$flushReact()
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "after")
+        # the analyst computed the after stage; returning to the tab: the before cheap part has no shuffle part, and is not offered
+        tab("other")
+        session$flushReact()
+        state$head <- "h2"
+        state$applies <- FALSE
+        state$held <- list(before = list(cheap = list(state = "h1")),
+            after = list(cheap = list(state = "h2"), shuffle = list(state = "h2")))
+        tab("norm")
+        session$flushReact()
+        expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
+        expect_length(state$calls, 2L)
+        # a restored project whose head is after a run with the after stage complete
+        tab("other")
+        session$flushReact()
+        state$head <- "h7"
+        state$held <- list(before = list(cheap = list(state = "h1")),
+            after = list(cheap = list(state = "h7"), shuffle = list(state = "h7")))
+        tab("norm")
+        session$flushReact()
+        expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
+        expect_length(state$calls, 2L)
+    })
+    held <- list(before = list(cheap = list(state = "h1")), after = list(cheap = list(state = "h2"), shuffle = list(state = "h2")))
+    expect_null(ruvDiagnosticsPendingStage(held, NULL, "after"))
+    expect_identical(ruvDiagnosticsPendingStage(held, NULL, "before"), "before")
+    expect_null(ruvDiagnosticsPendingStage(held, list(), "before"))
+})
+
 test_that("KIT-321 I-01 the deferred Compute runs outside any reactive context: a failure is logged with the tab's log and stops nothing", {
-    Recording <- R6::R6Class("Recording", inherit = shiny::MockShinySession, public = list(stored = NULL,
-        onFlushed = function(callback, once = TRUE) {
-            self$stored <- callback
-            function() invisible(NULL)
-        }))
+    # a session proxy that records the flushed callback: the mock session itself hosts `isolate()`, as a real one does
+    stored <- NULL
+    recording <- function() shiny:::createSessionProxy(shiny::MockShinySession$new(), onFlushed = function(callback, once = TRUE) {
+        stored <<- callback
+        function() invisible(NULL)
+    })
     removed <- 0L
     local_mocked_bindings(ruvDiagnosticsNotice = function(text) function() removed <<- removed + 1L, .package = "MultiScholaR")
     fail <- FALSE
@@ -1470,13 +1520,14 @@ test_that("KIT-321 I-01 the deferred Compute runs outside any reactive context: 
         in_process = function(parameters) if (fail) stop("boom") else list(message = "stand-in"))
     workflow <- list(state_manager = structure(new.env(), class = "DIAStateAdapter"), ruv_control_list = NULL)
     for (fail in c(FALSE, TRUE)) {
-        domain <- Recording$new()
+        stored <- NULL
+        domain <- recording()
         normData <- omicNormReactiveState()
         normData$ruv_diagnostics_pending <- "before"
         shiny::withReactiveDomain(domain, requestOmicNormRuvDiagnostics("before", route, workflow, normData,
             omicNormAddLog(normData), requested = TRUE))
-        expect_false(is.null(domain$stored))
-        expect_no_error(domain$stored())
+        expect_false(is.null(stored))
+        expect_no_error(stored())
         log <- shiny::isolate(normData$normalization_log)
         expect_match(log, if (fail) "RUV diagnostics not computed: boom" else "RUV diagnostics not computed: stand-in", all = FALSE)
         expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
