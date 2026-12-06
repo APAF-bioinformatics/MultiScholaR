@@ -395,3 +395,23 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47574284724	kit316-c-s3-12-1	plan	success	0.40	0.03
 47574284724	kit316-c-s3-12-1	scripts	success	197.03	13.14
 47574284724	kit316-c-s3-12-1	results	success	0.40	0.03
+47595829698	kit316-mergecheck-1	plan	success	0.58	0.04
+47595829698	kit316-mergecheck-1	R CMD check base	success	16.90	1.13
+47595829698	kit316-mergecheck-1	R CMD check head	success	14.42	0.96
+47595829698	kit316-mergecheck-1	tests head 6	success	184.70	12.31
+47595829698	kit316-mergecheck-1	tests head 7	success	67.77	4.52
+47595829698	kit316-mergecheck-1	tests base 2	success	79.95	5.33
+47595829698	kit316-mergecheck-1	tests head 5	success	90.57	6.04
+47595829698	kit316-mergecheck-1	tests head 4	success	74.48	4.97
+47595829698	kit316-mergecheck-1	tests head 3	success	88.67	5.91
+47595829698	kit316-mergecheck-1	tests head 2	success	97.62	6.51
+47595829698	kit316-mergecheck-1	tests base 4	success	80.55	5.37
+47595829698	kit316-mergecheck-1	tests base 1	success	53.37	3.56
+47595829698	kit316-mergecheck-1	tests base 5	success	87.37	5.82
+47595829698	kit316-mergecheck-1	tests head 1	success	57.60	3.84
+47595829698	kit316-mergecheck-1	tests head 8	success	32.15	2.14
+47595829698	kit316-mergecheck-1	tests base 7	success	64.12	4.27
+47595829698	kit316-mergecheck-1	tests base 8	success	39.63	2.64
+47595829698	kit316-mergecheck-1	tests base 6	success	201.23	13.42
+47595829698	kit316-mergecheck-1	tests base 3	success	86.27	5.75
+47595829698	kit316-mergecheck-1	results	success	0.87	0.06

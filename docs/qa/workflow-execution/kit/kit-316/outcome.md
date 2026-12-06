@@ -614,6 +614,23 @@ D8's sign agreement, counted from the scorer's unit lines (it prints no verdict)
 
 **Open for the coordinator and the owner:** whether (a) and (b) are ruled instrument corrections and the marks read again; the consequences of the decision table for D3's level in transcriptomics and DIA-limpa, for D8 in transcriptomics, for the arm 51 figure in the help, and for the two A4 sentences.
 
+## The merge check (run 47595829698, `kit316-mergecheck-1`; VAL-665; predictions in `predictions-merge-check.md`): as predicted
+
+Head f6a87460f (kit-316 with origin/v0.9-staging fb308d45f merged and the two expectations corrected for VAL-643 (3)) against base fb308d45f; 150 files on both sides in full; R CMD check on both sides. Staging was not merged again (two ledger rows ahead). Read from the results artifact only.
+
+| class | files | result |
+|---|---|---|
+| M1, the two KIT-316 files | 2 | absent on the base; head `ok`, 417 and 700 expectations, none failing, none skipped |
+| M2, edited by this ticket | 3 | `ok` on both sides; `test-kit261-norm-run-button.R` 105 against 135, the other two the same counts |
+| M3, the eight that differ | 8 | failing on both sides; 7 `message-changed`, and `test-workflow-trx-declarations.R` `new-failure` (base 313 passed and 31 failed, head 318 and 32: the one test that passes on the base needs `trx_ruv_diagnostics` in its stored list, as in the earlier pass) |
+| M4, the fourteen | 14 | the same on both sides, message for message |
+| M5, every other file | 123 | the same on both sides: 118 `ok`; 5 failing: `test-workflow-saved-da.R` (753 and 198, as predicted), and four of the files the grep added, which are staging's: `test-module-ci-trx-da.R` (52 and 1), `test-module-ci-trx-design.R` (66 and 1 error), `test-omics-enrich-core.R` (222 and 20), `test-workflow-omics-owner.R` (78 and 1) |
+
+- **M3 by step and field.** `test-omic-norm-module.R` (544 and 95 on both sides): 4 `html` digests (lipid, metab and the two of trx's UI) and the registered-output lists and their digests. `test-trx-norm-module.R` (88 and 21 against 86 and 23): the registered outputs and their rendered values gain the nine `ruv_diag_*` entries, every earlier value at its new position unchanged; the worker's operations and one notice list. `test-omic-da-module.R` (1177 and 192 against 1175 and 194): counts of store entries (7 steps), one operations list, one notice list. `test-omic-summary-module.R` (1669 and 34 against 1664 and 39): counts of store entries (10), calls (1), notices (1). `test-workflow-operation-registry.R` (2 failing on both; 1107 against 1135 passing), `test-workflow-omics-declarations.R` (25 against 27), `test-workflow-omics-binding-steps.R` (2 against 3): the `*_ruv_diagnostics` names in the stored lists. No state, table, existing figure, statistic or output hash differs between the sides in a head-only message. **Limit, as before:** a UI or outputs digest is one hash of the whole.
+- **M6:** no finding. No file fails on the head alone outside M3; no failure in M1 or M2.
+- **R CMD check:** 0 errors, 3 warnings, 3 notes on both sides; the six findings identical; none only on the head; build and install succeed on both.
+- **Cost:** 94.59 core-h (head tests 46.24, base tests 46.16, checks 2.09, plan and results 0.10) against about 100 projected; allowance 110 (VAL-665), on neither the engineering nor the simulator line.
+
 ## Not verified on this base (stated so that no reader takes them as tested)
 
 - The limpa half of the proteomics action (`diaRuvDiagnosticsRunInputs` on a state `ruv_covariates`) **is tested since the correction pass** (audit Addendum 1, A1-07): the I-01 route test runs the limpa step on a store with a supplied list and asks D8 through the action; it fails on the base and passes on the head (run 47534919712).
