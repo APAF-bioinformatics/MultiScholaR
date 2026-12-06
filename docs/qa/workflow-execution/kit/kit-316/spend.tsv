@@ -415,3 +415,7 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47595829698	kit316-mergecheck-1	tests base 6	success	201.23	13.42
 47595829698	kit316-mergecheck-1	tests base 3	success	86.27	5.75
 47595829698	kit316-mergecheck-1	results	success	0.87	0.06
+47613823689	kit316-wording-1	plan	success	0.78	0.05
+47613823689	kit316-wording-1	tests head 1	success	21.57	1.44
+47613823689	kit316-wording-1	tests base 1	success	15.95	1.06
+47613823689	kit316-wording-1	results	success	0.45	0.03
