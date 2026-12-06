@@ -1364,11 +1364,12 @@ test_that("H-03: l0-cells.tsv carries the quartet_batch refusal unit P_ILM_L6_B1
 test_that("S4 (record withheld, L0 trial): a protected_features list is held as count and sha256 and the record is written; before the fix its name did not match and the 500 ids withheld it", {
     env <- new.env(parent = globalenv()); src295(env)
     ids <- sprintf("P%05d", 1:500)
-    rec <- list(steps = list(list(parameters = list(list(name = "protected_features", value = ids), list(name = "ruv_k", value = 2L)),
+    enc <- list(type = "character", value = ids, length = 500L)      # the app's encoded parameter value (encodeWorkflowRecordValue): the held count is 500 + 2
+    rec <- list(steps = list(list(parameters = list(list(name = "protected_features", value = enc), list(name = "ruv_k", value = 2L)),
                                   outcomes = list(protected_features = ids, k = 2L))))
     clean <- env$k295RecordSanitise(rec)
     pr <- clean$steps[[1L]]$parameters
-    expect_identical(pr[[1L]]$value$count, 500L); expect_identical(nchar(pr[[1L]]$value$sha256), 64L)
+    expect_identical(pr[[1L]]$value$count, 502L); expect_identical(nchar(pr[[1L]]$value$sha256), 64L)
     expect_identical(pr[[2L]]$value, 2L)
     expect_identical(clean$steps[[1L]]$outcomes$protected_features$count, 500L)
     expect_identical(clean$steps[[1L]]$outcomes$k, 2L)
@@ -1395,4 +1396,42 @@ test_that("S4: a withheld record is labelled by its path with the list positions
     ex <- k317L0Sanitise(st)
     expect_true("record_withheld_at" %in% names(ex))
     expect_false(k317L0ContentBad({ f <- file.path(tmp, "l0-status.tsv"); k317WriteTsv(ex, f); f }))
+})
+
+test_that("S4 (F-1): an unnamed list position carries the element's name, else its operation, after the masked position; names only", {
+    env <- new.env(parent = globalenv()); src295(env)
+    ids <- sprintf("P%05d", 1:500)
+    rec <- list(steps = list(list(operation = "ruv_iii", parameters = list(list(name = "protected_features", value = list(type = "character", value = ids, length = 500L)))),
+                             list(operation = "qc_filter", outcomes = list(k = 1L))))
+    chk <- env$k295RecordCheck(rec)
+    expect_identical(env$k295WithheldLabel(chk), "/steps/#(ruv_iii)/parameters/#(protected_features)/value/value [len]")      # the old code gave /steps/#/parameters/#/value/value
+    chk2 <- env$k295RecordCheck(list(steps = list(list(operation = "qc_filter", outcomes = list(f = ids)))))
+    expect_identical(env$k295WithheldLabel(chk2), "/steps/#(qc_filter)/outcomes/f [len]")      # no `name`: the operation
+})
+
+test_that("S4 (F-2): on the total limit the label names the depth-2 section holding the most values, not the longest vector", {
+    env <- new.env(parent = globalenv()); src295(env)
+    rec <- list(steps = list(list(operation = "a", outcomes = list(x = 1L)),
+                             list(operation = "ruv_diagnostics", outcomes = lapply(1:30, function(i) as.list(seq_len(900))))))
+    chk <- env$k295RecordCheck(rec)
+    expect_identical(chk$limit, "total")
+    expect_identical(env$k295WithheldLabel(chk), "/steps/#(ruv_diagnostics) [total]")      # the old label was the first one-value leaf, /steps/#/outcomes/#/#
+})
+
+test_that("S4 (F-7, F-8): runs of digits are masked as one # and tab, CR and LF are removed from the label", {
+    env <- new.env(parent = globalenv()); src295(env)
+    ids <- sprintf("f%d", 1:500)
+    chk <- env$k295RecordCheck(list(steps = list(list(outcomes = stats::setNames(list(ids), "d12_sample345")))))
+    expect_identical(env$k295WithheldLabel(chk), "/steps/#/outcomes/d#_sample# [len]")      # the old label read d##_sample###
+    chk2 <- env$k295RecordCheck(stats::setNames(list(ids), "a\tb\r\nc"))
+    lab <- env$k295WithheldLabel(chk2)
+    expect_identical(lab, "/abc [len]")      # the old label kept the control characters
+    expect_false(grepl("[\t\r\n]", lab))
+})
+
+test_that("S4 (F-9): both limits failing is reported as len+total, with the longest vector and the largest section", {
+    env <- new.env(parent = globalenv()); src295(env)
+    chk <- env$k295RecordCheck(list(feature_ids = sprintf("f%d", 1:500), tables = lapply(1:30, function(i) as.list(seq_len(900)))))
+    expect_identical(chk$limit, "len+total"); expect_false(chk$ok)      # the old check reported only the first
+    expect_identical(env$k295WithheldLabel(chk), "/feature_ids + /tables/# [len+total]")
 })

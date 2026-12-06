@@ -567,12 +567,12 @@ k295LimpaFromRecord <- function(record) {
 }
 
 #' The analysis record's check before it is written (lifecycle read 5, point 3c): no feature-level values. Control
-#' identifier lists are replaced by their count; no atomic vector may hold more than `max_len` values and the record
+#' identifier lists (a name containing control, protected or not_tested) are replaced by their count and sha256; no atomic vector may hold more than `max_len` values and the record
 #' no more than `max_values` in all (a feature table holds thousands). `ok` FALSE: the record is withheld.
 k295RecordSanitise <- function(x) {
     if (is.list(x) && !is.data.frame(x)) {
         nm <- names(x)
-        # the app's parameter records are `{name, value}`: a record whose `name` carries control or not_tested has its `value` held as count and sha256
+        # the app's parameter records are `{name, value}`: a record whose `name` carries control, protected or not_tested has its `value` held as count and sha256
         pn <- x[["name"]]
         if (is.character(pn) && length(pn) == 1L && grepl("control|protected|not_tested", pn, ignore.case = TRUE) && !is.null(x[["value"]]) && length(unlist(x[["value"]])) > 1L) {
             vals <- sort(unique(as.character(unlist(x[["value"]]))))
@@ -582,7 +582,7 @@ k295RecordSanitise <- function(x) {
         for (i in seq_along(x)) {
             # `x[i] <- list(...)`, not `x[[i]] <- ...`: assigning NULL with [[<- deletes the element and shifts the
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
-            # lifecycle read 7: ANY element whose name contains "control", at any depth, with more than one value, is held as
+            # lifecycle read 7: ANY element whose name contains "control", "protected" or "not_tested", at any depth, with more than one value, is held as
             # its count and the sha256 of its sorted unique values (a scalar, such as a control count or rule, stays as it is)
             if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control|protected|not_tested", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
                 vals <- sort(unique(as.character(unlist(x[[i]]))))
@@ -595,24 +595,44 @@ k295RecordSanitise <- function(x) {
     x
 }
 k295RecordCheck <- function(record, max_len = 400L, max_values = 20000L) {
-    n <- 0L; longest <- 0L; where <- NA_character_
-    walk <- function(x, path = "") {
+    n <- 0L; longest <- 0L; where <- NA_character_; by_section <- numeric(0)
+    # an unnamed list position carries the element's own `name`, else its `operation` (a schema or registry name, never a value)
+    tag <- function(e) {
+        if (!is.list(e) || is.null(names(e))) return("")
+        for (f in c("name", "operation")) {
+            v <- e[[f]]
+            if (is.character(v) && length(v) == 1L && !is.na(v) && nzchar(v)) return(paste0("(", v, ")"))
+        }
+        ""
+    }
+    walk <- function(x, path = "", depth = 0L, section = "") {
         if (is.list(x)) {
             nm <- names(x)
-            for (i in seq_along(x)) walk(x[[i]], paste0(path, "/", if (!is.null(nm) && nzchar(nm[[i]])) nm[[i]] else i))
+            for (i in seq_along(x)) {
+                np <- paste0(path, "/", if (!is.null(nm) && nzchar(nm[[i]])) nm[[i]] else paste0("#", tag(x[[i]])))
+                walk(x[[i]], np, depth + 1L, if (depth < 2L) np else section)
+            }
         } else {
             n <<- n + length(x)
             if (length(x) > longest) { longest <<- length(x); where <<- path }
+            key <- if (nzchar(section)) section else path
+            by_section[key] <<- (if (key %in% names(by_section)) by_section[[key]] else 0) + length(x)
         }
     }
     walk(record)
-    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n, where = where,
-         limit = if (longest > max_len) "len" else if (n > max_values) "total" else "")
+    len_bad <- longest > max_len; tot_bad <- n > max_values
+    list(ok = is.list(record) && !len_bad && !tot_bad, longest = longest, values = n, where = where,
+         where_total = if (length(by_section)) names(by_section)[which.max(by_section)] else NA_character_,      # the section (depth 2) holding the most values
+         limit = if (len_bad && tot_bad) "len+total" else if (len_bad) "len" else if (tot_bad) "total" else "")
 }
 
-#' KIT-317: the label of a withheld record for l0-status.tsv: the path of the longest vector with every digit masked (list positions), then the limit that failed
-#' (`len` or `total`). Never a value or a count.
-k295WithheldLabel <- function(chk) paste0(gsub("[0-9]", "#", as.character(chk$where)), " [", chk$limit, "]")
+#' KIT-317: the label of a withheld record for l0-status.tsv: for `len` the path of the longest vector, for `total` the depth-2 section holding the most
+#' values, for both the two joined; an unnamed position shows `#(name or operation)`; tab, CR and LF removed, each run of digits masked as one `#`;
+#' then the limit that failed (`len`, `total` or `len+total`). Never a value or a count.
+k295WithheldLabel <- function(chk) {
+    p <- switch(chk$limit, len = chk$where, total = chk$where_total, `len+total` = paste0(chk$where, " + ", chk$where_total), chk$where)
+    paste0(gsub("[0-9]+", "#", gsub("[\t\r\n]", "", as.character(p))), " [", chk$limit, "]")
+}
 
 #' KIT-317 SC-7 (H-01 d): a `batch_in_model` cell applies no RUV, so every omic records k = 0 and not applied, in the shape the scorer reads
 #' (`scKFromRecord`: k_proteomics$best_k and ruv_applied, k_trx$k and applied, k_omics$k and applied).
