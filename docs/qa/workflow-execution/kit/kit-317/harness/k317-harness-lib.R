@@ -252,6 +252,7 @@ k317L0UnitRows <- function(unit_out, cells_work) {
         row$supplied_check_a <- sa; row$supplied_check_b <- sb
         row$induced <- as.character(k317One(r$induced, ""))      # P-03: the induced cells (alone, failure, refusal, trace) are distinguishable
         row$analysis_record <- arstat
+        row$record_withheld_at <- as.character(k317One(r$ruv_record$record_withheld_at, ""))      # the path (digits masked) and the failed limit of a withheld record; empty otherwise
         # N-11 (explicit checks of the L0 lifecycle): (1) the lipid assay names of the import ids are the truth's (LCMS_Neg, LCMS_Pos); (2) every record field of K317_RECORD_FIELDS
         # the option writes is present (true only when the counted package commit carries the KIT-313 and KIT-314 branches that write them)
         row$lipid_assay_names_ok <- ""

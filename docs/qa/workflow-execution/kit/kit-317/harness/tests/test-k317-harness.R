@@ -1360,3 +1360,39 @@ test_that("H-03: l0-cells.tsv carries the quartet_batch refusal unit P_ILM_L6_B1
     expect_setequal(vapply(strsplit(q$l0_key, "|", fixed = TRUE), `[`, "", 4L), c("first_pass_nulls", "none"))      # one pair per option the unit runs
     expect_identical(q$fields[grepl("\\|first_pass_nulls\\|", q$l0_key)], "fingerprint;matrix_pre_ruv")      # the refusal cell has no call counts to compare
 })
+
+test_that("S4 (record withheld, L0 trial): a protected_features list is held as count and sha256 and the record is written; before the fix its name did not match and the 500 ids withheld it", {
+    env <- new.env(parent = globalenv()); src295(env)
+    ids <- sprintf("P%05d", 1:500)
+    rec <- list(steps = list(list(parameters = list(list(name = "protected_features", value = ids), list(name = "ruv_k", value = 2L)),
+                                  outcomes = list(protected_features = ids, k = 2L))))
+    clean <- env$k295RecordSanitise(rec)
+    pr <- clean$steps[[1L]]$parameters
+    expect_identical(pr[[1L]]$value$count, 500L); expect_identical(nchar(pr[[1L]]$value$sha256), 64L)
+    expect_identical(pr[[2L]]$value, 2L)
+    expect_identical(clean$steps[[1L]]$outcomes$protected_features$count, 500L)
+    expect_identical(clean$steps[[1L]]$outcomes$k, 2L)
+    expect_true(env$k295RecordCheck(clean)$ok)
+    expect_false(env$k295RecordCheck(rec)$ok)      # unsanitised, the same record exceeds 400 values: this is what the old pattern left
+})
+
+test_that("S4: a withheld record is labelled by its path with the list positions masked and the failed limit, never a value or a count", {
+    env <- new.env(parent = globalenv()); src295(env)
+    chk <- env$k295RecordCheck(list(steps = list(list(), list(outcomes = list(feature_ids = sprintf("f%d", 1:500))))))
+    expect_false(chk$ok); expect_identical(chk$limit, "len")
+    expect_identical(env$k295WithheldLabel(chk), "/steps/#/outcomes/feature_ids [len]")
+    chk2 <- env$k295RecordCheck(list(tables = lapply(1:30, function(i) as.list(seq_len(900)))))
+    expect_identical(chk2$limit, "total"); expect_match(env$k295WithheldLabel(chk2), "\\[total\\]$")
+    expect_identical(env$k295RecordCheck(list(a = 1))$limit, "")
+    # the L0 status carries it as a text column, empty when the record was written, and the exporter keeps the column (no digit survives in the label)
+    tmp <- withr::local_tempdir(); withr::local_envvar(c(RUNNER_TEMP = tmp)); uo <- file.path(tmp, "u"); dir.create(uo)
+    write_record(uo, "u1@none", "none", unit = "u1")
+    write_record(uo, "u1@supplied_controls", "supplied_controls", unit = "u1",
+                 extra = list(ruv_record = list(analysis_record = "withheld", record_withheld_at = env$k295WithheldLabel(chk))))
+    st <- k317L0UnitRows(uo, file.path(tmp, "cells"))$status
+    expect_identical(st$record_withheld_at[grepl("supplied_controls", st$cell_key)], "/steps/#/outcomes/feature_ids [len]")
+    expect_identical(st$record_withheld_at[grepl("@none|\\|none\\|", st$cell_key)], "")
+    ex <- k317L0Sanitise(st)
+    expect_true("record_withheld_at" %in% names(ex))
+    expect_false(k317L0ContentBad({ f <- file.path(tmp, "l0-status.tsv"); k317WriteTsv(ex, f); f }))
+})

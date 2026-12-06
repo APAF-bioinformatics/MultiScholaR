@@ -574,7 +574,7 @@ k295RecordSanitise <- function(x) {
         nm <- names(x)
         # the app's parameter records are `{name, value}`: a record whose `name` carries control or not_tested has its `value` held as count and sha256
         pn <- x[["name"]]
-        if (is.character(pn) && length(pn) == 1L && grepl("control|not_tested", pn, ignore.case = TRUE) && !is.null(x[["value"]]) && length(unlist(x[["value"]])) > 1L) {
+        if (is.character(pn) && length(pn) == 1L && grepl("control|protected|not_tested", pn, ignore.case = TRUE) && !is.null(x[["value"]]) && length(unlist(x[["value"]])) > 1L) {
             vals <- sort(unique(as.character(unlist(x[["value"]]))))
             x["value"] <- list(list(count = length(unlist(x[["value"]])), sha256 = digest::digest(vals, algo = "sha256")))
             return(x)
@@ -584,7 +584,7 @@ k295RecordSanitise <- function(x) {
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
             # lifecycle read 7: ANY element whose name contains "control", at any depth, with more than one value, is held as
             # its count and the sha256 of its sorted unique values (a scalar, such as a control count or rule, stays as it is)
-            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control|not_tested", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
+            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control|protected|not_tested", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
                 vals <- sort(unique(as.character(unlist(x[[i]]))))
                 x[i] <- list(list(count = length(unlist(x[[i]])), sha256 = digest::digest(vals, algo = "sha256")))
             } else {
@@ -606,8 +606,13 @@ k295RecordCheck <- function(record, max_len = 400L, max_values = 20000L) {
         }
     }
     walk(record)
-    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n, where = where)
+    list(ok = is.list(record) && longest <= max_len && n <= max_values, longest = longest, values = n, where = where,
+         limit = if (longest > max_len) "len" else if (n > max_values) "total" else "")
 }
+
+#' KIT-317: the label of a withheld record for l0-status.tsv: the path of the longest vector with every digit masked (list positions), then the limit that failed
+#' (`len` or `total`). Never a value or a count.
+k295WithheldLabel <- function(chk) paste0(gsub("[0-9]", "#", as.character(chk$where)), " [", chk$limit, "]")
 
 #' KIT-317 SC-7 (H-01 d): a `batch_in_model` cell applies no RUV, so every omic records k = 0 and not applied, in the shape the scorer reads
 #' (`scKFromRecord`: k_proteomics$best_k and ruv_applied, k_trx$k and applied, k_omics$k and applied).
@@ -746,7 +751,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     if (identical(route, "prot_dia_limpa") && identical(option, "legacy_correction")) {
         k_prot <- k295LimpaFromRecord(arec)
     }
-    record_status <- "none"
+    record_status <- "none"; record_withheld_at <- ""
     if (!is.null(arec) && !is.null(rec_dir)) {
         clean <- k295RecordSanitise(arec)
         chk <- k295RecordCheck(clean)
@@ -758,6 +763,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
             writeLines(sprintf("analysis record withheld: longest vector %d (at %s), values %d", chk$longest, chk$where, chk$values),
                        file.path(rec_dir, "analysis-record.withheld.txt"))
             record_status <- "withheld"
+            record_withheld_at <- k295WithheldLabel(chk)
         }
     }
     # Declaration read 2 (SC-02): W from the head state's design matrix into ruv.tsv for the designs (proteomics, limpa, transcriptomics)
@@ -798,7 +804,7 @@ k295Hook <- function(ctx, route, option, cell_dir, rec_dir = NULL, runner_ids = 
     list(ruv_wanted = want, ruv_read_as = used, controls_check = controls_check, w_from_design = w_from_design,
          uncorrected_quant_present = uncorrected_quant_present, assay_without_factors = no_factors, applied_design = k295AppliedDesign(arec),
          batch_declaration = if (option %in% K295_BATCH_OPTIONS) k295BatchDeclaration(arec, ns$omicBatchDeclaration),
-         no_corrected_state = no_corrected_state, history = history, analysis_record = record_status,
+         no_corrected_state = no_corrected_state, history = history, analysis_record = record_status, record_withheld_at = record_withheld_at,
          pre_matrix_source = pre_matrix_source, read_path = read_path,
          k_proteomics = k_prot, k_trx = k_trx, k_omics = k_omics, tables = names(tabs))
 }
