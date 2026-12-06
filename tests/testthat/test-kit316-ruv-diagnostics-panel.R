@@ -884,12 +884,19 @@ test_that("KIT-321 A2 proteomics without a runner: entry computes the cheap part
     rec <- new.env()
     rec$events <- character()
     action <- computeWorkflowDiaRuvDiagnosticsAction
+    deadline <- ruvDiagWithDeadline
+    limits <- list()
     local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
         workflowSessionApplication = function(session) NULL,
         computeWorkflowDiaRuvDiagnosticsAction = function(owner, request, ...) {
             calls[[length(calls) + 1L]] <<- request$parameters
             rec$events <- c(rec$events, "compute")
             kit316Quiet(action(owner, request, ...))
+        },
+        # the wrapper clears any time limit the caller set (KIT-317 F-2): an automatic request must never reach it
+        ruvDiagWithDeadline = function(compute, seconds = NULL) {
+            limits[length(limits) + 1L] <<- list(seconds)
+            deadline(compute, seconds)
         },
         ruvDiagnosticsNotice = function(text) {
             rec$events <- c(rec$events, "notice")
@@ -907,6 +914,7 @@ test_that("KIT-321 A2 proteomics without a runner: entry computes the cheap part
         expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
         expect_false(is.null(shiny::isolate(normData$ruv_diagnostics)$before$cheap))
         expect_null(shiny::isolate(normData$ruv_diagnostics)$before$shuffle)
+        expect_length(limits, 0L)
         rec$events <- character()
         session$setInputs(ruv_diag_compute = 1L)
         session$elapse(600)
@@ -916,6 +924,7 @@ test_that("KIT-321 A2 proteomics without a runner: entry computes the cheap part
         expect_identical(rec$events, c("notice", "compute", "removed"))
         expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
         expect_false(is.null(shiny::isolate(normData$ruv_diagnostics)$before$shuffle))
+        expect_identical(limits, list(NULL))
         # a press that was queued while R was computing finds the stage computed
         session$setInputs(ruv_diag_compute = 2L)
         session$elapse(600)
