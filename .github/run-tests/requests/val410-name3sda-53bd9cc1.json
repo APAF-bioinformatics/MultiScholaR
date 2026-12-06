@@ -1,0 +1,151 @@
+{
+ "requested_by": "VAL-410 naming round 3 (val410-name3sda-53bd9cc1); addendum A30; nothing applied",
+ "label": "VAL-410 naming round 3 sda",
+ "package_commit": "53bd9cc1526504564f123634a71a7ca775e8dbb8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "dee7dbaf5",
+    "test-workflow-saved-da.R",
+    "out-da.-dee7dbaf5",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-dee7dbaf5",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "2bf9d6556",
+    "test-workflow-saved-da.R",
+    "out-da.-2bf9d6556",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-2bf9d6556",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "6416dbd6e",
+    "test-workflow-saved-da.R",
+    "out-da.-6416dbd6e",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-6416dbd6e",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "9e59b90a3",
+    "test-workflow-saved-da.R",
+    "out-da.-9e59b90a3",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-9e59b90a3",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "c4505c7f0",
+    "test-workflow-saved-da.R",
+    "out-da.-c4505c7f0",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-c4505c7f0",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "2650063ce",
+    "test-workflow-saved-da.R",
+    "out-da.-2650063ce",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-2650063ce",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "f5aa676ef",
+    "test-workflow-saved-da.R",
+    "out-da.-f5aa676ef",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-f5aa676ef",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "e4a6d4aea",
+    "test-workflow-saved-da.R",
+    "out-da.-e4a6d4aea",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-e4a6d4aea",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "1368f6f8a^1",
+    "test-workflow-saved-da.R",
+    "out-da.-1368f6f8ap1",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-1368f6f8ap1",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "1368f6f8a",
+    "test-workflow-saved-da.R",
+    "out-da.-1368f6f8a",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-1368f6f8a",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "f43839fee",
+    "test-workflow-saved-da.R",
+    "out-da.-f43839fee",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-da.-f43839fee",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  }
+ ]
+}
