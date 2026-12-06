@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-321 implementer: new test file base 87e247b4 (v0.9-staging plus final tests, no code) vs head 150da8e6 with R CMD check on both; predictions docs/qa/workflow-execution/kit/kit-321/predictions.md on kit-321",
+  "label": "KIT-321 new tests and check",
+  "package_commit": "150da8e6e5d5cdc31e8f002dda64de8fb70aca71",
+  "base_commit": "87e247b47b48d93ab441a7d7d5b857eed1ca8eaf",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
