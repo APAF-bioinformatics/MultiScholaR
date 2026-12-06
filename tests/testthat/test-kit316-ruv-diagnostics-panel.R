@@ -1405,3 +1405,53 @@ test_that("T9 guard: the option table, the chosen design and the run's settings 
         expect_false(any(c("normData", "norm_data", "diagnostics") %in% names(formals(decides))))
     }
 })
+
+# ---- VAL-666 and VAL-668 (owner, 2026-12-06): D8's last sentence, and D3's caution for transcriptomics and DIA with limpa ----
+
+test_that("VAL-668 D3's count carries the caution for transcriptomics and DIA with limpa only; VAL-666 D8 ends with the observed sentence", {
+    expect_identical(RUV_DIAGNOSTICS_D3_NULL_RATE, c(counts_model = 41, unweighted = 12))
+    d3 <- list(status = "ok", k = 2L, patterns = data.frame(pattern = 1:2, share = c(0.3, 0.1), shuffled_mean = c(0.09, 0.08),
+        reached = c(0L, 3L)), permutations = 200L, rule_threshold = 10L, noise = NA_real_, pairs = NULL, features_used = 500L,
+        seed = 20261118L)
+    manager <- function(workflow_type, omic) {
+        value <- new.env()
+        value$workflow_type <- workflow_type
+        value$.context <- list(omic_type = omic)
+        value
+    }
+    routes <- list(
+        transcriptomics = list(table = omicNormRuvRunTable("transcriptomics"), manager = manager(NULL, "transcriptomics"), rate = "41"),
+        limpa = list(table = omicNormRuvRunTable("proteomics", "DIA_LIMPA"), manager = manager("DIA_LIMPA", "proteomics"), rate = "12"),
+        classic = list(table = omicNormRuvRunTable("proteomics"), manager = manager("DIA", "proteomics"), rate = NULL),
+        lipidomics = list(table = omicNormRuvRunTable("lipidomics"), manager = manager(NULL, "lipidomics"), rate = NULL),
+        metabolomics = list(table = omicNormRuvRunTable("metabolomics"), manager = manager(NULL, "metabolomics"), rate = NULL))
+    for (name in names(routes)) {
+        route <- routes[[name]]
+        texts <- route$table$texts
+        label <- ruvDiagnosticsRouteLabel(route$manager)
+        plain <- ruvDiagnosticSentences("d3", d3, texts, list(stage = "after"))
+        shown <- ruvDiagnosticSentences("d3", d3, texts, list(stage = "after", route = label))
+        expect_false(any(grepl("upper bound", plain, fixed = TRUE)), info = name)
+        if (is.null(route$rate)) {
+            expect_null(label, info = name)
+            expect_identical(shown, plain, info = name)
+        } else {
+            caution <- sprintf(texts[["diag_d3_count_caution"]], route$rate)
+            expect_identical(caution, sprintf(paste("In simulated data with no hidden pattern, this count found a pattern in %s %% of",
+                "runs instead of about 5 %%, so read it as an upper bound."), route$rate), info = name)
+            # directly after the count sentence, and nothing else changes
+            expect_identical(shown, append(plain, caution, after = 1L), info = name)
+        }
+        # the batch variant of D3 carries no caution on any route
+        expect_false(any(grepl("upper bound", ruvDiagnosticSentences("d3_batch", d3, texts, list(stage = "after", route = label)),
+            fixed = TRUE)), info = name)
+        # D8: the sentence shown last is the observed one (VAL-666)
+        d8 <- list(status = "ok", usable = 60L, k = 1L, before = list(below = 12L, share = 0.2, level = list(status = "none")),
+            after = list(below = 18L, share = 0.3))
+        last <- utils::tail(ruvDiagnosticSentences("d8", d8, texts, list(route = label)), 1L)
+        expect_identical(last, texts[["diag_d8_removal"]], info = name)
+        expect_match(last, "^If some of these [a-z ]+ change with your groups, the share after the removal can be higher than before\\.$",
+            info = name)
+        expect_false(any(grepl("take that difference out", unlist(texts), fixed = TRUE)), info = name)
+    }
+})

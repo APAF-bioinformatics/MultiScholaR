@@ -52,3 +52,32 @@ whose head-only message is outside the four classes; any failure in M1 or M2.
 ## R CMD check
 
 The same on both sides: 0 errors, 3 warnings, 3 notes; no finding on the head only; the package installs on both sides.
+
+# Addendum W. The two wording changes of VAL-666 and VAL-668 (committed before the request `kit316-wording-1`)
+
+**Bounded item.** In `omicGuiRuvTexts`: `diag_d8_removal` replaced (VAL-666); `diag_d3_count_caution` added (VAL-668), shown
+directly after D3's count sentence on the routes `counts_model` (transcriptomics, 41) and `unweighted` (DIA with limpa, 12)
+from the constant `RUV_DIAGNOSTICS_D3_NULL_RATE`, never for classic proteomics, lipidomics or metabolomics, and not on
+the batch variant of D3. Files: `R/utils_omic_gui_config.R`, `R/func_ruv_diagnostics.R`,
+`R/mod_omic_norm_ruv_diagnostics.R`, one new test in `tests/testthat/test-kit316-ruv-diagnostics-panel.R`. Both strings
+hold none of T9's words (recommend, should, must, best, choose, better, worse, smaller, larger, follows, with care).
+Request: four files on both sides, no R CMD check, one shard, sva, `MULTISCHOLAR_TRX_MANIFEST_NOTE=1`. Base: the commit
+that holds this addendum and the new test (the package code as merge-checked). Head: the next commit, with the three
+package files changed. Ceiling 6 core-h of the integration allowance (VAL-665; 94.59 of 110 spent); projection about 3.7.
+One send; a mechanics failure with no result may be sent again once (VAL-54).
+
+- **`test-kit316-ruv-diagnostics-panel.R`.** Base: the new test stops at its first line with one error (the constant
+  `RUV_DIAGNOSTICS_D3_NULL_RATE` does not exist); the 700 earlier expectations pass. Head: no failure, no error, 736
+  expectations (the new test holds 36).
+- **`test-kit316-ruv-diagnostics.R`.** The same on both sides: 417, `ok`.
+- **`test-omic-norm-module.R`.** The same on both sides (544 passed, 95 failed), message for message: the UI `html`
+  digests do not move, because the page as built holds no diagnostics sentence (they are rendered by the server), and
+  its lipidomics and metabolomics journeys show neither changed sentence (no D8 without a control list; no caution on
+  that route).
+- **`test-trx-norm-module.R`.** Failing on both sides with the same counts (86 passed, 23 failed) and changed messages:
+  in the steps after a run, the rendered value of `ruv_diag_assay1` (one `<ui>` digest) and the alternative text of
+  `ruv_diag_d3_assay1` gain the caution sentence with 41. No other value differs. These are stored references of the
+  eight files (VAL-410); nothing is edited.
+- **A finding would be:** a failure on the head in either KIT-316 file; a digest of `test-omic-norm-module.R` that
+  differs between the sides (then it is listed for VAL-410, with its step and field); a difference in
+  `test-trx-norm-module.R` outside the two outputs named.
