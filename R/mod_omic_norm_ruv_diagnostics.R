@@ -98,7 +98,10 @@ ruvDiagnosticSentences <- function(id, d, texts, context = list()) {
             } else if (identical(context$stage, "before")) {
                 texts[["diag_d3_approximate"]]
             }
+            # VAL-668: after D3's count, on the two routes with a measured rate only (transcriptomics, DIA with limpa).
+            rate <- if (identical(id, "d3") && !is.null(context$route)) RUV_DIAGNOSTICS_D3_NULL_RATE[context$route]
             c(if (d$k == 1L) texts[[paste0(key, "_one")]] else sprintf(texts[[key]], count(d$k)),
+                if (length(rate) == 1L && !is.na(rate)) sprintf(texts[["diag_d3_count_caution"]], count(rate)),
                 sprintf(texts[["diag_d3_pattern"]], count(d$patterns$pattern), percent(d$patterns$share),
                     percent(d$patterns$shuffled_mean), count(d$patterns$reached), count(d$permutations)),
                 sprintf(texts[["diag_d3_rule"]], count(d$rule_threshold), count(d$permutations)),

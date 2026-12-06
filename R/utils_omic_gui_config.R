@@ -1797,6 +1797,10 @@ omicGuiRuvTexts <- function(features) {
         diag_d3_count_units_one = "After your biological samples are removed, the run's rule counts 1 pattern.",
         diag_d3_count_batch = "After your groups and the batch are removed, the run's rule counts %s patterns.",
         diag_d3_count_batch_one = "After your groups and the batch are removed, the run's rule counts 1 pattern.",
+        # VAL-668 (owner, 2026-12-06): shown after D3's count for transcriptomics and DIA with limpa only; %s is the rate of
+        # `RUV_DIAGNOSTICS_D3_NULL_RATE`. Draft wording for the owner.
+        diag_d3_count_caution = paste("In simulated data with no hidden pattern, this count found a pattern in %s %% of runs",
+            "instead of about 5 %%, so read it as an upper bound."),
         diag_d3_pattern = paste("Pattern %s holds %s %% of the remaining variation (shuffled data: %s %% on average); in %s of",
             "%s shuffles the pattern in this place was at least this large."),
         diag_d3_rule = "A pattern is counted when at most %s of %s shuffles reach it and every pattern before it was counted.",
@@ -1869,7 +1873,8 @@ omicGuiRuvTexts <- function(features) {
             "removal (see the simulation figures above)."),
         diag_d8 = paste("Controls not used to estimate the factors: %s of %s (%s %%) differed between the groups before the",
             "removal, %s of %s (%s %%) after; about 5 %% are expected after a removal that leaves no group difference in them."),
-        diag_d8_removal = sprintf("If some of these %s change with your groups, the removal can take that difference out as well.",
+        # VAL-666 (owner, 2026-12-06): what the counted runs showed, in place of "the removal can take that difference out as well".
+        diag_d8_removal = sprintf("If some of these %s change with your groups, the share after the removal can be higher than before.",
             features),
         diag_d8_size = paste("Not shown: this check is validated only with at least %s controls measured in every sample and",
             "at most %s factors (here: %s controls, %s factors)."),

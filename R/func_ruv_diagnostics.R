@@ -70,6 +70,14 @@ RUV_DIAGNOSTICS_AUTO_SIZE <- 1e7
 #' @noRd
 RUV_DIAGNOSTICS_AUTO_DEADLINE <- 300
 
+#' D3's count on data simulated with no hidden pattern: the percentage of runs in which it counted at least one, by the
+#' route's label (`ruvDiagnosticsRouteLabel`): transcriptomics 41, DIA with limpa 12, against about 5 expected (ledger
+#' VAL-668, owner ruling 2026-12-06, from the counted runs of KIT-316 scored under VAL-666: 40.6 % and 11.6 %). The
+#' caution sentence `diag_d3_count_caution` is shown on these two routes only; classic proteomics, lipidomics and
+#' metabolomics have no entry here (4.7 %, 6.1 % and 7.0 %) and never show it.
+#' @noRd
+RUV_DIAGNOSTICS_D3_NULL_RATE <- c(counts_model = 41, unweighted = 12)
+
 #' The design columns D4 reads beside the technical-replicate unit.
 #' @noRd
 RUV_DIAGNOSTICS_COLUMNS <- c("batch", "factor1", "factor2", "factor3")
