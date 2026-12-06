@@ -1,0 +1,6 @@
+script	cell_seeds	cells_missing_from_pilot	base_arms_and_shared	new_arms_61_62_63	arm_61	arm_62	arm_63	extrapolated_31_51_52_17_64_65_D6_medians	idle_cores	jobs	job_setup	total
+classic	8940	none	13.5	26.8	11.2	6.7	8.9	4.6	1.2 (x1.03)	3	2.2	48.4
+transcriptomics	8940	none	24.2	124.4	105.7	7.0	11.4	10.0	3.9 (x1.02)	11	8.2	170.8
+lipid/metab	7440	none	7.4	23.3	6.4	5.9	10.9	4.4	2.7 (x1.08)	3	2.2	40.0
+limpa	3300	none	3.1	31.0	12.9	1.8	16.4	3.0	2.6 (x1.07)	3	2.2	41.9
+all four			48.2	205.5				22.0	10.4		15.0	301.1

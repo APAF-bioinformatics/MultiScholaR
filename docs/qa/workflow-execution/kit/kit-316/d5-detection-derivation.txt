@@ -1,0 +1,9 @@
+controls=50 n=12 rho=0.6 orthogonal=True changed=0 factor=True draws=200: detection=1.000 median share=0.58 median level=0.22
+controls=50 n=12 rho=0.6 orthogonal=False changed=0 factor=True draws=200: detection=0.960 median share=0.58 median level=0.22
+controls=5 n=12 rho=0.6 orthogonal=True changed=0 factor=True draws=600: detection=0.857 median share=0.60 median level=0.20
+controls=50 n=6 rho=0.6 orthogonal=True changed=0 factor=True draws=200: detection=0.690 median share=0.26 median level=0.22
+controls=50 n=6 rho=0.3 orthogonal=True changed=0 factor=True draws=200: detection=0.000 median share=0.02 median level=0.22
+controls=50 n=6 rho=0.0 orthogonal=True changed=0 factor=True draws=200: detection=0.000 median share=0.02 median level=0.22
+controls=50 n=6 rho=0.0 orthogonal=True changed=10 factor=False draws=200: detection=1.000 median share=0.24 median level=0.14
+controls=50 n=6 rho=0.0 orthogonal=True changed=10 factor=True draws=200: detection=0.105 median share=0.18 median level=0.20
+controls=5 n=6 rho=0.6 orthogonal=True changed=0 factor=True draws=600: detection=0.280 median share=0.20 median level=0.20

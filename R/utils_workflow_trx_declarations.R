@@ -1337,10 +1337,57 @@ trxDaAssayInput <- function(table, assay, design, sample_id, id_column, annotati
         annotation_info = data.frame(GeneID = table[[id_column]], GeneName = table[[annotation_id_column]], stringsAsFactors = FALSE))
 }
 
+#' KIT-316: what the after stage reads of a transcriptomics RUV state: the TMM logCPM the count of factors read (the
+#' step's saved product, supplied controls included), the run's factors, k and saved estimate, and as the values of the
+#' test the logCPM of the genes the state keeps (the test itself is a count model with the factors in it, on every
+#' option, so no option is a legacy one here). With supplied controls the kernel is the run's own (`trxRuvFactors`) on
+#' the counts of the state before the step.
+#' @return The `inputs` of `buildRuvDiagnosticsProduct`.
+#' @noRd
+trxRuvDiagnosticsRunInputs <- function(binding, manager, source) {
+    object <- readWorkflowOmicsState(binding, manager, source)
+    ruvs <- trxStateRuvs(manager, source)
+    grid <- trxProductValue(manager, ruvs$grid)
+    log_cpm <- trxSavedMatrix(manager, trxProductValue(manager, ruvs$logcpm)$log_cpm)
+    declared <- grid[["ruv_design", exact = TRUE]]
+    runs <- colnames(log_cpm)
+    design <- as.data.frame(object@design_matrix)
+    rows <- design[match(runs, as.character(design[[object@sample_id]])), , drop = FALSE]
+    technical <- resolveProtTechnicalReplicateBlock(rows, object@group_id, object@technical_replicate_id, check = FALSE)
+    W <- as.matrix(ruvs$W)
+    k <- as.integer(ruvs$k %||% 0L)
+    supplied <- identical(declared$control_rule, "supplied_list")
+    entered <- if (supplied) ruvDiagnosticsEnteredState(manager, source)
+    kernel <- if (!is.null(entered)) {
+        x <- trxAssayInputs(readWorkflowOmicsState(binding, manager, entered))
+        function(control_ids, excluded_ids) {
+            keep <- !rownames(x$counts) %in% excluded_ids
+            tryCatch({
+                fit <- trxRuvFactors(x$counts[keep, , drop = FALSE], log_cpm[rownames(x$counts)[keep], , drop = FALSE], x$design,
+                    rownames(x$counts)[keep & rownames(x$counts) %in% control_ids], k, declared$method)
+                list(status = "ok", reason = NA_character_, W = as.matrix(fit$W))
+            }, error = function(e) list(status = "refused", reason = conditionMessage(e), W = NULL))
+        }
+    } else {
+        function(control_ids, excluded_ids) list(status = "refused", reason = "the state before the RUV step was not found", W = NULL)
+    }
+    run <- list(legacy = FALSE, terms = if (ncol(W) > 0L) W[runs, , drop = FALSE],
+        test_values = log_cpm[rownames(log_cpm) %in% rownames(trxAssayInputs(object)$counts), , drop = FALSE],
+        all_features = identical(declared$control_rule, "all_features"), estimate = grid$k_estimate, supplied = supplied, k = k,
+        ruv_values = log_cpm, kernel = kernel,
+        # D6: this step's outcomes keep the largest per-factor value of UVR-070 only, so D6 calls UVR-070's function on W
+        first_pass_check = "ruv_design_correlation" %in% names(ruvs$outcomes),
+        # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
+        batch_in_model = !is.null(declared$batch_column))
+    list(scale = "tmm_log_cpm", group_column = object@group_id, assays = list(genes = list(values = log_cpm, design = rows,
+        units = if (isTRUE(technical$technical)) technical$block, offset = 0, estimate = grid$k_estimate, run = run)))
+}
+
 #' The worker's publication operations of the transcriptomics route (the binding's `publications`).
 #' @noRd
 trxRoutePublications <- list(c("filtering_metrics", "computeWorkflowOmicsFilteringMetricsAction"),
     c("ruv_publication", "computeWorkflowTrxRuvPublicationAction"), c("qc_figures", "computeWorkflowTrxQcFiguresAction"),
+    c("ruv_diagnostics", "computeWorkflowOmicsRuvDiagnosticsAction"),
     c("composite_figure", "computeWorkflowTrxCompositeFigureAction"), c("da_publication", "computeWorkflowTrxDaPublicationAction"),
     c("da_tab_results", "computeWorkflowOmicsDaTabResultsAction"), c("final_pca", "computeWorkflowOmicsFinalPcaAction"),
     c("volcano_page", "computeWorkflowOmicsVolcanoPageAction"), c("session_export", "computeWorkflowOmicsSessionExportAction"),

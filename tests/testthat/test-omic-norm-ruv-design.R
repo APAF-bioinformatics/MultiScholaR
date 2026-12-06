@@ -433,7 +433,8 @@ test_that("with the gate on each omic's tab shows every design with its figure a
             # (fifth pass items 4, 5) the separation plot per assay row where the omic has several; the check's table; (KIT-308) the count line under the control list box; (KIT-312) the box is read only and an output, the list is entered in the design tab
             sort(c("ruv_design", "ruv_k_rule", "ruv_k_user", "ruv_k_seed", "ruv_control_list_readonly", "ruv_control_list_count", "ruv_design_summary",
                 "ruv_design_association_table", if (length(slots) > 1L) sub("estimate", "separation", slots) else "ruv_k_separation_plot",
-                slots)), info = omic)
+                # (KIT-316) the RUV diagnostics, one static slot per assay row
+                slots, sub("ruv_k_estimate", "ruv_diag", slots))), info = omic)
     }
 })
 
@@ -474,9 +475,10 @@ test_that("with the gate on the section is a block above the options column, its
         # rule and the number are before it, outside.
         expect_length(gregexpr('ruv-design-k-rule"', html, fixed = TRUE)[[1L]], length(design$k_rules))
         opened <- regexpr('<details class="ruv-design-k-why">\\s*<summary>How is this chosen\\?', html)
-        closed <- regexpr("</details>", html, fixed = TRUE)
-        expect_length(gregexpr("<details", html, fixed = TRUE)[[1L]], 1L)
-        expect_false(grepl("<details[^>]* open", html), info = omic)
+        # (KIT-316: the section also holds the RUV diagnostics' disclosure, which is open; these three read the k rule's own.)
+        closed <- opened + regexpr("</details>", substring(html, opened), fixed = TRUE) - 1L
+        expect_length(gregexpr('<details class="ruv-design-k-why"', html, fixed = TRUE)[[1L]], 1L)
+        expect_false(grepl('<details class="ruv-design-k-why"[^>]* open', html), info = omic)
         rules <- gregexpr('ruv-design-k-rule"', html, fixed = TRUE)[[1L]]
         expect_true(all(rules > opened & rules < closed), info = omic)
         for (id in c('id="norm-ruv_k_rule"', 'id="norm-ruv_k_user"')) {

@@ -447,6 +447,8 @@ omicNormRuvDesignSection <- function(ns, norm) {
             shiny::uiOutput(ns("ruv_control_list_readonly")),
             shiny::uiOutput(ns("ruv_control_list_count"))),
         shiny::uiOutput(ns("ruv_design_summary")),
+        # KIT-316: what the data show, beside the choice (R/mod_omic_norm_ruv_diagnostics.R).
+        omicNormRuvDiagnosticsSection(ns, design, norm$assay_slots),
         omicNormRuvKSection(ns, design),
         shiny::conditionalPanel(condition = omicNormRuvJsIn("ruv_design", legacy), ns = ns, class = "ruv-design-today",
             omicNormRuvToday(ns, omicNormRuvWithoutSkipMode(norm, design))))
@@ -563,6 +565,10 @@ omicNormRuvShowKRules <- function(session, design, table, selected) {
 registerOmicNormRuvDesign <- function(input, session, workflowData, design, output = NULL, normData = NULL, slots = 1L) {
     if (!isTRUE(design$enabled)) return(invisible(NULL))
     if (!is.null(output) && !is.null(normData)) registerOmicNormRuvDesignOutputs(output, normData, design, slots, input, workflowData)
+    if (!is.null(output) && !is.null(normData)) {
+        registerOmicNormRuvDiagnosticsOutputs(input, output, session, normData, design, slots,
+            route = function() ruvDiagnosticsRouteLabel(workflowData$state_manager))
+    }
     # KIT-129 fourth pass item 2: the table of the route and whether the session's design declares technical
     # replicates, read again on each state change; the options are shown again, with their default selection, only
     # when what is available changes.
