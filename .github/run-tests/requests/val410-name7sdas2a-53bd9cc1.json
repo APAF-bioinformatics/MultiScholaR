@@ -1,0 +1,67 @@
+{
+ "requested_by": "VAL-410 naming round 7 (val410-name7sdas2a-53bd9cc1); addendum A35; nothing applied",
+ "label": "VAL-410 naming round 7 sdas2a-5",
+ "package_commit": "53bd9cc1526504564f123634a71a7ca775e8dbb8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "764558ce6310",
+    "test-workflow-saved-da.R",
+    "out-r7-764558ce6",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-764558ce6",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "892fa0e8ba47",
+    "test-workflow-saved-da.R",
+    "out-r7-892fa0e8b",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-892fa0e8b",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "e267d824ac7c",
+    "test-workflow-saved-da.R",
+    "out-r7-e267d824a",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-e267d824a",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "f40b2c0878f9",
+    "test-workflow-saved-da.R",
+    "out-r7-f40b2c087",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-f40b2c087",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  }
+ ]
+}

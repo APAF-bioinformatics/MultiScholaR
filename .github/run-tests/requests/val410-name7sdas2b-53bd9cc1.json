@@ -1,0 +1,79 @@
+{
+ "requested_by": "VAL-410 naming round 7 (val410-name7sdas2b-53bd9cc1); addendum A35; nothing applied",
+ "label": "VAL-410 naming round 7 sdas2b-5",
+ "package_commit": "53bd9cc1526504564f123634a71a7ca775e8dbb8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "97a486c132c4",
+    "test-workflow-saved-da.R",
+    "out-r7-97a486c13",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-97a486c13",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "91b8eb8339dd",
+    "test-workflow-saved-da.R",
+    "out-r7-91b8eb833",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-91b8eb833",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "5e55232f93be",
+    "test-workflow-saved-da.R",
+    "out-r7-5e55232f9",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-5e55232f9",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "85f528d1c63c",
+    "test-workflow-saved-da.R",
+    "out-r7-85f528d1c",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-85f528d1c",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "bc50d6d7bef3",
+    "test-workflow-saved-da.R",
+    "out-r7-bc50d6d7b",
+    "MULTISCHOLAR_KIT112_W1_DUMP"
+   ],
+   "out": "out-r7-bc50d6d7b",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 60
+  }
+ ]
+}
