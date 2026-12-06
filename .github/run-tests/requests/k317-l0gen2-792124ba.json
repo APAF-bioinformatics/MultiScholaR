@@ -1,0 +1,33 @@
+{
+  "requested_by": "KIT-317 r0.6 L0 re-send generation: the unchanged generator at harness head e26e50a85 run on the runner via the wrapper; plan metadata only",
+  "label": "KIT-317 r0.6 L0 request generation, wrapper 792124ba (expected: pass)",
+  "package_commit": "792124ba34cda8566ddfa6457dc6b41b9e529cc1",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-l0-generate.R",
+      "args": [
+        "k317-l0gen-out"
+      ],
+      "env": {},
+      "out": "k317-l0gen-out",
+      "out_pattern": "\\.(json|tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
