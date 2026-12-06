@@ -200,15 +200,15 @@ def skeleton_plan(name, jobs, path):
     with open(path, "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=cols, delimiter="\t"); w.writeheader(); w.writerows(rows)
 
-L0_CEILING_CORE_H = 29.2      # VAL-610 (U-09): the final projection at the 61a21c02 re-pin, 26.5 core-h (398 min), x 1.1 = 29.2 (was 26 at DISPATCH-STATE 2026-12-05, 12 in 8.1 (h))
-L0_CEILING_DECISION = "VAL-610: L0 ceiling = final projection 26.5 core-h x 1.1 = 29.2 (re-pin 61a21c02)"
+L0_CEILING_CORE_H = 29.5      # VAL-610 (U-09): the final projection at the r0.5 re-pin (0b175db5b), 26.8 core-h (402 min, 15 cells), x 1.1 = 29.5 (29.2 at the 61a21c02 re-pin: 26.5 core-h, 398 min; 26 at DISPATCH-STATE 2026-12-05, 12 in 8.1 (h))
+L0_CEILING_DECISION = "VAL-610: L0 ceiling = final projection 26.8 core-h x 1.1 = 29.5 (r0.5 re-pin 0b175db5b)"
 # Open at the KIT-314 landing (audit Addendum 6 of AUDIT-KIT-317-harness-impl-20261205.md; coordinator rulings recorded with them)
 S3_OPEN_ITEMS = [
     "Landing pass at the KIT-314 landing (v0.9-staging 61a21c02, merge 9c44a281) DONE: U-01 raw arms for batch_in_model and groups_all_features_batch (k295Arm), U-03 applied ruv_design checked against the requested option (k295DesignReset: invalid_option_reset, never scored, exit and outcome both invalid_option_reset), U-05 replica-check gate, U-08 refusal-only bd groups omit none (BD) (declaration 1.3 gives them 2 cells), U-09 L0 ceiling = VAL-610 (26.5 core-h x 1.1 = 29.2), U-10 l0-cells.tsv read with git show at a real package commit, W-01 and W-03 fixtures, counted-job BD tokens and sizing (BD_PLAN)",
-    "Still to come before the r0.5 freeze: KIT-316 and KIT-318 landing then one re-pin at the freeze head; the 7 frame digests and 4 trx norm UI checks that KIT-314 changed stay for the VAL-410 re-record (VAL-629); the 8.1 (j) sha256s at the freeze commit; the campaign ceiling rise of VAL-610 in the declaration text",
+    "r0.5 re-pin DONE (package commit 0b175db5b: KIT-316 and KIT-320 merged, KIT-318 and KIT-313 head B landed): H-01 map b drops call_counts on the ten transcriptomics legacy pairs, H-02 pattern row ruv_factors_follow_groups, H-03 l0-quartet-batch-refusal unit, L0 ceiling 29.5 (projection 26.8, 402 min); still to come: the 7 frame digests and 4 trx norm UI checks that KIT-314 changed stay for the VAL-410 re-record (VAL-629); the 8.1 (j) sha256s at the freeze commit",
 ]
-L0_STOP_NOTE = "whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.2 at the 61a21c02 re-pin) or the per-job 1.5 x rule"
-L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are provisional until KIT-314 lands; final re-pin on the landed commit"
+L0_STOP_NOTE = "whichever binds first: the L0 cap (VAL-610: the final projection x 1.1 = L0_CEILING_CORE_H, 29.5 at the r0.5 re-pin 0b175db5b) or the per-job 1.5 x rule"
+L0_PROVISIONAL = "the S3 cells (design BD: the TMT, SEQC, qpair and lipid_s3 batch cells), their maps and the projection are final at the r0.5 re-pin (KIT-314 landed, VAL-629; KIT-316 and KIT-320 merged, package commit 0b175db5b); a later change needs a recorded re-pin"
 L0_JOB_OVERHEAD_MIN = 15      # run-tests set-up with the cache restore, per job
 L0_SCORE_MIN = 5
 

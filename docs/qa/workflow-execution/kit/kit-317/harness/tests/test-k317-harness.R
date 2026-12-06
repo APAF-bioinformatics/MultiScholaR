@@ -704,13 +704,13 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     expect_true(any(grepl("VAL-610: L0 ceiling = final projection", prj$resolved, fixed = TRUE)))
     expect_identical(sum(grepl("^STOP-RULE job", prj$l0_id)), 3L)
     expect_true(any(grepl("1.5 x projected", prj$resolved, fixed = TRUE)))
-    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("reaches 29.2", prj$resolved, fixed = TRUE)))
+    expect_true(any(prj$l0_id == "STOP-RULE total" & grepl("reaches 29.5", prj$resolved, fixed = TRUE)))
     expect_true(any(grepl("whichever binds first", prj$resolved, fixed = TRUE)))      # W-03 (U-09): both stop texts read the VAL-610 value
     expect_identical(nrow(utils::read.delim(file.path(o, "l0-open.tsv"), colClasses = "character")), 0L)
     rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
     expect_setequal(unlist(rec$map_sha256_by_job), pins$V2)
     expect_identical(rec$baseline_manifest_sha256, msha)
-    expect_identical(rec$l0_ceiling_decision, "VAL-610: L0 ceiling = final projection 26.5 core-h x 1.1 = 29.2 (re-pin 61a21c02)")
+    expect_identical(rec$l0_ceiling_decision, "VAL-610: L0 ceiling = final projection 26.8 core-h x 1.1 = 29.5 (r0.5 re-pin 0b175db5b)")
     expect_match(rec$stop_rule, "whichever binds first", fixed = TRUE)
     expect_identical(gen(withr::local_tempdir(), c(base, "--inject", "l0_score"))$status, 1L)      # an ordinary score-job in L0 is refused
 })
@@ -1209,7 +1209,7 @@ test_that("S3: the L0 cell list carries the design BD cells (TMT, SEQC, qpair, l
     r <- gen(file.path(d, "g"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha, "--accept-over-ceiling")); expect_identical(r$status, 0L)
     rec <- jsonlite::read_json(list.files(file.path(d, "g", "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
     expect_identical(rec$l0_cells_sha256, digest::digest(file = file.path(hdir, "l0-cells.tsv"), algo = "sha256"))
-    expect_match(rec$l0_provisional, "provisional until KIT-314 lands")
+    expect_match(rec$l0_provisional, "final at the r0.5 re-pin")
     prj <- utils::read.delim(file.path(d, "g", "l0-projection.tsv"), colClasses = "character")
     expect_identical(sum(prj$l0_id == "PROVISIONAL"), 1L)
     reqs <- list.files(file.path(d, "g", "requests"), "[.]json$", full.names = TRUE)
@@ -1217,7 +1217,7 @@ test_that("S3: the L0 cell list carries the design BD cells (TMT, SEQC, qpair, l
     expect_identical(sum(grepl(";bd=batch_in_model,groups_all_features_batch,none", args, fixed = TRUE)), 2L)
     expect_identical(sum(grepl(";bd=batch_in_model,groups_all_features_batch$|;bd=batch_in_model,groups_all_features_batch;", args)), 2L)      # the two refusal-only groups
     expect_identical(sum(grepl(";bdn2=", args, fixed = TRUE)), 1L)
-    # VAL-610: the real projection (26.5 core-h) is inside its ceiling (29.2) without the over-ceiling switch
+    # VAL-610: the real projection (26.8 core-h) is inside its ceiling (29.5) without the over-ceiling switch
     expect_identical(gen(file.path(d, "g2"), c("--l0", "--baseline-root", bl_root, "--manifest-sha256", msha))$status, 0L)
 })
 
