@@ -386,3 +386,12 @@ run_id	run_name	job	conclusion	job_minutes	core_h
 47574331648	kit316-c-s4-09-1	plan	success	0.47	0.03
 47574331648	kit316-c-s4-09-1	scripts	success	11.82	0.79
 47574331648	kit316-c-s4-09-1	results	success	0.53	0.04
+47574226522	kit316-c-s1-02-1	plan	success	0.47	0.03
+47574226522	kit316-c-s1-02-1	scripts	success	233.03	15.54
+47574226522	kit316-c-s1-02-1	results	success	0.63	0.04
+47574261083	kit316-c-s3-03-1	plan	success	0.38	0.03
+47574261083	kit316-c-s3-03-1	scripts	success	200.85	13.39
+47574261083	kit316-c-s3-03-1	results	success	0.52	0.03
+47574284724	kit316-c-s3-12-1	plan	success	0.40	0.03
+47574284724	kit316-c-s3-12-1	scripts	success	197.03	13.14
+47574284724	kit316-c-s3-12-1	results	success	0.40	0.03
