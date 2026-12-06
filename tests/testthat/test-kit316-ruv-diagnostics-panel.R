@@ -1460,7 +1460,7 @@ test_that("KIT-321 I-02 returning to the tab after a run keeps the after stage p
 test_that("KIT-321 I-01 the deferred Compute runs outside any reactive context: a failure is logged with the tab's log and stops nothing", {
     # a session proxy that records the flushed callback: the mock session itself hosts `isolate()`, as a real one does
     stored <- NULL
-    recording <- function() shiny::createSessionProxy(shiny::MockShinySession$new(), onFlushed = function(callback, once = TRUE) {
+    recording <- function() shiny:::createSessionProxy(shiny::MockShinySession$new(), onFlushed = function(callback, once = TRUE) {
         stored <<- callback
         function() invisible(NULL)
     })
