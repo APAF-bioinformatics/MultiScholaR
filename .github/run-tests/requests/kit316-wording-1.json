@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-316 pickup agent for the coordinator (VAL-666, VAL-668): the two wording changes, head 9672966c against the same tree with the test and without the change (d917d70c); predictions kit-316/predictions-merge-check.md Addendum W; ceiling 6 core-h of the VAL-665 allowance",
+  "label": "KIT-316 wording (VAL-666, VAL-668), fail-first pair",
+  "package_commit": "9672966c9e5360660abad02474eab44b30088662",
+  "base_commit": "d917d70cece642e5ed9ee822097288158bd2a7a3",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit316-ruv-diagnostics.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
