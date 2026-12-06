@@ -1,0 +1,33 @@
+{
+  "requested_by": "VAL-410 R-A: re-render the legacy trx notebook for the three KIT-040 stores (D2) and the M29 legacy digest base check (D3), scripts only; nothing applied; VAL-410 addendum A9",
+  "label": "VAL-410 R-A trx store re-render and M29 check",
+  "package_commit": "3c160014f604105c1a86019422ffb98116f843ae",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/ra-rerender.R",
+      "args": ["out-ra/rerender"],
+      "out": "out-ra/rerender",
+      "out_pattern": "\\.(tsv|txt|rds)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-129/final-method/failing-first.R",
+      "args": ["d4b5db273ce144185e8e275f21df48bdec83c254", "out-ra/d3", "test-kit127-omics-ruv-factors.R", "test-dia-limpa-ruv-rules.R"],
+      "out": "out-ra/d3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 30
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
