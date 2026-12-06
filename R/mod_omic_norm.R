@@ -86,6 +86,8 @@ runOmicNormServer <- function(input, output, session, id, workflowData, experime
     if (any(c("aesthetics", "ruv_iii") %in% panels)) shiny::observe(omicNormDesignChoices(session, workflowData))
     # KIT-129 W2: the RUV design section's observers, for every omic; none while its gate is off.
     registerOmicNormRuvDesign(input, session, workflowData, norm$ruv_design, output, normData, norm$assay_slots)
+    # KIT-316: the RUV choice diagnostics' requests of the frame's omics (an omic with its own server makes its own).
+    if (is.null(norm$server)) registerOmicNormRuvDiagnosticsRequests(input, selectedTab, workflowData, experimentPaths, normData, addLog, config)
     # KIT-120: an omic with its own server (`norm$server`, a module function's name; proteomics) registers its actions and its other outputs
     # itself, on the frame's state. The frame keeps the design's choices above and the stage grid.
     if (!is.null(norm$server)) {
@@ -501,6 +503,8 @@ runOmicNormPipeline <- function(input, workflowData, experimentPaths, normData, 
     finish <- function() {
         workflowData$ruv_run_failed <- FALSE
         normData$plot_refresh_trigger <- normData$plot_refresh_trigger + 1
+        # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
+        normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         addLog("Normalization pipeline complete!")
         shiny::showNotification("Normalization pipeline complete!", type = "message")
     }

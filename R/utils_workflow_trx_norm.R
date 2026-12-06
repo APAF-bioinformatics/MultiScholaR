@@ -159,6 +159,8 @@ runTrxNormalisation <- function(run, binding, manager, settings, normData, confi
         normData$normalization_complete <- TRUE
         normData$ruv_complete <- TRUE
         normData$plot_refresh_trigger <- (normData$plot_refresh_trigger %||% 0) + 1
+        # KIT-316: the run has finished; the RUV choice diagnostics of its result follow.
+        normData$ruv_run_finished <- (shiny::isolate(normData$ruv_run_finished) %||% 0L) + 1L
         setStatus("normalization", "complete")
         addLog("Normalization complete - ready for differential expression")
         notify("Normalization complete! Proceeding to DE analysis.", type = "message")

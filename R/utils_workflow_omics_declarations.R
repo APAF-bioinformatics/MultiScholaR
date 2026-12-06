@@ -2286,6 +2286,7 @@ omicsWorkflowTypes <- function() vapply(omicsDeclarationBindings(), function(bin
 #' their steps, in the worker too.
 #' @noRd
 omicsRoutePublications <- list(c("qc_figures", "computeWorkflowOmicsQcFiguresAction"),
+    c("ruv_diagnostics", "computeWorkflowOmicsRuvDiagnosticsAction"),
     c("composite_figure", "computeWorkflowOmicsCompositeFigureAction"), c("da_publication", "computeWorkflowOmicsDaPublicationAction"),
     c("da_tab_results", "computeWorkflowOmicsDaTabResultsAction"), c("filtering_metrics", "computeWorkflowOmicsFilteringMetricsAction"),
     c("final_pca", "computeWorkflowOmicsFinalPcaAction"), c("volcano_page", "computeWorkflowOmicsVolcanoPageAction"),
@@ -3054,6 +3055,156 @@ computeWorkflowOmicsQcFiguresAction <- function(manager, request, variant) {
         stage = request$parameters$stage, grouping_variable = request$parameters$grouping_variable,
         shape_variable = request$parameters$shape_variable)
     list(checkpoint = readWorkflowStateMetadata(manager, source)$data, reference = source)
+}
+
+#' KIT-316: the state that entered a step, as the head's history has it: the state before `source`, or NULL.
+#' @noRd
+ruvDiagnosticsEnteredState <- function(manager, source) {
+    snapshot <- manager$.context$snapshot
+    history <- as.character(unlist(snapshot$state_history))
+    at <- which(vapply(history, function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id), logical(1)))
+    if (!length(at) || at[[1L]] < 2L) return(NULL)
+    snapshot$states[[history[[at[[1L]] - 1L]]]]
+}
+
+#' KIT-316: what the after stage reads of a lipidomics or metabolomics RUV state. Per assay: the matrix that entered
+#' the RUV step (the state before it in the history, supplied controls included), and what the run left: the factors
+#' and k (`args$ruv_factors`), the values the test uses (`args$ruv_uncorrected_assays`), the declared design
+#' (`args$ruvFactorsDeclaration`; a state without one ran a legacy option; one that names `ruv_batch_column` tests with
+#' the batch in the model) and the saved estimate (the step's product).
+#' @return The `inputs` of `buildRuvDiagnosticsProduct`, each assay with `estimate` and `run`.
+#' @noRd
+omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
+    entered <- ruvDiagnosticsEnteredState(manager, source)
+    if (is.null(entered)) cli::cli_abort("the RUV diagnostics find no state before the RUV step", class = "workflow_execution_invalid")
+    object <- readWorkflowOmicsState(binding, manager, source)
+    inputs <- ruvDiagnosticsObjectInputs(readWorkflowOmicsState(binding, manager, entered))
+    declaration <- object@args$ruvFactorsDeclaration
+    if (is.null(declaration)) {
+        inputs$assays <- lapply(inputs$assays, function(assay) c(assay, list(run = list(legacy = TRUE))))
+        return(inputs)
+    }
+    product <- readWorkflowStateMetadata(manager, source)$data$products[[paste0(binding$prefix, "_ruv_science")]]
+    estimates <- if (isSavedWorkflowReference(product)) hydrateSavedWorkflowEntity(manager$.context$store, product)$value$k_estimate
+    id_column <- methods::slot(object, omicsRuvAssaySlots(object)$id)
+    samples <- as.character(as.data.frame(object@design_matrix)[[object@sample_id]])
+    design <- declaration$ruv_design
+    supplied <- identical(design, "supplied_controls")
+    grouping <- declaration$ruv_grouping_variable %||% object@group_id
+    inputs$assays <- lapply(stats::setNames(nm = names(inputs$assays)), function(name) {
+        assay <- inputs$assays[[name]]
+        runs <- colnames(assay$values)
+        record <- object@args$ruv_factors[[name]]
+        k <- as.integer(record$k %||% 0L)
+        assay$estimate <- estimates[[name]]
+        assay$run <- list(legacy = FALSE,
+            terms = if (is.matrix(record$W) && ncol(record$W) > 0L) record$W[runs, , drop = FALSE],
+            test_values = omicsRuvAssayValues(object@args$ruv_uncorrected_assays[[name]], id_column, samples, name)[, runs, drop = FALSE],
+            all_features = design %in% c("groups_all_features", "technical_replicates"), estimate = estimates[[name]],
+            supplied = supplied, k = k, ruv_values = assay$values,
+            kernel = if (supplied) {
+                replicates <- getRuvIIIReplicateMatrixHelper(assay$design, !!rlang::sym(object@sample_id), !!rlang::sym(grouping))
+                ruvDiagD8Kernel(assay$values, replicates[runs, , drop = FALSE], k, units = assay$units,
+                    groups = length(unique(as.character(assay$design[[object@group_id]]))))
+            },
+            # D6: the per-factor values the step saved for UVR-070, and whether it ran KIT-313's joint check
+            association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
+            first_pass_check = !is.null(record[["ruv_first_pass"]]),
+            # KIT-314's batch designs: the test carries the declared batch as a model term, which D7 describes
+            batch_in_model = !is.null(declaration$ruv_batch_column))
+        assay
+    })
+    inputs
+}
+
+#' KIT-316: the RUV choice diagnostics of a state (`buildRuvDiagnosticsProduct`), saved as one value of numbers (the
+#' head keeps its reference once it is accepted, `acceptRuvDiagnosticsProduct`); commits nothing. Parameters: `stage` (`before`: the state as the tab finds it, on the diagnostic scale;
+#' `after`: the state the RUV step committed, with what the run saved), `part` (`cheap` or `shuffle`), `requested`
+#' (the analyst asked for the shuffle part), `control_ids` (the design's control list, of which the product keeps the
+#' count and the hash), `offset` (the panel's log2 offset), `state` (a state's name; the request's state when absent)
+#' and, from the record's replay only, `no_deadline` and `recorded_timeout`.
+#' @param inputs The `inputs` of `buildRuvDiagnosticsProduct`.
+#' @return The action's display: `product` (the saved product's reference) and `source` (the state's).
+#' @noRd
+ruvDiagnosticsActionDisplay <- function(manager, source, parameters, inputs) {
+    checkmate::assert_choice(parameters$stage, c("before", "after"))
+    checkmate::assert_choice(parameters$part, c("cheap", "shuffle"))
+    product <- buildRuvDiagnosticsProduct(parameters$stage, parameters$part, inputs,
+        control_ids = unlist(parameters$control_ids, use.names = FALSE), requested = isTRUE(parameters$requested),
+        state = source$entity_id, deadline = if (isTRUE(parameters$no_deadline)) NULL else ruvDiagnosticsDeadline(),
+        recorded_timeout = parameters$recorded_timeout)
+    list(product = saveWorkflowStateValue(manager$.context, product, "ruv-diagnostics", codec = "rds"), source = source)
+}
+
+#' KIT-316: accept a diagnostics product on the head: the head field `ruv_diagnostics` keeps, per stage and part, the
+#' references of the product and of the state it belongs to (as `snapshot$exports` keeps an export's), which the
+#' analysis record reads while that state is in the history. The worker's and the in-process action both end here.
+#' @param display The action's display (`ruvDiagnosticsActionDisplay`).
+#' @return The product.
+#' @noRd
+acceptRuvDiagnosticsProduct <- function(manager, display) {
+    if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the RUV diagnostics need the session's state owner", class = "saved_entity_scope")
+    withWorkflowStateScope(manager, function() {
+        context <- manager$.context
+        product <- resolveWorkflowStateValue(context, display$product)
+        snapshot <- context$snapshot
+        snapshot$ruv_diagnostics[[product$stage]][[product$part]] <- list(source = display$source, reference = display$product)
+        publishWorkflowStateHead(context, snapshot)
+        product
+    })
+}
+
+#' KIT-316: the operation that made a state of the head's history (its step provenance), or NULL.
+#' @noRd
+ruvDiagnosticsStateOperation <- function(manager, source) {
+    snapshot <- manager$.context$snapshot
+    state <- Find(function(state) identical(snapshot$states[[state]]$entity_id, source$entity_id),
+        as.character(unlist(snapshot$state_history)))
+    if (is.null(state)) NULL else snapshot$step_provenance[[state]]$operation
+}
+
+#' KIT-316: the state the RUV step of the latest run committed: the latest state of the history made by the RUV
+#' operation (`<prefix>_ruv`, `trx_ruvs`), looked for no further back than the run's own earlier steps or a Reset.
+#' NULL when the latest run made none (it skipped RUV).
+#' @noRd
+ruvDiagnosticsRunState <- function(manager, prefix) {
+    snapshot <- manager$.context$snapshot
+    for (state in rev(as.character(unlist(snapshot$state_history)))) {
+        operation <- snapshot$step_provenance[[state]]$operation %||% ""
+        if (operation %in% paste0(prefix, c("_ruv", "_ruvs"))) return(snapshot$states[[state]])
+        if (operation %in% paste0(prefix, c("_reset", "_itsd_normalisation", "_log2", "_between_sample_normalisation"))) return(NULL)
+    }
+    NULL
+}
+
+#' KIT-316: the diagnostics action of the lipidomics, metabolomics and transcriptomics routes
+#' (`ruvDiagnosticsActionDisplay`). Stage `before` reads the request's state; stage `after` the state the latest run's
+#' RUV step committed, with what the run saved, or, when the run made no RUV step, the request's state as it is. A
+#' failure is the tab's to tell (`display$message`), as the final PCA's is: the diagnostics stop no step.
+#' @noRd
+computeWorkflowOmicsRuvDiagnosticsAction <- function(manager, request, variant) {
+    binding <- omicsDeclarationBindings()[[workflowActionSpec(request$operation)$omic_type]]
+    parameters <- request$parameters
+    head <- request$input_references$state
+    display <- tryCatch({
+        after <- identical(parameters$stage, "after")
+        source <- if (!is.null(parameters$state)) {
+            getWorkflowStateReference(manager, parameters$state) %||%
+                cli::cli_abort("no state {.val {parameters$state}}", class = "workflow_execution_invalid")
+        } else {
+            (if (after) ruvDiagnosticsRunState(manager, binding$prefix)) %||% head
+        }
+        ran <- after && isTRUE(ruvDiagnosticsStateOperation(manager, source) %in% paste0(binding$prefix, c("_ruv", "_ruvs")))
+        inputs <- if (!ran) {
+            ruvDiagnosticsObjectInputs(readWorkflowOmicsState(binding, manager, source), as.numeric(parameters$offset %||% 0))
+        } else if (identical(binding$omic_type, "transcriptomics")) {
+            trxRuvDiagnosticsRunInputs(binding, manager, source)
+        } else {
+            omicsRuvDiagnosticsRunInputs(binding, manager, source)
+        }
+        ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
+    }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
+    list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
 }
 
 #' The composite QC figure from the published per-assay files, staged and saved (its rasters are the application's largest

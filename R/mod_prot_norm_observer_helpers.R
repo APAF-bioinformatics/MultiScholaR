@@ -214,6 +214,8 @@ protNormFrameServer <- function(input, output, session, context) {
     generateRuvCorrectedQcFn = generators$ruv,
     getPlotAestheticsFn = getPlotAesthetics, getRuvGroupingVariableFn = getRuvGroupingVariable
   )
+  # KIT-316: the RUV choice diagnostics' requests of the proteomics routes (the frame's own omics register theirs).
+  registerProtNormRuvDiagnosticsRequests(input, context$selected_tab, workflowData, normData, context$add_log)
   # KIT-122 (audit F2): the RUV summary reads its run's mode and grouping from the session's owner.
   registerProtNormRenderOutputs(output = output, normData = normData, getManagerFn = \() workflowData$state_manager)
   invisible(normData)

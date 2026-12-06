@@ -1,0 +1,21 @@
+genes kept 187 (the journey reports 187)
+pattern shares %: [34.9, 26.1, 13.6, 11.2, 3.3] (the journey's D3 sentence: 34.9, 26.1, 13.6)
+leading 2 patterns of the log-CPM residuals in the model: noise 0.84, overlap 1.00
+leading 3 patterns of the log-CPM residuals in the model: noise 0.65, overlap 1.00
+controls 18
+RUVs on the raw filtered counts, least significant 10 % as controls (the legacy grid's kernel, func_trx_ruv.R:150-155)
+   W_1: correlation with log library size 0.979; within groups 0.981; share of W_1's within-group variation in the leading 4 log-CPM patterns 0.02
+   W_2: correlation with log library size 0.059; within groups 0.064; share of W_2's within-group variation in the leading 4 log-CPM patterns 0.99
+   in the model on log-CPM: noise 1.00, overlap 1.04, product 1.03
+the same with the 10 % taken from another part of the ranking (robustness of the controls' choice)
+   W_1: correlation with log library size 0.988; within groups 0.991; share of W_1's within-group variation in the leading 4 log-CPM patterns 0.04
+   W_2: correlation with log library size 0.078; within groups 0.068; share of W_2's within-group variation in the leading 4 log-CPM patterns 0.99
+   in the model on log-CPM: noise 0.99, overlap 1.04, product 1.03
+RUVs on upper-quartile counts, all genes as controls (the declared design, func_trx_ruv.R:372)
+   W_1: correlation with log library size 0.020; within groups 0.025; share of W_1's within-group variation in the leading 4 log-CPM patterns 1.00
+   W_2: correlation with log library size -0.087; within groups -0.078; share of W_2's within-group variation in the leading 4 log-CPM patterns 1.00
+   in the model on log-CPM: noise 0.84, overlap 1.00, product 0.84
+RUVs on upper-quartile counts, the same least significant 10 %
+   W_1: correlation with log library size 0.031; within groups 0.034; share of W_1's within-group variation in the leading 4 log-CPM patterns 0.99
+   W_2: correlation with log library size -0.034; within groups -0.035; share of W_2's within-group variation in the leading 4 log-CPM patterns 0.99
+   in the model on log-CPM: noise 0.86, overlap 1.00, product 0.86

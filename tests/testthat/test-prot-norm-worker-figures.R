@@ -113,7 +113,9 @@ test_that("KIT-122 (E1): managed, the worker saves the tab's QC figures and the 
     # KIT-122 (composite; re-frozen: the operations only): a normalisation's last figures action builds its composite
     # QC figure, after the stage figures.
     figures <- "normalization-qc-figures"
-    expect_identical(managed$actions, list(tab_entry = figures, normalization_skip = c("normalization-ruv", figures, figures),
+    # KIT-316: entering the tab also requests the RUV diagnostics of the head, the cheap part and then the shuffles.
+    diagnostics <- rep("normalization-ruv-diagnostics", 2L)
+    expect_identical(managed$actions, list(tab_entry = c(figures, diagnostics), normalization_skip = c("normalization-ruv", figures, figures),
         normalization_manual = c("normalization-ruv", figures, figures, figures), aesthetics = c(figures, figures, figures),
         correlation_apply = c("pearson-pairs", "pearson-selection", figures), correlation_skip = character()))
 })
@@ -242,7 +244,9 @@ test_that("KIT-122 (composite): managed, the worker builds the composite QC figu
     expect_true("ruv_corrected_cancor.png" %in% managed$staged[[2L]]$protein_qc_dir)
     # The actions: the composite's after the stage figures of the states the publication draws.
     figures <- "normalization-qc-figures"
-    expect_identical(managed$actions, list(tab_entry = figures, normalization_skip = c("normalization-ruv", figures, figures),
+    # KIT-316: entering the tab also requests the RUV diagnostics of the head, the cheap part and then the shuffles.
+    diagnostics <- rep("normalization-ruv-diagnostics", 2L)
+    expect_identical(managed$actions, list(tab_entry = c(figures, diagnostics), normalization_skip = c("normalization-ruv", figures, figures),
         normalization_manual = c("normalization-ruv", figures, figures, figures),
         normalization_repeat = c("normalization-ruv", figures, figures, figures)))
     for (case in names(unmanaged$actions)) expect_length(unmanaged$actions[[case]], 0L)
@@ -347,6 +351,7 @@ test_that("KIT-182 T8 (managed): after a QC change the run's actions start with 
     expect_false(identical(managed$images$normalization_again[[pca]], managed$images$tab_entry[[pca]]))
     expect_identical(managed$images$normalization_again[[pca]], unmanaged$images$normalization_again[[pca]])
     # The steps before the QC change are as KIT-122 records them.
+    # (KIT-316: with the two RUV diagnostics requests of the tab's entry.)
     expect_identical(managed$actions[c("tab_entry", "normalization_skip")],
-        list(tab_entry = figures, normalization_skip = c("normalization-ruv", figures, figures)))
+        list(tab_entry = c(figures, rep("normalization-ruv-diagnostics", 2L)), normalization_skip = c("normalization-ruv", figures, figures)))
 })

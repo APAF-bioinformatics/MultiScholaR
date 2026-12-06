@@ -684,6 +684,9 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
         limits = list(
             external_resources = "services queried inside a worker process are not recorded (KIT-026); the list covers queries made by the controlling process",
             legacy_steps = "a step committed before step provenance was recorded is `legacy` and lists its arguments without provenance"))
+    # KIT-316: the RUV choice diagnostics computed for states of the history; a record without any has no such section.
+    diagnostics <- workflowRecordRuvDiagnostics(manager, snapshot)
+    if (length(diagnostics)) record$ruv_diagnostics <- diagnostics
     # KIT-302: the options and step counts of a PSM roll-up at import, present only for a store that had one (a record
     # without it is unchanged; never a NULL element, the record is written with null = "null").
     psm_rollup <- workflowRecordPsmRollup(manager)
@@ -697,6 +700,99 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
 workflowRecordPsmRollup <- function(manager) {
     if (is.null(manager$.context)) return(NULL)
     getDIAImportMetadata(manager)$import_summary$psm_rollup
+}
+
+#' KIT-316: the record's section `ruv_diagnostics` (ticket section 7): per stage (`before`, `after`) and part (`cheap`,
+#' `shuffle`) what `ruvDiagnosticsRecordSection` keeps of the product accepted on the head, with the name of the state
+#' the values belong to. An entry whose state has left the history (a later normalisation, a changed design) is not
+#' listed, by the rule of the exports (`workflowRecordExportIsCurrent`). It is no step's parameter and no analysis.
+#' @return A list by stage and part; empty when the head holds no current entry.
+#' @noRd
+workflowRecordRuvDiagnostics <- function(manager, snapshot) {
+    section <- list()
+    for (stage in c("before", "after")) for (part in c("cheap", "shuffle")) {
+        entry <- snapshot$ruv_diagnostics[[stage]][[part]]
+        if (is.null(entry) || !workflowRecordExportIsCurrent(snapshot, entry)) next
+        product <- withWorkflowStateScope(manager, function() resolveWorkflowStateValue(manager$.context, entry$reference))
+        kept <- ruvDiagnosticsRecordSection(product)
+        kept$state_name <- Find(function(state) identical(snapshot$states[[state]]$entity_id, entry$source$entity_id),
+            as.character(unlist(snapshot$state_history)))
+        section[[stage]][[part]] <- kept
+    }
+    section
+}
+
+#' KIT-316: the control list the record's diagnostics read, for their replay. The section keeps the list's count and
+#' hash only (KIT-312's masking rule), so the list is taken from the step of the record that holds it (a RUV step run
+#' with supplied controls, or a quality filter that protected the listed features), by its hash. A record whose
+#' diagnostics read a list that no step holds replays them without the list, and says so.
+#' @return The list, or NULL.
+#' @noRd
+workflowReplayRuvControlList <- function(record) {
+    wanted <- unique(unlist(lapply(record$ruv_diagnostics, function(stage) lapply(stage, function(part) part$control_list$sha256))))
+    if (!length(wanted)) return(NULL)
+    for (step in record$steps) {
+        held <- workflowReplayParameters(step$parameters, c("ruv_control_ids", "protected_features"))
+        for (ids in held) {
+            ids <- as.character(unlist(ids))
+            if (length(ids) && identical(trxControlListSha256(ids), wanted[[1L]])) return(ids)
+        }
+    }
+    cli::cli_warn(paste("The record's RUV diagnostics read a control list that no step of the record holds; the replay",
+        "computes them without the list."), class = "workflow_replay_ruv_diagnostics_list")
+    NULL
+}
+
+#' KIT-316: the record's `ruv_diagnostics` section as rows, one per recorded value (the workbook's sheet).
+#' @return A data frame (`stage`, `part`, `assay`, `diagnostic`, `field`, `value`), or NULL without the section.
+#' @noRd
+workflowRuvDiagnosticsRows <- function(record) {
+    if (!length(record$ruv_diagnostics)) return(NULL)
+    rows <- list()
+    add <- function(stage, part, assay, diagnostic, values) {
+        flat <- unlist(values)
+        if (!length(flat)) return(invisible(NULL))
+        rows[[length(rows) + 1L]] <<- data.frame(stage = stage, part = part, assay = assay, diagnostic = diagnostic,
+            field = names(flat) %||% rep("", length(flat)), value = as.character(flat), stringsAsFactors = FALSE)
+    }
+    for (stage in names(record$ruv_diagnostics)) for (part in names(record$ruv_diagnostics[[stage]])) {
+        entry <- record$ruv_diagnostics[[stage]][[part]]
+        add(stage, part, NA_character_, NA_character_, entry[setdiff(names(entry), "assays")])
+        for (assay in names(entry$assays)) for (diagnostic in names(entry$assays[[assay]])) {
+            add(stage, part, assay, diagnostic, entry$assays[[assay]][[diagnostic]])
+        }
+    }
+    do.call(rbind, rows)
+}
+
+#' KIT-316: regenerate the record's `ruv_diagnostics` section on the replayed states (ticket section 7): each recorded
+#' stage and part is computed again on the state of the recorded name by the omic's action, with the recorded request
+#' (`requested`, and the control list of the replayed design step), without the automatic deadline; a recorded timeout
+#' stays that status. A record without the section replays as before.
+#' @param control_ids The design's control list as the replay holds it, or NULL.
+#' @noRd
+replayWorkflowRuvDiagnostics <- function(manager, record, control_ids = NULL) {
+    omic_type <- record$omic_type %||% "proteomics"
+    binding <- omicsDeclarationBindings()[[omic_type]]
+    operation <- if (is.null(binding)) "normalization-ruv-diagnostics" else paste0(binding$prefix, "_ruv_diagnostics")
+    handler <- get(workflowOperationEntry(operation)$handler, mode = "function")
+    for (stage in names(record$ruv_diagnostics)) for (part in names(record$ruv_diagnostics[[stage]])) {
+        recorded <- record$ruv_diagnostics[[stage]][[part]]
+        statuses <- unlist(lapply(recorded$assays, function(assay) lapply(assay[intersect(c("d3", "d3_batch", "d4"), names(assay))],
+            function(d) if (identical(d$status, "timed_out")) d$seconds)))
+        offset <- unlist(recorded$scale$offset)
+        parameters <- list(stage = stage, part = part, requested = isTRUE(unlist(recorded$requested)), control_ids = control_ids,
+            offset = if (length(offset) && is.finite(offset)) offset else 0, state = unlist(recorded$state_name),
+            no_deadline = TRUE, recorded_timeout = if (length(statuses)) as.numeric(statuses[[1L]]))
+        display <- withWorkflowStateScope(manager, function() handler(manager, list(operation = operation,
+            parameters = parameters, input_references = list(state = getWorkflowStateReference(manager))), NULL)$display)
+        if (!is.null(display$message)) {
+            cli::cli_abort("the record's RUV diagnostics ({stage}, {part}) could not be computed again: {display$message}",
+                class = "workflow_replay_invalid")
+        }
+        acceptRuvDiagnosticsProduct(manager, display)
+    }
+    invisible(NULL)
 }
 
 #' Write the analysis record as JSON. Doubles are written with 17 significant digits so every value restores
@@ -1275,6 +1371,8 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             list(operation = analysis$operation, state = manager$current_state, description = analysis$operation), parameters))
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = analysis$operation), manager)
     }
+    # KIT-316: the record's RUV choice diagnostics, computed again on the replayed states (none in an earlier record).
+    if (length(record$ruv_diagnostics)) replayWorkflowRuvDiagnostics(manager, record, workflowReplayRuvControlList(record))
     replayed <- list(states = unlist(manager$.context$snapshot$state_history), project_root = project_root)
     # KIT-274 (VAL-332; DRAFT wording, docs/qa/workflow-execution/kit/kit-274/wording.md).
     if (export_skipped) {
@@ -1463,6 +1561,9 @@ workflowAnalysisRecordTables <- function(record) {
     # KIT-129 sixth pass item 6: a new RUV design in words, as the study parameters state it (none for today's design).
     ruv <- workflowRuvDesignSummary(record)
     if (!is.null(ruv)) out$ruv_design <- ruv$rows
+    # KIT-316: the RUV choice diagnostics the record holds (no sheet for a record without the section).
+    diagnostics <- workflowRuvDiagnosticsRows(record)
+    if (!is.null(diagnostics)) out$ruv_diagnostics <- diagnostics
     # KIT-302: the PSM roll-up's step counts, one sheet, only when the record has them.
     psm_counts <- record$psm_rollup$counts
     if (length(psm_counts)) {
@@ -1480,7 +1581,7 @@ workflowAnalysisRecordTables <- function(record) {
 writeWorkflowAnalysisRecordWorkbook <- function(record, path) {
     tables <- workflowAnalysisRecordTables(record)
     openxlsx::write.xlsx(tables[intersect(c("software", "inputs", "design", "parameters", "external_resources", "steps", "analyses",
-        "packages", "ruv_design", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
+        "packages", "ruv_design", "ruv_diagnostics", "psm_rollup", INTEGRATION_RECORD_SHEETS, INTEGRATION_RECORD_EVIDENCE_SHEET), names(tables))], path,
         overwrite = TRUE)
     invisible(path)
 }

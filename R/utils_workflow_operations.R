@@ -947,6 +947,13 @@ registerBuiltinWorkflowOperations <- function() {
         resolve = NULL, parameter_limit = 65536, parameters = character(), completion = "omics", publication = "omics",
         step_label = NULL, omic_type = "proteomics", variants = "whole", default_variant = "whole",
         diagnostic_only = FALSE, inclusion_absence = FALSE, named_input = TRUE, section = NULL))
+    # KIT-316: the RUV choice diagnostics of the proteomics routes, a product that commits nothing, registered as the QC
+    # figures above are (the frame omics' are among their bindings' publications).
+    registerWorkflowOperation(list(name = "normalization-ruv-diagnostics", input = "checkpoint", input_class = "ProteinQuantitativeData",
+        compute = "omics", handler = "computeWorkflowDiaRuvDiagnosticsAction", validate = "validateWorkflowOmicsParameters",
+        resolve = NULL, parameter_limit = 65536, parameters = character(), completion = "omics", publication = "omics",
+        step_label = NULL, omic_type = "proteomics", variants = "whole", default_variant = "whole",
+        diagnostic_only = FALSE, inclusion_absence = FALSE, named_input = TRUE, section = NULL))
     # KIT-031/032: the lipidomics and metabolomics declarations (the kit's rule that a new workflow adds declarations,
     # registry entries and module code only). KIT-073: both omics from the shared declaration core. KIT-078: the compute
     # declarations on the worker's `omics` role; the store steps (QC finalise, norm complete, reset) and the v1 DA stay
