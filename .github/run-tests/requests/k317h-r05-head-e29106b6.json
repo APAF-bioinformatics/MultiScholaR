@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-317 harness lane: r0.5 re-pin to the KIT-321 merge, head e29106b63 (staging 694cc9326 merged; five record strings and one test expectation name 694cc9326; expected: 67 tests, 671 expectations, 0 failed)",
+  "label": "KIT-317 r0.5 re-pin head e29106b63, KIT-321 merge 694cc9326 (expected: pass)",
+  "package_commit": "e29106b63029e3ec8dc7f89c65bba7c894ad0641",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
