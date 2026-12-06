@@ -2,6 +2,9 @@
 # of `buildRuvDiagnosticsProduct` (R/func_ruv_diagnostics.R); here are the sentences (one template per diagnostic and
 # status, `omicGuiRuvTexts`), the plots (pure functions of the product), the section's tags and its outputs. Nothing
 # here is read by a pre-selection, an availability rule, a warning or a refusal.
+# KIT-321: without the managed worker the "Compute" is a blocking compute after a notice, in place of ExtendedTask: the
+# diagnostics read and publish the entity store the app process owns, and the worker is the package's only way out of it.
+# Recorded divergence from conventions/R-shiny.md, under the existing-code scope rule of conventions/R.md.
 
 #' Numbers as the sentences print them: `formatRuvDiagnosticNumber` over a vector.
 #' @noRd
@@ -350,7 +353,7 @@ omicNormRuvDiagnosticsSection <- function(ns, design, slots = 1L) {
 }
 
 #' The tags of one assay row: per shown diagnostic its heading, the caption of its stage, D1's table, the sentences,
-#' the plot's slot, D4's colour choice and, for a data set above the size constant, the "Compute" control.
+#' the plot's slot, D4's colour choice and, for a D3 without values (above the size constant, or stopped at its time limit), the "Compute" control.
 #' @param view The value of `ruvDiagnosticsView`.
 #' @param ns The module's namespace function.
 #' @param slot The assay row.
@@ -358,10 +361,14 @@ omicNormRuvDiagnosticsSection <- function(ns, design, slots = 1L) {
 #' @param route The route's label of D7 (`unweighted`, `counts_model` or NULL).
 #' @param titled Whether the row carries the assay's name (an omic with several rows).
 #' @param colour_by The current colour choice of D4.
-#' @return A tag list, or NULL without a product.
+#' @param pending The stage whose shuffle part waits for "Compute" (a session without the managed worker), or NULL: the
+#'   first row says so and holds the one control, and no row draws its own under D3.
+#' @return A tag list, or NULL without a product and without a pending stage.
 #' @noRd
-ruvDiagnosticsAssayTags <- function(view, ns, slot, texts, route = NULL, titled = FALSE, colour_by = NULL) {
-    if (!length(view)) return(NULL)
+ruvDiagnosticsAssayTags <- function(view, ns, slot, texts, route = NULL, titled = FALSE, colour_by = NULL, pending = NULL) {
+    waiting <- if (!is.null(pending) && slot == 1L) shiny::tagList(shiny::tags$p(texts[["diag_compute_pending"]]),
+        shiny::actionButton(ns("ruv_diag_compute"), texts[["diag_compute"]]))
+    if (!length(view)) return(waiting)
     blocks <- lapply(names(view), function(id) {
         entry <- view[[id]]
         d <- entry$value
@@ -381,7 +388,7 @@ ruvDiagnosticsAssayTags <- function(view, ns, slot, texts, route = NULL, titled 
             if (!identical(id, "d1")) shiny::tags$p(class = "help-block", caption),
             if (identical(id, "d1") && identical(d$status, "ok")) ruvDiagnosticsLayoutTable(d, texts),
             lapply(sentences, shiny::tags$p),
-            if (identical(id, "d3") && identical(d$status, "not_computed_size")) {
+            if (identical(id, "d3") && is.null(pending) && (d$status %||% "") %in% c("not_computed_size", "timed_out")) {
                 shiny::actionButton(ns("ruv_diag_compute"), texts[["diag_compute"]])
             },
             if (identical(id, "d4") && identical(d$status, "ok") && slot == 1L) {
@@ -392,7 +399,7 @@ ruvDiagnosticsAssayTags <- function(view, ns, slot, texts, route = NULL, titled 
             },
             if (ruvDiagnosticHasPlot(id, d)) shiny::plotOutput(ns(sprintf("ruv_diag_%s_assay%d", id, slot)), height = "320px"))
     })
-    shiny::tagList(if (titled) shiny::h4(sprintf(texts[["diag_assay"]], view[[1L]]$assay)), blocks)
+    shiny::tagList(waiting, if (titled) shiny::h4(sprintf(texts[["diag_assay"]], view[[1L]]$assay)), blocks)
 }
 
 #' D1's table: the number of samples of each group in each batch.
@@ -423,7 +430,8 @@ registerOmicNormRuvDiagnosticsOutputs <- function(input, output, session, normDa
         slot <- n
         view <- shiny::reactive(ruvDiagnosticsView(normData$ruv_diagnostics, slot))
         output[[sprintf("ruv_diag_assay%d", slot)]] <- shiny::renderUI(ruvDiagnosticsAssayTags(view(), session$ns, slot, texts,
-            route = label(), titled = slots > 1L, colour_by = shiny::isolate(input$ruv_diag_d4_colour)))
+            route = label(), titled = slots > 1L, colour_by = shiny::isolate(input$ruv_diag_d4_colour),
+            pending = normData$ruv_diagnostics_pending))
         for (name in setdiff(RUV_DIAGNOSTICS_SHOWN, "d1")) local({
             id <- name
             output[[sprintf("ruv_diag_%s_assay%d", id, slot)]] <- shiny::renderPlot({
@@ -493,15 +501,19 @@ readRuvDiagnosticsOfHead <- function(manager) {
 #' Each delivery accepts the product on the head and gives it to the section. A failure is logged and stops nothing.
 #' A request that another action's failure dropped from the queue leaves the head unmarked (`ruv_diagnostics_head`).
 #' @param stage `before` or `after`.
-#' @param route `list(operation, runner, in_process, offset)`: the action's registered name, a function giving the
-#'   omic's managed runner or NULL, a function `(parameters)` running the action in process and giving its display,
-#'   and the panel's log2 offset.
+#' @param route `list(operation, runner, in_process, offset, busy_text)`: the action's registered name, a function giving
+#'   the omic's managed runner or NULL, a function `(parameters)` running the action in process and giving its display,
+#'   the panel's log2 offset and the notice of a blocking compute.
 #' @param workflowData The bus (`state_manager`, `ruv_control_list`).
 #' @param normData The tab's state.
 #' @param addLog The tab's log.
 #' @param parts The parts to request.
 #' @param requested Whether the analyst asked (no size limit, no automatic deadline).
 #' @return Whether anything was requested, invisibly.
+#' @details Without a runner (KIT-321) an automatic request computes the cheap part only and records the stage whose
+#'   shuffle part is skipped (`normData$ruv_diagnostics_pending`); the analyst's request computes the parts asked for
+#'   after a notice that the browser has received first (`route$busy_text`), and clears the stage when a shuffle part is
+#'   delivered.
 #' @noRd
 requestOmicNormRuvDiagnostics <- function(stage, route, workflowData, normData, addLog, parts = c("cheap", "shuffle"),
     requested = FALSE) {
@@ -528,8 +540,69 @@ requestOmicNormRuvDiagnostics <- function(stage, route, workflowData, normData, 
             function(result) deliver(result$display))), failed = failed, dropped = dropped)
         return(invisible(TRUE))
     }
-    for (part in parts) tryCatch(deliver(route$in_process(request(part))), error = failed)
+    compute <- function(parts) for (part in parts) tryCatch({
+        display <- route$in_process(request(part))
+        deliver(display)
+        if (identical(part, "shuffle") && is.null(display$message)) normData$ruv_diagnostics_pending <- NULL
+    }, error = failed)
+    if (!requested) {
+        if ("shuffle" %in% parts) normData$ruv_diagnostics_pending <- stage
+        compute(intersect(parts, "cheap"))
+        return(invisible(TRUE))
+    }
+    domain <- shiny::getDefaultReactiveDomain()
+    if (is.null(domain)) {
+        compute(parts)
+    } else {
+        remove <- ruvDiagnosticsNotice(route$busy_text)
+        # a flushed callback runs outside any reactive context, where the log's read of the tab's state would fail
+        domain$onFlushed(function() {
+            on.exit(remove())
+            shiny::isolate(compute(parts))
+        }, once = TRUE)
+    }
     invisible(TRUE)
+}
+
+#' The notice of a compute that blocks the session, and the function that removes it.
+#' @param text The notice.
+#' @param session The session, taken now because the flush that computes has no default domain.
+#' @return A function without arguments that removes the notice.
+#' @noRd
+ruvDiagnosticsNotice <- function(text, session = shiny::getDefaultReactiveDomain()) {
+    id <- shiny::showNotification(text, id = "ruv_diag_busy", duration = NULL, type = "message", session = session)
+    function() shiny::removeNotification(id, session = session)
+}
+
+#' The stage the analyst's "Compute" asks for: with a runner the stage the tab shows (after a run, `after`); without one
+#' (KIT-321) the stage left pending, and NULL when that stage's shuffle product already holds a D3 for every assay (a
+#' press queued while the session computed finds nothing to do).
+#' @param normData The tab's state.
+#' @param runner The omic's managed runner, or NULL.
+#' @return `before` or `after`, or NULL.
+#' @noRd
+ruvDiagnosticsComputeStage <- function(normData, runner) {
+    state <- shiny::isolate(normData$ruv_diagnostics)
+    shown <- if (length(state$after)) "after" else "before"
+    if (!is.null(runner)) return(shown)
+    stage <- shiny::isolate(normData$ruv_diagnostics_pending) %||% shown
+    assays <- state[[stage]]$shuffle$assays
+    computed <- length(assays) > 0L && all(vapply(assays, function(assay) !(assay$d3$status %||% "") %in%
+        c("not_computed_size", "timed_out", ""), logical(1L)))
+    if (computed) NULL else stage
+}
+
+#' Whether the shuffle part of the stage the tab requests for this head is pending in a session without a runner, from
+#' the products the head holds (KIT-321): its cheap part is held and its shuffle part is not. A returning tab and a
+#' restored project offer "Compute" for it as a fresh one does. Only the stage the tab requests for this head is asked
+#' about: the before stage is computed for a head before any run only (`ruvDiagnosticsBeforeApplies`).
+#' @param held The value of `readRuvDiagnosticsOfHead`.
+#' @param runner The omic's managed runner, or NULL.
+#' @param stage The stage the tab requests for this head, `before` or `after`.
+#' @return `stage`, or NULL.
+#' @noRd
+ruvDiagnosticsPendingStage <- function(held, runner, stage) {
+    if (is.null(runner) && !is.null(held[[stage]]$cheap) && is.null(held[[stage]]$shuffle)) stage
 }
 
 #' The section's requests for the omics of the shared frame: the before stage on entry to the tab, once per head state
@@ -548,7 +621,8 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         runner = function() workflowOmicsManagedActions(binding$omic_type),
         in_process = function(parameters) runWorkflowOmicsPublicationInProcess(binding, shiny::isolate(workflowData$state_manager),
             paste0(binding$prefix, "_ruv_diagnostics"), parameters, experimentPaths),
-        offset = config$norm$panels$log2$offset %||% 0)
+        offset = config$norm$panels$log2$offset %||% 0,
+        busy_text = omicGuiRuvTexts(omicsDesignControlListFeatures(binding$omic_type))[["diag_computing"]])
     if (!is.null(selectedTab)) shiny::observeEvent(selectedTab(), {
         manager <- workflowData$state_manager
         if (!identical(selectedTab(), "norm") || !inherits(manager, "DIAStateAdapter")) return(invisible(NULL))
@@ -559,7 +633,9 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         normData$ruv_diagnostics_head <- head$entity_id
         held <- readRuvDiagnosticsOfHead(manager)
         normData$ruv_diagnostics <- held
-        if (ruvDiagnosticsBeforeApplies(manager, binding$prefix) && !identical(held$before$cheap$state, head$entity_id)) {
+        before <- ruvDiagnosticsBeforeApplies(manager, binding$prefix)
+        normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held, route$runner(), if (before) "before" else "after")
+        if (before && !identical(held$before$cheap$state, head$entity_id)) {
             requestOmicNormRuvDiagnostics("before", route, workflowData, normData, addLog)
         }
     }, ignoreInit = FALSE)
@@ -570,7 +646,8 @@ registerOmicNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         requestOmicNormRuvDiagnostics("after", route, workflowData, normData, addLog)
     }, ignoreInit = TRUE)
     shiny::observeEvent(input$ruv_diag_compute, {
-        stage <- if (length(shiny::isolate(normData$ruv_diagnostics)$after)) "after" else "before"
+        stage <- ruvDiagnosticsComputeStage(normData, route$runner())
+        if (is.null(stage)) return(invisible(NULL))
         requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog, parts = "shuffle", requested = TRUE)
     }, ignoreInit = TRUE)
     invisible(NULL)
@@ -599,6 +676,7 @@ registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         !is.null(runner) && !is.null(application$active) && is.null(shiny::isolate(runner$step$active()))
     }
     route <- list(operation = operation, offset = 0, runner = function() workflowOmicsManagedActions("proteomics"),
+        busy_text = omicGuiRuvTexts("proteins")[["diag_computing"]],
         in_process = function(parameters) {
             manager <- shiny::isolate(workflowData$state_manager)
             withWorkflowStateScope(manager, function() computeWorkflowDiaRuvDiagnosticsAction(manager, list(operation = operation,
@@ -624,6 +702,7 @@ registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
             normData$ruv_diagnostics_head <- key
             held <- readRuvDiagnosticsOfHead(manager)
             normData$ruv_diagnostics <- held
+            normData$ruv_diagnostics_pending <- ruvDiagnosticsPendingStage(held, route$runner(), stage)
             if (!identical(held[[stage]]$cheap$state, target$entity_id)) {
                 requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog)
             }
@@ -639,7 +718,8 @@ registerProtNormRuvDiagnosticsRequests <- function(input, selectedTab, workflowD
         }
         compute(FALSE)
         shiny::isolate({
-            stage <- if (length(normData$ruv_diagnostics$after)) "after" else "before"
+            stage <- ruvDiagnosticsComputeStage(normData, route$runner())
+            if (is.null(stage)) return(invisible(NULL))
             requestOmicNormRuvDiagnostics(stage, route, workflowData, normData, addLog, parts = "shuffle", requested = TRUE)
         })
     })
