@@ -1,0 +1,3 @@
+mode confirm cells c runs 1-250 cores 4 s0 318000
+jobs 250, instrument errors 0, seconds 527 (wall)
+package 0.9.1

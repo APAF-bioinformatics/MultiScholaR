@@ -1072,11 +1072,22 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
     expect_true(all(key(thresholds) %in% key(consequences)))
     expect_identical(anyDuplicated(key(consequences)), 0L)
     # the shipped arm of each calibrated combination (KIT-129 final figures, 2026-11-20): recommended 34 (calibrated on
-    # arm 7), supplied list 35 (arm 8), first-pass nulls with the separation rule 40 (arm 5)
+    # arm 7), supplied list 35 (arm 8); first-pass nulls with the separation rule (arm 5): KIT-124 arm 40 (the confirmation round's
+    # shipped-code figures; the harness's approximate contrast step is not used for classic, DIA-limpa, lipidomics and
+    # metabolomics, CHECK-classic-sim-contrasts-20261206); transcriptomics has its own rows (arm 31) and an NA sweep row
     expect_identical(consequences$arm[match(key(thresholds), key(consequences))],
         unname(c(`7` = 34L, `8` = 35L, `5` = 40L)[as.character(thresholds$arm)]))
+    expect_identical(consequences$arm[key(consequences) == "transcriptomics first_pass_nulls num_sv_be"], 31L)
     root <- testthat::test_path("..", "..")
     read <- function(path) {
+        # KIT-313 3.6: the first-pass rows read the validation run's own table (columns sim, arm, cell, fdp)
+        if (startsWith(path, "limits-shipped/")) {
+            file <- file.path(root, "docs/qa/workflow-execution/kit/kit-313", path)
+            if (!file.exists(file)) return(NULL)
+            table <- utils::read.delim(file, stringsAsFactors = FALSE)
+            return(data.frame(simulator = table$sim, cell = table$cell, arm = table$arm, mean_fdp = table$fdp, subset = "full",
+                void = FALSE, stringsAsFactors = FALSE))
+        }
         file <- file.path(root, "docs/qa/workflow-execution/kit/kit-124/scored", path)
         if (file.exists(file)) utils::read.delim(file, stringsAsFactors = FALSE)
     }
@@ -1103,7 +1114,7 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
     sources <- unlist(consequences[startsWith(names(consequences), "source_")], use.names = FALSE)
     sources <- sources[!is.na(sources)]
     # (M42) and, at association 0.6, the same binding's measurement of the shipped arms (No RUV in classic: arm 37)
-    expect_true(all(startsWith(sources, "confirm-gha/") | grepl("^exact-gha/k124-cells.tsv arm 3[12] C[05]$", sources) |
+    expect_true(all(startsWith(sources, "confirm-gha/") | grepl("^limits-shipped/k313-arm-measures.tsv arm 31 (C0|C5|S3)$", sources) | grepl("^exact-gha/k124-cells.tsv arm 3[12] C[05]$", sources) |
         grepl("^final-20261118/s2/k124-cells.tsv arm 1 S3$", sources) |
         grepl("^confirm06-gha/s[1-4]/k124-cells.tsv arm (34|35|37|40) S3$", sources)))
     # M36's quoted figures for the recommended design, as shipped after the confirmation round
@@ -1114,18 +1125,25 @@ test_that("(sixth pass M36) each limit's measured consequences are its approach'
         c("0.072", "0.085", "0.148", "0.642"))
     # (M42) association 0.6 is measured for every approach, as final-figures.tsv rounds it; classic without correction
     # is the shipped "No RUV" (arm 37)
-    expect_false(anyNA(consequences[c("fdp_06", "uncorrected_06")]))
-    percent <- function(x) sprintf("%.1f%%", 100 * x)
+    # except the first-pass rows with the separation rule, which no arm measured (KIT-313 3.6)
+    unmeasured <- key(consequences) == "transcriptomics first_pass_nulls sweep_bounded"
+    expect_identical(is.na(consequences$fdp_06), unmeasured)
+    expect_false(anyNA(consequences[c("uncorrected_06", "source")]))
+    expect_true(all(is.na(consequences[unmeasured, c("arm", "fdp_0", "fdp_03", "fdp_06")])))
+    percent <- function(x) ifelse(is.na(x), NA_character_, sprintf("%.1f%%", 100 * x))
     expect_identical(stats::setNames(percent(consequences$fdp_06), key(consequences)), c(
         "proteomics groups_all_features num_sv_be" = "6.3%", "proteomics supplied_controls num_sv_be" = "6.0%",
-        "proteomics first_pass_nulls sweep_bounded" = "28.0%", "dia_limpa groups_all_features num_sv_be" = "6.6%",
-        "dia_limpa supplied_controls num_sv_be" = "7.3%", "dia_limpa first_pass_nulls sweep_bounded" = "30.2%",
+        "proteomics first_pass_nulls sweep_bounded" = "28.0%",
+        "dia_limpa groups_all_features num_sv_be" = "6.6%", "dia_limpa supplied_controls num_sv_be" = "7.3%",
+        "dia_limpa first_pass_nulls sweep_bounded" = "30.2%",
         "transcriptomics groups_all_features num_sv_be" = "5.2%", "transcriptomics supplied_controls num_sv_be" = "4.8%",
-        "transcriptomics first_pass_nulls sweep_bounded" = "9.6%", "lipidomics groups_all_features num_sv_be" = "14.8%",
-        "lipidomics supplied_controls num_sv_be" = "13.6%", "lipidomics first_pass_nulls sweep_bounded" = "56.2%",
+        "transcriptomics first_pass_nulls num_sv_be" = "19.7%", "transcriptomics first_pass_nulls sweep_bounded" = NA_character_,
+        "lipidomics groups_all_features num_sv_be" = "14.8%", "lipidomics supplied_controls num_sv_be" = "13.6%",
+        "lipidomics first_pass_nulls sweep_bounded" = "56.2%",
         "metabolomics groups_all_features num_sv_be" = "14.8%", "metabolomics supplied_controls num_sv_be" = "13.6%",
         "metabolomics first_pass_nulls sweep_bounded" = "56.2%"))
-    expect_identical(unique(percent(consequences$uncorrected_06[consequences$omic == "proteomics"])), "59.3%")
+    expect_identical(unique(percent(consequences$uncorrected_06[consequences$omic == "proteomics"])),
+        "59.3%")
     # a check against a limit records its approach's figures
     group <- rep(c("A", "B"), each = 6L)
     check <- ruvGroupAssociationCheck(cbind(W1 = rep(c(1, -1), 6L)), group, "transcriptomics", "groups_all_features", "num_sv_be")

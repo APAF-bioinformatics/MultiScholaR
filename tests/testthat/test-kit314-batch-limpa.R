@@ -73,7 +73,13 @@ test_that("T6 limpa: the kernel declares the batch beside W (combined) or alone 
     expect_identical(alone$final@args$ruvCovariates$k, 0L)
     expect_identical(alone$best_k, 0L)
     expect_length(grep("^W[0-9]+$", names(alone$final@design_matrix)), 0L)
-    expect_identical(workflowRuvDaMethodOfArgs(alone$final@args), "dpcde_ruv_batch")
+    # KIT-320: the state declares the exact step; under the earlier rule it declares nothing and keeps the earlier code
+    expect_identical(alone$final@args$ruvCovariates$ruv_batch_se, "exact_per_comparison")
+    expect_identical(workflowRuvDaMethodOfArgs(alone$final@args), "dpcde_ruv_batch_exact_se")
+    earlier <- withr::with_options(list(MultiScholaR.ruv_batch_se = "contrasts_fit"),
+        suppressMessages(diaRuvCovariatesByRuleKernel(kit314LimpaObject(fixture), kit314LimpaParameters(design = "batch_in_model"), store)))
+    expect_false("ruv_batch_se" %in% names(earlier$final@args$ruvCovariates))
+    expect_identical(workflowRuvDaMethodOfArgs(earlier$final@args), "dpcde_ruv_batch")
     expect_identical(alone$parameters$ruv_batch_column, "batch")
     expect_identical(workflowRuvDaMethodOfArgs(list(ruvCovariates = list(k = 0L, ruv_mode = "none", ruv_k_rule = "num_sv_be"))), "dpcde_ruv_none")
 })

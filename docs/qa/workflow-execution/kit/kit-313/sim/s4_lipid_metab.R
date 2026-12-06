@@ -10,6 +10,10 @@
 #       the significant set differed. The base script is untouched.
 #       AMENDMENT A2: the check also requires the orchestrator's rows without a kernel counterpart to be exactly the features the
 #       applied correction recorded as uncorrected (ruvRecordedUncorrected, KIT-308), and prints the counts.
+#       AMENDMENT A4 (A2a of the KIT-313 5.3 analysis audit, VAL-605): six columns are appended to s4-runs.tsv and nothing else changes:
+#       k_pos, k_neg (the k of each assay, from the arm's per-assay k), joint_corr_pos, joint_corr_neg and check_bound_pos,
+#       check_bound_neg (each assay's own statistic and reference bound; NA where the assay has no W). The existing columns
+#       (k = mean over assays, joint_corr and check_bound = larger over assays) are computed as before.
 #   The data generation of every existing cell is unchanged; the fingerprint column lets the run check that against the base.
 #
 # KIT-124 simulator S4: lipidomics and metabolomics (ticket revision 1.2, "Simulation Setup" and W3).
@@ -779,6 +783,16 @@ makeView <- function(data, estimates) {
 }
 
 # ---- scoring ---------------------------------------------------------------------------------------------------
+# The k of each assay in the order of ASSAYS (A4: columns k_pos, k_neg); NA, NA where the arm records no per-assay k.
+assayK <- function(k) {
+    if (length(k) != 2L) return(c(NA_real_, NA_real_))
+    as.numeric(unname(if (all(ASSAYS %in% names(k))) k[ASSAYS] else k))
+}
+ASSAY_COLUMNS <- c("k_pos", "k_neg", "joint_corr_pos", "joint_corr_neg", "check_bound_pos", "check_bound_neg")
+withAssayColumns <- function(x) {
+    for (column in setdiff(ASSAY_COLUMNS, names(x))) x[[column]] <- NA_real_
+    x[c(names(x)[!names(x) %in% ASSAY_COLUMNS], ASSAY_COLUMNS)]
+}
 scoreArm <- function(result, view) {
     tables <- result$tables
     refused <- vapply(tables, isRefusal, logical(1L))
@@ -796,7 +810,7 @@ scoreArm <- function(result, view) {
     real <- tested & rows$truth != 0
     call <- tested & is.finite(rows$q) & rows$q < 0.05
     error <- rows$est[real] - rows$truth[real]
-    list(status = if (any(refused)) "refused" else "ok", k = mean(result$k), n_features = sum(tested), n_true = n_true,
+    list(status = if (any(refused)) "refused" else "ok", k = mean(result$k), k_assay = assayK(result$k), n_features = sum(tested), n_true = n_true,
         n_calls = sum(call), null_p05 = if (any(null)) mean(rows$p[null] < 0.05) else NA_real_,
         null_p01 = if (any(null)) mean(rows$p[null] < 0.01) else NA_real_,
         fdp = if (any(call)) sum(call & rows$truth == 0) / sum(call) else 0,
@@ -825,6 +839,7 @@ runOne <- function(cell, run) {
     rows <- list()
     notes <- list()
     arm_stats <- list()
+    assay_stats <- list()
     for (subset in c("full", "complete")) {
         for (arm in armsOfCell(cell)) {
             if (subset == "full" && arm %in% COMPLETE_ONLY && !same) next
@@ -840,11 +855,16 @@ runOne <- function(cell, run) {
             t0 <- proc.time()[["elapsed"]]
             scored <- tryCatch(scoreArm(armFunctions[[arm]](view), view), error = function(e) list(status = "crashed", reasons = conditionMessage(e)))
             seconds <- proc.time()[["elapsed"]] - t0
-            if (subset == "full" && (arm %in% K313_ARMS || arm == "23")) arm_stats[[arm]] <- k313CombineStats(as.list(K313_ASSAY_STATS))
+            if (subset == "full" && (arm %in% K313_ARMS || arm == "23")) {
+                arm_stats[[arm]] <- k313CombineStats(as.list(K313_ASSAY_STATS))
+                assay_stats[[arm]] <- as.list(K313_ASSAY_STATS)
+            }
             measures <- c("k", "n_features", "n_true", "n_calls", "null_p05", "null_p01", "fdp", "power", "bias", "rmse")
             values <- lapply(stats::setNames(measures, measures), function(m) if (is.null(scored[[m]])) NA_real_ else signif(scored[[m]], 6L))
             rows[[key]] <- data.frame(simulator = "S4", cell = cell$id, cell_class = cell$class, run = run, seed = seed, arm = arm,
-                subset = subset, status = scored$status, values, seconds = round(seconds, 3), stringsAsFactors = FALSE)
+                subset = subset, status = scored$status, values, seconds = round(seconds, 3),
+                k_pos = if (is.null(scored$k_assay)) NA_real_ else scored$k_assay[[1L]],
+                k_neg = if (is.null(scored$k_assay)) NA_real_ else scored$k_assay[[2L]], stringsAsFactors = FALSE)
             if (scored$status != "ok") {
                 notes[[key]] <- data.frame(cell = cell$id, run = run, arm = arm, subset = subset, status = scored$status,
                     assay = if (is.null(names(scored$reasons))) "" else names(scored$reasons),
@@ -878,7 +898,18 @@ runOne <- function(cell, run) {
     info <- list(generated_share = share, tested_share = share,
         generated_true_ba = sum(vapply(data$assays, function(a) sum(a$truth[, 1L] != 0), numeric(1L))),
         fingerprint = k313Fingerprint(lapply(data$assays, `[[`, "y")))
-    list(rows = k313Complete(rows[COLUMNS], arm_stats, info), notes = if (length(notes)) do.call(rbind, notes),
+    out <- k313Complete(rows[COLUMNS], arm_stats, info)
+    out[c("k_pos", "k_neg")] <- rows[c("k_pos", "k_neg")]
+    for (column in setdiff(ASSAY_COLUMNS, c("k_pos", "k_neg"))) out[[column]] <- NA_real_
+    for (arm in names(assay_stats)) {
+        for (assay in ASSAYS) {
+            at <- as.character(out$arm) == arm
+            stat <- assay_stats[[arm]][[assay]]
+            out[[paste0("joint_corr_", assay)]][at] <- as.numeric(stat$joint_corr %||% NA_real_)
+            out[[paste0("check_bound_", assay)]][at] <- as.numeric(stat$check_bound %||% NA_real_)
+        }
+    }
+    list(rows = out, notes = if (length(notes)) do.call(rbind, notes),
         timing = data.frame(cell = cell$id, run = run, seconds_total = round(proc.time()[["elapsed"]] - started, 3),
             seconds_E = round(seconds_E, 3),
             missing_share = round(mean(vapply(data$assays, function(a) mean(is.na(a$y)), numeric(1L))), 4),
@@ -919,9 +950,9 @@ main <- function() {
             grid <- rbind(expand.grid(arm = setdiff(arms, COMPLETE_ONLY), subset = "full", stringsAsFactors = FALSE),
                 expand.grid(arm = arms, subset = "complete", stringsAsFactors = FALSE))
             empty <- as.list(stats::setNames(rep(NA_real_, 11L), COLUMNS[9:19]))
-            k313Complete(data.frame(simulator = "S4", cell = cell$id, cell_class = cell$class, run = run,
+            withAssayColumns(k313Complete(data.frame(simulator = "S4", cell = cell$id, cell_class = cell$class, run = run,
                 seed = 100000L + 10000L * cell$index + run, arm = grid$arm, subset = grid$subset, status = "crashed", empty,
-                stringsAsFactors = FALSE)[COLUMNS])
+                stringsAsFactors = FALSE)[COLUMNS]))
         })))
         timing <- do.call(rbind, lapply(results[!failed], `[[`, "timing"))
         if (!is.null(notes)) writeTsv(notes, file.path(out_dir, "cells", paste0(cell$id, ".notes.tsv")))

@@ -25,16 +25,18 @@ ruvDesignFigures <- list(
         supplied_controls = c(0.056, 0.91), first_pass_nulls = c(0.147, 0.92), legacy = c(0.435, 0.90),
         legacy_correction = c(0.466, 0.91), none = c(0.191, 0.56)),
     transcriptomics = list(groups_all_features = c(0.055, 0.77), supplied_controls = c(0.056, 0.76),
-        first_pass_nulls = c(0.071, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005)),
+        first_pass_nulls = c(0.083, 0.77), legacy = c(0.299, 0.73), none = c(0.044, 0.005)),
     feature = list(groups_all_features = c(0.085, 0.47), technical_replicates = c(0.063, 0.34),
         supplied_controls = c(0.079, 0.40), first_pass_nulls = c(0.203, 0.48), legacy = c(0.557, 0.42),
         none = c(0.059, 0.003)))
 
-# The figures measured with the separation rule, where it is not the pre-selected rule (the same definition).
+# The figures measured with the separation rule, where it is not the pre-selected rule (the same definition). The first-pass
+# nulls have one in classic proteomics, DIA-limpa, lipidomics and metabolomics (KIT-124 arm 40, the shipped code's) and none in
+# transcriptomics (the estimator changed; KIT-313 3.6).
 ruvDesignSeparationFigures <- list(
     classic = list(supplied_controls = c(0.060, 0.91), first_pass_nulls = c(0.079, 0.91)),
     dia_limpa = list(supplied_controls = c(0.057, 0.90), first_pass_nulls = c(0.151, 0.92)),
-    transcriptomics = list(supplied_controls = c(0.053, 0.61), first_pass_nulls = c(0.064, 0.60)),
+    transcriptomics = list(supplied_controls = c(0.053, 0.61)),
     feature = list(supplied_controls = c(0.095, 0.26), first_pass_nulls = c(0.261, 0.53)))
 
 # The k rules each design offers and the one pre-selected (ticket section 2, the user's direction U1).
@@ -99,12 +101,11 @@ test_that("every omic carries the preset table: every design once, in four tiers
             "valid_with_conditions", "legacy", "none"), info = name)
         # KIT-129 fourth pass item 2 (decision M2): the recommended design is the selected one (the section is shown only
         # with its gate on).
-        # KIT-315 (VAL-561): lipidomics and metabolomics pre-select their Skip entry, the `none` row, in every case.
-        skip_entry <- name %in% c("lipidomics.features", "metabolomics.features")
-        expect_identical(tables[[name]]$selected, if (skip_entry) "none" else "groups_all_features", info = name)
+        # KIT-315 (VAL-561), VAL-643 (3): lipidomics and metabolomics pre-select groups_all_features like the other omics.
+        expect_identical(tables[[name]]$selected, "groups_all_features", info = name)
         expect_identical(tables[[name]]$recommended, "groups_all_features", info = name)
         expect_identical(tables[[name]]$selected_with_technical_replicates,
-            if (startsWith(name, "transcriptomics")) NULL else if (skip_entry) "none" else "technical_replicates", info = name)
+            if (startsWith(name, "transcriptomics")) NULL else "technical_replicates", info = name)
         for (option in options) {
             for (field in c("label", "description", "tooltip", "note", "source")) {
                 expect_true(nzchar(option[[field]]), info = paste(name, option$id, field))
@@ -157,7 +158,8 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
     tables <- ruvDesignTables()
     # R3: the caution leads the note of controls from the data, with the omic's own figure under association.
     # KIT-129 final figures (2026-11-20): the shipped method's figure at a correlation of 0.3; since decision M42 also
-    # its figure at 0.6, measured with the separation rule (scored/confirm06-gha).
+    # its figure at 0.6, measured with the separation rule (scored/confirm06-gha). Transcriptomics (KIT-313 3.6): the new
+    # first-pass rule at share 0.75 with the estimated number of factors, at 0.3 and 0.6 (predictions.md AR2).
     at06 <- "at a correlation of 0.6, with the separation rule for the number of factors)."
     caution <- c(proteomics.classic = paste("reported more false discoveries than the 5% target (7.9% at a correlation of 0.3,",
             "with the estimated number of factors; 28.0%", at06),
@@ -167,7 +169,7 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
             "estimated number of factors; 56.2%", at06),
         metabolomics.features = paste("far more false discoveries than the 5% target (20.3% at a correlation of 0.3, with the",
             "estimated number of factors; 56.2%", at06),
-        transcriptomics.genes = paste("more false discoveries than the 5% target (6.4% at a correlation of 0.3 and 9.6%", at06))
+        transcriptomics.genes = "more false discoveries than the 5% target (8.3% at a correlation of 0.3 and 19.7% at a correlation of 0.6).")
     # The last sentence points at the check's verdict only where the check has a detection limit for this approach
     # (classic proteomics today); elsewhere it says the check gives none.
     verdict <- "If the check below reports a detectable association, choose the recommended approach."
@@ -196,9 +198,15 @@ test_that("the wording rulings of 2026-11-19 are the shipped notes and labels (R
         "past the limit. At a correlation of 0.6 it had 6.6% against 4.7%, and 9.4% of simulated data sets had more than",
         "10% false discoveries, against 0.6%. Measured with the fastlimpadpc engine; expected to hold for limpa, not",
         "measured there."))
-    # R1: transcriptomics quotes the separation rule that runs (power 25% tied to the groups, 5% with three groups).
+    # R1 (head A text kept for classic, DIA-limpa, lipidomics and metabolomics); transcriptomics (KIT-313 3.6) says it was not
+    # measured with the separation rule
     expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
-        "tied to the groups (power 25%) or with three groups (5%).", fixed = TRUE)
+        "not measured with the separation rule for the number of factors.", fixed = TRUE)
+    # the clauses of the earlier note that arm 31 still supports (7.8% null p below 0.05 in C5; power equal to arm 2's)
+    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
+        "and 7.8% of unchanged genes with p below 0.05, more than the acceptance criterion allows)", fixed = TRUE)
+    expect_match(ruvDesignOptions(tables[["transcriptomics.genes"]])$first_pass_nulls$note,
+        "with as much power as an analysis that was given the true unwanted factor.", fixed = TRUE)
     # R2: no default list promised for lipids and metabolites.
     for (name in c("lipidomics.features", "metabolomics.features")) {
         features <- tables[[name]]$features
@@ -591,9 +599,7 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
             expect_identical(names(closed) %||% character(), names(expected) %||% character(), info = paste(name, technical))
             expect_identical(unname(unlist(closed)) %||% character(), unname(marked$texts[expected]), info = paste(name, technical))
             # the recommended design, or the technical-replicate design where the design declares them (not trx)
-            # (KIT-315: lipidomics and metabolomics pre-select their Skip entry, in every case)
-            expect_identical(marked$selected, if (name %in% c("lipidomics.features", "metabolomics.features")) "none" else
-                if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
+            expect_identical(marked$selected, if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
                 "groups_all_features", info = paste(name, technical))
         }
     }
@@ -763,7 +769,7 @@ test_that("(fourth pass item 2) each omic's tab builds the run path's request fr
     expect_identical(trx(ruv_design = "none")$design, trxRuvDesignParameters("none"))
 })
 
-test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: the Skip entry stays selected, KIT-315) and refuses a closed one", {
+test_that("(fourth pass item 2) on a design with technical replicates the panel re-shows its options (lipidomics: technical_replicates is selected, VAL-643) and refuses a closed one", {
     withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
     updates <- list()
     notices <- list()
@@ -785,14 +791,14 @@ test_that("(fourth pass item 2) on a design with technical replicates the panel 
         head$technical <- TRUE
         bus$state_update_trigger <- 1
         session$flushReact()
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
         shown <- vapply(updates[[1L]]$names, as.character, "")
         expect_match(shown[[1L]], htmltools::htmlEscape(paste("Not available:", table$texts[["technical_replicates_declared"]])),
             fixed = TRUE)
         expect_false(grepl("Not available", shown[[2L]], fixed = TRUE))
         updates <<- list()
         session$setInputs(ruv_design = "groups_all_features")
-        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "none"))
+        expect_identical(updates[[1L]][c("id", "selected")], list(id = "ruv_design", selected = "technical_replicates"))
         expect_identical(notices[[1L]], paste(table$texts[["not_available"]], table$texts[["technical_replicates_declared"]]))
         # the same state again: nothing is shown again
         updates <<- list()

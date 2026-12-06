@@ -113,6 +113,11 @@ omicNormRuvGridSection <- function(ns, grid, testId) {
             width = "100%"), testId),
         shiny::helpText("RUVs uses inferred negative controls (the least significant genes in a preliminary group GLM). Its factors",
             "W_1..W_k enter the DA model as covariates; the RUVs-corrected logCPM is for display only."),
+        # KIT-318 (VAL-643): the counts the factors are estimated on; upper quartile is the default, raw the earlier rule.
+        shiny::radioButtons(ns("ruv_estimation_counts"), "Counts used to estimate the factors:",
+            choices = c("Upper-quartile normalised counts (recommended)" = "upper_quartile", "Raw filtered counts (as in earlier versions)" = "raw"),
+            selected = "upper_quartile", width = "100%"),
+        shiny::helpText("Differential expression always uses the raw filtered counts, with the factors as covariates."),
         automatic, manual)
 }
 
@@ -942,11 +947,6 @@ omicNormRuvMarkTable <- function(table, technical, controls = FALSE, batch = NUL
         if (table$selected %in% ids[open]) table$selected else table$recommended
     if (isTRUE(controls) && "supplied_controls" %in% ids[open]) {
         table$selected <- "supplied_controls"
-        # KIT-315 (audit F-05): Skip is then not the default; its row drops the label's "(default)" (draft wording for the owner).
-        table$options <- lapply(table$options, function(option) {
-            if (identical(option$id, "none") && !is.null(option$label)) option$label <- sub(" \\(default\\)$", "", option$label)
-            option
-        })
     }
     table
 }

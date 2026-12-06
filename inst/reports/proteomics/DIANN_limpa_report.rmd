@@ -724,6 +724,16 @@ FormatDEDetails <- function(numbers) {
       glue::glue(" The {numbers$da_k} RUV-III factor(s) of unwanted variation (W) entered the model as covariates.") else ""
     block_text <- if (identical(numbers$da_block_reason, "technical_replicates"))
       " Technical replicates were modelled as a block through limma's duplicateCorrelation." else ""
+    # KIT-320 (VAL-651 (3)): the contrast step as the record's RUV step names it; the earlier rule's and the legacy text are unchanged
+    contrast_text <- if (identical(numbers$ruvcov_se_method, "exact_per_comparison"))
+      paste("Each comparison was fitted as a coefficient of the model, feature by feature (limma contrastAsCoef),",
+        "so its standard error is exact for features with missing values and observation weights,",
+        "and p-values were calculated using the 'eBayes' function.") else
+      paste0("Contrasts were applied with 'contrasts.fit' and p-values \nwere calculated using the 'eBayes' function.",
+        # VAL-657 (1): a model with terms besides the group means (a covariate) forms its standard errors with contrasts.fit, approximate
+        # for a feature with missing values or observation weights (the record label's wording)
+        if (identical(numbers$ruvcov_se_method, "contrasts_fit") && length(attr(stats::terms(stats::as.formula(formula_used)), "term.labels")) > 1L)
+          " With terms besides the group means in the model, the standard error of a comparison is approximate for a feature with missing values or observation weights.")
     return(glue::glue("
 DIFFERENTIAL ABUNDANCE ANALYSIS
 
@@ -732,8 +742,7 @@ protein abundances for the comparisons defined in the contrast table. The limpa 
 package's 'dpcDE' function (Li et al., 2025) fitted a linear model using the formula 
 '{formula_used}', weighting each observation by the uncertainty of its DPC-Quant estimate 
 (imputed values down-weighted), with the 'limma' R package (Ritchie et al., 2015) 
-underneath.{k_text}{block_text} Contrasts were applied with 'contrasts.fit' and p-values 
-were calculated using the 'eBayes' function. {trend_robust_text} {fdr_text} 
+underneath.{k_text}{block_text} {contrast_text} {trend_robust_text} {fdr_text} 
 No log-fold-change threshold (TREAT) applies on this model. Significant differentially 
 expressed proteins were defined as those with q-values less than {ui_q_val_thresh}.
 
