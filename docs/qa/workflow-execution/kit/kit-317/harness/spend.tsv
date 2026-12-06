@@ -52,4 +52,5 @@ S3 lane (ceiling 20 core-h, separate from the closed 26 lane; started 2026-12-05
 47584521372	612	0.68	k317h-r05-failfirst-097580e0
 47584959549	541	0.60	k317h-r05-head-7af8a547
 47617025189	884	0.98	k317h-r05-head-12072545
-S3 lane total	23000	25.56	ceiling 32 core-h (VAL-635), 6.44 left
+47641102667	724	0.80	k317h-r05-head-e29106b6
+S3 lane total	23724	26.36	ceiling 32 core-h (VAL-635), 5.64 left
