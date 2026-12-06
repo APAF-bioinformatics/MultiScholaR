@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-317 harness lane: r0.5 re-pin head 12072545 (staging 56e91d95e merged; L0 ceiling 29.5; expected: 67 tests, 0 failed)",
+  "label": "KIT-317 r0.5 re-pin head 12072545 (expected: pass)",
+  "package_commit": "12072545ca0f9febcfd4645c5bccbf5f54eee4fb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva",
+    "lme4",
+    "qvalue"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/run-harness-tests.R",
+      "args": [
+        "k317h-out"
+      ],
+      "env": {},
+      "out": "k317h-out",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 20
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
