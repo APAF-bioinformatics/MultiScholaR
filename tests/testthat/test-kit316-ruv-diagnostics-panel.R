@@ -816,7 +816,7 @@ test_that("T11 the record lists both stages for states of the history, and compu
     expect_false("cheap" %in% names(workflowRecordRuvDiagnostics(owner, stale)$after))
 })
 
-test_that("T13 a managed session queues the same two requests per stage as the in-process route computes, cheap first", {
+test_that("T13 a managed session queues the same requests per stage as the in-process route computes: the cheap part first, and in process the shuffle part is the analyst's", {
     queued <- list()
     runner <- list(run = function(actions, done = NULL, failed = NULL, dropped = NULL) queued[[length(queued) + 1L]] <<- actions)
     in_process <- list()
@@ -828,19 +828,280 @@ test_that("T13 a managed session queues the same two requests per stage as the i
             list(message = "stand-in")
         })
     log <- character()
+    normData <- shiny::reactiveValues()
     expect_true(requestOmicNormRuvDiagnostics("before", route(runner), workflow, list(), function(text) log <<- c(log, text)))
-    expect_true(requestOmicNormRuvDiagnostics("before", route(NULL), workflow, list(), function(text) log <<- c(log, text)))
+    expect_true(requestOmicNormRuvDiagnostics("before", route(NULL), workflow, normData, function(text) log <<- c(log, text)))
     expect_length(queued, 1L)
     expect_identical(vapply(queued[[1L]], function(action) action$operation, ""), rep("lipid_ruv_diagnostics", 2L))
-    expect_identical(lapply(queued[[1L]], function(action) action$parameters), in_process)
-    expect_identical(vapply(in_process, function(parameters) parameters$part, ""), c("cheap", "shuffle"))
-    expect_identical(in_process[[1L]][c("stage", "requested", "control_ids", "offset")],
-        list(stage = "before", requested = FALSE, control_ids = c("b", "a"), offset = 0.5))
+    expect_identical(vapply(queued[[1L]], function(action) action$parameters$part, ""), c("cheap", "shuffle"))
+    # in process the automatic request is the cheap part alone (the same parameters as the worker's cheap action); the
+    # shuffle part waits for the analyst's Compute
+    expect_length(in_process, 1L)
+    expect_identical(queued[[1L]][[1L]]$parameters, in_process[[1L]])
+    expect_identical(in_process[[1L]][c("stage", "part", "requested", "control_ids", "offset")],
+        list(stage = "before", part = "cheap", requested = FALSE, control_ids = c("b", "a"), offset = 0.5))
+    expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
     # a failure is the log's, and stops nothing
-    expect_identical(log, rep("RUV diagnostics not computed: stand-in", 2L))
-    # the analyst's request is the shuffle part alone
-    requestOmicNormRuvDiagnostics("after", route(NULL), workflow, list(), function(text) NULL, parts = "shuffle", requested = TRUE)
-    expect_identical(in_process[[3L]][c("stage", "part", "requested")], list(stage = "after", part = "shuffle", requested = TRUE))
+    expect_identical(log, "RUV diagnostics not computed: stand-in")
+    # the analyst's request is the shuffle part alone, the same on both routes
+    requestOmicNormRuvDiagnostics("after", route(runner), workflow, list(), function(text) NULL, parts = "shuffle", requested = TRUE)
+    requestOmicNormRuvDiagnostics("after", route(NULL), workflow, normData, function(text) NULL, parts = "shuffle", requested = TRUE)
+    expect_length(queued, 2L)
+    expect_identical(in_process[[2L]][c("stage", "part", "requested")], list(stage = "after", part = "shuffle", requested = TRUE))
+    expect_identical(queued[[2L]][[1L]]$parameters, in_process[[2L]])
+    # a failed Compute leaves the stage pending
+    expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+})
+
+# ---- KIT-321 (VAL-672, VAL-674, VAL-675): without the managed worker only the shuffle part waits for "Compute" --------
+
+kit321Count <- function(html) lengths(regmatches(html, gregexpr("id=\"norm-ruv_diag_compute\"", html, fixed = TRUE)))
+
+# A frame binding and config that need no store: the requests are the stand-ins'.
+kit321Frame <- function() list(binding = list(binding = list(omic_type = "lipidomics", prefix = "lipid", class = "C"),
+    read_metadata = function(manager) list(class = "C")), norm = list(panels = list(log2 = list(offset = 0))))
+
+test_that("KIT-321 A1 without a runner an automatic request computes the cheap part and leaves the shuffle part pending", {
+    calls <- list()
+    route <- list(operation = "lipid_ruv_diagnostics", runner = function() NULL, offset = 0, busy_text = "busy",
+        in_process = function(parameters) {
+            calls[[length(calls) + 1L]] <<- parameters
+            list(message = "stand-in")
+        })
+    workflow <- list(state_manager = structure(new.env(), class = "DIAStateAdapter"), ruv_control_list = NULL)
+    normData <- shiny::reactiveValues()
+    expect_true(requestOmicNormRuvDiagnostics("before", route, workflow, normData, function(text) NULL))
+    expect_identical(vapply(calls, function(parameters) parameters$part, ""), "cheap")
+    expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+    expect_null(shiny::isolate(normData$ruv_diagnostics))
+})
+
+test_that("KIT-321 A2 proteomics without a runner: entry computes the cheap part, Compute the shuffle part after a notice, and a queued second press nothing", {
+    skip_if_not_installed("sva")
+    skip_if_not_installed("ruv")
+    manager <- kit316ProtStore()
+    calls <- list()
+    rec <- new.env()
+    rec$events <- character()
+    action <- computeWorkflowDiaRuvDiagnosticsAction
+    local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
+        workflowSessionApplication = function(session) NULL,
+        computeWorkflowDiaRuvDiagnosticsAction = function(owner, request, ...) {
+            calls[[length(calls) + 1L]] <<- request$parameters
+            rec$events <- c(rec$events, "compute")
+            kit316Quiet(action(owner, request, ...))
+        },
+        ruvDiagnosticsNotice = function(text) {
+            rec$events <- c(rec$events, "notice")
+            function() rec$events <- c(rec$events, "removed")
+        }, .package = "MultiScholaR")
+    normData <- NULL
+    server <- function(input, output, session) {
+        workflowData <- shiny::reactiveValues(state_manager = manager, state_update_trigger = 0L, ruv_control_list = NULL)
+        normData <<- shiny::reactiveValues()
+        registerProtNormRuvDiagnosticsRequests(input, function() "normalization", workflowData, normData, function(text) NULL)
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        expect_identical(vapply(calls, function(parameters) parameters$part, ""), "cheap")
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+        expect_false(is.null(shiny::isolate(normData$ruv_diagnostics)$before$cheap))
+        expect_null(shiny::isolate(normData$ruv_diagnostics)$before$shuffle)
+        rec$events <- character()
+        session$setInputs(ruv_diag_compute = 1L)
+        session$elapse(600)
+        session$flushReact()
+        expect_length(calls, 2L)
+        expect_identical(calls[[2L]][c("stage", "part", "requested")], list(stage = "before", part = "shuffle", requested = TRUE))
+        expect_identical(rec$events, c("notice", "compute", "removed"))
+        expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
+        expect_false(is.null(shiny::isolate(normData$ruv_diagnostics)$before$shuffle))
+        # a press that was queued while R was computing finds the stage computed
+        session$setInputs(ruv_diag_compute = 2L)
+        session$elapse(600)
+        session$flushReact()
+        expect_length(calls, 2L)
+    })
+})
+
+test_that("KIT-321 A3 after a run without a runner the after stage waits for Compute, and a failed Compute leaves it pending to be asked again", {
+    calls <- list()
+    events <- character()
+    local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
+        runWorkflowOmicsPublicationInProcess = function(binding, manager, operation, parameters, paths) {
+            calls[[length(calls) + 1L]] <<- parameters
+            list(message = "stand-in")
+        },
+        ruvDiagnosticsNotice = function(text) {
+            events <<- c(events, "notice")
+            function() events <<- c(events, "removed")
+        }, .package = "MultiScholaR")
+    manager <- structure(new.env(), class = "DIAStateAdapter")
+    normData <- NULL
+    server <- function(input, output, session) {
+        workflowData <- shiny::reactiveValues(state_manager = manager, ruv_control_list = NULL)
+        normData <<- shiny::reactiveValues(ruv_run_finished = 0L)
+        registerOmicNormRuvDiagnosticsRequests(input, NULL, workflowData, list(), normData, function(text) NULL, kit321Frame())
+    }
+    shiny::testServer(server, {
+        normData$ruv_run_finished <- 1L
+        session$flushReact()
+        expect_identical(vapply(calls, function(parameters) parameters$part, ""), "cheap")
+        expect_identical(calls[[1L]]$stage, "after")
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "after")
+        session$setInputs(ruv_diag_compute = 1L)
+        session$flushReact()
+        expect_length(calls, 2L)
+        expect_identical(calls[[2L]][c("stage", "part", "requested")], list(stage = "after", part = "shuffle", requested = TRUE))
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "after")
+        session$setInputs(ruv_diag_compute = 2L)
+        session$flushReact()
+        expect_length(calls, 3L)
+        expect_identical(events, rep(c("notice", "removed"), 2L))
+    })
+})
+
+test_that("KIT-321 A4 the Compute control is offered after a time-out, with the time-out's sentence", {
+    skip_if_not_installed("sva")
+    texts <- kit316PanelTexts()
+    timed_out <- buildRuvDiagnosticsProduct("before", "shuffle", kit316PanelInputs(), deadline = 0.001)
+    tags <- as.character(ruvDiagnosticsAssayTags(ruvDiagnosticsView(list(before = list(shuffle = timed_out)), 1L), shiny::NS("norm"), 1L, texts))
+    expect_identical(kit321Count(tags), 1L)
+    expect_match(tags, sprintf(texts[["diag_timed_out"]], "0.001"), fixed = TRUE)
+})
+
+test_that("KIT-321 A5 a pending stage shows its sentence and the one control, with or without a view; no pending gives today's output", {
+    skip_if_not_installed("sva")
+    texts <- kit316PanelTexts()
+    ns <- shiny::NS("norm")
+    empty <- as.character(ruvDiagnosticsAssayTags(list(), ns, 1L, texts, pending = "before"))
+    expect_match(empty, texts[["diag_compute_pending"]], fixed = TRUE)
+    expect_identical(kit321Count(empty), 1L)
+    expect_null(ruvDiagnosticsAssayTags(list(), ns, 1L, texts, pending = NULL))
+    timed_out <- buildRuvDiagnosticsProduct("before", "shuffle", kit316PanelInputs(), deadline = 0.001)
+    view <- ruvDiagnosticsView(list(before = list(shuffle = timed_out)), 1L)
+    pending <- as.character(ruvDiagnosticsAssayTags(view, ns, 1L, texts, pending = "before"))
+    expect_match(pending, texts[["diag_compute_pending"]], fixed = TRUE)
+    expect_identical(kit321Count(pending), 1L)
+    expect_identical(ruvDiagnosticsAssayTags(view, ns, 1L, texts, pending = NULL), ruvDiagnosticsAssayTags(view, ns, 1L, texts))
+})
+
+test_that("KIT-321 A6 a managed Compute after a time-out queues the shuffle part with no limit and sets nothing pending", {
+    queued <- list()
+    runner <- list(run = function(actions, done = NULL, failed = NULL, dropped = NULL) queued[[length(queued) + 1L]] <<- actions)
+    route <- list(operation = "lipid_ruv_diagnostics", runner = function() runner, offset = 0, busy_text = "busy",
+        in_process = function(parameters) stop("not in process"))
+    workflow <- list(state_manager = structure(new.env(), class = "DIAStateAdapter"), ruv_control_list = NULL)
+    normData <- shiny::reactiveValues()
+    expect_true(requestOmicNormRuvDiagnostics("before", route, workflow, normData, function(text) NULL, parts = "shuffle", requested = TRUE))
+    expect_identical(queued[[1L]][[1L]]$parameters[c("stage", "part", "requested")], list(stage = "before", part = "shuffle", requested = TRUE))
+    expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
+})
+
+test_that("KIT-321 A8 the notice is handed to the browser before R computes, and is removed when the compute ends or fails", {
+    standin <- new.env()
+    standin$callbacks <- list()
+    standin$onFlushed <- function(fn, once = FALSE) {
+        standin$callbacks[[length(standin$callbacks) + 1L]] <- list(fn = fn, once = once)
+        function() invisible(NULL)
+    }
+    events <- character()
+    shown <- character()
+    local_mocked_bindings(ruvDiagnosticsNotice = function(text) {
+        events <<- c(events, "notice")
+        shown <<- c(shown, text)
+        function() events <<- c(events, "removed")
+    }, .package = "MultiScholaR")
+    fail <- FALSE
+    route <- list(operation = "lipid_ruv_diagnostics", runner = function() NULL, offset = 0,
+        busy_text = kit316PanelTexts()[["diag_computing"]],
+        in_process = function(parameters) {
+            events <<- c(events, "compute")
+            if (fail) stop("boom")
+            list(message = "stand-in")
+        })
+    workflow <- list(state_manager = structure(new.env(), class = "DIAStateAdapter"), ruv_control_list = NULL)
+    log <- character()
+    normData <- shiny::reactiveValues()
+    ask <- function() shiny::withReactiveDomain(standin, requestOmicNormRuvDiagnostics("before", route, workflow, normData,
+        function(text) log <<- c(log, text), requested = TRUE))
+    ask()
+    expect_identical(events, "notice")
+    expect_identical(shown, route$busy_text)
+    expect_length(standin$callbacks, 1L)
+    expect_true(standin$callbacks[[1L]]$once)
+    standin$callbacks[[1L]]$fn()
+    expect_identical(events, c("notice", "compute", "compute", "removed"))
+    events <- character()
+    fail <- TRUE
+    log <- character()
+    ask()
+    standin$callbacks[[2L]]$fn()
+    expect_identical(events, c("notice", "compute", "compute", "removed"))
+    expect_identical(log, rep("RUV diagnostics not computed: boom", 2L))
+})
+
+test_that("KIT-321 A9 a new head clears the pending stage", {
+    state <- new.env()
+    state$head <- "h1"
+    state$held <- list()
+    calls <- list()
+    local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
+        runWorkflowOmicsPublicationInProcess = function(binding, manager, operation, parameters, paths) {
+            calls[[length(calls) + 1L]] <<- parameters
+            list(message = "stand-in")
+        },
+        getWorkflowStateReference = function(manager) list(entity_id = state$head),
+        readRuvDiagnosticsOfHead = function(manager) state$held,
+        ruvDiagnosticsBeforeApplies = function(manager, prefix) TRUE, .package = "MultiScholaR")
+    manager <- structure(new.env(), class = "DIAStateAdapter")
+    normData <- NULL
+    tab <- shiny::reactiveVal("other")
+    server <- function(input, output, session) {
+        workflowData <- shiny::reactiveValues(state_manager = manager, ruv_control_list = NULL)
+        normData <<- shiny::reactiveValues()
+        registerOmicNormRuvDiagnosticsRequests(input, tab, workflowData, list(), normData, function(text) NULL, kit321Frame())
+    }
+    shiny::testServer(server, {
+        tab("norm")
+        session$flushReact()
+        expect_length(calls, 1L)
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+        tab("other")
+        session$flushReact()
+        state$head <- "h2"
+        state$held <- list(before = list(cheap = list(state = "h2")))
+        tab("norm")
+        session$flushReact()
+        expect_length(calls, 1L)
+        expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
+    })
+})
+
+test_that("KIT-321 A10 the first row's output shows the pending sentence and one control", {
+    texts <- kit316PanelTexts()
+    design <- list(enabled = TRUE, tables = list(first = list(texts = texts)))
+    server <- function(input, output, session) {
+        normData <- shiny::reactiveValues(ruv_diagnostics = list(), ruv_diagnostics_pending = "before")
+        registerOmicNormRuvDiagnosticsOutputs(input, output, session, normData, design, 1L)
+    }
+    shiny::testServer(server, {
+        html <- as.character(output$ruv_diag_assay1$html)
+        expect_match(html, texts[["diag_compute_pending"]], fixed = TRUE)
+        expect_identical(lengths(regmatches(html, gregexpr("ruv_diag_compute\"", html, fixed = TRUE))), 1L)
+    })
+})
+
+test_that("KIT-321 A11 the two texts are in every omic's table, and their numbers come through the formatter", {
+    for (features in c("proteins", "genes", "lipids", "metabolites")) {
+        texts <- omicGuiRuvTexts(features)
+        expect_true(all(c("diag_compute_pending", "diag_computing") %in% names(texts)))
+    }
+    texts <- omicGuiRuvTexts("genes")
+    expect_match(texts[["diag_computing"]], sprintf("%s to %s samples", formatRuvDiagnosticNumber(12, "count"),
+        formatRuvDiagnosticNumber(24, "count")), fixed = TRUE)
+    expect_match(texts[["diag_computing"]], sprintf("about %s seconds per gene measured in every sample",
+        formatRuvDiagnosticNumber(0.01, "ratio")), fixed = TRUE)
 })
 
 # ---- The proteomics route (DIA, label-free, TMT): the action before and after a run with the factors in the model --
