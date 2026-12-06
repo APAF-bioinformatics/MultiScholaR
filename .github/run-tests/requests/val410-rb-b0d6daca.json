@@ -1,0 +1,64 @@
+{
+  "requested_by": "VAL-410 R-B: dump generators for omic-da, omic-enrich, omic-summary, saved-da on staging 0b175db5b plus scripts; nothing applied; addendum A12",
+  "label": "VAL-410 R-B dumps",
+  "package_commit": "b0d6dacaf34b0c99be9c55d6c0dd3ea12efd2bdc",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-rb",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "out": "out-rb",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 50
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-rb",
+        "test-omic-enrich-module.R",
+        "MULTISCHOLAR_KIT107_W1_DUMP",
+        "MULTISCHOLAR_KIT113_W1_DUMP"
+      ],
+      "out": "out-rb",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 70
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-rb",
+        "test-omic-summary-module.R",
+        "MULTISCHOLAR_KIT108_W1_DUMP"
+      ],
+      "out": "out-rb",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-rb",
+        "test-workflow-saved-da.R",
+        "MULTISCHOLAR_KIT112_W1_DUMP"
+      ],
+      "out": "out-rb",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    }
+  ]
+}
