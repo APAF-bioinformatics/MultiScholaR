@@ -56,6 +56,13 @@ for (corpus in names(per_group)) {
     candidate <- old
     for (field in intersect(c("complete", "incomplete", "absent", "corpus_manifest_sha256", "notebook_copy_sha256", "driver_sha256",
         "products_rds_sha256", "fingerprints", "stable_outputs", "recorded_at", "seconds"), names(new))) candidate[[field]] <- new[[field]]
+    # VAL-663: the old store's laptop-render descriptors are stale for a runner render. Removed (no test reads them) and
+    # recorded in `rerecord`; `addendum` (read as addendum$added by test-trx-publication.R) is kept, as the audit rules.
+    stale <- intersect(c("reference_rds", "reference_rds_sha256", "render"), names(candidate))
+    candidate$rerecord <- list(ticket = "VAL-410", ruling = "VAL-663", removed_stale_fields = stale,
+        removed_values = old[stale], kept_from_old_store = "addendum", rendered_on = R.version.string,
+        blas = extSoftVersion()[["BLAS"]], note = "fingerprints, stable_outputs, manifest and shas are the runner notebook's; not the laptop's")
+    for (field in stale) candidate[[field]] <- NULL
     dir.create(file.path(out_dir, "candidates"), showWarnings = FALSE)
     saveRDS(candidate, file.path(out_dir, "candidates", sprintf("reference-%s.rds", corpus)), version = 3L)
     note(corpus, ": candidate store file sha256 ", digest::digest(file = file.path(out_dir, "candidates", sprintf("reference-%s.rds", corpus)), algo = "sha256"))
