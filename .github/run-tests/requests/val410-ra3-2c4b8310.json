@@ -1,0 +1,28 @@
+{
+  "requested_by": "VAL-410 R-A3: KIT-073/094 fixture generators again (VAL-54 fix of the self-check mechanics; S4 leaf diff added) on staging 0b175db5b plus scripts; nothing applied",
+  "label": "VAL-410 R-A3 fixture generators",
+  "package_commit": "2c4b8310c0ec9f148eebc8eee53d257d123106d4",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/gen-fixtures.R",
+      "args": [
+        "out-ra3"
+      ],
+      "out": "out-ra3",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    }
+  ]
+}
