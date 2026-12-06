@@ -1,0 +1,21 @@
+{
+  "requested_by": "VAL-410 KIT-280 control: test-workflow-saved-da.R at merge parent 882470531 and merge e61a094d5, dumps compared; addendum A22; nothing applied",
+  "label": "VAL-410 control KIT-280 parent vs merge",
+  "package_commit": "53bd9cc1526504564f123634a71a7ca775e8dbb8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {"path": "docs/qa/workflow-execution/kit/val-410/recording-control.R", "args": ["882470531", "test-workflow-saved-da.R", "out-k280-parent", "MULTISCHOLAR_KIT112_W1_DUMP"], "out": "out-k280-parent", "out_pattern": "\\.(tsv|txt|dump)$", "timeout_minutes": 60},
+    {"path": "docs/qa/workflow-execution/kit/val-410/recording-control.R", "args": ["e61a094d5", "test-workflow-saved-da.R", "out-k280-merge", "MULTISCHOLAR_KIT112_W1_DUMP"], "out": "out-k280-merge", "out_pattern": "\\.(tsv|txt|dump)$", "timeout_minutes": 60}
+  ]
+}
