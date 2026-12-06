@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-321 correction pass R5 (VAL-54 instrument re-send 3 of the I-01 test: R4 used a non-exported shiny function, no result): base a0e22d80 (9983fabad plus the final tests) vs head 5d9ff476",
+  "label": "KIT-321 I-01 test re-send 3: fail-first pair",
+  "package_commit": "5d9ff47603b38272ef3400b81c8618a5850ea3da",
+  "base_commit": "a0e22d80a6a8f01bede020bf349827d849b187f7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
