@@ -503,7 +503,7 @@ kit316RouteObject <- function(seed = 316L, p = 120L, complete = FALSE) {
 
 kit316RouteListed <- function() c(sprintf("pos_f%03d", 11:80), sprintf("neg_f%03d", 11:80))
 
-test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected Skip entry, and no batch option is offered", {
+test_that("T12 shipped gates: every omic shows the section, lipidomics and metabolomics one row per assay under the pre-selected groups_all_features (VAL-643 (3); the Skip entry until then), and no batch option is offered", {
     skip_if_not_installed("sva")
     withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
     expect_false(omicGuiRuvBatchOptionsEnabled())
@@ -527,7 +527,7 @@ test_that("T12 shipped gates: every omic shows the section, lipidomics and metab
         expect_false(any(RUV_BATCH_DESIGNS %in% offered), info = name)
     }
     for (omic in c("lipidomics", "metabolomics")) {
-        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "none", info = omic)
+        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "groups_all_features", info = omic)
     }
     # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the model
     texts <- omicNormRuvRunTable("lipidomics")$texts
@@ -1359,14 +1359,15 @@ test_that("T13 after a run of a batch design the transcriptomics action's D7 des
 # ---- T9 guard: no decision reads the diagnostics --------------------------------------------------------------------
 
 test_that("T9 guard: the option table, the chosen design and the run's settings are the same with the diagnostics absent, present and extreme", {
-    # the shipped gate: every omic shows the panel (KIT-315), lipidomics and metabolomics with their Skip entry
+    # the shipped gate: every omic shows the panel (KIT-315), lipidomics and metabolomics with their Skip entry offered
+    # and `groups_all_features` pre-selected (VAL-643 (3))
     withr::local_options(list(MultiScholaR.ruv_design_panel = NULL))
     planted <- lapply(c(present = 1, extreme = 50), function(strength) list(before = list(cheap =
         buildRuvDiagnosticsProduct("before", "cheap", kit316PanelInputs(strength = strength), control_ids = kit316PanelControls()))))
     typed <- list(ruv_k_rule = "user", ruv_k_user = 1, ruv_k_seed = RUV_FACTOR_COUNT_SEED, ruv_control_list = "",
         ruv_mode = "automatic", ruv_grouping_variable = "group")
-    # The entries of the lipidomics and metabolomics panel, each with the mode its run records: the Skip entry the tab
-    # opens on, a declared design, the legacy radio, and the supplied controls a held control list pre-selects (KIT-312).
+    # The entries of the lipidomics and metabolomics panel, each with the mode its run records: the Skip entry, a declared
+    # design (the one the tab opens on since VAL-643 (3)), the legacy radio, and the supplied controls a held control list pre-selects (KIT-312).
     entries <- list(skip = list(ruv_design = "none"), declared = list(ruv_design = "groups_all_features"),
         legacy = list(ruv_design = "legacy"), held = list(ruv_design = "supplied_controls"))
     modes <- c(skip = "skip", declared = "groups_all_features", legacy = "automatic", held = "supplied_controls")
@@ -1388,9 +1389,11 @@ test_that("T9 guard: the option table, the chosen design and the run's settings 
                 expect_identical(settings(list(assay_names = NULL, ruv_diagnostics = values)), absent, info = info)
             }
         }
-        # the pre-selection is the table's and the two flags' alone: Skip, and supplied controls while a list is held
+        # the pre-selection is the table's and the two flags' alone: `groups_all_features` (VAL-643 (3)), the technical
+        # replicates' estimate where the design declares them, and supplied controls while a list is held
         for (technical in c(FALSE, TRUE)) {
-            expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected, "none", info = paste(omic, technical))
+            expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected,
+                if (technical) "technical_replicates" else "groups_all_features", info = paste(omic, technical))
             held <- omicNormRuvMarkTable(table, technical = technical, controls = TRUE)
             expect_identical(held$selected, "supplied_controls", info = paste(omic, technical))
             expect_identical(omicNormRuvAvailabilityKey("features", held)$selected, "supplied_controls", info = paste(omic, technical))
