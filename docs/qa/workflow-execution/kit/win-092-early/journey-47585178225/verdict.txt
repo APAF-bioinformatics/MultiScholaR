@@ -1,0 +1,5 @@
+WJ' evidence: 60 pass, 0 fail, 0 recorded (WJ-1 to WJ-6)
+WL' at this commit: instrument proven (24 pass, 0 fail, 1 recorded)
+WL-5 passed on every route
+outbound row: case 1 of the six-case table
+WJ' may be read: its steps are results (VAL-223)

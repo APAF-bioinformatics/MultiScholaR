@@ -1,1 +1,2 @@
 run	ref	what	job_minutes	core_hours	ceiling_job_min	outcome
+47585178225	run-k237-journey (29329794c)	stage journey, windows, request win092-early-20261206	134.5	8.97	175	GUI-entry lanes step red (known stored-reference drift + trx_screen K7); e2e 7/7 pass; journey 60/0; WL instrument proven

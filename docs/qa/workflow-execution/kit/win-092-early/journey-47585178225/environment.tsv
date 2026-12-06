@@ -1,0 +1,54 @@
+key	value
+planted_commit	d4e4270f413b74a8b3b53ed386b5ee042c0365e5
+planted_commit_check	pass
+commit_under_test	3f297bb0983de234e2aceb620ce25d3b72b445df
+package_commit	3f297bb0983de234e2aceb620ce25d3b72b445df
+commit_check	pass
+run_branch_head	29329794c252d9e3aeee57c938f19922a69416d1
+workflow_diff_file	workflow-diff.txt
+workflow_diff_sha256	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+source_k233	76e4b519ba32490fa44cc788683f86dd8c0ac787 docs/qa/workflow-execution/kit/kit-233
+source_k237	5e33a1b7555d82cc128d1a011f45e934a768272c docs/qa/workflow-execution/kit/kit-237
+source_fixtures	3f297bb0983de234e2aceb620ce25d3b72b445df tests/testdata/e2e
+journey_R_sha256	3b16610ae0649cf1eb65a2805b35ee73d3aa5eed5fb46b2179e5536ad51e5925
+journey_win_R_sha256	f6bd1be51fcb10f8a6b719d6526247f95506ba1ca7f9a6c40f1b9ccb53bf89a6
+firewall_programs	40
+firewall_rules_added_here	0
+firewall_unruled	0
+outbound_probe	github.com 140.82.112.4 443
+outbound_r_said	failed: 140.82.112.4:443 cannot be opened
+outbound_control_connected	True
+outbound_drop_r	yes
+outbound_log_polled_seconds	25
+outbound_method	Windows Firewall dropped-packet log (C:\Windows\System32\LogFiles\Firewall\pfirewall.log, present); R then the shell to github.com (140.82.112.4) port 443, a handshake only
+LongPathsEnabled_before	1
+LongPathsEnabled_set	0
+runner_image	win25-vs2026 20261129.326.1
+lifecycle_outcome	success
+gui_entry_lanes_outcome	failure
+e2e_lanes_outcome	success
+request	docs/qa/workflow-execution/kit/kit-237/requests/win092-early-20261206.json
+run	WJprime
+commit_under_test	3f297bb0983de234e2aceb620ce25d3b72b445df
+journey_commit (KIT-233 journey.R)	76e4b519ba32490fa44cc788683f86dd8c0ac787
+route_commit (KIT-237 files)	5e33a1b7555d82cc128d1a011f45e934a768272c
+routes	prot_lfq lipid_canonical lipid_auto metab_lc trx_screen
+mode	user
+network	firewall: outbound block rules for every .exe under the installed application
+r_version	R version 4.6.1 (2026-06-24 ucrt)
+r_home	C:/Users/runneradmin/AppData/Local/Programs/multischolar/resources/runtime/R
+chrome	C:\Program Files\Google\Chrome\Application\chrome.exe
+chrome_version	Google Chrome 158.0.8127.89 
+shinytest2	0.5.1
+cpu	AMD64 Family 26 Model 2 Stepping 1, AuthenticAMD
+cores	4
+launcher_line	MSR-LAUNCHER {"launcher":"process","reason":"win32: no systemd"}
+LongPathsEnabled_read_by_R	0
+project_root	C:/Users/runneradmin/Documents
+project_root_length	30
+application_libpaths	C:/Users/runneradmin/AppData/Local/Programs/multischolar/resources/runtime/R/library
+journey_R_rebound	k233ChooseFile -> k237ChooseFile (folders are .sF-directory); k233DaFile -> k237DaFile (RA-03 exact two-sided match; RA-05 path recorded); k233Action -> k237Action (journey.R's action, then this ticket's records); k233StopSession -> k237StopSession (tree kill, port refusal confirmed); k233ProjectPaths -> k237ProjectPaths (the folder S1 kept; the route's omic); K233_MARK_PANE_JS -> the route's workflow tabset (per session); K233_STATE_JS -> the route's omic stepper (per session, SC-04)
+test_features	FALSE
+launch_differences_from_shell	a wrapper file sources the installed entry.R (test mode: the test-mode options first; always one probe line writing .libPaths() into the run folder); working directory = the checkout; NOT_CRAN=true, TZ=UTC and OMP/OPENBLAS/MKL_NUM_THREADS=1 inherited from the driver; MULTISCHOLAR_TEST_MODE=true in test mode; CHROMOTE_CHROME points at nothing; the shell's own variables otherwise as windows-clean-run.ps1 sets them; MSR_LAUNCHER_PROBE given as the shell gives it on Windows (process, 'win32: no systemd'); the shell's pid replaced by the driver's
+github_run_id	47585178225
+finished_utc	2026-12-06T02:12:17Z

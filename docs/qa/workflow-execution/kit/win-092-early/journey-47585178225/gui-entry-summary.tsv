@@ -1,0 +1,12 @@
+lane	passed	failed	errors	skipped	record	oracle_steps	steps_differing	discrete_differences	digest_differences	seconds	run_error
+prot_dia	15	29	0	0	TRUE	29	29	85	317	323.3	
+prot_dia_limpa	14	24	0	0	TRUE	24	24	128	189	246.7	
+prot_tmt	16	21	0	0	TRUE	21	21	51	123	152.9	
+prot_lfq	16	21	0	0	TRUE	21	21	51	123	151.2	
+prot_lfq_fragpipe	16	21	0	0	TRUE	21	21	51	135	155.3	
+metab_lc	15	20	0	0	TRUE	20	20	55	91	94.4	
+metab_gc	15	20	0	0	TRUE	20	20	55	91	74	
+metab_combined	15	20	0	0	TRUE	20	20	55	91	93.5	
+lipid_canonical	15	20	0	0	TRUE	20	20	56	91	99.3	
+trx_screen	0	0	1	0	FALSE	16	0	0	0	2.5	
+kit302_psm_reader	42	0	0	0	FALSE	0	0	0	0	0.5	
