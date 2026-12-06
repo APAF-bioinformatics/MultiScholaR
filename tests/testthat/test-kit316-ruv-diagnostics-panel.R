@@ -1302,6 +1302,10 @@ test_that("KIT-321 A5 a pending stage shows its sentence and the one control, wi
     expect_match(pending, texts[["diag_compute_pending"]], fixed = TRUE)
     expect_identical(kit321Count(pending), 1L)
     expect_identical(ruvDiagnosticsAssayTags(view, ns, 1L, texts, pending = NULL), ruvDiagnosticsAssayTags(view, ns, 1L, texts))
+    # a later row draws neither the sentence nor a control of its own while a stage is pending (one id for the section)
+    later <- as.character(ruvDiagnosticsAssayTags(view, ns, 2L, texts, pending = "before"))
+    expect_identical(kit321Count(later), 0L)
+    expect_false(grepl(texts[["diag_compute_pending"]], later, fixed = TRUE))
 })
 
 test_that("KIT-321 A6 a managed Compute after a time-out queues the shuffle part with no limit and sets nothing pending", {
@@ -1356,19 +1360,26 @@ test_that("KIT-321 A8 the notice is handed to the browser before R computes, and
     })
 })
 
-test_that("KIT-321 A9 a new head clears the pending stage", {
-    state <- new.env()
-    state$head <- "h1"
-    state$held <- list()
-    calls <- list()
+# The frame's requests with the head, its products and the history's rule stood in for.
+kit321FrameServer <- function(state, env = parent.frame()) {
+    state$calls <- list()
     local_mocked_bindings(workflowOmicsManagedActions = function(omic_type) NULL,
         runWorkflowOmicsPublicationInProcess = function(binding, manager, operation, parameters, paths) {
-            calls[[length(calls) + 1L]] <<- parameters
+            state$calls <- c(state$calls, list(parameters))
             list(message = "stand-in")
         },
         getWorkflowStateReference = function(manager) list(entity_id = state$head),
         readRuvDiagnosticsOfHead = function(manager) state$held,
-        ruvDiagnosticsBeforeApplies = function(manager, prefix) TRUE, .package = "MultiScholaR")
+        ruvDiagnosticsBeforeApplies = function(manager, prefix) state$applies,
+        .package = "MultiScholaR", .env = env)
+}
+
+test_that("KIT-321 A9 a new head's pending stage is the one its products leave without a shuffle part", {
+    state <- new.env()
+    state$head <- "h1"
+    state$held <- list()
+    state$applies <- TRUE
+    kit321FrameServer(state)
     manager <- structure(new.env(), class = "DIAStateAdapter")
     normData <- NULL
     tab <- shiny::reactiveVal("other")
@@ -1380,17 +1391,99 @@ test_that("KIT-321 A9 a new head clears the pending stage", {
     shiny::testServer(server, {
         tab("norm")
         session$flushReact()
-        expect_length(calls, 1L)
+        expect_length(state$calls, 1L)
         expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
         tab("other")
         session$flushReact()
+        # a head that holds its cheap part and no shuffle part: nothing is requested, and Compute is still offered
         state$head <- "h2"
         state$held <- list(before = list(cheap = list(state = "h2")))
         tab("norm")
         session$flushReact()
-        expect_length(calls, 1L)
+        expect_length(state$calls, 1L)
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+        # a head that holds both parts: nothing is pending
+        tab("other")
+        session$flushReact()
+        state$head <- "h3"
+        state$held <- list(before = list(cheap = list(state = "h3"), shuffle = list(state = "h3")))
+        tab("norm")
+        session$flushReact()
         expect_null(shiny::isolate(normData$ruv_diagnostics_pending))
     })
+})
+
+test_that("KIT-321 I-02 returning to the tab after a run keeps the after stage pending, and a restored head offers Compute", {
+    state <- new.env()
+    state$head <- "h1"
+    state$held <- list()
+    state$applies <- TRUE
+    kit321FrameServer(state)
+    manager <- structure(new.env(), class = "DIAStateAdapter")
+    normData <- NULL
+    tab <- shiny::reactiveVal("other")
+    server <- function(input, output, session) {
+        workflowData <- shiny::reactiveValues(state_manager = manager, ruv_control_list = NULL)
+        normData <<- shiny::reactiveValues(ruv_run_finished = 0L)
+        registerOmicNormRuvDiagnosticsRequests(input, tab, workflowData, list(), normData, function(text) NULL, kit321Frame())
+    }
+    shiny::testServer(server, {
+        session$flushReact()
+        tab("norm")
+        session$flushReact()
+        normData$ruv_run_finished <- 1L
+        session$flushReact()
+        expect_length(state$calls, 2L)
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "after")
+        tab("other")
+        session$flushReact()
+        state$head <- "h2"
+        state$applies <- FALSE
+        state$held <- list(before = list(cheap = list(state = "h1")), after = list(cheap = list(state = "h2")))
+        tab("norm")
+        session$flushReact()
+        expect_length(state$calls, 2L)
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "after")
+        # a restored project: the head holds the before cheap part of its own state, so nothing is requested
+        tab("other")
+        session$flushReact()
+        state$head <- "h9"
+        state$applies <- TRUE
+        state$held <- list(before = list(cheap = list(state = "h9")))
+        tab("norm")
+        session$flushReact()
+        expect_length(state$calls, 2L)
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+    })
+})
+
+test_that("KIT-321 I-01 the deferred Compute runs outside any reactive context: a failure is logged with the tab's log and stops nothing", {
+    # a session proxy that records the flushed callback: the mock session itself hosts `isolate()`, as a real one does
+    stored <- NULL
+    recording <- function() shiny:::createSessionProxy(shiny::MockShinySession$new(), onFlushed = function(callback, once = TRUE) {
+        stored <<- callback
+        function() invisible(NULL)
+    })
+    removed <- 0L
+    local_mocked_bindings(ruvDiagnosticsNotice = function(text) function() removed <<- removed + 1L, .package = "MultiScholaR")
+    fail <- FALSE
+    route <- list(operation = "lipid_ruv_diagnostics", runner = function() NULL, offset = 0, busy_text = "busy",
+        in_process = function(parameters) if (fail) stop("boom") else list(message = "stand-in"))
+    workflow <- list(state_manager = structure(new.env(), class = "DIAStateAdapter"), ruv_control_list = NULL)
+    for (fail in c(FALSE, TRUE)) {
+        stored <- NULL
+        domain <- recording()
+        normData <- omicNormReactiveState()
+        normData$ruv_diagnostics_pending <- "before"
+        shiny::withReactiveDomain(domain, requestOmicNormRuvDiagnostics("before", route, workflow, normData,
+            omicNormAddLog(normData), requested = TRUE))
+        expect_false(is.null(stored))
+        expect_no_error(stored())
+        log <- shiny::isolate(normData$normalization_log)
+        expect_match(log, if (fail) "RUV diagnostics not computed: boom" else "RUV diagnostics not computed: stand-in", all = FALSE)
+        expect_identical(shiny::isolate(normData$ruv_diagnostics_pending), "before")
+    }
+    expect_identical(removed, 2L)
 })
 
 test_that("KIT-321 A10 the first row's output shows the pending sentence and one control", {
