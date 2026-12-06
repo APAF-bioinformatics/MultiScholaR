@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-321 N-01 pass (VAL-678) (a): fail-first, base a06a3f5e (013c17726 plus the new test) vs head 85dbffac; predictions kit-321/predictions.md",
+  "label": "KIT-321 N-01 fail-first pair",
+  "package_commit": "85dbffacadfcecce7ae2d2c66e2ef85431147564",
+  "base_commit": "a06a3f5e04ca75da4227eefe72c9e24b52c8c80d",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
