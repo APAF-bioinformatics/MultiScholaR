@@ -1014,7 +1014,7 @@ test_that("KIT-321 A8 the notice is handed to the browser before R computes, and
     }, .package = "MultiScholaR")
     fail <- FALSE
     route <- list(operation = "lipid_ruv_diagnostics", runner = function() NULL, offset = 0,
-        busy_text = sprintf(kit316PanelTexts()[["diag_computing"]], "protein"),
+        busy_text = kit316PanelTexts()[["diag_computing"]],
         in_process = function(parameters) {
             events <<- c(events, "compute")
             if (fail) stop("boom")
@@ -1098,9 +1098,9 @@ test_that("KIT-321 A11 the two texts are in every omic's table, and their number
         expect_true(all(c("diag_compute_pending", "diag_computing") %in% names(texts)))
     }
     texts <- omicGuiRuvTexts("genes")
-    expect_match(sprintf(texts[["diag_computing"]], "gene"), sprintf("%s to %s samples", formatRuvDiagnosticNumber(12, "count"),
+    expect_match(texts[["diag_computing"]], sprintf("%s to %s samples", formatRuvDiagnosticNumber(12, "count"),
         formatRuvDiagnosticNumber(24, "count")), fixed = TRUE)
-    expect_match(sprintf(texts[["diag_computing"]], "gene"), sprintf("about %s seconds per gene measured in every sample",
+    expect_match(texts[["diag_computing"]], sprintf("about %s seconds per gene measured in every sample",
         formatRuvDiagnosticNumber(0.01, "ratio")), fixed = TRUE)
 })
 
