@@ -35,3 +35,23 @@ Any file other than these four that is not `same`, and any `new-failure`, is not
 ## Spend prediction
 
 Request A about 10.6 core-h (check on both sides is most of it); request B about 9.3 core-h (`test-omic-da-module.R` the longest at about 11 job-min per side). First pass about 21 core-h, ceiling 28; total cap 36 with one correction pass of about 7.2 (ceiling 8). Core-h = job minutes x 4 / 60.
+
+# Correction pass (VAL-677; the one correction pass, run 47621093006 having been ruled a VAL-54 instrument re-send)
+
+Fixed head `013c17726` (code: isolated deferred compute (I-01), pending derived from the head's products by `ruvDiagnosticsPendingStage` (I-02), one pending control for all rows (I-07), docs (I-06), NEWS (I-05)). Written before any run of the pass.
+
+## Request R1: fail-first pair, `test-kit316-ruv-diagnostics-panel.R`, base `9bf8202bc` (the prior code head `9983fabad` plus the new tests, no code change; branch kit-321-base2) against head `013c17726`, no check
+Base, by block (failed expectations, not errors):
+- I-01 test: both rounds fail at `expect_no_error(domain$stored())` ("Can't access reactive value 'normalization_log' outside of reactive consumer") and the log expectation after it. If the recording subclass of the mock session cannot be built, that is an instrument failure, not a result.
+- A9 (amended): fails (pending NULL where `before` is expected, for the head holding its cheap part).
+- I-02 test: fails (pending NULL after returning to the tab after a run, and for the restored head).
+- A5 (later row): fails (a later row draws the pending sentence and a control of its own).
+Everything else in the file passes on base. Head: all blocks pass, 0 failed, 0 errors, 0 skipped.
+
+## Request R2: base `eb246fdb9` against head `013c17726`, install and R CMD check on both sides
+Files: the panel file, `test-omic-norm-module.R`, `test-trx-norm-module.R`, `test-omic-da-module.R`, `test-omic-summary-module.R`, `test-module-ci-trx-app.R`. Shards 4.
+- Panel file: head 0 failed 0 errors (base has the old file: verdict `count-changed`).
+- The four module files: `message-changed`, as in run 47621089032 (expectations that fail on both sides for VAL-410), no new failure, no count change. A changed message list beyond the labels of that run (omic-norm-module `(b)`/`(b, c)` rows, trx-norm-module `(b-trx)` rows, omic-da-module `(b) in process`, omic-summary-module `(b)` rows) would be reported.
+- `test-module-ci-trx-app.R`: `same`.
+- R CMD check: 0 errors, 3 warnings, 3 notes, identical both sides; install OK.
+Spend: R1 about 2.7 core-h, R2 about 12 core-h (from actuals: panel shape 4.10 with check, module shape about 1.3 core-h per job); cumulative about 44 of the cap 48 (29.05 spent).
