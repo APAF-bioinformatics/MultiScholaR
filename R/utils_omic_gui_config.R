@@ -1821,6 +1821,12 @@ omicGuiRuvTexts <- function(features) {
         diag_not_computed_size = sprintf(paste("Not computed automatically for a data set of this size (%%s %s measured in every",
             "sample, %%s samples)."), features),
         diag_compute = "Compute",
+        diag_compute_pending = "Some of these diagnostics are not computed automatically in this session. Select Compute to compute them.",
+        # the numbers are the measured range of samples and rate (R/func_ruv_diagnostics.R), through the formatter
+        diag_computing = sprintf(paste("Computing the diagnostics. MultiScholaR will not respond until they are ready, and they",
+            "cannot be stopped. Do not select Compute again. For %s to %s samples this takes about %s seconds per %s measured in",
+            "every sample, for each assay; with more samples it takes much longer."),
+            formatRuvDiagnosticNumber(12, "count"), formatRuvDiagnosticNumber(24, "count"), formatRuvDiagnosticNumber(0.01, "ratio"), feature),
         diag_timed_out = "Not computed: it took longer than %s s.",
         diag_d4 = "The %s accounts for %s, after the groups.",
         diag_d4_item = "%s %% of pattern %s",

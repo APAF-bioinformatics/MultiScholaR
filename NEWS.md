@@ -12,6 +12,9 @@
    They appear in all four omics (proteomics, transcriptomics, lipidomics and metabolomics). In transcriptomics and DIA with limpa the pattern count
    can be too high: in simulated data with no hidden pattern it found a pattern in 41 % (transcriptomics) and 12 % (DIA with limpa)
    of runs instead of about 5 %, so read it as an upper bound; the screen says so.
+   When MultiScholaR runs its steps inside the application (the start-up fallback, or `run_app()` started directly), the slower
+   diagnostics (the number of unwanted factors and what they follow) are no longer computed when the normalisation tab opens;
+   select Compute. Compute is also offered when a diagnostic stopped at its time limit (DRAFT WORDING FOR THE OWNER, KIT-321).
 
  * DRAFT WORDING FOR THE OWNER (KIT-302, VAL-487, VAL-593, VAL-594). Proteome Discoverer TMT import now accepts a table of
    peptide-spectrum matches (the PSMs export) as well as a protein table. MultiScholaR recognises the PSMs table from its
