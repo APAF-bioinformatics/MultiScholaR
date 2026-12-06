@@ -1377,6 +1377,21 @@ test_that("S4 (record withheld, L0 trial): a protected_features list is held as 
     expect_false(env$k295RecordCheck(rec)$ok)      # unsanitised, the same record exceeds 400 values: this is what the old pattern left
 })
 
+test_that("S5 (record withheld at the L0 re-send, tmt_tech): a no_corrected_intensity list is held as count and sha256 and the record is written; a scalar no_corrected_state stays as it is", {
+    env <- new.env(parent = globalenv()); src295(env)
+    ids <- sprintf("P%05d", 1:450)
+    rec <- list(analyses = list(differential_abundance = list(model = list(no_corrected_intensity = ids, tested_proteins = 900L))),
+                no_corrected_state = FALSE)
+    chk0 <- env$k295RecordCheck(rec)
+    expect_false(chk0$ok)      # unsanitised: the label the re-send read
+    expect_identical(env$k295WithheldLabel(chk0), "/analyses/differential_abundance/model/no_corrected_intensity [len]")
+    clean <- env$k295RecordSanitise(rec)
+    m <- clean$analyses$differential_abundance$model
+    expect_identical(m$no_corrected_intensity$count, 450L); expect_identical(nchar(m$no_corrected_intensity$sha256), 64L)
+    expect_identical(m$tested_proteins, 900L); expect_identical(clean$no_corrected_state, FALSE)
+    expect_true(env$k295RecordCheck(clean)$ok)
+})
+
 test_that("S4: a withheld record is labelled by its path with the list positions masked and the failed limit, never a value or a count", {
     env <- new.env(parent = globalenv()); src295(env)
     chk <- env$k295RecordCheck(list(steps = list(list(), list(outcomes = list(feature_ids = sprintf("f%d", 1:500))))))

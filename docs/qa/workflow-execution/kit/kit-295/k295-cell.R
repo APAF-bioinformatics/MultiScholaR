@@ -567,14 +567,14 @@ k295LimpaFromRecord <- function(record) {
 }
 
 #' The analysis record's check before it is written (lifecycle read 5, point 3c): no feature-level values. Control
-#' identifier lists (a name containing control, protected or not_tested) are replaced by their count and sha256; no atomic vector may hold more than `max_len` values and the record
+#' identifier lists (a name containing control, protected, not_tested or no_corrected_intensity) are replaced by their count and sha256; no atomic vector may hold more than `max_len` values and the record
 #' no more than `max_values` in all (a feature table holds thousands). `ok` FALSE: the record is withheld.
 k295RecordSanitise <- function(x) {
     if (is.list(x) && !is.data.frame(x)) {
         nm <- names(x)
-        # the app's parameter records are `{name, value}`: a record whose `name` carries control, protected or not_tested has its `value` held as count and sha256
+        # the app's parameter records are `{name, value}`: a record whose `name` carries control, protected, not_tested or no_corrected_intensity has its `value` held as count and sha256
         pn <- x[["name"]]
-        if (is.character(pn) && length(pn) == 1L && grepl("control|protected|not_tested", pn, ignore.case = TRUE) && !is.null(x[["value"]]) && length(unlist(x[["value"]])) > 1L) {
+        if (is.character(pn) && length(pn) == 1L && grepl("control|protected|not_tested|no_corrected_intensity", pn, ignore.case = TRUE) && !is.null(x[["value"]]) && length(unlist(x[["value"]])) > 1L) {
             vals <- sort(unique(as.character(unlist(x[["value"]]))))
             x["value"] <- list(list(count = length(unlist(x[["value"]])), sha256 = digest::digest(vals, algo = "sha256")))
             return(x)
@@ -582,9 +582,9 @@ k295RecordSanitise <- function(x) {
         for (i in seq_along(x)) {
             # `x[i] <- list(...)`, not `x[[i]] <- ...`: assigning NULL with [[<- deletes the element and shifts the
             # indices (the subscript-out-of-bounds that ended every hook of the first preview runs)
-            # lifecycle read 7: ANY element whose name contains "control", "protected" or "not_tested", at any depth, with more than one value, is held as
+            # lifecycle read 7: ANY element whose name contains "control", "protected", "not_tested" or "no_corrected_intensity", at any depth, with more than one value, is held as
             # its count and the sha256 of its sorted unique values (a scalar, such as a control count or rule, stays as it is)
-            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control|protected|not_tested", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
+            if (!is.null(nm) && nzchar(nm[[i]]) && grepl("control|protected|not_tested|no_corrected_intensity", nm[[i]], ignore.case = TRUE) && length(x[[i]]) > 1L) {
                 vals <- sort(unique(as.character(unlist(x[[i]]))))
                 x[i] <- list(list(count = length(unlist(x[[i]])), sha256 = digest::digest(vals, algo = "sha256")))
             } else {
