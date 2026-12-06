@@ -1458,7 +1458,7 @@ test_that("KIT-321 I-02 returning to the tab after a run keeps the after stage p
 })
 
 test_that("KIT-321 I-01 the deferred Compute runs outside any reactive context: a failure is logged with the tab's log and stops nothing", {
-    Recording <- R6::R6Class("Recording", inherit = shiny::MockShinySession, public = list(stored = NULL,
+    Recording <- R6::R6Class("Recording", inherit = shiny::MockShinySession, portable = FALSE, public = list(stored = NULL,
         onFlushed = function(callback, once = TRUE) {
             self$stored <- callback
             function() invisible(NULL)
