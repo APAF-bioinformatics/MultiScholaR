@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-321 correction pass R4 (VAL-54 instrument re-send 2 of the I-01 test: R3 could not build its recording session, no result): base 56dda399 (9983fabad plus the final tests) vs head 5a7fece4",
+  "label": "KIT-321 I-01 test re-send 2: fail-first pair",
+  "package_commit": "5a7fece48cf462bc803aa7163d6ec446d531d82b",
+  "base_commit": "56dda399d523c8b5731a9cc1ccfd8c400c0ebf3b",
+  "tools_ref": "",
+  "tests": [
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
