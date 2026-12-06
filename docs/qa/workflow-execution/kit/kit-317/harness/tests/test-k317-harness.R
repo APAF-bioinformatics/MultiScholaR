@@ -710,7 +710,7 @@ test_that("N-04: --l0 builds the 8.1 L0 from the pinned per-job maps with a stop
     rec <- jsonlite::read_json(list.files(file.path(o, "records"), full.names = TRUE)[[1L]], simplifyVector = FALSE)
     expect_setequal(unlist(rec$map_sha256_by_job), pins$V2)
     expect_identical(rec$baseline_manifest_sha256, msha)
-    expect_identical(rec$l0_ceiling_decision, "VAL-610: L0 ceiling = final projection 26.8 core-h x 1.1 = 29.5 (r0.5 re-pin 0b175db5b)")
+    expect_identical(rec$l0_ceiling_decision, "VAL-610: L0 ceiling = final projection 26.8 core-h x 1.1 = 29.5 (r0.5 re-pin 694cc9326)")
     expect_match(rec$stop_rule, "whichever binds first", fixed = TRUE)
     expect_identical(gen(withr::local_tempdir(), c(base, "--inject", "l0_score"))$status, 1L)      # an ordinary score-job in L0 is refused
 })
