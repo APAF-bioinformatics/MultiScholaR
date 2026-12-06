@@ -1,0 +1,43 @@
+{
+ "requested_by": "VAL-410 naming round 9 (val410-name9pncb5-53bd9cc1); addendum A38; nothing applied",
+ "label": "VAL-410 naming round 9 pncb5",
+ "package_commit": "53bd9cc1526504564f123634a71a7ca775e8dbb8",
+ "base_commit": "none",
+ "tools_ref": "",
+ "tests": [],
+ "shards": 1,
+ "file_timeout_minutes": 45,
+ "file_timeouts": {},
+ "extra_packages": [],
+ "env": {},
+ "check": false,
+ "fetch_refs": [],
+ "blas": "reference",
+ "os": "ubuntu-22.04",
+ "scripts": [
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "bc50d6d7bef3",
+    "test-prot-norm-core.R",
+    "out-r9b5-bc50d6d7b",
+    "MULTISCHOLAR_KIT111_W1_DUMP"
+   ],
+   "out": "out-r9b5-bc50d6d7b",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 90
+  },
+  {
+   "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+   "args": [
+    "47b5ba45a6e6",
+    "test-prot-norm-core.R",
+    "out-r9b5-47b5ba45a",
+    "MULTISCHOLAR_KIT111_W1_DUMP"
+   ],
+   "out": "out-r9b5-47b5ba45a",
+   "out_pattern": "\\.(tsv|txt|dump)$",
+   "timeout_minutes": 90
+  }
+ ]
+}
