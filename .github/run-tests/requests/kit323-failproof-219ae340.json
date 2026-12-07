@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-323 coordinator: show the new bus-slot test fails on the old code (a88e15702 + the test file only); no base",
+  "label": "KIT-323 fail proof",
+  "package_commit": "219ae340b6e11a4d4848c4f4be99c480fdb818ac",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit323-integration-bus-slot.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 30,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
