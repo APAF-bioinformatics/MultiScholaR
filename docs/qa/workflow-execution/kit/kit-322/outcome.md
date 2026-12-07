@@ -14,10 +14,11 @@ Not merged. No ledger rows written. Panel, record and NEWS wording is DRAFT for 
 | 47748554964 | dependents (80 files, base `3362ebe0f` vs B), R CMD check both | 32490 | 36.10 |
 | 47749775803 | T12b chain re-run (VAL-54 mechanics 1 of 3) | 867 | 0.96 |
 | 47751910454 | T7, T7b, T11 added: base `243828f3a` vs D | 1709 | 1.90 |
-| total | against the 56 first-pass ceiling (plus 7 correction) | 38100 | 42.33 |
+| 47758649366 | CORRECTION pair (audit F1, F3): base `c309e1476` vs `a08407f77` | 1684 | 1.87 |
+| total | first pass 42.33 (inside 56); with the correction pass 44.20 (correction 1.87 of 7) | 39784 | 44.20 |
 
 Module CI runs started by pushes and cancelled: 47745929674, 47749702062, 47751825259, 47751817287. None on run-tests pushes.
-No correction pass was used (no failure of my own code in a result).
+Pair 2 is classed as first-pass completion (required tests added, no failed result); the audit F1 repair is the one correction pass (run 47758649366). `runs.tsv` in this folder records the runs.
 
 ## Results
 
@@ -57,3 +58,34 @@ No correction pass was used (no failure of my own code in a result).
 3. VAL-410 B2 table: `ruv_controls_removed` now holds table-spelling ids on the translated path; no-list path unchanged (T12a, T12b).
 4. Methods ledger: merged-row rule (every contributing original listed), E6 exact set match, five reasons.
 5. Instrument-defect log: T12b mask of `output_file` (VAL-54, 1 of 3).
+
+## Correction pass (audit AUDIT-KIT-322-impl-20261207, F1, F2, F3)
+
+- F1 repaired in `R/utils_workflow_dia_products.R` (`without_controls`): without a key map the listed entries are passed to
+  `dropProtSuppliedControls` as before KIT-322; with a map the control rows in table spelling. T7c added: a listed DIA protein with no
+  value in any sample is absent from the final `protein_id_table` and quant table (holds on both builds).
+- F3 added: T9b (D5 and D8 take `match_ids`, `ruvDiagnosticsActionDisplay` and `computeWorkflowDiaRuvDiagnosticsAction` pass them; the
+  listed list keeps count and sha256), T13b (a list of groups only is not refused; merged rows counted once every group is listed:
+  translated 5, left out 0, control count 3, `ruv_controls_removed` = P11111, P24242, P77777), T14 (the record write path,
+  `workflowRecordStepOutcomes`, copies the four fields).
+- Correction pair 47758649366: head 154 passed / 0 / 0; base (tests only) 37 / 22 / 13.
+- F5: the two panel lines (`result_list_controls` number, `result_list_merged` shown only with left-out rows) are left as they are and
+  go to the owner's wording pass.
+
+## F2 amendments
+
+- Base outcomes in the fail-first runs (corrected): T7, T7b, T11, T12a, U2 (the T2 guard) and T9 also fail or error on base, T12a and U2
+  after passing assertions that do not name head-only objects (they error on `RUV_TRANSLATION_RECORD_FIELDS`); T9 errors on the missing
+  function `diaRuvDiagnosticsMatchIds`. Ticket section 8.1 predicted them to pass on both builds; the cause is the new constants and function
+  they name, not a behaviour change.
+- T12b hashes (47749775803, equal base and head): chain total `5a6bd11b408028b0101a6862b25def64bec23d5a5b81d6d8a58d38e6c2c1613e`;
+  lane digests (47746039968, equal): see `t12b.tsv` in that run's results (prot_lfq `1e7b5c1d`, prot_lfq_fragpipe `33a8d19f`,
+  prot_tmt `d0fedb6f`, as read by the audit).
+- Spectronaut: the generic reader renames `PG.ProteinGroups` to `Protein.Ids` (`R/func_prot_import_readers.R:538`), so its key is
+  `Protein.Ids` and it takes the rewriting branch: in scope. Read from code; no Spectronaut run was made.
+- Contaminant-only groups: the map holds `NA` for them (`REV__P99999;CON__Q00001` in T1); an entry naming one is `dropped_by_cleanup`.
+- Fixture counts as shipped (T1): 14 listed; 8 found (4 translated, 4 direct); 6 not found (1 `removed_by_a_step`, 1 `in_a_group_only`,
+  2 `merged_not_all_listed`, 1 `dropped_by_cleanup`, 1 `not_in_table`); 7 control rows; 2 merged rows left out, 1 of them a control
+  before the ticket.
+- Dependents the diff does not reach by name (none of the changed functions or constants appears in the file; they reach changed code only
+  through shared helpers that return their input without a map; verdict `same` on all): test-dia-baseline-compatibility.R, test-general-filemgmt-config-contracts.R, test-general-filemgmt-update-missing-value-shared.R, test-integration-input-lipid-metab.R, test-kit127-omics-ruv-factors.R, test-kit196-da-no-value-features.R, test-kit224-ruv-feature-levels.R, test-kit243-summary-current-outputs.R, test-kit255-omics-correlation-assays.R, test-kit263-prot-study-parameters-sections.R, test-kit303-dia-store.R, test-kit312-trx-controls-removed.R, test-kit313-first-pass-cap-and-check.R, test-kit313-replay-091-records.R, test-kit314-batch-audit.R, test-kit314-batch-classic.R, test-kit314-batch-limpa.R, test-kit314-batch-omics.R, test-kit314-batch-trx.R, test-ondisk-f02-request-path.R, test-ondisk-f02-supplied-list-transport.R, test-prot-02d-qc-protein-intensity-shared.R, test-prot-02h-qc-protein-replicate-shared.R, test-prot-02-qc-filtering.R, test-prot-s4-qc-direct-shared.R, test-ruv-control-anova-grouping.R, test-workflow-checkpoint-dia-state.R, test-workflow-dia-products.R, test-workflow-gui-capacity-verifier.R, test-workflow-gui-diagnostic.R, test-workflow-gui-memory-repairs.R, test-workflow-native-session.R, test-workflow-partitions.R.

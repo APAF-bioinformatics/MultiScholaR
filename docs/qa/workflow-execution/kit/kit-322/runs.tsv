@@ -1,0 +1,7 @@
+run	role	base_commit	package_commit	job_seconds	core_h	result
+47746036743	new tests pair	73e833347939fadb9a5312a04cfda31155212d05	ac31518b4aa2b9ddaf1ba81210359e92628cd8a0	1349	1.50	base 25/22/7 head 110/0/0
+47746039968	T12b first run	73e833347939fadb9a5312a04cfda31155212d05	ac31518b4aa2b9ddaf1ba81210359e92628cd8a0	1685	1.87	lanes same; chain configs differed (output_file mask defect)
+47748554964	dependents 80 + R CMD check	3362ebe0f6907842c7b84bc9d9a26ea1e4ccb78d	ac31518b4aa2b9ddaf1ba81210359e92628cd8a0	32490	36.10	80 same; check same
+47749775803	T12b chain re-run (VAL-54 mechanics 1 of 3)	73e833347939fadb9a5312a04cfda31155212d05	6763b26f5	867	0.96	all chain rows same
+47751910454	T7 T7b T11 pair (first-pass completion)	243828f3a45d79baf8ac39abef431ce939d14787	aeb1c306001ffe4f383be66a7f2fecc3a0b5b63d	1709	1.90	base 34/22/10 head 136/0/0
+47758649366	CORRECTION pair (F1, F3)	c309e14764ee79eee5bd887596727ca5def72020	a08407f776d6daf121f6114be7bb82f38db418b2	1684	1.87	base 37/22/13 head 154/0/0
