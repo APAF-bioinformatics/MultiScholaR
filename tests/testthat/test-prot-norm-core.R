@@ -47,8 +47,11 @@ protNormCoreBodyDigests <- c(
 )
 
 # Recorded at aa79fe3f (before W3) through the core callers on the fixtures below.
+# VAL-410 pass 2: normalization_skip, pass_through and legacy_restore are the runner's values (the laptop recording differs
+# by platform drift: the control at the recording commit 9e9f4f9c5, run 47620943110, gives the same three as the head,
+# R-C 47616945889 and its repeat 47768459317); the other digests keep their pins until they are named.
 protNormCoreOutputDigests <- c(
-    normalization_skip = "d21daf95829cd776ee2495206c2de1f40eec75da29c1396ec92db7142e2fd6cc",
+    normalization_skip = "90a1539a824a5bd44e44da5879dd397a1bbaa9883e82a9be0407290077175568",
     # Re-frozen for KIT-123 (R2, 2026-11-16): an RUV-III correction keeps each protein's level, so the corrected
     # table of the manual run moved (was 4f46dfed...; its 63 proteins too: the filter after RUV drops the protein now
     # lowest), and with it the correlation on that table (was 14c84122...: its final, the Pearson vector, the PCA
@@ -56,8 +59,8 @@ protNormCoreOutputDigests <- c(
     # with R1 alone (9e8db5a7) all eight are.
     normalization_manual = "e741aaed67b4371eb675644924c46bc2bdd7bccf0a9b9b407b9121398ef5a05c",
     correlation = "a5d707779c1311d65a32a6664cc56a94d569796b78dc878fdde1de292a956bf2",
-    pass_through = "415313cc2e24e23303f2e4283028a5a51af954102859e1861dd1ffcaf59923d9",
-    legacy_restore = "453dfbdd95c8eb8ab856f72c9ca131e091c43d026848cf2115bdbbfeb46856da",
+    pass_through = "a3404c776393eccafb2ae0d79a09ac75c11d798b1284b669917ccc532f993312",
+    legacy_restore = "79679191afcc5b1fe9a0d8bd84c611b8cfc94aa241abc2e93c89860adf817916",
     summary_archive = "cb4e0787fc2fb873b79f7c8858e6ac8671948894b85310e72583f1bed5289e41",
     lipid_ruv = "0921c3d1d2dae12528e3b3690680e84dc1d9749fea2226a419aeade1b11390f6",
     metab_ruv = "dea4b04738e8b80a58bbd8639b8eef9eb90ae27d6c6da30da0d434592f9d10df"
