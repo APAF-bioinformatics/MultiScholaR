@@ -1,0 +1,35 @@
+{
+  "requested_by": "KIT-322 implementer: T12b chain re-sent (VAL-54 mechanics 1 of 3: the first dump held a temp path in a recorded config); lanes already identical",
+  "label": "KIT-322 T12b chain rerun",
+  "package_commit": "6763b26f58f48717bca0452a164964f38bbf3ebb",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-322/t12b.R",
+      "args": [
+        "out-t12b",
+        "base=73e833347939fadb9a5312a04cfda31155212d05",
+        "head=ac31518b4aa2b9ddaf1ba81210359e92628cd8a0",
+        "chain-only"
+      ],
+      "out": "out-t12b",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
