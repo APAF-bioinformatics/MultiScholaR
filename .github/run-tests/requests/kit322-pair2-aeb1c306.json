@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-322 implementer: T7 and T11 added, base (tests only) against head (instrument pair 2)",
+  "label": "KIT-322 T7 T11 pair",
+  "package_commit": "aeb1c306001ffe4f383be66a7f2fecc3a0b5b63d",
+  "base_commit": "243828f3a45d79baf8ac39abef431ce939d14787",
+  "tools_ref": "",
+  "tests": [
+    "test-kit322-control-list-accession-cleanup.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
