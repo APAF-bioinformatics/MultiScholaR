@@ -144,9 +144,9 @@ At assembly (tree `bfc5d9cb0` plus the freeze files): `R DESCRIPTION NAMESPACE i
 
 | Step | What | Remote sha reported | Time (UTC) | Note |
 |---|---|---|---|---|
-| 1 | freeze commit (branch `kit-317-freeze`) | | | `git diff --quiet 694cc9326 <sha> -- R DESCRIPTION NAMESPACE inst`; exclusion diff empty; `k317-pin.py verify --rev <sha>` |
-| 2 | freeze ledger row (section 14: declaration frozen at the freeze commit, snapshot sha256 `f7bc93fb...`, `declaration-092.md` sha256, ceilings 160 and 230.7, VAL-537 state) | | | |
-| 3 | request commit (17 request files, `requests-sha256.tsv`, `sizing.tsv`, plans, records, generation run id, S10 run ids) | | | |
-| 4 | first send | | | |
+| 1 | freeze commit (branch `kit-317-freeze`) | `d666b660f9034960a0b042b0196ca3380a8c4b9a` (ls-remote equal) | 2026-12-06T20:27:29Z | `git diff --quiet 694cc9326 <sha> -- R DESCRIPTION NAMESPACE inst`; exclusion diff empty; `k317-pin.py verify --rev <sha>` (VAL-692: pin table 200 rows, 0 mismatches) |
+| 2 | freeze ledger row (section 14: declaration frozen at the freeze commit, snapshot sha256 `f7bc93fb...`, `declaration-092.md` sha256, ceilings 160 and 230.7, VAL-537 state) | `592d69f56` (VAL-692, branch `v0.9-staging`) | 2026-12-06T20:27:54Z | `declaration-092.md` sha256 at the freeze commit `be827dba0858be566f1550a8a03d8e5abdce9bcd124cc6656cb528172c769373`; this section 12 and `freeze/spend.tsv` were filled after the send (record commit, branch `kit-317-freeze-record`), so the file's sha256 differs from the VAL-692 value from that commit on |
+| 3 | request commit (17 request files, `requests-sha256.tsv`, `sizing.tsv`, plans, records, generation run id, S10 run ids) | `945db3c0bf29b8143438c6c9d236784ae5332cff` (ls-remote equal) | 2026-12-06T20:49:28Z | generation run 47697860882 (exit 0, head-check equal); S10 scorer 47697865507 (84 of 84), harness 47697863104 (74 of 74) at `d666b660f` (VAL-693) |
+| 4 | first send | `run-tests` `4cb8bc8a4` (ls-remote equal to the pushed sha) | 2026-12-06T20:49:46Z | 17 requests, hashes equal `requests-sha256.tsv`; dispatcher 47700046204, jobs 47700090899 to 47700134295 (VAL-693). Re-send 1: `run-tests` `df5820ce4` at 2026-12-06T23:51:47Z after ledger VAL-695 (`d31bde5eb`); jobs 47718763893 (r4a) and 47718766672 (r6c) |
 
 Left to the freeze ledger row VAL-692: S1 (release suite), S15 (planted-file lifecycle request), the S5 reading. Still open by evidence: S10 (pass runs at the freeze commit, request hashes), S8 per-run half.
