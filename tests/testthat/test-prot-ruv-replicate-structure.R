@@ -31,7 +31,12 @@ test_that("without technical replicates every sample of the grouping variable is
 })
 
 test_that("ruvIII_C_Varying records the replicate structure it used", {
-    object <- module_ci_prot_norm_object()
+    # KIT-301 (VAL-484, ticket section 5 (d)): the shared four-sample fixture has missing values, which the correction
+    # now refuses with `ruv_nipals_ncomp_too_large` (at least 5 samples are needed for the fill). The rows with a
+    # missing, NaN or infinite value are left out, so the correction takes the unchanged complete-data route.
+    values <- module_ci_prot_norm_values()
+    values <- values[apply(values, 1L, function(row) all(is.finite(row))), , drop = FALSE]
+    object <- module_ci_prot_norm_object(module_ci_prot_norm_table(values), args = module_ci_prot_norm_args(rownames(values)))
     design <- object@design_matrix
     expected <- resolveProtRuvReplicateBlocks(design, object@sample_id, object@group_id,
         object@technical_replicate_id, "group")$structure
