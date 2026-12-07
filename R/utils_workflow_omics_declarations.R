@@ -3121,7 +3121,8 @@ omicsRuvDiagnosticsRunInputs <- function(binding, manager, source) {
 #' head keeps its reference once it is accepted, `acceptRuvDiagnosticsProduct`); commits nothing. Parameters: `stage` (`before`: the state as the tab finds it, on the diagnostic scale;
 #' `after`: the state the RUV step committed, with what the run saved), `part` (`cheap` or `shuffle`), `requested`
 #' (the analyst asked for the shuffle part), `control_ids` (the design's control list, of which the product keeps the
-#' count and the hash), `offset` (the panel's log2 offset), `state` (a state's name; the request's state when absent)
+#' count and the hash), `offset` (the panel's log2 offset), `match_ids` (KIT-322: the control rows the list names in a table whose keys the
+#' accession clean-up rewrote; the list itself when absent), `state` (a state's name; the request's state when absent)
 #' and, from the record's replay only, `no_deadline` and `recorded_timeout`.
 #' @param inputs The `inputs` of `buildRuvDiagnosticsProduct`.
 #' @return The action's display: `product` (the saved product's reference) and `source` (the state's).
@@ -3132,7 +3133,7 @@ ruvDiagnosticsActionDisplay <- function(manager, source, parameters, inputs) {
     product <- buildRuvDiagnosticsProduct(parameters$stage, parameters$part, inputs,
         control_ids = unlist(parameters$control_ids, use.names = FALSE), requested = isTRUE(parameters$requested),
         state = source$entity_id, deadline = if (isTRUE(parameters$no_deadline)) NULL else ruvDiagnosticsDeadline(),
-        recorded_timeout = parameters$recorded_timeout)
+        recorded_timeout = parameters$recorded_timeout, match_ids = parameters$match_ids)
     list(product = saveWorkflowStateValue(manager$.context, product, "ruv-diagnostics", codec = "rds"), source = source)
 }
 

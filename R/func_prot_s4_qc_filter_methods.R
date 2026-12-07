@@ -105,7 +105,7 @@ setMethod(
       protein_id_column = !!sym(protein_id_column),
       quantity_column = !!sym(quantity_column),
       core_utilisation = core_utilisation,
-      protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
+      protected_ids = qcProtectedRows(theObject)
     )
     exempt <- attr(protein_quant_table, "kept_by_exemption") # KIT-312: the controls the replicate rule would have removed
 
@@ -348,7 +348,7 @@ setMethod(
       max_groups_percentage_cutoff = max_groups_percentage_cutoff,
       proteins_intensity_cutoff_percentile = proteins_intensity_cutoff_percentile,
       temporary_abundance_column = "Log_Abundance",
-      protected_ids = theObject@args[[QC_PROTECTED_ARGS_KEY]]
+      protected_ids = qcProtectedRows(theObject)
     )
     # KIT-312: the controls the missingness rule would have removed (kept off the table itself).
     exempt <- attr(filtered_quant_table, "kept_by_exemption")

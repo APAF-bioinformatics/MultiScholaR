@@ -29,3 +29,11 @@
 \description{
 Choose Best Protein Accession for ProteinQuantitativeData
 }
+\details{
+When the active protein key is rewritten (the key is not kept as a DIA-NN protein group), the method also
+records, in the object's \code{args}, two entries that map the original key of every protein to the accession the
+clean-up chose: \code{protein_accession_key_map} (a character vector of the chosen accession named by the original
+key, \code{NA} where only decoy or contaminant accessions remained) and \code{protein_accession_key_delim} (the delimiter
+used, one string). The workflow's registered accession clean-up removes both entries again unless a supplied
+RUV control list was carried through the step; a direct call keeps them.
+}
