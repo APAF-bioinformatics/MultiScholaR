@@ -372,7 +372,9 @@ kit254Configs <- list(
 # unchanged (g0b/g0b-ruv-thresholds.R), run 45704341824, docs/qa/workflow-execution/kit/kit-254/g0c/g0b-values.tsv: G0's
 # rule gives t_hi = 0.8 (Apply removes B_1) and t_lo = 0.7 (removes none). Earlier: 0.960024 / 0.95 after KIT-224 (G0b
 # 45628705535; AUDIT-KIT-254-impl I01), 0.99 / 0.95 at e0747fc1 (G0 45599722106).
-kit254T <- list(lipid = c(hi = 0.95, lo = 0.9), metab = c(hi = 0.95, lo = 0.9), lipid_ruv = c(hi = 0.8, lo = 0.7))
+# Re-derived after KIT-301 (C7: the corrected values move with missing data; VAL-410 pass 2, run 47777942264, G0b script unchanged on
+# C'' 7d54db426): t_hi 0.9 (Apply removes B_1, as before), t_lo 0.8 (removes none); stop rule 2 did not fire.
+kit254T <- list(lipid = c(hi = 0.95, lo = 0.9), metab = c(hi = 0.95, lo = 0.9), lipid_ruv = c(hi = 0.9, lo = 0.8))
 # G0's design samples (OBSERVED, both omics in process; C3 and II0): Apply(t_hi) alone removes A_5 (B_1 with RUV, run
 # 45704341824); Apply(t_lo) alone removes none.
 kit254HiRuns <- list(lipid = setdiff(kit254All, "A_5"), metab = setdiff(kit254All, "A_5"), lipid_ruv = setdiff(kit254All, "B_1"))
