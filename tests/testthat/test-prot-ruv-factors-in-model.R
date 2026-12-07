@@ -332,10 +332,14 @@ test_that("an object without the declaration is tested exactly as today", {
     # KIT-303 (VAL-499): the legacy route tests the RUV-III-C-corrected values with the residual degrees of freedom and
     # the variance adjusted for the factors RUV-III-C removed, and records the adjustment in `da_model$ruv_df_adjustment`
     # (it is `runTestsContrasts(ruv_removed_k = )`, which test-kit303-legacy-da-adjustment.R ties to the closed form). So
-    # the kernel is called with the k the record names; `k_recorded` is the k the correction was run with.
+    # the kernel is called with k = 1. This fixture's design is nested in RUV's replicate sets: `tech_rep_group` holds one
+    # value per sample (`resolveProtTechnicalReplicateBlock`: no duplicates, so no technical replicates), the replicate
+    # sets are the groups, and the model `~ 0 + group` has no term outside them (`ruvDaAdjustmentStatus`); the correction
+    # was run with k = 1 (`ruvIII_C_Varying`, `ruv_correction_applied$k`), so the status is "applied" with k_apply = 1.
     expect_identical(result$da_model$ruv_df_adjustment$k_recorded, 1L)
+    expect_identical(result$da_model$ruv_df_adjustment$k_apply, 1L)
     today <- ruvModelKernel(as.matrix(tibble::column_to_rownames(legacy@protein_quant_table, "Protein.Group")), legacy@design_matrix,
-        ruv_removed_k = result$da_model$ruv_df_adjustment$k_apply)
+        ruv_removed_k = 1L)
     expect_identical(result$contrasts_results, today)
     # KIT-201 (VAL-131, D3): the legacy route records the TREAT moderation it ran under (the replay rule marker).
     expect_identical(result$da_model[setdiff(names(result$da_model), "ruv_df_adjustment")], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
