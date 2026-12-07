@@ -1,0 +1,260 @@
+{
+  "requested_by": "KIT-317 0.9.2 report step (VAL-704): pinned k317-replica-check.R on r6b jobs a and b, then pinned k317-report-filter.R on the 19 standing score folders; inputs from branch k317-report-inputs d6c83cb33; no run-id drop yet (later step)",
+  "label": "KIT-317 0.9.2 report step: replica check then report filter on 19 score folders (pinned scripts)",
+  "package_commit": "d6c83cb3362df345731696cfab30bda0fa4dd853",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-replica-check.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r6b-metab-h-a/scripts/1/out",
+        "docs/qa/kit-317/results-092-input/k317-r6b-metab-h-b/scripts/1/out",
+        "k317-replica-check"
+      ],
+      "env": {},
+      "out": "k317-replica-check",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r1a-dia/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r1a-dia/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r1a-dia"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r1a-dia",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r1b-limpa/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r1b-limpa/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r1b-limpa"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r1b-limpa",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r2-lfq-tmt/scripts/4/out",
+        "docs/qa/kit-317/results-092-input/k317-r2-lfq-tmt/scripts/4/out/plan-columns.tsv",
+        "k317-results-k317-r2-lfq-tmt"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r2-lfq-tmt",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r2cox-amend/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r2cox-amend/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r2cox-amend"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r2cox-amend",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r3-tmt-tech/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r3-tmt-tech/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r3-tmt-tech"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r3-tmt-tech",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r4a-trx-quartet-bal-pairs/scripts/3/out",
+        "docs/qa/kit-317/results-092-input/k317-r4a-trx-quartet-bal-pairs/scripts/3/out/plan-columns.tsv",
+        "k317-results-k317-r4a-trx-quartet-bal-pairs"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r4a-trx-quartet-bal-pairs",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r4a-trx-quartet-bal-pairs-resend1/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r4a-trx-quartet-bal-pairs-resend1/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r4a-trx-quartet-bal-pairs-resend1"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r4a-trx-quartet-bal-pairs-resend1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r4b-trx-quartet-batch/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r4b-trx-quartet-batch/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r4b-trx-quartet-batch"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r4b-trx-quartet-batch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r5a-trx-airway-seqc/scripts/3/out",
+        "docs/qa/kit-317/results-092-input/k317-r5a-trx-airway-seqc/scripts/3/out/plan-columns.tsv",
+        "k317-results-k317-r5a-trx-airway-seqc"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r5a-trx-airway-seqc",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r5b-trx-schurch/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r5b-trx-schurch/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r5b-trx-schurch"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r5b-trx-schurch",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r6a-metab-a15-c0/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r6a-metab-a15-c0/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r6a-metab-a15-c0"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r6a-metab-a15-c0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r6b-metab-h-a/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r6b-metab-h-a/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r6b-metab-h-a"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r6b-metab-h-a",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r6b-metab-h-b/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r6b-metab-h-b/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r6b-metab-h-b",
+        "k317-replica-check/replica-check.tsv"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r6b-metab-h-b",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r6c-metab-c2-resend1/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r6c-metab-c2-resend1/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r6c-metab-c2-resend1"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r6c-metab-c2-resend1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r7a-lipid-s0/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r7a-lipid-s0/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r7a-lipid-s0"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r7a-lipid-s0",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r7b-lipid-s1/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r7b-lipid-s1/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r7b-lipid-s1"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r7b-lipid-s1",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r8a-lipid-s2/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r8a-lipid-s2/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r8a-lipid-s2"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r8a-lipid-s2",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r8b-lipid-s3/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r8b-lipid-s3/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r8b-lipid-s3"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r8b-lipid-s3",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-report-filter.R",
+      "args": [
+        "docs/qa/kit-317/results-092-input/k317-r9-lipid-full/scripts/2/out",
+        "docs/qa/kit-317/results-092-input/k317-r9-lipid-full/scripts/2/out/plan-columns.tsv",
+        "k317-results-k317-r9-lipid-full"
+      ],
+      "env": {},
+      "out": "k317-results-k317-r9-lipid-full",
+      "out_pattern": "\\.(tsv|txt)$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
