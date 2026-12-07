@@ -1,0 +1,79 @@
+{
+  "requested_by": "VAL-410 pass 2: W3 digest points (normalization_manual, correlation, lipid_ruv, metab_ruv) at five commits; addendum to follow; nothing applied",
+  "label": "VAL-410 p2 W3 digest points",
+  "package_commit": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "c4505c7f0",
+        "test-prot-norm-core.R",
+        "out-p2-c4505c7f0",
+        "MULTISCHOLAR_KIT105_W3_DUMP=1"
+      ],
+      "out": "out-p2-c4505c7f0",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "ff689ec13",
+        "test-prot-norm-core.R",
+        "out-p2-ff689ec13",
+        "MULTISCHOLAR_KIT105_W3_DUMP=1"
+      ],
+      "out": "out-p2-ff689ec13",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "e4a6d4aea",
+        "test-prot-norm-core.R",
+        "out-p2-e4a6d4aea",
+        "MULTISCHOLAR_KIT105_W3_DUMP=1"
+      ],
+      "out": "out-p2-e4a6d4aea",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "69066f9b9",
+        "test-prot-norm-core.R",
+        "out-p2-69066f9b9",
+        "MULTISCHOLAR_KIT105_W3_DUMP=1"
+      ],
+      "out": "out-p2-69066f9b9",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "7ae61da4a",
+        "test-prot-norm-core.R",
+        "out-p2-7ae61da4a",
+        "MULTISCHOLAR_KIT105_W3_DUMP=1"
+      ],
+      "out": "out-p2-7ae61da4a",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    }
+  ]
+}
