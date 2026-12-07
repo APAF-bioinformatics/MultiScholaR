@@ -1,0 +1,11 @@
+set	unit	option_a	option_b	assay	contrast	jaccard	n_both_tested	pearson	spearman
+cox	cox-full	legacy_automatic	legacy_manual	all	H-L	0.890961262553802	4500	0.99981647389628	0.999659934929709
+cox	cox-full	legacy_automatic	groups_all_features	all	H-L	0.93380905511811	5011	0.98948397355514	0.985814006496116
+cox	cox-full	legacy_automatic	none	all	H-L	0.97225662620758	5011	0.999872315528546	0.999844879546773
+cox	cox-full	legacy_automatic	supplied_controls	all	H-L	0.590630365464803	2891	0.989355163095312	0.989305436020422
+cox	cox-full	legacy_manual	groups_all_features	all	H-L	0.884238864415076	4500	0.998613592555254	0.997585120012434
+cox	cox-full	legacy_manual	none	all	H-L	0.875030040855564	4500	0.99980447625412	0.999647686171902
+cox	cox-full	legacy_manual	supplied_controls	all	H-L	0.565206632021777	2606	0.998139490588974	0.997595424341377
+cox	cox-full	groups_all_features	none	all	H-L	0.93825	5011	0.989108669505227	0.985258477580881
+cox	cox-full	groups_all_features	supplied_controls	all	H-L	0.607170294494238	2891	0.999784966784737	0.999781267197993
+cox	cox-full	none	supplied_controls	all	H-L	0.596745932415519	2891	0.989249327435102	0.989237015656989

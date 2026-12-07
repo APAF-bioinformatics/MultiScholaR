@@ -1,0 +1,6 @@
+run	option	replica	primary_ok	nuisance_missing
+cox-full_legacy_automatic	legacy_automatic	FALSE	TRUE	
+cox-full_legacy_manual	legacy_manual	FALSE	TRUE	
+cox-full_groups_all_features	groups_all_features	FALSE	TRUE	
+cox-full_none	none	FALSE	TRUE	
+cox-full_supplied_controls	supplied_controls	FALSE	TRUE	

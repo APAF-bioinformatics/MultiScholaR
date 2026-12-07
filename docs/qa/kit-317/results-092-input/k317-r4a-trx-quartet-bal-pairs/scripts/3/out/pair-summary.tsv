@@ -1,0 +1,73 @@
+pair_group	option	assay	contrast	reading	measure	n_pairs	median	lower	upper	basis
+level:quartet_pairs	legacy_automatic	all	D5-D6	all pairs	pearson	6	0.422840048219843	0.151699878906879	0.709143237118659	min-max
+level:quartet_pairs	legacy_automatic	all	D5-D6	all pairs	spearman	6	0.450827484859683	0.201925645002501	0.750908739113709	min-max
+level:quartet_pairs	legacy_automatic	all	D5-D6	all pairs	ccc	6	0.352370819267073	0.143265134499581	0.699337295677272	min-max
+level:quartet_pairs	legacy_automatic	all	D5-D6	pairs sharing nothing	pearson	3	0.242866397982792	0.151699878906879	0.316273992068995	min-max
+level:quartet_pairs	legacy_automatic	all	D5-D6	pairs sharing nothing	spearman	3	0.450302139884974	0.201925645002501	0.451352829834392	min-max
+level:quartet_pairs	legacy_automatic	all	D5-D6	pairs sharing nothing	ccc	3	0.201494261974113	0.143265134499581	0.224292254009761	min-max
+level:quartet_pairs	legacy_automatic	all	F7-D6	all pairs	pearson	6	0.535141764280432	0.193938777194176	0.763616710223282	min-max
+level:quartet_pairs	legacy_automatic	all	F7-D6	all pairs	spearman	6	0.446971370492757	0.19515322449836	0.721940567710147	min-max
+level:quartet_pairs	legacy_automatic	all	F7-D6	all pairs	ccc	6	0.484686889671906	0.175044076246916	0.748868000741215	min-max
+level:quartet_pairs	legacy_automatic	all	F7-D6	pairs sharing nothing	pearson	3	0.396288542944807	0.193938777194176	0.414981778106476	min-max
+level:quartet_pairs	legacy_automatic	all	F7-D6	pairs sharing nothing	spearman	3	0.366868130757156	0.19515322449836	0.369036347723803	min-max
+level:quartet_pairs	legacy_automatic	all	F7-D6	pairs sharing nothing	ccc	3	0.355420570309253	0.175044076246916	0.378065426450844	min-max
+level:quartet_pairs	legacy_automatic	all	M8-D6	all pairs	pearson	6	0.479980110600803	0.138023494972572	0.771920331774221	min-max
+level:quartet_pairs	legacy_automatic	all	M8-D6	all pairs	spearman	6	0.498884716224996	0.275314841552452	0.765472089781958	min-max
+level:quartet_pairs	legacy_automatic	all	M8-D6	all pairs	ccc	6	0.417910929009958	0.134391706355221	0.711351334413266	min-max
+level:quartet_pairs	legacy_automatic	all	M8-D6	pairs sharing nothing	pearson	3	0.214203533910915	0.138023494972572	0.422704843349321	min-max
+level:quartet_pairs	legacy_automatic	all	M8-D6	pairs sharing nothing	spearman	3	0.416456864410609	0.275314841552452	0.421678629950395	min-max
+level:quartet_pairs	legacy_automatic	all	M8-D6	pairs sharing nothing	ccc	3	0.135987933782285	0.134391706355221	0.307678960123386	min-max
+level:quartet_pairs	legacy_manual	all	D5-D6	all pairs	pearson	6	0.401775780957174	0.111707306326132	0.709143237118659	min-max
+level:quartet_pairs	legacy_manual	all	D5-D6	all pairs	spearman	6	0.450377072716397	0.201870858376095	0.750908739113709	min-max
+level:quartet_pairs	legacy_manual	all	D5-D6	all pairs	ccc	6	0.331550188949606	0.108210547508461	0.699337295677272	min-max
+level:quartet_pairs	legacy_manual	all	D5-D6	pairs sharing nothing	pearson	3	0.208708081393686	0.111707306326132	0.274145457543657	min-max
+level:quartet_pairs	legacy_manual	all	D5-D6	pairs sharing nothing	spearman	3	0.449709441753702	0.201870858376095	0.451044703679092	min-max
+level:quartet_pairs	legacy_manual	all	D5-D6	pairs sharing nothing	ccc	3	0.164215931868677	0.108210547508461	0.182650993374827	min-max
+level:quartet_pairs	legacy_manual	all	F7-D6	all pairs	pearson	6	0.508246748009029	0.196110201345352	0.762161550007154	min-max
+level:quartet_pairs	legacy_manual	all	F7-D6	all pairs	spearman	6	0.459130191597777	0.198449711585999	0.735516923407142	min-max
+level:quartet_pairs	legacy_manual	all	F7-D6	all pairs	ccc	6	0.473999107124892	0.169327596022925	0.761739192822842	min-max
+level:quartet_pairs	legacy_manual	all	F7-D6	pairs sharing nothing	pearson	3	0.394173457700424	0.196110201345352	0.416554937378364	min-max
+level:quartet_pairs	legacy_manual	all	F7-D6	pairs sharing nothing	spearman	3	0.366517853933409	0.198449711585999	0.372383076585809	min-max
+level:quartet_pairs	legacy_manual	all	F7-D6	pairs sharing nothing	ccc	3	0.371919130677482	0.169327596022925	0.390122200101924	min-max
+level:quartet_pairs	legacy_manual	all	M8-D6	all pairs	pearson	6	0.232882451638035	0.0895087262502513	0.72186509573757	min-max
+level:quartet_pairs	legacy_manual	all	M8-D6	all pairs	spearman	6	0.502152284890648	0.279545768925982	0.769941986883837	min-max
+level:quartet_pairs	legacy_manual	all	M8-D6	all pairs	ccc	6	0.127409677709112	0.0836392402657566	0.686202283152414	min-max
+level:quartet_pairs	legacy_manual	all	M8-D6	pairs sharing nothing	pearson	3	0.127401945197036	0.0895087262502513	0.198551983282243	min-max
+level:quartet_pairs	legacy_manual	all	M8-D6	pairs sharing nothing	spearman	3	0.415714703702068	0.279545768925982	0.42434788169727	min-max
+level:quartet_pairs	legacy_manual	all	M8-D6	pairs sharing nothing	ccc	3	0.121937303792211	0.0836392402657566	0.12610146846416	min-max
+level:quartet_pairs	groups_all_features	all	D5-D6	all pairs	pearson	6	0.292098025635306	0.113863741818928	0.662953144240403	min-max
+level:quartet_pairs	groups_all_features	all	D5-D6	all pairs	spearman	6	0.448981555236669	0.177133274490606	0.729717315984826	min-max
+level:quartet_pairs	groups_all_features	all	D5-D6	all pairs	ccc	6	0.223395447021118	0.104909395706221	0.537340890617462	min-max
+level:quartet_pairs	groups_all_features	all	D5-D6	pairs sharing nothing	pearson	3	0.269932701976205	0.113863741818928	0.302238570894683	min-max
+level:quartet_pairs	groups_all_features	all	D5-D6	pairs sharing nothing	spearman	3	0.44343450147934	0.177133274490606	0.454528608993999	min-max
+level:quartet_pairs	groups_all_features	all	D5-D6	pairs sharing nothing	ccc	3	0.222090785021742	0.104909395706221	0.224700109020494	min-max
+level:quartet_pairs	groups_all_features	all	F7-D6	all pairs	pearson	6	0.288732066271671	0.127497397117815	0.548093368602229	min-max
+level:quartet_pairs	groups_all_features	all	F7-D6	all pairs	spearman	6	0.455826402253244	0.165208163912119	0.735756171619355	min-max
+level:quartet_pairs	groups_all_features	all	F7-D6	all pairs	ccc	6	0.259410326314061	0.120759520727241	0.536496331344411	min-max
+level:quartet_pairs	groups_all_features	all	F7-D6	pairs sharing nothing	pearson	3	0.150406460349423	0.127497397117815	0.277501167881937	min-max
+level:quartet_pairs	groups_all_features	all	F7-D6	pairs sharing nothing	spearman	3	0.354245993686107	0.165208163912119	0.365952085342685	min-max
+level:quartet_pairs	groups_all_features	all	F7-D6	pairs sharing nothing	ccc	3	0.14698682523353	0.120759520727241	0.221842639864428	min-max
+level:quartet_pairs	groups_all_features	all	M8-D6	all pairs	pearson	6	0.39041896383861	0.105819277840661	0.709994233508357	min-max
+level:quartet_pairs	groups_all_features	all	M8-D6	all pairs	spearman	6	0.49998584611814	0.246552502955155	0.770045222504346	min-max
+level:quartet_pairs	groups_all_features	all	M8-D6	all pairs	ccc	6	0.311217255714871	0.0886378232851992	0.651636243407901	min-max
+level:quartet_pairs	groups_all_features	all	M8-D6	pairs sharing nothing	pearson	3	0.160977958193975	0.105819277840661	0.380871263169869	min-max
+level:quartet_pairs	groups_all_features	all	M8-D6	pairs sharing nothing	spearman	3	0.400044883310887	0.246552502955155	0.418995926212775	min-max
+level:quartet_pairs	groups_all_features	all	M8-D6	pairs sharing nothing	ccc	3	0.0949130563120488	0.0886378232851992	0.235985558720957	min-max
+level:quartet_pairs	none	all	D5-D6	all pairs	pearson	6	0.540747426329466	0.2203591395607	0.807431996471884	min-max
+level:quartet_pairs	none	all	D5-D6	all pairs	spearman	6	0.466787355121106	0.181360092036683	0.743020682583406	min-max
+level:quartet_pairs	none	all	D5-D6	all pairs	ccc	6	0.530816260830937	0.163649083406911	0.806755176106711	min-max
+level:quartet_pairs	none	all	D5-D6	pairs sharing nothing	pearson	3	0.520760878614548	0.2203591395607	0.55461203306432	min-max
+level:quartet_pairs	none	all	D5-D6	pairs sharing nothing	spearman	3	0.461475987222454	0.181360092036683	0.472098723019757	min-max
+level:quartet_pairs	none	all	D5-D6	pairs sharing nothing	ccc	3	0.517795682252158	0.163649083406911	0.543836839409715	min-max
+level:quartet_pairs	none	all	F7-D6	all pairs	pearson	6	0.600819487028315	0.242027277019917	0.833197751939098	min-max
+level:quartet_pairs	none	all	F7-D6	all pairs	spearman	6	0.446060621820928	0.165780241877541	0.716949058477359	min-max
+level:quartet_pairs	none	all	F7-D6	all pairs	ccc	6	0.564979119644559	0.179213259238582	0.832165370193625	min-max
+level:quartet_pairs	none	all	F7-D6	pairs sharing nothing	pearson	3	0.514301330840353	0.242027277019917	0.559054261615245	min-max
+level:quartet_pairs	none	all	F7-D6	pairs sharing nothing	spearman	3	0.358342107069563	0.165780241877541	0.378731509970327	min-max
+level:quartet_pairs	none	all	F7-D6	pairs sharing nothing	ccc	3	0.511973984559476	0.179213259238582	0.551249274753676	min-max
+level:quartet_pairs	none	all	M8-D6	all pairs	pearson	6	0.593527293026166	0.268074376498492	0.835556412561469	min-max
+level:quartet_pairs	none	all	M8-D6	all pairs	spearman	6	0.490468360339143	0.250321850913886	0.756184395700839	min-max
+level:quartet_pairs	none	all	M8-D6	all pairs	ccc	6	0.556082049377189	0.195620856884497	0.83398359900179	min-max
+level:quartet_pairs	none	all	M8-D6	pairs sharing nothing	pearson	3	0.506087569395308	0.268074376498492	0.546687691458808	min-max
+level:quartet_pairs	none	all	M8-D6	pairs sharing nothing	spearman	3	0.424874207217119	0.250321850913886	0.431476939777094	min-max
+level:quartet_pairs	none	all	M8-D6	pairs sharing nothing	ccc	3	0.505131270602092	0.195620856884497	0.539875708124802	min-max

@@ -1,0 +1,885 @@
+level	variant	design	option	measure	assay	contrast	detail	n_units	median	lower	upper	basis
+quartet_pairs			first_pass_nulls	calls_call_rate	all	D5-D6		1	0.394229035166817	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	calls_calls	all	D5-D6		1	8744	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	calls_down	all	D5-D6		1	4591	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	calls_tested	all	D5-D6		1	22180	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	calls_up	all	D5-D6		1	4153	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_full	all		baseline	1	147.074451615137	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_full	all		option	1	147.074451615137	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_mean	all		baseline	1	147.057570787133	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_mean	all		option	1	147.057570787133	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_primary	all		baseline	1	147.057570787133	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_primary	all		option	1	147.057570787133	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_b_primary	all		sensitivity k 0	1	147.057570787133	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_w	all		baseline	1	48.0012692253288	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_w	all		option	1	48.0012692253288	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_w	all		sensitivity k 0	1	48.0012692253288	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_w_df	all		baseline	1	65.5922324125603	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	D_w_df	all		option	1	65.5922324125603	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	k_assay	all			1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	ks_distance	all	D5-D6	this cell	1	0.46798154368212	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	n_common_features	all			1	22180	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	n_unmapped_keys				1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	null_rate_p01	all	D5-D6		1	0.338503155996393	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	null_rate_p05	all	D5-D6		1	0.48390441839495	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin01	1	10733	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin02	1	1763	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin03	1	1154	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin04	1	922	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin05	1	742	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin06	1	674	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin07	1	603	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin08	1	542	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin09	1	529	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin10	1	535	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin11	1	456	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin12	1	438	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin13	1	414	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin14	1	404	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin15	1	382	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin16	1	403	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin17	1	354	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin18	1	372	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin19	1	376	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	p_hist	all	D5-D6	bin20	1	384	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	partial_r2_df_resid	all		baseline	1	4	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	partial_r2_df_resid	all		option	1	4	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	partial_r2_group	all		baseline	1	0.570688820775002	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	partial_r2_group	all		option	1	0.570688820775002	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	pi0	all	D5-D6		1	0.33289765284371	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	ratio_D_b_primary	all			1	1	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	ratio_D_w	all			1	1	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	ratio_S	all			1	1	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	ratio_S_df	all			1	1	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	rle_abs_median	all		baseline	1	0.00171649795528984	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	rle_abs_median	all		option	1	0.00171649795528984	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	rle_abs_median	all		sensitivity	1	0.00171649795528984	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	rle_iqr	all		baseline	1	0.311757503244832	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	rle_iqr	all		option	1	0.311757503244832	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	rle_iqr	all		sensitivity	1	0.311757503244832	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S	all		baseline	1	3.06361838260592	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S	all		option	1	3.06361838260592	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S	all		sensitivity k 0	1	3.06361838260592	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S_df	all		baseline	1	2.24225409329069	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S_df	all		option	1	2.24225409329069	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S_df	all		sensitivity k 0	1	2.24225409329069	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S_mean	all		baseline	1	3.06361838260592	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	S_mean	all		option	1	3.06361838260592	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	samples_matched			exact	1	6	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	samples_retained				1	6	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	seconds				1	293.471320867538	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	silhouette_group	all		baseline	1	0.643203246921083	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	silhouette_group	all		option	1	0.643203246921083	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_bias	all	D5-D6	k163 uncentred positive	1	-0.0670115282461185	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_calls_on_excluded_reference	all	D5-D6	k163	1	2710	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_calls_outside_reference	all	D5-D6	k163	1	4458	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_error_n	all	D5-D6	k163 uncentred null	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_error_n	all	D5-D6	k163 uncentred positive	1	1838	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_calls	all	D5-D6	k163	1	1576	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_false_calls	all	D5-D6	k163	1	1	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_null_calls	all	D5-D6	k163	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_nulls_tested	all	D5-D6	k163	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_positive_direction_only	all	D5-D6	k163	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_positive_no_sign	all	D5-D6	k163	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_positives_tested	all	D5-D6	k163	1	1838	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_scored	all	D5-D6	k163	1	1838	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_tested	all	D5-D6	k163	1	22180	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_true_calls	all	D5-D6	k163	1	1575	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_true_calls_in_denominator	all	D5-D6	k163	1	1575	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_true_calls_outside_denominator	all	D5-D6	k163	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_truth_not_scored	all	D5-D6	k163	1	47420	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_unmapped	all	D5-D6	k163	1	0	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_n_wrong_sign_calls	all	D5-D6	k163	1	1	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_rmse	all	D5-D6	k163 uncentred positive	1	0.454470699704351	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_tpr	all	D5-D6	k163	1	0.856909684439608	NA	NA	single run: no interval defined
+quartet_pairs			first_pass_nulls	truth_tpr_denominator	all	D5-D6	k163	1	1838	NA	NA	single run: no interval defined
+quartet_pairs			groups_all_features	calls_call_rate	all	D5-D6		4	0.440488057841552	0.393291710340427	0.73468110898213	min-max
+quartet_pairs			groups_all_features	calls_call_rate	all	F7-D6		4	0.44404270523061	0.384687963337377	0.723930867238924	min-max
+quartet_pairs			groups_all_features	calls_call_rate	all	M8-D6		4	0.484147546542506	0.450182440985926	0.75533736727937	min-max
+quartet_pairs			groups_all_features	calls_calls	all	D5-D6		4	10707.5	8630	18788	min-max
+quartet_pairs			groups_all_features	calls_calls	all	F7-D6		4	11116	8562	18807	min-max
+quartet_pairs			groups_all_features	calls_calls	all	M8-D6		4	11771.5	10575	19848	min-max
+quartet_pairs			groups_all_features	calls_down	all	D5-D6		4	5167.5	4159	8303	min-max
+quartet_pairs			groups_all_features	calls_down	all	F7-D6		4	5107.5	4080	7961	min-max
+quartet_pairs			groups_all_features	calls_down	all	M8-D6		4	5495.5	5108	8397	min-max
+quartet_pairs			groups_all_features	calls_tested	all	D5-D6		4	23876.5	21943	26032	min-max
+quartet_pairs			groups_all_features	calls_tested	all	F7-D6		4	24676	22257	26514	min-max
+quartet_pairs			groups_all_features	calls_tested	all	M8-D6		4	24668	22421	26858	min-max
+quartet_pairs			groups_all_features	calls_up	all	D5-D6		4	5699	4153	10485	min-max
+quartet_pairs			groups_all_features	calls_up	all	F7-D6		4	6008.5	4482	10846	min-max
+quartet_pairs			groups_all_features	calls_up	all	M8-D6		4	6276	5467	11451	min-max
+quartet_pairs			groups_all_features	D_b_full	all		baseline	12	165.219441478491	144.341385394368	320.696925994113	p2.5-p97.5
+quartet_pairs			groups_all_features	D_b_full	all		option	12	161.781792712542	144.164054368556	320.353433673971	p2.5-p97.5
+quartet_pairs			groups_all_features	D_b_mean	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			groups_all_features	D_b_mean	all		option	12	161.781792712542	144.164054368556	320.353433673971	p2.5-p97.5
+quartet_pairs			groups_all_features	D_b_primary	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			groups_all_features	D_b_primary	all		option	12	161.781792712542	144.164054368556	320.353433673971	p2.5-p97.5
+quartet_pairs			groups_all_features	D_b_primary	all		sensitivity k 0	1	147.057570787133	NA	NA	single run: no interval defined
+quartet_pairs			groups_all_features	D_b_primary	all		sensitivity linear approximation of the test's model	11	173.504215752644	144.163859168886	320.588471058531	p2.5-p97.5
+quartet_pairs			groups_all_features	D_w	all		baseline	12	55.3792255850694	47.0944587573894	94.5472379803226	p2.5-p97.5
+quartet_pairs			groups_all_features	D_w	all		option	12	41.6962738366653	38.1178155971074	47.2741385868215	p2.5-p97.5
+quartet_pairs			groups_all_features	D_w	all		sensitivity k 0	1	48.0012692253288	NA	NA	single run: no interval defined
+quartet_pairs			groups_all_features	D_w	all		sensitivity linear approximation of the test's model	11	41.65189721361	38.0872069294081	44.598577336412	p2.5-p97.5
+quartet_pairs			groups_all_features	D_w_df	all		baseline	12	68.3938830143068	62.8685132539354	104.40952707598	p2.5-p97.5
+quartet_pairs			groups_all_features	D_w_df	all		option	12	58.9674359602347	53.9067317854659	65.1941631246472	p2.5-p97.5
+quartet_pairs			groups_all_features	k_assay	all			12	2	0.55	2	p2.5-p97.5
+quartet_pairs			groups_all_features	ks_distance	all	D5-D6	this cell	4	0.516561133783358	0.46798154368212	0.708504083466576	min-max
+quartet_pairs			groups_all_features	ks_distance	all	F7-D6	this cell	4	0.520601677168636	0.486907536513717	0.698722830840381	min-max
+quartet_pairs			groups_all_features	ks_distance	all	M8-D6	this cell	4	0.547607274691936	0.5313282209029	0.726749706551435	min-max
+quartet_pairs			groups_all_features	n_common_features	all			12	24473	22008.175	26763.4	p2.5-p97.5
+quartet_pairs			groups_all_features	n_unmapped_keys				12	0	0	0	p2.5-p97.5
+quartet_pairs			groups_all_features	null_rate_p01	all	D5-D6		4	0.368698412663224	0.326892403044251	0.64177061744809	min-max
+quartet_pairs			groups_all_features	null_rate_p01	all	F7-D6		4	0.363703961049167	0.317967381048659	0.637014511721005	min-max
+quartet_pairs			groups_all_features	null_rate_p01	all	M8-D6		4	0.391871256989807	0.361791644947502	0.667580012939072	min-max
+quartet_pairs			groups_all_features	null_rate_p05	all	D5-D6		4	0.530805064735669	0.48390441839495	0.755054158682986	min-max
+quartet_pairs			groups_all_features	null_rate_p05	all	F7-D6		4	0.533897102885525	0.494226535471986	0.744601408830209	min-max
+quartet_pairs			groups_all_features	null_rate_p05	all	M8-D6		4	0.562831184968493	0.542929480974012	0.773528180538113	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin01	4	12800	10733	19309	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin02	4	1805	1234	2048	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin03	4	1191	758	1325	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin04	4	906	540	929	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin05	4	731	457	742	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin06	4	649.5	399	674	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin07	4	587.5	320	603	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin08	4	524	274	545	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin09	4	472	223	529	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin10	4	438.5	212	535	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin11	4	398.5	237	456	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin12	4	402.5	224	438	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin13	4	384.5	199	414	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin14	4	381	203	404	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin15	4	359	191	382	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin16	4	347	167	403	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin17	4	343.5	155	369	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin18	4	351.5	164	372	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin19	4	349.5	159	376	min-max
+quartet_pairs			groups_all_features	p_hist	all	D5-D6	bin20	4	325.5	148	384	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin01	4	13349.5	11000	19344	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin02	4	1964.5	1256	2159	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin03	4	1223	778	1350	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin04	4	916.5	577	955	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin05	4	783.5	439	808	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin06	4	682.5	413	744	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin07	4	581	316	634	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin08	4	534.5	316	572	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin09	4	486	277	492	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin10	4	439.5	244	464	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin11	4	407.5	241	443	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin12	4	385	213	396	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin13	4	393.5	195	429	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin14	4	370	227	394	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin15	4	362	228	395	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin16	4	323	202	368	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin17	4	344	176	348	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin18	4	339.5	174	365	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin19	4	353.5	183	384	min-max
+quartet_pairs			groups_all_features	p_hist	all	F7-D6	bin20	4	314.5	180	338	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin01	4	13896.5	12393	20326	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin02	4	1860.5	1184	2236	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin03	4	1136.5	666	1414	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin04	4	834	516	1069	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin05	4	686	383	827	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin06	4	577	330	695	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin07	4	524	311	662	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin08	4	480.5	287	559	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin09	4	404	260	520	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin10	4	382	233	464	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin11	4	355.5	201	418	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin12	4	337	184	431	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin13	4	325.5	189	407	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin14	4	298	196	399	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin15	4	303.5	185	354	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin16	4	300.5	174	371	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin17	4	292	178	400	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin18	4	292	156	371	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin19	4	280.5	160	330	min-max
+quartet_pairs			groups_all_features	p_hist	all	M8-D6	bin20	4	269	158	349	min-max
+quartet_pairs			groups_all_features	partial_r2_df_resid	all		baseline	12	4	4	4	p2.5-p97.5
+quartet_pairs			groups_all_features	partial_r2_df_resid	all		option	12	2	2	3.45	p2.5-p97.5
+quartet_pairs			groups_all_features	partial_r2_group	all		baseline	12	0.598216411849648	0.478675271287365	0.890949456328759	p2.5-p97.5
+quartet_pairs			groups_all_features	partial_r2_group	all		option	12	0.84833210065217	0.633625183422843	0.966040963326395	p2.5-p97.5
+quartet_pairs			groups_all_features	pi0	all	D5-D6		4	0.273594432431456	0.113746702499437	0.33289765284371	min-max
+quartet_pairs			groups_all_features	pi0	all	F7-D6		4	0.262823130255823	0.133523334030835	0.289829831012582	min-max
+quartet_pairs			groups_all_features	pi0	all	M8-D6		4	0.234119117755546	0.116664749885934	0.251745431687478	min-max
+quartet_pairs			groups_all_features	ratio_D_b_primary	all			12	0.998534351420379	0.954745383691334	0.999854382038576	p2.5-p97.5
+quartet_pairs			groups_all_features	ratio_D_w	all			12	0.730097967267009	0.456439425604939	0.970576197313681	p2.5-p97.5
+quartet_pairs			groups_all_features	ratio_S	all			12	1.36861934122989	1.032636593827	2.10375068232187	p2.5-p97.5
+quartet_pairs			groups_all_features	ratio_S_df	all			12	1.19807506286448	1.01661728821362	1.63483616798026	p2.5-p97.5
+quartet_pairs			groups_all_features	rle_abs_median	all		baseline	12	0.00339977921066759	0.000686388535110716	0.00872366914538908	p2.5-p97.5
+quartet_pairs			groups_all_features	rle_abs_median	all		option	12	0.00080009743419307	0.000204278673331564	0.00288480265724607	p2.5-p97.5
+quartet_pairs			groups_all_features	rle_abs_median	all		sensitivity	12	0.000800097434196956	0.00020427867333199	0.00288480265724493	p2.5-p97.5
+quartet_pairs			groups_all_features	rle_iqr	all		baseline	12	0.290768857713026	0.253979437946231	0.48820356244245	p2.5-p97.5
+quartet_pairs			groups_all_features	rle_iqr	all		option	12	0.138668361295966	0.102491939958146	0.26449600762324	p2.5-p97.5
+quartet_pairs			groups_all_features	rle_iqr	all		sensitivity	12	0.138668361295963	0.102491939958144	0.264496007623239	p2.5-p97.5
+quartet_pairs			groups_all_features	S	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			groups_all_features	S	all		option	12	3.91773371879351	3.1707806765772	7.70552465122433	p2.5-p97.5
+quartet_pairs			groups_all_features	S	all		sensitivity k 0	1	3.06361838260592	NA	NA	single run: no interval defined
+quartet_pairs			groups_all_features	S	all		sensitivity linear approximation of the test's model	11	3.93998679777468	3.46678039600612	7.71339728792221	p2.5-p97.5
+quartet_pairs			groups_all_features	S_df	all		baseline	12	2.26025007890355	1.77099234947589	4.52372891580096	p2.5-p97.5
+quartet_pairs			groups_all_features	S_df	all		option	12	2.77025607944209	2.29714336905016	5.44862873348084	p2.5-p97.5
+quartet_pairs			groups_all_features	S_df	all		sensitivity k 0	1	2.24225409329069	NA	NA	single run: no interval defined
+quartet_pairs			groups_all_features	S_df	all		sensitivity linear approximation of the test's model	11	2.78599138249195	2.45138392690051	5.45419552827571	p2.5-p97.5
+quartet_pairs			groups_all_features	S_mean	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			groups_all_features	S_mean	all		option	12	3.91773371879351	3.1707806765772	7.70552465122433	p2.5-p97.5
+quartet_pairs			groups_all_features	samples_matched			exact	12	6	6	6	p2.5-p97.5
+quartet_pairs			groups_all_features	samples_retained				12	6	6	6	p2.5-p97.5
+quartet_pairs			groups_all_features	seconds				12	274.913576126099	249.206925719977	431.149239760637	p2.5-p97.5
+quartet_pairs			groups_all_features	silhouette_group	all		baseline	12	0.65329093161449	0.543506370942403	0.818548968030226	p2.5-p97.5
+quartet_pairs			groups_all_features	silhouette_group	all		option	12	0.750422603565994	0.65907177322609	0.866970308871877	p2.5-p97.5
+quartet_pairs			groups_all_features	truth_bias	all	D5-D6	k163 uncentred positive	4	0.101490293330566	-0.0670115282461185	0.232561813088067	min-max
+quartet_pairs			groups_all_features	truth_bias	all	F7-D6	k163 uncentred positive	4	0.143233850080862	0.0544061744503753	0.242909598392227	min-max
+quartet_pairs			groups_all_features	truth_bias	all	M8-D6	k163 uncentred positive	4	0.193613291068477	0.0609945333157936	0.274553044434001	min-max
+quartet_pairs			groups_all_features	truth_calls_on_excluded_reference	all	D5-D6	k163	4	4158	2356	10243	min-max
+quartet_pairs			groups_all_features	truth_calls_on_excluded_reference	all	F7-D6	k163	4	5369.5	3236	11715	min-max
+quartet_pairs			groups_all_features	truth_calls_on_excluded_reference	all	M8-D6	k163	4	5073.5	3682	11383	min-max
+quartet_pairs			groups_all_features	truth_calls_outside_reference	all	D5-D6	k163	4	5129	4458	6947	min-max
+quartet_pairs			groups_all_features	truth_calls_outside_reference	all	F7-D6	k163	4	4562	4174	5907	min-max
+quartet_pairs			groups_all_features	truth_calls_outside_reference	all	M8-D6	k163	4	5443.5	5055	6970	min-max
+quartet_pairs			groups_all_features	truth_error_n	all	D5-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_error_n	all	D5-D6	k163 uncentred positive	4	1848	1836	1859	min-max
+quartet_pairs			groups_all_features	truth_error_n	all	F7-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_error_n	all	F7-D6	k163 uncentred positive	4	1413.5	1399	1415	min-max
+quartet_pairs			groups_all_features	truth_error_n	all	M8-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_error_n	all	M8-D6	k163 uncentred positive	4	1739.5	1718	1750	min-max
+quartet_pairs			groups_all_features	truth_n_calls	all	D5-D6	k163	4	1564	1529	1598	min-max
+quartet_pairs			groups_all_features	truth_n_calls	all	F7-D6	k163	4	1170.5	1152	1213	min-max
+quartet_pairs			groups_all_features	truth_n_calls	all	M8-D6	k163	4	1481.5	1356	1523	min-max
+quartet_pairs			groups_all_features	truth_n_false_calls	all	D5-D6	k163	4	10	1	78	min-max
+quartet_pairs			groups_all_features	truth_n_false_calls	all	F7-D6	k163	4	7	0	28	min-max
+quartet_pairs			groups_all_features	truth_n_false_calls	all	M8-D6	k163	4	8	4	37	min-max
+quartet_pairs			groups_all_features	truth_n_null_calls	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_null_calls	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_null_calls	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_nulls_tested	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_nulls_tested	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_nulls_tested	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positive_direction_only	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positive_direction_only	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positive_direction_only	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positive_no_sign	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positive_no_sign	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positive_no_sign	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_positives_tested	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			groups_all_features	truth_n_positives_tested	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			groups_all_features	truth_n_positives_tested	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			groups_all_features	truth_n_scored	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			groups_all_features	truth_n_scored	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			groups_all_features	truth_n_scored	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			groups_all_features	truth_n_tested	all	D5-D6	k163	4	23876.5	21943	26032	min-max
+quartet_pairs			groups_all_features	truth_n_tested	all	F7-D6	k163	4	24676	22257	26514	min-max
+quartet_pairs			groups_all_features	truth_n_tested	all	M8-D6	k163	4	24668	22421	26858	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls	all	D5-D6	k163	4	1535.5	1510	1575	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls	all	F7-D6	k163	4	1153	1145	1213	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls	all	M8-D6	k163	4	1461	1346	1517	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls_in_denominator	all	D5-D6	k163	4	1535.5	1510	1575	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls_in_denominator	all	F7-D6	k163	4	1153	1145	1213	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls_in_denominator	all	M8-D6	k163	4	1461	1346	1517	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls_outside_denominator	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls_outside_denominator	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_true_calls_outside_denominator	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_truth_not_scored	all	D5-D6	k163	4	47420	47420	47420	min-max
+quartet_pairs			groups_all_features	truth_n_truth_not_scored	all	F7-D6	k163	4	48949	48949	48949	min-max
+quartet_pairs			groups_all_features	truth_n_truth_not_scored	all	M8-D6	k163	4	47668	47668	47668	min-max
+quartet_pairs			groups_all_features	truth_n_unmapped	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_unmapped	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_unmapped	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			groups_all_features	truth_n_wrong_sign_calls	all	D5-D6	k163	4	10	1	78	min-max
+quartet_pairs			groups_all_features	truth_n_wrong_sign_calls	all	F7-D6	k163	4	7	0	28	min-max
+quartet_pairs			groups_all_features	truth_n_wrong_sign_calls	all	M8-D6	k163	4	8	4	37	min-max
+quartet_pairs			groups_all_features	truth_rmse	all	D5-D6	k163 uncentred positive	4	0.723959937399775	0.436142761817493	1.12879164114492	min-max
+quartet_pairs			groups_all_features	truth_rmse	all	F7-D6	k163 uncentred positive	4	0.796871071170029	0.51895509081496	1.15773686927821	min-max
+quartet_pairs			groups_all_features	truth_rmse	all	M8-D6	k163 uncentred positive	4	0.893956279530786	0.559012605035143	1.43263128769648	min-max
+quartet_pairs			groups_all_features	truth_tpr	all	D5-D6	k163	4	0.831207568198518	0.81270182992465	0.856909684439608	min-max
+quartet_pairs			groups_all_features	truth_tpr	all	F7-D6	k163	4	0.819484386879068	0.809187279151943	0.859065155807365	min-max
+quartet_pairs			groups_all_features	truth_tpr	all	M8-D6	k163	4	0.843363610859928	0.769142857142857	0.875866050808314	min-max
+quartet_pairs			groups_all_features	truth_tpr_denominator	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			groups_all_features	truth_tpr_denominator	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			groups_all_features	truth_tpr_denominator	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_automatic	calls_call_rate	all	D5-D6		4	0.466011780018078	0.302660054102795	0.739921010440699	min-max
+quartet_pairs			legacy_automatic	calls_call_rate	all	F7-D6		4	0.474845664610488	0.394257986251516	0.716347819392586	min-max
+quartet_pairs			legacy_automatic	calls_call_rate	all	M8-D6		4	0.509168268639595	0.459212345568886	0.749590896982152	min-max
+quartet_pairs			legacy_automatic	calls_calls	all	D5-D6		4	11323.5	6713	18922	min-max
+quartet_pairs			legacy_automatic	calls_calls	all	F7-D6		4	11948.5	8775	18610	min-max
+quartet_pairs			legacy_automatic	calls_calls	all	M8-D6		4	12735.5	10296	19697	min-max
+quartet_pairs			legacy_automatic	calls_down	all	D5-D6		4	5180.5	3433	8384	min-max
+quartet_pairs			legacy_automatic	calls_down	all	F7-D6		4	5419.5	4184	7984	min-max
+quartet_pairs			legacy_automatic	calls_down	all	M8-D6		4	5816.5	5103	8467	min-max
+quartet_pairs			legacy_automatic	calls_tested	all	D5-D6		4	23876.5	21943	26032	min-max
+quartet_pairs			legacy_automatic	calls_tested	all	F7-D6		4	24676	22257	26514	min-max
+quartet_pairs			legacy_automatic	calls_tested	all	M8-D6		4	24668	22421	26858	min-max
+quartet_pairs			legacy_automatic	calls_up	all	D5-D6		4	6143	3280	10538	min-max
+quartet_pairs			legacy_automatic	calls_up	all	F7-D6		4	6529	4591	10626	min-max
+quartet_pairs			legacy_automatic	calls_up	all	M8-D6		4	6919	5193	11230	min-max
+quartet_pairs			legacy_automatic	D_b_full	all		baseline	12	165.219441478491	144.341385394368	320.696925994113	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_b_full	all		option	12	163.116615754006	144.230388974712	320.412471084696	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_b_mean	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_b_mean	all		option	12	163.115821820307	144.230388974711	320.412438171529	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_b_primary	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_b_primary	all		option	12	163.115821820307	144.230388974711	320.412438171529	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_b_primary	all		sensitivity linear approximation of the test's model	12	163.115821820307	144.230388974711	320.412438171529	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_w	all		baseline	12	55.3792255850694	47.0944587573894	94.5472379803226	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_w	all		option	12	43.6106262700533	38.7158440992589	50.275251214363	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_w	all		sensitivity linear approximation of the test's model	12	43.6106262700534	38.715844099259	50.275251214363	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_w_df	all		baseline	12	68.3938830143068	62.8685132539354	104.40952707598	p2.5-p97.5
+quartet_pairs			legacy_automatic	D_w_df	all		option	12	60.4902953529799	54.7524718038944	66.9930760076036	p2.5-p97.5
+quartet_pairs			legacy_automatic	k_assay	all			12	2	1	2	p2.5-p97.5
+quartet_pairs			legacy_automatic	ks_distance	all	D5-D6	this cell	4	0.533102381546356	0.434967431557235	0.713042682101575	min-max
+quartet_pairs			legacy_automatic	ks_distance	all	F7-D6	this cell	4	0.537047873591405	0.484672158787934	0.692407174388947	min-max
+quartet_pairs			legacy_automatic	ks_distance	all	M8-D6	this cell	4	0.56372165853675	0.521456129561287	0.719104652265275	min-max
+quartet_pairs			legacy_automatic	n_common_features	all			12	24473	22008.175	26763.4	p2.5-p97.5
+quartet_pairs			legacy_automatic	n_unmapped_keys				12	0	0	0	p2.5-p97.5
+quartet_pairs			legacy_automatic	null_rate_p01	all	D5-D6		4	0.383221337756109	0.264923354373309	0.648340046142416	min-max
+quartet_pairs			legacy_automatic	null_rate_p01	all	F7-D6		4	0.393365000767244	0.323718380734151	0.631009661649794	min-max
+quartet_pairs			legacy_automatic	null_rate_p01	all	M8-D6		4	0.409742411233357	0.38370277864502	0.665791376488945	min-max
+quartet_pairs			legacy_automatic	null_rate_p05	all	D5-D6		4	0.549477619466999	0.43273219116321	0.760059437688187	min-max
+quartet_pairs			legacy_automatic	null_rate_p05	all	F7-D6		4	0.553177393468834	0.499893038976597	0.739212440817583	min-max
+quartet_pairs			legacy_automatic	null_rate_p05	all	M8-D6		4	0.583992479237933	0.538111591811248	0.767325037104692	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin01	4	13284.5	9598	19437	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin02	4	1914	1169	2003	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin03	4	1186.5	758	1364	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin04	4	879.5	525	1017	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin05	4	735	466	851	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin06	4	616	388	745	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin07	4	564.5	295	622	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin08	4	509.5	286	591	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin09	4	462	263	577	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin10	4	407.5	216	534	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin11	4	423	204	481	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin12	4	379.5	214	472	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin13	4	346.5	193	457	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin14	4	349	181	474	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin15	4	347.5	177	400	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin16	4	313.5	173	448	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin17	4	312.5	148	357	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin18	4	337.5	154	380	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin19	4	311.5	170	406	min-max
+quartet_pairs			legacy_automatic	p_hist	all	D5-D6	bin20	4	308	156	403	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin01	4	13873	11141	19204	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin02	4	1894.5	1214	1961	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin03	4	1190.5	789	1241	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin04	4	927	594	1005	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin05	4	750	459	797	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin06	4	643.5	410	702	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin07	4	576.5	319	615	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin08	4	467.5	358	553	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin09	4	459.5	286	520	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin10	4	407.5	248	478	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin11	4	405	260	460	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin12	4	370	244	440	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin13	4	369.5	208	435	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin14	4	352	228	382	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin15	4	343	193	387	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin16	4	338	219	369	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin17	4	332	183	371	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin18	4	287.5	179	351	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin19	4	293	181	402	min-max
+quartet_pairs			legacy_automatic	p_hist	all	F7-D6	bin20	4	307.5	203	360	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin01	4	14598.5	12065	20163	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin02	4	1814	1145	2031	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin03	4	1130.5	720	1361	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin04	4	850	489	920	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin05	4	716	390	772	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin06	4	576	382	656	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin07	4	520	311	563	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin08	4	473.5	290	519	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin09	4	413	250	455	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin10	4	390	234	420	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin11	4	359	215	381	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin12	4	352	232	400	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin13	4	328	185	347	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin14	4	315.5	191	337	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin15	4	314.5	181	332	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin16	4	294.5	189	329	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin17	4	303	204	313	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin18	4	268	174	333	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin19	4	289	160	306	min-max
+quartet_pairs			legacy_automatic	p_hist	all	M8-D6	bin20	4	287.5	172	313	min-max
+quartet_pairs			legacy_automatic	partial_r2_df_resid	all		baseline	12	4	4	4	p2.5-p97.5
+quartet_pairs			legacy_automatic	partial_r2_df_resid	all		option	12	2	2	3	p2.5-p97.5
+quartet_pairs			legacy_automatic	partial_r2_group	all		baseline	12	0.598216411849648	0.478675271287365	0.890949456328759	p2.5-p97.5
+quartet_pairs			legacy_automatic	partial_r2_group	all		option	12	0.876958039010365	0.707262938016461	0.954903554645736	p2.5-p97.5
+quartet_pairs			legacy_automatic	pi0	all	D5-D6		4	0.255153178339219	0.118970987044665	0.349457041766475	min-max
+quartet_pairs			legacy_automatic	pi0	all	F7-D6		4	0.242953923373173	0.143966649962471	0.307341768509796	min-max
+quartet_pairs			legacy_automatic	pi0	all	M8-D6		4	0.222371103599384	0.125671634269144	0.271065939644762	min-max
+quartet_pairs			legacy_automatic	ratio_D_b_primary	all			12	0.999039329381554	0.977832346926011	1.00016923235787	p2.5-p97.5
+quartet_pairs			legacy_automatic	ratio_D_w	all			12	0.862340085330083	0.456550278142757	0.927100190914366	p2.5-p97.5
+quartet_pairs			legacy_automatic	ratio_S	all			12	1.15951642504478	1.07724713175821	2.15524161267679	p2.5-p97.5
+quartet_pairs			legacy_automatic	ratio_S_df	all			12	1.07699663221505	1.03510557164419	1.67481423390201	p2.5-p97.5
+quartet_pairs			legacy_automatic	rle_abs_median	all		baseline	12	0.00339977921066759	0.000686388535110716	0.00872366914538908	p2.5-p97.5
+quartet_pairs			legacy_automatic	rle_abs_median	all		option	12	0.00108100647363693	0.00028904120327701	0.00601661549185765	p2.5-p97.5
+quartet_pairs			legacy_automatic	rle_abs_median	all		sensitivity	12	0.00108100647363731	0.000289041203275432	0.00601661549185466	p2.5-p97.5
+quartet_pairs			legacy_automatic	rle_iqr	all		baseline	12	0.290768857713026	0.253979437946231	0.48820356244245	p2.5-p97.5
+quartet_pairs			legacy_automatic	rle_iqr	all		option	12	0.153317629824923	0.105821172023767	0.276565070755702	p2.5-p97.5
+quartet_pairs			legacy_automatic	rle_iqr	all		sensitivity	12	0.153317629824922	0.105821172023768	0.276565070755708	p2.5-p97.5
+quartet_pairs			legacy_automatic	S	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			legacy_automatic	S	all		option	12	3.96945718473467	3.14474925172808	6.97614701809748	p2.5-p97.5
+quartet_pairs			legacy_automatic	S	all		sensitivity linear approximation of the test's model	12	3.96945718473466	3.14474925172808	6.97614701809747	p2.5-p97.5
+quartet_pairs			legacy_automatic	S_df	all		baseline	12	2.26025007890355	1.77099234947589	4.52372891580096	p2.5-p97.5
+quartet_pairs			legacy_automatic	S_df	all		option	12	2.80683009295556	2.32173687864816	5.00981667319661	p2.5-p97.5
+quartet_pairs			legacy_automatic	S_df	all		sensitivity linear approximation of the test's model	12	2.80683009295555	2.32173687864816	5.00981667319661	p2.5-p97.5
+quartet_pairs			legacy_automatic	S_mean	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			legacy_automatic	S_mean	all		option	12	3.96945718473467	3.14474925172808	6.97614701809748	p2.5-p97.5
+quartet_pairs			legacy_automatic	samples_matched			exact	12	6	6	6	p2.5-p97.5
+quartet_pairs			legacy_automatic	samples_retained				12	6	6	6	p2.5-p97.5
+quartet_pairs			legacy_automatic	seconds				12	115.677146673203	108.326927608251	174.479897809029	p2.5-p97.5
+quartet_pairs			legacy_automatic	silhouette_group	all		baseline	12	0.65329093161449	0.543506370942403	0.818548968030226	p2.5-p97.5
+quartet_pairs			legacy_automatic	silhouette_group	all		option	12	0.74868103509483	0.619047208714729	0.83345243044992	p2.5-p97.5
+quartet_pairs			legacy_automatic	truth_bias	all	D5-D6	k163 uncentred positive	4	0.103377139892635	-0.0321405474334109	0.271665222133855	min-max
+quartet_pairs			legacy_automatic	truth_bias	all	F7-D6	k163 uncentred positive	4	0.129553624073955	0.0240735603254744	0.327954648935653	min-max
+quartet_pairs			legacy_automatic	truth_bias	all	M8-D6	k163 uncentred positive	4	0.158485699049494	0.0564548365382254	0.351474457911584	min-max
+quartet_pairs			legacy_automatic	truth_calls_on_excluded_reference	all	D5-D6	k163	4	4451	1904	10319	min-max
+quartet_pairs			legacy_automatic	truth_calls_on_excluded_reference	all	F7-D6	k163	4	5988.5	3351	11522	min-max
+quartet_pairs			legacy_automatic	truth_calls_on_excluded_reference	all	M8-D6	k163	4	5715	3473	11202	min-max
+quartet_pairs			legacy_automatic	truth_calls_outside_reference	all	D5-D6	k163	4	5315.5	3287	6998	min-max
+quartet_pairs			legacy_automatic	truth_calls_outside_reference	all	F7-D6	k163	4	4764	4254	5904	min-max
+quartet_pairs			legacy_automatic	truth_calls_outside_reference	all	M8-D6	k163	4	5549.5	5355	7017	min-max
+quartet_pairs			legacy_automatic	truth_error_n	all	D5-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_error_n	all	D5-D6	k163 uncentred positive	4	1848	1836	1859	min-max
+quartet_pairs			legacy_automatic	truth_error_n	all	F7-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_error_n	all	F7-D6	k163 uncentred positive	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_automatic	truth_error_n	all	M8-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_error_n	all	M8-D6	k163 uncentred positive	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_automatic	truth_n_calls	all	D5-D6	k163	4	1557	1522	1605	min-max
+quartet_pairs			legacy_automatic	truth_n_calls	all	F7-D6	k163	4	1189	1170	1198	min-max
+quartet_pairs			legacy_automatic	truth_n_calls	all	M8-D6	k163	4	1473	1421	1521	min-max
+quartet_pairs			legacy_automatic	truth_n_false_calls	all	D5-D6	k163	4	13	1	80	min-max
+quartet_pairs			legacy_automatic	truth_n_false_calls	all	F7-D6	k163	4	12	1	29	min-max
+quartet_pairs			legacy_automatic	truth_n_false_calls	all	M8-D6	k163	4	9.5	3	36	min-max
+quartet_pairs			legacy_automatic	truth_n_null_calls	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_null_calls	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_null_calls	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_nulls_tested	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_nulls_tested	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_nulls_tested	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positive_direction_only	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positive_direction_only	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positive_direction_only	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positive_no_sign	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positive_no_sign	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positive_no_sign	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_positives_tested	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			legacy_automatic	truth_n_positives_tested	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_automatic	truth_n_positives_tested	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_automatic	truth_n_scored	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			legacy_automatic	truth_n_scored	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_automatic	truth_n_scored	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_automatic	truth_n_tested	all	D5-D6	k163	4	23876.5	21943	26032	min-max
+quartet_pairs			legacy_automatic	truth_n_tested	all	F7-D6	k163	4	24676	22257	26514	min-max
+quartet_pairs			legacy_automatic	truth_n_tested	all	M8-D6	k163	4	24668	22421	26858	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls	all	D5-D6	k163	4	1530.5	1521	1552	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls	all	F7-D6	k163	4	1172	1155	1193	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls	all	M8-D6	k163	4	1453.5	1408	1515	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls_in_denominator	all	D5-D6	k163	4	1530.5	1521	1552	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls_in_denominator	all	F7-D6	k163	4	1172	1155	1193	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls_in_denominator	all	M8-D6	k163	4	1453.5	1408	1515	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls_outside_denominator	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls_outside_denominator	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_true_calls_outside_denominator	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_truth_not_scored	all	D5-D6	k163	4	47420	47420	47420	min-max
+quartet_pairs			legacy_automatic	truth_n_truth_not_scored	all	F7-D6	k163	4	48949	48949	48949	min-max
+quartet_pairs			legacy_automatic	truth_n_truth_not_scored	all	M8-D6	k163	4	47668	47668	47668	min-max
+quartet_pairs			legacy_automatic	truth_n_unmapped	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_unmapped	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_unmapped	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_automatic	truth_n_wrong_sign_calls	all	D5-D6	k163	4	13	1	80	min-max
+quartet_pairs			legacy_automatic	truth_n_wrong_sign_calls	all	F7-D6	k163	4	12	1	29	min-max
+quartet_pairs			legacy_automatic	truth_n_wrong_sign_calls	all	M8-D6	k163	4	9.5	3	36	min-max
+quartet_pairs			legacy_automatic	truth_rmse	all	D5-D6	k163 uncentred positive	4	0.734445522442214	0.441803946607594	1.21708238156549	min-max
+quartet_pairs			legacy_automatic	truth_rmse	all	F7-D6	k163 uncentred positive	4	0.770157573775826	0.472508422775963	1.13500027051385	min-max
+quartet_pairs			legacy_automatic	truth_rmse	all	M8-D6	k163 uncentred positive	4	0.822730514145646	0.490616823326607	1.36010421215148	min-max
+quartet_pairs			legacy_automatic	truth_tpr	all	D5-D6	k163	4	0.827112647598656	0.820333512641205	0.845315904139434	min-max
+quartet_pairs			legacy_automatic	truth_tpr	all	F7-D6	k163	4	0.832984691235789	0.816254416961131	0.844900849858357	min-max
+quartet_pairs			legacy_automatic	truth_tpr	all	M8-D6	k163	4	0.839075368184808	0.804571428571429	0.874711316397229	min-max
+quartet_pairs			legacy_automatic	truth_tpr_denominator	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			legacy_automatic	truth_tpr_denominator	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_automatic	truth_tpr_denominator	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_manual	calls_call_rate	all	D5-D6		4	0.467663593171121	0.302660054102795	0.739921010440699	min-max
+quartet_pairs			legacy_manual	calls_call_rate	all	F7-D6		4	0.479765871687029	0.390528822392955	0.729242849994226	min-max
+quartet_pairs			legacy_manual	calls_call_rate	all	M8-D6		4	0.511984413573794	0.478703001650239	0.760627164440385	min-max
+quartet_pairs			legacy_manual	calls_calls	all	D5-D6		4	11366.5	6713	18922	min-max
+quartet_pairs			legacy_manual	calls_calls	all	F7-D6		4	12063.5	8692	18945	min-max
+quartet_pairs			legacy_manual	calls_calls	all	M8-D6		4	12808.5	10733	19987	min-max
+quartet_pairs			legacy_manual	calls_down	all	D5-D6		4	5195	3433	8384	min-max
+quartet_pairs			legacy_manual	calls_down	all	F7-D6		4	5390.5	4149	8024	min-max
+quartet_pairs			legacy_manual	calls_down	all	M8-D6		4	5819	5175	8498	min-max
+quartet_pairs			legacy_manual	calls_tested	all	D5-D6		4	23876.5	21943	26032	min-max
+quartet_pairs			legacy_manual	calls_tested	all	F7-D6		4	24676	22257	26514	min-max
+quartet_pairs			legacy_manual	calls_tested	all	M8-D6		4	24668	22421	26858	min-max
+quartet_pairs			legacy_manual	calls_up	all	D5-D6		4	6171.5	3280	10538	min-max
+quartet_pairs			legacy_manual	calls_up	all	F7-D6		4	6673	4543	10921	min-max
+quartet_pairs			legacy_manual	calls_up	all	M8-D6		4	6989.5	5558	11489	min-max
+quartet_pairs			legacy_manual	D_b_full	all		baseline	12	165.219441478491	144.341385394368	320.696925994113	p2.5-p97.5
+quartet_pairs			legacy_manual	D_b_full	all		option	12	163.081280923307	144.220923079911	320.389864468194	p2.5-p97.5
+quartet_pairs			legacy_manual	D_b_mean	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			legacy_manual	D_b_mean	all		option	12	163.081280923307	144.220923079911	320.389864468194	p2.5-p97.5
+quartet_pairs			legacy_manual	D_b_primary	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			legacy_manual	D_b_primary	all		option	12	163.081280923307	144.220923079911	320.389864468194	p2.5-p97.5
+quartet_pairs			legacy_manual	D_b_primary	all		sensitivity linear approximation of the test's model	12	163.081280923307	144.220923079911	320.389864468194	p2.5-p97.5
+quartet_pairs			legacy_manual	D_w	all		baseline	12	55.3792255850694	47.0944587573894	94.5472379803226	p2.5-p97.5
+quartet_pairs			legacy_manual	D_w	all		option	12	41.7110554396672	38.1570823914861	45.2226105620992	p2.5-p97.5
+quartet_pairs			legacy_manual	D_w	all		sensitivity linear approximation of the test's model	12	41.7110554396672	38.1570823914861	45.2226105620991	p2.5-p97.5
+quartet_pairs			legacy_manual	D_w_df	all		baseline	12	68.3938830143068	62.8685132539354	104.40952707598	p2.5-p97.5
+quartet_pairs			legacy_manual	D_w_df	all		option	12	58.9883403036736	53.9622634186274	63.9544291828373	p2.5-p97.5
+quartet_pairs			legacy_manual	k_assay	all			12	2	2	2	p2.5-p97.5
+quartet_pairs			legacy_manual	ks_distance	all	D5-D6	this cell	4	0.533713858249622	0.434967431557235	0.713042682101575	min-max
+quartet_pairs			legacy_manual	ks_distance	all	F7-D6	this cell	4	0.541894505316322	0.49053686379921	0.704250725824366	min-max
+quartet_pairs			legacy_manual	ks_distance	all	M8-D6	this cell	4	0.565203566060918	0.544081096694136	0.729851264511286	min-max
+quartet_pairs			legacy_manual	n_common_features	all			12	24473	22008.175	26763.4	p2.5-p97.5
+quartet_pairs			legacy_manual	n_unmapped_keys				12	0	0	0	p2.5-p97.5
+quartet_pairs			legacy_manual	null_rate_p01	all	D5-D6		4	0.384930772298211	0.264923354373309	0.648340046142416	min-max
+quartet_pairs			legacy_manual	null_rate_p01	all	F7-D6		4	0.392273998328532	0.32277485734825	0.642441972362293	min-max
+quartet_pairs			legacy_manual	null_rate_p01	all	M8-D6		4	0.412397356428917	0.387716872574818	0.674772614834266	min-max
+quartet_pairs			legacy_manual	null_rate_p05	all	D5-D6		4	0.551052604101295	0.43273219116321	0.760059437688187	min-max
+quartet_pairs			legacy_manual	null_rate_p05	all	F7-D6		4	0.559239371625118	0.497551332165162	0.750798722044728	min-max
+quartet_pairs			legacy_manual	null_rate_p05	all	M8-D6		4	0.585900128157296	0.559921502163151	0.778247136278875	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin01	4	13325.5	9598	19437	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin02	4	1891.5	1169	2003	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin03	4	1186.5	758	1364	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin04	4	863.5	525	1017	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin05	4	736	466	851	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin06	4	627	388	745	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin07	4	562.5	295	622	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin08	4	506	286	591	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin09	4	457.5	263	577	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin10	4	419.5	216	534	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin11	4	407	204	481	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin12	4	386.5	214	472	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin13	4	357	193	457	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin14	4	335.5	181	474	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin15	4	344.5	177	400	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin16	4	318	173	448	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin17	4	313.5	148	357	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin18	4	317.5	154	380	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin19	4	317	170	406	min-max
+quartet_pairs			legacy_manual	p_hist	all	D5-D6	bin20	4	315.5	156	403	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin01	4	14022.5	11074	19505	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin02	4	1953.5	1197	2002	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin03	4	1209	775	1249	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin04	4	904.5	593	960	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin05	4	752	446	793	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin06	4	644	373	731	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin07	4	551	319	608	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin08	4	478	304	526	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin09	4	461.5	273	488	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin10	4	405.5	246	472	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin11	4	399.5	244	429	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin12	4	374.5	196	433	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin13	4	361	205	403	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin14	4	348	196	398	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin15	4	321.5	206	367	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin16	4	330.5	191	358	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin17	4	323.5	172	339	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin18	4	292.5	181	340	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin19	4	295	166	368	min-max
+quartet_pairs			legacy_manual	p_hist	all	F7-D6	bin20	4	309	191	333	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin01	4	14648.5	12554	20450	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin02	4	1830.5	1152	2027	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin03	4	1121	698	1309	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin04	4	857.5	479	945	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin05	4	689	380	777	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin06	4	555.5	342	615	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin07	4	510.5	318	528	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin08	4	453	246	511	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin09	4	415	241	439	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin10	4	377.5	233	394	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin11	4	367.5	190	382	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin12	4	323	189	371	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin13	4	331	196	339	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin14	4	301	166	356	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin15	4	291.5	172	317	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin16	4	284.5	166	352	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin17	4	292.5	169	298	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin18	4	269	169	317	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin19	4	276	163	296	min-max
+quartet_pairs			legacy_manual	p_hist	all	M8-D6	bin20	4	266.5	158	290	min-max
+quartet_pairs			legacy_manual	partial_r2_df_resid	all		baseline	12	4	4	4	p2.5-p97.5
+quartet_pairs			legacy_manual	partial_r2_df_resid	all		option	12	2	2	2	p2.5-p97.5
+quartet_pairs			legacy_manual	partial_r2_group	all		baseline	12	0.598216411849648	0.478675271287365	0.890949456328759	p2.5-p97.5
+quartet_pairs			legacy_manual	partial_r2_group	all		option	12	0.877490867466421	0.760690545258581	0.967049195372918	p2.5-p97.5
+quartet_pairs			legacy_manual	pi0	all	D5-D6		4	0.257943018404472	0.118970987044665	0.349457041766475	min-max
+quartet_pairs			legacy_manual	pi0	all	F7-D6		4	0.243584022736657	0.13589590689291	0.285226131617056	min-max
+quartet_pairs			legacy_manual	pi0	all	M8-D6		4	0.218293854072316	0.118448030993602	0.234699448767766	min-max
+quartet_pairs			legacy_manual	ratio_D_b_primary	all			12	0.998981884103819	0.978600102233353	0.999521575938984	p2.5-p97.5
+quartet_pairs			legacy_manual	ratio_D_w	all			12	0.731993875010452	0.456526617448207	0.923413252612959	p2.5-p97.5
+quartet_pairs			legacy_manual	ratio_S	all			12	1.36515816456273	1.08186807912166	2.15543895762772	p2.5-p97.5
+quartet_pairs			legacy_manual	ratio_S_df	all			12	1.19506107459383	1.03962521246531	1.67496846353297	p2.5-p97.5
+quartet_pairs			legacy_manual	rle_abs_median	all		baseline	12	0.00339977921066759	0.000686388535110716	0.00872366914538908	p2.5-p97.5
+quartet_pairs			legacy_manual	rle_abs_median	all		option	12	0.000927817204997627	0.000115166628528676	0.00293191612086302	p2.5-p97.5
+quartet_pairs			legacy_manual	rle_abs_median	all		sensitivity	12	0.000927817204997572	0.000115166628529965	0.00293191612086427	p2.5-p97.5
+quartet_pairs			legacy_manual	rle_iqr	all		baseline	12	0.290768857713026	0.253979437946231	0.48820356244245	p2.5-p97.5
+quartet_pairs			legacy_manual	rle_iqr	all		option	12	0.138132910797886	0.106380315378577	0.207329465804999	p2.5-p97.5
+quartet_pairs			legacy_manual	rle_iqr	all		sensitivity	12	0.138132910797886	0.106380315378572	0.207329465805	p2.5-p97.5
+quartet_pairs			legacy_manual	S	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			legacy_manual	S	all		option	12	3.97431368194826	3.32160599721416	7.67866976873138	p2.5-p97.5
+quartet_pairs			legacy_manual	S	all		sensitivity linear approximation of the test's model	12	3.97431368194826	3.32160599721416	7.67866976873139	p2.5-p97.5
+quartet_pairs			legacy_manual	S_df	all		baseline	12	2.26025007890355	1.77099234947589	4.52372891580096	p2.5-p97.5
+quartet_pairs			legacy_manual	S_df	all		option	12	2.81026415506808	2.34873012506004	5.4296394639621	p2.5-p97.5
+quartet_pairs			legacy_manual	S_df	all		sensitivity linear approximation of the test's model	12	2.81026415506808	2.34873012506003	5.4296394639621	p2.5-p97.5
+quartet_pairs			legacy_manual	S_mean	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			legacy_manual	S_mean	all		option	12	3.97431368194826	3.32160599721416	7.67866976873138	p2.5-p97.5
+quartet_pairs			legacy_manual	samples_matched			exact	12	6	6	6	p2.5-p97.5
+quartet_pairs			legacy_manual	samples_retained				12	6	6	6	p2.5-p97.5
+quartet_pairs			legacy_manual	seconds				12	115.204134106637	108.178799349069	172.156461519003	p2.5-p97.5
+quartet_pairs			legacy_manual	silhouette_group	all		baseline	12	0.65329093161449	0.543506370942403	0.818548968030226	p2.5-p97.5
+quartet_pairs			legacy_manual	silhouette_group	all		option	12	0.750472849310458	0.677688097581116	0.861496617382722	p2.5-p97.5
+quartet_pairs			legacy_manual	truth_bias	all	D5-D6	k163 uncentred positive	4	0.103377139892635	-0.0321405474334109	0.270213390829762	min-max
+quartet_pairs			legacy_manual	truth_bias	all	F7-D6	k163 uncentred positive	4	0.146514617207123	0.055105374688844	0.327954648935653	min-max
+quartet_pairs			legacy_manual	truth_bias	all	M8-D6	k163 uncentred positive	4	0.190944930405479	0.0561706089071081	0.377927335610586	min-max
+quartet_pairs			legacy_manual	truth_calls_on_excluded_reference	all	D5-D6	k163	4	4485.5	1904	10319	min-max
+quartet_pairs			legacy_manual	truth_calls_on_excluded_reference	all	F7-D6	k163	4	6069.5	3304	11804	min-max
+quartet_pairs			legacy_manual	truth_calls_on_excluded_reference	all	M8-D6	k163	4	5773	3786	11443	min-max
+quartet_pairs			legacy_manual	truth_calls_outside_reference	all	D5-D6	k163	4	5323	3287	6998	min-max
+quartet_pairs			legacy_manual	truth_calls_outside_reference	all	F7-D6	k163	4	4789.5	4230	5945	min-max
+quartet_pairs			legacy_manual	truth_calls_outside_reference	all	M8-D6	k163	4	5566	5470	7041	min-max
+quartet_pairs			legacy_manual	truth_error_n	all	D5-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_error_n	all	D5-D6	k163 uncentred positive	4	1848	1836	1859	min-max
+quartet_pairs			legacy_manual	truth_error_n	all	F7-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_error_n	all	F7-D6	k163 uncentred positive	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_manual	truth_error_n	all	M8-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_error_n	all	M8-D6	k163 uncentred positive	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_manual	truth_n_calls	all	D5-D6	k163	4	1558	1522	1605	min-max
+quartet_pairs			legacy_manual	truth_n_calls	all	F7-D6	k163	4	1197	1158	1211	min-max
+quartet_pairs			legacy_manual	truth_n_calls	all	M8-D6	k163	4	1488	1423	1520	min-max
+quartet_pairs			legacy_manual	truth_n_false_calls	all	D5-D6	k163	4	13	1	80	min-max
+quartet_pairs			legacy_manual	truth_n_false_calls	all	F7-D6	k163	4	12	1	30	min-max
+quartet_pairs			legacy_manual	truth_n_false_calls	all	M8-D6	k163	4	9.5	4	38	min-max
+quartet_pairs			legacy_manual	truth_n_null_calls	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_null_calls	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_null_calls	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_nulls_tested	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_nulls_tested	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_nulls_tested	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positive_direction_only	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positive_direction_only	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positive_direction_only	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positive_no_sign	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positive_no_sign	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positive_no_sign	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_positives_tested	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			legacy_manual	truth_n_positives_tested	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_manual	truth_n_positives_tested	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_manual	truth_n_scored	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			legacy_manual	truth_n_scored	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_manual	truth_n_scored	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			legacy_manual	truth_n_tested	all	D5-D6	k163	4	23876.5	21943	26032	min-max
+quartet_pairs			legacy_manual	truth_n_tested	all	F7-D6	k163	4	24676	22257	26514	min-max
+quartet_pairs			legacy_manual	truth_n_tested	all	M8-D6	k163	4	24668	22421	26858	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls	all	D5-D6	k163	4	1531.5	1521	1552	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls	all	F7-D6	k163	4	1171.5	1155	1210	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls	all	M8-D6	k163	4	1467	1410	1514	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls_in_denominator	all	D5-D6	k163	4	1531.5	1521	1552	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls_in_denominator	all	F7-D6	k163	4	1171.5	1155	1210	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls_in_denominator	all	M8-D6	k163	4	1467	1410	1514	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls_outside_denominator	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls_outside_denominator	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_true_calls_outside_denominator	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_truth_not_scored	all	D5-D6	k163	4	47420	47420	47420	min-max
+quartet_pairs			legacy_manual	truth_n_truth_not_scored	all	F7-D6	k163	4	48949	48949	48949	min-max
+quartet_pairs			legacy_manual	truth_n_truth_not_scored	all	M8-D6	k163	4	47668	47668	47668	min-max
+quartet_pairs			legacy_manual	truth_n_unmapped	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_unmapped	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_unmapped	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			legacy_manual	truth_n_wrong_sign_calls	all	D5-D6	k163	4	13	1	80	min-max
+quartet_pairs			legacy_manual	truth_n_wrong_sign_calls	all	F7-D6	k163	4	12	1	30	min-max
+quartet_pairs			legacy_manual	truth_n_wrong_sign_calls	all	M8-D6	k163	4	9.5	4	38	min-max
+quartet_pairs			legacy_manual	truth_rmse	all	D5-D6	k163 uncentred positive	4	0.734445522442214	0.441803946607594	1.23792886396953	min-max
+quartet_pairs			legacy_manual	truth_rmse	all	F7-D6	k163 uncentred positive	4	0.808439187935072	0.529111915342215	1.13500027051385	min-max
+quartet_pairs			legacy_manual	truth_rmse	all	M8-D6	k163 uncentred positive	4	0.869804735049812	0.516039510653303	1.59543813163668	min-max
+quartet_pairs			legacy_manual	truth_tpr	all	D5-D6	k163	4	0.827650860731056	0.820333512641205	0.845315904139434	min-max
+quartet_pairs			legacy_manual	truth_tpr	all	F7-D6	k163	4	0.828695913537433	0.824028268551237	0.856940509915014	min-max
+quartet_pairs			legacy_manual	truth_tpr	all	M8-D6	k163	4	0.846822225761375	0.805714285714286	0.874133949191686	min-max
+quartet_pairs			legacy_manual	truth_tpr_denominator	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			legacy_manual	truth_tpr_denominator	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			legacy_manual	truth_tpr_denominator	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			none	calls_call_rate	all	D5-D6		4	0.413037591000899	0.332897971727105	0.727446916669925	min-max
+quartet_pairs			none	calls_call_rate	all	F7-D6		4	0.41054007505593	0.300633627517538	0.72073597906001	min-max
+quartet_pairs			none	calls_call_rate	all	M8-D6		4	0.466018723243085	0.315325042817782	0.749514784792785	min-max
+quartet_pairs			none	calls_calls	all	D5-D6		4	9110	8666	18603	min-max
+quartet_pairs			none	calls_calls	all	F7-D6		4	9373	7971	18724	min-max
+quartet_pairs			none	calls_calls	all	M8-D6		4	10598	8469	19695	min-max
+quartet_pairs			none	calls_down	all	D5-D6		4	4685	4309	8372	min-max
+quartet_pairs			none	calls_down	all	F7-D6		4	4766	3844	8082	min-max
+quartet_pairs			none	calls_down	all	M8-D6		4	5386.5	4243	8547	min-max
+quartet_pairs			none	calls_tested	all	D5-D6		4	23876.5	21943	26032	min-max
+quartet_pairs			none	calls_tested	all	F7-D6		4	24676	22257	26514	min-max
+quartet_pairs			none	calls_tested	all	M8-D6		4	24668	22421	26858	min-max
+quartet_pairs			none	calls_up	all	D5-D6		4	4527	4153	10231	min-max
+quartet_pairs			none	calls_up	all	F7-D6		4	4607	4127	10642	min-max
+quartet_pairs			none	calls_up	all	M8-D6		4	5211.5	4226	11148	min-max
+quartet_pairs			none	D_b_full	all		baseline	12	165.219441478491	144.341385394368	320.696925994113	p2.5-p97.5
+quartet_pairs			none	D_b_full	all		option	12	165.219441478491	144.341385394368	320.696925994113	p2.5-p97.5
+quartet_pairs			none	D_b_mean	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			none	D_b_mean	all		option	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			none	D_b_primary	all		baseline	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			none	D_b_primary	all		option	12	165.218648623652	144.34119737824	320.696877506069	p2.5-p97.5
+quartet_pairs			none	D_w	all		baseline	12	55.3792255850694	47.0944587573894	94.5472379803226	p2.5-p97.5
+quartet_pairs			none	D_w	all		option	12	55.3792255850694	47.0944587573894	94.5472379803226	p2.5-p97.5
+quartet_pairs			none	D_w_df	all		baseline	12	68.3938830143068	62.8685132539354	104.40952707598	p2.5-p97.5
+quartet_pairs			none	D_w_df	all		option	12	68.3938830143068	62.8685132539354	104.40952707598	p2.5-p97.5
+quartet_pairs			none	k_assay	all			12	0	0	0	p2.5-p97.5
+quartet_pairs			none	ks_distance	all	D5-D6	this cell	4	0.477305593060721	0.429136336316307	0.700594833669744	min-max
+quartet_pairs			none	ks_distance	all	F7-D6	this cell	4	0.474597744702651	0.409862881116196	0.692928657484925	min-max
+quartet_pairs			none	ks_distance	all	M8-D6	this cell	4	0.516090964355933	0.419917343939114	0.716060976274074	min-max
+quartet_pairs			none	n_common_features	all			12	24473	22008.175	26763.4	p2.5-p97.5
+quartet_pairs			none	n_unmapped_keys				12	0	0	0	p2.5-p97.5
+quartet_pairs			none	null_rate_p01	all	D5-D6		4	0.353433321606637	0.29179471419791	0.64826183865796	min-max
+quartet_pairs			none	null_rate_p01	all	F7-D6		4	0.350952473856658	0.268612808327676	0.643635243850803	min-max
+quartet_pairs			none	null_rate_p01	all	M8-D6		4	0.396255028562646	0.277421997170303	0.673402595425657	min-max
+quartet_pairs			none	null_rate_p05	all	D5-D6		4	0.496406932799535	0.438575599262446	0.749032182379854	min-max
+quartet_pairs			none	null_rate_p05	all	F7-D6		4	0.495977954109058	0.416723240552161	0.740482697563417	min-max
+quartet_pairs			none	null_rate_p05	all	M8-D6		4	0.539413347902247	0.427321468463772	0.764508886098109	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin01	4	11292	10733	19155	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin02	4	1695	1100	2176	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin03	4	1127.5	697	1447	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin04	4	903	606	1154	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin05	4	758.5	454	1031	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin06	4	650.5	359	791	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin07	4	579	347	807	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin08	4	537.5	295	752	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin09	4	485	283	648	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin10	4	479.5	281	600	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin11	4	451.5	235	604	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin12	4	422.5	220	579	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin13	4	405.5	226	571	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin14	4	394	193	559	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin15	4	380	195	509	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin16	4	359	185	498	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin17	4	359.5	188	453	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin18	4	373	190	498	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin19	4	379.5	178	470	min-max
+quartet_pairs			none	p_hist	all	D5-D6	bin20	4	371.5	186	468	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin01	4	11420.5	10849	19237	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin02	4	1732.5	1142	2285	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin03	4	1185.5	753	1499	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin04	4	907.5	576	1246	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin05	4	817	491	1020	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin06	4	674	385	959	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin07	4	621	377	802	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin08	4	545.5	279	794	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin09	4	518	314	667	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin10	4	484	269	661	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin11	4	446	258	640	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin12	4	444.5	244	620	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin13	4	414	229	616	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin14	4	399.5	196	566	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin15	4	417.5	212	557	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin16	4	380.5	226	489	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin17	4	373	201	529	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin18	4	380	204	538	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin19	4	368	189	493	min-max
+quartet_pairs			none	p_hist	all	F7-D6	bin20	4	386.5	197	484	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin01	4	12267.5	11477	20089	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin02	4	1705.5	1126	2282	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin03	4	1115.5	698	1533	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin04	4	851	447	1234	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin05	4	728.5	425	1015	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin06	4	616.5	380	881	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin07	4	538.5	343	836	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin08	4	491	281	763	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin09	4	438.5	268	698	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin10	4	441	231	635	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin11	4	407	224	594	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin12	4	366	244	590	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin13	4	380	202	601	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin14	4	370	207	581	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin15	4	344	189	533	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin16	4	328	206	523	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin17	4	335.5	198	491	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin18	4	329	181	548	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin19	4	332.5	160	531	min-max
+quartet_pairs			none	p_hist	all	M8-D6	bin20	4	354.5	178	512	min-max
+quartet_pairs			none	partial_r2_df_resid	all		baseline	12	4	4	4	p2.5-p97.5
+quartet_pairs			none	partial_r2_df_resid	all		option	12	4	4	4	p2.5-p97.5
+quartet_pairs			none	partial_r2_group	all		baseline	12	0.598216411849648	0.478675271287365	0.890949456328759	p2.5-p97.5
+quartet_pairs			none	partial_r2_group	all		option	12	0.598216411849648	0.478675271287365	0.890949456328759	p2.5-p97.5
+quartet_pairs			none	pi0	all	D5-D6		4	0.329624768058418	0.138963169430345	0.351161380920178	min-max
+quartet_pairs			none	pi0	all	F7-D6		4	0.324961050669095	0.146092966301596	0.361354518108574	min-max
+quartet_pairs			none	pi0	all	M8-D6		4	0.295925404654854	0.128530010521912	0.377692367234755	min-max
+quartet_pairs			none	ratio_D_b_primary	all			12	1	1	1	p2.5-p97.5
+quartet_pairs			none	ratio_D_w	all			12	1	1	1	p2.5-p97.5
+quartet_pairs			none	ratio_S	all			12	1	1	1	p2.5-p97.5
+quartet_pairs			none	ratio_S_df	all			12	1	1	1	p2.5-p97.5
+quartet_pairs			none	rle_abs_median	all		baseline	12	0.00339977921066759	0.000686388535110716	0.00872366914538908	p2.5-p97.5
+quartet_pairs			none	rle_abs_median	all		option	12	0.00339977921066759	0.000686388535110716	0.00872366914538908	p2.5-p97.5
+quartet_pairs			none	rle_iqr	all		baseline	12	0.290768857713026	0.253979437946231	0.48820356244245	p2.5-p97.5
+quartet_pairs			none	rle_iqr	all		option	12	0.290768857713026	0.253979437946231	0.48820356244245	p2.5-p97.5
+quartet_pairs			none	S	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			none	S	all		option	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			none	S_df	all		baseline	12	2.26025007890355	1.77099234947589	4.52372891580096	p2.5-p97.5
+quartet_pairs			none	S_df	all		option	12	2.26025007890355	1.77099234947589	4.52372891580096	p2.5-p97.5
+quartet_pairs			none	S_mean	all		baseline	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			none	S_mean	all		option	12	3.01285701671764	1.95744726907606	5.58501550524631	p2.5-p97.5
+quartet_pairs			none	samples_matched			exact	12	6	6	6	p2.5-p97.5
+quartet_pairs			none	samples_retained				12	6	6	6	p2.5-p97.5
+quartet_pairs			none	seconds				12	83.8138941526413	78.1950002849102	130.215634274482	p2.5-p97.5
+quartet_pairs			none	silhouette_group	all		baseline	12	0.65329093161449	0.543506370942403	0.818548968030226	p2.5-p97.5
+quartet_pairs			none	silhouette_group	all		option	12	0.65329093161449	0.543506370942403	0.818548968030226	p2.5-p97.5
+quartet_pairs			none	truth_bias	all	D5-D6	k163 uncentred positive	4	0.0441668262391226	-0.0670115282461185	0.13612325951646	min-max
+quartet_pairs			none	truth_bias	all	F7-D6	k163 uncentred positive	4	0.0574343636230385	0.00390062226952276	0.167713874670571	min-max
+quartet_pairs			none	truth_bias	all	M8-D6	k163 uncentred positive	4	0.0711354504912433	-0.00245229188997565	0.216375775341826	min-max
+quartet_pairs			none	truth_calls_on_excluded_reference	all	D5-D6	k163	4	3032	2654	10108	min-max
+quartet_pairs			none	truth_calls_on_excluded_reference	all	F7-D6	k163	4	3974.5	3284	11559	min-max
+quartet_pairs			none	truth_calls_on_excluded_reference	all	M8-D6	k163	4	3775	3494	11187	min-max
+quartet_pairs			none	truth_calls_outside_reference	all	D5-D6	k163	4	4848.5	3985	6902	min-max
+quartet_pairs			none	truth_calls_outside_reference	all	F7-D6	k163	4	4440.5	3282	5976	min-max
+quartet_pairs			none	truth_calls_outside_reference	all	M8-D6	k163	4	5383	3719	7030	min-max
+quartet_pairs			none	truth_error_n	all	D5-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			none	truth_error_n	all	D5-D6	k163 uncentred positive	4	1848	1836	1859	min-max
+quartet_pairs			none	truth_error_n	all	F7-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			none	truth_error_n	all	F7-D6	k163 uncentred positive	4	1413.5	1399	1415	min-max
+quartet_pairs			none	truth_error_n	all	M8-D6	k163 uncentred null	4	0	0	0	min-max
+quartet_pairs			none	truth_error_n	all	M8-D6	k163 uncentred positive	4	1739.5	1718	1750	min-max
+quartet_pairs			none	truth_n_calls	all	D5-D6	k163	4	1579.5	1327	1593	min-max
+quartet_pairs			none	truth_n_calls	all	F7-D6	k163	4	1185.5	935	1204	min-max
+quartet_pairs			none	truth_n_calls	all	M8-D6	k163	4	1469	1182	1494	min-max
+quartet_pairs			none	truth_n_false_calls	all	D5-D6	k163	4	4	0	79	min-max
+quartet_pairs			none	truth_n_false_calls	all	F7-D6	k163	4	3	1	29	min-max
+quartet_pairs			none	truth_n_false_calls	all	M8-D6	k163	4	6	3	36	min-max
+quartet_pairs			none	truth_n_null_calls	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_null_calls	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_null_calls	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_nulls_tested	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_nulls_tested	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_nulls_tested	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positive_direction_only	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positive_direction_only	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positive_direction_only	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positive_no_sign	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positive_no_sign	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positive_no_sign	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_positives_tested	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			none	truth_n_positives_tested	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			none	truth_n_positives_tested	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			none	truth_n_scored	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			none	truth_n_scored	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			none	truth_n_scored	all	M8-D6	k163	4	1739.5	1718	1750	min-max
+quartet_pairs			none	truth_n_tested	all	D5-D6	k163	4	23876.5	21943	26032	min-max
+quartet_pairs			none	truth_n_tested	all	F7-D6	k163	4	24676	22257	26514	min-max
+quartet_pairs			none	truth_n_tested	all	M8-D6	k163	4	24668	22421	26858	min-max
+quartet_pairs			none	truth_n_true_calls	all	D5-D6	k163	4	1544.5	1320	1583	min-max
+quartet_pairs			none	truth_n_true_calls	all	F7-D6	k163	4	1170	931	1203	min-max
+quartet_pairs			none	truth_n_true_calls	all	M8-D6	k163	4	1449.5	1175	1489	min-max
+quartet_pairs			none	truth_n_true_calls_in_denominator	all	D5-D6	k163	4	1544.5	1320	1583	min-max
+quartet_pairs			none	truth_n_true_calls_in_denominator	all	F7-D6	k163	4	1170	931	1203	min-max
+quartet_pairs			none	truth_n_true_calls_in_denominator	all	M8-D6	k163	4	1449.5	1175	1489	min-max
+quartet_pairs			none	truth_n_true_calls_outside_denominator	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_true_calls_outside_denominator	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_true_calls_outside_denominator	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_truth_not_scored	all	D5-D6	k163	4	47420	47420	47420	min-max
+quartet_pairs			none	truth_n_truth_not_scored	all	F7-D6	k163	4	48949	48949	48949	min-max
+quartet_pairs			none	truth_n_truth_not_scored	all	M8-D6	k163	4	47668	47668	47668	min-max
+quartet_pairs			none	truth_n_unmapped	all	D5-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_unmapped	all	F7-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_unmapped	all	M8-D6	k163	4	0	0	0	min-max
+quartet_pairs			none	truth_n_wrong_sign_calls	all	D5-D6	k163	4	4	0	79	min-max
+quartet_pairs			none	truth_n_wrong_sign_calls	all	F7-D6	k163	4	3	1	29	min-max
+quartet_pairs			none	truth_n_wrong_sign_calls	all	M8-D6	k163	4	6	3	36	min-max
+quartet_pairs			none	truth_rmse	all	D5-D6	k163 uncentred positive	4	0.615459927927354	0.413422789574799	0.961909720636079	min-max
+quartet_pairs			none	truth_rmse	all	F7-D6	k163 uncentred positive	4	0.644250611788592	0.458193126586486	0.998867214079108	min-max
+quartet_pairs			none	truth_rmse	all	M8-D6	k163 uncentred positive	4	0.639180733540063	0.47022736955242	1.11269874693069	min-max
+quartet_pairs			none	truth_tpr	all	D5-D6	k163	4	0.83566301865875	0.710441334768568	0.862200435729848	min-max
+quartet_pairs			none	truth_tpr	all	F7-D6	k163	4	0.831623799937866	0.657950530035336	0.851983002832861	min-max
+quartet_pairs			none	truth_tpr	all	M8-D6	k163	4	0.836747079477008	0.671428571428571	0.859699769053118	min-max
+quartet_pairs			none	truth_tpr_denominator	all	D5-D6	k163	4	1848	1836	1859	min-max
+quartet_pairs			none	truth_tpr_denominator	all	F7-D6	k163	4	1413.5	1399	1415	min-max
+quartet_pairs			none	truth_tpr_denominator	all	M8-D6	k163	4	1739.5	1718	1750	min-max

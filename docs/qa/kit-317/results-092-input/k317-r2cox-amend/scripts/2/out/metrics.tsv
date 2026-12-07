@@ -1,0 +1,748 @@
+run	set	unit	level	option	variant	design	measure	assay	contrast	detail	value	status
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			cell_status			completed	NA	completed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			seconds				455.150104522705	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			samples_retained				6	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			k_recorded			1	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			n_unmapped_keys				32	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			samples_matched			lowercased	6	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			k_assay	all			1	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			n_common_features	all			4500	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			pca_status	all			NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_w	all		option	16.3124385250349	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_b_primary	all		option	61.740617912227	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_b_mean	all		option	61.740617912227	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			S	all		option	3.7848797295066	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			S_mean	all		option	3.7848797295066	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_w_df	all		option	22.0200836478643	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_b_full	all		option	61.740644218031	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			S_df	all		option	2.80383331895377	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_w	all		baseline	18.0453689418048	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_b_primary	all		baseline	61.7259412356853	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_b_mean	all		baseline	61.7259412356853	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			S	all		baseline	3.42059735296892	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			S_mean	all		baseline	3.42059735296892	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_w_df	all		baseline	23.2072651504794	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			D_b_full	all		baseline	61.7266577637526	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			S_df	all		baseline	2.65979887606349	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			ratio_D_w	all			0.90396813596006	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			ratio_D_b_primary	all			1.00023777161187	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			ratio_S	all			1.10649671357007	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			ratio_S_df	all			1.05415238128962	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			words_D_w	all		tighter	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			words_D_b	all		further apart	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			words_S	all		more separated	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			rle_abs_median	all		option	0.00190863085060045	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			rle_iqr	all		option	0.332271220562387	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			rle_abs_median	all		baseline	0.00339372419033701	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			rle_iqr	all		baseline	0.366332947114387	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			silhouette_group	all		option	0.671901817290845	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			lisi_group	all		option	NA	not computed: too few samples
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			lisi_group_full_space	all		option	NA	not computed: too few samples
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			silhouette_batch	all		option	NA	no batch
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			lisi_batch	all		option	NA	no batch
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			silhouette_group	all		baseline	0.636449207155913	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			lisi_group	all		baseline	NA	not computed: too few samples
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			silhouette_batch	all		baseline	NA	no batch
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			lisi_batch	all		baseline	NA	no batch
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			pvca	all		option	NA	no batch
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			pvca	all		baseline	NA	no batch
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_group	all		option	0.856119705854648	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_df_resid	all		option	4	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_q	all		option	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			chance_level	all		option	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_group	all		baseline	0.789264183602024	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_df_resid	all		baseline	4	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			partial_r2_q	all		baseline	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			chance_level	all		baseline	NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			calls_tested	all	H-L		5011	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			calls_calls	all	H-L		4034	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			calls_up	all	H-L		1623	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			calls_down	all	H-L		2411	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			calls_call_rate	all	H-L		0.805028936340052	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin01	3265	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin02	361	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin03	210	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin04	145	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin05	124	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin06	102	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin07	75	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin08	79	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin09	67	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin10	68	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin11	64	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin12	46	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin13	49	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin14	55	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin15	48	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin16	52	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin17	53	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin18	50	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin19	55	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist	all	H-L	bin20	43	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			p_hist_label	all	H-L		NA	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			pi0	all	H-L		0.183372480451493	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			ks_distance	all	H-L	this cell	0.624291277298273	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_rate_p05	all	H-L		0.651566553582119	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_rate_p01	all	H-L		0.509279584913191	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_tested	all	H-L	k161	5011	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_scored	all	H-L	k161	3663	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_positives_tested	all	H-L	k161	1541	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_nulls_tested	all	H-L	k161	2122	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_calls	all	H-L	k161	3057	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_true_calls	all	H-L	k161	1486	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_true_calls_in_denominator	all	H-L	k161	1486	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_true_calls_outside_denominator	all	H-L	k161	0	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_false_calls	all	H-L	k161	1571	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_wrong_sign_calls	all	H-L	k161	4	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_null_calls	all	H-L	k161	1567	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_tpr_denominator	all	H-L	k161	1541	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_calls_outside_reference	all	H-L	k161	1585	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_calls_on_excluded_reference	all	H-L	k161	959	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_positive_no_sign	all	H-L	k161	0	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_positive_direction_only	all	H-L	k161	0	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_unmapped	all	H-L	k161	32	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_n_truth_not_scored	all	H-L	k161	1922	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_fdp	all	H-L	k161	0.51390251880929	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_tpr	all	H-L	k161	0.964308890330954	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_null_call_rate	all	H-L	k161	0.738454288407163	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_bias	all	H-L	k161 uncentred positive	-0.356790491639829	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_rmse	all	H-L	k161 uncentred positive	0.625823192973519	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_error_n	all	H-L	k161 uncentred positive	1541	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_bias	all	H-L	k161 uncentred null	-0.475767001114636	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_rmse	all	H-L	k161 uncentred null	0.656596042151853	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_error_n	all	H-L	k161 uncentred null	2122	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_bias	all	H-L	k161 human_centred positive	0.149745247704767	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_rmse	all	H-L	k161 human_centred positive	0.535517369605451	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_error_n	all	H-L	k161 human_centred positive	1541	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_bias	all	H-L	k161 human_centred null	0.03076873822996	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_rmse	all	H-L	k161 human_centred null	0.453553567367878	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_error_n	all	H-L	k161 human_centred null	2122	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_error_n	all	H-L	k161 uncentred null	2122	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_median	all	H-L	k161 uncentred null	0.527529298369594	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_p95	all	H-L	k161 uncentred null	1.11757886079554	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_p99	all	H-L	k161 uncentred null	1.65017428448881	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 0.5	1133	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 0.5	0.533930254476909	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 1	175	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 1	0.0824693685202639	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_error_n	all	H-L	k161 human_centred null	2122	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_median	all	H-L	k161 human_centred null	0.231355317355442	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_p95	all	H-L	k161 human_centred null	0.876438298637956	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_p99	all	H-L	k161 human_centred null	1.52015557018942	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_count	all	H-L	k161 human_centred null > 0.5	414	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_share	all	H-L	k161 human_centred null > 0.5	0.195098963242224	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_count	all	H-L	k161 human_centred null > 1	78	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			null_abs_error_exceed_share	all	H-L	k161 human_centred null > 1	0.0367577756833176	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			frame_offset	all	H-L	k161 human_centred	-0.506535739344596	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			true_null_share	all	H-L	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (32 tested features have no unique truth key)
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_recall_at_precision	all	H-L	0.98	NA	not reached
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_recall_at_precision_n_called	all	H-L	0.98	NA	not reached
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_recall_at_precision_p	all	H-L	0.98	NA	not reached
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_recall_at_precision	all	H-L	0.95	NA	not reached
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_recall_at_precision_n_called	all	H-L	0.95	NA	not reached
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_recall_at_precision_p	all	H-L	0.95	NA	not reached
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_fdp_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.49620530598573	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_fdp_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.531120606611562	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_tpr_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.95424189305151	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			truth_tpr_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.972868654946177	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			control_calls	all	H-L		1567	computed
+cox-full_legacy_automatic	cox	cox-full		legacy_automatic			control_call_share	all	H-L		0.738454288407163	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			cell_status			completed	NA	completed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			seconds				359.503427267075	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			samples_retained				6	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			k_recorded			3	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			n_unmapped_keys				29	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			samples_matched			lowercased	6	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			k_assay	all			3	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			n_common_features	all			4500	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			pca_status	all			NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_w	all		option	10.0277494681238	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_b_primary	all		option	61.8004549065434	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_b_mean	all		option	61.8004549065434	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			S	all		option	6.16294364981842	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			S_mean	all		option	6.16294364981842	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_w_df	all		option	20.0554989362475	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_b_full	all		option	61.8004549065433	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			S_df	all		option	3.08147182490921	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_w	all		baseline	18.0453689418048	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_b_primary	all		baseline	61.7259412356853	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_b_mean	all		baseline	61.7259412356853	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			S	all		baseline	3.42059735296892	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			S_mean	all		baseline	3.42059735296892	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_w_df	all		baseline	23.2072651504794	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			D_b_full	all		baseline	61.7266577637526	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			S_df	all		baseline	2.65979887606349	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			ratio_D_w	all			0.55569656128742	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			ratio_D_b_primary	all			1.00120716945528	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			ratio_S	all			1.80171561100849	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			ratio_S_df	all			1.15853565193989	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			words_D_w	all		tighter	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			words_D_b	all		further apart	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			words_S	all		more separated	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			rle_abs_median	all		option	0.000858526845712859	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			rle_iqr	all		option	0.108043051977976	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			rle_abs_median	all		baseline	0.00339372419033701	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			rle_iqr	all		baseline	0.366332947114387	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			silhouette_group	all		option	0.809230902723266	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			lisi_group	all		option	NA	not computed: too few samples
+cox-full_legacy_manual	cox	cox-full		legacy_manual			lisi_group_full_space	all		option	NA	not computed: too few samples
+cox-full_legacy_manual	cox	cox-full		legacy_manual			silhouette_batch	all		option	NA	no batch
+cox-full_legacy_manual	cox	cox-full		legacy_manual			lisi_batch	all		option	NA	no batch
+cox-full_legacy_manual	cox	cox-full		legacy_manual			silhouette_group	all		baseline	0.636449207155913	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			lisi_group	all		baseline	NA	not computed: too few samples
+cox-full_legacy_manual	cox	cox-full		legacy_manual			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+cox-full_legacy_manual	cox	cox-full		legacy_manual			silhouette_batch	all		baseline	NA	no batch
+cox-full_legacy_manual	cox	cox-full		legacy_manual			lisi_batch	all		baseline	NA	no batch
+cox-full_legacy_manual	cox	cox-full		legacy_manual			pvca	all		option	NA	no batch
+cox-full_legacy_manual	cox	cox-full		legacy_manual			pvca	all		baseline	NA	no batch
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_group	all		option	0.97341694914976	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_df_resid	all		option	4	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_q	all		option	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			chance_level	all		option	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_group	all		baseline	0.789264183602024	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_df_resid	all		baseline	4	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			partial_r2_q	all		baseline	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			chance_level	all		baseline	NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			calls_tested	all	H-L		4500	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			calls_calls	all	H-L		3874	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			calls_up	all	H-L		1535	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			calls_down	all	H-L		2339	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			calls_call_rate	all	H-L		0.860888888888889	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin01	3199	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin02	273	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin03	165	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin04	108	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin05	89	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin06	78	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin07	55	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin08	50	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin09	49	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin10	49	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin11	43	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin12	52	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin13	38	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin14	28	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin15	48	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin16	32	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin17	34	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin18	41	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin19	32	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist	all	H-L	bin20	37	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			p_hist_label	all	H-L		NA	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			pi0	all	H-L		0.155144568642944	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			ks_distance	all	H-L	this cell	0.67165038709126	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_rate_p05	all	H-L		0.710888888888889	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_rate_p01	all	H-L		0.571111111111111	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_tested	all	H-L	k161	4500	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_scored	all	H-L	k161	3318	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_positives_tested	all	H-L	k161	1422	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_nulls_tested	all	H-L	k161	1896	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_calls	all	H-L	k161	2933	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_true_calls	all	H-L	k161	1403	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_true_calls_in_denominator	all	H-L	k161	1403	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_true_calls_outside_denominator	all	H-L	k161	0	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_false_calls	all	H-L	k161	1530	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_wrong_sign_calls	all	H-L	k161	2	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_null_calls	all	H-L	k161	1528	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_tpr_denominator	all	H-L	k161	1541	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_calls_outside_reference	all	H-L	k161	1549	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_calls_on_excluded_reference	all	H-L	k161	920	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_positive_no_sign	all	H-L	k161	0	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_positive_direction_only	all	H-L	k161	0	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_unmapped	all	H-L	k161	29	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_n_truth_not_scored	all	H-L	k161	1922	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_fdp	all	H-L	k161	0.521650187521309	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_tpr	all	H-L	k161	0.91044776119403	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_null_call_rate	all	H-L	k161	0.805907172995781	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_bias	all	H-L	k161 uncentred positive	-0.344632192647542	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_rmse	all	H-L	k161 uncentred positive	0.5940568308435	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_error_n	all	H-L	k161 uncentred positive	1422	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_bias	all	H-L	k161 uncentred null	-0.489873988000319	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_rmse	all	H-L	k161 uncentred null	0.640934289116716	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_error_n	all	H-L	k161 uncentred null	1896	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_error_n	all	H-L	k161 uncentred null	1896	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_median	all	H-L	k161 uncentred null	0.536544811149293	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_p95	all	H-L	k161 uncentred null	1.0960355107141	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_p99	all	H-L	k161 uncentred null	1.51915333255059	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 0.5	1023	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 0.5	0.539556962025316	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 1	152	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 1	0.080168776371308	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			true_null_share	all	H-L	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (29 tested features have no unique truth key)
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_recall_at_precision	all	H-L	0.98	NA	not reached
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_recall_at_precision_n_called	all	H-L	0.98	NA	not reached
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_recall_at_precision_p	all	H-L	0.98	NA	not reached
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_recall_at_precision	all	H-L	0.95	NA	not reached
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_recall_at_precision_n_called	all	H-L	0.95	NA	not reached
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_recall_at_precision_p	all	H-L	0.95	NA	not reached
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_fdp_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.503782538601357	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_fdp_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.539462345195728	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_tpr_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.89652814387542	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			truth_tpr_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.924555992692353	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			control_calls	all	H-L		1528	computed
+cox-full_legacy_manual	cox	cox-full		legacy_manual			control_call_share	all	H-L		0.805907172995781	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			cell_status			completed	NA	completed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			seconds				487.631047487259	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			samples_retained				6	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			k_recorded			1	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			n_unmapped_keys				32	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			samples_matched			lowercased	6	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			k_assay	all			1	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			n_common_features	all			4500	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			pca_status	all			NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_w	all		option	15.8981406070619	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_primary	all		option	61.64640932115	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_mean	all		option	61.64640932115	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S	all		option	3.87758611807514	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S_mean	all		option	3.87758611807514	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_w_df	all		option	21.6060320368004	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_full	all		option	61.6464209829598	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S_df	all		option	2.85320418288562	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_w	all		baseline	18.0453689418048	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_primary	all		baseline	61.7259412356853	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_mean	all		baseline	61.7259412356853	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S	all		baseline	3.42059735296892	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S_mean	all		baseline	3.42059735296892	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_w_df	all		baseline	23.2072651504794	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_full	all		baseline	61.7266577637526	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S_df	all		baseline	2.65979887606349	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			ratio_D_w	all			0.881009452249628	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			ratio_D_b_primary	all			0.998711531765364	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			ratio_S	all			1.13359911090078	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			ratio_S_df	all			1.07271425992494	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			words_D_w	all		tighter	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			words_D_b	all		not further apart	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			words_S	all		more separated	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_w	all		sensitivity	15.8696936703992	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			D_b_primary	all		sensitivity	61.663438879263	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S	all		sensitivity	3.88560990274691	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			S_df	all		sensitivity	2.8576845076305	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			rle_abs_median	all		option	0.00244079636194794	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			rle_iqr	all		option	0.328895472235751	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			rle_abs_median	all		baseline	0.00339372419033701	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			rle_iqr	all		baseline	0.366332947114387	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			rle_abs_median	all		sensitivity	0.00280318157939696	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			rle_iqr	all		sensitivity	0.327233262031872	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			silhouette_group	all		option	0.678152359462088	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			lisi_group	all		option	NA	not computed: too few samples
+cox-full_groups_all_features	cox	cox-full		groups_all_features			lisi_group_full_space	all		option	NA	not computed: too few samples
+cox-full_groups_all_features	cox	cox-full		groups_all_features			silhouette_batch	all		option	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			lisi_batch	all		option	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			silhouette_group	all		baseline	0.636449207155913	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			lisi_group	all		baseline	NA	not computed: too few samples
+cox-full_groups_all_features	cox	cox-full		groups_all_features			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+cox-full_groups_all_features	cox	cox-full		groups_all_features			silhouette_batch	all		baseline	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			lisi_batch	all		baseline	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			pvca	all		option	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			pvca	all		baseline	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			pvca	all		sensitivity	NA	no batch
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_group	all		option	0.860201108209081	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_df_resid	all		option	3	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_q	all		option	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			chance_level	all		option	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_group	all		baseline	0.789264183602024	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_df_resid	all		baseline	4	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			partial_r2_q	all		baseline	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			chance_level	all		baseline	NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			calls_tested	all	H-L		5011	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			calls_calls	all	H-L		3825	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			calls_up	all	H-L		1572	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			calls_down	all	H-L		2253	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			calls_call_rate	all	H-L		0.763320694472161	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin01	3231	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin02	328	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin03	211	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin04	161	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin05	123	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin06	104	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin07	78	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin08	85	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin09	79	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin10	63	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin11	57	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin12	54	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin13	56	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin14	43	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin15	49	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin16	51	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin17	69	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin18	53	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin19	55	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist	all	H-L	bin20	61	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			p_hist_label	all	H-L		NA	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			pi0	all	H-L		0.231796507264113	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			ks_distance	all	H-L	this cell	0.61298531350968	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_rate_p05	all	H-L		0.644781480742367	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_rate_p01	all	H-L		0.511873877469567	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_tested	all	H-L	k161	5011	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_scored	all	H-L	k161	3663	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_positives_tested	all	H-L	k161	1541	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_nulls_tested	all	H-L	k161	2122	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_calls	all	H-L	k161	2921	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_true_calls	all	H-L	k161	1463	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_true_calls_in_denominator	all	H-L	k161	1463	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_true_calls_outside_denominator	all	H-L	k161	0	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_false_calls	all	H-L	k161	1458	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_wrong_sign_calls	all	H-L	k161	3	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_null_calls	all	H-L	k161	1455	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_tpr_denominator	all	H-L	k161	1541	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_calls_outside_reference	all	H-L	k161	1475	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_calls_on_excluded_reference	all	H-L	k161	884	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_positive_no_sign	all	H-L	k161	0	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_positive_direction_only	all	H-L	k161	0	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_unmapped	all	H-L	k161	32	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_n_truth_not_scored	all	H-L	k161	1922	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_fdp	all	H-L	k161	0.49914412872304	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_tpr	all	H-L	k161	0.949383517196626	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_null_call_rate	all	H-L	k161	0.685673892554194	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_bias	all	H-L	k161 uncentred positive	-0.361456670844865	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_rmse	all	H-L	k161 uncentred positive	0.639996259238996	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_error_n	all	H-L	k161 uncentred positive	1541	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_bias	all	H-L	k161 uncentred null	-0.471545490502385	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_rmse	all	H-L	k161 uncentred null	0.655332983212219	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_error_n	all	H-L	k161 uncentred null	2122	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_bias	all	H-L	k161 human_centred positive	0.141304571517717	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_rmse	all	H-L	k161 human_centred positive	0.546727783154891	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_error_n	all	H-L	k161 human_centred positive	1541	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_bias	all	H-L	k161 human_centred null	0.0312157518601971	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_rmse	all	H-L	k161 human_centred null	0.456158516786532	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_error_n	all	H-L	k161 human_centred null	2122	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_error_n	all	H-L	k161 uncentred null	2122	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_median	all	H-L	k161 uncentred null	0.525489994121281	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_p95	all	H-L	k161 uncentred null	1.14094809753227	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_p99	all	H-L	k161 uncentred null	1.60153359905827	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 0.5	1118	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 0.5	0.526861451460886	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 1	175	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 1	0.0824693685202639	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_error_n	all	H-L	k161 human_centred null	2122	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_median	all	H-L	k161 human_centred null	0.237579773958157	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_p95	all	H-L	k161 human_centred null	0.904223527985333	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_p99	all	H-L	k161 human_centred null	1.47883163625046	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_count	all	H-L	k161 human_centred null > 0.5	414	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_share	all	H-L	k161 human_centred null > 0.5	0.195098963242224	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_count	all	H-L	k161 human_centred null > 1	75	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			null_abs_error_exceed_share	all	H-L	k161 human_centred null > 1	0.0353440150801131	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			frame_offset	all	H-L	k161 human_centred	-0.502761242362582	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			true_null_share	all	H-L	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (32 tested features have no unique truth key)
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_recall_at_precision	all	H-L	0.98	NA	not reached
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_recall_at_precision_n_called	all	H-L	0.98	NA	not reached
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_recall_at_precision_p	all	H-L	0.98	NA	not reached
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_recall_at_precision	all	H-L	0.95	NA	not reached
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_recall_at_precision_n_called	all	H-L	0.95	NA	not reached
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_recall_at_precision_p	all	H-L	0.95	NA	not reached
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_fdp_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.480973525531097	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_fdp_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.517771609796126	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_tpr_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.93801317976553	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			truth_tpr_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.959949767645348	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			control_calls	all	H-L		1455	computed
+cox-full_groups_all_features	cox	cox-full		groups_all_features			control_call_share	all	H-L		0.685673892554194	computed
+cox-full_none	cox	cox-full		none			cell_status			completed	NA	completed
+cox-full_none	cox	cox-full		none			seconds				205.027821063995	computed
+cox-full_none	cox	cox-full		none			samples_retained				6	computed
+cox-full_none	cox	cox-full		none			k_recorded			NA	NA	computed
+cox-full_none	cox	cox-full		none			n_unmapped_keys				32	computed
+cox-full_none	cox	cox-full		none			samples_matched			lowercased	6	computed
+cox-full_none	cox	cox-full		none			k_assay	all			0	computed
+cox-full_none	cox	cox-full		none			n_common_features	all			4500	computed
+cox-full_none	cox	cox-full		none			pca_status	all			NA	computed
+cox-full_none	cox	cox-full		none			D_w	all		option	18.0453689418048	computed
+cox-full_none	cox	cox-full		none			D_b_primary	all		option	61.7259412356853	computed
+cox-full_none	cox	cox-full		none			D_b_mean	all		option	61.7259412356853	computed
+cox-full_none	cox	cox-full		none			S	all		option	3.42059735296892	computed
+cox-full_none	cox	cox-full		none			S_mean	all		option	3.42059735296892	computed
+cox-full_none	cox	cox-full		none			D_w_df	all		option	23.2072651504794	computed
+cox-full_none	cox	cox-full		none			D_b_full	all		option	61.7266577637526	computed
+cox-full_none	cox	cox-full		none			S_df	all		option	2.65979887606349	computed
+cox-full_none	cox	cox-full		none			D_w	all		baseline	18.0453689418048	computed
+cox-full_none	cox	cox-full		none			D_b_primary	all		baseline	61.7259412356853	computed
+cox-full_none	cox	cox-full		none			D_b_mean	all		baseline	61.7259412356853	computed
+cox-full_none	cox	cox-full		none			S	all		baseline	3.42059735296892	computed
+cox-full_none	cox	cox-full		none			S_mean	all		baseline	3.42059735296892	computed
+cox-full_none	cox	cox-full		none			D_w_df	all		baseline	23.2072651504794	computed
+cox-full_none	cox	cox-full		none			D_b_full	all		baseline	61.7266577637526	computed
+cox-full_none	cox	cox-full		none			S_df	all		baseline	2.65979887606349	computed
+cox-full_none	cox	cox-full		none			ratio_D_w	all			1	computed
+cox-full_none	cox	cox-full		none			ratio_D_b_primary	all			1	computed
+cox-full_none	cox	cox-full		none			ratio_S	all			1	computed
+cox-full_none	cox	cox-full		none			ratio_S_df	all			1	computed
+cox-full_none	cox	cox-full		none			words_D_w	all		not tighter	NA	computed
+cox-full_none	cox	cox-full		none			words_D_b	all		not further apart	NA	computed
+cox-full_none	cox	cox-full		none			words_S	all		not more separated	NA	computed
+cox-full_none	cox	cox-full		none			rle_abs_median	all		option	0.00339372419033701	computed
+cox-full_none	cox	cox-full		none			rle_iqr	all		option	0.366332947114387	computed
+cox-full_none	cox	cox-full		none			rle_abs_median	all		baseline	0.00339372419033701	computed
+cox-full_none	cox	cox-full		none			rle_iqr	all		baseline	0.366332947114387	computed
+cox-full_none	cox	cox-full		none			silhouette_group	all		option	0.636449207155913	computed
+cox-full_none	cox	cox-full		none			lisi_group	all		option	NA	not computed: too few samples
+cox-full_none	cox	cox-full		none			lisi_group_full_space	all		option	NA	not computed: too few samples
+cox-full_none	cox	cox-full		none			silhouette_batch	all		option	NA	no batch
+cox-full_none	cox	cox-full		none			lisi_batch	all		option	NA	no batch
+cox-full_none	cox	cox-full		none			silhouette_group	all		baseline	0.636449207155913	computed
+cox-full_none	cox	cox-full		none			lisi_group	all		baseline	NA	not computed: too few samples
+cox-full_none	cox	cox-full		none			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+cox-full_none	cox	cox-full		none			silhouette_batch	all		baseline	NA	no batch
+cox-full_none	cox	cox-full		none			lisi_batch	all		baseline	NA	no batch
+cox-full_none	cox	cox-full		none			pvca	all		option	NA	no batch
+cox-full_none	cox	cox-full		none			pvca	all		baseline	NA	no batch
+cox-full_none	cox	cox-full		none			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+cox-full_none	cox	cox-full		none			partial_r2_group	all		option	0.789264183602024	computed
+cox-full_none	cox	cox-full		none			partial_r2_df_resid	all		option	4	computed
+cox-full_none	cox	cox-full		none			partial_r2_q	all		option	NA	computed
+cox-full_none	cox	cox-full		none			chance_level	all		option	NA	computed
+cox-full_none	cox	cox-full		none			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+cox-full_none	cox	cox-full		none			partial_r2_group	all		baseline	0.789264183602024	computed
+cox-full_none	cox	cox-full		none			partial_r2_df_resid	all		baseline	4	computed
+cox-full_none	cox	cox-full		none			partial_r2_q	all		baseline	NA	computed
+cox-full_none	cox	cox-full		none			chance_level	all		baseline	NA	computed
+cox-full_none	cox	cox-full		none			calls_tested	all	H-L		5011	computed
+cox-full_none	cox	cox-full		none			calls_calls	all	H-L		3928	computed
+cox-full_none	cox	cox-full		none			calls_up	all	H-L		1604	computed
+cox-full_none	cox	cox-full		none			calls_down	all	H-L		2324	computed
+cox-full_none	cox	cox-full		none			calls_call_rate	all	H-L		0.783875473957294	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin01	3225	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin02	343	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin03	206	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin04	161	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin05	120	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin06	112	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin07	86	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin08	74	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin09	75	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin10	79	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin11	56	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin12	48	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin13	46	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin14	55	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin15	55	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin16	55	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin17	54	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin18	57	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin19	57	computed
+cox-full_none	cox	cox-full		none			p_hist	all	H-L	bin20	47	computed
+cox-full_none	cox	cox-full		none			p_hist_label	all	H-L		NA	computed
+cox-full_none	cox	cox-full		none			pi0	all	H-L		0.19878327584162	computed
+cox-full_none	cox	cox-full		none			ks_distance	all	H-L	this cell	0.613177946171185	computed
+cox-full_none	cox	cox-full		none			null_rate_p05	all	H-L		0.643584114947116	computed
+cox-full_none	cox	cox-full		none			null_rate_p01	all	H-L		0.501097585312313	computed
+cox-full_none	cox	cox-full		none			truth_n_tested	all	H-L	k161	5011	computed
+cox-full_none	cox	cox-full		none			truth_n_scored	all	H-L	k161	3663	computed
+cox-full_none	cox	cox-full		none			truth_n_positives_tested	all	H-L	k161	1541	computed
+cox-full_none	cox	cox-full		none			truth_n_nulls_tested	all	H-L	k161	2122	computed
+cox-full_none	cox	cox-full		none			truth_n_calls	all	H-L	k161	2992	computed
+cox-full_none	cox	cox-full		none			truth_n_true_calls	all	H-L	k161	1484	computed
+cox-full_none	cox	cox-full		none			truth_n_true_calls_in_denominator	all	H-L	k161	1484	computed
+cox-full_none	cox	cox-full		none			truth_n_true_calls_outside_denominator	all	H-L	k161	0	computed
+cox-full_none	cox	cox-full		none			truth_n_false_calls	all	H-L	k161	1508	computed
+cox-full_none	cox	cox-full		none			truth_n_wrong_sign_calls	all	H-L	k161	4	computed
+cox-full_none	cox	cox-full		none			truth_n_null_calls	all	H-L	k161	1504	computed
+cox-full_none	cox	cox-full		none			truth_tpr_denominator	all	H-L	k161	1541	computed
+cox-full_none	cox	cox-full		none			truth_calls_outside_reference	all	H-L	k161	1521	computed
+cox-full_none	cox	cox-full		none			truth_calls_on_excluded_reference	all	H-L	k161	919	computed
+cox-full_none	cox	cox-full		none			truth_n_positive_no_sign	all	H-L	k161	0	computed
+cox-full_none	cox	cox-full		none			truth_n_positive_direction_only	all	H-L	k161	0	computed
+cox-full_none	cox	cox-full		none			truth_n_unmapped	all	H-L	k161	32	computed
+cox-full_none	cox	cox-full		none			truth_n_truth_not_scored	all	H-L	k161	1922	computed
+cox-full_none	cox	cox-full		none			truth_fdp	all	H-L	k161	0.504010695187166	computed
+cox-full_none	cox	cox-full		none			truth_tpr	all	H-L	k161	0.963011031797534	computed
+cox-full_none	cox	cox-full		none			truth_null_call_rate	all	H-L	k161	0.708765315739868	computed
+cox-full_none	cox	cox-full		none			truth_bias	all	H-L	k161 uncentred positive	-0.35752545131332	computed
+cox-full_none	cox	cox-full		none			truth_rmse	all	H-L	k161 uncentred positive	0.624697084731496	computed
+cox-full_none	cox	cox-full		none			truth_error_n	all	H-L	k161 uncentred positive	1541	computed
+cox-full_none	cox	cox-full		none			truth_bias	all	H-L	k161 uncentred null	-0.476049464417284	computed
+cox-full_none	cox	cox-full		none			truth_rmse	all	H-L	k161 uncentred null	0.655727316488325	computed
+cox-full_none	cox	cox-full		none			truth_error_n	all	H-L	k161 uncentred null	2122	computed
+cox-full_none	cox	cox-full		none			truth_bias	all	H-L	k161 human_centred positive	0.149306725497916	computed
+cox-full_none	cox	cox-full		none			truth_rmse	all	H-L	k161 human_centred positive	0.533586448117028	computed
+cox-full_none	cox	cox-full		none			truth_error_n	all	H-L	k161 human_centred positive	1541	computed
+cox-full_none	cox	cox-full		none			truth_bias	all	H-L	k161 human_centred null	0.0307827123939528	computed
+cox-full_none	cox	cox-full		none			truth_rmse	all	H-L	k161 human_centred null	0.451998668581364	computed
+cox-full_none	cox	cox-full		none			truth_error_n	all	H-L	k161 human_centred null	2122	computed
+cox-full_none	cox	cox-full		none			null_error_n	all	H-L	k161 uncentred null	2122	computed
+cox-full_none	cox	cox-full		none			null_abs_error_median	all	H-L	k161 uncentred null	0.529144120792983	computed
+cox-full_none	cox	cox-full		none			null_abs_error_p95	all	H-L	k161 uncentred null	1.11773681720619	computed
+cox-full_none	cox	cox-full		none			null_abs_error_p99	all	H-L	k161 uncentred null	1.64879612872025	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 0.5	1128	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 0.5	0.531573986804901	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 1	179	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 1	0.0843543826578699	computed
+cox-full_none	cox	cox-full		none			null_error_n	all	H-L	k161 human_centred null	2122	computed
+cox-full_none	cox	cox-full		none			null_abs_error_median	all	H-L	k161 human_centred null	0.233435854244746	computed
+cox-full_none	cox	cox-full		none			null_abs_error_p95	all	H-L	k161 human_centred null	0.869983570222512	computed
+cox-full_none	cox	cox-full		none			null_abs_error_p99	all	H-L	k161 human_centred null	1.46127048594984	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_count	all	H-L	k161 human_centred null > 0.5	416	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_share	all	H-L	k161 human_centred null > 0.5	0.196041470311027	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_count	all	H-L	k161 human_centred null > 1	78	computed
+cox-full_none	cox	cox-full		none			null_abs_error_exceed_share	all	H-L	k161 human_centred null > 1	0.0367577756833176	computed
+cox-full_none	cox	cox-full		none			frame_offset	all	H-L	k161 human_centred	-0.506832176811236	computed
+cox-full_none	cox	cox-full		none			true_null_share	all	H-L	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (32 tested features have no unique truth key)
+cox-full_none	cox	cox-full		none			truth_recall_at_precision	all	H-L	0.98	NA	not reached
+cox-full_none	cox	cox-full		none			truth_recall_at_precision_n_called	all	H-L	0.98	NA	not reached
+cox-full_none	cox	cox-full		none			truth_recall_at_precision_p	all	H-L	0.98	NA	not reached
+cox-full_none	cox	cox-full		none			truth_recall_at_precision	all	H-L	0.95	NA	not reached
+cox-full_none	cox	cox-full		none			truth_recall_at_precision_n_called	all	H-L	0.95	NA	not reached
+cox-full_none	cox	cox-full		none			truth_recall_at_precision_p	all	H-L	0.95	NA	not reached
+cox-full_none	cox	cox-full		none			truth_fdp_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.486731313465208	computed
+cox-full_none	cox	cox-full		none			truth_fdp_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.522469352539076	computed
+cox-full_none	cox	cox-full		none			truth_tpr_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.953955688101577	computed
+cox-full_none	cox	cox-full		none			truth_tpr_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.97193952385387	computed
+cox-full_none	cox	cox-full		none			control_calls	all	H-L		1504	computed
+cox-full_none	cox	cox-full		none			control_call_share	all	H-L		0.708765315739868	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			cell_status			completed	NA	completed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			seconds				353.525001049042	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			samples_retained				6	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			k_recorded			1	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			n_unmapped_keys				32	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			samples_matched			lowercased	6	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			k_assay	all			1	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			n_common_features	all			2606	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			pca_status	all			NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_w	all		option	12.3609403172668	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_primary	all		option	55.2349052770514	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_mean	all		option	55.2349052770514	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S	all		option	4.46850351666974	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S_mean	all		option	4.46850351666974	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_w_df	all		option	16.7877276881229	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_full	all		option	55.234910381772	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S_df	all		option	3.29019575537016	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_w	all		baseline	14.0197800679671	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_primary	all		baseline	55.1246520260395	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_mean	all		baseline	55.1246520260395	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S	all		baseline	3.93191988453444	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S_mean	all		baseline	3.93191988453444	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_w_df	all		baseline	17.9397877811349	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_full	all		baseline	55.1247192900928	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S_df	all		baseline	3.0727631766113	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			ratio_D_w	all			0.881678618162457	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			ratio_D_b_primary	all			1.00200007160063	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			ratio_S	all			1.13646860767582	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			ratio_S_df	all			1.07076125502085	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			words_D_w	all		tighter	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			words_D_b	all		further apart	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			words_S	all		more separated	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_w	all		sensitivity	12.2835960786018	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			D_b_primary	all		sensitivity	55.2324399165619	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S	all		sensitivity	4.49643895510188	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			S_df	all		sensitivity	3.30518833496679	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			rle_abs_median	all		option	0.00517224166093833	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			rle_iqr	all		option	0.331308741904995	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			rle_abs_median	all		baseline	0.00311860038684841	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			rle_iqr	all		baseline	0.364571896453321	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			rle_abs_median	all		sensitivity	0.00485087342907775	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			rle_iqr	all		sensitivity	0.331541287519697	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			silhouette_group	all		option	0.71430092774673	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			lisi_group	all		option	NA	not computed: too few samples
+cox-full_supplied_controls	cox	cox-full		supplied_controls			lisi_group_full_space	all		option	NA	not computed: too few samples
+cox-full_supplied_controls	cox	cox-full		supplied_controls			silhouette_batch	all		option	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			lisi_batch	all		option	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			silhouette_group	all		baseline	0.684530660354366	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			lisi_group	all		baseline	NA	not computed: too few samples
+cox-full_supplied_controls	cox	cox-full		supplied_controls			lisi_group_full_space	all		baseline	NA	not computed: too few samples
+cox-full_supplied_controls	cox	cox-full		supplied_controls			silhouette_batch	all		baseline	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			lisi_batch	all		baseline	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			pvca	all		option	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			pvca	all		baseline	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			pvca	all		sensitivity	NA	no batch
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_nuisance	all		option	NA	no recorded nuisance factor
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_group	all		option	0.906969691802822	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_df_resid	all		option	3	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_q	all		option	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			chance_level	all		option	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_nuisance	all		baseline	NA	no recorded nuisance factor
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_group	all		baseline	0.86065401180927	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_df_resid	all		baseline	4	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			partial_r2_q	all		baseline	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			chance_level	all		baseline	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			calls_tested	all	H-L		2891	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			calls_calls	all	H-L		2451	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			calls_up	all	H-L		1549	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			calls_down	all	H-L		902	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			calls_call_rate	all	H-L		0.847803528190937	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin01	2084	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin02	156	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin03	97	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin04	66	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin05	62	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin06	40	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin07	42	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin08	36	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin09	34	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin10	22	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin11	31	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin12	26	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin13	20	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin14	24	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin15	19	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin16	24	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin17	27	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin18	27	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin19	30	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist	all	H-L	bin20	24	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			p_hist_label	all	H-L		NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			pi0	all	H-L		0.177211491515899	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			ks_distance	all	H-L	this cell	0.68040900757803	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_rate_p05	all	H-L		0.720857834659287	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_rate_p01	all	H-L		0.606364579730197	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_tested	all	H-L	k161	2891	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_scored	all	H-L	k161	1543	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_positives_tested	all	H-L	k161	1541	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_nulls_tested	all	H-L	k161	2	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_calls	all	H-L	k161	1485	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_true_calls	all	H-L	k161	1481	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_true_calls_in_denominator	all	H-L	k161	1481	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_true_calls_outside_denominator	all	H-L	k161	0	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_false_calls	all	H-L	k161	4	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_wrong_sign_calls	all	H-L	k161	3	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_null_calls	all	H-L	k161	1	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_tpr_denominator	all	H-L	k161	1541	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_calls_outside_reference	all	H-L	k161	21	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_calls_on_excluded_reference	all	H-L	k161	946	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_positive_no_sign	all	H-L	k161	0	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_positive_direction_only	all	H-L	k161	0	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_unmapped	all	H-L	k161	32	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_truth_not_scored	all	H-L	k161	1922	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_fdp	all	H-L	k161	0.00269360269360269	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_tpr	all	H-L	k161	0.961064243997404	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_null_call_rate	all	H-L	k161	0.5	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_null_tested	all	H-L	k161	2	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_null_truth	all	H-L	k161	2896	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_n_null_in_list	all	H-L	k161	2847	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_class_label	all	H-L	k161: nulls = human only (controls = human); 49 of 2896 truth nulls are outside the control list, the other 2847 are controls, untested	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_family_size	all	H-L	k161	2891	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_family_positive_share	all	H-L	k161	0.533033552404012	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_family_label	all	H-L	k161: test family = non-control features (size 2891, positive share 0.533); not comparable with options that test the controls	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_bias	all	H-L	k161 uncentred positive	-0.35598993572482	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_rmse	all	H-L	k161 uncentred positive	0.635980177490357	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_error_n	all	H-L	k161 uncentred positive	1541	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_bias	all	H-L	k161 uncentred null	-0.555487869374142	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_rmse	all	H-L	k161 uncentred null	0.68990019654705	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_error_n	all	H-L	k161 uncentred null	2	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_error_n	all	H-L	k161 uncentred null	2	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_median	all	H-L	k161 uncentred null	0.555487869374142	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_p95	all	H-L	k161 uncentred null	0.923713834809506	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_p99	all	H-L	k161 uncentred null	0.956445031737094	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 0.5	1	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 0.5	0.5	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_exceed_count	all	H-L	k161 uncentred null > 1	0	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			null_abs_error_exceed_share	all	H-L	k161 uncentred null > 1	0	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			true_null_share	all	H-L	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (32 tested features have no unique truth key)
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_recall_at_precision	all	H-L	0.98	1	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_recall_at_precision_n_called	all	H-L	0.98	1543	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_recall_at_precision_p	all	H-L	0.98	0.942190436154518	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_recall_at_precision	all	H-L	0.95	1	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_recall_at_precision_n_called	all	H-L	0.95	1543	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_recall_at_precision_p	all	H-L	0.95	0.942190436154518	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_fdp_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.00066711140760507	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_fdp_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.00542005420054201	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_tpr_lower_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.951266264382239	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			truth_tpr_upper_feature_resampling	all	H-L	k161 feature-resampling interval: supplementary table only	0.970149253731343	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			calls_family_label	all	H-L	test family = non-control features (size 2891); not comparable with options that test the controls	NA	computed
+cox-full_supplied_controls	cox	cox-full		supplied_controls			control_calls	all	H-L		NA	not tested: the option leaves them out
+cox-full_supplied_controls	cox	cox-full		supplied_controls			control_call_share	all	H-L		NA	not tested: the option leaves them out

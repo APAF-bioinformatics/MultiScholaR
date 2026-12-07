@@ -1,0 +1,14 @@
+level	variant	design	option	assay	contrast	n_units	ks_median_units	ks_mean_ecdf
+quartet_pairs			legacy_automatic	all	D5-D6	4	0.533102381546356	0.548414786420738
+quartet_pairs			legacy_automatic	all	F7-D6	4	0.537047873591405	0.559440309921097
+quartet_pairs			legacy_automatic	all	M8-D6	4	0.56372165853675	0.588142420588194
+quartet_pairs			legacy_manual	all	D5-D6	4	0.533713858249622	0.548642984047429
+quartet_pairs			legacy_manual	all	F7-D6	4	0.541894505316322	0.566062875611261
+quartet_pairs			legacy_manual	all	M8-D6	4	0.565203566060918	0.597851149528421
+quartet_pairs			groups_all_features	all	D5-D6	4	0.516561133783358	0.548957358372816
+quartet_pairs			groups_all_features	all	F7-D6	4	0.520601677168636	0.553139982283286
+quartet_pairs			groups_all_features	all	M8-D6	4	0.547607274691936	0.58445739639836
+quartet_pairs			first_pass_nulls	all	D5-D6	1	0.46798154368212	0.46798154368212
+quartet_pairs			none	all	D5-D6	4	0.477305593060721	0.516894581212711
+quartet_pairs			none	all	F7-D6	4	0.474597744702651	0.508599526297047
+quartet_pairs			none	all	M8-D6	4	0.516090964355933	0.537428654283082

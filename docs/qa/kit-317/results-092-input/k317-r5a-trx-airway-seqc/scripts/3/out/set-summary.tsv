@@ -1,0 +1,1897 @@
+level	variant	design	option	measure	assay	contrast	detail	n_units	median	lower	upper	basis
+seqc			first_pass_nulls	calls_call_rate	all	A-B		6	0.922444247136215	0.906716240049573	0.939723596974507	min-max
+seqc			first_pass_nulls	calls_call_rate	all	A-C		6	0.644917716992891	0.615424948758282	0.705107853207582	min-max
+seqc			first_pass_nulls	calls_call_rate	all	C-D		6	0.852149329045073	0.829019495686162	0.881828368661873	min-max
+seqc			first_pass_nulls	calls_call_rate	all	D-B		6	0.791449356991198	0.773630773630774	0.824540106452517	min-max
+seqc			first_pass_nulls	calls_calls	all	A-B		6	19430.5	19022	20127	min-max
+seqc			first_pass_nulls	calls_calls	all	A-C		6	13707.5	12911	15102	min-max
+seqc			first_pass_nulls	calls_calls	all	C-D		6	17994	17392	18887	min-max
+seqc			first_pass_nulls	calls_calls	all	D-B		6	16677	16150	17660	min-max
+seqc			first_pass_nulls	calls_down	all	A-B		6	9656.5	9305	9983	min-max
+seqc			first_pass_nulls	calls_down	all	A-C		6	7561	6997	7981	min-max
+seqc			first_pass_nulls	calls_down	all	C-D		6	8973.5	8266	9319	min-max
+seqc			first_pass_nulls	calls_down	all	D-B		6	8054.5	7696	8639	min-max
+seqc			first_pass_nulls	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc			first_pass_nulls	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc			first_pass_nulls	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc			first_pass_nulls	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc			first_pass_nulls	calls_up	all	A-B		6	9774	9699	10144	min-max
+seqc			first_pass_nulls	calls_up	all	A-C		6	6146.5	5617	7121	min-max
+seqc			first_pass_nulls	calls_up	all	C-D		6	9181.5	8804	9568	min-max
+seqc			first_pass_nulls	calls_up	all	D-B		6	8751	8164	9021	min-max
+seqc			first_pass_nulls	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			first_pass_nulls	chance_level	all		option	6	0.383039886499846	0.271806742602786	0.5	min-max
+seqc			first_pass_nulls	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc			first_pass_nulls	D_b_full	all		option	6	375.764830232631	374.401509694362	386.679566365161	min-max
+seqc			first_pass_nulls	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc			first_pass_nulls	D_b_mean	all		option	6	227.545612573449	226.696242847499	234.216244596978	min-max
+seqc			first_pass_nulls	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc			first_pass_nulls	D_b_primary	all		option	6	375.764637220682	374.401374918312	386.679393898677	min-max
+seqc			first_pass_nulls	D_b_primary	all		sensitivity linear approximation of the test's model	6	375.764637220681	374.401374918312	386.679393898677	min-max
+seqc			first_pass_nulls	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc			first_pass_nulls	D_w	all		option	6	0.99392892429164	0.732585865387993	1.72215061971803	min-max
+seqc			first_pass_nulls	D_w	all		sensitivity linear approximation of the test's model	6	0.993928924291642	0.732585865388026	1.72215061971798	min-max
+seqc			first_pass_nulls	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc			first_pass_nulls	D_w_df	all		option	6	26.0711238724169	22.9692580496134	28.1934785413998	min-max
+seqc			first_pass_nulls	k_assay	all			6	4.5	2	6	min-max
+seqc			first_pass_nulls	ks_distance	all	A-B	this cell	6	0.889928216674404	0.870214446354238	0.910951450300029	min-max
+seqc			first_pass_nulls	ks_distance	all	A-C	this cell	6	0.624172864136712	0.604827620216092	0.673561666027253	min-max
+seqc			first_pass_nulls	ks_distance	all	C-D	this cell	6	0.811227618259451	0.788329185282485	0.842460504310533	min-max
+seqc			first_pass_nulls	ks_distance	all	D-B	this cell	6	0.7523415300699	0.735345194319149	0.783507857039878	min-max
+seqc			first_pass_nulls	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc			first_pass_nulls	lisi_batch	all		option	6	3.22721402202512	3.22585937872146	3.22954369571662	min-max
+seqc			first_pass_nulls	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc			first_pass_nulls	lisi_batch_full_space	all		option	6	3.22568186876143	3.22202698742838	3.22880448918289	min-max
+seqc			first_pass_nulls	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc			first_pass_nulls	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc			first_pass_nulls	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc			first_pass_nulls	lisi_group	all		option	6	1.35266982403404	1.35223575419956	1.35521242202909	min-max
+seqc			first_pass_nulls	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc			first_pass_nulls	lisi_group_full_space	all		option	6	1.35368117985016	1.35210242473942	1.35469456696996	min-max
+seqc			first_pass_nulls	n_common_features	all			6	20985	20852	21520	min-max
+seqc			first_pass_nulls	n_unmapped_keys				6	0	0	0	min-max
+seqc			first_pass_nulls	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14.5	7	16	min-max
+seqc			first_pass_nulls	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0	0	2	min-max
+seqc			first_pass_nulls	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.854166666666667	0.411764705882353	0.9375	min-max
+seqc			first_pass_nulls	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0	0	0.125	min-max
+seqc			first_pass_nulls	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.642733613648122	0.48085449094409	0.733116244959992	min-max
+seqc			first_pass_nulls	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.891250698110708	0.668332041492614	1.25295242569212	min-max
+seqc			first_pass_nulls	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.921396208451136	0.680120937925488	1.2600104995682	min-max
+seqc			first_pass_nulls	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			first_pass_nulls	null_rate_p01	all	A-B		6	0.898635797600468	0.878020878020878	0.920207302269119	min-max
+seqc			first_pass_nulls	null_rate_p01	all	A-C		6	0.583364333298091	0.553887220553887	0.645858623587637	min-max
+seqc			first_pass_nulls	null_rate_p01	all	C-D		6	0.806343390617576	0.781066781066781	0.845830609767485	min-max
+seqc			first_pass_nulls	null_rate_p01	all	D-B		6	0.74030915665928	0.720554383272588	0.779531235409469	min-max
+seqc			first_pass_nulls	null_rate_p05	all	A-B		6	0.92385453361243	0.908813575480242	0.940330563077785	min-max
+seqc			first_pass_nulls	null_rate_p05	all	A-C		6	0.670474841935267	0.649840316506983	0.722756559902885	min-max
+seqc			first_pass_nulls	null_rate_p05	all	C-D		6	0.857635503727124	0.835025501692168	0.884909888878513	min-max
+seqc			first_pass_nulls	null_rate_p05	all	D-B		6	0.801279530269567	0.784498784498785	0.831823699691848	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin01	6	19457	19066	20140	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin02	6	248	204	313	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin03	6	174	132	202	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin04	6	136.5	100	185	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin05	6	109	72	118	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin06	6	91.5	80	98	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin07	6	89	62	102	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin08	6	85	62	94	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin09	6	67	61	95	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin10	6	63	56	77	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin11	6	66.5	46	89	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin12	6	61.5	43	67	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin13	6	55	39	67	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin14	6	54	31	71	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin15	6	53	41	79	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin16	6	52.5	40	60	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin17	6	48	41	59	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin18	6	42	29	58	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin19	6	52.5	36	72	min-max
+seqc			first_pass_nulls	p_hist	all	A-B	bin20	6	51	39	65	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin01	6	14251	13564	15480	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin02	6	1047.5	873	1093	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin03	6	705.5	607	753	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin04	6	526.5	456	580	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin05	6	485	360	503	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin06	6	404	355	432	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin07	6	352.5	314	400	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin08	6	348.5	275	374	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin09	6	295	245	320	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin10	6	290	241	347	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin11	6	279	238	301	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin12	6	269	245	307	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin13	6	259	210	287	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin14	6	247.5	215	266	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin15	6	251	208	269	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin16	6	248	206	258	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin17	6	235.5	219	260	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin18	6	237.5	206	244	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin19	6	235	197	254	min-max
+seqc			first_pass_nulls	p_hist	all	A-C	bin20	6	239	209	269	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin01	6	18098	17518	18953	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin02	6	520.5	383	615	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin03	6	308.5	262	356	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin04	6	248.5	220	258	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin05	6	213.5	162	228	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin06	6	163.5	147	201	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin07	6	159.5	131	172	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin08	6	136.5	109	188	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin09	6	119.5	108	144	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin10	6	119.5	92	142	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin11	6	114	95	138	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin12	6	108	77	137	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin13	6	99.5	87	113	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin14	6	101	73	137	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin15	6	94	73	106	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin16	6	101	83	115	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin17	6	94	73	104	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin18	6	91.5	72	110	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin19	6	91	72	113	min-max
+seqc			first_pass_nulls	p_hist	all	C-D	bin20	6	96	76	114	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin01	6	16859	16382	17816	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin02	6	668	598	786	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin03	6	447.5	380	502	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin04	6	331	289	370	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin05	6	285.5	243	314	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin06	6	244	205	269	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin07	6	205.5	183	244	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin08	6	197	158	247	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin09	6	180.5	157	202	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin10	6	165.5	154	182	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin11	6	163.5	124	186	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin12	6	147	136	163	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin13	6	149.5	117	162	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin14	6	146.5	120	163	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin15	6	143.5	117	189	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin16	6	145.5	118	164	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin17	6	130.5	107	150	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin18	6	140	115	156	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin19	6	147.5	113	164	min-max
+seqc			first_pass_nulls	p_hist	all	D-B	bin20	6	129	102	151	min-max
+seqc			first_pass_nulls	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc			first_pass_nulls	partial_r2_df_resid	all		option	6	4.5	3	7	min-max
+seqc			first_pass_nulls	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc			first_pass_nulls	partial_r2_group	all		option	6	0.983073292464314	0.977229642522248	0.990034670248879	min-max
+seqc			first_pass_nulls	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc			first_pass_nulls	partial_r2_nuisance	all		option	6	0.405434043017192	0.328161583451772	0.55925047050302	min-max
+seqc			first_pass_nulls	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc			first_pass_nulls	partial_r2_q	all		option	6	3	3	3	min-max
+seqc			first_pass_nulls	pi0	all	A-B		6	0.044935708041383	0.0355921066609014	0.0573884471643905	min-max
+seqc			first_pass_nulls	pi0	all	A-C		6	0.222156238625678	0.194627606861656	0.241463291276935	min-max
+seqc			first_pass_nulls	pi0	all	C-D		6	0.0869031583220257	0.0673674602531896	0.100060167127039	min-max
+seqc			first_pass_nulls	pi0	all	D-B		6	0.121630563227818	0.0970421105273321	0.144697773957074	min-max
+seqc			first_pass_nulls	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.20482901906066	-0.211577774857704	-0.182050282992745	min-max
+seqc			first_pass_nulls	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc			first_pass_nulls	qpcr_offset	all	A-B	k163qpcr	6	0.0108887672429305	-0.00676596538617899	0.041119370666886	min-max
+seqc			first_pass_nulls	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.26404014470385	1.23004853479503	1.28379809832706	min-max
+seqc			first_pass_nulls	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.26269682055607	1.22325672251355	1.28483136050524	min-max
+seqc			first_pass_nulls	ratio_D_b_primary	all			6	0.999647634313677	0.998240196597152	1.00025987827268	min-max
+seqc			first_pass_nulls	ratio_D_w	all			6	0.446853504113904	0.14565728413475	0.833117483785468	min-max
+seqc			first_pass_nulls	ratio_S	all			6	2.23673283567252	1.20062283860346	6.86261464113615	min-max
+seqc			first_pass_nulls	ratio_S_df	all			6	1.10966102986019	1.07314683101366	1.16243077027089	min-max
+seqc			first_pass_nulls	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc			first_pass_nulls	rle_abs_median	all		option	6	0.00180665553723003	0.000370048666832323	0.00713031104399997	min-max
+seqc			first_pass_nulls	rle_abs_median	all		sensitivity	6	0.00180665553722525	0.000370048666829215	0.00713031104399686	min-max
+seqc			first_pass_nulls	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc			first_pass_nulls	rle_iqr	all		option	6	0.0754425821076719	0.0599554916141157	0.102561925434975	min-max
+seqc			first_pass_nulls	rle_iqr	all		sensitivity	6	0.0754425821076762	0.0599554916141151	0.102561925434973	min-max
+seqc			first_pass_nulls	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc			first_pass_nulls	S	all		option	6	389.079080240509	218.549975379485	512.057842890456	min-max
+seqc			first_pass_nulls	S	all		sensitivity linear approximation of the test's model	6	389.079080240508	218.549975379491	512.057842890433	min-max
+seqc			first_pass_nulls	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc			first_pass_nulls	S_df	all		option	6	14.5953398752882	13.3063878701865	16.3316723569094	min-max
+seqc			first_pass_nulls	S_df	all		sensitivity linear approximation of the test's model	6	14.5953398752882	13.3063878701865	16.3316723569094	min-max
+seqc			first_pass_nulls	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc			first_pass_nulls	S_mean	all		option	6	235.351514571738	132.206336088187	310.11141557228	min-max
+seqc			first_pass_nulls	samples_matched			exact	6	16	16	16	min-max
+seqc			first_pass_nulls	samples_retained				6	16	16	16	min-max
+seqc			first_pass_nulls	seconds				6	372.228506803513	353.256800174713	375.631860256195	min-max
+seqc			first_pass_nulls	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc			first_pass_nulls	silhouette_batch	all		option	6	-0.249565651511802	-0.250055584555912	-0.248814649311361	min-max
+seqc			first_pass_nulls	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc			first_pass_nulls	silhouette_group	all		option	6	0.991462639620844	0.984218685463203	0.993611582005278	min-max
+seqc			first_pass_nulls	truth_bias	all	A-B	k163ercc uncentred null	6	-0.627250950888805	-0.71790219638231	-0.449770489622709	min-max
+seqc			first_pass_nulls	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.652282031079532	-0.785120341522405	-0.569652358619024	min-max
+seqc			first_pass_nulls	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_calls_outside_reference	all	A-B	k163ercc	6	19381.5	18969	20071	min-max
+seqc			first_pass_nulls	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			first_pass_nulls	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc			first_pass_nulls	truth_fdp	all	A-B	k163ercc	6	0.216851494696239	0.180327868852459	0.225806451612903	min-max
+seqc			first_pass_nulls	truth_n_calls	all	A-B	k163ercc	6	64	61	72	min-max
+seqc			first_pass_nulls	truth_n_false_calls	all	A-B	k163ercc	6	13.5	11	16	min-max
+seqc			first_pass_nulls	truth_n_null_calls	all	A-B	k163ercc	6	13.5	11	16	min-max
+seqc			first_pass_nulls	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc			first_pass_nulls	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			first_pass_nulls	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc			first_pass_nulls	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc			first_pass_nulls	truth_n_true_calls	all	A-B	k163ercc	6	51.5	48	56	min-max
+seqc			first_pass_nulls	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	51.5	48	56	min-max
+seqc			first_pass_nulls	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			first_pass_nulls	truth_null_call_rate	all	A-B	k163ercc	6	0.822916666666667	0.647058823529412	0.888888888888889	min-max
+seqc			first_pass_nulls	truth_rmse	all	A-B	k163ercc uncentred null	6	0.658575381494274	0.478475592616187	0.775034915621045	min-max
+seqc			first_pass_nulls	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.694472775103195	0.61118707872846	0.861338740909375	min-max
+seqc			first_pass_nulls	truth_tpr	all	A-B	k163ercc	6	0.980536659108088	0.941176470588235	1	min-max
+seqc			first_pass_nulls	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			groups_all_features	calls_call_rate	all	A-B		6	0.914655662577525	0.89406107012793	0.928550932568149	min-max
+seqc			groups_all_features	calls_call_rate	all	A-C		6	0.636002436165331	0.62070784577019	0.67297943567671	min-max
+seqc			groups_all_features	calls_call_rate	all	C-D		6	0.852932241141052	0.827589494256161	0.871043047903632	min-max
+seqc			groups_all_features	calls_call_rate	all	D-B		6	0.786790619151879	0.758536351429119	0.804112864658058	min-max
+seqc			groups_all_features	calls_calls	all	A-B		6	19280.5	19066	19543	min-max
+seqc			groups_all_features	calls_calls	all	A-C		6	13516.5	12943	14072	min-max
+seqc			groups_all_features	calls_calls	all	C-D		6	18034.5	17362	18656	min-max
+seqc			groups_all_features	calls_calls	all	D-B		6	16650	15817	16992	min-max
+seqc			groups_all_features	calls_down	all	A-B		6	9516.5	9394	9638	min-max
+seqc			groups_all_features	calls_down	all	A-C		6	7427.5	7180	7841	min-max
+seqc			groups_all_features	calls_down	all	C-D		6	8958.5	8246	9168	min-max
+seqc			groups_all_features	calls_down	all	D-B		6	8055.5	7524	8238	min-max
+seqc			groups_all_features	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc			groups_all_features	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc			groups_all_features	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc			groups_all_features	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc			groups_all_features	calls_up	all	A-B		6	9766	9607	9969	min-max
+seqc			groups_all_features	calls_up	all	A-C		6	6041.5	5573	6451	min-max
+seqc			groups_all_features	calls_up	all	C-D		6	9159	8845	9488	min-max
+seqc			groups_all_features	calls_up	all	D-B		6	8737.5	8185	8846	min-max
+seqc			groups_all_features	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			groups_all_features	chance_level	all		option	6	0.383039886499846	0.271806742602786	0.5	min-max
+seqc			groups_all_features	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc			groups_all_features	D_b_full	all		option	6	375.664212793465	374.176625072851	386.569697414719	min-max
+seqc			groups_all_features	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc			groups_all_features	D_b_mean	all		option	6	227.441178795603	226.642883396076	234.135413090884	min-max
+seqc			groups_all_features	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc			groups_all_features	D_b_primary	all		option	6	375.664020999623	374.176465503155	386.569518056648	min-max
+seqc			groups_all_features	D_b_primary	all		sensitivity linear approximation of the test's model	6	375.664020999623	374.176465503155	386.569518056648	min-max
+seqc			groups_all_features	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc			groups_all_features	D_w	all		option	6	0.993331656109027	0.743899938273745	1.7108098902471	min-max
+seqc			groups_all_features	D_w	all		sensitivity linear approximation of the test's model	6	0.993331656109005	0.743899938273763	1.7108098902471	min-max
+seqc			groups_all_features	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc			groups_all_features	D_w_df	all		option	6	26.0876212061799	22.9866573176019	28.202847297	min-max
+seqc			groups_all_features	k_assay	all			6	4.5	2	6	min-max
+seqc			groups_all_features	ks_distance	all	A-B	this cell	6	0.879459367537169	0.858473845946732	0.897387821152386	min-max
+seqc			groups_all_features	ks_distance	all	A-C	this cell	6	0.617432619861192	0.604929057742499	0.6471981907727	min-max
+seqc			groups_all_features	ks_distance	all	C-D	this cell	6	0.81166673162371	0.786728524551433	0.831687186356279	min-max
+seqc			groups_all_features	ks_distance	all	D-B	this cell	6	0.748200199157731	0.72307756284978	0.76417573707783	min-max
+seqc			groups_all_features	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc			groups_all_features	lisi_batch	all		option	6	3.22718385915731	3.22583924537832	3.22953967201159	min-max
+seqc			groups_all_features	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc			groups_all_features	lisi_batch_full_space	all		option	6	3.22574689991305	3.22204567293075	3.22868242411751	min-max
+seqc			groups_all_features	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc			groups_all_features	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc			groups_all_features	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc			groups_all_features	lisi_group	all		option	6	1.35267014844541	1.35224305103804	1.35521759947352	min-max
+seqc			groups_all_features	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc			groups_all_features	lisi_group_full_space	all		option	6	1.35364130472065	1.35205572504985	1.35467752916388	min-max
+seqc			groups_all_features	n_common_features	all			6	20985	20852	21520	min-max
+seqc			groups_all_features	n_unmapped_keys				6	0	0	0	min-max
+seqc			groups_all_features	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	13.5	6	16	min-max
+seqc			groups_all_features	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc			groups_all_features	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.798611111111111	0.352941176470588	0.888888888888889	min-max
+seqc			groups_all_features	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.0277777777777778	0	0.125	min-max
+seqc			groups_all_features	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.650009318314866	0.462311843284754	0.735852614108151	min-max
+seqc			groups_all_features	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.87919686199293	0.627971475964686	1.19892331537327	min-max
+seqc			groups_all_features	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.978654810099324	0.668604088382723	1.20983565820155	min-max
+seqc			groups_all_features	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			groups_all_features	null_rate_p01	all	A-B		6	0.886999615283073	0.864553179568587	0.906838833094213	min-max
+seqc			groups_all_features	null_rate_p01	all	A-C		6	0.574098094773622	0.558699405332822	0.609899569583931	min-max
+seqc			groups_all_features	null_rate_p01	all	C-D		6	0.808410039069674	0.779064779064779	0.831730320291344	min-max
+seqc			groups_all_features	null_rate_p01	all	D-B		6	0.734966860022679	0.703002110109342	0.756145384983262	min-max
+seqc			groups_all_features	null_rate_p05	all	A-B		6	0.916256416775951	0.896815762442805	0.929890004782401	min-max
+seqc			groups_all_features	null_rate_p05	all	A-C		6	0.663472465435211	0.650441204680606	0.694691535150646	min-max
+seqc			groups_all_features	null_rate_p05	all	C-D		6	0.858338759184986	0.835359168692502	0.874778223923802	min-max
+seqc			groups_all_features	null_rate_p05	all	D-B		6	0.797564798748056	0.772731632457318	0.812386417981827	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin01	6	19317	19093	19580	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin02	6	285	222	366	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin03	6	181.5	146	239	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin04	6	156.5	123	188	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin05	6	107.5	95	125	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin06	6	97	90	140	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin07	6	93.5	75	123	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin08	6	78	60	86	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin09	6	85	71	98	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin10	6	73.5	66	97	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin11	6	69	52	91	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin12	6	60	43	88	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin13	6	58.5	47	89	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin14	6	60	45	90	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin15	6	57.5	51	73	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin16	6	59.5	45	73	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin17	6	59.5	38	62	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin18	6	60.5	43	71	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin19	6	53	36	79	min-max
+seqc			groups_all_features	p_hist	all	A-B	bin20	6	60	44	68	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin01	6	14097	13563	14526	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin02	6	1038.5	937	1084	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin03	6	688.5	665	729	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin04	6	552.5	527	621	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin05	6	484	418	489	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin06	6	403.5	370	423	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin07	6	372	323	411	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin08	6	363.5	321	379	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin09	6	323.5	262	374	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin10	6	312.5	290	322	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin11	6	282.5	248	303	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin12	6	272	226	348	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin13	6	257	235	279	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin14	6	265	218	284	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin15	6	258	240	268	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin16	6	246.5	230	264	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin17	6	233.5	211	265	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin18	6	243.5	197	261	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin19	6	235.5	218	271	min-max
+seqc			groups_all_features	p_hist	all	A-C	bin20	6	234.5	204	262	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin01	6	18138	17525	18736	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin02	6	518.5	427	548	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin03	6	312.5	289	355	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin04	6	244.5	204	277	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin05	6	211	180	254	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin06	6	163.5	140	210	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin07	6	157	133	177	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin08	6	150	108	160	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin09	6	122	85	161	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin10	6	119.5	111	137	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin11	6	109	104	128	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin12	6	111	102	126	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin13	6	106	85	117	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin14	6	109	75	122	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin15	6	104	84	133	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin16	6	93.5	91	128	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin17	6	89	75	100	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin18	6	95	80	109	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin19	6	98.5	74	123	min-max
+seqc			groups_all_features	p_hist	all	C-D	bin20	6	81.5	79	105	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin01	6	16850	16113	17235	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin02	6	676.5	639	777	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin03	6	453.5	416	511	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin04	6	329.5	304	361	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin05	6	291.5	256	333	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin06	6	247	242	261	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin07	6	222	210	244	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin08	6	204	158	234	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin09	6	199.5	179	217	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin10	6	173	151	202	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin11	6	162	146	175	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin12	6	159	127	200	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin13	6	163	141	192	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin14	6	151.5	137	169	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin15	6	149.5	123	166	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin16	6	143.5	126	174	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin17	6	142	128	170	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin18	6	142.5	118	162	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin19	6	147	125	172	min-max
+seqc			groups_all_features	p_hist	all	D-B	bin20	6	128.5	99	149	min-max
+seqc			groups_all_features	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc			groups_all_features	partial_r2_df_resid	all		option	6	4.5	3	7	min-max
+seqc			groups_all_features	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc			groups_all_features	partial_r2_group	all		option	6	0.978742998736473	0.970550438075786	0.989577457424539	min-max
+seqc			groups_all_features	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc			groups_all_features	partial_r2_nuisance	all		option	6	0.403744410395035	0.327475193416492	0.558793411304393	min-max
+seqc			groups_all_features	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc			groups_all_features	partial_r2_q	all		option	6	3	3	3	min-max
+seqc			groups_all_features	pi0	all	A-B		6	0.053454171094694	0.0399205077659117	0.0639974012839043	min-max
+seqc			groups_all_features	pi0	all	A-C		6	0.21969072847162	0.193319572531287	0.232596983078781	min-max
+seqc			groups_all_features	pi0	all	C-D		6	0.0812846233222375	0.071082277725877	0.100869841221963	min-max
+seqc			groups_all_features	pi0	all	D-B		6	0.124489964417014	0.102876389255898	0.143853934949245	min-max
+seqc			groups_all_features	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.20288028403714	-0.213729822079362	-0.184621817235433	min-max
+seqc			groups_all_features	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc			groups_all_features	qpcr_offset	all	A-B	k163qpcr	6	0.0103759729057525	-0.007668576038102	0.051687573978376	min-max
+seqc			groups_all_features	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.25908199415273	1.23907682138161	1.28229384943859	min-max
+seqc			groups_all_features	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.25780719116459	1.230266010385	1.27660390113338	min-max
+seqc			groups_all_features	ratio_D_b_primary	all			6	0.999172660342233	0.995905951380955	1.00011250527892	min-max
+seqc			groups_all_features	ratio_D_w	all			6	0.442791539791214	0.155029172977618	0.84598416928854	min-max
+seqc			groups_all_features	ratio_S	all			6	2.25418609864982	1.18174475148552	6.44387969390512	min-max
+seqc			groups_all_features	ratio_S_df	all			6	1.10742896769683	1.07177436497421	1.16151214941699	min-max
+seqc			groups_all_features	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc			groups_all_features	rle_abs_median	all		option	6	0.00189928816918547	0.000390166005808712	0.00711090631182487	min-max
+seqc			groups_all_features	rle_abs_median	all		sensitivity	6	0.00189928816918565	0.000390166005811723	0.00711090631182576	min-max
+seqc			groups_all_features	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc			groups_all_features	rle_iqr	all		option	6	0.0753576385727176	0.0590592239064941	0.103128164296478	min-max
+seqc			groups_all_features	rle_iqr	all		sensitivity	6	0.0753576385727181	0.0590592239064988	0.10312816429648	min-max
+seqc			groups_all_features	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc			groups_all_features	S	all		option	6	390.026731572872	219.879750702635	504.006461343564	min-max
+seqc			groups_all_features	S	all		sensitivity linear approximation of the test's model	6	390.026731572879	219.879750702636	504.006461343552	min-max
+seqc			groups_all_features	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc			groups_all_features	S_df	all		option	6	14.5796624797939	13.302048810032	16.3107854987186	min-max
+seqc			groups_all_features	S_df	all		sensitivity linear approximation of the test's model	6	14.5796624797939	13.302048810032	16.3107854987186	min-max
+seqc			groups_all_features	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc			groups_all_features	S_mean	all		option	6	235.915367577133	133.018050559688	305.244956436403	min-max
+seqc			groups_all_features	samples_matched			exact	6	16	16	16	min-max
+seqc			groups_all_features	samples_retained				6	16	16	16	min-max
+seqc			groups_all_features	seconds				6	365.174329400063	355.611839771271	378.607489109039	min-max
+seqc			groups_all_features	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc			groups_all_features	silhouette_batch	all		option	6	-0.249562935798357	-0.250025625175405	-0.248782849799132	min-max
+seqc			groups_all_features	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc			groups_all_features	silhouette_group	all		option	6	0.991464292220261	0.984301490389247	0.993593913828603	min-max
+seqc			groups_all_features	truth_bias	all	A-B	k163ercc uncentred null	6	-0.616880813610265	-0.713515777712148	-0.445959035884758	min-max
+seqc			groups_all_features	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.658996601117212	-0.774254264887347	-0.511914784793342	min-max
+seqc			groups_all_features	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_calls_outside_reference	all	A-B	k163ercc	6	19229.5	19019	19490	min-max
+seqc			groups_all_features	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			groups_all_features	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc			groups_all_features	truth_fdp	all	A-B	k163ercc	6	0.200641025641026	0.147540983606557	0.235294117647059	min-max
+seqc			groups_all_features	truth_n_calls	all	A-B	k163ercc	6	61	60	68	min-max
+seqc			groups_all_features	truth_n_false_calls	all	A-B	k163ercc	6	12.5	9	16	min-max
+seqc			groups_all_features	truth_n_null_calls	all	A-B	k163ercc	6	12.5	9	16	min-max
+seqc			groups_all_features	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc			groups_all_features	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			groups_all_features	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc			groups_all_features	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc			groups_all_features	truth_n_true_calls	all	A-B	k163ercc	6	51	47	53	min-max
+seqc			groups_all_features	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	51	47	53	min-max
+seqc			groups_all_features	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			groups_all_features	truth_null_call_rate	all	A-B	k163ercc	6	0.739583333333333	0.5	0.888888888888889	min-max
+seqc			groups_all_features	truth_rmse	all	A-B	k163ercc uncentred null	6	0.655133813851921	0.467536866035592	0.763115503439309	min-max
+seqc			groups_all_features	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.707784380340313	0.57124680820359	0.837660342330007	min-max
+seqc			groups_all_features	truth_tpr	all	A-B	k163ercc	6	0.95280612244898	0.92156862745098	1	min-max
+seqc			groups_all_features	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			legacy_automatic	calls_call_rate	all	A-B		6	0.928475391625312	0.915296248629582	0.942276422764228	min-max
+seqc			legacy_automatic	calls_call_rate	all	A-C		6	0.661413102029797	0.544496877830211	0.693113342898135	min-max
+seqc			legacy_automatic	calls_call_rate	all	C-D		6	0.851615977380823	0.818866485533152	0.87895743663319	min-max
+seqc			legacy_automatic	calls_call_rate	all	D-B		6	0.787859227574472	0.748844082177415	0.822285987565758	min-max
+seqc			legacy_automatic	calls_calls	all	A-B		6	19562	19202	20155	min-max
+seqc			legacy_automatic	calls_calls	all	A-C		6	13979	11423	14753	min-max
+seqc			legacy_automatic	calls_calls	all	C-D		6	18074.5	17179	18782	min-max
+seqc			legacy_automatic	calls_calls	all	D-B		6	16691	15710	17558	min-max
+seqc			legacy_automatic	calls_down	all	A-B		6	9735	9514	10011	min-max
+seqc			legacy_automatic	calls_down	all	A-C		6	7685	6775	8210	min-max
+seqc			legacy_automatic	calls_down	all	C-D		6	9029	8350	9295	min-max
+seqc			legacy_automatic	calls_down	all	D-B		6	8047.5	7625	8605	min-max
+seqc			legacy_automatic	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc			legacy_automatic	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc			legacy_automatic	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc			legacy_automatic	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc			legacy_automatic	calls_up	all	A-B		6	9852	9688	10144	min-max
+seqc			legacy_automatic	calls_up	all	A-C		6	6110	4648	6911	min-max
+seqc			legacy_automatic	calls_up	all	C-D		6	9152.5	8812	9487	min-max
+seqc			legacy_automatic	calls_up	all	D-B		6	8704	7940	8953	min-max
+seqc			legacy_automatic	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			legacy_automatic	chance_level	all		option	6	0.243864439045783	0.243864439045783	0.243864439045783	min-max
+seqc			legacy_automatic	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc			legacy_automatic	D_b_full	all		option	6	375.700154824467	374.425240675424	386.847389229883	min-max
+seqc			legacy_automatic	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc			legacy_automatic	D_b_mean	all		option	6	227.613288980204	226.993923222737	234.329315636228	min-max
+seqc			legacy_automatic	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc			legacy_automatic	D_b_primary	all		option	6	375.696601099891	374.424966235338	386.84681564072	min-max
+seqc			legacy_automatic	D_b_primary	all		sensitivity linear approximation of the test's model	6	375.696601099891	374.424966235338	386.84681564072	min-max
+seqc			legacy_automatic	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc			legacy_automatic	D_w	all		option	6	1.70387864853911	0.84965289954773	5.42784479428304	min-max
+seqc			legacy_automatic	D_w	all		sensitivity linear approximation of the test's model	6	1.70387864853914	0.849652899547722	5.42784479428309	min-max
+seqc			legacy_automatic	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc			legacy_automatic	D_w_df	all		option	6	27.9556277589194	24.3216878175274	30.2399836562174	min-max
+seqc			legacy_automatic	k_assay	all			6	1	1	1	min-max
+seqc			legacy_automatic	ks_distance	all	A-B	this cell	6	0.896879323406277	0.880181323174572	0.913927961342327	min-max
+seqc			legacy_automatic	ks_distance	all	A-C	this cell	6	0.637328423158308	0.554687378711024	0.663128960594174	min-max
+seqc			legacy_automatic	ks_distance	all	C-D	this cell	6	0.811005205362525	0.778702814621029	0.840764076387866	min-max
+seqc			legacy_automatic	ks_distance	all	D-B	this cell	6	0.749001525507762	0.715183937283488	0.781566849664661	min-max
+seqc			legacy_automatic	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc			legacy_automatic	lisi_batch	all		option	6	3.22715056296826	3.22549771158165	3.22967487838343	min-max
+seqc			legacy_automatic	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc			legacy_automatic	lisi_batch_full_space	all		option	6	3.22748645282457	3.2263129783887	3.22933075836448	min-max
+seqc			legacy_automatic	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc			legacy_automatic	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc			legacy_automatic	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc			legacy_automatic	lisi_group	all		option	6	1.35278547429561	1.3523261880857	1.3551270479318	min-max
+seqc			legacy_automatic	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc			legacy_automatic	lisi_group_full_space	all		option	6	1.35391433374379	1.35335578104272	1.35694713700295	min-max
+seqc			legacy_automatic	n_common_features	all			6	20985	20852	21520	min-max
+seqc			legacy_automatic	n_unmapped_keys				6	0	0	0	min-max
+seqc			legacy_automatic	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14.5	6	16	min-max
+seqc			legacy_automatic	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc			legacy_automatic	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.875	0.352941176470588	0.888888888888889	min-max
+seqc			legacy_automatic	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.0277777777777778	0	0.125	min-max
+seqc			legacy_automatic	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.641696174565504	0.428243336294546	0.706202102088038	min-max
+seqc			legacy_automatic	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.772369992862137	0.622686203654112	1.26924001829816	min-max
+seqc			legacy_automatic	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.937800373113215	0.658476342547611	1.45771429394099	min-max
+seqc			legacy_automatic	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			legacy_automatic	null_rate_p01	all	A-B		6	0.905722423637789	0.888459888459888	0.923816355810617	min-max
+seqc			legacy_automatic	null_rate_p01	all	A-C		6	0.600091761257688	0.478240144906812	0.633907221425155	min-max
+seqc			legacy_automatic	null_rate_p01	all	C-D		6	0.808434786064672	0.766766766766767	0.845767575322812	min-max
+seqc			legacy_automatic	null_rate_p01	all	D-B		6	0.734931219099806	0.685638018971352	0.776901004304161	min-max
+seqc			legacy_automatic	null_rate_p05	all	A-B		6	0.929697712039604	0.917488917488917	0.942802486848398	min-max
+seqc			legacy_automatic	null_rate_p05	all	A-C		6	0.685202495322802	0.589970923304257	0.71272118603539	min-max
+seqc			legacy_automatic	null_rate_p05	all	C-D		6	0.857266546423475	0.827160493827161	0.882735533237685	min-max
+seqc			legacy_automatic	null_rate_p05	all	D-B		6	0.798153832604648	0.765050765050765	0.828981348637016	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin01	6	19581.5	19248	20182	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin02	6	240.5	204	291	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin03	6	138	120	195	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin04	6	115.5	97	127	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin05	6	92.5	66	115	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin06	6	88.5	62	109	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin07	6	80.5	53	101	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin08	6	72.5	53	90	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin09	6	59	35	84	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin10	6	59.5	48	74	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin11	6	60.5	52	78	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin12	6	51.5	39	56	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin13	6	51.5	40	57	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin14	6	50.5	39	61	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin15	6	50	44	73	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin16	6	44	38	57	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin17	6	50.5	40	62	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin18	6	43	29	55	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin19	6	45	23	52	min-max
+seqc			legacy_automatic	p_hist	all	A-B	bin20	6	49	35	58	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin01	6	14530.5	12377	15238	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin02	6	981	888	1347	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin03	6	657	614	883	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin04	6	541.5	453	667	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin05	6	437	387	571	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin06	6	377	348	514	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin07	6	351.5	311	473	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin08	6	314	284	425	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin09	6	303.5	266	361	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin10	6	274.5	232	351	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin11	6	264.5	225	354	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin12	6	259	225	316	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin13	6	256.5	233	323	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin14	6	243	190	295	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin15	6	225	190	275	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin16	6	245	192	293	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin17	6	243.5	194	296	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin18	6	228.5	204	273	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin19	6	216.5	197	315	min-max
+seqc			legacy_automatic	p_hist	all	A-C	bin20	6	238.5	197	270	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin01	6	18186.5	17353	18843	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin02	6	495	416	642	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin03	6	313.5	260	400	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin04	6	247	211	294	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin05	6	215	159	218	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin06	6	163	130	223	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin07	6	149.5	122	184	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin08	6	137	114	189	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin09	6	132.5	107	152	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin10	6	110	87	155	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin11	6	111.5	90	146	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin12	6	104	72	129	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin13	6	103	84	132	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin14	6	89	81	102	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin15	6	98.5	65	118	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin16	6	101.5	72	113	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin17	6	101	69	120	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin18	6	94	68	125	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin19	6	93.5	83	119	min-max
+seqc			legacy_automatic	p_hist	all	C-D	bin20	6	101	60	105	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin01	6	16909	16050	17725	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin02	6	665.5	555	852	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin03	6	420.5	389	481	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin04	6	337	294	377	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin05	6	291.5	244	329	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin06	6	238.5	203	274	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin07	6	231.5	185	255	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin08	6	195	176	244	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin09	6	187.5	146	205	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin10	6	163.5	149	194	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin11	6	162	133	194	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin12	6	164.5	128	182	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin13	6	158.5	122	195	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin14	6	155.5	130	165	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin15	6	144.5	107	172	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin16	6	132	111	162	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin17	6	145.5	111	173	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin18	6	142	109	177	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin19	6	138	75	162	min-max
+seqc			legacy_automatic	p_hist	all	D-B	bin20	6	123.5	101	156	min-max
+seqc			legacy_automatic	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc			legacy_automatic	partial_r2_df_resid	all		option	6	8	8	8	min-max
+seqc			legacy_automatic	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc			legacy_automatic	partial_r2_group	all		option	6	0.976042826634038	0.962369435051877	0.984595718712816	min-max
+seqc			legacy_automatic	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc			legacy_automatic	partial_r2_nuisance	all		option	6	0.284133930765107	0.262888582580409	0.377671424776097	min-max
+seqc			legacy_automatic	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc			legacy_automatic	partial_r2_q	all		option	6	3	3	3	min-max
+seqc			legacy_automatic	pi0	all	A-B		6	0.0422490081295517	0.0315107763656667	0.0509907158576268	min-max
+seqc			legacy_automatic	pi0	all	A-C		6	0.21350341329613	0.18871322464328	0.263072306033301	min-max
+seqc			legacy_automatic	pi0	all	C-D		6	0.0925805331442478	0.0621203317926871	0.0990673954290999	min-max
+seqc			legacy_automatic	pi0	all	D-B		6	0.121250354025607	0.0942536389747085	0.149220250271398	min-max
+seqc			legacy_automatic	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.206919781387819	-0.21460575827298	-0.1792856403404	min-max
+seqc			legacy_automatic	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc			legacy_automatic	qpcr_offset	all	A-B	k163qpcr	6	0.0078731109219615	-0.016008800765665	0.041857558969814	min-max
+seqc			legacy_automatic	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.25375763765114	1.22745599887118	1.26869035993513	min-max
+seqc			legacy_automatic	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.25273191326336	1.22060937871047	1.26677468045317	min-max
+seqc			legacy_automatic	ratio_D_b_primary	all			6	0.999902268614095	0.999446732129899	1.00003655001015	min-max
+seqc			legacy_automatic	ratio_D_w	all			6	0.890082133444891	0.208784703458239	0.975792381097946	min-max
+seqc			legacy_automatic	ratio_S	all			6	1.12339474890383	1.02424117208759	4.78795993696831	min-max
+seqc			legacy_automatic	ratio_S_df	all			6	1.03942695860552	1.01324729757407	1.0909938631455	min-max
+seqc			legacy_automatic	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc			legacy_automatic	rle_abs_median	all		option	6	0.00355727211633489	0.00170509959164838	0.00944855732699468	min-max
+seqc			legacy_automatic	rle_abs_median	all		sensitivity	6	0.00355727211633639	0.00170509959164827	0.00944855732699823	min-max
+seqc			legacy_automatic	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc			legacy_automatic	rle_iqr	all		option	6	0.108708760098399	0.0850959138965453	0.119095907610595	min-max
+seqc			legacy_automatic	rle_iqr	all		sensitivity	6	0.108708760098405	0.085095913896547	0.119095907610599	min-max
+seqc			legacy_automatic	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc			legacy_automatic	S	all		option	6	224.454555335423	69.3237524159382	441.406818731449	min-max
+seqc			legacy_automatic	S	all		sensitivity linear approximation of the test's model	6	224.454555335419	69.3237524159376	441.406818731453	min-max
+seqc			legacy_automatic	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc			legacy_automatic	S_df	all		option	6	13.6322418946403	12.4433135873482	15.4200920156217	min-max
+seqc			legacy_automatic	S_df	all		sensitivity linear approximation of the test's model	6	13.6322418946403	12.4433135873482	15.4200920156217	min-max
+seqc			legacy_automatic	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc			legacy_automatic	S_mean	all		option	6	135.800073263383	41.9733782309884	267.329756676036	min-max
+seqc			legacy_automatic	samples_matched			exact	6	16	16	16	min-max
+seqc			legacy_automatic	samples_retained				6	16	16	16	min-max
+seqc			legacy_automatic	seconds				6	188.237439393997	174.993928194046	193.442477464676	min-max
+seqc			legacy_automatic	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc			legacy_automatic	silhouette_batch	all		option	6	-0.249185729669891	-0.250426862220107	-0.246112744566964	min-max
+seqc			legacy_automatic	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc			legacy_automatic	silhouette_group	all		option	6	0.985641942517727	0.955408991573928	0.992529097322324	min-max
+seqc			legacy_automatic	truth_bias	all	A-B	k163ercc uncentred null	6	-0.629059448485389	-0.732005264343694	-0.417555204514036	min-max
+seqc			legacy_automatic	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.656645908192268	-0.757040587010128	-0.530370477541895	min-max
+seqc			legacy_automatic	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_calls_outside_reference	all	A-B	k163ercc	6	19513	19148	20099	min-max
+seqc			legacy_automatic	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			legacy_automatic	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc			legacy_automatic	truth_fdp	all	A-B	k163ercc	6	0.21583850931677	0.180327868852459	0.232876712328767	min-max
+seqc			legacy_automatic	truth_n_calls	all	A-B	k163ercc	6	66	61	73	min-max
+seqc			legacy_automatic	truth_n_false_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc			legacy_automatic	truth_n_null_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc			legacy_automatic	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc			legacy_automatic	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			legacy_automatic	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc			legacy_automatic	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc			legacy_automatic	truth_n_true_calls	all	A-B	k163ercc	6	52	48	56	min-max
+seqc			legacy_automatic	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	52	48	56	min-max
+seqc			legacy_automatic	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_automatic	truth_null_call_rate	all	A-B	k163ercc	6	0.833333333333333	0.647058823529412	0.944444444444444	min-max
+seqc			legacy_automatic	truth_rmse	all	A-B	k163ercc uncentred null	6	0.645093966770711	0.447561309452815	0.786564986136364	min-max
+seqc			legacy_automatic	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.695674061395147	0.5753582442609	0.792149363054942	min-max
+seqc			legacy_automatic	truth_tpr	all	A-B	k163ercc	6	0.991071428571429	0.979591836734694	1	min-max
+seqc			legacy_automatic	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			legacy_manual	calls_call_rate	all	A-B		6	0.929300658134475	0.924877258210592	0.943785600896442	min-max
+seqc			legacy_manual	calls_call_rate	all	A-C		6	0.658704259251487	0.608274941608275	0.704267438603044	min-max
+seqc			legacy_manual	calls_call_rate	all	C-D		6	0.854874065551021	0.842604509271176	0.88154823046036	min-max
+seqc			legacy_manual	calls_call_rate	all	D-B		6	0.7915993500307	0.781305114638448	0.825800728359324	min-max
+seqc			legacy_manual	calls_calls	all	A-B		6	19581.5	19388	20214	min-max
+seqc			legacy_manual	calls_calls	all	A-C		6	13996.5	12761	15084	min-max
+seqc			legacy_manual	calls_calls	all	C-D		6	18091	17677	18881	min-max
+seqc			legacy_manual	calls_calls	all	D-B		6	16780	16391	17687	min-max
+seqc			legacy_manual	calls_down	all	A-B		6	9737.5	9618	10035	min-max
+seqc			legacy_manual	calls_down	all	A-C		6	7758.5	7078	7982	min-max
+seqc			legacy_manual	calls_down	all	C-D		6	9056.5	8598	9335	min-max
+seqc			legacy_manual	calls_down	all	D-B		6	8208	7700	8662	min-max
+seqc			legacy_manual	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc			legacy_manual	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc			legacy_manual	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc			legacy_manual	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc			legacy_manual	calls_up	all	A-B		6	9852.5	9765	10179	min-max
+seqc			legacy_manual	calls_up	all	A-C		6	6218.5	5683	7102	min-max
+seqc			legacy_manual	calls_up	all	C-D		6	9199.5	8749	9546	min-max
+seqc			legacy_manual	calls_up	all	D-B		6	8801	8233	9025	min-max
+seqc			legacy_manual	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			legacy_manual	chance_level	all		option	6	0.271806742602786	0.271806742602786	0.271806742602786	min-max
+seqc			legacy_manual	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc			legacy_manual	D_b_full	all		option	6	375.76684972592	374.403432688397	386.725040299388	min-max
+seqc			legacy_manual	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc			legacy_manual	D_b_mean	all		option	6	227.643863270867	226.872607816799	234.284134292529	min-max
+seqc			legacy_manual	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc			legacy_manual	D_b_primary	all		option	6	375.766483571651	374.403311006393	386.724775562396	min-max
+seqc			legacy_manual	D_b_primary	all		sensitivity linear approximation of the test's model	6	375.766483571651	374.403311006393	386.724775562396	min-max
+seqc			legacy_manual	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc			legacy_manual	D_w	all		option	6	1.24975739907573	0.821844953017574	2.19811867724619	min-max
+seqc			legacy_manual	D_w	all		sensitivity linear approximation of the test's model	6	1.24975739907572	0.821844953017564	2.19811867724619	min-max
+seqc			legacy_manual	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc			legacy_manual	D_w_df	all		option	6	27.1251779983508	24.0587691014037	28.9621799127114	min-max
+seqc			legacy_manual	k_assay	all			6	2	2	2	min-max
+seqc			legacy_manual	ks_distance	all	A-B	this cell	6	0.897975051341111	0.894400363620179	0.916599806323575	min-max
+seqc			legacy_manual	ks_distance	all	A-C	this cell	6	0.63781762367542	0.596685765143415	0.673201507284779	min-max
+seqc			legacy_manual	ks_distance	all	C-D	this cell	6	0.813780287595079	0.801615077718489	0.842956833915364	min-max
+seqc			legacy_manual	ks_distance	all	D-B	this cell	6	0.752949487223042	0.743136689807865	0.785450695364099	min-max
+seqc			legacy_manual	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc			legacy_manual	lisi_batch	all		option	6	3.22719185917747	3.22471682362664	3.2292316395255	min-max
+seqc			legacy_manual	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc			legacy_manual	lisi_batch_full_space	all		option	6	3.22660901634533	3.22542911123625	3.22937937583647	min-max
+seqc			legacy_manual	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc			legacy_manual	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc			legacy_manual	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc			legacy_manual	lisi_group	all		option	6	1.35264867679005	1.35211477433494	1.35516697636936	min-max
+seqc			legacy_manual	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc			legacy_manual	lisi_group_full_space	all		option	6	1.35401994684118	1.35280791617026	1.35625111377872	min-max
+seqc			legacy_manual	n_common_features	all			6	20985	20852	21520	min-max
+seqc			legacy_manual	n_unmapped_keys				6	0	0	0	min-max
+seqc			legacy_manual	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14.5	6	16	min-max
+seqc			legacy_manual	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc			legacy_manual	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.854166666666667	0.352941176470588	0.888888888888889	min-max
+seqc			legacy_manual	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.0277777777777778	0	0.125	min-max
+seqc			legacy_manual	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.64835771997507	0.456739904872732	0.711972845621619	min-max
+seqc			legacy_manual	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.806079107191421	0.654555416814786	1.28277672244592	min-max
+seqc			legacy_manual	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.954308339238455	0.662560106300919	1.4625541227675	min-max
+seqc			legacy_manual	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			legacy_manual	null_rate_p01	all	A-B		6	0.907348416419146	0.903665570332237	0.926136894201139	min-max
+seqc			legacy_manual	null_rate_p01	all	A-C		6	0.597928729280154	0.546689546689547	0.647866280698478	min-max
+seqc			legacy_manual	null_rate_p01	all	C-D		6	0.810714224590083	0.798417465084132	0.845923989167989	min-max
+seqc			legacy_manual	null_rate_p01	all	D-B		6	0.740371904097349	0.726250059583393	0.782379307124848	min-max
+seqc			legacy_manual	null_rate_p05	all	A-B		6	0.930409784803077	0.92625959292626	0.94439256699972	min-max
+seqc			legacy_manual	null_rate_p05	all	A-C		6	0.684475574724094	0.640735974069307	0.722056214399104	min-max
+seqc			legacy_manual	null_rate_p05	all	C-D		6	0.860240524118642	0.848562848562849	0.884302922775236	min-max
+seqc			legacy_manual	null_rate_p05	all	D-B		6	0.802401969768173	0.792840459507126	0.833131011298907	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin01	6	19601	19411	20227	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin02	6	238.5	209	250	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin03	6	147.5	107	192	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin04	6	117.5	106	125	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin05	6	83	69	110	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin06	6	77.5	65	92	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin07	6	71.5	57	80	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin08	6	66	52	101	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin09	6	62	40	70	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin10	6	63	48	76	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin11	6	55	44	63	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin12	6	56	44	60	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin13	6	50.5	39	57	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin14	6	43	40	57	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin15	6	52.5	33	59	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin16	6	43.5	36	49	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin17	6	45	30	53	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin18	6	43	33	54	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin19	6	47.5	34	51	min-max
+seqc			legacy_manual	p_hist	all	A-B	bin20	6	41.5	34	69	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin01	6	14545	13442	15465	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin02	6	996	884	1139	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin03	6	638	603	760	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin04	6	537	466	628	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin05	6	442.5	392	531	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin06	6	388	327	417	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin07	6	357	275	394	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin08	6	308.5	284	378	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin09	6	285.5	256	317	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin10	6	298	233	333	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin11	6	279	242	302	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin12	6	264	219	306	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin13	6	257	215	286	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin14	6	241.5	218	270	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin15	6	235.5	204	268	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin16	6	247	180	277	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin17	6	229	202	275	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin18	6	211	203	260	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin19	6	225.5	178	255	min-max
+seqc			legacy_manual	p_hist	all	A-C	bin20	6	225	198	280	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin01	6	18177.5	17802	18940	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin02	6	485	380	549	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin03	6	314	269	342	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin04	6	242	204	254	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin05	6	209.5	152	222	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin06	6	167.5	141	194	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin07	6	145	119	170	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin08	6	126	105	144	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin09	6	134.5	106	161	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin10	6	107	89	123	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin11	6	108.5	88	120	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin12	6	106.5	75	127	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin13	6	99.5	86	114	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin14	6	102	88	112	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin15	6	90	71	108	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin16	6	99.5	70	120	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin17	6	94.5	76	112	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin18	6	91	70	103	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin19	6	91.5	74	98	min-max
+seqc			legacy_manual	p_hist	all	C-D	bin20	6	97.5	60	113	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin01	6	16996.5	16633	17844	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin02	6	631	564	704	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin03	6	412	369	454	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin04	6	336.5	292	375	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin05	6	287	255	304	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin06	6	222.5	189	275	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin07	6	204	186	240	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin08	6	191.5	176	225	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin09	6	182	154	198	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin10	6	162.5	140	177	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin11	6	158.5	146	185	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin12	6	160	127	185	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin13	6	157.5	119	177	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin14	6	143.5	119	182	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin15	6	127.5	118	152	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin16	6	140	120	156	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin17	6	131	107	151	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin18	6	137.5	106	158	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin19	6	132	86	154	min-max
+seqc			legacy_manual	p_hist	all	D-B	bin20	6	137	101	146	min-max
+seqc			legacy_manual	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc			legacy_manual	partial_r2_df_resid	all		option	6	7	7	7	min-max
+seqc			legacy_manual	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc			legacy_manual	partial_r2_group	all		option	6	0.979624177903755	0.975407327066814	0.986936351758857	min-max
+seqc			legacy_manual	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc			legacy_manual	partial_r2_nuisance	all		option	6	0.327740485986864	0.287442900905307	0.358971103610081	min-max
+seqc			legacy_manual	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc			legacy_manual	partial_r2_q	all		option	6	3	3	3	min-max
+seqc			legacy_manual	pi0	all	A-B		6	0.039551825835036	0.0312412595152538	0.0554542115851159	min-max
+seqc			legacy_manual	pi0	all	A-C		6	0.206644652805066	0.182254317183128	0.252481033533775	min-max
+seqc			legacy_manual	pi0	all	C-D		6	0.0883034032461144	0.0591579898134379	0.0979855390086121	min-max
+seqc			legacy_manual	pi0	all	D-B		6	0.125009014222407	0.0953398374625512	0.139304800304698	min-max
+seqc			legacy_manual	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.206357745774547	-0.21715879969458	-0.17948275567053	min-max
+seqc			legacy_manual	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc			legacy_manual	qpcr_offset	all	A-B	k163qpcr	6	0.0118991971677465	-0.013393745492447	0.034961894613935	min-max
+seqc			legacy_manual	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.25833382938281	1.22641101403304	1.26982816509449	min-max
+seqc			legacy_manual	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.25937303648124	1.22078316128992	1.26719035474915	min-max
+seqc			legacy_manual	ratio_D_b_primary	all			6	0.999902394530453	0.999581748114698	0.99999842264251	min-max
+seqc			legacy_manual	ratio_D_w	all			6	0.578633005319676	0.13985269061432	0.934625457122572	min-max
+seqc			legacy_manual	ratio_S	all			6	1.79266107453016	1.06994562904503	7.14748479514915	min-max
+seqc			legacy_manual	ratio_S_df	all			6	1.06091855147926	1.02428118612185	1.12961719716863	min-max
+seqc			legacy_manual	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc			legacy_manual	rle_abs_median	all		option	6	0.00240395649359887	0.00144653409177742	0.0084375053092951	min-max
+seqc			legacy_manual	rle_abs_median	all		sensitivity	6	0.00240395649359942	0.00144653409177742	0.00843750530929732	min-max
+seqc			legacy_manual	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc			legacy_manual	rle_iqr	all		option	6	0.0985330503518052	0.0834161711587939	0.108162525971818	min-max
+seqc			legacy_manual	rle_iqr	all		sensitivity	6	0.0985330503518022	0.083416171158794	0.108162525971823	min-max
+seqc			legacy_manual	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc			legacy_manual	S	all		option	6	305.18382276321	171.259637712604	456.324861732722	min-max
+seqc			legacy_manual	S	all		sensitivity linear approximation of the test's model	6	305.183822763212	171.259637712603	456.324861732728	min-max
+seqc			legacy_manual	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc			legacy_manual	S_df	all		option	6	14.0518130195633	12.9843650964767	15.588011118001	min-max
+seqc			legacy_manual	S_df	all		sensitivity linear approximation of the test's model	6	14.0518130195633	12.9843650964767	15.588011118001	min-max
+seqc			legacy_manual	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc			legacy_manual	S_mean	all		option	6	184.907766852574	103.673199870712	276.366611200388	min-max
+seqc			legacy_manual	samples_matched			exact	6	16	16	16	min-max
+seqc			legacy_manual	samples_retained				6	16	16	16	min-max
+seqc			legacy_manual	seconds				6	187.6216609478	177.447943210602	195.819679737091	min-max
+seqc			legacy_manual	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc			legacy_manual	silhouette_batch	all		option	6	-0.24930968527054	-0.250204825519471	-0.248781075514748	min-max
+seqc			legacy_manual	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc			legacy_manual	silhouette_group	all		option	6	0.988938466320881	0.980523098035005	0.992923862007462	min-max
+seqc			legacy_manual	truth_bias	all	A-B	k163ercc uncentred null	6	-0.627709013356818	-0.736234203870796	-0.428391808141657	min-max
+seqc			legacy_manual	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.664882072471056	-0.753645257651402	-0.541320879158184	min-max
+seqc			legacy_manual	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_calls_outside_reference	all	A-B	k163ercc	6	19532.5	19338	20158	min-max
+seqc			legacy_manual	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			legacy_manual	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc			legacy_manual	truth_fdp	all	A-B	k163ercc	6	0.213700234192037	0.180327868852459	0.232876712328767	min-max
+seqc			legacy_manual	truth_n_calls	all	A-B	k163ercc	6	66	61	73	min-max
+seqc			legacy_manual	truth_n_false_calls	all	A-B	k163ercc	6	14	11	17	min-max
+seqc			legacy_manual	truth_n_null_calls	all	A-B	k163ercc	6	14	11	17	min-max
+seqc			legacy_manual	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc			legacy_manual	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			legacy_manual	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc			legacy_manual	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc			legacy_manual	truth_n_true_calls	all	A-B	k163ercc	6	52	48	56	min-max
+seqc			legacy_manual	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	52	48	56	min-max
+seqc			legacy_manual	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			legacy_manual	truth_null_call_rate	all	A-B	k163ercc	6	0.822916666666667	0.647058823529412	0.944444444444444	min-max
+seqc			legacy_manual	truth_rmse	all	A-B	k163ercc uncentred null	6	0.648782317853515	0.457655432690518	0.792956101214431	min-max
+seqc			legacy_manual	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.705731648566878	0.586042247152988	0.788477888563069	min-max
+seqc			legacy_manual	truth_tpr	all	A-B	k163ercc	6	0.991071428571429	0.979591836734694	1	min-max
+seqc			legacy_manual	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			none	calls_call_rate	all	A-B		6	0.921194694312261	0.90781763612977	0.941893830703013	min-max
+seqc			none	calls_call_rate	all	A-C		6	0.611077537099219	0.548453215119882	0.690578670492587	min-max
+seqc			none	calls_call_rate	all	C-D		6	0.835205028784915	0.81682625887285	0.878479196556672	min-max
+seqc			none	calls_call_rate	all	D-B		6	0.765108768862802	0.725882521080463	0.822142515542802	min-max
+seqc			none	calls_calls	all	A-B		6	19461	19056	19893	min-max
+seqc			none	calls_calls	all	A-C		6	12970.5	11506	14440	min-max
+seqc			none	calls_calls	all	C-D		6	17696	17146	18369	min-max
+seqc			none	calls_calls	all	D-B		6	16196	15237	17191	min-max
+seqc			none	calls_down	all	A-B		6	9658.5	9508	9861	min-max
+seqc			none	calls_down	all	A-C		6	7318	6804	7912	min-max
+seqc			none	calls_down	all	C-D		6	8849.5	8359	9039	min-max
+seqc			none	calls_down	all	D-B		6	7944.5	7010	8351	min-max
+seqc			none	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc			none	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc			none	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc			none	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc			none	calls_up	all	A-B		6	9802.5	9531	10040	min-max
+seqc			none	calls_up	all	A-C		6	5645.5	4702	6528	min-max
+seqc			none	calls_up	all	C-D		6	8978	8399	9330	min-max
+seqc			none	calls_up	all	D-B		6	8393.5	7929	8840	min-max
+seqc			none	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			none	chance_level	all		option	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			none	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc			none	D_b_full	all		option	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc			none	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc			none	D_b_mean	all		option	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc			none	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc			none	D_b_primary	all		option	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc			none	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc			none	D_w	all		option	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc			none	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc			none	D_w_df	all		option	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc			none	k_assay	all			6	0	0	0	min-max
+seqc			none	ks_distance	all	A-B	this cell	6	0.887706162764211	0.872091045364909	0.91357261743385	min-max
+seqc			none	ks_distance	all	A-C	this cell	6	0.601019813338284	0.556498952621706	0.66125353265087	min-max
+seqc			none	ks_distance	all	C-D	this cell	6	0.793882352096824	0.776233241568636	0.839591834540488	min-max
+seqc			none	ks_distance	all	D-B	this cell	6	0.728907555417242	0.695254997570717	0.782006617617197	min-max
+seqc			none	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc			none	lisi_batch	all		option	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc			none	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc			none	lisi_batch_full_space	all		option	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc			none	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc			none	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc			none	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc			none	lisi_group	all		option	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc			none	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc			none	lisi_group_full_space	all		option	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc			none	n_common_features	all			6	20985	20852	21520	min-max
+seqc			none	n_unmapped_keys				6	0	0	0	min-max
+seqc			none	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14.5	5	17	min-max
+seqc			none	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc			none	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.875	0.294117647058824	0.944444444444444	min-max
+seqc			none	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.0277777777777778	0	0.125	min-max
+seqc			none	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.646106448826315	0.403946637375068	0.70866602344715	min-max
+seqc			none	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.787489956602279	0.670117956837412	1.25526285644436	min-max
+seqc			none	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.945936821992385	0.689325663294051	1.4492759533708	min-max
+seqc			none	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			none	null_rate_p01	all	A-B		6	0.896049829315758	0.878805202229527	0.923338115734099	min-max
+seqc			none	null_rate_p01	all	A-C		6	0.540444703168835	0.484532151198818	0.630607364897178	min-max
+seqc			none	null_rate_p01	all	C-D		6	0.785643906925566	0.758039159639846	0.843998087039694	min-max
+seqc			none	null_rate_p01	all	D-B		6	0.704868811436073	0.65904435234148	0.775035868005739	min-max
+seqc			none	null_rate_p05	all	A-B		6	0.92301424466429	0.90938973845934	0.942802486848398	min-max
+seqc			none	null_rate_p05	all	A-C		6	0.645267777580682	0.59368892702226	0.711047345767575	min-max
+seqc			none	null_rate_p05	all	C-D		6	0.842385827503018	0.825353723024153	0.88206599713056	min-max
+seqc			none	null_rate_p05	all	D-B		6	0.778385802009132	0.743413844028393	0.82831181252989	min-max
+seqc			none	p_hist	all	A-B	bin01	6	19491	19089	19929	min-max
+seqc			none	p_hist	all	A-B	bin02	6	284.5	204	307	min-max
+seqc			none	p_hist	all	A-B	bin03	6	158	124	197	min-max
+seqc			none	p_hist	all	A-B	bin04	6	132.5	116	168	min-max
+seqc			none	p_hist	all	A-B	bin05	6	111.5	77	129	min-max
+seqc			none	p_hist	all	A-B	bin06	6	89	66	119	min-max
+seqc			none	p_hist	all	A-B	bin07	6	90	54	98	min-max
+seqc			none	p_hist	all	A-B	bin08	6	72	45	94	min-max
+seqc			none	p_hist	all	A-B	bin09	6	70	35	93	min-max
+seqc			none	p_hist	all	A-B	bin10	6	64.5	56	74	min-max
+seqc			none	p_hist	all	A-B	bin11	6	58	46	89	min-max
+seqc			none	p_hist	all	A-B	bin12	6	64.5	41	68	min-max
+seqc			none	p_hist	all	A-B	bin13	6	53	32	63	min-max
+seqc			none	p_hist	all	A-B	bin14	6	54.5	43	74	min-max
+seqc			none	p_hist	all	A-B	bin15	6	54	44	70	min-max
+seqc			none	p_hist	all	A-B	bin16	6	49.5	34	64	min-max
+seqc			none	p_hist	all	A-B	bin17	6	51	31	61	min-max
+seqc			none	p_hist	all	A-B	bin18	6	48.5	38	62	min-max
+seqc			none	p_hist	all	A-B	bin19	6	52.5	35	57	min-max
+seqc			none	p_hist	all	A-B	bin20	6	58	34	66	min-max
+seqc			none	p_hist	all	A-C	bin01	6	13715	12455	14868	min-max
+seqc			none	p_hist	all	A-C	bin02	6	1148	870	1313	min-max
+seqc			none	p_hist	all	A-C	bin03	6	782.5	652	866	min-max
+seqc			none	p_hist	all	A-C	bin04	6	605	460	706	min-max
+seqc			none	p_hist	all	A-C	bin05	6	505	423	573	min-max
+seqc			none	p_hist	all	A-C	bin06	6	427	355	496	min-max
+seqc			none	p_hist	all	A-C	bin07	6	418.5	342	451	min-max
+seqc			none	p_hist	all	A-C	bin08	6	377.5	279	420	min-max
+seqc			none	p_hist	all	A-C	bin09	6	339	269	389	min-max
+seqc			none	p_hist	all	A-C	bin10	6	319.5	242	342	min-max
+seqc			none	p_hist	all	A-C	bin11	6	322	242	346	min-max
+seqc			none	p_hist	all	A-C	bin12	6	310	236	336	min-max
+seqc			none	p_hist	all	A-C	bin13	6	280.5	243	305	min-max
+seqc			none	p_hist	all	A-C	bin14	6	252	231	303	min-max
+seqc			none	p_hist	all	A-C	bin15	6	268	195	294	min-max
+seqc			none	p_hist	all	A-C	bin16	6	269.5	198	327	min-max
+seqc			none	p_hist	all	A-C	bin17	6	266.5	184	311	min-max
+seqc			none	p_hist	all	A-C	bin18	6	262.5	210	301	min-max
+seqc			none	p_hist	all	A-C	bin19	6	233.5	213	275	min-max
+seqc			none	p_hist	all	A-C	bin20	6	251.5	198	293	min-max
+seqc			none	p_hist	all	C-D	bin01	6	17833.5	17325	18444	min-max
+seqc			none	p_hist	all	C-D	bin02	6	573.5	427	646	min-max
+seqc			none	p_hist	all	C-D	bin03	6	362	257	384	min-max
+seqc			none	p_hist	all	C-D	bin04	6	273.5	209	322	min-max
+seqc			none	p_hist	all	C-D	bin05	6	234	160	248	min-max
+seqc			none	p_hist	all	C-D	bin06	6	200.5	135	225	min-max
+seqc			none	p_hist	all	C-D	bin07	6	170.5	125	218	min-max
+seqc			none	p_hist	all	C-D	bin08	6	165	110	198	min-max
+seqc			none	p_hist	all	C-D	bin09	6	128.5	103	151	min-max
+seqc			none	p_hist	all	C-D	bin10	6	127.5	99	162	min-max
+seqc			none	p_hist	all	C-D	bin11	6	116.5	85	138	min-max
+seqc			none	p_hist	all	C-D	bin12	6	121	86	138	min-max
+seqc			none	p_hist	all	C-D	bin13	6	115.5	90	124	min-max
+seqc			none	p_hist	all	C-D	bin14	6	98	94	122	min-max
+seqc			none	p_hist	all	C-D	bin15	6	113	78	126	min-max
+seqc			none	p_hist	all	C-D	bin16	6	111	71	135	min-max
+seqc			none	p_hist	all	C-D	bin17	6	108.5	77	119	min-max
+seqc			none	p_hist	all	C-D	bin18	6	110.5	81	131	min-max
+seqc			none	p_hist	all	C-D	bin19	6	97	73	107	min-max
+seqc			none	p_hist	all	C-D	bin20	6	102.5	85	118	min-max
+seqc			none	p_hist	all	D-B	bin01	6	16484.5	15605	17320	min-max
+seqc			none	p_hist	all	D-B	bin02	6	762.5	572	885	min-max
+seqc			none	p_hist	all	D-B	bin03	6	480.5	374	573	min-max
+seqc			none	p_hist	all	D-B	bin04	6	378	318	451	min-max
+seqc			none	p_hist	all	D-B	bin05	6	313	242	359	min-max
+seqc			none	p_hist	all	D-B	bin06	6	278	207	338	min-max
+seqc			none	p_hist	all	D-B	bin07	6	243	185	294	min-max
+seqc			none	p_hist	all	D-B	bin08	6	228	178	245	min-max
+seqc			none	p_hist	all	D-B	bin09	6	199.5	190	228	min-max
+seqc			none	p_hist	all	D-B	bin10	6	195.5	148	210	min-max
+seqc			none	p_hist	all	D-B	bin11	6	165.5	116	187	min-max
+seqc			none	p_hist	all	D-B	bin12	6	168	143	195	min-max
+seqc			none	p_hist	all	D-B	bin13	6	165	138	196	min-max
+seqc			none	p_hist	all	D-B	bin14	6	170.5	126	181	min-max
+seqc			none	p_hist	all	D-B	bin15	6	170	101	196	min-max
+seqc			none	p_hist	all	D-B	bin16	6	159	113	182	min-max
+seqc			none	p_hist	all	D-B	bin17	6	158.5	117	198	min-max
+seqc			none	p_hist	all	D-B	bin18	6	159.5	120	170	min-max
+seqc			none	p_hist	all	D-B	bin19	6	142.5	100	192	min-max
+seqc			none	p_hist	all	D-B	bin20	6	152	97	183	min-max
+seqc			none	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc			none	partial_r2_df_resid	all		option	6	9	9	9	min-max
+seqc			none	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc			none	partial_r2_group	all		option	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc			none	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc			none	partial_r2_nuisance	all		option	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc			none	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc			none	partial_r2_q	all		option	6	3	3	3	min-max
+seqc			none	pi0	all	A-B		6	0.0508183824314884	0.0320319627207643	0.0554403302919106	min-max
+seqc			none	pi0	all	A-C		6	0.22692391634538	0.188404022040608	0.264507718671132	min-max
+seqc			none	pi0	all	C-D		6	0.0940384364867114	0.0773523481124645	0.108172523076418	min-max
+seqc			none	pi0	all	D-B		6	0.139846178131058	0.0930444264307558	0.163110021373998	min-max
+seqc			none	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.207112232886201	-0.215567603511249	-0.178135215611059	min-max
+seqc			none	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc			none	qpcr_offset	all	A-B	k163qpcr	6	0.00666720843136524	-0.003660976264027	0.032995689206996	min-max
+seqc			none	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.25025511804834	1.22555203101336	1.26909219641267	min-max
+seqc			none	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.25045323169275	1.22030065016474	1.2669286769107	min-max
+seqc			none	ratio_D_b_primary	all			6	1	1	1	min-max
+seqc			none	ratio_D_w	all			6	1	1	1	min-max
+seqc			none	ratio_S	all			6	1	1	1	min-max
+seqc			none	ratio_S_df	all			6	1	1	1	min-max
+seqc			none	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc			none	rle_abs_median	all		option	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc			none	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc			none	rle_iqr	all		option	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc			none	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc			none	S	all		option	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc			none	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc			none	S_df	all		option	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc			none	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc			none	S_mean	all		option	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc			none	samples_matched			exact	6	16	16	16	min-max
+seqc			none	samples_retained				6	16	16	16	min-max
+seqc			none	seconds				6	153.966766238213	139.976067781448	156.686809301376	min-max
+seqc			none	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc			none	silhouette_batch	all		option	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc			none	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc			none	silhouette_group	all		option	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc			none	truth_bias	all	A-B	k163ercc uncentred null	6	-0.632895738408215	-0.73018395665046	-0.396135881006343	min-max
+seqc			none	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.656563220417104	-0.759661952714926	-0.508828559038564	min-max
+seqc			none	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_calls_outside_reference	all	A-B	k163ercc	6	19410	19006	19838	min-max
+seqc			none	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc			none	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc			none	truth_fdp	all	A-B	k163ercc	6	0.21583850931677	0.180327868852459	0.232876712328767	min-max
+seqc			none	truth_n_calls	all	A-B	k163ercc	6	65.5	61	73	min-max
+seqc			none	truth_n_false_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc			none	truth_n_null_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc			none	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc			none	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			none	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc			none	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc			none	truth_n_true_calls	all	A-B	k163ercc	6	52	48	56	min-max
+seqc			none	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	52	48	56	min-max
+seqc			none	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			none	truth_null_call_rate	all	A-B	k163ercc	6	0.833333333333333	0.647058823529412	0.944444444444444	min-max
+seqc			none	truth_rmse	all	A-B	k163ercc uncentred null	6	0.65019512787055	0.441903449401598	0.784543334847529	min-max
+seqc			none	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.696167595761429	0.558395594419292	0.794939532084982	min-max
+seqc			none	truth_tpr	all	A-B	k163ercc	6	0.991071428571429	0.96078431372549	1	min-max
+seqc			none	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			supplied_controls	calls_call_rate	all	A-B		6	0.820956326224301	0.766300809227049	0.892104510346143	min-max
+seqc			supplied_controls	calls_call_rate	all	A-C		6	0.536736581889566	0.417882511038587	0.636822429906542	min-max
+seqc			supplied_controls	calls_call_rate	all	C-D		6	0.730561305064595	0.682448144358664	0.816401869158878	min-max
+seqc			supplied_controls	calls_call_rate	all	D-B		6	0.69603747072467	0.590286722961691	0.764205607476635	min-max
+seqc			supplied_controls	calls_calls	all	A-B		6	17128.5	16330	18957	min-max
+seqc			supplied_controls	calls_calls	all	A-C		6	11393	8707	13628	min-max
+seqc			supplied_controls	calls_calls	all	C-D		6	15288.5	14220	17471	min-max
+seqc			supplied_controls	calls_calls	all	D-B		6	14570.5	12373	16354	min-max
+seqc			supplied_controls	calls_down	all	A-B		6	8475	8112	9465	min-max
+seqc			supplied_controls	calls_down	all	A-C		6	6741.5	5822	7440	min-max
+seqc			supplied_controls	calls_down	all	C-D		6	7551	7165	8706	min-max
+seqc			supplied_controls	calls_down	all	D-B		6	6659.5	5771	7917	min-max
+seqc			supplied_controls	calls_tested	all	A-B		6	20967.5	20836	21502	min-max
+seqc			supplied_controls	calls_tested	all	A-C		6	20967.5	20836	21502	min-max
+seqc			supplied_controls	calls_tested	all	C-D		6	20967.5	20836	21502	min-max
+seqc			supplied_controls	calls_tested	all	D-B		6	20967.5	20836	21502	min-max
+seqc			supplied_controls	calls_up	all	A-B		6	8653.5	8218	9492	min-max
+seqc			supplied_controls	calls_up	all	A-C		6	4651.5	2885	6188	min-max
+seqc			supplied_controls	calls_up	all	C-D		6	7737.5	7055	8765	min-max
+seqc			supplied_controls	calls_up	all	D-B		6	7911	6602	8437	min-max
+seqc			supplied_controls	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc			supplied_controls	chance_level	all		option	6	0.383039886499846	0.271806742602786	0.5	min-max
+seqc			supplied_controls	D_b_full	all		baseline	6	375.794094180192	374.574721394236	386.878588864468	min-max
+seqc			supplied_controls	D_b_full	all		option	6	378.2467469104	374.729944805454	392.732485115538	min-max
+seqc			supplied_controls	D_b_mean	all		baseline	6	227.673828798127	226.868098274849	234.371217523062	min-max
+seqc			supplied_controls	D_b_mean	all		option	6	229.651718222544	227.218503733802	238.248210368874	min-max
+seqc			supplied_controls	D_b_primary	all		baseline	6	375.789973092704	374.550693481732	386.878006187127	min-max
+seqc			supplied_controls	D_b_primary	all		option	6	378.24415882549	374.716472493074	392.732355287422	min-max
+seqc			supplied_controls	D_b_primary	all		sensitivity linear approximation of the test's model	6	378.24415882549	374.716472493073	392.732355287422	min-max
+seqc			supplied_controls	D_w	all		baseline	6	1.91514389424297	0.877579585736588	8.43482118306645	min-max
+seqc			supplied_controls	D_w	all		option	6	1.57489110357211	0.549472069629031	6.56003023030234	min-max
+seqc			supplied_controls	D_w	all		sensitivity linear approximation of the test's model	6	1.57489110357213	0.549472069629069	6.56003023030237	min-max
+seqc			supplied_controls	D_w_df	all		baseline	6	29.5333203016077	24.6196047930118	31.4636672905634	min-max
+seqc			supplied_controls	D_w_df	all		option	6	29.1086523879674	24.518748282385	31.3319541906883	min-max
+seqc			supplied_controls	k_assay	all			6	4.5	2	6	min-max
+seqc			supplied_controls	ks_distance	all	A-B	this cell	6	0.780821984035454	0.728709911310892	0.854088455486853	min-max
+seqc			supplied_controls	ks_distance	all	A-C	this cell	6	0.548446468629702	0.454892772548269	0.617329599600528	min-max
+seqc			supplied_controls	ks_distance	all	C-D	this cell	6	0.698831329923325	0.656745633279421	0.776256007975317	min-max
+seqc			supplied_controls	ks_distance	all	D-B	this cell	6	0.66949188970907	0.587383760356328	0.72819322327685	min-max
+seqc			supplied_controls	lisi_batch	all		baseline	6	3.22746615911194	3.22599645108475	3.23040331929222	min-max
+seqc			supplied_controls	lisi_batch	all		option	6	3.22581166265684	3.22434350654965	3.22844119243055	min-max
+seqc			supplied_controls	lisi_batch_full_space	all		baseline	6	3.22818687860849	3.22519071523005	3.23068393753314	min-max
+seqc			supplied_controls	lisi_batch_full_space	all		option	6	3.22314811959725	3.22252934396928	3.2280778841442	min-max
+seqc			supplied_controls	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc			supplied_controls	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc			supplied_controls	lisi_group	all		baseline	6	1.35284794882902	1.35245820618118	1.35500161264998	min-max
+seqc			supplied_controls	lisi_group	all		option	6	1.35160508902638	1.34839242897205	1.35420445860564	min-max
+seqc			supplied_controls	lisi_group_full_space	all		baseline	6	1.3541809025997	1.35355724428602	1.35700012485729	min-max
+seqc			supplied_controls	lisi_group_full_space	all		option	6	1.35252793437046	1.34937683463334	1.35584599774392	min-max
+seqc			supplied_controls	n_common_features	all			6	20967.5	20836	21502	min-max
+seqc			supplied_controls	n_unmapped_keys				6	0	0	0	min-max
+seqc			supplied_controls	null_rate_p01	all	A-B		6	0.773823779310915	0.71277090503209	0.85644130828645	min-max
+seqc			supplied_controls	null_rate_p01	all	A-C		6	0.473512273461834	0.370032635822615	0.573598130841122	min-max
+seqc			supplied_controls	null_rate_p01	all	C-D		6	0.668307904271269	0.615329237857554	0.762289719626168	min-max
+seqc			supplied_controls	null_rate_p01	all	D-B		6	0.633780204144321	0.517961929297266	0.709158878504673	min-max
+seqc			supplied_controls	null_rate_p05	all	A-B		6	0.828574892734396	0.777788112733699	0.895060551158577	min-max
+seqc			supplied_controls	null_rate_p05	all	A-C		6	0.585548709038995	0.48468995968516	0.664439252336449	min-max
+seqc			supplied_controls	null_rate_p05	all	C-D		6	0.748523475251917	0.705365713188712	0.823785046728972	min-max
+seqc			supplied_controls	null_rate_p05	all	D-B		6	0.717458511743525	0.629454701588665	0.777056074766355	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin01	6	17287.5	16579	19037	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin02	6	559	382	729	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin03	6	401.5	233	482	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin04	6	296.5	177	385	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin05	6	226	146	334	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin06	6	213	132	295	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin07	6	177.5	105	272	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin08	6	161.5	94	207	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin09	6	155	96	215	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin10	6	134.5	90	183	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin11	6	136.5	85	192	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin12	6	133	74	174	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin13	6	129.5	87	187	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin14	6	126.5	54	163	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin15	6	123	73	187	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin16	6	115	60	181	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin17	6	128	54	175	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin18	6	112.5	75	146	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin19	6	104	66	155	min-max
+seqc			supplied_controls	p_hist	all	A-B	bin20	6	107.5	65	160	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin01	6	12430.5	10099	14219	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin02	6	1327	1048	1416	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin03	6	853.5	743	1044	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin04	6	679	554	820	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin05	6	581	469	666	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin06	6	500	417	624	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin07	6	447.5	357	591	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin08	6	446.5	358	517	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin09	6	393.5	313	487	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin10	6	374	308	483	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin11	6	368	315	466	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin12	6	346.5	240	435	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin13	6	318.5	284	445	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin14	6	331.5	244	399	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin15	6	322.5	228	431	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin16	6	300.5	252	393	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin17	6	309.5	232	408	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin18	6	302	256	342	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin19	6	295.5	257	398	min-max
+seqc			supplied_controls	p_hist	all	A-C	bin20	6	306.5	238	389	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin01	6	15664.5	14697	17629	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin02	6	838	643	989	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin03	6	550.5	395	652	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin04	6	424.5	301	506	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin05	6	362.5	268	422	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin06	6	313.5	223	380	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin07	6	276.5	176	341	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin08	6	248.5	170	313	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin09	6	243.5	149	283	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin10	6	217	168	257	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin11	6	193	150	256	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin12	6	183.5	120	241	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin13	6	188.5	147	234	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin14	6	187.5	114	237	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin15	6	169	128	227	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin16	6	161	121	205	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin17	6	195.5	119	229	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin18	6	172.5	92	220	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin19	6	159.5	115	212	min-max
+seqc			supplied_controls	p_hist	all	C-D	bin20	6	167	135	223	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin01	6	15019	13194	16629	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin02	6	943.5	765	1181	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin03	6	630.5	486	844	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin04	6	484.5	421	662	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin05	6	397	357	518	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin06	6	346.5	286	470	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin07	6	310	243	405	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin08	6	281	217	379	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin09	6	271	192	325	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin10	6	251.5	210	344	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin11	6	238	173	317	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin12	6	230	195	284	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin13	6	232.5	156	270	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin14	6	207	152	276	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin15	6	208.5	158	261	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin16	6	203.5	141	242	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin17	6	208.5	143	257	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin18	6	201	167	243	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin19	6	196	165	260	min-max
+seqc			supplied_controls	p_hist	all	D-B	bin20	6	199	144	235	min-max
+seqc			supplied_controls	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc			supplied_controls	partial_r2_df_resid	all		option	6	4.5	3	7	min-max
+seqc			supplied_controls	partial_r2_group	all		baseline	6	0.966398612254533	0.956197821269859	0.98246262544134	min-max
+seqc			supplied_controls	partial_r2_group	all		option	6	0.919165164032376	0.871972201941114	0.949639104113065	min-max
+seqc			supplied_controls	partial_r2_nuisance	all		baseline	6	0.293076625494258	0.189513682943811	0.392640401368115	min-max
+seqc			supplied_controls	partial_r2_nuisance	all		option	6	0.464272998093891	0.295754332005099	0.528090311957516	min-max
+seqc			supplied_controls	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc			supplied_controls	partial_r2_q	all		option	6	3	3	3	min-max
+seqc			supplied_controls	pi0	all	A-B		6	0.101459001059877	0.0622276106467394	0.141108424502073	min-max
+seqc			supplied_controls	pi0	all	A-C		6	0.282957483573559	0.225479388547012	0.363303481141368	min-max
+seqc			supplied_controls	pi0	all	C-D		6	0.155999368182169	0.113480978008282	0.198137109526874	min-max
+seqc			supplied_controls	pi0	all	D-B		6	0.179528430042453	0.137998256683491	0.225074443185167	min-max
+seqc			supplied_controls	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.207770178730282	-0.223568200559234	-0.188701097783247	min-max
+seqc			supplied_controls	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc			supplied_controls	qpcr_offset	all	A-B	k163qpcr	6	-0.009060387174938	-0.036513817298913	0.034411247852372	min-max
+seqc			supplied_controls	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.26923484997509	1.23133230008859	1.29608056302791	min-max
+seqc			supplied_controls	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.27181663663077	1.22867144955071	1.29717257887617	min-max
+seqc			supplied_controls	ratio_D_b_primary	all			6	1.00354882183141	1.00044260767428	1.01513228719821	min-max
+seqc			supplied_controls	ratio_D_w	all			6	0.77028786203253	0.546379563728593	0.905275997701024	min-max
+seqc			supplied_controls	ratio_S	all			6	1.30099666324127	1.10847333328882	1.85792506636003	min-max
+seqc			supplied_controls	ratio_S_df	all			6	1.02043445318355	1.00768624386982	1.02450541969328	min-max
+seqc			supplied_controls	rle_abs_median	all		baseline	6	0.00384177029979138	0.000987496846017621	0.00796322171108255	min-max
+seqc			supplied_controls	rle_abs_median	all		option	6	0.0022588637635102	0.00193528489798234	0.00409614144797754	min-max
+seqc			supplied_controls	rle_abs_median	all		sensitivity	6	0.00225886376350992	0.00193528489798822	0.00409614144797571	min-max
+seqc			supplied_controls	rle_iqr	all		baseline	6	0.13230005150089	0.0889411542639939	0.153980719062418	min-max
+seqc			supplied_controls	rle_iqr	all		option	6	0.103054333589043	0.0643167481786084	0.128129007215192	min-max
+seqc			supplied_controls	rle_iqr	all		sensitivity	6	0.103054333589045	0.064316748178602	0.128129007215196	min-max
+seqc			supplied_controls	S	all		baseline	6	198.053316139329	44.4052915115344	427.333612657316	min-max
+seqc			supplied_controls	S	all		option	6	241.785819912924	57.1211502596694	691.846872074899	min-max
+seqc			supplied_controls	S	all		sensitivity linear approximation of the test's model	6	241.785819912921	57.1211502596691	691.84687207485	min-max
+seqc			supplied_controls	S_df	all		baseline	6	12.8908822114723	11.9657240174229	15.2325490231374	min-max
+seqc			supplied_controls	S_df	all		option	6	13.1814664191189	12.0576954902998	15.5044844556675	min-max
+seqc			supplied_controls	S_df	all		sensitivity linear approximation of the test's model	6	13.1814664191189	12.0576954902998	15.5044844556675	min-max
+seqc			supplied_controls	S_mean	all		baseline	6	119.868852747972	26.8966102956995	258.807202453548	min-max
+seqc			supplied_controls	S_mean	all		option	6	146.913419883546	34.6368074165612	420.007956416206	min-max
+seqc			supplied_controls	samples_matched			exact	6	16	16	16	min-max
+seqc			supplied_controls	samples_retained				6	16	16	16	min-max
+seqc			supplied_controls	seconds				6	220.298835277557	219.318480014801	224.542820453644	min-max
+seqc			supplied_controls	silhouette_batch	all		baseline	6	-0.249185770816577	-0.250195158336866	-0.244265901108764	min-max
+seqc			supplied_controls	silhouette_batch	all		option	6	-0.249605647187845	-0.250174404404938	-0.245731730906473	min-max
+seqc			supplied_controls	silhouette_group	all		baseline	6	0.983710727668149	0.931365153291901	0.992145671327678	min-max
+seqc			supplied_controls	silhouette_group	all		option	6	0.987203688373041	0.946854067861864	0.995262512602518	min-max
+seqc			supplied_controls	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.610713200044815	-0.681479558963564	-0.393833053681948	min-max
+seqc			supplied_controls	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_calls_outside_reference	all	A-B	k163ercc	6	17087	16284	18904	min-max
+seqc			supplied_controls	truth_error_n	all	A-B	k163ercc uncentred null	6	0	0	0	min-max
+seqc			supplied_controls	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc			supplied_controls	truth_family_positive_share	all	A-B	k163ercc	6	0.00251194983152075	0.00234517086244855	0.00261682242990654	min-max
+seqc			supplied_controls	truth_family_size	all	A-B	k163ercc	6	20967.5	20836	21502	min-max
+seqc			supplied_controls	truth_n_calls	all	A-B	k163ercc	6	45	39	53	min-max
+seqc			supplied_controls	truth_n_null_in_list	all	A-B	k163ercc	6	23	23	23	min-max
+seqc			supplied_controls	truth_n_null_tested	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_null_truth	all	A-B	k163ercc	6	23	23	23	min-max
+seqc			supplied_controls	truth_n_nulls_tested	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			supplied_controls	truth_n_scored	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc			supplied_controls	truth_n_tested	all	A-B	k163ercc	6	20967.5	20836	21502	min-max
+seqc			supplied_controls	truth_n_true_calls	all	A-B	k163ercc	6	45	39	53	min-max
+seqc			supplied_controls	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	45	39	53	min-max
+seqc			supplied_controls	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc			supplied_controls	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.795194159590575	0.503788888364839	1.04716458689667	min-max
+seqc			supplied_controls	truth_tpr	all	A-B	k163ercc	6	0.857298474945534	0.785714285714286	0.98	min-max
+seqc			supplied_controls	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc		BD	batch_in_model	calls_call_rate	all	A-B		6	0.925255500172375	0.907007765232719	0.943041606886657	min-max
+seqc		BD	batch_in_model	calls_call_rate	all	A-C		6	0.62233985155075	0.589398922732256	0.696317551410808	min-max
+seqc		BD	batch_in_model	calls_call_rate	all	C-D		6	0.844427344029118	0.816540422085656	0.880392156862745	min-max
+seqc		BD	batch_in_model	calls_call_rate	all	D-B		6	0.778136648299183	0.727978657519889	0.824533715925395	min-max
+seqc		BD	batch_in_model	calls_calls	all	A-B		6	19536	19039	19978	min-max
+seqc		BD	batch_in_model	calls_calls	all	A-C		6	13055	12365	14560	min-max
+seqc		BD	batch_in_model	calls_calls	all	C-D		6	17888.5	17140	18409	min-max
+seqc		BD	batch_in_model	calls_calls	all	D-B		6	16483.5	15281	17241	min-max
+seqc		BD	batch_in_model	calls_down	all	A-B		6	9699.5	9517	9918	min-max
+seqc		BD	batch_in_model	calls_down	all	A-C		6	7388	7056	7955	min-max
+seqc		BD	batch_in_model	calls_down	all	C-D		6	8824.5	8476	9103	min-max
+seqc		BD	batch_in_model	calls_down	all	D-B		6	8005	7040	8382	min-max
+seqc		BD	batch_in_model	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc		BD	batch_in_model	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc		BD	batch_in_model	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc		BD	batch_in_model	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc		BD	batch_in_model	calls_up	all	A-B		6	9840.5	9522	10060	min-max
+seqc		BD	batch_in_model	calls_up	all	A-C		6	5720.5	5309	6605	min-max
+seqc		BD	batch_in_model	calls_up	all	C-D		6	9077	8399	9346	min-max
+seqc		BD	batch_in_model	calls_up	all	D-B		6	8537	8097	8859	min-max
+seqc		BD	batch_in_model	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc		BD	batch_in_model	chance_level	all		option	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc		BD	batch_in_model	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc		BD	batch_in_model	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc		BD	batch_in_model	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc		BD	batch_in_model	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc		BD	batch_in_model	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc		BD	batch_in_model	k_assay	all			6	0	0	0	min-max
+seqc		BD	batch_in_model	ks_distance	all	A-B	this cell	6	0.893487989303718	0.871112800827649	0.914812484126085	min-max
+seqc		BD	batch_in_model	ks_distance	all	A-C	this cell	6	0.610407796876167	0.582807116273688	0.666550728948312	min-max
+seqc		BD	batch_in_model	ks_distance	all	C-D	this cell	6	0.803599763564392	0.776455857136474	0.841886709929457	min-max
+seqc		BD	batch_in_model	ks_distance	all	D-B	this cell	6	0.740397609933804	0.696553768847011	0.785115445256454	min-max
+seqc		BD	batch_in_model	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc		BD	batch_in_model	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc		BD	batch_in_model	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc		BD	batch_in_model	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc		BD	batch_in_model	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc		BD	batch_in_model	n_common_features	all			6	20985	20852	21520	min-max
+seqc		BD	batch_in_model	n_unmapped_keys				6	0	0	0	min-max
+seqc		BD	batch_in_model	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14	5	17	min-max
+seqc		BD	batch_in_model	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc		BD	batch_in_model	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.875	0.294117647058824	0.944444444444444	min-max
+seqc		BD	batch_in_model	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.0277777777777778	0	0.125	min-max
+seqc		BD	batch_in_model	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.64535513610035	0.405034101754911	0.705566525144634	min-max
+seqc		BD	batch_in_model	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.795599809931938	0.663225660922881	1.22367292138028	min-max
+seqc		BD	batch_in_model	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.951746742573243	0.666518727705632	1.45441886806792	min-max
+seqc		BD	batch_in_model	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc		BD	batch_in_model	null_rate_p01	all	A-B		6	0.901985759792683	0.877614215616216	0.924725011956002	min-max
+seqc		BD	batch_in_model	null_rate_p01	all	A-C		6	0.554532080801978	0.525334858668192	0.63792443806791	min-max
+seqc		BD	batch_in_model	null_rate_p01	all	C-D		6	0.798303921173617	0.757086370349197	0.846771879483501	min-max
+seqc		BD	batch_in_model	null_rate_p01	all	D-B		6	0.723219751236721	0.660140060025725	0.779244380679101	min-max
+seqc		BD	batch_in_model	null_rate_p05	all	A-B		6	0.926761211258302	0.909103901672145	0.943758967001435	min-max
+seqc		BD	batch_in_model	null_rate_p05	all	A-C		6	0.654781365060833	0.625768625768626	0.716164514586322	min-max
+seqc		BD	batch_in_model	null_rate_p05	all	C-D		6	0.851457572825158	0.825925396598542	0.884122429459589	min-max
+seqc		BD	batch_in_model	null_rate_p05	all	D-B		6	0.789832748519037	0.745367062074222	0.832329029172645	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin01	6	19559.5	19083	20004	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin02	6	260	203	317	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin03	6	151	125	215	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin04	6	129.5	109	148	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin05	6	102.5	73	123	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin06	6	81.5	65	137	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin07	6	86	56	102	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin08	6	70	49	84	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin09	6	66	35	101	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin10	6	64.5	48	77	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin11	6	55	46	74	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin12	6	61	44	70	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin13	6	50.5	25	70	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin14	6	54	48	59	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin15	6	46.5	37	53	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin16	6	47	38	65	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin17	6	49.5	34	67	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin18	6	44.5	38	60	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin19	6	47.5	35	54	min-max
+seqc		BD	batch_in_model	p_hist	all	A-B	bin20	6	54	33	61	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin01	6	13780.5	13128	14975	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin02	6	1144.5	899	1187	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin03	6	760	603	769	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin04	6	561.5	444	616	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin05	6	495.5	405	570	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin06	6	422	348	451	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin07	6	369	328	448	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin08	6	344	293	363	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin09	6	337.5	263	354	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin10	6	305	229	321	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin11	6	294	251	319	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin12	6	301	219	314	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin13	6	263	230	282	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin14	6	262.5	226	277	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin15	6	272	198	294	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin16	6	264.5	188	278	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin17	6	249	172	289	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin18	6	245.5	215	268	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin19	6	228	211	284	min-max
+seqc		BD	batch_in_model	p_hist	all	A-C	bin20	6	232.5	191	261	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin01	6	18037.5	17337	18487	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin02	6	535	406	655	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin03	6	345.5	270	383	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin04	6	270.5	193	303	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin05	6	219	160	246	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin06	6	189.5	137	222	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin07	6	169	121	209	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin08	6	148	100	163	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin09	6	125	105	155	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin10	6	132	98	146	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin11	6	120.5	91	134	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin12	6	108	83	132	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin13	6	113	79	130	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin14	6	98	91	119	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin15	6	94.5	82	122	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin16	6	113	72	125	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin17	6	101	70	116	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin18	6	98.5	85	124	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin19	6	90	72	117	min-max
+seqc		BD	batch_in_model	p_hist	all	C-D	bin20	6	99.5	82	107	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin01	6	16731.5	15646	17404	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin02	6	735	511	903	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin03	6	470.5	379	559	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin04	6	342.5	318	443	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin05	6	287.5	258	370	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin06	6	259.5	187	331	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin07	6	233.5	184	294	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin08	6	209.5	162	244	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin09	6	203	162	228	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin10	6	164	134	197	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin11	6	177	138	180	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin12	6	157	127	192	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin13	6	174	130	200	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin14	6	161	121	169	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin15	6	146	111	189	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin16	6	148.5	101	181	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin17	6	151	129	188	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin18	6	148.5	105	164	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin19	6	148.5	98	183	min-max
+seqc		BD	batch_in_model	p_hist	all	D-B	bin20	6	139.5	103	164	min-max
+seqc		BD	batch_in_model	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc		BD	batch_in_model	partial_r2_df_resid	all		option	6	9	9	9	min-max
+seqc		BD	batch_in_model	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc		BD	batch_in_model	partial_r2_group	all		option	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc		BD	batch_in_model	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc		BD	batch_in_model	partial_r2_nuisance	all		option	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc		BD	batch_in_model	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc		BD	batch_in_model	partial_r2_q	all		option	6	3	3	3	min-max
+seqc		BD	batch_in_model	pi0	all	A-B		6	0.0488765767431209	0.0314446214965993	0.0530517228265974	min-max
+seqc		BD	batch_in_model	pi0	all	A-C		6	0.216736068618441	0.183846248493387	0.24377317793738	min-max
+seqc		BD	batch_in_model	pi0	all	C-D		6	0.0909421762039014	0.0731337831931262	0.104329337297223	min-max
+seqc		BD	batch_in_model	pi0	all	D-B		6	0.1333513106574	0.0948802512008862	0.158775260456871	min-max
+seqc		BD	batch_in_model	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.207097464876424	-0.216980748914555	-0.178630866397358	min-max
+seqc		BD	batch_in_model	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc		BD	batch_in_model	qpcr_offset	all	A-B	k163qpcr	6	0.00669776570715801	-0.00488813055312598	0.03229137972855	min-max
+seqc		BD	batch_in_model	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.25116375109888	1.22554068196157	1.26906799357448	min-max
+seqc		BD	batch_in_model	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.25137004131417	1.22039778583128	1.26692570862028	min-max
+seqc		BD	batch_in_model	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc		BD	batch_in_model	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc		BD	batch_in_model	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc		BD	batch_in_model	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc		BD	batch_in_model	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc		BD	batch_in_model	samples_matched			exact	6	16	16	16	min-max
+seqc		BD	batch_in_model	samples_retained				6	16	16	16	min-max
+seqc		BD	batch_in_model	seconds				6	166.627225279808	151.051047325134	169.547559738159	min-max
+seqc		BD	batch_in_model	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc		BD	batch_in_model	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc		BD	batch_in_model	truth_bias	all	A-B	k163ercc uncentred null	6	-0.625681875657901	-0.726592653412053	-0.389216173737553	min-max
+seqc		BD	batch_in_model	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.652733381056916	-0.759789718904386	-0.505978349058921	min-max
+seqc		BD	batch_in_model	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_calls_outside_reference	all	A-B	k163ercc	6	19487	18989	19922	min-max
+seqc		BD	batch_in_model	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc		BD	batch_in_model	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc		BD	batch_in_model	truth_fdp	all	A-B	k163ercc	6	0.221371708511941	0.180327868852459	0.232876712328767	min-max
+seqc		BD	batch_in_model	truth_n_calls	all	A-B	k163ercc	6	66	61	73	min-max
+seqc		BD	batch_in_model	truth_n_false_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc		BD	batch_in_model	truth_n_null_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc		BD	batch_in_model	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc		BD	batch_in_model	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc		BD	batch_in_model	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc		BD	batch_in_model	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc		BD	batch_in_model	truth_n_true_calls	all	A-B	k163ercc	6	52	48	56	min-max
+seqc		BD	batch_in_model	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	52	48	56	min-max
+seqc		BD	batch_in_model	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	batch_in_model	truth_null_call_rate	all	A-B	k163ercc	6	0.854166666666667	0.647058823529412	0.944444444444444	min-max
+seqc		BD	batch_in_model	truth_rmse	all	A-B	k163ercc uncentred null	6	0.645476426218201	0.44028201669338	0.779996475226856	min-max
+seqc		BD	batch_in_model	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.692736287580192	0.55509110456762	0.795132401791062	min-max
+seqc		BD	batch_in_model	truth_tpr	all	A-B	k163ercc	6	0.991071428571429	0.979591836734694	1	min-max
+seqc		BD	batch_in_model	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc		BD	groups_all_features_batch	calls_call_rate	all	A-B		6	0.89928974568155	0.885790552457219	0.926829268292683	min-max
+seqc		BD	groups_all_features_batch	calls_call_rate	all	A-C		6	0.630257577752681	0.591877591877592	0.668005738880918	min-max
+seqc		BD	groups_all_features_batch	calls_call_rate	all	C-D		6	0.854322568585333	0.779112445779112	0.87076290970212	min-max
+seqc		BD	groups_all_features_batch	calls_call_rate	all	D-B		6	0.781733110391461	0.734701707270286	0.802247728359637	min-max
+seqc		BD	groups_all_features_batch	calls_calls	all	A-B		6	19183.5	18583	19386	min-max
+seqc		BD	groups_all_features_batch	calls_calls	all	A-C		6	13363	12417	13968	min-max
+seqc		BD	groups_all_features_batch	calls_calls	all	C-D		6	17979	16345	18650	min-max
+seqc		BD	groups_all_features_batch	calls_calls	all	D-B		6	16579.5	15320	17022	min-max
+seqc		BD	groups_all_features_batch	calls_down	all	A-B		6	9404	9117	9647	min-max
+seqc		BD	groups_all_features_batch	calls_down	all	A-C		6	7378.5	7050	7789	min-max
+seqc		BD	groups_all_features_batch	calls_down	all	C-D		6	8943.5	7842	9139	min-max
+seqc		BD	groups_all_features_batch	calls_down	all	D-B		6	7906.5	7233	8149	min-max
+seqc		BD	groups_all_features_batch	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc		BD	groups_all_features_batch	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc		BD	groups_all_features_batch	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc		BD	groups_all_features_batch	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc		BD	groups_all_features_batch	calls_up	all	A-B		6	9731	9417	9879	min-max
+seqc		BD	groups_all_features_batch	calls_up	all	A-C		6	5905.5	5367	6321	min-max
+seqc		BD	groups_all_features_batch	calls_up	all	C-D		6	8982	8503	9511	min-max
+seqc		BD	groups_all_features_batch	calls_up	all	D-B		6	8661	8087	8873	min-max
+seqc		BD	groups_all_features_batch	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc		BD	groups_all_features_batch	chance_level	all		option	6	0.383039886499846	0.271806742602786	0.5	min-max
+seqc		BD	groups_all_features_batch	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc		BD	groups_all_features_batch	D_b_full	all		option	6	375.664212793465	374.176625072851	386.569697414719	min-max
+seqc		BD	groups_all_features_batch	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc		BD	groups_all_features_batch	D_b_mean	all		option	6	227.441178795603	226.642883396076	234.135413090884	min-max
+seqc		BD	groups_all_features_batch	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc		BD	groups_all_features_batch	D_b_primary	all		option	6	375.664020999623	374.176465503155	386.569518056648	min-max
+seqc		BD	groups_all_features_batch	D_b_primary	all		sensitivity linear approximation of the test's model	6	375.664020999623	374.176465503155	386.569518056648	min-max
+seqc		BD	groups_all_features_batch	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc		BD	groups_all_features_batch	D_w	all		option	6	0.993331656109027	0.743899938273745	1.7108098902471	min-max
+seqc		BD	groups_all_features_batch	D_w	all		sensitivity linear approximation of the test's model	6	0.993331656109005	0.743899938273763	1.7108098902471	min-max
+seqc		BD	groups_all_features_batch	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc		BD	groups_all_features_batch	D_w_df	all		option	6	26.0876212061799	22.9866573176019	28.202847297	min-max
+seqc		BD	groups_all_features_batch	k_assay	all			6	4.5	2	6	min-max
+seqc		BD	groups_all_features_batch	ks_distance	all	A-B	this cell	6	0.863571635491997	0.845382028742175	0.895898763707515	min-max
+seqc		BD	groups_all_features_batch	ks_distance	all	A-C	this cell	6	0.61171924963881	0.582751137251473	0.642571991699566	min-max
+seqc		BD	groups_all_features_batch	ks_distance	all	C-D	this cell	6	0.813414783655117	0.741215648942351	0.830697448465637	min-max
+seqc		BD	groups_all_features_batch	ks_distance	all	D-B	this cell	6	0.74327094193657	0.699605717637454	0.762279853475178	min-max
+seqc		BD	groups_all_features_batch	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc		BD	groups_all_features_batch	lisi_batch	all		option	6	3.22718385915731	3.22583924537832	3.22953967201159	min-max
+seqc		BD	groups_all_features_batch	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc		BD	groups_all_features_batch	lisi_batch_full_space	all		option	6	3.22574689991305	3.22204567293075	3.22868242411751	min-max
+seqc		BD	groups_all_features_batch	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc		BD	groups_all_features_batch	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc		BD	groups_all_features_batch	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc		BD	groups_all_features_batch	lisi_group	all		option	6	1.35267014844541	1.35224305103804	1.35521759947352	min-max
+seqc		BD	groups_all_features_batch	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc		BD	groups_all_features_batch	lisi_group_full_space	all		option	6	1.35364130472065	1.35205572504985	1.35467752916388	min-max
+seqc		BD	groups_all_features_batch	n_common_features	all			6	20985	20852	21520	min-max
+seqc		BD	groups_all_features_batch	n_unmapped_keys				6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14	6	15	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.833333333333333	0.352941176470588	0.875	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.03125	0	0.111111111111111	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.627810771862602	0.466286256108893	0.700806232204668	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.800845531719142	0.629487741152048	1.12975944097331	min-max
+seqc		BD	groups_all_features_batch	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.941816713450283	0.672549963207361	1.15689906089988	min-max
+seqc		BD	groups_all_features_batch	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc		BD	groups_all_features_batch	null_rate_p01	all	A-B		6	0.870750191471564	0.849039515706182	0.904734576757532	min-max
+seqc		BD	groups_all_features_batch	null_rate_p01	all	A-C		6	0.570473592984432	0.531674531674532	0.609325681492109	min-max
+seqc		BD	groups_all_features_batch	null_rate_p01	all	C-D		6	0.811187392180292	0.72720339387006	0.832197217293865	min-max
+seqc		BD	groups_all_features_batch	null_rate_p01	all	D-B		6	0.730641742067163	0.678352196431997	0.754375896700143	min-max
+seqc		BD	groups_all_features_batch	null_rate_p05	all	A-B		6	0.901412829272258	0.888507555174222	0.928407460545194	min-max
+seqc		BD	groups_all_features_batch	null_rate_p05	all	A-C		6	0.658592968400379	0.627055627055627	0.69167862266858	min-max
+seqc		BD	groups_all_features_batch	null_rate_p05	all	C-D		6	0.858976223701112	0.790886124219458	0.874544775422542	min-max
+seqc		BD	groups_all_features_batch	null_rate_p05	all	D-B		6	0.792355789574902	0.749424515633992	0.809947393591583	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin01	6	19234	18640	19413	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin02	6	337	248	413	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin03	6	224.5	153	260	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin04	6	167.5	119	218	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin05	6	129	105	143	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin06	6	111.5	85	148	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin07	6	112.5	89	122	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin08	6	89	69	101	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin09	6	88.5	57	98	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin10	6	82	58	123	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin11	6	72.5	52	97	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin12	6	77.5	47	94	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin13	6	77	47	94	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin14	6	65.5	48	91	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin15	6	79.5	45	97	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin16	6	61	49	95	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin17	6	72	37	75	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin18	6	62	46	71	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin19	6	67	33	87	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-B	bin20	6	70.5	49	81	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin01	6	13962	13155	14463	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin02	6	1061	933	1113	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin03	6	697	640	740	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin04	6	551.5	511	612	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin05	6	462.5	387	538	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin06	6	416.5	392	454	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin07	6	400	357	428	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin08	6	365	303	401	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin09	6	331.5	295	345	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin10	6	306.5	277	335	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin11	6	286.5	262	312	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin12	6	289	239	314	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin13	6	263.5	253	310	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin14	6	278	234	314	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin15	6	258	226	298	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin16	6	266	233	288	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin17	6	251.5	233	311	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin18	6	258	214	294	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin19	6	247	185	272	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	A-C	bin20	6	247	207	271	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin01	6	18068.5	16592	18731	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin02	6	509	415	695	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin03	6	309.5	285	486	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin04	6	240.5	225	367	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin05	6	209	178	274	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin06	6	172	165	274	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin07	6	154	120	236	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin08	6	139.5	127	211	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin09	6	126.5	104	178	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin10	6	127	103	171	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin11	6	119	88	168	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin12	6	107.5	89	162	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin13	6	111	93	169	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin14	6	100	83	156	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin15	6	103.5	90	141	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin16	6	97	82	147	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin17	6	94.5	80	120	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin18	6	94	87	142	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin19	6	91.5	69	137	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	C-D	bin20	6	102.5	82	153	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin01	6	16805	15627	17226	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin02	6	678.5	638	782	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin03	6	467.5	397	528	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin04	6	353	291	416	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin05	6	299.5	275	336	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin06	6	270	235	309	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin07	6	229.5	212	274	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin08	6	215.5	181	274	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin09	6	201	182	234	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin10	6	187	131	220	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin11	6	175	138	217	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin12	6	153.5	116	199	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin13	6	168	141	182	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin14	6	156	140	181	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin15	6	153	120	204	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin16	6	157	145	209	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin17	6	153	132	184	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin18	6	143.5	130	192	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin19	6	141	121	159	min-max
+seqc		BD	groups_all_features_batch	p_hist	all	D-B	bin20	6	142	115	174	min-max
+seqc		BD	groups_all_features_batch	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc		BD	groups_all_features_batch	partial_r2_df_resid	all		option	6	4.5	3	7	min-max
+seqc		BD	groups_all_features_batch	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc		BD	groups_all_features_batch	partial_r2_group	all		option	6	0.978742998736473	0.970550438075786	0.989577457424539	min-max
+seqc		BD	groups_all_features_batch	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc		BD	groups_all_features_batch	partial_r2_nuisance	all		option	6	0.403744410395035	0.327475193416492	0.558793411304393	min-max
+seqc		BD	groups_all_features_batch	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc		BD	groups_all_features_batch	partial_r2_q	all		option	6	3	3	3	min-max
+seqc		BD	groups_all_features_batch	pi0	all	A-B		6	0.0642396655211951	0.0422638342355609	0.0737226775291932	min-max
+seqc		BD	groups_all_features_batch	pi0	all	A-C		6	0.228849978666757	0.205554866081895	0.250439523576478	min-max
+seqc		BD	groups_all_features_batch	pi0	all	C-D		6	0.091315092700807	0.0716220030621778	0.135831893673005	min-max
+seqc		BD	groups_all_features_batch	pi0	all	D-B		6	0.131356638341462	0.112379726032338	0.159192144542545	min-max
+seqc		BD	groups_all_features_batch	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.204057736222222	-0.216154554729994	-0.178349157890683	min-max
+seqc		BD	groups_all_features_batch	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc		BD	groups_all_features_batch	qpcr_offset	all	A-B	k163qpcr	6	0.00927970171258599	-0.024229171586288	0.034347353249764	min-max
+seqc		BD	groups_all_features_batch	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.26270685348666	1.22886370658518	1.28866073575098	min-max
+seqc		BD	groups_all_features_batch	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.26120552420896	1.22338653974582	1.28406983153885	min-max
+seqc		BD	groups_all_features_batch	ratio_D_b_primary	all			6	0.999172660342233	0.995905951380955	1.00011250527892	min-max
+seqc		BD	groups_all_features_batch	ratio_D_w	all			6	0.442791539791214	0.155029172977618	0.84598416928854	min-max
+seqc		BD	groups_all_features_batch	ratio_S	all			6	2.25418609864982	1.18174475148552	6.44387969390512	min-max
+seqc		BD	groups_all_features_batch	ratio_S_df	all			6	1.10742896769683	1.07177436497421	1.16151214941699	min-max
+seqc		BD	groups_all_features_batch	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc		BD	groups_all_features_batch	rle_abs_median	all		option	6	0.00189928816918547	0.000390166005808712	0.00711090631182487	min-max
+seqc		BD	groups_all_features_batch	rle_abs_median	all		sensitivity	6	0.00189928816918565	0.000390166005811723	0.00711090631182576	min-max
+seqc		BD	groups_all_features_batch	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc		BD	groups_all_features_batch	rle_iqr	all		option	6	0.0753576385727176	0.0590592239064941	0.103128164296478	min-max
+seqc		BD	groups_all_features_batch	rle_iqr	all		sensitivity	6	0.0753576385727181	0.0590592239064988	0.10312816429648	min-max
+seqc		BD	groups_all_features_batch	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc		BD	groups_all_features_batch	S	all		option	6	390.026731572872	219.879750702635	504.006461343564	min-max
+seqc		BD	groups_all_features_batch	S	all		sensitivity linear approximation of the test's model	6	390.026731572879	219.879750702636	504.006461343552	min-max
+seqc		BD	groups_all_features_batch	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc		BD	groups_all_features_batch	S_df	all		option	6	14.5796624797939	13.302048810032	16.3107854987186	min-max
+seqc		BD	groups_all_features_batch	S_df	all		sensitivity linear approximation of the test's model	6	14.5796624797939	13.302048810032	16.3107854987186	min-max
+seqc		BD	groups_all_features_batch	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc		BD	groups_all_features_batch	S_mean	all		option	6	235.915367577133	133.018050559688	305.244956436403	min-max
+seqc		BD	groups_all_features_batch	samples_matched			exact	6	16	16	16	min-max
+seqc		BD	groups_all_features_batch	samples_retained				6	16	16	16	min-max
+seqc		BD	groups_all_features_batch	seconds				6	209.586222410202	203.173475980759	215.588366508484	min-max
+seqc		BD	groups_all_features_batch	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc		BD	groups_all_features_batch	silhouette_batch	all		option	6	-0.249562935798357	-0.250025625175405	-0.248782849799132	min-max
+seqc		BD	groups_all_features_batch	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc		BD	groups_all_features_batch	silhouette_group	all		option	6	0.991464292220261	0.984301490389247	0.993593913828603	min-max
+seqc		BD	groups_all_features_batch	truth_bias	all	A-B	k163ercc uncentred null	6	-0.59236482506001	-0.642294529691774	-0.442552938639262	min-max
+seqc		BD	groups_all_features_batch	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.643612762353561	-0.768027107990244	-0.558247456164224	min-max
+seqc		BD	groups_all_features_batch	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_calls_outside_reference	all	A-B	k163ercc	6	19131	18532	19336	min-max
+seqc		BD	groups_all_features_batch	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc		BD	groups_all_features_batch	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc		BD	groups_all_features_batch	truth_fdp	all	A-B	k163ercc	6	0.191729323308271	0.180327868852459	0.216666666666667	min-max
+seqc		BD	groups_all_features_batch	truth_n_calls	all	A-B	k163ercc	6	62	57	65	min-max
+seqc		BD	groups_all_features_batch	truth_n_false_calls	all	A-B	k163ercc	6	12	11	13	min-max
+seqc		BD	groups_all_features_batch	truth_n_null_calls	all	A-B	k163ercc	6	12	11	13	min-max
+seqc		BD	groups_all_features_batch	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc		BD	groups_all_features_batch	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc		BD	groups_all_features_batch	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc		BD	groups_all_features_batch	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc		BD	groups_all_features_batch	truth_n_true_calls	all	A-B	k163ercc	6	50.5	46	53	min-max
+seqc		BD	groups_all_features_batch	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	50.5	46	53	min-max
+seqc		BD	groups_all_features_batch	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	groups_all_features_batch	truth_null_call_rate	all	A-B	k163ercc	6	0.677083333333333	0.647058823529412	0.8125	min-max
+seqc		BD	groups_all_features_batch	truth_rmse	all	A-B	k163ercc uncentred null	6	0.638115080335327	0.468601676637988	0.708070755168842	min-max
+seqc		BD	groups_all_features_batch	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.700404027157315	0.622236506593491	0.819667021155547	min-max
+seqc		BD	groups_all_features_batch	truth_tpr	all	A-B	k163ercc	6	0.945436507936508	0.901960784313726	1	min-max
+seqc		BD	groups_all_features_batch	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc		BD	none	calls_call_rate	all	A-B		6	0.921194694312261	0.90781763612977	0.941893830703013	min-max
+seqc		BD	none	calls_call_rate	all	A-C		6	0.611077537099219	0.548453215119882	0.690578670492587	min-max
+seqc		BD	none	calls_call_rate	all	C-D		6	0.835205028784915	0.81682625887285	0.878479196556672	min-max
+seqc		BD	none	calls_call_rate	all	D-B		6	0.765108768862802	0.725882521080463	0.822142515542802	min-max
+seqc		BD	none	calls_calls	all	A-B		6	19461	19056	19893	min-max
+seqc		BD	none	calls_calls	all	A-C		6	12970.5	11506	14440	min-max
+seqc		BD	none	calls_calls	all	C-D		6	17696	17146	18369	min-max
+seqc		BD	none	calls_calls	all	D-B		6	16196	15237	17191	min-max
+seqc		BD	none	calls_down	all	A-B		6	9658.5	9508	9861	min-max
+seqc		BD	none	calls_down	all	A-C		6	7318	6804	7912	min-max
+seqc		BD	none	calls_down	all	C-D		6	8849.5	8359	9039	min-max
+seqc		BD	none	calls_down	all	D-B		6	7944.5	7010	8351	min-max
+seqc		BD	none	calls_tested	all	A-B		6	20985	20852	21520	min-max
+seqc		BD	none	calls_tested	all	A-C		6	20985	20852	21520	min-max
+seqc		BD	none	calls_tested	all	C-D		6	20985	20852	21520	min-max
+seqc		BD	none	calls_tested	all	D-B		6	20985	20852	21520	min-max
+seqc		BD	none	calls_up	all	A-B		6	9802.5	9531	10040	min-max
+seqc		BD	none	calls_up	all	A-C		6	5645.5	4702	6528	min-max
+seqc		BD	none	calls_up	all	C-D		6	8978	8399	9330	min-max
+seqc		BD	none	calls_up	all	D-B		6	8393.5	7929	8840	min-max
+seqc		BD	none	chance_level	all		baseline	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc		BD	none	chance_level	all		option	6	0.221119894922727	0.221119894922727	0.221119894922727	min-max
+seqc		BD	none	D_b_full	all		baseline	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc		BD	none	D_b_full	all		option	6	375.804250804901	374.579072712951	386.887172057121	min-max
+seqc		BD	none	D_b_mean	all		baseline	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc		BD	none	D_b_mean	all		option	6	227.680611620578	226.873630788516	234.377695970984	min-max
+seqc		BD	none	D_b_primary	all		baseline	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc		BD	none	D_b_primary	all		option	6	375.80012717686	374.555013380334	386.886591608735	min-max
+seqc		BD	none	D_w	all		baseline	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc		BD	none	D_w	all		option	6	1.91435120512324	0.879330802252899	8.4381134332758	min-max
+seqc		BD	none	D_w_df	all		baseline	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc		BD	none	D_w_df	all		option	6	29.5512551674208	24.6429839013858	31.4786383998488	min-max
+seqc		BD	none	k_assay	all			6	0	0	0	min-max
+seqc		BD	none	ks_distance	all	A-B	this cell	6	0.887706162764211	0.872091045364909	0.91357261743385	min-max
+seqc		BD	none	ks_distance	all	A-C	this cell	6	0.601019813338284	0.556498952621706	0.66125353265087	min-max
+seqc		BD	none	ks_distance	all	C-D	this cell	6	0.793882352096824	0.776233241568636	0.839591834540488	min-max
+seqc		BD	none	ks_distance	all	D-B	this cell	6	0.728907555417242	0.695254997570717	0.782006617617197	min-max
+seqc		BD	none	lisi_batch	all		baseline	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc		BD	none	lisi_batch	all		option	6	3.22747912125361	3.22596432449966	3.23038533549962	min-max
+seqc		BD	none	lisi_batch_full_space	all		baseline	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc		BD	none	lisi_batch_full_space	all		option	6	3.22820389405787	3.22521408670501	3.23066153216006	min-max
+seqc		BD	none	lisi_batch_perfect_mixing	all		baseline	6	4	4	4	min-max
+seqc		BD	none	lisi_batch_perfect_mixing	all		option	6	4	4	4	min-max
+seqc		BD	none	lisi_group	all		baseline	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc		BD	none	lisi_group	all		option	6	1.35284227411584	1.35245682101909	1.35499447468994	min-max
+seqc		BD	none	lisi_group_full_space	all		baseline	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc		BD	none	lisi_group_full_space	all		option	6	1.35417763811661	1.35355329788628	1.35699454854646	min-max
+seqc		BD	none	n_common_features	all			6	20985	20852	21520	min-max
+seqc		BD	none	n_unmapped_keys				6	0	0	0	min-max
+seqc		BD	none	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 0.5	6	14.5	5	17	min-max
+seqc		BD	none	null_abs_error_exceed_count	all	A-B	k163ercc uncentred null > 1	6	0.5	0	2	min-max
+seqc		BD	none	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 0.5	6	0.875	0.294117647058824	0.944444444444444	min-max
+seqc		BD	none	null_abs_error_exceed_share	all	A-B	k163ercc uncentred null > 1	6	0.0277777777777778	0	0.125	min-max
+seqc		BD	none	null_abs_error_median	all	A-B	k163ercc uncentred null	6	0.646106448826315	0.403946637375068	0.70866602344715	min-max
+seqc		BD	none	null_abs_error_p95	all	A-B	k163ercc uncentred null	6	0.787489956602279	0.670117956837412	1.25526285644436	min-max
+seqc		BD	none	null_abs_error_p99	all	A-B	k163ercc uncentred null	6	0.945936821992385	0.689325663294051	1.4492759533708	min-max
+seqc		BD	none	null_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc		BD	none	null_rate_p01	all	A-B		6	0.896049829315758	0.878805202229527	0.923338115734099	min-max
+seqc		BD	none	null_rate_p01	all	A-C		6	0.540444703168835	0.484532151198818	0.630607364897178	min-max
+seqc		BD	none	null_rate_p01	all	C-D		6	0.785643906925566	0.758039159639846	0.843998087039694	min-max
+seqc		BD	none	null_rate_p01	all	D-B		6	0.704868811436073	0.65904435234148	0.775035868005739	min-max
+seqc		BD	none	null_rate_p05	all	A-B		6	0.92301424466429	0.90938973845934	0.942802486848398	min-max
+seqc		BD	none	null_rate_p05	all	A-C		6	0.645267777580682	0.59368892702226	0.711047345767575	min-max
+seqc		BD	none	null_rate_p05	all	C-D		6	0.842385827503018	0.825353723024153	0.88206599713056	min-max
+seqc		BD	none	null_rate_p05	all	D-B		6	0.778385802009132	0.743413844028393	0.82831181252989	min-max
+seqc		BD	none	p_hist	all	A-B	bin01	6	19491	19089	19929	min-max
+seqc		BD	none	p_hist	all	A-B	bin02	6	284.5	204	307	min-max
+seqc		BD	none	p_hist	all	A-B	bin03	6	158	124	197	min-max
+seqc		BD	none	p_hist	all	A-B	bin04	6	132.5	116	168	min-max
+seqc		BD	none	p_hist	all	A-B	bin05	6	111.5	77	129	min-max
+seqc		BD	none	p_hist	all	A-B	bin06	6	89	66	119	min-max
+seqc		BD	none	p_hist	all	A-B	bin07	6	90	54	98	min-max
+seqc		BD	none	p_hist	all	A-B	bin08	6	72	45	94	min-max
+seqc		BD	none	p_hist	all	A-B	bin09	6	70	35	93	min-max
+seqc		BD	none	p_hist	all	A-B	bin10	6	64.5	56	74	min-max
+seqc		BD	none	p_hist	all	A-B	bin11	6	58	46	89	min-max
+seqc		BD	none	p_hist	all	A-B	bin12	6	64.5	41	68	min-max
+seqc		BD	none	p_hist	all	A-B	bin13	6	53	32	63	min-max
+seqc		BD	none	p_hist	all	A-B	bin14	6	54.5	43	74	min-max
+seqc		BD	none	p_hist	all	A-B	bin15	6	54	44	70	min-max
+seqc		BD	none	p_hist	all	A-B	bin16	6	49.5	34	64	min-max
+seqc		BD	none	p_hist	all	A-B	bin17	6	51	31	61	min-max
+seqc		BD	none	p_hist	all	A-B	bin18	6	48.5	38	62	min-max
+seqc		BD	none	p_hist	all	A-B	bin19	6	52.5	35	57	min-max
+seqc		BD	none	p_hist	all	A-B	bin20	6	58	34	66	min-max
+seqc		BD	none	p_hist	all	A-C	bin01	6	13715	12455	14868	min-max
+seqc		BD	none	p_hist	all	A-C	bin02	6	1148	870	1313	min-max
+seqc		BD	none	p_hist	all	A-C	bin03	6	782.5	652	866	min-max
+seqc		BD	none	p_hist	all	A-C	bin04	6	605	460	706	min-max
+seqc		BD	none	p_hist	all	A-C	bin05	6	505	423	573	min-max
+seqc		BD	none	p_hist	all	A-C	bin06	6	427	355	496	min-max
+seqc		BD	none	p_hist	all	A-C	bin07	6	418.5	342	451	min-max
+seqc		BD	none	p_hist	all	A-C	bin08	6	377.5	279	420	min-max
+seqc		BD	none	p_hist	all	A-C	bin09	6	339	269	389	min-max
+seqc		BD	none	p_hist	all	A-C	bin10	6	319.5	242	342	min-max
+seqc		BD	none	p_hist	all	A-C	bin11	6	322	242	346	min-max
+seqc		BD	none	p_hist	all	A-C	bin12	6	310	236	336	min-max
+seqc		BD	none	p_hist	all	A-C	bin13	6	280.5	243	305	min-max
+seqc		BD	none	p_hist	all	A-C	bin14	6	252	231	303	min-max
+seqc		BD	none	p_hist	all	A-C	bin15	6	268	195	294	min-max
+seqc		BD	none	p_hist	all	A-C	bin16	6	269.5	198	327	min-max
+seqc		BD	none	p_hist	all	A-C	bin17	6	266.5	184	311	min-max
+seqc		BD	none	p_hist	all	A-C	bin18	6	262.5	210	301	min-max
+seqc		BD	none	p_hist	all	A-C	bin19	6	233.5	213	275	min-max
+seqc		BD	none	p_hist	all	A-C	bin20	6	251.5	198	293	min-max
+seqc		BD	none	p_hist	all	C-D	bin01	6	17833.5	17325	18444	min-max
+seqc		BD	none	p_hist	all	C-D	bin02	6	573.5	427	646	min-max
+seqc		BD	none	p_hist	all	C-D	bin03	6	362	257	384	min-max
+seqc		BD	none	p_hist	all	C-D	bin04	6	273.5	209	322	min-max
+seqc		BD	none	p_hist	all	C-D	bin05	6	234	160	248	min-max
+seqc		BD	none	p_hist	all	C-D	bin06	6	200.5	135	225	min-max
+seqc		BD	none	p_hist	all	C-D	bin07	6	170.5	125	218	min-max
+seqc		BD	none	p_hist	all	C-D	bin08	6	165	110	198	min-max
+seqc		BD	none	p_hist	all	C-D	bin09	6	128.5	103	151	min-max
+seqc		BD	none	p_hist	all	C-D	bin10	6	127.5	99	162	min-max
+seqc		BD	none	p_hist	all	C-D	bin11	6	116.5	85	138	min-max
+seqc		BD	none	p_hist	all	C-D	bin12	6	121	86	138	min-max
+seqc		BD	none	p_hist	all	C-D	bin13	6	115.5	90	124	min-max
+seqc		BD	none	p_hist	all	C-D	bin14	6	98	94	122	min-max
+seqc		BD	none	p_hist	all	C-D	bin15	6	113	78	126	min-max
+seqc		BD	none	p_hist	all	C-D	bin16	6	111	71	135	min-max
+seqc		BD	none	p_hist	all	C-D	bin17	6	108.5	77	119	min-max
+seqc		BD	none	p_hist	all	C-D	bin18	6	110.5	81	131	min-max
+seqc		BD	none	p_hist	all	C-D	bin19	6	97	73	107	min-max
+seqc		BD	none	p_hist	all	C-D	bin20	6	102.5	85	118	min-max
+seqc		BD	none	p_hist	all	D-B	bin01	6	16484.5	15605	17320	min-max
+seqc		BD	none	p_hist	all	D-B	bin02	6	762.5	572	885	min-max
+seqc		BD	none	p_hist	all	D-B	bin03	6	480.5	374	573	min-max
+seqc		BD	none	p_hist	all	D-B	bin04	6	378	318	451	min-max
+seqc		BD	none	p_hist	all	D-B	bin05	6	313	242	359	min-max
+seqc		BD	none	p_hist	all	D-B	bin06	6	278	207	338	min-max
+seqc		BD	none	p_hist	all	D-B	bin07	6	243	185	294	min-max
+seqc		BD	none	p_hist	all	D-B	bin08	6	228	178	245	min-max
+seqc		BD	none	p_hist	all	D-B	bin09	6	199.5	190	228	min-max
+seqc		BD	none	p_hist	all	D-B	bin10	6	195.5	148	210	min-max
+seqc		BD	none	p_hist	all	D-B	bin11	6	165.5	116	187	min-max
+seqc		BD	none	p_hist	all	D-B	bin12	6	168	143	195	min-max
+seqc		BD	none	p_hist	all	D-B	bin13	6	165	138	196	min-max
+seqc		BD	none	p_hist	all	D-B	bin14	6	170.5	126	181	min-max
+seqc		BD	none	p_hist	all	D-B	bin15	6	170	101	196	min-max
+seqc		BD	none	p_hist	all	D-B	bin16	6	159	113	182	min-max
+seqc		BD	none	p_hist	all	D-B	bin17	6	158.5	117	198	min-max
+seqc		BD	none	p_hist	all	D-B	bin18	6	159.5	120	170	min-max
+seqc		BD	none	p_hist	all	D-B	bin19	6	142.5	100	192	min-max
+seqc		BD	none	p_hist	all	D-B	bin20	6	152	97	183	min-max
+seqc		BD	none	partial_r2_df_resid	all		baseline	6	9	9	9	min-max
+seqc		BD	none	partial_r2_df_resid	all		option	6	9	9	9	min-max
+seqc		BD	none	partial_r2_group	all		baseline	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc		BD	none	partial_r2_group	all		option	6	0.966337549895764	0.956086244395119	0.982453549614789	min-max
+seqc		BD	none	partial_r2_nuisance	all		baseline	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc		BD	none	partial_r2_nuisance	all		option	6	0.293053443292728	0.189560299600981	0.392640401368115	min-max
+seqc		BD	none	partial_r2_q	all		baseline	6	3	3	3	min-max
+seqc		BD	none	partial_r2_q	all		option	6	3	3	3	min-max
+seqc		BD	none	pi0	all	A-B		6	0.0508183824314884	0.0320319627207643	0.0554403302919106	min-max
+seqc		BD	none	pi0	all	A-C		6	0.22692391634538	0.188404022040608	0.264507718671132	min-max
+seqc		BD	none	pi0	all	C-D		6	0.0940384364867114	0.0773523481124645	0.108172523076418	min-max
+seqc		BD	none	pi0	all	D-B		6	0.139846178131058	0.0930444264307558	0.163110021373998	min-max
+seqc		BD	none	qpcr_bias_uncentred	all	A-B	k163qpcr	6	-0.207112232886201	-0.215567603511249	-0.178135215611059	min-max
+seqc		BD	none	qpcr_n	all	A-B	k163qpcr	6	803	801	805	min-max
+seqc		BD	none	qpcr_offset	all	A-B	k163qpcr	6	0.00666720843136524	-0.003660976264027	0.032995689206996	min-max
+seqc		BD	none	qpcr_rmsd_centred	all	A-B	k163qpcr	6	1.25025511804834	1.22555203101336	1.26909219641267	min-max
+seqc		BD	none	qpcr_rmse_uncentred	all	A-B	k163qpcr	6	1.25045323169275	1.22030065016474	1.2669286769107	min-max
+seqc		BD	none	ratio_D_b_primary	all			6	1	1	1	min-max
+seqc		BD	none	ratio_D_w	all			6	1	1	1	min-max
+seqc		BD	none	ratio_S	all			6	1	1	1	min-max
+seqc		BD	none	ratio_S_df	all			6	1	1	1	min-max
+seqc		BD	none	rle_abs_median	all		baseline	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc		BD	none	rle_abs_median	all		option	6	0.00386287997436013	0.00101719069979256	0.00801005956472522	min-max
+seqc		BD	none	rle_iqr	all		baseline	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc		BD	none	rle_iqr	all		option	6	0.132349523878235	0.0889611617170183	0.153986677148801	min-max
+seqc		BD	none	S	all		baseline	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc		BD	none	S	all		option	6	198.118812819572	44.388478104984	426.493505226065	min-max
+seqc		BD	none	S_df	all		baseline	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc		BD	none	S_df	all		option	6	12.883268689558	11.9603043283701	15.2184881741513	min-max
+seqc		BD	none	S_mean	all		baseline	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc		BD	none	S_mean	all		option	6	119.908727160273	26.8867718575384	258.299492623163	min-max
+seqc		BD	none	samples_matched			exact	6	16	16	16	min-max
+seqc		BD	none	samples_retained				6	16	16	16	min-max
+seqc		BD	none	seconds				6	98.5519092082977	92.7356817722321	99.2788066864014	min-max
+seqc		BD	none	silhouette_batch	all		baseline	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc		BD	none	silhouette_batch	all		option	6	-0.249185418510459	-0.250197276051058	-0.244265489433967	min-max
+seqc		BD	none	silhouette_group	all		baseline	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc		BD	none	silhouette_group	all		option	6	0.983715962853625	0.931340766308092	0.992127711363938	min-max
+seqc		BD	none	truth_bias	all	A-B	k163ercc uncentred null	6	-0.632895738408215	-0.73018395665046	-0.396135881006343	min-max
+seqc		BD	none	truth_bias	all	A-B	k163ercc uncentred positive	6	-0.656563220417104	-0.759661952714926	-0.508828559038564	min-max
+seqc		BD	none	truth_calls_on_excluded_reference	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_calls_outside_reference	all	A-B	k163ercc	6	19410	19006	19838	min-max
+seqc		BD	none	truth_error_n	all	A-B	k163ercc uncentred null	6	17.5	16	18	min-max
+seqc		BD	none	truth_error_n	all	A-B	k163ercc uncentred positive	6	52.5	49	56	min-max
+seqc		BD	none	truth_fdp	all	A-B	k163ercc	6	0.21583850931677	0.180327868852459	0.232876712328767	min-max
+seqc		BD	none	truth_n_calls	all	A-B	k163ercc	6	65.5	61	73	min-max
+seqc		BD	none	truth_n_false_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc		BD	none	truth_n_null_calls	all	A-B	k163ercc	6	14.5	11	17	min-max
+seqc		BD	none	truth_n_nulls_tested	all	A-B	k163ercc	6	17.5	16	18	min-max
+seqc		BD	none	truth_n_positive_direction_only	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_n_positive_no_sign	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_n_positives_tested	all	A-B	k163ercc	6	52.5	49	56	min-max
+seqc		BD	none	truth_n_scored	all	A-B	k163ercc	6	69.5	65	74	min-max
+seqc		BD	none	truth_n_tested	all	A-B	k163ercc	6	20985	20852	21520	min-max
+seqc		BD	none	truth_n_true_calls	all	A-B	k163ercc	6	52	48	56	min-max
+seqc		BD	none	truth_n_true_calls_in_denominator	all	A-B	k163ercc	6	52	48	56	min-max
+seqc		BD	none	truth_n_true_calls_outside_denominator	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_n_truth_not_scored	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_n_unmapped	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_n_wrong_sign_calls	all	A-B	k163ercc	6	0	0	0	min-max
+seqc		BD	none	truth_null_call_rate	all	A-B	k163ercc	6	0.833333333333333	0.647058823529412	0.944444444444444	min-max
+seqc		BD	none	truth_rmse	all	A-B	k163ercc uncentred null	6	0.65019512787055	0.441903449401598	0.784543334847529	min-max
+seqc		BD	none	truth_rmse	all	A-B	k163ercc uncentred positive	6	0.696167595761429	0.558395594419292	0.794939532084982	min-max
+seqc		BD	none	truth_tpr	all	A-B	k163ercc	6	0.991071428571429	0.96078431372549	1	min-max
+seqc		BD	none	truth_tpr_denominator	all	A-B	k163ercc	6	52.5	49	56	min-max

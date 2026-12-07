@@ -1,0 +1,1082 @@
+run	set	unit	level	option	variant	design	measure	assay	contrast	detail	value	status
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			cell_status			completed	NA	completed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			seconds				511.932291984558	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			samples_retained				126	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			k_recorded			4	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			n_unmapped_keys				0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			samples_matched			exact	126	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			k_assay	all			4	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			n_common_features	all			25100	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pca_status	all			NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_w	all		option	31.2490218771107	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_primary	all		option	109.899362830946	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_mean	all		option	109.899362830946	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S	all		option	3.51688968900002	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S_mean	all		option	3.51688968900002	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_w_df	all		option	96.8828543580884	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_full	all		option	109.910831734193	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S_df	all		option	1.13447144453395	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_w	all		baseline	120.143509948498	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_primary	all		baseline	110.07381384372	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_mean	all		baseline	110.07381384372	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S	all		baseline	0.916186100197217	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S_mean	all		baseline	0.916186100197217	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_w_df	all		baseline	158.132194232263	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_full	all		baseline	110.139482052495	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S_df	all		baseline	0.696502584987361	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			ratio_D_w	all			0.260097460865811	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			ratio_D_b_primary	all			0.99841514519501	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			ratio_S	all			3.83861934626925	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			ratio_S_df	all			1.62881153492709	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			words_D_w	all		tighter	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			words_D_b	all		not further apart	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			words_S	all		more separated	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_w	all		sensitivity linear approximation of the test's model	31.2490218771106	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			D_b_primary	all		sensitivity linear approximation of the test's model	109.899362830946	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S	all		sensitivity linear approximation of the test's model	3.51688968900002	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			S_df	all		sensitivity linear approximation of the test's model	1.13447144453395	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			rle_abs_median	all		option	0.0218191014566913	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			rle_iqr	all		option	0.42429619849419	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			rle_iqr	all		baseline	0.798914152424462	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			rle_abs_median	all		sensitivity	0.0218191014566932	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			rle_iqr	all		sensitivity	0.42429619849419	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			silhouette_group	all		option	0.676663951095105	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_group	all		option	1.00000000000424	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_group_full_space	all		option	1.0047357038823	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			silhouette_batch	all		option	-0.0957533602762999	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_batch	all		option	8.8752612503697	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_batch_perfect_mixing	all		option	21	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_batch_full_space	all		option	8.2140349280695	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			silhouette_group	all		baseline	0.268408054795911	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_group	all		baseline	1.07287489164161	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_batch	all		baseline	7.80413423245759	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_group	all		option	0.417007850605825	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_batch	all		option	0.304646364658783	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_residual	all		option	0.278345784735393	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_group	all		baseline	0.17956694036184	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_batch	all		baseline	0.814688529451933	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_group	all		sensitivity	0.417007832147078	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_batch	all		sensitivity	0.30464650512809	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_residual	all		sensitivity	0.278345662724832	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_nuisance	all		option	0.439180791338293	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_group	all		option	0.0665800954765727	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_df_resid	all		option	100	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_q	all		option	20	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			chance_level	all		option	0.162951042210494	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_df_resid	all		baseline	104	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_q	all		baseline	20	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			chance_level	all		baseline	0.157637640965383	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			calls_tested	all	D5-D6		25100	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			calls_calls	all	D5-D6		15802	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			calls_up	all	D5-D6		8160	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			calls_down	all	D5-D6		7642	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			calls_call_rate	all	D5-D6		0.629561752988048	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin01	16524	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin02	1208	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin03	814	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin04	694	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin05	579	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin06	486	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin07	435	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin08	411	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin09	376	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin10	356	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin11	383	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin12	363	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin13	331	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin14	321	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin15	291	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin16	306	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin17	324	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin18	299	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin19	284	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist	all	D5-D6	bin20	315	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			p_hist_label	all	D5-D6		NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			pi0	all	D5-D6		0.238518272766256	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			ks_distance	all	D5-D6	this cell	0.611517611915894	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			null_rate_p05	all	D5-D6		0.658326693227092	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			null_rate_p01	all	D5-D6		0.571872509960159	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_calls	all	D5-D6	k163	1860	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_true_calls	all	D5-D6	k163	1860	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_true_calls_in_denominator	all	D5-D6	k163	1860	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_calls_outside_reference	all	D5-D6	k163	8543	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_calls_on_excluded_reference	all	D5-D6	k163	5399	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_tpr	all	D5-D6	k163	0.998389694041868	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_bias	all	D5-D6	k163 uncentred positive	0.0323501875536766	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_rmse	all	D5-D6	k163 uncentred positive	0.114584920825848	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.996242619431025	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	1	computed
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			control_calls	all	D5-D6		NA	no control features
+qbal_legacy_automatic	quartet_bal	qbal		legacy_automatic			control_call_share	all	D5-D6		NA	no control features
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			cell_status			completed	NA	completed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			seconds				493.426052331924	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			samples_retained				126	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			k_recorded			2	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			n_unmapped_keys				0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			samples_matched			exact	126	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			k_assay	all			2	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			n_common_features	all			25100	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pca_status	all			NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_w	all		option	39.6908047121703	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_primary	all		option	109.793792032541	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_mean	all		option	109.793792032541	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S	all		option	2.76622741284142	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S_mean	all		option	2.76622741284142	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_w_df	all		option	103.993454715589	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_full	all		option	109.815877546393	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S_df	all		option	1.05598835856283	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_w	all		baseline	120.143509948498	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_primary	all		baseline	110.07381384372	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_mean	all		baseline	110.07381384372	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S	all		baseline	0.916186100197217	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S_mean	all		baseline	0.916186100197217	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_w_df	all		baseline	158.132194232263	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_full	all		baseline	110.139482052495	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S_df	all		baseline	0.696502584987361	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			ratio_D_w	all			0.330361621107828	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			ratio_D_b_primary	all			0.99745605424759	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			ratio_S	all			3.01928550569143	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			ratio_S_df	all			1.51612984836516	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			words_D_w	all		tighter	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			words_D_b	all		not further apart	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			words_S	all		more separated	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_w	all		sensitivity linear approximation of the test's model	39.6908047121703	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			D_b_primary	all		sensitivity linear approximation of the test's model	109.793792032541	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S	all		sensitivity linear approximation of the test's model	2.76622741284142	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			S_df	all		sensitivity linear approximation of the test's model	1.05598835856283	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			rle_abs_median	all		option	0.0200680227130298	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			rle_iqr	all		option	0.475295966305568	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			rle_iqr	all		baseline	0.798914152424462	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			rle_abs_median	all		sensitivity	0.0200680227130303	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			rle_iqr	all		sensitivity	0.475295966305574	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			silhouette_group	all		option	0.599091409674859	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_group	all		option	1.00000053508224	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_group_full_space	all		option	1.02439421235137	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			silhouette_batch	all		option	-0.0896252143048826	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_batch	all		option	8.85595733321968	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_batch_perfect_mixing	all		option	21	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_batch_full_space	all		option	7.35477779996642	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			silhouette_group	all		baseline	0.268408054795911	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_group	all		baseline	1.07287489164161	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_batch	all		baseline	7.80413423245759	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_group	all		option	0.371833527576537	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_batch	all		option	0.435663896344247	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_residual	all		option	0.192502576079216	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_group	all		baseline	0.17956694036184	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_batch	all		baseline	0.814688529451933	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_group	all		sensitivity	0.371833527301571	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_batch	all		sensitivity	0.435663792345346	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_residual	all		sensitivity	0.192502680353084	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_nuisance	all		option	0.511544998056033	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_group	all		option	0.0548146017112211	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_df_resid	all		option	102	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_q	all		option	20	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			chance_level	all		option	0.160250310370444	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_df_resid	all		baseline	104	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_q	all		baseline	20	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			chance_level	all		baseline	0.157637640965383	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			calls_tested	all	D5-D6		25100	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			calls_calls	all	D5-D6		14864	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			calls_up	all	D5-D6		7660	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			calls_down	all	D5-D6		7204	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			calls_call_rate	all	D5-D6		0.592191235059761	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin01	15703	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin02	1331	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin03	872	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin04	724	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin05	601	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin06	567	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin07	491	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin08	464	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin09	425	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin10	378	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin11	398	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin12	421	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin13	387	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin14	317	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin15	368	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin16	343	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin17	315	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin18	343	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin19	329	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist	all	D5-D6	bin20	323	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			p_hist_label	all	D5-D6		NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			pi0	all	D5-D6		0.254097484954068	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			ks_distance	all	D5-D6	this cell	0.58155524040753	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			null_rate_p05	all	D5-D6		0.625617529880478	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			null_rate_p01	all	D5-D6		0.534780876494024	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_calls	all	D5-D6	k163	1858	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_true_calls	all	D5-D6	k163	1858	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_true_calls_in_denominator	all	D5-D6	k163	1858	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_calls_outside_reference	all	D5-D6	k163	8242	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_calls_on_excluded_reference	all	D5-D6	k163	4764	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_tpr	all	D5-D6	k163	0.997316156736447	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_bias	all	D5-D6	k163 uncentred positive	0.0340808494491241	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_rmse	all	D5-D6	k163 uncentred positive	0.119602711062103	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.994632313472893	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.999463231347289	computed
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			control_calls	all	D5-D6		NA	no control features
+qbal_legacy_manual	quartet_bal	qbal		legacy_manual			control_call_share	all	D5-D6		NA	no control features
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			cell_status			completed	NA	completed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			seconds				1458.23151516914	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			samples_retained				126	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			k_recorded			8	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			n_unmapped_keys				0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			samples_matched			exact	126	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			k_assay	all			8	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			n_common_features	all			25100	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pca_status	all			NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_w	all		option	20.2821734281537	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_primary	all		option	108.487128638619	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_mean	all		option	108.487128638619	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S	all		option	5.34889069077912	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S_mean	all		option	5.34889069077912	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_w_df	all		option	88.8483359815761	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_full	all		option	108.494500162146	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S_df	all		option	1.221120226547	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_w	all		baseline	120.143509948498	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_primary	all		baseline	110.07381384372	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_mean	all		baseline	110.07381384372	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S	all		baseline	0.916186100197217	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S_mean	all		baseline	0.916186100197217	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_w_df	all		baseline	158.132194232263	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_full	all		baseline	110.139482052495	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S_df	all		baseline	0.696502584987361	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			ratio_D_w	all			0.168816221840431	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			ratio_D_b_primary	all			0.985585261837532	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			ratio_S	all			5.83821418992028	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			ratio_S_df	all			1.75321707753484	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			words_D_w	all		tighter	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			words_D_b	all		not further apart	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			words_S	all		more separated	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_w	all		sensitivity linear approximation of the test's model	20.2821734281537	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			D_b_primary	all		sensitivity linear approximation of the test's model	108.487128638619	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S	all		sensitivity linear approximation of the test's model	5.34889069077912	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			S_df	all		sensitivity linear approximation of the test's model	1.221120226547	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			rle_abs_median	all		option	0.0150087271048489	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			rle_iqr	all		option	0.372429374586657	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			rle_iqr	all		baseline	0.798914152424462	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			rle_abs_median	all		sensitivity	0.0150087271048471	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			rle_iqr	all		sensitivity	0.372429374586654	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			silhouette_group	all		option	0.772308063882272	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_group	all		option	1	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_group_full_space	all		option	1.00035839709391	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			silhouette_batch	all		option	-0.136331809302989	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_batch	all		option	9.29359998899854	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_batch_perfect_mixing	all		option	21	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_batch_full_space	all		option	8.48445593989076	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			silhouette_group	all		baseline	0.268408054795911	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_group	all		baseline	1.07287489164161	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_batch	all		baseline	7.80413423245759	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_group	all		option	0.47705719413114	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_batch	all		option	0.106604601085364	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_residual	all		option	0.416338204783496	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_group	all		baseline	0.17956694036184	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_batch	all		baseline	0.814688529451933	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_group	all		sensitivity	0.477057194106961	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_batch	all		sensitivity	0.106604601741894	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_residual	all		sensitivity	0.416338204151145	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_nuisance	all		option	0.32808073335087	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_group	all		option	0.0874906940600282	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_df_resid	all		option	96	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_q	all		option	20	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			chance_level	all		option	0.168635123432766	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_df_resid	all		baseline	104	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_q	all		baseline	20	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			chance_level	all		baseline	0.157637640965383	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			calls_tested	all	D5-D6		25100	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			calls_calls	all	D5-D6		16670	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			calls_up	all	D5-D6		8984	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			calls_down	all	D5-D6		7686	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			calls_call_rate	all	D5-D6		0.664143426294821	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin01	17270	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin02	1129	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin03	747	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin04	581	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin05	537	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin06	448	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin07	406	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin08	364	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin09	357	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin10	341	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin11	344	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin12	301	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin13	287	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin14	260	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin15	310	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin16	286	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin17	283	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin18	266	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin19	315	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist	all	D5-D6	bin20	268	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			p_hist_label	all	D5-D6		NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			pi0	all	D5-D6		0.219407511058562	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			ks_distance	all	D5-D6	this cell	0.639076967849403	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			null_rate_p05	all	D5-D6		0.68804780876494	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			null_rate_p01	all	D5-D6		0.605378486055777	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_calls	all	D5-D6	k163	1857	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_true_calls	all	D5-D6	k163	1857	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_true_calls_in_denominator	all	D5-D6	k163	1857	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_calls_outside_reference	all	D5-D6	k163	8490	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_calls_on_excluded_reference	all	D5-D6	k163	6323	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_tpr	all	D5-D6	k163	0.996779388083736	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_bias	all	D5-D6	k163 uncentred positive	0.075628212424968	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_rmse	all	D5-D6	k163 uncentred positive	0.160953820064708	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.994095544820182	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.998926462694579	computed
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			control_calls	all	D5-D6		NA	no control features
+qbal_groups_all_features	quartet_bal	qbal		groups_all_features			control_call_share	all	D5-D6		NA	no control features
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			cell_status			completed	NA	completed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			seconds				1518.15795707703	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			samples_retained				126	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			k_recorded			8	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			n_unmapped_keys				0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			samples_matched			exact	126	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			k_assay	all			8	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			n_common_features	all			25100	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pca_status	all			NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_w	all		option	20.2740377820382	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_primary	all		option	109.46343754073	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_mean	all		option	109.46343754073	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S	all		option	5.39919273691544	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S_mean	all		option	5.39919273691544	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_w_df	all		option	88.8506347850808	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_full	all		option	109.470898551834	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S_df	all		option	1.23207784408779	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_w	all		baseline	120.143509948498	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_primary	all		baseline	110.07381384372	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_mean	all		baseline	110.07381384372	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S	all		baseline	0.916186100197217	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S_mean	all		baseline	0.916186100197217	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_w_df	all		baseline	158.132194232263	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_full	all		baseline	110.139482052495	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S_df	all		baseline	0.696502584987361	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			ratio_D_w	all			0.168748505772214	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			ratio_D_b_primary	all			0.994454845510697	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			ratio_S	all			5.89311793286671	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			ratio_S_df	all			1.76894942049663	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			words_D_w	all		tighter	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			words_D_b	all		not further apart	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			words_S	all		more separated	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_w	all		sensitivity linear approximation of the test's model	20.2740377820383	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			D_b_primary	all		sensitivity linear approximation of the test's model	109.46343754073	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S	all		sensitivity linear approximation of the test's model	5.39919273691543	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			S_df	all		sensitivity linear approximation of the test's model	1.2320778440878	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			rle_abs_median	all		option	0.0152825896010736	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			rle_iqr	all		option	0.372354235340898	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			rle_iqr	all		baseline	0.798914152424462	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			rle_abs_median	all		sensitivity	0.0152825896010721	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			rle_iqr	all		sensitivity	0.3723542353409	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			silhouette_group	all		option	0.774130351500704	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_group	all		option	1	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_group_full_space	all		option	1.00029450888624	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			silhouette_batch	all		option	-0.136122679231999	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_batch	all		option	9.29352996519277	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_batch_perfect_mixing	all		option	21	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_batch_full_space	all		option	8.51824008807166	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			silhouette_group	all		baseline	0.268408054795911	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_group	all		baseline	1.07287489164161	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_batch	all		baseline	7.80413423245759	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_group	all		option	0.481589261278075	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_batch	all		option	0.105558640903961	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_residual	all		option	0.412852097817964	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_group	all		baseline	0.17956694036184	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_batch	all		baseline	0.814688529451933	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_group	all		sensitivity	0.481589268649975	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_batch	all		sensitivity	0.105558693297788	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_residual	all		sensitivity	0.412852038052237	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_nuisance	all		option	0.325625604609907	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_group	all		option	0.0915102930187337	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_df_resid	all		option	96	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_q	all		option	20	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			chance_level	all		option	0.168635123432766	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_df_resid	all		baseline	104	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_q	all		baseline	20	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			chance_level	all		baseline	0.157637640965383	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			calls_tested	all	D5-D6		25100	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			calls_calls	all	D5-D6		16979	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			calls_up	all	D5-D6		8874	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			calls_down	all	D5-D6		8105	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			calls_call_rate	all	D5-D6		0.676454183266932	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin01	17512	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin02	1098	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin03	756	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin04	565	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin05	501	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin06	426	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin07	402	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin08	345	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin09	357	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin10	310	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin11	318	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin12	318	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin13	302	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin14	306	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin15	273	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin16	251	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin17	275	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin18	250	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin19	266	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist	all	D5-D6	bin20	269	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			p_hist_label	all	D5-D6		NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			pi0	all	D5-D6		0.207055774735193	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			ks_distance	all	D5-D6	this cell	0.648813999293647	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			null_rate_p05	all	D5-D6		0.697689243027888	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			null_rate_p01	all	D5-D6		0.621035856573705	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_calls	all	D5-D6	k163	1860	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_true_calls	all	D5-D6	k163	1860	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_true_calls_in_denominator	all	D5-D6	k163	1860	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_calls_outside_reference	all	D5-D6	k163	8738	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_calls_on_excluded_reference	all	D5-D6	k163	6381	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_tpr	all	D5-D6	k163	0.998389694041868	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_bias	all	D5-D6	k163 uncentred positive	0.0391465441841307	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_rmse	all	D5-D6	k163 uncentred positive	0.117385486935926	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.996242619431025	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	1	computed
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			control_calls	all	D5-D6		NA	no control features
+qbal_first_pass_nulls	quartet_bal	qbal		first_pass_nulls			control_call_share	all	D5-D6		NA	no control features
+qbal_none	quartet_bal	qbal		none			cell_status			completed	NA	completed
+qbal_none	quartet_bal	qbal		none			seconds				445.961565256119	computed
+qbal_none	quartet_bal	qbal		none			samples_retained				126	computed
+qbal_none	quartet_bal	qbal		none			k_recorded			0	NA	computed
+qbal_none	quartet_bal	qbal		none			n_unmapped_keys				0	computed
+qbal_none	quartet_bal	qbal		none			samples_matched			exact	126	computed
+qbal_none	quartet_bal	qbal		none			k_assay	all			0	computed
+qbal_none	quartet_bal	qbal		none			n_common_features	all			25100	computed
+qbal_none	quartet_bal	qbal		none			pca_status	all			NA	computed
+qbal_none	quartet_bal	qbal		none			D_w	all		option	120.143509948498	computed
+qbal_none	quartet_bal	qbal		none			D_b_primary	all		option	110.07381384372	computed
+qbal_none	quartet_bal	qbal		none			D_b_mean	all		option	110.07381384372	computed
+qbal_none	quartet_bal	qbal		none			S	all		option	0.916186100197217	computed
+qbal_none	quartet_bal	qbal		none			S_mean	all		option	0.916186100197217	computed
+qbal_none	quartet_bal	qbal		none			D_w_df	all		option	158.132194232263	computed
+qbal_none	quartet_bal	qbal		none			D_b_full	all		option	110.139482052495	computed
+qbal_none	quartet_bal	qbal		none			S_df	all		option	0.696502584987361	computed
+qbal_none	quartet_bal	qbal		none			D_w	all		baseline	120.143509948498	computed
+qbal_none	quartet_bal	qbal		none			D_b_primary	all		baseline	110.07381384372	computed
+qbal_none	quartet_bal	qbal		none			D_b_mean	all		baseline	110.07381384372	computed
+qbal_none	quartet_bal	qbal		none			S	all		baseline	0.916186100197217	computed
+qbal_none	quartet_bal	qbal		none			S_mean	all		baseline	0.916186100197217	computed
+qbal_none	quartet_bal	qbal		none			D_w_df	all		baseline	158.132194232263	computed
+qbal_none	quartet_bal	qbal		none			D_b_full	all		baseline	110.139482052495	computed
+qbal_none	quartet_bal	qbal		none			S_df	all		baseline	0.696502584987361	computed
+qbal_none	quartet_bal	qbal		none			ratio_D_w	all			1	computed
+qbal_none	quartet_bal	qbal		none			ratio_D_b_primary	all			1	computed
+qbal_none	quartet_bal	qbal		none			ratio_S	all			1	computed
+qbal_none	quartet_bal	qbal		none			ratio_S_df	all			1	computed
+qbal_none	quartet_bal	qbal		none			words_D_w	all		not tighter	NA	computed
+qbal_none	quartet_bal	qbal		none			words_D_b	all		not further apart	NA	computed
+qbal_none	quartet_bal	qbal		none			words_S	all		not more separated	NA	computed
+qbal_none	quartet_bal	qbal		none			rle_abs_median	all		option	0.0197563081340398	computed
+qbal_none	quartet_bal	qbal		none			rle_iqr	all		option	0.798914152424462	computed
+qbal_none	quartet_bal	qbal		none			rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_none	quartet_bal	qbal		none			rle_iqr	all		baseline	0.798914152424462	computed
+qbal_none	quartet_bal	qbal		none			silhouette_group	all		option	0.268408054795911	computed
+qbal_none	quartet_bal	qbal		none			lisi_group	all		option	1.07287489164161	computed
+qbal_none	quartet_bal	qbal		none			lisi_group_full_space	all		option	1.3071662487913	computed
+qbal_none	quartet_bal	qbal		none			silhouette_batch	all		option	-0.0799551232100924	computed
+qbal_none	quartet_bal	qbal		none			lisi_batch	all		option	7.80413423245759	computed
+qbal_none	quartet_bal	qbal		none			lisi_batch_perfect_mixing	all		option	21	computed
+qbal_none	quartet_bal	qbal		none			lisi_batch_full_space	all		option	6.09796469973509	computed
+qbal_none	quartet_bal	qbal		none			silhouette_group	all		baseline	0.268408054795911	computed
+qbal_none	quartet_bal	qbal		none			lisi_group	all		baseline	1.07287489164161	computed
+qbal_none	quartet_bal	qbal		none			lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_none	quartet_bal	qbal		none			silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_none	quartet_bal	qbal		none			lisi_batch	all		baseline	7.80413423245759	computed
+qbal_none	quartet_bal	qbal		none			lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_none	quartet_bal	qbal		none			lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_none	quartet_bal	qbal		none			pvca_group	all		option	0.17956694036184	computed
+qbal_none	quartet_bal	qbal		none			pvca_batch	all		option	0.814688529451933	computed
+qbal_none	quartet_bal	qbal		none			pvca_residual	all		option	0.00574453018622766	computed
+qbal_none	quartet_bal	qbal		none			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_none	quartet_bal	qbal		none			pvca_group	all		baseline	0.17956694036184	computed
+qbal_none	quartet_bal	qbal		none			pvca_batch	all		baseline	0.814688529451933	computed
+qbal_none	quartet_bal	qbal		none			pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_none	quartet_bal	qbal		none			pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_nuisance	all		option	0.783746173878803	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_group	all		option	0.0274458474961689	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_df_resid	all		option	104	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_q	all		option	20	computed
+qbal_none	quartet_bal	qbal		none			chance_level	all		option	0.157637640965383	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_df_resid	all		baseline	104	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_q	all		baseline	20	computed
+qbal_none	quartet_bal	qbal		none			chance_level	all		baseline	0.157637640965383	computed
+qbal_none	quartet_bal	qbal		none			partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_none	quartet_bal	qbal		none			calls_tested	all	D5-D6		25100	computed
+qbal_none	quartet_bal	qbal		none			calls_calls	all	D5-D6		11729	computed
+qbal_none	quartet_bal	qbal		none			calls_up	all	D5-D6		5921	computed
+qbal_none	quartet_bal	qbal		none			calls_down	all	D5-D6		5808	computed
+qbal_none	quartet_bal	qbal		none			calls_call_rate	all	D5-D6		0.467290836653386	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin01	12956	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin02	1387	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin03	1019	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin04	868	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin05	800	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin06	701	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin07	615	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin08	586	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin09	561	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin10	553	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin11	531	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin12	548	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin13	529	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin14	475	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin15	533	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin16	481	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin17	499	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin18	478	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin19	482	computed
+qbal_none	quartet_bal	qbal		none			p_hist	all	D5-D6	bin20	498	computed
+qbal_none	quartet_bal	qbal		none			p_hist_label	all	D5-D6		NA	computed
+qbal_none	quartet_bal	qbal		none			pi0	all	D5-D6		0.386801260337852	computed
+qbal_none	quartet_bal	qbal		none			ks_distance	all	D5-D6	this cell	0.472750375566861	computed
+qbal_none	quartet_bal	qbal		none			null_rate_p05	all	D5-D6		0.516175298804781	computed
+qbal_none	quartet_bal	qbal		none			null_rate_p01	all	D5-D6		0.424741035856574	computed
+qbal_none	quartet_bal	qbal		none			truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_none	quartet_bal	qbal		none			truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_none	quartet_bal	qbal		none			truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_none	quartet_bal	qbal		none			truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_calls	all	D5-D6	k163	1856	computed
+qbal_none	quartet_bal	qbal		none			truth_n_true_calls	all	D5-D6	k163	1856	computed
+qbal_none	quartet_bal	qbal		none			truth_n_true_calls_in_denominator	all	D5-D6	k163	1856	computed
+qbal_none	quartet_bal	qbal		none			truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_none	quartet_bal	qbal		none			truth_calls_outside_reference	all	D5-D6	k163	6979	computed
+qbal_none	quartet_bal	qbal		none			truth_calls_on_excluded_reference	all	D5-D6	k163	2894	computed
+qbal_none	quartet_bal	qbal		none			truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_none	quartet_bal	qbal		none			truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_none	quartet_bal	qbal		none			truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_none	quartet_bal	qbal		none			truth_tpr	all	D5-D6	k163	0.996242619431025	computed
+qbal_none	quartet_bal	qbal		none			truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_none	quartet_bal	qbal		none			truth_bias	all	D5-D6	k163 uncentred positive	0.0371927331177303	computed
+qbal_none	quartet_bal	qbal		none			truth_rmse	all	D5-D6	k163 uncentred positive	0.125204442408806	computed
+qbal_none	quartet_bal	qbal		none			truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_none	quartet_bal	qbal		none			truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_none	quartet_bal	qbal		none			truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_none	quartet_bal	qbal		none			truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_none	quartet_bal	qbal		none			true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_none	quartet_bal	qbal		none			truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.993558776167472	computed
+qbal_none	quartet_bal	qbal		none			truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.998926462694579	computed
+qbal_none	quartet_bal	qbal		none			control_calls	all	D5-D6		NA	no control features
+qbal_none	quartet_bal	qbal		none			control_call_share	all	D5-D6		NA	no control features
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	cell_status			completed	NA	completed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	seconds				706.629869222641	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	samples_retained				126	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	k_recorded			0	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	n_unmapped_keys				0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	samples_matched			exact	126	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	k_assay	all			0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	n_common_features	all			25100	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pca_status	all			NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	D_w	all		baseline	120.143509948498	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	D_b_primary	all		baseline	110.07381384372	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	D_b_mean	all		baseline	110.07381384372	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	S	all		baseline	0.916186100197217	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	S_mean	all		baseline	0.916186100197217	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	D_w_df	all		baseline	158.132194232263	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	D_b_full	all		baseline	110.139482052495	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	S_df	all		baseline	0.696502584987361	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	separation	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	rle	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	rle_iqr	all		baseline	0.798914152424462	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	silhouette_group	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_group	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_group_full_space	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	silhouette_batch	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_batch	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_batch_full_space	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	silhouette_group	all		baseline	0.268408054795911	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_group	all		baseline	1.07287489164161	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_batch	all		baseline	7.80413423245759	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pvca	all		option	NA	not computed: batch held in the model
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pvca_group	all		baseline	0.17956694036184	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pvca_batch	all		baseline	0.814688529451933	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_nuisance	all		option	0.783746173878803	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_group	all		option	0.0274458474961689	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_df_resid	all		option	104	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_q	all		option	20	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	chance_level	all		option	0.157637640965383	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_df_resid	all		baseline	104	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_q	all		baseline	20	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	chance_level	all		baseline	0.157637640965383	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	partial_r2_nuisance_in_model	all		option: the declared batch (batch) is in the model	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	calls_tested	all	D5-D6		25100	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	calls_calls	all	D5-D6		17966	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	calls_up	all	D5-D6		9363	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	calls_down	all	D5-D6		8603	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	calls_call_rate	all	D5-D6		0.715776892430279	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin01	18361	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin02	964	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin03	693	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin04	540	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin05	464	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin06	383	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin07	353	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin08	347	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin09	288	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin10	293	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin11	299	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin12	265	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin13	262	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin14	239	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin15	212	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin16	244	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin17	238	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin18	220	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin19	225	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist	all	D5-D6	bin20	210	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	p_hist_label	all	D5-D6		NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	pi0	all	D5-D6		0.167380221746067	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	ks_distance	all	D5-D6	this cell	0.681811786648933	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	null_rate_p05	all	D5-D6		0.731513944223108	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	null_rate_p01	all	D5-D6		0.661792828685259	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_calls	all	D5-D6	k163	1860	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_true_calls	all	D5-D6	k163	1860	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_true_calls_in_denominator	all	D5-D6	k163	1860	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_calls_outside_reference	all	D5-D6	k163	8871	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_calls_on_excluded_reference	all	D5-D6	k163	7235	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_tpr	all	D5-D6	k163	0.998389694041868	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_bias	all	D5-D6	k163 uncentred positive	0.0343266594258789	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_rmse	all	D5-D6	k163 uncentred positive	0.109425635963843	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.996242619431025	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	1	computed
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	control_calls	all	D5-D6		NA	no control features
+qbal_batch_in_model_designBD	quartet_bal	qbal		batch_in_model		BD	control_call_share	all	D5-D6		NA	no control features
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	cell_status			completed	NA	completed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	seconds				1355.99654507637	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	samples_retained				126	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	k_recorded			8	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	n_unmapped_keys				0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	samples_matched			exact	126	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	k_assay	all			8	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	n_common_features	all			25100	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pca_status	all			NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_w	all		option	20.2821734281537	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_primary	all		option	108.487128638619	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_mean	all		option	108.487128638619	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S	all		option	5.34889069077912	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S_mean	all		option	5.34889069077912	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_w_df	all		option	88.8483359815761	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_full	all		option	108.494500162146	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S_df	all		option	1.221120226547	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_w	all		baseline	120.143509948498	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_primary	all		baseline	110.07381384372	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_mean	all		baseline	110.07381384372	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S	all		baseline	0.916186100197217	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S_mean	all		baseline	0.916186100197217	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_w_df	all		baseline	158.132194232263	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_full	all		baseline	110.139482052495	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S_df	all		baseline	0.696502584987361	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	ratio_D_w	all			0.168816221840431	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	ratio_D_b_primary	all			0.985585261837532	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	ratio_S	all			5.83821418992028	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	ratio_S_df	all			1.75321707753484	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	words_D_w	all		tighter	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	words_D_b	all		not further apart	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	words_S	all		more separated	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_w	all		sensitivity linear approximation of the test's model	20.2821734281537	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	D_b_primary	all		sensitivity linear approximation of the test's model	108.487128638619	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S	all		sensitivity linear approximation of the test's model	5.34889069077912	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	S_df	all		sensitivity linear approximation of the test's model	1.221120226547	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	rle_abs_median	all		option	0.0150087271048489	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	rle_iqr	all		option	0.372429374586657	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	rle_iqr	all		baseline	0.798914152424462	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	rle_abs_median	all		sensitivity	0.0150087271048471	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	rle_iqr	all		sensitivity	0.372429374586654	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	silhouette_group	all		option	0.772308063882272	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_group	all		option	1	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_group_full_space	all		option	1.00035839709391	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	silhouette_batch	all		option	-0.136331809302989	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_batch	all		option	9.29359998899854	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_batch_perfect_mixing	all		option	21	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_batch_full_space	all		option	8.48445593989076	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	silhouette_group	all		baseline	0.268408054795911	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_group	all		baseline	1.07287489164161	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_batch	all		baseline	7.80413423245759	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_group	all		option	0.47705719413114	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_batch	all		option	0.106604601085364	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_residual	all		option	0.416338204783496	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_group	all		baseline	0.17956694036184	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_batch	all		baseline	0.814688529451933	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_group	all		sensitivity	0.477057194106961	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_batch	all		sensitivity	0.106604601741894	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_residual	all		sensitivity	0.416338204151145	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_nuisance	all		option	0.32808073335087	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_group	all		option	0.0874906940600282	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_df_resid	all		option	96	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_q	all		option	20	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	chance_level	all		option	0.168635123432766	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_df_resid	all		baseline	104	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_q	all		baseline	20	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	chance_level	all		baseline	0.157637640965383	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	partial_r2_nuisance_in_model	all		option: the declared batch (batch) is in the model	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	calls_tested	all	D5-D6		25100	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	calls_calls	all	D5-D6		9596	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	calls_up	all	D5-D6		5335	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	calls_down	all	D5-D6		4261	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	calls_call_rate	all	D5-D6		0.382310756972112	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin01	11279	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin02	1627	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin03	1200	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin04	986	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin05	832	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin06	749	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin07	704	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin08	720	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin09	687	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin10	658	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin11	628	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin12	585	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin13	598	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin14	545	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin15	580	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin16	606	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin17	549	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin18	552	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin19	514	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist	all	D5-D6	bin20	501	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	p_hist_label	all	D5-D6		NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	pi0	all	D5-D6		0.401483663101427	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	ks_distance	all	D5-D6	this cell	0.415528486489564	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	null_rate_p05	all	D5-D6		0.449362549800797	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	null_rate_p01	all	D5-D6		0.348326693227092	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_calls	all	D5-D6	k163	1698	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_true_calls	all	D5-D6	k163	1697	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_true_calls_in_denominator	all	D5-D6	k163	1697	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_false_calls	all	D5-D6	k163	1	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_wrong_sign_calls	all	D5-D6	k163	1	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_calls_outside_reference	all	D5-D6	k163	6125	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_calls_on_excluded_reference	all	D5-D6	k163	1773	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_fdp	all	D5-D6	k163	0.000588928150765607	not applicable: the reference defines no confirmed nulls
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_tpr	all	D5-D6	k163	0.910896403650027	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_bias	all	D5-D6	k163 uncentred positive	0.117509266479648	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_rmse	all	D5-D6	k163 uncentred positive	0.311803695976031	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.89747718733226	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.923778851315083	computed
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	control_calls	all	D5-D6		NA	no control features
+qbal_groups_all_features_batch_designBD	quartet_bal	qbal		groups_all_features_batch		BD	control_call_share	all	D5-D6		NA	no control features
+qbal_none_designBD	quartet_bal	qbal		none		BD	cell_status			completed	NA	completed
+qbal_none_designBD	quartet_bal	qbal		none		BD	seconds				342.066310882568	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	samples_retained				126	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	k_recorded			0	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	n_unmapped_keys				0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	samples_matched			exact	126	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	k_assay	all			0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	n_common_features	all			25100	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pca_status	all			NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_w	all		option	120.143509948498	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_b_primary	all		option	110.07381384372	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_b_mean	all		option	110.07381384372	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	S	all		option	0.916186100197217	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	S_mean	all		option	0.916186100197217	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_w_df	all		option	158.132194232263	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_b_full	all		option	110.139482052495	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	S_df	all		option	0.696502584987361	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_w	all		baseline	120.143509948498	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_b_primary	all		baseline	110.07381384372	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_b_mean	all		baseline	110.07381384372	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	S	all		baseline	0.916186100197217	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	S_mean	all		baseline	0.916186100197217	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_w_df	all		baseline	158.132194232263	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	D_b_full	all		baseline	110.139482052495	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	S_df	all		baseline	0.696502584987361	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	ratio_D_w	all			1	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	ratio_D_b_primary	all			1	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	ratio_S	all			1	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	ratio_S_df	all			1	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	words_D_w	all		not tighter	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	words_D_b	all		not further apart	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	words_S	all		not more separated	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	rle_abs_median	all		option	0.0197563081340398	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	rle_iqr	all		option	0.798914152424462	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	rle_abs_median	all		baseline	0.0197563081340398	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	rle_iqr	all		baseline	0.798914152424462	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	silhouette_group	all		option	0.268408054795911	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_group	all		option	1.07287489164161	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_group_full_space	all		option	1.3071662487913	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	silhouette_batch	all		option	-0.0799551232100924	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_batch	all		option	7.80413423245759	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_batch_perfect_mixing	all		option	21	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_batch_full_space	all		option	6.09796469973509	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	silhouette_group	all		baseline	0.268408054795911	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_group	all		baseline	1.07287489164161	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_group_full_space	all		baseline	1.3071662487913	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	silhouette_batch	all		baseline	-0.0799551232100924	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_batch	all		baseline	7.80413423245759	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_batch_perfect_mixing	all		baseline	21	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	lisi_batch_full_space	all		baseline	6.09796469973509	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_group	all		option	0.17956694036184	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_batch	all		option	0.814688529451933	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_residual	all		option	0.00574453018622766	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_group	all		baseline	0.17956694036184	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_batch	all		baseline	0.814688529451933	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_residual	all		baseline	0.00574453018622766	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pvca_label	all		two-level group: weakly estimated random effect	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_nuisance	all		option	0.783746173878803	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_group	all		option	0.0274458474961689	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_df_resid	all		option	104	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_q	all		option	20	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	chance_level	all		option	0.157637640965383	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_nuisance	all		baseline	0.783746173878803	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_group	all		baseline	0.0274458474961689	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_df_resid	all		baseline	104	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_q	all		baseline	20	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	chance_level	all		baseline	0.157637640965383	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	partial_r2_label	all		linear approximation of the test's model	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	calls_tested	all	D5-D6		25100	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	calls_calls	all	D5-D6		11729	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	calls_up	all	D5-D6		5921	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	calls_down	all	D5-D6		5808	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	calls_call_rate	all	D5-D6		0.467290836653386	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin01	12956	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin02	1387	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin03	1019	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin04	868	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin05	800	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin06	701	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin07	615	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin08	586	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin09	561	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin10	553	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin11	531	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin12	548	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin13	529	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin14	475	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin15	533	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin16	481	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin17	499	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin18	478	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin19	482	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist	all	D5-D6	bin20	498	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	p_hist_label	all	D5-D6		NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	pi0	all	D5-D6		0.386801260337852	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	ks_distance	all	D5-D6	this cell	0.472750375566861	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	null_rate_p05	all	D5-D6		0.516175298804781	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	null_rate_p01	all	D5-D6		0.424741035856574	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_tested	all	D5-D6	k163	25100	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_scored	all	D5-D6	k163	1863	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_positives_tested	all	D5-D6	k163	1863	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_nulls_tested	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_calls	all	D5-D6	k163	1856	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_true_calls	all	D5-D6	k163	1856	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_true_calls_in_denominator	all	D5-D6	k163	1856	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_true_calls_outside_denominator	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_false_calls	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_wrong_sign_calls	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_null_calls	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_tpr_denominator	all	D5-D6	k163	1863	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_calls_outside_reference	all	D5-D6	k163	6979	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_calls_on_excluded_reference	all	D5-D6	k163	2894	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_positive_no_sign	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_positive_direction_only	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_unmapped	all	D5-D6	k163	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_n_truth_not_scored	all	D5-D6	k163	47420	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_fdp	all	D5-D6	k163	0	not applicable: the reference defines no confirmed nulls
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_tpr	all	D5-D6	k163	0.996242619431025	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_null_call_rate	all	D5-D6	k163	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_bias	all	D5-D6	k163 uncentred positive	0.0371927331177303	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_rmse	all	D5-D6	k163 uncentred positive	0.125204442408806	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_error_n	all	D5-D6	k163 uncentred positive	1863	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_bias	all	D5-D6	k163 uncentred null	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_rmse	all	D5-D6	k163 uncentred null	NA	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_error_n	all	D5-D6	k163 uncentred null	0	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	true_null_share	all	D5-D6	share of the tested features that are truth nulls	NA	not applicable: the reference defines no complete null class (0 tested features have no unique truth key)
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_tpr_lower_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.993558776167472	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	truth_tpr_upper_feature_resampling	all	D5-D6	k163 feature-resampling interval: supplementary table only	0.998926462694579	computed
+qbal_none_designBD	quartet_bal	qbal		none		BD	control_calls	all	D5-D6		NA	no control features
+qbal_none_designBD	quartet_bal	qbal		none		BD	control_call_share	all	D5-D6		NA	no control features

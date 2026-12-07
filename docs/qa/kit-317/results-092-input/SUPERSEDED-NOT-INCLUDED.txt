@@ -1,0 +1,14 @@
+The score folder of the superseded r6c original (run 47700120761, VAL-695) is not in this branch and is not given to the report filter; it stays on disk. sha256 of its 13 files (bytes, sha256, path under the run folder):
+51905	f32998f6a1044f54aacfefa29b72dfb5ea120557d509a7e00c41460bfdc872ff	k317-r6c-metab-c2/scripts/2/out/agreement.tsv
+234	f9b09b31b88da1e15e214f8aa51669ab8bd215e078b9719c30061e0a07d47c05	k317-r6c-metab-c2/scripts/2/out/exemplar.tsv
+2466	0bfade19091badfafa1da262aa14da881c9b300e09791d1e401280bbc32079b2	k317-r6c-metab-c2/scripts/2/out/ks-level.tsv
+3121975	fb4e23c9578384a10a029c9554554f5310e823ec1d8bcc55b55429673e4a123e	k317-r6c-metab-c2/scripts/2/out/metrics.tsv
+143310	bec470e92150c39c6c2093fc452d31daf450efae632ca71a6fe1fccc3f62d72c	k317-r6c-metab-c2/scripts/2/out/pair-concordance.tsv
+22648	21947cc8ca7d7a7e99767cf448a9e4e0598dd57d211dd77114eaa65a4d67cb32	k317-r6c-metab-c2/scripts/2/out/pair-summary.tsv
+69	3e4496daecbbf098255ce51d88000b314cfa9d4c05cb8697a32526b7656698d7	k317-r6c-metab-c2/scripts/2/out/pairing-check.tsv
+5058	de75e5b362eb5ce3579426c4e377f505cfbeeb2325c7689b0a88a84e7776ae8e	k317-r6c-metab-c2/scripts/2/out/plan-columns.tsv
+0	e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855	k317-r6c-metab-c2/scripts/2/out/replica-runs.txt
+5	d117fa006ba9208500b2930ce69cbde436c647afa917cb7396a9bc9111a46dd2	k317-r6c-metab-c2/scripts/2/out/scorer-status.txt
+266642	e3bea9d7b3c44d3de2c4302a0720af6c58fa8809f6ef4898fb219967b945ec44	k317-r6c-metab-c2/scripts/2/out/set-summary.tsv
+18	54f797013bb757f915c7d41eddc3c6909a061815c7b44df5d7e608b75ffb2d9d	k317-r6c-metab-c2/scripts/2/out/set-unpaired.tsv
+19858	dd05af5cb3890e646e4dd9f34f0f66a729f02dbd2be2e1910ccd917628622f91	k317-r6c-metab-c2/scripts/2/out/table-twin.tsv
