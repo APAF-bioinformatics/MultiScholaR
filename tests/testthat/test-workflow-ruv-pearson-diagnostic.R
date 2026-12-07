@@ -600,6 +600,8 @@ test_that("real RUV and Pearson traces observe matrices without changing numeric
         "enter:pearsonCorForSamplePairs[ProteinQuantitativeData]",
         "exit:pearsonCorForSamplePairs[ProteinQuantitativeData]") %in% stages))
     expect_false(any(c("enter:import:RUVIII_C_Varying", "exit:import:RUVIII_C_Varying") %in% stages))
+    ruv_exit <- records[[which(stages == "exit:ruvIII_C_Varying[ProteinQuantitativeData]")[[1L]]]]
+    expect_equal(unlist(ruv_exit$detail$Y$shape), c(length(samples), length(ids)))
     event <- records[[which(stages == "enter:import:cor")[[1L]]]]
     expect_gt(event$memory$VmRSS, 0)
     expect_lt(file.size(file.path(root, "application-phases.jsonl")), 65536)
