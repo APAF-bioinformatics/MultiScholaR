@@ -64,7 +64,7 @@ on:
         type: boolean
         default: false
       encrypt_linux_archive:
-        description: "Branch run-preview-092 only: stage full on linux (ubuntu-22.04 only; no hosts, test tools, lanes or e2e); the archive is uploaded encrypted to the laptop-only key (1 day)"
+        description: "Branch run-preview-092 or the release line only: stage full on linux (ubuntu-22.04 only; no hosts, test tools, lanes or e2e); the archive is uploaded encrypted to the laptop-only key (1 day)"
         type: boolean
         default: false
       k285_e2e_only:
@@ -239,8 +239,8 @@ jobs:
           if [ "$INPUT_ENCRYPT_LINUX" = true ]; then
             [ "$EVENT" = workflow_dispatch ] && [ "$stage" = full ] && [ "$platform" = linux ] \
               || { echo "::error::encrypt_linux_archive needs a dispatch with stage full and platform linux"; exit 1; }
-            [ "$GITHUB_REF" = refs/heads/run-preview-092 ] \
-              || { echo "::error::encrypt_linux_archive is only accepted on refs/heads/run-preview-092, not $GITHUB_REF"; exit 1; }
+            [ "$GITHUB_REF" = refs/heads/run-preview-092 ] || [ "$GITHUB_REF" = "refs/heads/$RELEASE_LINE" ] \
+              || { echo "::error::encrypt_linux_archive is only accepted on refs/heads/run-preview-092 or refs/heads/$RELEASE_LINE, not $GITHUB_REF"; exit 1; }
             encrypt_linux=true; tests=false; linux_runners='["ubuntu-22.04"]'
           fi
           if [ "$journey" = true ]; then
