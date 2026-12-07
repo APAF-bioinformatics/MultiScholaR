@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-322 implementer: new test file, base (tests only) against head; fail-first per ticket section 8.1",
+  "label": "KIT-322 new tests base vs head",
+  "package_commit": "ac31518b4aa2b9ddaf1ba81210359e92628cd8a0",
+  "base_commit": "73e833347939fadb9a5312a04cfda31155212d05",
+  "tools_ref": "",
+  "tests": [
+    "test-kit322-control-list-accession-cleanup.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
