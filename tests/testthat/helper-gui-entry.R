@@ -147,7 +147,7 @@ guiEntryDiagError <- function(lane, step, e, acc) {
   n <- (acc$diag_errors %||% 0L) + 1L
   acc$diag_errors <- n
   if (n > 30L) return(invisible())
-  calls <- utils::tail(vapply(sys.calls(), function(call) substr(paste(deparse(call, nlines = 1L), collapse = " "), 1L, 70L), ""), 12L)
+  calls <- rev(utils::tail(vapply(sys.calls(), function(call) substr(paste(deparse(call, nlines = 1L), collapse = " "), 1L, 70L), ""), 16L))
   line <- sprintf("FPRINT %s DIAG error %d step %s class %s message %s calls %s", lane, n, step, paste(class(e), collapse = "/"),
     substr(conditionMessage(e), 1L, 300L), paste(calls, collapse = " <- "))
   guiEntryDiagOut(lane, paste0(gsub("[\r\n\t]+", " ", line), "\n"))
