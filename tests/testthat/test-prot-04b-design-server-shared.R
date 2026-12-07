@@ -221,7 +221,7 @@ w6ProtDesignOwner <- function(label, rows, envir = parent.frame()) {
 }
 
 w6ProtDesignFrozen <- list(
-  frame = "ea430ba0ac834aa312f15c36fb3a95d1603ed1f01ec2d942b2f263a8962305ac",
+  frame = "eb3b7677939993d1071d5366e87186b7f72f38181caa18ddeee4b64480172288",
   builder = "6e5270e8272ae7c0034c40bfc06fb2030a5f3688b408442211bb8a1c02b281f5",
   reset_modal = "569915cfbc737a3809925106609beeb062c0915cfc8bed7714d405199dcc2b7c",
   import_modal = "7b79b991cc614fcaed0e891ef3ad51deaf48b34ac022c9e02522a384c62ba5ee",
