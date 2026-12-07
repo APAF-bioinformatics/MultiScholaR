@@ -381,7 +381,7 @@ test_that("KIT-095: the registry shape of the transcriptomics binding, and every
   expect_identical(omicsDeclarationBindings()$transcriptomics, binding)
   steps <- c("trx_expression_filter", "trx_qc_finalize", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export", "trx_reset")
   publications <- paste0("trx_", c("filtering_metrics", "ruv_publication", "qc_figures", "composite_figure", "da_publication", "da_tab_results",
-    "final_pca", "volcano_page", "session_export", "integration_export"))
+    "final_pca", "volcano_page", "session_export", "integration_export", "ruv_diagnostics"))
   names <- Filter(function(name) identical(workflowOperationEntry(name)$omic_type, "transcriptomics"), workflowOperationNames())
   expect_setequal(names, c(steps, publications))
   worker <- c("trx_expression_filter", "trx_tmm_logcpm", "trx_ruv_grid", "trx_ruvs", "trx_da_contrast", "trx_ruviii_export")
