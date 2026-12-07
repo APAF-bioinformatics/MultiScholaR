@@ -226,3 +226,50 @@ test_that("(KIT-322 G) the exported method adds the two entries when it rewrites
     expect_null(kept@args$protein_accession_key_map)
     expect_identical(kit322Ids(kept), keys)
 })
+
+test_that("(KIT-322 T7) guard: a DIA journey (key Protein.Group) keeps found, control count and no map, and no new field", {
+    skip_if_not_installed("sva")
+    listed <- c(sprintf("PG%02d", 1:6), "PG99")
+    out <- kit322Chain(kit322DiaObject(), kit322Fasta(), listed, ruv = TRUE)
+    result <- out$run$value$ruv_result
+    for (name in names(out$states)) expect_null(out$states[[name]]@args$protein_accession_key_map, info = name)
+    expect_identical(out$run$value$ruv_model$control_count, 6L)
+    expect_identical(result$ruv_control_list_unmatched, "PG99")
+    expect_identical(result$ruv_control_list_count, 7L)
+    expect_false(any(RUV_TRANSLATION_RECORD_FIELDS %in% names(result)))
+    # the shared design record fields (every other omic) hold none of the new fields
+    expect_false(any(RUV_TRANSLATION_RECORD_FIELDS %in% RUV_DESIGN_RECORD_FIELDS))
+})
+
+test_that("(KIT-322 T7b) pinned constants and the types of the merged record fields", {
+    expect_identical(RUV_CONTROL_NOT_FOUND_REASONS, c("removed_by_a_step", "in_a_group_only", "merged_not_all_listed",
+        "dropped_by_cleanup", "not_in_table"))
+    expect_identical(RUV_TRANSLATION_RECORD_FIELDS, c("ruv_control_list_translated", "ruv_control_list_not_found_reasons",
+        "ruv_control_rows_left_out_merged", "ruv_control_rows_left_out_were_controls"))
+    fields <- ruvTranslationRecordFields(list(status = c("translated", "not_in_table", "not_in_table"), left_out = c("a", "b"),
+        left_out_were_controls = "a"))
+    expect_identical(names(fields), RUV_TRANSLATION_RECORD_FIELDS)
+    expect_type(fields$ruv_control_list_translated, "integer")
+    expect_type(fields$ruv_control_list_not_found_reasons, "list")
+    expect_identical(names(fields$ruv_control_list_not_found_reasons), RUV_CONTROL_NOT_FOUND_REASONS)
+    expect_true(all(vapply(fields$ruv_control_list_not_found_reasons, is.integer, logical(1L))))
+    expect_identical(fields$ruv_control_list_not_found_reasons$not_in_table, 2L)
+    expect_identical(fields$ruv_control_rows_left_out_merged, 2L)
+    expect_identical(fields$ruv_control_rows_left_out_were_controls, 1L)
+})
+
+test_that("(KIT-322 T11) replay of a record made before: a clean-up step without the list writes no map and gives the earlier counts", {
+    skip_if_not_installed("sva")
+    listed <- kit322Listed()
+    before <- kit322Chain(kit322Object(), kit322Fasta(), listed, ruv = TRUE, cleanup_list = FALSE)
+    for (name in names(before$states)) expect_null(before$states[[name]]@args$protein_accession_key_map, info = name)
+    result <- before$run$value$ruv_result
+    expect_false(any(RUV_TRANSLATION_RECORD_FIELDS %in% names(result)))
+    # the earlier (identity) counts: 9 entries unmatched, 5 control rows
+    expect_identical(length(result$ruv_control_list_unmatched), 9L)
+    expect_identical(before$run$value$ruv_model$control_count, 5L)
+    # the same record with the list on its clean-up step gives the head counts (T1)
+    after <- kit322Chain(kit322Object(), kit322Fasta(), listed, ruv = TRUE)
+    expect_identical(length(after$run$value$ruv_result$ruv_control_list_unmatched), 6L)
+    expect_identical(after$run$value$ruv_model$control_count, 7L)
+})

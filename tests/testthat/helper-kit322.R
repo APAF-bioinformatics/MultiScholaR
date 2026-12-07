@@ -63,7 +63,7 @@ kit322Manager <- function(object, env = parent.frame()) {
 
 # The registered steps on a saved state, as the in-process route runs them: accession clean-up, protein intensity filter,
 # protein replicate filter (`listed` carried through all three), then, when `ruv`, the classic normalisation with RUV.
-kit322Chain <- function(object, fasta, listed = NULL, ruv = FALSE, env = parent.frame()) {
+kit322Chain <- function(object, fasta, listed = NULL, ruv = FALSE, env = parent.frame(), cleanup_list = TRUE) {
     manager <- kit322Manager(object, env)
     workflow <- list2env(list(state_manager = manager, qc_params = list(protein_qc = list())))
     with_list <- function(parameters) if (length(listed)) c(parameters, list(protected_features = listed)) else parameters
@@ -75,7 +75,8 @@ kit322Chain <- function(object, fasta, listed = NULL, ruv = FALSE, env = parent.
         value
     }
     cleanup <- step(function() computeDIAReferenceAccessionCleanup(manager, getDIAStateReference(manager),
-        with_list(list(delimiter = ";", aggregation_method = "sum")), seqinr = fasta))
+        if (cleanup_list) with_list(list(delimiter = ";", aggregation_method = "sum")) else list(delimiter = ";", aggregation_method = "sum"),
+        seqinr = fasta))
     keep("cleaned")
     intensity <- step(function() computeDIAReferenceProteinIntensityFilter(manager, getDIAStateReference(manager),
         with_list(list(strict_mode = TRUE, min_reps_per_group = 1L, min_groups = 1L, proteins_intensity_cutoff_percentile = 1))))
@@ -95,4 +96,16 @@ kit322Chain <- function(object, fasta, listed = NULL, ruv = FALSE, env = parent.
         out$final <- kit322Quiet(withDIAStateScope(manager, function() readDIAExecutionComponents(manager, run$value$final)))
     }
     out
+}
+
+# A DIA-NN style table: the key `Protein.Group` is kept by the clean-up (no map). `Protein.Ids` use the FASTA's Q accessions.
+kit322DiaObject <- function() {
+    keys <- sprintf("PG%02d", 1:20)
+    design <- kit322Design()
+    set.seed(3220L)
+    values <- 20 + matrix(stats::rnorm(20L * 8L, 0, 0.6), 20L, 8L, dimnames = list(NULL, design$Run)) + seq_along(keys) / 10
+    ProteinQuantitativeData(protein_quant_table = data.frame(Protein.Group = keys, values, check.names = FALSE, stringsAsFactors = FALSE),
+        design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = "replicates",
+        protein_id_column = "Protein.Group", protein_id_table = data.frame(Protein.Group = keys, Protein.Ids = sprintf("Q%05d", 10001:10020),
+            stringsAsFactors = FALSE), args = list(globalParameters = list(workflow_type = "DIA")))
 }
