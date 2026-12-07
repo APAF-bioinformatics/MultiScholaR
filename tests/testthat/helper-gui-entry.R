@@ -141,12 +141,12 @@ guiEntryDigest <- function(x) digest::digest(guiEntryCanonical(x), algo = "sha25
 # --------------------------------------------------------------------------------------------------------------------
 #' Where the diagnostic lines go: the lane's `<lane>.diag` file in the record folder (run-lanes.R prints it after the lane, as FPRINT lines: output
 #' written by `cat` inside the lane's test is not reached by the log), or the console when no record folder is set.
-#' Print an error signalled inside a lane step as one `FPRINT <lane> DIAG error` line (at most 8 per lane run): the
+#' Print an error signalled inside a lane step as one `FPRINT <lane> DIAG error` line (at most 30 per lane run): the
 #' step, the message and the tail of the call stack. Handled errors are listed too; the last is usually the cause.
 guiEntryDiagError <- function(lane, step, e, acc) {
   n <- (acc$diag_errors %||% 0L) + 1L
   acc$diag_errors <- n
-  if (n > 8L) return(invisible())
+  if (n > 30L) return(invisible())
   calls <- utils::tail(vapply(sys.calls(), function(call) substr(paste(deparse(call, nlines = 1L), collapse = " "), 1L, 70L), ""), 12L)
   line <- sprintf("FPRINT %s DIAG error %d step %s class %s message %s calls %s", lane, n, step, paste(class(e), collapse = "/"),
     substr(conditionMessage(e), 1L, 300L), paste(calls, collapse = " <- "))
@@ -409,7 +409,8 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
   acc <- new.env(parent = emptyenv())
   acc$steps <- list()
   roots <- c(root, paths$base_dir)
-  suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(spec$server, args = list(id = spec$id, project_dirs = project_dirs,
+  guiEntryDiagOut(lane_id, sprintf("FPRINT %s DIAG before testServer\n", lane_id))
+  withCallingHandlers(suppressWarnings(suppressMessages(utils::capture.output(shiny::testServer(spec$server, args = list(id = spec$id, project_dirs = project_dirs,
     omic_type = omic, experiment_label = lane_id), {
     rootSession <- session$rootScope()
     prefix <- paste0(spec$id, "-")
@@ -469,14 +470,15 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
         history = guiEntryHistory(manager())) else NULL
       if (!is.null(step$tab)) api$set(stats::setNames(list(step$tab), spec$tabs))
       # KIT-237 R2: a masking error at the end of testServer (shiny.destroyed.error) hides the first one; the first few
-      # errors signalled inside a step are printed as DIAG lines (one line each; the workflow prints FPRINT lines).
-      withCallingHandlers(
-        if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else step$run(api),
-        error = function(e) guiEntryDiagError(lane_id, step$id, e, acc))
+      # errors signalled anywhere in the run are printed as DIAG lines (one line each; the workflow prints FPRINT lines).
+      acc$current <- step$id
+      guiEntryDiagOut(lane_id, sprintf("FPRINT %s DIAG begin step %s\n", lane_id, step$id))
+      if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else step$run(api)
       capture(step, before)
     }
+    acc$current <- "<end>"
     shiny::isolate(closeDIAStateAdapter(workflow_data$state_manager))
-  }))))
+  })))), error = function(e) guiEntryDiagError(lane_id, acc$current %||% "<setup>", e, acc))
   record <- list(lane = lane_id, omic = omic, steps = acc$steps, seconds = round(as.numeric(difftime(Sys.time(), started, units = "secs")), 1))
   record_dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
   if (nzchar(record_dir)) {
