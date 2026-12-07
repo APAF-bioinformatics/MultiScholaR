@@ -1,6 +1,8 @@
 # MultiScholaR NEWS
 
-## MultiScholaR (unreleased; becomes 0.9.2)
+## MultiScholaR (unreleased; becomes 0.9.3)
+
+## MultiScholaR 0.9.2 (date set at the tag)
 
 ### New features
 
