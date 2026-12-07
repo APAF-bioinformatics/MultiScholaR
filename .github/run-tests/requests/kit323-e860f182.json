@@ -1,0 +1,21 @@
+{
+  "requested_by": "KIT-323 coordinator: home-page Integration auto-selection (VAL-708); base val410-apply a88e15702 against head e860f182c, with install and R CMD check on both",
+  "label": "KIT-323 integration default tests + check",
+  "package_commit": "e860f182cdb0bfd38d191cc11198d03afa9fb4b3",
+  "base_commit": "a88e15702f1ec1e3868ded36bda58dfcda702f90",
+  "tools_ref": "",
+  "tests": [
+    "test-kit240-integration-default.R",
+    "test-integration-gui.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
