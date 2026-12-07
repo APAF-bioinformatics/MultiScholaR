@@ -55,7 +55,6 @@ mod_integration_server <- function(id, project_dirs, omic_type = "integration", 
     shiny::moduleServer(id, function(input, output, session) {
         shell <- config$shell
         workflow_data <- do.call(shiny::reactiveValues, omicWorkflowInitialBus(shell))
-        session$userData$workflow_data <- workflow_data
         if (!omic_type %in% names(project_dirs)) {
             logger::log_error(paste("No directory information found for", omic_type))
             return()
