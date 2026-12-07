@@ -273,3 +273,60 @@ test_that("(KIT-322 T11) replay of a record made before: a clean-up step without
     expect_identical(length(after$run$value$ruv_result$ruv_control_list_unmatched), 6L)
     expect_identical(after$run$value$ruv_model$control_count, 7L)
 })
+
+test_that("(KIT-322 T7c, F1) without a map a listed protein with no value in any sample is absent from the final id table, as before", {
+    skip_if_not_installed("sva")
+    listed <- c(sprintf("PG%02d", 1:6), "PG20")
+    out <- kit322Chain(kit322DiaObject(empty = "PG20"), kit322Fasta(), listed, ruv = TRUE)
+    expect_null(out$states$replicate@args$protein_accession_key_map)
+    expect_false("PG20" %in% as.character(out$final@protein_id_table[[out$final@protein_id_column]]))
+    expect_false("PG20" %in% kit322Ids(out$final))
+})
+
+test_that("(KIT-322 T13b) a list of groups only is not refused and its merged rows count once every group is listed", {
+    skip_if_not_installed("sva")
+    listed <- c("P11111;P22222;P33333", "P13131;P24242", "P24242;P35353", "P66666;P77777", "P77777;P88888")
+    out <- kit322Chain(kit322Object(), kit322Fasta(), listed, ruv = TRUE)
+    expect_identical(out$run$value$ruv_result$ruv_control_list_translated, 5L)
+    expect_identical(out$run$value$ruv_result$ruv_control_rows_left_out_merged, 0L)
+    expect_identical(out$run$value$ruv_model$control_count, 3L)
+    expect_identical(out$run$value$ruv_controls_removed, c("P11111", "P24242", "P77777"))
+})
+
+test_that("(KIT-322 T9b) the match ids reach D5, D8 and the diagnostics action; the listed list keeps its identity", {
+    values <- matrix(stats::rnorm(8L * 6L), 6L, 8L, dimnames = list(paste0("r", 1:6), paste0("s", 1:8)))
+    group <- rep(c("A", "B"), each = 4L)
+    expect_identical(ruvDiagD5(values, group, control_ids = "listed_only", match_ids = c("r1", "r2", "r3"))$found, 3L)
+    expect_identical(ruvDiagD5(values, group, control_ids = "listed_only")$status, "no_control_in_data")
+    expect_identical(ruvDiagD8(values, group, control_ids = "listed_only", k = 0L, kernel = NULL, match_ids = c("r1", "r2", "r3"))$usable, 3L)
+    expect_identical(ruvDiagD8(values, group, control_ids = "listed_only", k = 0L, kernel = NULL)$usable, 0L)
+    captured <- NULL
+    local_mocked_bindings(buildRuvDiagnosticsProduct = function(stage, part, inputs, ...) {
+        captured <<- list(...)
+        list(stage = stage, part = part)
+    }, saveWorkflowStateValue = function(...) "reference", .package = "MultiScholaR")
+    ruvDiagnosticsActionDisplay(NULL, list(entity_id = "x"), list(stage = "before", part = "cheap", control_ids = c("a", "b"),
+        match_ids = c("r1", "r2")), NULL)
+    expect_identical(captured$match_ids, c("r1", "r2"))
+    expect_identical(captured$control_ids, c("a", "b"))
+    # the action reads the map of the state it diagnoses
+    listed <- kit322Listed()
+    out <- kit322Chain(kit322Object(), kit322Fasta(), listed)
+    request <- list(parameters = list(stage = "before", part = "cheap", control_ids = listed, state = NULL),
+        input_references = list(state = getDIAStateReference(out$manager)))
+    kit322Quiet(withDIAStateScope(out$manager, function() computeWorkflowDiaRuvDiagnosticsAction(out$manager, request, NULL)))
+    expect_setequal(captured$match_ids, c("P11111", "P44444", "P55555", "P77777", "Q10001", "Q10002", "Q10003"))
+    expect_identical(captured$control_ids, listed)
+})
+
+test_that("(KIT-322 T14) the record write path copies the four translation fields into the step's outcomes", {
+    skip_if_not_installed("sva")
+    out <- kit322Chain(kit322Object(), kit322Fasta(), kit322Listed(), ruv = TRUE)
+    local_mocked_bindings(isSavedWorkflowReference = function(x) TRUE,
+        hydrateSavedWorkflowEntity = function(store, product) list(value = out$run$value), .package = "MultiScholaR")
+    record <- list(config = list(), data = list(products = list(normalization_science = "reference"), slots = list(args = list())))
+    outcomes <- workflowRecordStepOutcomes(list(store = NULL), "ruv_corrected", "normalization-ruv", record, list())
+    expect_true(all(RUV_TRANSLATION_RECORD_FIELDS %in% names(outcomes)))
+    expect_identical(outcomes$ruv_control_list_translated, 4L)
+    expect_identical(outcomes$ruv_control_rows_left_out_merged, 2L)
+})
