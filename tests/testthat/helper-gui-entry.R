@@ -141,6 +141,19 @@ guiEntryDigest <- function(x) digest::digest(guiEntryCanonical(x), algo = "sha25
 # --------------------------------------------------------------------------------------------------------------------
 #' Where the diagnostic lines go: the lane's `<lane>.diag` file in the record folder (run-lanes.R prints it after the lane, as FPRINT lines: output
 #' written by `cat` inside the lane's test is not reached by the log), or the console when no record folder is set.
+#' Print an error signalled inside a lane step as one `FPRINT <lane> DIAG error` line (at most 8 per lane run): the
+#' step, the message and the tail of the call stack. Handled errors are listed too; the last is usually the cause.
+guiEntryDiagError <- function(lane, step, e, acc) {
+  n <- (acc$diag_errors %||% 0L) + 1L
+  acc$diag_errors <- n
+  if (n > 8L) return(invisible())
+  calls <- utils::tail(vapply(sys.calls(), function(call) substr(paste(deparse(call, nlines = 1L), collapse = " "), 1L, 70L), ""), 12L)
+  line <- sprintf("FPRINT %s DIAG error %d step %s class %s message %s calls %s", lane, n, step, paste(class(e), collapse = "/"),
+    substr(conditionMessage(e), 1L, 300L), paste(calls, collapse = " <- "))
+  guiEntryDiagOut(lane, paste0(gsub("[\r\n\t]+", " ", line), "\n"))
+  invisible()
+}
+
 guiEntryDiagOut <- function(lane, text) {
   dir <- Sys.getenv("MULTISCHOLAR_GUI_ENTRY_RECORD_DIR")
   if (nzchar(dir)) {
@@ -455,7 +468,11 @@ guiEntryRunLane <- function(lane_id, fault = NULL) {
       before <- if (!identical(step$kind, "action")) list(head = tryCatch(shiny::isolate(manager()$current_state), error = function(e) NULL) %||% "<none>",
         history = guiEntryHistory(manager())) else NULL
       if (!is.null(step$tab)) api$set(stats::setNames(list(step$tab), spec$tabs))
-      if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else step$run(api)
+      # KIT-237 R2: a masking error at the end of testServer (shiny.destroyed.error) hides the first one; the first few
+      # errors signalled inside a step are printed as DIAG lines (one line each; the workflow prints FPRINT lines).
+      withCallingHandlers(
+        if (!is.null(fault) && identical(fault$step, step$id)) fault$fn() else step$run(api),
+        error = function(e) guiEntryDiagError(lane_id, step$id, e, acc))
       capture(step, before)
     }
     shiny::isolate(closeDIAStateAdapter(workflow_data$state_manager))
