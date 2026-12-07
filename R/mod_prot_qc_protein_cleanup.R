@@ -108,7 +108,7 @@ runProteinAccessionCleanupStep <- function(workflowData,
   assertQcStepNotApplied(workflowData, "protein_accession_cleaned") # KIT-279 (VAL-359 (1))
   # KIT-015: an unmanaged launch runs the registered declaration in process with its production variant.
   entry <- workflowActionSpec("protein_accession_cleanup")
-  parameters <- list(delimiter = delimiter, aggregation_method = aggregationMethod)
+  parameters <- shiny::isolate(qcWithBusControls(list(delimiter = delimiter, aggregation_method = aggregationMethod), workflowData)) # KIT-322
   validateWorkflowActionParameters(entry$name, parameters, workflowExecutionPolicy(FALSE), resolved = FALSE)
   value <- computeDIAReferenceAccessionCleanup(workflowData$state_manager, getDIAStateReference(workflowData$state_manager),
     parameters, variant = entry$default_variant, seqinr = shiny::isolate(workflowData$aa_seq_tbl_final),
@@ -270,7 +270,7 @@ mod_prot_qc_protein_cleanup_server <- function(id, workflow_data, experiment_pat
     shiny::observeEvent(input$apply_accession_cleanup, {
       if (!is.null(workflowSessionApplication(session))) {
         if (!protQcManagedApplyAllowed(workflow_data, "protein accession cleanup", "protein_accession_cleaned", managed_step)) return(invisible(NULL)) # KIT-182, KIT-279
-        managed_step$apply(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method))
+        managed_step$apply(qcWithBusControls(list(delimiter = input$delimiter, aggregation_method = input$aggregation_method), workflow_data)) # KIT-322
         return(invisible(NULL))
       }
       runProteinAccessionCleanupApplyObserver(

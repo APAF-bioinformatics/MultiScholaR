@@ -1714,6 +1714,15 @@ omicGuiRuvTexts <- function(features) {
         # KIT-312 (ticket 3.7, DRAFT wording for the owner): listed identifiers the ITSD normalisation removed as standards.
         result_list_itsd = "%d of them were removed as internal standards by the ITSD normalisation, so they are not controls.",
         result_list_kept = "%d of them were kept through the quality filters although they would otherwise have been removed.",
+        # KIT-322 (DRAFT wording for the owner's wording pass): a list written in the import spelling, matched through the
+        # accession clean-up. %d: the entries matched to the accession that now stands for their group.
+        result_list_translated = "%d of them were listed as protein groups or with an isoform number in your import table. They were matched to the accession that now stands for the group after the accession clean-up.",
+        # %d: the entries not found, then those removed by a step, only inside a group, in a merged row, dropped, not in the table.
+        result_list_not_found = "%d were not found: %d removed by a quality filter or another step, %d only inside a protein group (list the group itself to use it), %d in a row that merged other groups you did not list, %d dropped by the accession clean-up (decoy or contaminant only), %d not in your table.",
+        # %d: the rows of the table the entries stand for.
+        result_list_controls = "These identifiers are %d rows of your table.",
+        # %d: the rows that combine several protein groups and are not used.
+        result_list_merged = "%d rows of your table combine several protein groups after the accession clean-up. They are used as controls only when every one of their groups is in your list.",
         result_controls = "Controls used (measured in every sample):",
         separation_plot_heading = "Number of factors (k): the separation rule",
         # KIT-129 sixth pass (decisions M35, M36; drafts, the user sets the final wording): the check that an estimated

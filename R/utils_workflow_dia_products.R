@@ -448,6 +448,7 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 }
                 ruvIII_C_VaryingFn <- ruvIII_C_Varying
                 removeRowsWithMissingValuesPercentFn <- removeRowsWithMissingValuesPercent
+                translation <- NULL
                 if (factors_in_model) {
                     # KIT-126: the sweep (or the manual k) gives k only; every protein is a control, the groups are
                     # the replicate sets, and the corrected matrix uses the same controls, k and sets as the factors.
@@ -459,12 +460,15 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     unmatched <- character()
                     if (!is.null(listed)) {
                         protein_ids <- as.character(normalized@protein_quant_table[[normalized@protein_id_column]])
-                        if (!any(listed %in% protein_ids)) {
+                        # KIT-322: the list is written in the import spelling; match it against the table as the accession
+                        # clean-up left it (without that clean-up's key map the entries match as listed).
+                        translation <- ruvTranslateControlList(listed, protein_ids, normalized@args)
+                        if (!any(translation$rows)) {
                             cli::cli_abort(sprintf("none of the %d listed control identifiers is a protein of this data set", length(listed)),
                                 class = "workflow_execution_invalid", call = NULL)
                         }
-                        unmatched <- warnRuvSuppliedListUnmatched(listed, protein_ids, "proteins")
-                        list_controls <- protein_ids %in% listed
+                        unmatched <- warnRuvSuppliedListUnmatched(listed, listed[translation$found], "proteins")
+                        list_controls <- translation$rows
                     }
                     # KIT-129 fifth pass item 4: with a supplied list the separation rule reads that list (arm 22 of
                     # simulator S1), not the sweep's own controls; its plot is the one shown.
@@ -509,6 +513,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                         ruv_result[c("ruv_control_list_sha256", "ruv_control_list_count")] <- list(parameters$ruv_control_list_sha256,
                             length(listed))
                         ruv_result$ruv_control_list_unmatched <- unmatched
+                        # KIT-322: what the clean-up's key map did to the list, only when the map was in force.
+                        if (isTRUE(translation$in_force)) ruv_result[names(ruvTranslationRecordFields(translation))] <-
+                            ruvTranslationRecordFields(translation)
                         # KIT-312: the listed controls the quality filters kept although they failed a rule.
                         kept_exempt <- qcKeptByExemptionIds(normalized@args)
                         if (!is.null(kept_exempt)) ruv_result$ruv_control_count_kept_by_exemption <- length(kept_exempt)
@@ -561,10 +568,12 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                 # KIT-312 (VAL-553): the supplied controls leave the final tables, applied or not.
                 supplied_removed <- !is.null(listed) && ruvSuppliedControlsRemovedInForce()
                 if (supplied_removed) {
-                    controls_removed <- sort(intersect(listed, as.character(normalized@protein_quant_table[[normalized@protein_id_column]])),
-                        method = "radix")
+                    # KIT-322: the control rows, in the table's spelling (the listed entries themselves without the key map).
+                    table_ids <- as.character(normalized@protein_quant_table[[normalized@protein_id_column]])
+                    controls_removed <- sort(intersect(listed, table_ids), method = "radix")
+                    if (isTRUE(translation$in_force)) controls_removed <- sort(unique(table_ids[translation$rows]), method = "radix")
                 }
-                without_controls <- function(final) if (supplied_removed) dropProtSuppliedControls(final, listed) else final
+                without_controls <- function(final) if (supplied_removed) dropProtSuppliedControls(final, controls_removed) else final
                 final_reference <- if (factors_in_model && !applied) {
                     store$checkpoint(without_controls(declareProtRuvNoFactors(normalized, c(list(ruv_design = parameters$ruv_design,
                         ruv_batch_column = if (batch_design) parameters$ruv_batch_column),
@@ -2542,9 +2551,22 @@ computeWorkflowDiaRuvDiagnosticsAction <- function(manager, request, variant) {
         }
         inputs <- (if (after) diaRuvDiagnosticsRunInputs(manager, source)) %||%
             ruvDiagnosticsObjectInputs(readWorkflowExecutionComponents(manager, source))
+        parameters$match_ids <- diaRuvDiagnosticsMatchIds(manager, source, inputs, parameters$control_ids)
         ruvDiagnosticsActionDisplay(manager, source, parameters, inputs)
     }, error = function(error) list(message = substr(conditionMessage(error), 1L, 1024L)))
     list(checkpoint = readWorkflowStateMetadata(manager, head)$data, reference = head, display = display)
+}
+
+#' KIT-322: the control rows a diagnostics request's list names in the table the diagnostics read, through the accession
+#' clean-up's key map held in the state's `args`; NULL (the list matches as listed) without a list or a map.
+#' @param manager,source The owner and the state read. @param inputs The diagnostics inputs. @param control_ids The list.
+#' @noRd
+diaRuvDiagnosticsMatchIds <- function(manager, source, inputs, control_ids) {
+    listed <- as.character(unlist(control_ids, use.names = FALSE))
+    if (!length(listed)) return(NULL)
+    present <- rownames(inputs$assays[[1L]]$values)
+    translation <- ruvTranslateControlList(listed, present, readWorkflowStateMetadata(manager, source)$data$slots$args)
+    if (translation$in_force) present[translation$rows]
 }
 
 # ---------------------------------------------------------------------------------------------------------------

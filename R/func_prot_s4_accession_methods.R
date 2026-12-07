@@ -7,6 +7,12 @@
 #' @param seqinr_accession_column The column in the seqinr object that contains the protein accessions
 #' @param replace_zero_with_na Replace zero values with NA
 #' @param aggregation_method Method to aggregate protein values: "sum", "mean", or "median" (default: "sum")
+#' @details When the active protein key is rewritten (the key is not kept as a DIA-NN protein group), the method also
+#'   records, in the object's `args`, two entries that map the original key of every protein to the accession the
+#'   clean-up chose: `protein_accession_key_map` (a character vector of the chosen accession named by the original
+#'   key, `NA` where only decoy or contaminant accessions remained) and `protein_accession_key_delim` (the delimiter
+#'   used, one string). The workflow's registered accession clean-up removes both entries again unless a supplied
+#'   RUV control list was carried through the step; a direct call keeps them.
 setMethod(
   f = "chooseBestProteinAccession",
   signature = "ProteinQuantitativeData",
@@ -235,6 +241,9 @@ setMethod(
 
     theObject@protein_id_table <- protein_id_table
     theObject@protein_quant_table <- summed_data[, colnames(protein_quant_table)]
+    theObject <- recordProteinAccessionKeyMap(
+      theObject, evidence_tbl_cleaned, accession_gene_name_tbl, protein_id_column, seqinr_accession_column, delim
+    )
 
     cat(">>> STEP 7: FINAL OUTPUT <<<\n")
     cat(sprintf("   Final protein_quant_table dimensions: %d rows x %d cols\n", nrow(theObject@protein_quant_table), ncol(theObject@protein_quant_table)))
@@ -245,6 +254,24 @@ setMethod(
     return(theObject)
   }
 )
+
+#' The clean-up's own key map in the object's `args` (KIT-322): the original key of each protein and the accession the
+#' clean-up kept for it (the first accession of the chosen string, as the aggregation takes it), and the delimiter.
+#' @param theObject The cleaned object. @param evidence_tbl The distinct input table with its `row_id`.
+#' @param accession_tbl The helper's table of chosen accessions by `row_id`. @param key_column The active protein key.
+#' @param accession_column The chosen-accession column. @param delim The delimiter used.
+#' @return `theObject` with `args$protein_accession_key_map` and `args$protein_accession_key_delim`.
+#' @noRd
+recordProteinAccessionKeyMap <- function(theObject, evidence_tbl, accession_tbl, key_column, accession_column, delim) {
+  chosen <- accession_tbl[[as.character(accession_column)]][match(evidence_tbl$row_id, accession_tbl$row_id)]
+  first_accession <- purrr::map_chr(as.character(chosen), \(x) str_split(x, delim)[[1]][1])
+  originals <- as.character(evidence_tbl[[key_column]])
+  keep <- !duplicated(originals)
+  if (!is.list(theObject@args)) theObject@args <- list()
+  theObject@args$protein_accession_key_map <- stats::setNames(first_accession[keep], originals[keep])
+  theObject@args$protein_accession_key_delim <- delim
+  theObject
+}
 
 #' @title Choose Best Protein Accession Sum Duplicates
 #' @name chooseBestProteinAccessionSumDuplicates,ProteinQuantitativeData-method
