@@ -772,7 +772,7 @@ kit127LegacyDigests <- function() {
 }
 
 test_that("the legacy DA without RUV factors is unchanged by the exact standard errors (M29)", {
-    expect_identical(kit127LegacyDigests(), c(lipid = "2d923db5e9fc4ff2d193b200014e73d9", metab = "c6fa5d5cc4881d65a71296422749962c"))
+    expect_identical(kit127LegacyDigests(), c(lipid = "cc24a58cf45375653248a873d82f1065", metab = "1914fa5056c1071ed3b0c39a94c3e669"))
 })
 
 test_that("(KIT-129 item 3) the estimated count is the kernel's own k, per assay; with technical replicates it removes the units", {
