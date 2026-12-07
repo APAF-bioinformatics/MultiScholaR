@@ -1,0 +1,10 @@
+level	variant	design	option	assay	contrast	n_units	ks_median_units	ks_mean_ecdf
+tl4_h			groups_all_features	tl4	D5-D6	20	0.526256575782609	0.512296023340403
+tl4_h			groups_all_features	tl4	F7-D6	20	0.540439648824141	0.533122037490635
+tl4_h			groups_all_features	tl4	M8-D6	20	0.564634563938723	0.554183084541581
+tl4_h			first_pass_nulls	tl4	D5-D6	20	0.52248945283092	0.509101915825975
+tl4_h			first_pass_nulls	tl4	F7-D6	20	0.538183167239053	0.533799354877664
+tl4_h			first_pass_nulls	tl4	M8-D6	20	0.5564236598719	0.547205865240063
+tl4_h		BD	groups_all_features_batch	tl4	D5-D6	20	0.521300016421231	0.515113456920256
+tl4_h		BD	groups_all_features_batch	tl4	F7-D6	20	0.529555988944828	0.518620590966966
+tl4_h		BD	groups_all_features_batch	tl4	M8-D6	20	0.582937289437007	0.573266880803438

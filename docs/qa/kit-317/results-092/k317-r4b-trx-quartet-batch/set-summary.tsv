@@ -1,0 +1,473 @@
+level	variant	design	option	measure	assay	contrast	detail	n_units	median	lower	upper	basis
+quartet_batch			first_pass_nulls	calls_call_rate	all	D5-D6		12	0.247883598478001	0.12029568983073	0.324018114397426	p2.5-p97.5
+quartet_batch			first_pass_nulls	calls_calls	all	D5-D6		12	6047	2740.275	8518.45	p2.5-p97.5
+quartet_batch			first_pass_nulls	calls_down	all	D5-D6		12	3156	1408.625	4377.575	p2.5-p97.5
+quartet_batch			first_pass_nulls	calls_tested	all	D5-D6		12	24469	17834.85	27507.45	p2.5-p97.5
+quartet_batch			first_pass_nulls	calls_up	all	D5-D6		12	2891	1331.65	4140.875	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_full	all		baseline	12	119.263518642207	98.2109972246265	150.19127420578	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_full	all		option	12	119.24863744007	98.1163977840724	149.842221199593	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_mean	all		baseline	12	119.259280378899	98.0997675615719	149.912073724484	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_mean	all		option	12	119.246858309095	98.0196079585355	149.842221199593	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_primary	all		baseline	12	119.259280378899	98.0997675615719	149.912073724484	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_primary	all		option	12	119.246858309095	98.0196079585355	149.842221199593	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_b_primary	all		sensitivity k 0	2	115.207755311924	113.643033516355	116.772477107493	min-max
+quartet_batch			first_pass_nulls	D_b_primary	all		sensitivity linear approximation of the test's model	10	123.662607138278	97.5859337536606	150.963305638987	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_w	all		baseline	12	45.73098897651	36.9953876982283	85.6457994502164	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_w	all		option	12	43.2855119941498	35.9730989804748	57.0812446604245	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_w	all		sensitivity k 0	2	44.5028632380266	42.9292734767443	46.0764529993088	min-max
+quartet_batch			first_pass_nulls	D_w	all		sensitivity linear approximation of the test's model	10	43.0344452147798	35.7248268750421	57.3702402197211	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_w_df	all		baseline	12	62.5011309315529	50.9449363728647	115.501978635397	p2.5-p97.5
+quartet_batch			first_pass_nulls	D_w_df	all		option	12	60.3303264565863	50.171446659074	105.642241701182	p2.5-p97.5
+quartet_batch			first_pass_nulls	k_assay	all			12	1	0	2.725	p2.5-p97.5
+quartet_batch			first_pass_nulls	ks_distance	all	D5-D6	this cell	12	0.367921009196866	0.287199658990041	0.411315169205295	p2.5-p97.5
+quartet_batch			first_pass_nulls	n_common_features	all			12	24469	17834.85	27507.45	p2.5-p97.5
+quartet_batch			first_pass_nulls	n_unmapped_keys				12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	null_rate_p01	all	D5-D6		12	0.233090478900512	0.146207818151519	0.290532994669229	p2.5-p97.5
+quartet_batch			first_pass_nulls	null_rate_p05	all	D5-D6		12	0.372262570909651	0.278266150053657	0.424625492309031	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin01	12	8946	6187.85	11163.975	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin02	12	2064.5	1568.25	2288.125	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin03	12	1496	1076.625	1579.775	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin04	12	1161.5	893.425	1302.7	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin05	12	1036	754.1	1136.35	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin06	12	926.5	676.1	1092.7	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin07	12	802	609.3	925.85	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin08	12	749.5	569.125	880.425	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin09	12	723	510.15	836.175	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin10	12	690	494.45	815.425	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin11	12	643	492.5	776.975	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin12	12	616	476.1	722.2	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin13	12	633	468.325	705.525	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin14	12	563.5	432.475	697.475	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin15	12	551.5	435.225	658.4	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin16	12	560.5	400.625	672.525	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin17	12	521	395.575	660.5	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin18	12	533.5	368.05	605.3	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin19	12	533.5	419.275	652.875	p2.5-p97.5
+quartet_batch			first_pass_nulls	p_hist	all	D5-D6	bin20	12	548.5	405.025	745.975	p2.5-p97.5
+quartet_batch			first_pass_nulls	partial_r2_df_resid	all		baseline	12	4	4	4	p2.5-p97.5
+quartet_batch			first_pass_nulls	partial_r2_df_resid	all		option	12	3	1.275	4	p2.5-p97.5
+quartet_batch			first_pass_nulls	partial_r2_group	all		baseline	12	0.421154378275292	0.269461964048654	0.495880314632866	p2.5-p97.5
+quartet_batch			first_pass_nulls	partial_r2_group	all		option	11	0.573873791215107	0.458205252156643	0.701238073254134	p2.5-p97.5
+quartet_batch			first_pass_nulls	pi0	all	D5-D6		12	0.430984972435262	0.393422569571223	0.566997698648103	p2.5-p97.5
+quartet_batch			first_pass_nulls	ratio_D_b_primary	all			12	0.999987058745266	0.997781990379413	1.00010510369498	p2.5-p97.5
+quartet_batch			first_pass_nulls	ratio_D_w	all			12	0.944923287505607	0.685812002935116	1	p2.5-p97.5
+quartet_batch			first_pass_nulls	ratio_S	all			12	1.05849074169136	1	1.49038217085721	p2.5-p97.5
+quartet_batch			first_pass_nulls	ratio_S_df	all			12	1.03181205711734	1	1.08952590961227	p2.5-p97.5
+quartet_batch			first_pass_nulls	rle_abs_median	all		baseline	12	0.00356765484259683	0.0029076811154067	0.0127430649106384	p2.5-p97.5
+quartet_batch			first_pass_nulls	rle_abs_median	all		option	12	0.00250895233526863	0.000249252137046885	0.00549558156103698	p2.5-p97.5
+quartet_batch			first_pass_nulls	rle_abs_median	all		sensitivity	12	0.00250895233526754	0.000249252137047451	0.00549558156103738	p2.5-p97.5
+quartet_batch			first_pass_nulls	rle_iqr	all		baseline	12	0.310634824344277	0.270608682005976	0.572978314356761	p2.5-p97.5
+quartet_batch			first_pass_nulls	rle_iqr	all		option	12	0.247730139006107	0.0708253976173018	0.331918709029882	p2.5-p97.5
+quartet_batch			first_pass_nulls	rle_iqr	all		sensitivity	12	0.247730139006107	0.0708253976173039	0.331918709029877	p2.5-p97.5
+quartet_batch			first_pass_nulls	S	all		baseline	12	2.58072500057641	1.76247402939217	2.8364738420244	p2.5-p97.5
+quartet_batch			first_pass_nulls	S	all		option	12	2.68957988110479	2.30454147506892	3.09891491058051	p2.5-p97.5
+quartet_batch			first_pass_nulls	S	all		sensitivity k 0	2	2.59325728398104	2.46640151571693	2.72011305224514	min-max
+quartet_batch			first_pass_nulls	S	all		sensitivity linear approximation of the test's model	10	2.71121976267789	2.30672164007797	3.11256275467107	p2.5-p97.5
+quartet_batch			first_pass_nulls	S_df	all		baseline	12	1.89616208785948	1.32107530375548	2.09303621751655	p2.5-p97.5
+quartet_batch			first_pass_nulls	S_df	all		option	12	1.92760040461342	1.41970930275287	2.20111466101002	p2.5-p97.5
+quartet_batch			first_pass_nulls	S_df	all		sensitivity k 0	2	1.87677865655323	1.79242171423376	1.9611355988727	min-max
+quartet_batch			first_pass_nulls	S_df	all		sensitivity linear approximation of the test's model	10	1.94005658622852	1.40331185770366	2.20897406894804	p2.5-p97.5
+quartet_batch			first_pass_nulls	S_mean	all		baseline	12	2.58072500057641	1.76247402939217	2.8364738420244	p2.5-p97.5
+quartet_batch			first_pass_nulls	S_mean	all		option	12	2.68957988110479	2.30454147506892	3.09891491058051	p2.5-p97.5
+quartet_batch			first_pass_nulls	samples_matched			exact	12	6	6	6	p2.5-p97.5
+quartet_batch			first_pass_nulls	samples_retained				12	6	6	6	p2.5-p97.5
+quartet_batch			first_pass_nulls	seconds				12	160.698521375656	141.282996881008	192.581077140569	p2.5-p97.5
+quartet_batch			first_pass_nulls	silhouette_group	all		baseline	12	0.537619181199549	0.410531518567628	0.613006890217472	p2.5-p97.5
+quartet_batch			first_pass_nulls	silhouette_group	all		option	12	0.563786845770145	0.487021982127133	0.669874896907171	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_bias	all	D5-D6	k163 uncentred positive	12	-0.00128658972745553	-0.114117299234359	0.157410471644207	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_calls_on_excluded_reference	all	D5-D6	k163	12	791.5	286.625	1479.625	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_calls_outside_reference	all	D5-D6	k163	12	3686.5	1531.6	5504.875	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_error_n	all	D5-D6	k163 uncentred null	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_error_n	all	D5-D6	k163 uncentred positive	12	1837	1496.85	1861.725	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_calls	all	D5-D6	k163	12	1455	887.575	1638.475	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_false_calls	all	D5-D6	k163	12	0	0	2	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_null_calls	all	D5-D6	k163	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_nulls_tested	all	D5-D6	k163	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_positive_direction_only	all	D5-D6	k163	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_positive_no_sign	all	D5-D6	k163	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_positives_tested	all	D5-D6	k163	12	1837	1496.85	1861.725	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_scored	all	D5-D6	k163	12	1837	1496.85	1861.725	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_tested	all	D5-D6	k163	12	24469	17834.85	27507.45	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_true_calls	all	D5-D6	k163	12	1454.5	886.125	1637.925	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_true_calls_in_denominator	all	D5-D6	k163	12	1454.5	886.125	1637.925	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_true_calls_outside_denominator	all	D5-D6	k163	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_truth_not_scored	all	D5-D6	k163	12	47420	47420	47420	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_unmapped	all	D5-D6	k163	12	0	0	0	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_n_wrong_sign_calls	all	D5-D6	k163	12	0	0	2	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_rmse	all	D5-D6	k163 uncentred positive	12	0.397789756332806	0.306371577778338	2.02471338908825	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_tpr	all	D5-D6	k163	12	0.799860067756665	0.512049735244448	0.880003561140511	p2.5-p97.5
+quartet_batch			first_pass_nulls	truth_tpr_denominator	all	D5-D6	k163	12	1837	1496.85	1861.725	p2.5-p97.5
+quartet_batch			groups_all_features	calls_call_rate	all	D5-D6		21	0.308006750421901	0.0934735597227429	0.38829398958672	p2.5-p97.5
+quartet_batch			groups_all_features	calls_calls	all	D5-D6		21	6893	2303.5	8874	p2.5-p97.5
+quartet_batch			groups_all_features	calls_down	all	D5-D6		21	3578	1208	4628	p2.5-p97.5
+quartet_batch			groups_all_features	calls_tested	all	D5-D6		21	24007	17937	28384	p2.5-p97.5
+quartet_batch			groups_all_features	calls_up	all	D5-D6		21	3338	1095.5	4257.5	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_full	all		baseline	21	125.609467747904	100.319647732197	152.798729631293	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_full	all		option	21	125.118331702141	99.9144694162347	152.0706150137	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_mean	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_mean	all		option	21	125.118331702141	99.7399147349422	151.916421028293	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_primary	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_primary	all		option	21	125.118331702141	99.7399147349422	151.916421028293	p2.5-p97.5
+quartet_batch			groups_all_features	D_b_primary	all		sensitivity k 0	2	115.207755311924	113.643033516355	116.772477107493	min-max
+quartet_batch			groups_all_features	D_b_primary	all		sensitivity linear approximation of the test's model	19	125.600755374171	99.3291739578031	152.317707952934	p2.5-p97.5
+quartet_batch			groups_all_features	D_w	all		baseline	21	46.0764529993088	37.9535933808934	92.9467497946064	p2.5-p97.5
+quartet_batch			groups_all_features	D_w	all		option	21	42.433302153405	35.2868617081554	73.333295562056	p2.5-p97.5
+quartet_batch			groups_all_features	D_w	all		sensitivity k 0	2	44.5028632380266	42.9292734767443	46.0764529993088	min-max
+quartet_batch			groups_all_features	D_w	all		sensitivity linear approximation of the test's model	19	42.2835063531663	35.2190482366867	74.1624109563877	p2.5-p97.5
+quartet_batch			groups_all_features	D_w_df	all		baseline	21	62.9820759733749	51.6011726260418	123.29617325822	p2.5-p97.5
+quartet_batch			groups_all_features	D_w_df	all		option	21	59.7979081493367	49.5084500827613	114.198075089412	p2.5-p97.5
+quartet_batch			groups_all_features	k_assay	all			21	1	0	2.5	p2.5-p97.5
+quartet_batch			groups_all_features	ks_distance	all	D5-D6	this cell	21	0.39734093906127	0.253018750704083	0.475625987437241	p2.5-p97.5
+quartet_batch			groups_all_features	n_common_features	all			21	24007	17937	28384	p2.5-p97.5
+quartet_batch			groups_all_features	n_unmapped_keys				21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	null_rate_p01	all	D5-D6		21	0.275491517224699	0.127329908222265	0.330664137148955	p2.5-p97.5
+quartet_batch			groups_all_features	null_rate_p05	all	D5-D6		21	0.402882092931326	0.245927426950231	0.486940527513651	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin01	21	9234	6034.5	11639	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin02	21	1957	1563.5	2397.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin03	21	1378	1066	1671.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin04	21	1085	853.5	1425.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin05	21	937	695	1237.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin06	21	814	607	1146.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin07	21	784	569.5	1044	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin08	21	695	511	970	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin09	21	691	461.5	943	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin10	21	655	440.5	877	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin11	21	628	421	865.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin12	21	606	410	847.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin13	21	577	390.5	809	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin14	21	557	365	788.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin15	21	537	363.5	809.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin16	21	543	362.5	759.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin17	21	520	346.5	743	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin18	21	510	335.5	763.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin19	21	512	357.5	756.5	p2.5-p97.5
+quartet_batch			groups_all_features	p_hist	all	D5-D6	bin20	21	501	339	756	p2.5-p97.5
+quartet_batch			groups_all_features	partial_r2_df_resid	all		baseline	21	4	4	4	p2.5-p97.5
+quartet_batch			groups_all_features	partial_r2_df_resid	all		option	21	3	1.5	4	p2.5-p97.5
+quartet_batch			groups_all_features	partial_r2_group	all		baseline	21	0.443967664688566	0.258458705297129	0.57473847238467	p2.5-p97.5
+quartet_batch			groups_all_features	partial_r2_group	all		option	20	0.605247667922834	0.397973333504705	0.803506427250398	p2.5-p97.5
+quartet_batch			groups_all_features	pi0	all	D5-D6		21	0.410921520440223	0.308140349200729	0.587636266749065	p2.5-p97.5
+quartet_batch			groups_all_features	ratio_D_b_primary	all			21	0.998831477939629	0.986308530372904	1.00004059692683	p2.5-p97.5
+quartet_batch			groups_all_features	ratio_D_w	all			21	0.910653341552539	0.690063765944572	1	p2.5-p97.5
+quartet_batch			groups_all_features	ratio_S	all			21	1.0976927260461	1	1.45300977826069	p2.5-p97.5
+quartet_batch			groups_all_features	ratio_S_df	all			21	1.04908691815165	1	1.1391244162491	p2.5-p97.5
+quartet_batch			groups_all_features	rle_abs_median	all		baseline	21	0.00346166480854487	0.00206994088592967	0.0141169467363845	p2.5-p97.5
+quartet_batch			groups_all_features	rle_abs_median	all		option	21	0.00290807914210642	0.00053024374219704	0.0104127069538018	p2.5-p97.5
+quartet_batch			groups_all_features	rle_abs_median	all		sensitivity	21	0.00290807914210839	0.000530243742199094	0.0104127069538013	p2.5-p97.5
+quartet_batch			groups_all_features	rle_iqr	all		baseline	21	0.314195688790814	0.219936483793172	0.608652195592694	p2.5-p97.5
+quartet_batch			groups_all_features	rle_iqr	all		option	21	0.240414309732041	0.0826948728741766	0.431081558305879	p2.5-p97.5
+quartet_batch			groups_all_features	rle_iqr	all		sensitivity	21	0.240414309732039	0.082694872874176	0.431081558305898	p2.5-p97.5
+quartet_batch			groups_all_features	S	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			groups_all_features	S	all		option	21	2.81561143730183	1.91924470653421	3.47189529982959	p2.5-p97.5
+quartet_batch			groups_all_features	S	all		sensitivity k 0	2	2.59325728398104	2.46640151571693	2.72011305224514	min-max
+quartet_batch			groups_all_features	S	all		sensitivity linear approximation of the test's model	19	2.82939884782583	1.90852029625258	3.47259495140284	p2.5-p97.5
+quartet_batch			groups_all_features	S_df	all		baseline	21	1.94373490414772	1.24034143507672	2.2242149047421	p2.5-p97.5
+quartet_batch			groups_all_features	S_df	all		option	21	2.02799576557062	1.33171625027817	2.45500071007921	p2.5-p97.5
+quartet_batch			groups_all_features	S_df	all		sensitivity k 0	2	1.87677865655323	1.79242171423376	1.9611355988727	min-max
+quartet_batch			groups_all_features	S_df	all		sensitivity linear approximation of the test's model	19	2.04758945284853	1.33143530384642	2.45549543845112	p2.5-p97.5
+quartet_batch			groups_all_features	S_mean	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			groups_all_features	S_mean	all		option	21	2.81561143730183	1.91924470653421	3.47189529982959	p2.5-p97.5
+quartet_batch			groups_all_features	samples_matched			exact	21	6	6	6	p2.5-p97.5
+quartet_batch			groups_all_features	samples_retained				21	6	6	6	p2.5-p97.5
+quartet_batch			groups_all_features	seconds				21	175.080623149872	133.004727602005	205.943919301033	p2.5-p97.5
+quartet_batch			groups_all_features	silhouette_group	all		baseline	21	0.548792147115651	0.34269145277144	0.619328217159099	p2.5-p97.5
+quartet_batch			groups_all_features	silhouette_group	all		option	21	0.566356598939287	0.445069342830714	0.678244983433182	p2.5-p97.5
+quartet_batch			groups_all_features	truth_bias	all	D5-D6	k163 uncentred positive	21	-0.0105707578137626	-0.108363290535862	0.159108893820964	p2.5-p97.5
+quartet_batch			groups_all_features	truth_calls_on_excluded_reference	all	D5-D6	k163	21	879	286.5	1837	p2.5-p97.5
+quartet_batch			groups_all_features	truth_calls_outside_reference	all	D5-D6	k163	21	4426	1109	5700	p2.5-p97.5
+quartet_batch			groups_all_features	truth_error_n	all	D5-D6	k163 uncentred null	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_error_n	all	D5-D6	k163 uncentred positive	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_calls	all	D5-D6	k163	21	1526	879.5	1663	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_false_calls	all	D5-D6	k163	21	0	0	2	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_null_calls	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_nulls_tested	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_positive_direction_only	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_positive_no_sign	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_positives_tested	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_scored	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_tested	all	D5-D6	k163	21	24007	17937	28384	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_true_calls	all	D5-D6	k163	21	1525	878.5	1663	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_true_calls_in_denominator	all	D5-D6	k163	21	1525	878.5	1663	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_true_calls_outside_denominator	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_truth_not_scored	all	D5-D6	k163	21	47420	47420	47420	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_unmapped	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			groups_all_features	truth_n_wrong_sign_calls	all	D5-D6	k163	21	0	0	2	p2.5-p97.5
+quartet_batch			groups_all_features	truth_rmse	all	D5-D6	k163 uncentred positive	21	0.395804027244199	0.306936976577348	1.58759918334552	p2.5-p97.5
+quartet_batch			groups_all_features	truth_tpr	all	D5-D6	k163	21	0.835504885993485	0.484226944823552	0.898037913621989	p2.5-p97.5
+quartet_batch			groups_all_features	truth_tpr_denominator	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_automatic	calls_call_rate	all	D5-D6		21	0.274357225943604	0.0814524183721352	0.399992318340546	p2.5-p97.5
+quartet_batch			legacy_automatic	calls_calls	all	D5-D6		21	6902	2009	8906	p2.5-p97.5
+quartet_batch			legacy_automatic	calls_down	all	D5-D6		21	3542	1111.5	4730.5	p2.5-p97.5
+quartet_batch			legacy_automatic	calls_tested	all	D5-D6		21	24007	17937	28384	p2.5-p97.5
+quartet_batch			legacy_automatic	calls_up	all	D5-D6		21	3360	897.5	4175.5	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_full	all		baseline	21	125.609467747904	100.319647732197	152.798729631293	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_full	all		option	21	125.633480397788	100.094151910102	152.779364324788	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_mean	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_mean	all		option	21	125.633480397787	100.094151910102	152.779364324788	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_primary	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_primary	all		option	21	125.633480397787	100.094151910102	152.779364324788	p2.5-p97.5
+quartet_batch			legacy_automatic	D_b_primary	all		sensitivity linear approximation of the test's model	21	125.633480397788	100.094151910102	152.779364324788	p2.5-p97.5
+quartet_batch			legacy_automatic	D_w	all		baseline	21	46.0764529993088	37.9535933808934	92.9467497946064	p2.5-p97.5
+quartet_batch			legacy_automatic	D_w	all		option	21	41.4955979213113	29.1761780958727	81.681930276366	p2.5-p97.5
+quartet_batch			legacy_automatic	D_w	all		sensitivity linear approximation of the test's model	21	41.4955979213113	29.1761780958728	81.681930276366	p2.5-p97.5
+quartet_batch			legacy_automatic	D_w_df	all		baseline	21	62.9820759733749	51.6011726260418	123.29617325822	p2.5-p97.5
+quartet_batch			legacy_automatic	D_w_df	all		option	21	59.7981635088709	49.2890104391809	115.51569359765	p2.5-p97.5
+quartet_batch			legacy_automatic	k_assay	all			21	2	1.5	3	p2.5-p97.5
+quartet_batch			legacy_automatic	ks_distance	all	D5-D6	this cell	21	0.386392077448361	0.240841926577937	0.492979670253219	p2.5-p97.5
+quartet_batch			legacy_automatic	n_common_features	all			21	24007	17937	28384	p2.5-p97.5
+quartet_batch			legacy_automatic	n_unmapped_keys				21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	null_rate_p01	all	D5-D6		21	0.249247924270988	0.117842001371496	0.333653341249846	p2.5-p97.5
+quartet_batch			legacy_automatic	null_rate_p05	all	D5-D6		21	0.393606353535759	0.235658926046349	0.501187515751051	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin01	21	9813	5809	11812	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin02	21	2077	1594.5	2553	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin03	21	1448	1118.5	1726	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin04	21	1173	843	1439.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin05	21	984	704	1242	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin06	21	872	604.5	1139	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin07	21	797	537	1029	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin08	21	747	485.5	982	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin09	21	678	442.5	928	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin10	21	638	440.5	910.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin11	21	628	398	861.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin12	21	596	384.5	817	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin13	21	570	373.5	811.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin14	21	527	340.5	782.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin15	21	523	355	775	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin16	21	528	337	802	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin17	21	519	310	751.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin18	21	509	323	737.5	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin19	21	478	304.5	743	p2.5-p97.5
+quartet_batch			legacy_automatic	p_hist	all	D5-D6	bin20	21	529	335.5	733.5	p2.5-p97.5
+quartet_batch			legacy_automatic	partial_r2_df_resid	all		baseline	21	4	4	4	p2.5-p97.5
+quartet_batch			legacy_automatic	partial_r2_df_resid	all		option	21	2	1	2.5	p2.5-p97.5
+quartet_batch			legacy_automatic	partial_r2_group	all		baseline	21	0.443967664688566	0.258458705297129	0.57473847238467	p2.5-p97.5
+quartet_batch			legacy_automatic	partial_r2_group	all		option	19	0.686307317754401	0.484549988033993	0.815028824451295	p2.5-p97.5
+quartet_batch			legacy_automatic	pi0	all	D5-D6		21	0.408251520898907	0.285867381941335	0.574911291788199	p2.5-p97.5
+quartet_batch			legacy_automatic	ratio_D_b_primary	all			21	0.999997873012198	0.994447226591256	1.00265832591684	p2.5-p97.5
+quartet_batch			legacy_automatic	ratio_D_w	all			21	0.904806492255282	0.549133203584696	0.971803549488538	p2.5-p97.5
+quartet_batch			legacy_automatic	ratio_S	all			21	1.10533876043869	1.02913560046097	1.82427677478923	p2.5-p97.5
+quartet_batch			legacy_automatic	ratio_S_df	all			21	1.05370905026762	1.0155919885547	1.19146064336451	p2.5-p97.5
+quartet_batch			legacy_automatic	rle_abs_median	all		baseline	21	0.00346166480854487	0.00206994088592967	0.0141169467363845	p2.5-p97.5
+quartet_batch			legacy_automatic	rle_abs_median	all		option	21	0.00158433056122265	0.000334376332899945	0.0103130305031656	p2.5-p97.5
+quartet_batch			legacy_automatic	rle_abs_median	all		sensitivity	21	0.00158433056122487	0.000334376332902868	0.0103130305031654	p2.5-p97.5
+quartet_batch			legacy_automatic	rle_iqr	all		baseline	21	0.314195688790814	0.219936483793172	0.608652195592694	p2.5-p97.5
+quartet_batch			legacy_automatic	rle_iqr	all		option	21	0.195249865615101	0.0654576808314798	0.432770443927731	p2.5-p97.5
+quartet_batch			legacy_automatic	rle_iqr	all		sensitivity	21	0.1952498656151	0.0654576808314793	0.432770443927731	p2.5-p97.5
+quartet_batch			legacy_automatic	S	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			legacy_automatic	S	all		option	21	2.86968120571903	1.87634094767745	4.8420666456289	p2.5-p97.5
+quartet_batch			legacy_automatic	S	all		sensitivity linear approximation of the test's model	21	2.86968120571902	1.87634094767745	4.8420666456289	p2.5-p97.5
+quartet_batch			legacy_automatic	S_df	all		baseline	21	1.94373490414772	1.24034143507672	2.2242149047421	p2.5-p97.5
+quartet_batch			legacy_automatic	S_df	all		option	21	2.02917104040751	1.32677340792072	2.56046368631419	p2.5-p97.5
+quartet_batch			legacy_automatic	S_df	all		sensitivity linear approximation of the test's model	21	2.02917104040751	1.32677340792072	2.56046368631419	p2.5-p97.5
+quartet_batch			legacy_automatic	S_mean	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			legacy_automatic	S_mean	all		option	21	2.86968120571903	1.87634094767745	4.8420666456289	p2.5-p97.5
+quartet_batch			legacy_automatic	samples_matched			exact	21	6	6	6	p2.5-p97.5
+quartet_batch			legacy_automatic	samples_retained				21	6	6	6	p2.5-p97.5
+quartet_batch			legacy_automatic	seconds				21	67.5971276760101	62.3050737380981	79.4003381729126	p2.5-p97.5
+quartet_batch			legacy_automatic	silhouette_group	all		baseline	21	0.548792147115651	0.34269145277144	0.619328217159099	p2.5-p97.5
+quartet_batch			legacy_automatic	silhouette_group	all		option	21	0.574939975978251	0.419031070080952	0.784414778365797	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_bias	all	D5-D6	k163 uncentred positive	21	-0.011961111916896	-0.121011817974251	0.137326289573492	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_calls_on_excluded_reference	all	D5-D6	k163	21	903	239	1829	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_calls_outside_reference	all	D5-D6	k163	21	4406	912	5643.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_error_n	all	D5-D6	k163 uncentred null	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_error_n	all	D5-D6	k163 uncentred positive	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_calls	all	D5-D6	k163	21	1484	858	1653.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_false_calls	all	D5-D6	k163	21	0	0	2	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_null_calls	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_nulls_tested	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_positive_direction_only	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_positive_no_sign	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_positives_tested	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_scored	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_tested	all	D5-D6	k163	21	24007	17937	28384	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_true_calls	all	D5-D6	k163	21	1484	857.5	1653.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_true_calls_in_denominator	all	D5-D6	k163	21	1484	857.5	1653.5	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_true_calls_outside_denominator	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_truth_not_scored	all	D5-D6	k163	21	47420	47420	47420	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_unmapped	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_n_wrong_sign_calls	all	D5-D6	k163	21	0	0	2	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_rmse	all	D5-D6	k163 uncentred positive	21	0.388784485175937	0.305541572533705	1.22507193022175	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_tpr	all	D5-D6	k163	21	0.812780269058296	0.47237034509651	0.894728340900543	p2.5-p97.5
+quartet_batch			legacy_automatic	truth_tpr_denominator	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_manual	calls_call_rate	all	D5-D6		21	0.273354458304922	0.0826318810554203	0.418851568368193	p2.5-p97.5
+quartet_batch			legacy_manual	calls_calls	all	D5-D6		21	6902	2037.5	9510	p2.5-p97.5
+quartet_batch			legacy_manual	calls_down	all	D5-D6		21	3542	1118.5	5083	p2.5-p97.5
+quartet_batch			legacy_manual	calls_tested	all	D5-D6		21	24007	17937	28384	p2.5-p97.5
+quartet_batch			legacy_manual	calls_up	all	D5-D6		21	3360	919	4427	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_full	all		baseline	21	125.609467747904	100.319647732197	152.798729631293	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_full	all		option	21	125.594535075307	100.393426955141	152.769628886047	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_mean	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_mean	all		option	21	125.594535075307	100.39342695514	152.769628886047	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_primary	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_primary	all		option	21	125.594535075307	100.39342695514	152.769628886047	p2.5-p97.5
+quartet_batch			legacy_manual	D_b_primary	all		sensitivity linear approximation of the test's model	21	125.594535075307	100.39342695514	152.769628886047	p2.5-p97.5
+quartet_batch			legacy_manual	D_w	all		baseline	21	46.0764529993088	37.9535933808934	92.9467497946064	p2.5-p97.5
+quartet_batch			legacy_manual	D_w	all		option	21	42.291688962486	34.8081450105118	81.6674839436634	p2.5-p97.5
+quartet_batch			legacy_manual	D_w	all		sensitivity linear approximation of the test's model	21	42.2916889624861	34.8081450105118	81.6674839436634	p2.5-p97.5
+quartet_batch			legacy_manual	D_w_df	all		baseline	21	62.9820759733749	51.6011726260418	123.29617325822	p2.5-p97.5
+quartet_batch			legacy_manual	D_w_df	all		option	21	59.8094801064124	49.2261507549151	115.495263398016	p2.5-p97.5
+quartet_batch			legacy_manual	k_assay	all			21	2	2	2	p2.5-p97.5
+quartet_batch			legacy_manual	ks_distance	all	D5-D6	this cell	21	0.38544022519778	0.242915690570334	0.494981363886324	p2.5-p97.5
+quartet_batch			legacy_manual	n_common_features	all			21	24007	17937	28384	p2.5-p97.5
+quartet_batch			legacy_manual	n_unmapped_keys				21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	null_rate_p01	all	D5-D6		21	0.248646263687778	0.11839884374002	0.348716536789851	p2.5-p97.5
+quartet_batch			legacy_manual	null_rate_p05	all	D5-D6		21	0.392403032369339	0.236793438042114	0.508557862621071	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin01	21	9758	5836.5	12203.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin02	21	2085	1603	2401.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin03	21	1452	1081.5	1697.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin04	21	1169	836	1417.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin05	21	996	718.5	1256	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin06	21	870	608.5	1130.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin07	21	779	536.5	1043.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin08	21	737	457.5	964	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin09	21	703	460	941	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin10	21	660	415	911.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin11	21	613	423	840	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin12	21	587	381	827.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin13	21	552	372.5	809.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin14	21	553	363	787	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin15	21	539	328	774.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin16	21	533	356.5	790.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin17	21	522	326	769.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin18	21	505	318.5	734.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin19	21	518	318	731.5	p2.5-p97.5
+quartet_batch			legacy_manual	p_hist	all	D5-D6	bin20	21	498	315	736.5	p2.5-p97.5
+quartet_batch			legacy_manual	partial_r2_df_resid	all		baseline	21	4	4	4	p2.5-p97.5
+quartet_batch			legacy_manual	partial_r2_df_resid	all		option	21	2	2	2	p2.5-p97.5
+quartet_batch			legacy_manual	partial_r2_group	all		baseline	21	0.443967664688566	0.258458705297129	0.57473847238467	p2.5-p97.5
+quartet_batch			legacy_manual	partial_r2_group	all		option	21	0.695511562697976	0.485306978861968	0.829147696033583	p2.5-p97.5
+quartet_batch			legacy_manual	pi0	all	D5-D6		21	0.403592034229334	0.283699263004953	0.576064369672143	p2.5-p97.5
+quartet_batch			legacy_manual	ratio_D_b_primary	all			21	1.00009673070806	0.992113431159471	1.00483295120153	p2.5-p97.5
+quartet_batch			legacy_manual	ratio_D_w	all			21	0.904806492255282	0.775520000869145	0.957123088457484	p2.5-p97.5
+quartet_batch			legacy_manual	ratio_S	all			21	1.10533876043869	1.04518995218431	1.28149215841598	p2.5-p97.5
+quartet_batch			legacy_manual	ratio_S_df	all			21	1.05370905026762	1.02255121608313	1.14590834306801	p2.5-p97.5
+quartet_batch			legacy_manual	rle_abs_median	all		baseline	21	0.00346166480854487	0.00206994088592967	0.0141169467363845	p2.5-p97.5
+quartet_batch			legacy_manual	rle_abs_median	all		option	21	0.00167754691603686	0.000579164894931039	0.0103060131758671	p2.5-p97.5
+quartet_batch			legacy_manual	rle_abs_median	all		sensitivity	21	0.0016775469160345	0.000579164894933204	0.0103060131758661	p2.5-p97.5
+quartet_batch			legacy_manual	rle_iqr	all		baseline	21	0.314195688790814	0.219936483793172	0.608652195592694	p2.5-p97.5
+quartet_batch			legacy_manual	rle_iqr	all		option	21	0.188807410640999	0.13344929494435	0.428111561990331	p2.5-p97.5
+quartet_batch			legacy_manual	rle_iqr	all		sensitivity	21	0.188807410641003	0.13344929494435	0.428111561990331	p2.5-p97.5
+quartet_batch			legacy_manual	S	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			legacy_manual	S	all		option	21	2.86968120571903	1.87652201922757	3.4917678077539	p2.5-p97.5
+quartet_batch			legacy_manual	S	all		sensitivity linear approximation of the test's model	21	2.86968120571902	1.87652201922757	3.4917678077539	p2.5-p97.5
+quartet_batch			legacy_manual	S_df	all		baseline	21	1.94373490414772	1.24034143507672	2.2242149047421	p2.5-p97.5
+quartet_batch			legacy_manual	S_df	all		option	21	2.02917104040751	1.32690144484169	2.46905269519167	p2.5-p97.5
+quartet_batch			legacy_manual	S_df	all		sensitivity linear approximation of the test's model	21	2.02917104040751	1.32690144484169	2.46905269519167	p2.5-p97.5
+quartet_batch			legacy_manual	S_mean	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			legacy_manual	S_mean	all		option	21	2.86968120571903	1.87652201922757	3.4917678077539	p2.5-p97.5
+quartet_batch			legacy_manual	samples_matched			exact	21	6	6	6	p2.5-p97.5
+quartet_batch			legacy_manual	samples_retained				21	6	6	6	p2.5-p97.5
+quartet_batch			legacy_manual	seconds				21	67.1729896068573	61.9437108039856	76.781640291214	p2.5-p97.5
+quartet_batch			legacy_manual	silhouette_group	all		baseline	21	0.548792147115651	0.34269145277144	0.619328217159099	p2.5-p97.5
+quartet_batch			legacy_manual	silhouette_group	all		option	21	0.576419072757435	0.421333299448306	0.669993171014615	p2.5-p97.5
+quartet_batch			legacy_manual	truth_bias	all	D5-D6	k163 uncentred positive	21	-0.0147743397834833	-0.121560832175002	0.140252605588842	p2.5-p97.5
+quartet_batch			legacy_manual	truth_calls_on_excluded_reference	all	D5-D6	k163	21	909	245	2265.5	p2.5-p97.5
+quartet_batch			legacy_manual	truth_calls_outside_reference	all	D5-D6	k163	21	4386	931	5875	p2.5-p97.5
+quartet_batch			legacy_manual	truth_error_n	all	D5-D6	k163 uncentred null	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_error_n	all	D5-D6	k163 uncentred positive	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_calls	all	D5-D6	k163	21	1482	861.5	1679	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_false_calls	all	D5-D6	k163	21	0	0	2	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_null_calls	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_nulls_tested	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_positive_direction_only	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_positive_no_sign	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_positives_tested	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_scored	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_tested	all	D5-D6	k163	21	24007	17937	28384	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_true_calls	all	D5-D6	k163	21	1481	861	1679	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_true_calls_in_denominator	all	D5-D6	k163	21	1481	861	1679	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_true_calls_outside_denominator	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_truth_not_scored	all	D5-D6	k163	21	47420	47420	47420	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_unmapped	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			legacy_manual	truth_n_wrong_sign_calls	all	D5-D6	k163	21	0	0	2	p2.5-p97.5
+quartet_batch			legacy_manual	truth_rmse	all	D5-D6	k163 uncentred positive	21	0.388022449023221	0.306863221371277	1.23751759508101	p2.5-p97.5
+quartet_batch			legacy_manual	truth_tpr	all	D5-D6	k163	21	0.813979086406164	0.474332228504582	0.905940700292019	p2.5-p97.5
+quartet_batch			legacy_manual	truth_tpr_denominator	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			none	calls_call_rate	all	D5-D6		21	0.280713821697428	0.0888284992069338	0.410515819259711	p2.5-p97.5
+quartet_batch			none	calls_calls	all	D5-D6		21	6954	2198	9337	p2.5-p97.5
+quartet_batch			none	calls_down	all	D5-D6		21	3654	1243.5	4816.5	p2.5-p97.5
+quartet_batch			none	calls_tested	all	D5-D6		21	24007	17937	28384	p2.5-p97.5
+quartet_batch			none	calls_up	all	D5-D6		21	3300	954.5	4520.5	p2.5-p97.5
+quartet_batch			none	D_b_full	all		baseline	21	125.609467747904	100.319647732197	152.798729631293	p2.5-p97.5
+quartet_batch			none	D_b_full	all		option	21	125.609467747904	100.319647732197	152.798729631293	p2.5-p97.5
+quartet_batch			none	D_b_mean	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			none	D_b_mean	all		option	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			none	D_b_primary	all		baseline	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			none	D_b_primary	all		option	21	125.608782004028	100.117572287712	152.424792478354	p2.5-p97.5
+quartet_batch			none	D_w	all		baseline	21	46.0764529993088	37.9535933808934	92.9467497946064	p2.5-p97.5
+quartet_batch			none	D_w	all		option	21	46.0764529993088	37.9535933808934	92.9467497946064	p2.5-p97.5
+quartet_batch			none	D_w_df	all		baseline	21	62.9820759733749	51.6011726260418	123.29617325822	p2.5-p97.5
+quartet_batch			none	D_w_df	all		option	21	62.9820759733749	51.6011726260418	123.29617325822	p2.5-p97.5
+quartet_batch			none	k_assay	all			21	0	0	0	p2.5-p97.5
+quartet_batch			none	ks_distance	all	D5-D6	this cell	21	0.375363078214487	0.223009177630389	0.459838068865288	p2.5-p97.5
+quartet_batch			none	n_common_features	all			21	24007	17937	28384	p2.5-p97.5
+quartet_batch			none	n_unmapped_keys				21	0	0	0	p2.5-p97.5
+quartet_batch			none	null_rate_p01	all	D5-D6		21	0.258511979823455	0.122776138715907	0.358312410725763	p2.5-p97.5
+quartet_batch			none	null_rate_p05	all	D5-D6		21	0.384577171462417	0.22784291949991	0.486995018766202	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin01	21	9329	5624.5	11237.5	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin02	21	1882	1474.5	2277.5	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin03	21	1317	1022.5	1696	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin04	21	1119	821	1390.5	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin05	21	937	701	1246.5	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin06	21	818	621	1119	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin07	21	798	563.5	1054	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin08	21	695	510	1019.5	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin09	21	691	458.5	997	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin10	21	653	478.5	930	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin11	21	628	435	871	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin12	21	606	450	868	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin13	21	577	383.5	841	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin14	21	545	386	849	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin15	21	548	387	831	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin16	21	544	381.5	851.5	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin17	21	534	377.5	820	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin18	21	510	364.5	782	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin19	21	534	383	783	p2.5-p97.5
+quartet_batch			none	p_hist	all	D5-D6	bin20	21	501	355	757	p2.5-p97.5
+quartet_batch			none	partial_r2_df_resid	all		baseline	21	4	4	4	p2.5-p97.5
+quartet_batch			none	partial_r2_df_resid	all		option	21	4	4	4	p2.5-p97.5
+quartet_batch			none	partial_r2_group	all		baseline	21	0.443967664688566	0.258458705297129	0.57473847238467	p2.5-p97.5
+quartet_batch			none	partial_r2_group	all		option	21	0.443967664688566	0.258458705297129	0.57473847238467	p2.5-p97.5
+quartet_batch			none	pi0	all	D5-D6		21	0.425242844429115	0.33965407042738	0.603964236460805	p2.5-p97.5
+quartet_batch			none	ratio_D_b_primary	all			21	1	1	1	p2.5-p97.5
+quartet_batch			none	ratio_D_w	all			21	1	1	1	p2.5-p97.5
+quartet_batch			none	ratio_S	all			21	1	1	1	p2.5-p97.5
+quartet_batch			none	ratio_S_df	all			21	1	1	1	p2.5-p97.5
+quartet_batch			none	rle_abs_median	all		baseline	21	0.00346166480854487	0.00206994088592967	0.0141169467363845	p2.5-p97.5
+quartet_batch			none	rle_abs_median	all		option	21	0.00346166480854487	0.00206994088592967	0.0141169467363845	p2.5-p97.5
+quartet_batch			none	rle_iqr	all		baseline	21	0.314195688790814	0.219936483793172	0.608652195592694	p2.5-p97.5
+quartet_batch			none	rle_iqr	all		option	21	0.314195688790814	0.219936483793172	0.608652195592694	p2.5-p97.5
+quartet_batch			none	S	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			none	S	all		option	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			none	S_df	all		baseline	21	1.94373490414772	1.24034143507672	2.2242149047421	p2.5-p97.5
+quartet_batch			none	S_df	all		option	21	1.94373490414772	1.24034143507672	2.2242149047421	p2.5-p97.5
+quartet_batch			none	S_mean	all		baseline	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			none	S_mean	all		option	21	2.6127704484622	1.63046389696285	2.94175330772571	p2.5-p97.5
+quartet_batch			none	samples_matched			exact	21	6	6	6	p2.5-p97.5
+quartet_batch			none	samples_retained				21	6	6	6	p2.5-p97.5
+quartet_batch			none	seconds				21	41.098119020462	33.672969341278	48.8105561733246	p2.5-p97.5
+quartet_batch			none	silhouette_group	all		baseline	21	0.548792147115651	0.34269145277144	0.619328217159099	p2.5-p97.5
+quartet_batch			none	silhouette_group	all		option	21	0.548792147115651	0.34269145277144	0.619328217159099	p2.5-p97.5
+quartet_batch			none	truth_bias	all	D5-D6	k163 uncentred positive	21	0.00685371469901495	-0.0601883820248361	0.0763548641126737	p2.5-p97.5
+quartet_batch			none	truth_calls_on_excluded_reference	all	D5-D6	k163	21	885	241	1754.5	p2.5-p97.5
+quartet_batch			none	truth_calls_outside_reference	all	D5-D6	k163	21	4168	1065.5	6068.5	p2.5-p97.5
+quartet_batch			none	truth_error_n	all	D5-D6	k163 uncentred null	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_error_n	all	D5-D6	k163 uncentred positive	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			none	truth_n_calls	all	D5-D6	k163	21	1554	874	1673	p2.5-p97.5
+quartet_batch			none	truth_n_false_calls	all	D5-D6	k163	21	0	0	1	p2.5-p97.5
+quartet_batch			none	truth_n_null_calls	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_n_nulls_tested	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_n_positive_direction_only	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_n_positive_no_sign	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_n_positives_tested	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			none	truth_n_scored	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5
+quartet_batch			none	truth_n_tested	all	D5-D6	k163	21	24007	17937	28384	p2.5-p97.5
+quartet_batch			none	truth_n_true_calls	all	D5-D6	k163	21	1554	873.5	1673	p2.5-p97.5
+quartet_batch			none	truth_n_true_calls_in_denominator	all	D5-D6	k163	21	1554	873.5	1673	p2.5-p97.5
+quartet_batch			none	truth_n_true_calls_outside_denominator	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_n_truth_not_scored	all	D5-D6	k163	21	47420	47420	47420	p2.5-p97.5
+quartet_batch			none	truth_n_unmapped	all	D5-D6	k163	21	0	0	0	p2.5-p97.5
+quartet_batch			none	truth_n_wrong_sign_calls	all	D5-D6	k163	21	0	0	1	p2.5-p97.5
+quartet_batch			none	truth_rmse	all	D5-D6	k163 uncentred positive	21	0.384626445505914	0.294974240019268	0.855794162032898	p2.5-p97.5
+quartet_batch			none	truth_tpr	all	D5-D6	k163	21	0.844288793103448	0.481236595827647	0.907139317039789	p2.5-p97.5
+quartet_batch			none	truth_tpr_denominator	all	D5-D6	k163	21	1842	1527	1862.5	p2.5-p97.5

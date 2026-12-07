@@ -1,0 +1,6 @@
+run	option	replica	primary_ok	nuisance_missing
+tmt_tech-full_technical_replicates	technical_replicates	FALSE	TRUE	
+tmt_tech-full_none	none	FALSE	TRUE	
+tmt_tech-full_batch_in_model_designBD	batch_in_model	FALSE	TRUE	
+tmt_tech-full_groups_all_features_batch_designBD	groups_all_features_batch	FALSE	TRUE	
+tmt_tech-full_none_designBD	none	FALSE	TRUE	

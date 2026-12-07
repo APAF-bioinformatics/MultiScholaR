@@ -1,0 +1,7 @@
+run	option	replica	primary_ok	nuisance_missing
+p15-full_legacy_automatic	legacy_automatic	FALSE	TRUE	
+p15-full_legacy_manual	legacy_manual	FALSE	TRUE	
+p15-full_groups_all_features	groups_all_features	FALSE	TRUE	
+p15-full_first_pass_nulls	first_pass_nulls	FALSE	TRUE	
+p15-full_none	none	FALSE	TRUE	
+p15-full_supplied_controls	supplied_controls	FALSE	TRUE	

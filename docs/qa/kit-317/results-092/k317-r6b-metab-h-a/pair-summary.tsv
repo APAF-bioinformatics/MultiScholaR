@@ -1,0 +1,937 @@
+pair_group	option	design	variant	assay	contrast	reading	measure	n_pairs	median	lower	upper	basis
+split:H01	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.1753684779264	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.203009462491464	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.0522281956948477	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.1753684779264	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.203009462491464	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.0522281956948477	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.411639525280257	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.575592625109746	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.329768733356655	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.411639525280257	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.575592625109746	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.329768733356655	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.666699491063159	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.718534777094918	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.626347798940252	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.666699491063159	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.718534777094918	NA	NA	single run: no interval defined
+split:H01	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.626347798940252	NA	NA	single run: no interval defined
+split:H01	none			tl4	D5-D6	all pairs	pearson	1	0.906266725870661	NA	NA	single run: no interval defined
+split:H01	none			tl4	D5-D6	all pairs	spearman	1	0.860208760120964	NA	NA	single run: no interval defined
+split:H01	none			tl4	D5-D6	all pairs	ccc	1	0.898996299658408	NA	NA	single run: no interval defined
+split:H01	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.906266725870661	NA	NA	single run: no interval defined
+split:H01	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.860208760120964	NA	NA	single run: no interval defined
+split:H01	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.898996299658408	NA	NA	single run: no interval defined
+split:H01	none			tl4	F7-D6	all pairs	pearson	1	0.874716641218653	NA	NA	single run: no interval defined
+split:H01	none			tl4	F7-D6	all pairs	spearman	1	0.90598965954541	NA	NA	single run: no interval defined
+split:H01	none			tl4	F7-D6	all pairs	ccc	1	0.872297386523496	NA	NA	single run: no interval defined
+split:H01	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.874716641218653	NA	NA	single run: no interval defined
+split:H01	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.90598965954541	NA	NA	single run: no interval defined
+split:H01	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.872297386523496	NA	NA	single run: no interval defined
+split:H01	none			tl4	M8-D6	all pairs	pearson	1	0.894969064779146	NA	NA	single run: no interval defined
+split:H01	none			tl4	M8-D6	all pairs	spearman	1	0.865188762071993	NA	NA	single run: no interval defined
+split:H01	none			tl4	M8-D6	all pairs	ccc	1	0.889999846834922	NA	NA	single run: no interval defined
+split:H01	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.894969064779146	NA	NA	single run: no interval defined
+split:H01	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.865188762071993	NA	NA	single run: no interval defined
+split:H01	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.889999846834922	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	D5-D6	all pairs	pearson	1	0.906266725870661	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	D5-D6	all pairs	spearman	1	0.860208760120964	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	D5-D6	all pairs	ccc	1	0.898996299658408	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.906266725870661	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.860208760120964	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.898996299658408	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	F7-D6	all pairs	pearson	1	0.874716641218653	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	F7-D6	all pairs	spearman	1	0.90598965954541	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	F7-D6	all pairs	ccc	1	0.872297386523496	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.874716641218653	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.90598965954541	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.872297386523496	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	M8-D6	all pairs	pearson	1	0.894969064779146	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	M8-D6	all pairs	spearman	1	0.865188762071993	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	M8-D6	all pairs	ccc	1	0.889999846834922	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.894969064779146	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.865188762071993	NA	NA	single run: no interval defined
+split:H01	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.889999846834922	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.913155594694541	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.861037947517315	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.907021210620541	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.913155594694541	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.861037947517315	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.907021210620541	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.874607529594178	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.907150521900303	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.872153055455724	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.874607529594178	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.907150521900303	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.872153055455724	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.895757901727698	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.86712515852112	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.891364653714472	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.895757901727698	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.86712515852112	NA	NA	single run: no interval defined
+split:H01	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.891364653714472	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.821172877731401	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.772513745796188	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.819011510782228	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.821172877731401	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.772513745796188	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.819011510782228	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.885032028710295	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.909656755458282	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.882813303337266	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.885032028710295	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.909656755458282	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.882813303337266	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.739715359129136	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.647536433032616	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.731130625595754	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.739715359129136	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.647536433032616	NA	NA	single run: no interval defined
+split:H01	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.731130625595754	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.78587092896179	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.82482196858843	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.777829612242453	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.78587092896179	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.82482196858843	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.777829612242453	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.706369084043163	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.723319676129158	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.694628636852568	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.706369084043163	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.723319676129158	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.694628636852568	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.810733403666082	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.760555067798264	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.810648072379276	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.810733403666082	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.760555067798264	NA	NA	single run: no interval defined
+split:H02	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.810648072379276	NA	NA	single run: no interval defined
+split:H02	none			tl4	D5-D6	all pairs	pearson	1	0.918949605667081	NA	NA	single run: no interval defined
+split:H02	none			tl4	D5-D6	all pairs	spearman	1	0.842351965661887	NA	NA	single run: no interval defined
+split:H02	none			tl4	D5-D6	all pairs	ccc	1	0.915305334122712	NA	NA	single run: no interval defined
+split:H02	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.918949605667081	NA	NA	single run: no interval defined
+split:H02	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.842351965661887	NA	NA	single run: no interval defined
+split:H02	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.915305334122712	NA	NA	single run: no interval defined
+split:H02	none			tl4	F7-D6	all pairs	pearson	1	0.903569696468642	NA	NA	single run: no interval defined
+split:H02	none			tl4	F7-D6	all pairs	spearman	1	0.913993756706663	NA	NA	single run: no interval defined
+split:H02	none			tl4	F7-D6	all pairs	ccc	1	0.900350225466449	NA	NA	single run: no interval defined
+split:H02	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.903569696468642	NA	NA	single run: no interval defined
+split:H02	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.913993756706663	NA	NA	single run: no interval defined
+split:H02	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.900350225466449	NA	NA	single run: no interval defined
+split:H02	none			tl4	M8-D6	all pairs	pearson	1	0.894649454275457	NA	NA	single run: no interval defined
+split:H02	none			tl4	M8-D6	all pairs	spearman	1	0.881362793873769	NA	NA	single run: no interval defined
+split:H02	none			tl4	M8-D6	all pairs	ccc	1	0.893930386978967	NA	NA	single run: no interval defined
+split:H02	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.894649454275457	NA	NA	single run: no interval defined
+split:H02	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.881362793873769	NA	NA	single run: no interval defined
+split:H02	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.893930386978967	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	D5-D6	all pairs	pearson	1	0.918949605667081	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	D5-D6	all pairs	spearman	1	0.842351965661887	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	D5-D6	all pairs	ccc	1	0.915305334122712	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.918949605667081	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.842351965661887	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.915305334122712	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	F7-D6	all pairs	pearson	1	0.903569696468642	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	F7-D6	all pairs	spearman	1	0.913993756706663	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	F7-D6	all pairs	ccc	1	0.900350225466449	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.903569696468642	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.913993756706663	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.900350225466449	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	M8-D6	all pairs	pearson	1	0.894649454275457	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	M8-D6	all pairs	spearman	1	0.881362793873769	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	M8-D6	all pairs	ccc	1	0.893930386978967	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.894649454275457	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.881362793873769	NA	NA	single run: no interval defined
+split:H02	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.893930386978967	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.922545826341636	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.838108477221735	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.920387174107195	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.922545826341636	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.838108477221735	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.920387174107195	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.907887891745056	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.91627158326017	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.905516589377957	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.907887891745056	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.91627158326017	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.905516589377957	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.900989295516474	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.885845283386987	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.900324282032598	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.900989295516474	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.885845283386987	NA	NA	single run: no interval defined
+split:H02	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.900324282032598	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.909675809233682	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.824080499653019	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.905590892220691	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.909675809233682	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.824080499653019	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.905590892220691	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.908544977385368	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.911364970906956	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.904200552611793	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.908544977385368	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.911364970906956	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.904200552611793	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.868076690998747	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.84640474029787	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.867634188148296	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.868076690998747	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.84640474029787	NA	NA	single run: no interval defined
+split:H02	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.867634188148296	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.723185226399825	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.654489457474532	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.720338671694134	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.723185226399825	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.654489457474532	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.720338671694134	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.756017662656674	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.740580306487612	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.738522969413434	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.756017662656674	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.740580306487612	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.738522969413434	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.767840535899824	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.721183555904687	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.761990326524869	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.767840535899824	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.721183555904687	NA	NA	single run: no interval defined
+split:H03	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.761990326524869	NA	NA	single run: no interval defined
+split:H03	none			tl4	D5-D6	all pairs	pearson	1	0.890254131352332	NA	NA	single run: no interval defined
+split:H03	none			tl4	D5-D6	all pairs	spearman	1	0.819254604172122	NA	NA	single run: no interval defined
+split:H03	none			tl4	D5-D6	all pairs	ccc	1	0.889324633621828	NA	NA	single run: no interval defined
+split:H03	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.890254131352332	NA	NA	single run: no interval defined
+split:H03	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.819254604172122	NA	NA	single run: no interval defined
+split:H03	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.889324633621828	NA	NA	single run: no interval defined
+split:H03	none			tl4	F7-D6	all pairs	pearson	1	0.875182491114766	NA	NA	single run: no interval defined
+split:H03	none			tl4	F7-D6	all pairs	spearman	1	0.887479893764262	NA	NA	single run: no interval defined
+split:H03	none			tl4	F7-D6	all pairs	ccc	1	0.873527950516222	NA	NA	single run: no interval defined
+split:H03	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.875182491114766	NA	NA	single run: no interval defined
+split:H03	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.887479893764262	NA	NA	single run: no interval defined
+split:H03	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.873527950516222	NA	NA	single run: no interval defined
+split:H03	none			tl4	M8-D6	all pairs	pearson	1	0.891061013327173	NA	NA	single run: no interval defined
+split:H03	none			tl4	M8-D6	all pairs	spearman	1	0.866467162932206	NA	NA	single run: no interval defined
+split:H03	none			tl4	M8-D6	all pairs	ccc	1	0.88493971539203	NA	NA	single run: no interval defined
+split:H03	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.891061013327173	NA	NA	single run: no interval defined
+split:H03	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.866467162932206	NA	NA	single run: no interval defined
+split:H03	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.88493971539203	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	D5-D6	all pairs	pearson	1	0.890254131352332	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	D5-D6	all pairs	spearman	1	0.819254604172122	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	D5-D6	all pairs	ccc	1	0.889324633621828	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.890254131352332	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.819254604172122	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.889324633621828	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	F7-D6	all pairs	pearson	1	0.875182491114766	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	F7-D6	all pairs	spearman	1	0.887479893764262	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	F7-D6	all pairs	ccc	1	0.873527950516222	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.875182491114766	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.887479893764262	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.873527950516222	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	M8-D6	all pairs	pearson	1	0.891061013327173	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	M8-D6	all pairs	spearman	1	0.866467162932206	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	M8-D6	all pairs	ccc	1	0.88493971539203	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.891061013327173	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.866467162932206	NA	NA	single run: no interval defined
+split:H03	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.88493971539203	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.897134148123507	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.814406663424731	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.894696229895869	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.897134148123507	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.814406663424731	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.894696229895869	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.878772074188293	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.893160762603025	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.877443652250469	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.878772074188293	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.893160762603025	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.877443652250469	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.893898611573272	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.868123043928229	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.88860134369141	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.893898611573272	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.868123043928229	NA	NA	single run: no interval defined
+split:H03	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.88860134369141	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.892797044973126	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.804356197681246	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.891172278382486	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.892797044973126	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.804356197681246	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.891172278382486	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.879117200377633	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.873809556323315	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.877819271500689	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.879117200377633	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.873809556323315	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.877819271500689	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.822365777923674	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.775291209766622	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.817998142232802	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.822365777923674	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.775291209766622	NA	NA	single run: no interval defined
+split:H03	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.817998142232802	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.661928717264755	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.731723734269828	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.590395399390339	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.661928717264755	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.731723734269828	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.590395399390339	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.806655228314353	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.840396058921081	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.803403804727483	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.806655228314353	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.840396058921081	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.803403804727483	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.834342597482781	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.812486586674471	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.831096197731806	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.834342597482781	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.812486586674471	NA	NA	single run: no interval defined
+split:H04	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.831096197731806	NA	NA	single run: no interval defined
+split:H04	none			tl4	D5-D6	all pairs	pearson	1	0.878960469318094	NA	NA	single run: no interval defined
+split:H04	none			tl4	D5-D6	all pairs	spearman	1	0.83648424543947	NA	NA	single run: no interval defined
+split:H04	none			tl4	D5-D6	all pairs	ccc	1	0.875153694871413	NA	NA	single run: no interval defined
+split:H04	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.878960469318094	NA	NA	single run: no interval defined
+split:H04	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.83648424543947	NA	NA	single run: no interval defined
+split:H04	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.875153694871413	NA	NA	single run: no interval defined
+split:H04	none			tl4	F7-D6	all pairs	pearson	1	0.881588422414519	NA	NA	single run: no interval defined
+split:H04	none			tl4	F7-D6	all pairs	spearman	1	0.908150424348844	NA	NA	single run: no interval defined
+split:H04	none			tl4	F7-D6	all pairs	ccc	1	0.880862596368792	NA	NA	single run: no interval defined
+split:H04	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.881588422414519	NA	NA	single run: no interval defined
+split:H04	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.908150424348844	NA	NA	single run: no interval defined
+split:H04	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.880862596368792	NA	NA	single run: no interval defined
+split:H04	none			tl4	M8-D6	all pairs	pearson	1	0.873470562509862	NA	NA	single run: no interval defined
+split:H04	none			tl4	M8-D6	all pairs	spearman	1	0.848580626280363	NA	NA	single run: no interval defined
+split:H04	none			tl4	M8-D6	all pairs	ccc	1	0.872558269248214	NA	NA	single run: no interval defined
+split:H04	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.873470562509862	NA	NA	single run: no interval defined
+split:H04	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.848580626280363	NA	NA	single run: no interval defined
+split:H04	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.872558269248214	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	D5-D6	all pairs	pearson	1	0.878960469318094	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	D5-D6	all pairs	spearman	1	0.83648424543947	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	D5-D6	all pairs	ccc	1	0.875153694871413	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.878960469318094	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.83648424543947	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.875153694871413	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	F7-D6	all pairs	pearson	1	0.881588422414519	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	F7-D6	all pairs	spearman	1	0.908150424348844	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	F7-D6	all pairs	ccc	1	0.880862596368792	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.881588422414519	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.908150424348844	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.880862596368792	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	M8-D6	all pairs	pearson	1	0.873470562509862	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	M8-D6	all pairs	spearman	1	0.848580626280363	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	M8-D6	all pairs	ccc	1	0.872558269248214	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.873470562509862	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.848580626280363	NA	NA	single run: no interval defined
+split:H04	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.872558269248214	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.885590986509157	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.828533801580334	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.881036223825077	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.885590986509157	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.828533801580334	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.881036223825077	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.881728861076011	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.906770071212565	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.88066946789614	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.881728861076011	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.906770071212565	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.88066946789614	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.872224987700341	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.850424348844015	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.871119156477937	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.872224987700341	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.850424348844015	NA	NA	single run: no interval defined
+split:H04	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.871119156477937	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.87212834656407	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.813484225697966	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.866724853225647	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.87212834656407	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.813484225697966	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.866724853225647	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.871616114545118	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.876223776223776	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.869727889383916	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.871616114545118	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.876223776223776	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.869727889383916	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.84176850845125	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.808690546095126	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.840752039555594	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.84176850845125	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.808690546095126	NA	NA	single run: no interval defined
+split:H04	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.840752039555594	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.571058133649426	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.595770520829437	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.542342623833428	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.571058133649426	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.595770520829437	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.542342623833428	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.707833286877598	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.716200950136536	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.70222106213326	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.707833286877598	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.716200950136536	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.70222106213326	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.645019629968846	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.676325141211237	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.644919428010014	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.645019629968846	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.676325141211237	NA	NA	single run: no interval defined
+split:H05	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.644919428010014	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	D5-D6	all pairs	pearson	1	0.145904206805762	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	D5-D6	all pairs	spearman	1	0.714889213082458	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	D5-D6	all pairs	ccc	1	0.0540326562834476	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	D5-D6	pairs sharing nothing	pearson	1	0.145904206805762	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	D5-D6	pairs sharing nothing	spearman	1	0.714889213082458	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	D5-D6	pairs sharing nothing	ccc	1	0.0540326562834476	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	F7-D6	all pairs	pearson	1	0.198165410556917	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	F7-D6	all pairs	spearman	1	0.750370952256263	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	F7-D6	all pairs	ccc	1	0.0716798850010615	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	F7-D6	pairs sharing nothing	pearson	1	0.198165410556917	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	F7-D6	pairs sharing nothing	spearman	1	0.750370952256263	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	F7-D6	pairs sharing nothing	ccc	1	0.0716798850010615	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	M8-D6	all pairs	pearson	1	0.226164474805272	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	M8-D6	all pairs	spearman	1	0.819593760520705	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	M8-D6	all pairs	ccc	1	0.0918127644619275	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	M8-D6	pairs sharing nothing	pearson	1	0.226164474805272	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	M8-D6	pairs sharing nothing	spearman	1	0.819593760520705	NA	NA	single run: no interval defined
+split:H05	legacy_manual			tl4	M8-D6	pairs sharing nothing	ccc	1	0.0918127644619275	NA	NA	single run: no interval defined
+split:H05	none			tl4	D5-D6	all pairs	pearson	1	0.900070095959565	NA	NA	single run: no interval defined
+split:H05	none			tl4	D5-D6	all pairs	spearman	1	0.828750981932443	NA	NA	single run: no interval defined
+split:H05	none			tl4	D5-D6	all pairs	ccc	1	0.896268597043249	NA	NA	single run: no interval defined
+split:H05	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.900070095959565	NA	NA	single run: no interval defined
+split:H05	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.828750981932443	NA	NA	single run: no interval defined
+split:H05	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.896268597043249	NA	NA	single run: no interval defined
+split:H05	none			tl4	F7-D6	all pairs	pearson	1	0.893978144841097	NA	NA	single run: no interval defined
+split:H05	none			tl4	F7-D6	all pairs	spearman	1	0.912343046671405	NA	NA	single run: no interval defined
+split:H05	none			tl4	F7-D6	all pairs	ccc	1	0.881650426779002	NA	NA	single run: no interval defined
+split:H05	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.893978144841097	NA	NA	single run: no interval defined
+split:H05	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.912343046671405	NA	NA	single run: no interval defined
+split:H05	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.881650426779002	NA	NA	single run: no interval defined
+split:H05	none			tl4	M8-D6	all pairs	pearson	1	0.913726130236225	NA	NA	single run: no interval defined
+split:H05	none			tl4	M8-D6	all pairs	spearman	1	0.875689223057644	NA	NA	single run: no interval defined
+split:H05	none			tl4	M8-D6	all pairs	ccc	1	0.910493324549174	NA	NA	single run: no interval defined
+split:H05	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.913726130236225	NA	NA	single run: no interval defined
+split:H05	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.875689223057644	NA	NA	single run: no interval defined
+split:H05	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.910493324549174	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	D5-D6	all pairs	pearson	1	0.900070095959565	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	D5-D6	all pairs	spearman	1	0.828750981932443	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	D5-D6	all pairs	ccc	1	0.896268597043249	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.900070095959565	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.828750981932443	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.896268597043249	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	F7-D6	all pairs	pearson	1	0.893978144841097	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	F7-D6	all pairs	spearman	1	0.912343046671405	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	F7-D6	all pairs	ccc	1	0.881650426779002	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.893978144841097	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.912343046671405	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.881650426779002	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	M8-D6	all pairs	pearson	1	0.913726130236225	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	M8-D6	all pairs	spearman	1	0.875689223057644	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	M8-D6	all pairs	ccc	1	0.910493324549174	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.913726130236225	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.875689223057644	NA	NA	single run: no interval defined
+split:H05	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.910493324549174	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.92479650762444	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.827319542637689	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.92060613889934	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.92479650762444	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.827319542637689	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.92060613889934	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.895067335307838	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.915525131236051	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.883228175401827	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.895067335307838	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.915525131236051	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.883228175401827	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.915211765382973	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.877888751730072	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.912468719288941	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.915211765382973	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.877888751730072	NA	NA	single run: no interval defined
+split:H05	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.912468719288941	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.824764861407861	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.769697797320734	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.823200815117846	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.824764861407861	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.769697797320734	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.823200815117846	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.877965426287688	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.86894263201737	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.870148332073941	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.877965426287688	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.86894263201737	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.870148332073941	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.865725582690885	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.811850496388043	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.864364228571355	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.865725582690885	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.811850496388043	NA	NA	single run: no interval defined
+split:H05	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.864364228571355	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.838840154991045	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.748415815658549	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.83691087528868	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.838840154991045	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.748415815658549	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.83691087528868	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.570190171195838	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.630918091248021	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.568779720837744	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.570190171195838	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.630918091248021	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.568779720837744	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.737040483179223	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.764884848938266	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.734756857023906	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.737040483179223	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.764884848938266	NA	NA	single run: no interval defined
+split:H06	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.734756857023906	NA	NA	single run: no interval defined
+split:H06	none			tl4	D5-D6	all pairs	pearson	1	0.907868836707197	NA	NA	single run: no interval defined
+split:H06	none			tl4	D5-D6	all pairs	spearman	1	0.832446788613324	NA	NA	single run: no interval defined
+split:H06	none			tl4	D5-D6	all pairs	ccc	1	0.902650901850089	NA	NA	single run: no interval defined
+split:H06	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.907868836707197	NA	NA	single run: no interval defined
+split:H06	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.832446788613324	NA	NA	single run: no interval defined
+split:H06	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.902650901850089	NA	NA	single run: no interval defined
+split:H06	none			tl4	F7-D6	all pairs	pearson	1	0.901081997205402	NA	NA	single run: no interval defined
+split:H06	none			tl4	F7-D6	all pairs	spearman	1	0.90800882804025	NA	NA	single run: no interval defined
+split:H06	none			tl4	F7-D6	all pairs	ccc	1	0.891644930981044	NA	NA	single run: no interval defined
+split:H06	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.901081997205402	NA	NA	single run: no interval defined
+split:H06	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.90800882804025	NA	NA	single run: no interval defined
+split:H06	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.891644930981044	NA	NA	single run: no interval defined
+split:H06	none			tl4	M8-D6	all pairs	pearson	1	0.880581261638304	NA	NA	single run: no interval defined
+split:H06	none			tl4	M8-D6	all pairs	spearman	1	0.847768675419893	NA	NA	single run: no interval defined
+split:H06	none			tl4	M8-D6	all pairs	ccc	1	0.877893837876016	NA	NA	single run: no interval defined
+split:H06	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.880581261638304	NA	NA	single run: no interval defined
+split:H06	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.847768675419893	NA	NA	single run: no interval defined
+split:H06	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.877893837876016	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	D5-D6	all pairs	pearson	1	0.907868836707197	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	D5-D6	all pairs	spearman	1	0.832446788613324	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	D5-D6	all pairs	ccc	1	0.902650901850089	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.907868836707197	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.832446788613324	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.902650901850089	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	F7-D6	all pairs	pearson	1	0.901081997205402	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	F7-D6	all pairs	spearman	1	0.90800882804025	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	F7-D6	all pairs	ccc	1	0.891644930981044	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.901081997205402	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.90800882804025	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.891644930981044	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	M8-D6	all pairs	pearson	1	0.880581261638304	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	M8-D6	all pairs	spearman	1	0.847768675419893	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	M8-D6	all pairs	ccc	1	0.877893837876016	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.880581261638304	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.847768675419893	NA	NA	single run: no interval defined
+split:H06	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.877893837876016	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.929070354914722	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.825154927118792	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.923418250265446	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.929070354914722	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.825154927118792	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.923418250265446	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.903914492444988	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.914113642314742	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.895115034119648	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.903914492444988	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.914113642314742	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.895115034119648	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.884090448716239	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.851973216623649	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.881826186186702	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.884090448716239	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.851973216623649	NA	NA	single run: no interval defined
+split:H06	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.881826186186702	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.807771474214771	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.747695585082413	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.805982993192747	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.807771474214771	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.747695585082413	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.805982993192747	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.895847506340364	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.889557415777902	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.885667826012963	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.895847506340364	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.889557415777902	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.885667826012963	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.832706869392376	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.785664149448989	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.82901451346045	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.832706869392376	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.785664149448989	NA	NA	single run: no interval defined
+split:H06	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.82901451346045	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.600303686894082	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.79521022339284	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.521410934464903	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.600303686894082	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.79521022339284	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.521410934464903	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.194704683470367	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.614657106623744	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.0716442335982548	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.194704683470367	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.614657106623744	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.0716442335982548	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.28223889875172	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.574758560140474	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.143469978844821	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.28223889875172	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.574758560140474	NA	NA	single run: no interval defined
+split:H07	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.143469978844821	NA	NA	single run: no interval defined
+split:H07	none			tl4	D5-D6	all pairs	pearson	1	0.90829846120636	NA	NA	single run: no interval defined
+split:H07	none			tl4	D5-D6	all pairs	spearman	1	0.868442103209443	NA	NA	single run: no interval defined
+split:H07	none			tl4	D5-D6	all pairs	ccc	1	0.906029612453261	NA	NA	single run: no interval defined
+split:H07	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.90829846120636	NA	NA	single run: no interval defined
+split:H07	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.868442103209443	NA	NA	single run: no interval defined
+split:H07	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.906029612453261	NA	NA	single run: no interval defined
+split:H07	none			tl4	F7-D6	all pairs	pearson	1	0.909948808870234	NA	NA	single run: no interval defined
+split:H07	none			tl4	F7-D6	all pairs	spearman	1	0.918529899521998	NA	NA	single run: no interval defined
+split:H07	none			tl4	F7-D6	all pairs	ccc	1	0.903637421167738	NA	NA	single run: no interval defined
+split:H07	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.909948808870234	NA	NA	single run: no interval defined
+split:H07	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.918529899521998	NA	NA	single run: no interval defined
+split:H07	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.903637421167738	NA	NA	single run: no interval defined
+split:H07	none			tl4	M8-D6	all pairs	pearson	1	0.898352170559066	NA	NA	single run: no interval defined
+split:H07	none			tl4	M8-D6	all pairs	spearman	1	0.87105648229441	NA	NA	single run: no interval defined
+split:H07	none			tl4	M8-D6	all pairs	ccc	1	0.898062900664796	NA	NA	single run: no interval defined
+split:H07	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.898352170559066	NA	NA	single run: no interval defined
+split:H07	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.87105648229441	NA	NA	single run: no interval defined
+split:H07	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.898062900664796	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	D5-D6	all pairs	pearson	1	0.90829846120636	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	D5-D6	all pairs	spearman	1	0.868442103209443	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	D5-D6	all pairs	ccc	1	0.906029612453261	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.90829846120636	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.868442103209443	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.906029612453261	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	F7-D6	all pairs	pearson	1	0.909948808870234	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	F7-D6	all pairs	spearman	1	0.918529899521998	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	F7-D6	all pairs	ccc	1	0.903637421167738	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.909948808870234	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.918529899521998	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.903637421167738	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	M8-D6	all pairs	pearson	1	0.898352170559066	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	M8-D6	all pairs	spearman	1	0.87105648229441	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	M8-D6	all pairs	ccc	1	0.898062900664796	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.898352170559066	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.87105648229441	NA	NA	single run: no interval defined
+split:H07	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.898062900664796	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.923712844837994	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.871832016388645	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.921018800694704	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.923712844837994	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.871832016388645	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.921018800694704	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.911590492654815	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.921627158326017	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.905310213608175	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.911590492654815	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.921627158326017	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.905310213608175	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.901913697150448	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.87414886352551	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.901605470551766	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.901913697150448	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.87414886352551	NA	NA	single run: no interval defined
+split:H07	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.901605470551766	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.843448479591173	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.7434367159558	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.834272071769985	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.843448479591173	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.7434367159558	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.834272071769985	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.899430787518173	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.896476805637111	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.897070764938183	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.899430787518173	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.896476805637111	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.897070764938183	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.81747311083625	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.786649228633961	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.811736041271442	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.81747311083625	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.786649228633961	NA	NA	single run: no interval defined
+split:H07	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.811736041271442	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.629943946688516	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.712032972392937	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.607136779797242	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.629943946688516	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.712032972392937	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.607136779797242	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.434031259936666	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.508545507755341	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.433789464238573	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.434031259936666	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.508545507755341	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.433789464238573	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.627033237056345	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.692566578870354	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.585169265059519	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.627033237056345	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.692566578870354	NA	NA	single run: no interval defined
+split:H08	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.585169265059519	NA	NA	single run: no interval defined
+split:H08	none			tl4	D5-D6	all pairs	pearson	1	0.895673320809143	NA	NA	single run: no interval defined
+split:H08	none			tl4	D5-D6	all pairs	spearman	1	0.85993073846454	NA	NA	single run: no interval defined
+split:H08	none			tl4	D5-D6	all pairs	ccc	1	0.8948735740918	NA	NA	single run: no interval defined
+split:H08	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.895673320809143	NA	NA	single run: no interval defined
+split:H08	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.85993073846454	NA	NA	single run: no interval defined
+split:H08	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.8948735740918	NA	NA	single run: no interval defined
+split:H08	none			tl4	F7-D6	all pairs	pearson	1	0.878261961684102	NA	NA	single run: no interval defined
+split:H08	none			tl4	F7-D6	all pairs	spearman	1	0.909750268266511	NA	NA	single run: no interval defined
+split:H08	none			tl4	F7-D6	all pairs	ccc	1	0.877237168109245	NA	NA	single run: no interval defined
+split:H08	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.878261961684102	NA	NA	single run: no interval defined
+split:H08	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.909750268266511	NA	NA	single run: no interval defined
+split:H08	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.877237168109245	NA	NA	single run: no interval defined
+split:H08	none			tl4	M8-D6	all pairs	pearson	1	0.77545660196811	NA	NA	single run: no interval defined
+split:H08	none			tl4	M8-D6	all pairs	spearman	1	0.882333430884792	NA	NA	single run: no interval defined
+split:H08	none			tl4	M8-D6	all pairs	ccc	1	0.77305103299962	NA	NA	single run: no interval defined
+split:H08	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.77545660196811	NA	NA	single run: no interval defined
+split:H08	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.882333430884792	NA	NA	single run: no interval defined
+split:H08	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.77305103299962	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	D5-D6	all pairs	pearson	1	0.895673320809143	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	D5-D6	all pairs	spearman	1	0.85993073846454	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	D5-D6	all pairs	ccc	1	0.8948735740918	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.895673320809143	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.85993073846454	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.8948735740918	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	F7-D6	all pairs	pearson	1	0.878261961684102	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	F7-D6	all pairs	spearman	1	0.909750268266511	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	F7-D6	all pairs	ccc	1	0.877237168109245	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.878261961684102	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.909750268266511	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.877237168109245	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	M8-D6	all pairs	pearson	1	0.77545660196811	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	M8-D6	all pairs	spearman	1	0.882333430884792	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	M8-D6	all pairs	ccc	1	0.77305103299962	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.77545660196811	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.882333430884792	NA	NA	single run: no interval defined
+split:H08	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.77305103299962	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.909382596121838	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.859911228172861	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.909010501834783	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.909382596121838	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.859911228172861	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.909010501834783	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.880372990089163	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.910164861964686	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.879623337902675	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.880372990089163	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.910164861964686	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.879623337902675	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.776767531055727	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.883177250999903	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.774496695963516	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.776767531055727	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.883177250999903	NA	NA	single run: no interval defined
+split:H08	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.774496695963516	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.849144945503878	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.803096140500721	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.846760027142063	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.849144945503878	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.803096140500721	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.846760027142063	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.889555482645174	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.909544653819463	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.888474582307062	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.889555482645174	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.909544653819463	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.888474582307062	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.696266373921575	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.842689371697005	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.688797405562032	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.696266373921575	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.842689371697005	NA	NA	single run: no interval defined
+split:H08	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.688797405562032	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.453453830190488	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.695472512126086	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.387178816750675	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.453453830190488	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.695472512126086	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.387178816750675	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.570256497836937	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.689043504283096	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.511330360207025	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.570256497836937	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.689043504283096	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.511330360207025	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.507340576074221	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.731338295988728	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.475334955915696	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.507340576074221	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.731338295988728	NA	NA	single run: no interval defined
+split:H09	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.475334955915696	NA	NA	single run: no interval defined
+split:H09	none			tl4	D5-D6	all pairs	pearson	1	0.855891504968358	NA	NA	single run: no interval defined
+split:H09	none			tl4	D5-D6	all pairs	spearman	1	0.826272148031771	NA	NA	single run: no interval defined
+split:H09	none			tl4	D5-D6	all pairs	ccc	1	0.852834528098286	NA	NA	single run: no interval defined
+split:H09	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.855891504968358	NA	NA	single run: no interval defined
+split:H09	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.826272148031771	NA	NA	single run: no interval defined
+split:H09	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.852834528098286	NA	NA	single run: no interval defined
+split:H09	none			tl4	F7-D6	all pairs	pearson	1	0.910781238129713	NA	NA	single run: no interval defined
+split:H09	none			tl4	F7-D6	all pairs	spearman	1	0.894557288744249	NA	NA	single run: no interval defined
+split:H09	none			tl4	F7-D6	all pairs	ccc	1	0.908758901924921	NA	NA	single run: no interval defined
+split:H09	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.910781238129713	NA	NA	single run: no interval defined
+split:H09	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.894557288744249	NA	NA	single run: no interval defined
+split:H09	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.908758901924921	NA	NA	single run: no interval defined
+split:H09	none			tl4	M8-D6	all pairs	pearson	1	0.893252505623445	NA	NA	single run: no interval defined
+split:H09	none			tl4	M8-D6	all pairs	spearman	1	0.874038329654983	NA	NA	single run: no interval defined
+split:H09	none			tl4	M8-D6	all pairs	ccc	1	0.892551560017042	NA	NA	single run: no interval defined
+split:H09	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.893252505623445	NA	NA	single run: no interval defined
+split:H09	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.874038329654983	NA	NA	single run: no interval defined
+split:H09	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.892551560017042	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	D5-D6	all pairs	pearson	1	0.855891504968358	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	D5-D6	all pairs	spearman	1	0.826272148031771	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	D5-D6	all pairs	ccc	1	0.852834528098286	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.855891504968358	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.826272148031771	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.852834528098286	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	F7-D6	all pairs	pearson	1	0.910781238129713	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	F7-D6	all pairs	spearman	1	0.894557288744249	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	F7-D6	all pairs	ccc	1	0.908758901924921	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.910781238129713	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.894557288744249	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.908758901924921	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	M8-D6	all pairs	pearson	1	0.893252505623445	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	M8-D6	all pairs	spearman	1	0.874038329654983	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	M8-D6	all pairs	ccc	1	0.892551560017042	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.893252505623445	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.874038329654983	NA	NA	single run: no interval defined
+split:H09	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.892551560017042	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.872209288374884	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.830287160687789	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.868633083060319	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.872209288374884	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.830287160687789	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.868633083060319	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.9129090860954	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.895390216835621	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.910975509252402	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.9129090860954	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.895390216835621	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.910975509252402	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.889415655424205	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.875843838451851	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.888673191833101	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.889415655424205	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.875843838451851	NA	NA	single run: no interval defined
+split:H09	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.888673191833101	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.806031411695051	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.793660981305221	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.7987924685222	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.806031411695051	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.793660981305221	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.7987924685222	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.904019570483158	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.89236504663453	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.901581763430811	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.904019570483158	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.89236504663453	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.901581763430811	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.851502363758594	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.824064236846058	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.847974226507899	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.851502363758594	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.824064236846058	NA	NA	single run: no interval defined
+split:H09	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.847974226507899	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	D5-D6	all pairs	pearson	1	0.814930321837027	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	D5-D6	all pairs	spearman	1	0.812891425226807	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	D5-D6	all pairs	ccc	1	0.814327155338342	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	D5-D6	pairs sharing nothing	pearson	1	0.814930321837027	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	D5-D6	pairs sharing nothing	spearman	1	0.812891425226807	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	D5-D6	pairs sharing nothing	ccc	1	0.814327155338342	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	F7-D6	all pairs	pearson	1	0.888495273593623	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	F7-D6	all pairs	spearman	1	0.848956199395181	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	F7-D6	all pairs	ccc	1	0.883212204800387	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	F7-D6	pairs sharing nothing	pearson	1	0.888495273593623	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	F7-D6	pairs sharing nothing	spearman	1	0.848956199395181	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	F7-D6	pairs sharing nothing	ccc	1	0.883212204800387	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	M8-D6	all pairs	pearson	1	0.852683607995061	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	M8-D6	all pairs	spearman	1	0.806477416837382	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	M8-D6	all pairs	ccc	1	0.848377823325862	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	M8-D6	pairs sharing nothing	pearson	1	0.852683607995061	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	M8-D6	pairs sharing nothing	spearman	1	0.806477416837382	NA	NA	single run: no interval defined
+split:H10	legacy_automatic			tl4	M8-D6	pairs sharing nothing	ccc	1	0.848377823325862	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	D5-D6	all pairs	pearson	1	0.0730643316213605	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	D5-D6	all pairs	spearman	1	0.752076324354676	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	D5-D6	all pairs	ccc	1	0.00817470865624555	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	D5-D6	pairs sharing nothing	pearson	1	0.0730643316213605	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	D5-D6	pairs sharing nothing	spearman	1	0.752076324354676	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	D5-D6	pairs sharing nothing	ccc	1	0.00817470865624555	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	F7-D6	all pairs	pearson	1	0.0796346753108168	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	F7-D6	all pairs	spearman	1	0.756828602087601	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	F7-D6	all pairs	ccc	1	0.0105325058790283	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	F7-D6	pairs sharing nothing	pearson	1	0.0796346753108168	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	F7-D6	pairs sharing nothing	spearman	1	0.756828602087601	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	F7-D6	pairs sharing nothing	ccc	1	0.0105325058790283	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	M8-D6	all pairs	pearson	1	0.198473555912004	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	M8-D6	all pairs	spearman	1	0.752326602282704	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	M8-D6	all pairs	ccc	1	0.0605821388919219	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	M8-D6	pairs sharing nothing	pearson	1	0.198473555912004	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	M8-D6	pairs sharing nothing	spearman	1	0.752326602282704	NA	NA	single run: no interval defined
+split:H10	legacy_manual			tl4	M8-D6	pairs sharing nothing	ccc	1	0.0605821388919219	NA	NA	single run: no interval defined
+split:H10	none			tl4	D5-D6	all pairs	pearson	1	0.881092033545269	NA	NA	single run: no interval defined
+split:H10	none			tl4	D5-D6	all pairs	spearman	1	0.836357428543557	NA	NA	single run: no interval defined
+split:H10	none			tl4	D5-D6	all pairs	ccc	1	0.879301601247152	NA	NA	single run: no interval defined
+split:H10	none			tl4	D5-D6	pairs sharing nothing	pearson	1	0.881092033545269	NA	NA	single run: no interval defined
+split:H10	none			tl4	D5-D6	pairs sharing nothing	spearman	1	0.836357428543557	NA	NA	single run: no interval defined
+split:H10	none			tl4	D5-D6	pairs sharing nothing	ccc	1	0.879301601247152	NA	NA	single run: no interval defined
+split:H10	none			tl4	F7-D6	all pairs	pearson	1	0.896655077326278	NA	NA	single run: no interval defined
+split:H10	none			tl4	F7-D6	all pairs	spearman	1	0.870071212564628	NA	NA	single run: no interval defined
+split:H10	none			tl4	F7-D6	all pairs	ccc	1	0.893827748093014	NA	NA	single run: no interval defined
+split:H10	none			tl4	F7-D6	pairs sharing nothing	pearson	1	0.896655077326278	NA	NA	single run: no interval defined
+split:H10	none			tl4	F7-D6	pairs sharing nothing	spearman	1	0.870071212564628	NA	NA	single run: no interval defined
+split:H10	none			tl4	F7-D6	pairs sharing nothing	ccc	1	0.893827748093014	NA	NA	single run: no interval defined
+split:H10	none			tl4	M8-D6	all pairs	pearson	1	0.885401465416923	NA	NA	single run: no interval defined
+split:H10	none			tl4	M8-D6	all pairs	spearman	1	0.832689493707931	NA	NA	single run: no interval defined
+split:H10	none			tl4	M8-D6	all pairs	ccc	1	0.878666878775812	NA	NA	single run: no interval defined
+split:H10	none			tl4	M8-D6	pairs sharing nothing	pearson	1	0.885401465416923	NA	NA	single run: no interval defined
+split:H10	none			tl4	M8-D6	pairs sharing nothing	spearman	1	0.832689493707931	NA	NA	single run: no interval defined
+split:H10	none			tl4	M8-D6	pairs sharing nothing	ccc	1	0.878666878775812	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	D5-D6	all pairs	pearson	1	0.881092033545269	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	D5-D6	all pairs	spearman	1	0.836357428543557	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	D5-D6	all pairs	ccc	1	0.879301601247152	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.881092033545269	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.836357428543557	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.879301601247152	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	F7-D6	all pairs	pearson	1	0.896655077326278	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	F7-D6	all pairs	spearman	1	0.870071212564628	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	F7-D6	all pairs	ccc	1	0.893827748093014	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.896655077326278	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.870071212564628	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.893827748093014	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	M8-D6	all pairs	pearson	1	0.885401465416923	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	M8-D6	all pairs	spearman	1	0.832689493707931	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	M8-D6	all pairs	ccc	1	0.878666878775812	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.885401465416923	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.832689493707931	NA	NA	single run: no interval defined
+split:H10	none	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.878666878775812	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	D5-D6	all pairs	pearson	1	0.896356633058348	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	D5-D6	all pairs	spearman	1	0.831426202321725	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	D5-D6	all pairs	ccc	1	0.893310074971421	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	pearson	1	0.896356633058348	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	spearman	1	0.831426202321725	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	D5-D6	pairs sharing nothing	ccc	1	0.893310074971421	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	F7-D6	all pairs	pearson	1	0.897004247077911	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	F7-D6	all pairs	spearman	1	0.873134328358209	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	F7-D6	all pairs	ccc	1	0.894065212911812	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	pearson	1	0.897004247077911	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	spearman	1	0.873134328358209	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	F7-D6	pairs sharing nothing	ccc	1	0.894065212911812	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	M8-D6	all pairs	pearson	1	0.887203298993411	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	M8-D6	all pairs	spearman	1	0.83561603745976	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	M8-D6	all pairs	ccc	1	0.880033116133422	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	pearson	1	0.887203298993411	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	spearman	1	0.83561603745976	NA	NA	single run: no interval defined
+split:H10	batch_in_model	BD		tl4	M8-D6	pairs sharing nothing	ccc	1	0.880033116133422	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	D5-D6	all pairs	pearson	1	0.861474434111027	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	D5-D6	all pairs	spearman	1	0.797165429989858	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	D5-D6	all pairs	ccc	1	0.859561359422138	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	D5-D6	pairs sharing nothing	pearson	1	0.861474434111027	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	D5-D6	pairs sharing nothing	spearman	1	0.797165429989858	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	D5-D6	pairs sharing nothing	ccc	1	0.859561359422138	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	F7-D6	all pairs	pearson	1	0.86341699399173	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	F7-D6	all pairs	spearman	1	0.82807879143757	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	F7-D6	all pairs	ccc	1	0.861334483817821	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	F7-D6	pairs sharing nothing	pearson	1	0.86341699399173	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	F7-D6	pairs sharing nothing	spearman	1	0.82807879143757	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	F7-D6	pairs sharing nothing	ccc	1	0.861334483817821	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	M8-D6	all pairs	pearson	1	0.86020338298196	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	M8-D6	all pairs	spearman	1	0.812603427107244	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	M8-D6	all pairs	ccc	1	0.858341409839989	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	M8-D6	pairs sharing nothing	pearson	1	0.86020338298196	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	M8-D6	pairs sharing nothing	spearman	1	0.812603427107244	NA	NA	single run: no interval defined
+split:H10	supplied_controls			tl4	M8-D6	pairs sharing nothing	ccc	1	0.858341409839989	NA	NA	single run: no interval defined

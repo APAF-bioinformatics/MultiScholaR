@@ -1,0 +1,9 @@
+run	option	replica	primary_ok	nuisance_missing
+qbal_legacy_automatic	legacy_automatic	FALSE	TRUE	protocol
+qbal_legacy_manual	legacy_manual	FALSE	TRUE	protocol
+qbal_groups_all_features	groups_all_features	FALSE	TRUE	protocol
+qbal_first_pass_nulls	first_pass_nulls	FALSE	TRUE	protocol
+qbal_none	none	FALSE	TRUE	protocol
+qbal_batch_in_model_designBD	batch_in_model	FALSE	TRUE	protocol
+qbal_groups_all_features_batch_designBD	groups_all_features_batch	FALSE	TRUE	protocol
+qbal_none_designBD	none	FALSE	TRUE	protocol

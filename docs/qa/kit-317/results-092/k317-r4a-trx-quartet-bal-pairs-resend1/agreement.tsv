@@ -1,0 +1,14 @@
+set	unit	option_a	option_b	assay	contrast	jaccard	n_both_tested	pearson	spearman
+quartet_bal	qbal	legacy_automatic	legacy_manual	all	D5-D6	0.938554902332638	25100	0.999450023400454	0.999057560512025
+quartet_bal	qbal	legacy_automatic	groups_all_features	all	D5-D6	0.83105898274501	25100	0.988716056797327	0.966311783359312
+quartet_bal	qbal	legacy_automatic	first_pass_nulls	all	D5-D6	0.917802609255251	25100	0.998998975030494	0.996234440296779
+quartet_bal	qbal	legacy_automatic	none	all	D5-D6	0.741696716644525	25100	0.998421436810006	0.996009350080628
+quartet_bal	qbal	legacy_manual	groups_all_features	all	D5-D6	0.814071219007076	25100	0.988400311283479	0.967613768390264
+quartet_bal	qbal	legacy_manual	first_pass_nulls	all	D5-D6	0.869708179202631	25100	0.998040347381953	0.994513481037535
+quartet_bal	qbal	legacy_manual	none	all	D5-D6	0.788365837256221	25100	0.999091241090764	0.996737851429672
+quartet_bal	qbal	groups_all_features	first_pass_nulls	all	D5-D6	0.869700505639829	25100	0.992595950982241	0.978325738751632
+quartet_bal	qbal	groups_all_features	none	all	D5-D6	0.6758527086038	25100	0.9867603620779	0.962550255489653
+quartet_bal	qbal	first_pass_nulls	none	all	D5-D6	0.689998233943604	25100	0.996940591494661	0.991235373289655
+quartet_bal	qbal	batch_in_model	groups_all_features_batch	all	D5-D6	0.511240267573199	25100	0.918230218533356	0.830999692467165
+quartet_bal	qbal	batch_in_model	none	all	D5-D6	0.652752268046975	25100	0.998461902659799	0.997505499453173
+quartet_bal	qbal	groups_all_features_batch	none	all	D5-D6	0.591180420832711	25100	0.915481331980776	0.829204805327952

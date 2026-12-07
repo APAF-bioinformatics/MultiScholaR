@@ -1,0 +1,31 @@
+pair_group	option	assay	contrast	reading	measure	n_pairs	median	lower	upper	basis
+level:quartet_batch	legacy_automatic	all	D5-D6	all pairs	pearson	210	0.734858176341908	0.475598598704669	0.834905557779939	p2.5-p97.5
+level:quartet_batch	legacy_automatic	all	D5-D6	all pairs	spearman	210	0.691972392909389	0.52784287338255	0.768315969467618	p2.5-p97.5
+level:quartet_batch	legacy_automatic	all	D5-D6	all pairs	ccc	210	0.729753046581597	0.463567437341409	0.831765680871227	p2.5-p97.5
+level:quartet_batch	legacy_automatic	all	D5-D6	pairs sharing nothing	pearson	210	0.734858176341908	0.475598598704669	0.834905557779939	p2.5-p97.5
+level:quartet_batch	legacy_automatic	all	D5-D6	pairs sharing nothing	spearman	210	0.691972392909389	0.52784287338255	0.768315969467618	p2.5-p97.5
+level:quartet_batch	legacy_automatic	all	D5-D6	pairs sharing nothing	ccc	210	0.729753046581597	0.463567437341409	0.831765680871227	p2.5-p97.5
+level:quartet_batch	legacy_manual	all	D5-D6	all pairs	pearson	210	0.739140621082757	0.479580441865201	0.833075785550622	p2.5-p97.5
+level:quartet_batch	legacy_manual	all	D5-D6	all pairs	spearman	210	0.693277353554905	0.524900881099515	0.769418146082982	p2.5-p97.5
+level:quartet_batch	legacy_manual	all	D5-D6	all pairs	ccc	210	0.730960280242116	0.463587702985168	0.828122183198973	p2.5-p97.5
+level:quartet_batch	legacy_manual	all	D5-D6	pairs sharing nothing	pearson	210	0.739140621082757	0.479580441865201	0.833075785550622	p2.5-p97.5
+level:quartet_batch	legacy_manual	all	D5-D6	pairs sharing nothing	spearman	210	0.693277353554905	0.524900881099515	0.769418146082982	p2.5-p97.5
+level:quartet_batch	legacy_manual	all	D5-D6	pairs sharing nothing	ccc	210	0.730960280242116	0.463587702985168	0.828122183198973	p2.5-p97.5
+level:quartet_batch	groups_all_features	all	D5-D6	all pairs	pearson	210	0.758837900813327	0.356822032477483	0.85101596407461	p2.5-p97.5
+level:quartet_batch	groups_all_features	all	D5-D6	all pairs	spearman	210	0.697168563015483	0.527282555207472	0.773102692111786	p2.5-p97.5
+level:quartet_batch	groups_all_features	all	D5-D6	all pairs	ccc	210	0.746756407113803	0.215811946042315	0.850472829478673	p2.5-p97.5
+level:quartet_batch	groups_all_features	all	D5-D6	pairs sharing nothing	pearson	210	0.758837900813327	0.356822032477483	0.85101596407461	p2.5-p97.5
+level:quartet_batch	groups_all_features	all	D5-D6	pairs sharing nothing	spearman	210	0.697168563015483	0.527282555207472	0.773102692111786	p2.5-p97.5
+level:quartet_batch	groups_all_features	all	D5-D6	pairs sharing nothing	ccc	210	0.746756407113803	0.215811946042315	0.850472829478673	p2.5-p97.5
+level:quartet_batch	first_pass_nulls	all	D5-D6	all pairs	pearson	66	0.761528951739378	0.356271128905354	0.848727338681458	p2.5-p97.5
+level:quartet_batch	first_pass_nulls	all	D5-D6	all pairs	spearman	66	0.696636906445395	0.534153124189349	0.739424237129918	p2.5-p97.5
+level:quartet_batch	first_pass_nulls	all	D5-D6	all pairs	ccc	66	0.754123683428313	0.205865850336481	0.843194442764256	p2.5-p97.5
+level:quartet_batch	first_pass_nulls	all	D5-D6	pairs sharing nothing	pearson	66	0.761528951739378	0.356271128905354	0.848727338681458	p2.5-p97.5
+level:quartet_batch	first_pass_nulls	all	D5-D6	pairs sharing nothing	spearman	66	0.696636906445395	0.534153124189349	0.739424237129918	p2.5-p97.5
+level:quartet_batch	first_pass_nulls	all	D5-D6	pairs sharing nothing	ccc	66	0.754123683428313	0.205865850336481	0.843194442764256	p2.5-p97.5
+level:quartet_batch	none	all	D5-D6	all pairs	pearson	210	0.817055822292291	0.672149252259804	0.86554625476034	p2.5-p97.5
+level:quartet_batch	none	all	D5-D6	all pairs	spearman	210	0.696921931364287	0.550584412058903	0.772814521384057	p2.5-p97.5
+level:quartet_batch	none	all	D5-D6	all pairs	ccc	210	0.810738201652764	0.643481058003515	0.863756157109681	p2.5-p97.5
+level:quartet_batch	none	all	D5-D6	pairs sharing nothing	pearson	210	0.817055822292291	0.672149252259804	0.86554625476034	p2.5-p97.5
+level:quartet_batch	none	all	D5-D6	pairs sharing nothing	spearman	210	0.696921931364287	0.550584412058903	0.772814521384057	p2.5-p97.5
+level:quartet_batch	none	all	D5-D6	pairs sharing nothing	ccc	210	0.810738201652764	0.643481058003515	0.863756157109681	p2.5-p97.5

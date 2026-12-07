@@ -1,0 +1,6 @@
+run	set	unit	level	option	status	assay	k	S_df_ratio	S_ratio	D_w_ratio	nuisance_r2	group_r2	chance_none	n_calls	false_calls	true_calls	tpr_denominator	fdp	tpr
+tmt_tech-full_technical_replicates	tmt_tech	tmt_tech-full		technical_replicates	completed	all	14	7.28480763956496	228.776742296375	0.0508015366050057	0.0278762927140284	0.0292981025975587	0.0233623774972943	36	1	35	40	0.0277777777777778	0.875
+tmt_tech-full_none	tmt_tech	tmt_tech-full		none	completed	all	0	1	1	1	0.263713193536917	0.00052041431335066	0.0233623774972943	7	0	7	40	0	0.175
+tmt_tech-full_batch_in_model_designBD	tmt_tech	tmt_tech-full		batch_in_model	completed	all	0	NA	NA	NA	0.263713193536917	0.00052041431335066	0.0233623774972943	20	0	20	40	0	0.5
+tmt_tech-full_groups_all_features_batch_designBD	tmt_tech	tmt_tech-full		groups_all_features_batch	completed	all	14	7.28480763956496	228.776742296375	0.0508015366050057	0.0278762927140284	0.0292981025975587	0.0233623774972943	36	1	35	40	0.0277777777777778	0.875
+tmt_tech-full_none_designBD	tmt_tech	tmt_tech-full		none	completed	all	0	1	1	1	0.263713193536917	0.00052041431335066	0.0233623774972943	7	0	7	40	0	0.175
