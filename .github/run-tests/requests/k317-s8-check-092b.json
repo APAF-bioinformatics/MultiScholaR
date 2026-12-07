@@ -1,0 +1,32 @@
+{
+  "requested_by": "KIT-317 0.9.2 S8 artifact check (R-12), instrument-defect re-run 1 of 3 (VAL-54): output path moved inside the existing input folder; same package_commit and script",
+  "label": "KIT-317 0.9.2 S8 check (R-12) re-run b: pinned k317-check-artifacts.R on 21 jobs",
+  "package_commit": "3e14fb78c4eb91bd424a4c0de3dbbe140e3e6b4a",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/kit-317/harness/k317-check-artifacts.R",
+      "args": [
+        "docs/qa/kit-317/s8-input",
+        "docs/qa/kit-317/s8-input/input-manifest.tsv",
+        "21",
+        "docs/qa/kit-317/s8-input/s8.tsv"
+      ],
+      "env": {},
+      "out": "docs/qa/kit-317/s8-input",
+      "out_pattern": "s8\\.tsv$",
+      "timeout_minutes": 10
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
