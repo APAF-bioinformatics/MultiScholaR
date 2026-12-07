@@ -1,0 +1,46 @@
+{
+  "requested_by": "VAL-410 apply phase R-E (A45): R-B repeat for the two files KIT-321 does not touch (enrich, saved-da); omic-da and summary are in g1; nothing applied",
+  "label": "VAL-410 A45 R-E R-B repeat",
+  "package_commit": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-e-rb",
+        "test-omic-enrich-module.R",
+        "MULTISCHOLAR_KIT107_W1_DUMP",
+        "MULTISCHOLAR_KIT113_W1_DUMP"
+      ],
+      "env": {},
+      "out": "out-e-rb",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 70
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-e-rb",
+        "test-workflow-saved-da.R",
+        "MULTISCHOLAR_KIT112_W1_DUMP"
+      ],
+      "env": {},
+      "out": "out-e-rb",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    }
+  ]
+}

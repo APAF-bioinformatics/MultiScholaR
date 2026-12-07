@@ -1,0 +1,41 @@
+{
+  "requested_by": "VAL-410 apply phase R-E (A45): R-A2/R-A3 repeat (notebook re-render, KIT-073/094 generators) on the KIT-321 tree; nothing applied",
+  "label": "VAL-410 A45 R-E R-A repeat",
+  "package_commit": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/ra-rerender.R",
+      "args": [
+        "out-ra-e/rerender"
+      ],
+      "env": {},
+      "out": "out-ra-e/rerender",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 25
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/gen-fixtures.R",
+      "args": [
+        "out-ra-e/fixtures"
+      ],
+      "env": {},
+      "out": "out-ra-e/fixtures",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    }
+  ]
+}

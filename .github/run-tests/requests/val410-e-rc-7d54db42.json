@@ -1,0 +1,34 @@
+{
+  "requested_by": "VAL-410 apply phase R-E (A45): R-C repeat (prot-norm-core) on the KIT-321 tree; nothing applied",
+  "label": "VAL-410 A45 R-E R-C repeat",
+  "package_commit": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-e-rc",
+        "test-prot-norm-core.R",
+        "MULTISCHOLAR_KIT111_W1_DUMP",
+        "MULTISCHOLAR_KIT105_W3_DUMP=1"
+      ],
+      "env": {},
+      "out": "out-e-rc",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 90
+    }
+  ]
+}
