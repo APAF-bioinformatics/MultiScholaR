@@ -30,3 +30,4 @@ COUNTED TOTAL		125.25	19 jobs (exact from job-seconds; the rounded rows sum to 1
 COUNTED	47764424269	2.03	k317-r2cox-amend (Cox amendment 2, VAL-702); job-seconds 1828 x 4 / 3600 (k317-counted-092/job-seconds.txt); worst case declared 5.3
 COUNTED TOTAL WITH AMENDMENT		127.28	20 jobs: 125.25 + 2.03 (114552 job-seconds x 4 / 3600 exactly 127.28) of the 160 ceiling (VAL-704, results audit A11)
 HARNESS TESTS (not counted)	47762647089	0.84	G3 Cox harness tests k317h-cox-6a68fc59; job-seconds 754 x 4 / 3600; allowance named in VAL-704 (R-18); counted total with G3 inside 128.12 of 160
+REPORT STEP (not counted)	47775112255	0.93	k317-report-092 (replica check + report filter on 19 score folders); job-seconds 838 (plan 27 + scripts 775 + results 36, gh job timestamps) x 4 / 3600 = 0.931; not a counted request (RS-07)
