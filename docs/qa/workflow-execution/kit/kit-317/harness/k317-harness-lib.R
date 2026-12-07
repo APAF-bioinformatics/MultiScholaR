@@ -183,33 +183,66 @@ k317SuppliedChecks <- function(none_ids, sup_ids, controls, n_exempt) {
 #' record says it could not match (its not-found reasons when the clean-up map was in force, else its unmatched entries). A list the harness
 #' builds from the import identifiers can never be "in a group only" or "not in the table", so those two reasons must read 0.
 #' `reasons_required`: a route that rewrites keys (Cox) must carry the reasons; their absence means the app does not carry the list through
-#' the clean-up, and the cell check fails.
+#' the clean-up, and the cell check fails. A reason name outside the five of KIT-322 (or a reasons object without names) fails the check:
+#' a renamed class must never disable the zero rule silently. Every input is read with a length guard (a failed or refused cell has none).
+K317_REASON_NAMES <- c("removed_by_a_step", "in_a_group_only", "merged_not_all_listed", "dropped_by_cleanup", "not_in_table")
 K317_REASONS_NEVER <- c("in_a_group_only", "not_in_table")
+k317Int1 <- function(x) if (length(x) != 1L) NA_integer_ else suppressWarnings(as.integer(x))
 k317ExpectedFound <- function(listed, unmatched = NA_integer_, reasons = NULL) {
+    listed <- k317Int1(listed); unmatched <- k317Int1(unmatched)
     if (length(reasons)) {
-        r <- unlist(reasons); r <- stats::setNames(as.integer(r), names(r))
-        return(list(expected = as.integer(listed) - sum(r, na.rm = TRUE), basis = "reasons",
-                    never_seen = sum(r[names(r) %in% K317_REASONS_NEVER], na.rm = TRUE)))
+        r <- unlist(reasons)
+        nm <- names(r); if (is.null(nm)) nm <- rep("", length(r))
+        unknown <- unique(nm[!(nm %in% K317_REASON_NAMES)])
+        v <- suppressWarnings(as.integer(r))
+        return(list(expected = if (length(unknown) || anyNA(v)) NA_integer_ else listed - sum(v), basis = "reasons", unknown = unknown,
+                    never_seen = sum(v[nm %in% K317_REASONS_NEVER], na.rm = TRUE)))
     }
-    if (!is.na(unmatched)) return(list(expected = as.integer(listed) - as.integer(unmatched), basis = "unmatched", never_seen = 0L))
-    list(expected = NA_integer_, basis = "not recorded", never_seen = 0L)
+    if (!is.na(unmatched) && !is.na(listed)) return(list(expected = listed - unmatched, basis = "unmatched", unknown = character(), never_seen = 0L))
+    list(expected = NA_integer_, basis = "not recorded", unknown = character(), never_seen = 0L)
 }
 k317FoundCheck <- function(listed, found, unmatched = NA_integer_, reasons = NULL, reasons_required = FALSE) {
+    listed <- k317Int1(listed); found <- k317Int1(found)
     if (is.na(found)) return(NA)
     if (isTRUE(reasons_required) && !length(reasons)) return(FALSE)
     e <- k317ExpectedFound(listed, unmatched, reasons)
-    if (is.na(e$expected)) return(if (identical(as.integer(found), as.integer(listed))) TRUE else NA)      # nothing unmatched recorded: found must be the listed count
-    identical(as.integer(found), as.integer(e$expected)) && e$never_seen == 0L
+    if (length(e$unknown) || (identical(e$basis, "reasons") && is.na(e$expected))) return(FALSE)      # an unreadable reasons object is a failed check, not a skipped one
+    if (is.na(e$expected)) return(if (!is.na(listed) && identical(found, listed)) TRUE else NA)      # nothing unmatched recorded: found must be the listed count
+    identical(found, e$expected) && e$never_seen == 0L
+}
+#' C5 (VAL-699 M8): the count kept by exemption equals the protected_kept of the LAST protected filter (not the sum of the filters').
+k317KeptCheck <- function(kept, last_protected_kept) {
+    kept <- k317Int1(kept); last <- k317Int1(last_protected_kept)
+    if (is.na(kept) || is.na(last)) return(NA)
+    identical(kept, last)
 }
 
-#' KIT-317 amendment (R-02): the species table of a data set for the truth tables. The Cox loader takes the data set; the others take the
-#' data directory only. A failure is never swallowed for a unit whose declared reading needs the species (Cox, `k295FrameRules`):
-#' it stops the unit's scorer wiring, which writes scorer-error.txt. For any other unit it returns NULL and the error text.
+#' The controls_check of one supplied cell (as read back from record.json, `simplifyVector = FALSE`) as integers; absent fields are integer(0).
+k317ControlsPair <- function(cc) {
+    as_int <- function(x) suppressWarnings(as.integer(as.character(x)))
+    list(runner = as_int(cc$runner_listed), app = as_int(cc$app_listed), found = as_int(cc$app_found), unmatched = as_int(cc$app_unmatched),
+         reasons = cc$app_reasons, left_out_merged = as_int(cc$app_left_out_merged), left_out_were_controls = as_int(cc$app_left_out_were_controls),
+         kept = as_int(cc$app_kept_by_exemption), last_kept = as_int(cc$app_last_protected_kept))
+}
+
+#' KIT-317 amendment (R-02): the species table of a data set for the truth tables, from the key state the loader returns. The Cox state
+#' (kit-161 `buildKeyState`) is `list(dataset, classes, index, accessions)` with the species as a column of `classes`; the kit-160 state has a
+#' `species` element. The Cox loader takes the data set; the others take the data directory only. For a unit whose declared reading needs the
+#' species (Cox, `k295FrameRules`) a failure, a state without a key/species table, or a table without a "human" value stops the unit's scorer
+#' wiring, which writes scorer-error.txt. For any other unit it returns NULL and the error text.
+k317SpeciesOf <- function(state) {
+    if (!is.null(state$species)) return(state$species)
+    cl <- state$classes
+    if (is.data.frame(cl) && all(c("key", "species") %in% names(cl))) return(cl[, c("key", "species")])
+    NULL
+}
 k317LoadSpecies <- function(loader, data_dir, dataset = NULL, declared = FALSE) {
     err <- NULL
     sp <- tryCatch(
-        if ("dataset_id" %in% names(formals(loader))) loader(data_dir, dataset)$species else loader(data_dir)$species,
+        k317SpeciesOf(if ("dataset_id" %in% names(formals(loader))) loader(data_dir, dataset) else loader(data_dir)),
         error = function(e) { err <<- paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)); NULL })
+    if (is.null(err) && isTRUE(declared) && !(is.data.frame(sp) && all(c("key", "species") %in% names(sp)) && any(sp$species %in% "human")))
+        err <- "the key state holds no key/species table with a human row"
     if (!is.null(err) && isTRUE(declared)) stop("the species table of the data set could not be loaded for the declared species reading: ", err, call. = FALSE)
     list(species = sp, error = err)
 }

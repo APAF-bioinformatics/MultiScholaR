@@ -494,24 +494,27 @@ for (unit_id in unit_ids) {
     # dropping entries); a cell whose record carries no app count is listed as not recorded, not as a mismatch
     sup <- Filter(function(r) identical(r$option, "supplied_controls"), recs)
     if (length(sup)) {
-        as_int <- function(x) suppressWarnings(as.integer(as.character(x)))
-        pair <- lapply(sup, function(r) list(runner = as_int(r$controls_check$runner_listed), app = as_int(r$controls_check$app_listed),
-                                            found = as_int(r$controls_check$app_found), unmatched = as_int(r$controls_check$app_unmatched),
-                                            reasons = r$controls_check$app_reasons))
+        pair <- lapply(sup, function(r) k317ControlsPair(r$controls_check))
         # KIT-317 amendment (R-01): the found count against the count it should have (listed less what the record says it could not match)
         fo <- vapply(pair, function(p) k317FoundCheck(p$app, p$found, p$unmatched, p$reasons, reasons_required = grepl("^cox", set_id, ignore.case = TRUE)), NA)
+        ko <- vapply(pair, function(p) k317KeptCheck(p$kept, p$last_kept), NA)      # C5 (M8)
         fh <- !is.na(fo)
         has <- vapply(pair, function(p) length(p$app) == 1L && !is.na(p$app), logical(1))
         eq <- vapply(pair[has], function(p) identical(p$runner, p$app), logical(1))
         checks <- rbind(checks, data.frame(check = "supplied_listed_count_equals_app_listed", result = if (any(has)) all(eq) else NA,
                                            n_cells_compared = sum(has)))
+        checks <- rbind(checks, data.frame(check = "supplied_kept_equals_last_protected_kept", result = if (any(!is.na(ko))) all(ko[!is.na(ko)]) else NA, n_cells_compared = sum(!is.na(ko))))
         checks <- rbind(checks, data.frame(check = "supplied_found_count_as_expected", result = if (any(fh)) all(fo[fh]) else NA, n_cells_compared = sum(fh)))
         k295Write(data.frame(run = vapply(sup, function(r) as.character(r$run), ""),
             runner_listed = vapply(pair, function(p) as.character(if (length(p$runner)) p$runner else NA), ""),
             app_listed = vapply(pair, function(p) as.character(if (length(p$app)) p$app else "not recorded"), ""),
             app_found = vapply(pair, function(p) as.character(if (length(p$found)) p$found else "not recorded"), ""),
             expected_found = vapply(pair, function(p) as.character(k317ExpectedFound(p$app, p$unmatched, p$reasons)$expected), ""),
-            not_found_reasons = vapply(pair, function(p) if (length(p$reasons)) paste0(names(p$reasons), "=", p$reasons, collapse = ";") else "not recorded", "")),
+            not_found_reasons = vapply(pair, function(p) if (length(p$reasons)) paste0(names(unlist(p$reasons)), "=", unlist(p$reasons), collapse = ";") else "not recorded", ""),
+            left_out_merged = vapply(pair, function(p) as.character(if (length(p$left_out_merged)) p$left_out_merged else "not recorded"), ""),
+            left_out_were_controls = vapply(pair, function(p) as.character(if (length(p$left_out_were_controls)) p$left_out_were_controls else "not recorded"), ""),
+            kept_by_exemption = vapply(pair, function(p) as.character(if (length(p$kept)) p$kept else "not recorded"), ""),
+            last_protected_kept = vapply(pair, function(p) as.character(if (length(p$last_kept)) p$last_kept else "not recorded"), "")),
             file.path(out, "controls-app-count.tsv"))
     }
     checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))
