@@ -343,8 +343,13 @@ k295ControlsCheck <- function(arec, runner_ids = NULL) {
     um <- raw("ruv_control_list_unmatched")      # KIT-317 amendment (R-01): counts only; the entries stay in the job
     n_um <- if (is.null(um)) NA_integer_ else if (is.list(um) && !is.null(um$count)) as.integer(um$count) else length(unlist(um))
     rs <- raw("ruv_control_list_not_found_reasons")
+    kept_last <- NA_integer_      # C5: the protected_kept of the LAST protected filter in the record
+    for (st in arec$steps) { v <- st$outcomes[["protected_kept"]]; if (length(v) == 1L) kept_last <- suppressWarnings(as.integer(v)) }
     list(runner_listed = length(unique(runner_ids)), app_listed = first("ruv_control_list_count"),
-         app_found = first("ruv_control_list_found"), app_unmatched = n_um, app_reasons = if (is.null(rs)) NULL else unlist(rs))
+         app_found = first("ruv_control_list_found"), app_unmatched = n_um,
+         app_reasons = if (is.null(rs)) NULL else as.list(unlist(rs)),      # a named list: jsonlite writes an object, an atomic vector would lose its names
+         app_left_out_merged = first("ruv_control_rows_left_out_merged"), app_left_out_were_controls = first("ruv_control_rows_left_out_were_controls"),
+         app_kept_by_exemption = first("ruv_control_count_kept_by_exemption"), app_last_protected_kept = kept_last)
 }
 
 #' The same check for a cell that stopped at the app's declaration check: the app's own count is in its message
