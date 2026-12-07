@@ -4713,15 +4713,15 @@ test_that("(c) the assay check: lipid compares the session's assay names as a se
 test_that("(c) the table filter: \"Combined\" selects every assay for metab and none for lipid and trx; a long table without friendly_name", {
     value <- function(case, step, output) omicDaW1Case(case)$captures[[step]]$values[[output]]
     expect_identical(value("lipid_main", "table_combined", "da_summary_stats"),
-        "Total lipids: 0\nSignificant (Q < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0")
+        "Total lipids: 0\nSignificant (Q < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0\nNot tested (no value in a compared group): 0")
     expect_identical(value("metab_main", "table_combined", "da_summary_stats"),
-        "Total metabolites: 12\nSignificant (Q < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2")
+        "Total metabolites: 12\nSignificant (Q < 0.050): 8 (66.7%)\n  Up-regulated: 6\n  Down-regulated: 2\nNot tested (no value in a compared group): 0")
     expect_identical(value("trx_main", "table_combined", "da_summary_stats"),
         "Total genes: 0\nSignificant (FDR (BH) < 0.050): 0 (0.0%)\n  Up-regulated: 0\n  Down-regulated: 0")
     # Without friendly_name, lipid's filter fails (its `|` with an absent column) and metab's matches on comparison.
     expect_match(value("lipid_no_friendly", "table", "da_summary_stats"), "^<error> Can't subset rows")
     expect_identical(value("metab_no_friendly", "table", "da_summary_stats"),
-        "Total metabolites: 12\nSignificant (Q < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4")
+        "Total metabolites: 12\nSignificant (Q < 0.050): 8 (66.7%)\n  Up-regulated: 4\n  Down-regulated: 4\nNot tested (no value in a compared group): 0")
 })
 
 test_that("(c, D2) the value each DA server returns today: lipid its outputs, metab its registrations, trx and proteomics their reactive values", {

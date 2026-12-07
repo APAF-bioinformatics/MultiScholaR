@@ -1875,14 +1875,23 @@ omicNormRegisteredAtStart <- function(omic_type, norm) {
 
 test_that("KIT-110 W3 (D3): the frame registers each omic's outputs: lipid's and metab's as W1, trx's as W1 (b-trx) (fails before)", {
     # Lipid and metab: every output their UIs show (W1 (a)), as before.
+    # Since KIT-316 (RUV diagnostics D2 to D8, rendered per assay) and KIT-129 (the k separation plot) the server also
+    # registers outputs that the UI fills in later, so they are not in the UI's frozen output list.
+    ruv_later <- paste0("norm-", c(as.vector(outer(c("ruv_diag_d2", "ruv_diag_d3", "ruv_diag_d3_batch", "ruv_diag_d4",
+        "ruv_diag_d5", "ruv_diag_d6", "ruv_diag_d7", "ruv_diag_d8"), c("_assay1", "_assay2"), paste0)),
+        "ruv_k_separation_plot"))
     for (omic in c("lipidomics", "metabolomics")) {
         expect_identical(omicNormRegisteredAtStart(omic, omicGuiConfig(omic)$norm),
-            sort(omicNormFrozenUi[[if (omic == "lipidomics") "lipid" else "metab"]]$outputs), info = omic)
+            sort(c(omicNormFrozenUi[[if (omic == "lipidomics") "lipid" else "metab"]]$outputs, ruv_later)), info = omic)
     }
     # Trx: the stage grid for two assay rows (P-21), its labels, the log and the RUV QC; the RUV renderers once the
     # grid has results (W1 (b-trx): 34 outputs before, 37 after).
     expect_identical(omicNormRegisteredAtStart("transcriptomics", omicGuiConfig("transcriptomics")$norm),
-        sort(paste0("norm-", c(omicNormImageIds, omicNormLabelIds, "norm_log", "ruv_qc_ui"))))
+        sort(paste0("norm-", c(omicNormImageIds, omicNormLabelIds, "norm_log", "ruv_qc_ui",
+            # KIT-312 (control list), KIT-129 (RUV design panel, k estimate and separation), KIT-316 (diagnostics D1 to D8)
+            "ruv_control_list_count", "ruv_control_list_readonly", "ruv_design_association_table", "ruv_design_summary",
+            "ruv_diag_assay1", paste0(c("ruv_diag_d2", "ruv_diag_d3", "ruv_diag_d3_batch", "ruv_diag_d4", "ruv_diag_d5",
+                "ruv_diag_d6", "ruv_diag_d7", "ruv_diag_d8"), "_assay1"), "ruv_k_estimate_assay1", "ruv_k_separation_plot"))))
 })
 
 test_that("KIT-110 W3 (D4): the frame calls an omic's own run and reset handlers with its settings and callbacks (fails before)", {
