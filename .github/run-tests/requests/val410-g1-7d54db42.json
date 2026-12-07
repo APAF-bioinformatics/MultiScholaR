@@ -1,0 +1,119 @@
+{
+  "requested_by": "VAL-410 apply phase g1 (A45): norm-module, trx-norm, omic-da and omic-summary dumps and lipid/metab/trx GUI freeze on the KIT-321 tree; nothing applied",
+  "label": "VAL-410 A45 g1 KIT-321 tree dumps and GUI freeze",
+  "package_commit": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-omic-norm-module.R",
+        "MULTISCHOLAR_KIT105_W1_DUMP"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 50
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-trx-norm-module.R",
+        "MULTISCHOLAR_KIT110_W1_DUMP"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 50
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-omic-summary-module.R",
+        "MULTISCHOLAR_KIT108_W1_DUMP"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-gui-entry-lipidomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 30
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-gui-entry-metabolomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-g1",
+        "test-gui-entry-transcriptomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-g1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 30
+    }
+  ]
+}
