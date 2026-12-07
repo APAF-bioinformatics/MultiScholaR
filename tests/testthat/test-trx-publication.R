@@ -4,9 +4,9 @@
 # test-trx-kernels.R (each test file runs on its own).
 
 TRX_STORE_SHA256 <- c(
-    trx_edge_12 = "f460b376008219c667fdca32bd1184813ff1f5b8ba8c53d31f45c63b728cb12c",
-    trx_edge_16 = "ac118c0ada3411ad5510efdd385e0ae08a4b6b3cecfb6c9a4ba436c75a7ecf59",
-    trx_screen = "dd058d7bd344e606899f95dac67786ef8a60df473ffede1e71918bdca0d66840")
+    trx_edge_12 = "bf2a7d4560f0cee784cc944be5bb982d2b2266a2311f91882452272108eef0e4",
+    trx_edge_16 = "22332c51b37ec6fa8042def49a0ab4c93bb8381e5c89637016184ca25961690c",
+    trx_screen = "466a41c3c5520992fd58a760d337f8e08482947b1d53e77a9b626bfcc896aeef")
 TRX_PER_GROUP <- c(trx_edge_12 = 3L, trx_edge_16 = 4L, trx_screen = 6L)
 
 trxTestRoot <- function() normalizePath(testthat::test_path("..", ".."), mustWork = FALSE)
