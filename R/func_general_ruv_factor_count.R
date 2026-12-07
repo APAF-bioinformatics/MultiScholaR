@@ -784,9 +784,12 @@ QC_PROTECTED_IDENTITY_PARAMETERS <- RUV_SUPPLIED_LIST_PARAMETERS
 #' filters of every omic. Lipidomics, metabolomics and transcriptomics are declared by their bindings; the four
 #' proteomics filters (DIA peptide intensity and replicate, protein missingness and replicate; DIA, TMT and LFQ) run
 #' through their compute functions and the replay handler branch, which write the list into the object's `args`.
+#' KIT-322: the proteomics accession clean-up also runs a protected variant; it does not filter, it records its key map
+#' for the supplied list.
 #' @noRd
 QC_PROTECTED_OPERATIONS <- c("lipid_intensity_filter", "metab_intensity_filter", "trx_expression_filter",
-    "peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter")
+    "peptide_intensity_filter", "peptide_replicate_filter", "protein_intensity_filter", "protein_replicate_filter",
+    "protein_accession_cleanup")
 
 #' A proteomics quality filter's request split into the supplied controls it protects and its own parameters (KIT-312):
 #' the list and its identity (`RUV_SUPPLIED_LIST_PARAMETERS`) are not arguments of the exported methods, so they leave
@@ -1018,4 +1021,142 @@ warnRuvSuppliedListUnmatched <- function(listed, present, what) {
             class = "ruv_control_ids_unmatched", matched = matched, listed = length(listed), unmatched = unmatched)
     }
     unmatched
+}
+
+#' The reasons a supplied control entry can be not found after the accession clean-up (KIT-322), by the record's names.
+#' @noRd
+RUV_CONTROL_NOT_FOUND_REASONS <- c("removed_by_a_step", "in_a_group_only", "merged_not_all_listed", "dropped_by_cleanup",
+    "not_in_table")
+
+#' The accessions of each id, split on the clean-up's delimiter, as one comparable string per id (sorted, distinct, no
+#' isoform stripping; KIT-322, VAL-700 R2).
+#' @param ids Character ids. @param delim The delimiter the clean-up used.
+#' @return Character, one per id.
+#' @noRd
+ruvAccessionSetKey <- function(ids, delim) {
+    vapply(stringr::str_split(ids, delim), function(parts) {
+        parts <- parts[!is.na(parts) & nzchar(parts)]
+        paste(sort(unique(parts), method = "radix"), collapse = "\n")
+    }, character(1))
+}
+
+#' The accessions of each id, split on the delimiter, with isoform suffixes stripped as the clean-up strips them (KIT-322;
+#' only the member-only test uses it).
+#' @noRd
+ruvAccessionMembers <- function(ids, delim) {
+    lapply(stringr::str_split(ids, delim), function(parts) {
+        parts <- parts[!is.na(parts) & nzchar(parts)]
+        if (length(parts)) unique(cleanIsoformNumber(parts)) else character()
+    })
+}
+
+#' For each present row, the originals of the accession clean-up's key map that the clean-up merged into it (KIT-322).
+#' @param map The clean-up's map (the chosen accession named by the original key). @param present_ids The table's keys.
+#' @return A named list: row key to the originals that contributed to it.
+#' @noRd
+ruvKeyMapRows <- function(map, present_ids) {
+    chosen <- unname(map)
+    kept <- !is.na(chosen) & chosen %in% present_ids
+    split(names(map)[kept], chosen[kept])
+}
+
+#' What becomes of each listed control entry when the table's keys were rewritten by the accession clean-up (KIT-322): the
+#' row it resolves to and its status, in the order of `resolve` (VAL-697, VAL-698 Q1, VAL-700 R2): a present key is that
+#' row; an original of the map resolves to its chosen accession, or is dropped by the clean-up (`NA`, checked first) or
+#' removed by a step; a chosen accession that is not present was removed by a step; a whole group in another accession
+#' order resolves as that group only when exactly one original has that set of accessions; otherwise an entry that
+#' shares an accession with an original (isoform suffixes stripped) is only inside a group, else not in the table.
+#' @param listed The listed entries (canonical). @param present_ids The table's keys. @param map,delim The clean-up's map and delimiter.
+#' @return `list(row, status, originals_listed)`: per entry the row it resolves to (NA when none) and its status
+#'   (`direct`, `translated` or a `RUV_CONTROL_NOT_FOUND_REASONS` name); the originals some entry names (R3).
+#' @noRd
+ruvClassifyControlEntries <- function(listed, present_ids, map, delim) {
+    originals <- names(map)
+    chosen <- unname(map)
+    original_sets <- ruvAccessionSetKey(originals, delim)
+    members <- unique(unlist(ruvAccessionMembers(originals, delim), use.names = FALSE))
+    original_of <- function(entry) {
+        if (entry %in% originals) return(entry)
+        found <- originals[original_sets == ruvAccessionSetKey(entry, delim)]
+        if (length(found) == 1L) found else NA_character_
+    }
+    one <- function(entry) {
+        if (entry %in% present_ids) return(c(row = entry, status = "direct", original = original_of(entry)))
+        original <- original_of(entry)
+        if (!is.na(original)) {
+            selected <- map[[original]]
+            if (is.na(selected)) return(c(row = NA, status = "dropped_by_cleanup", original = original))
+            if (selected %in% present_ids) return(c(row = selected, status = "translated", original = original))
+            return(c(row = NA, status = "removed_by_a_step", original = original))
+        }
+        if (entry %in% chosen[!is.na(chosen)]) return(c(row = NA, status = "removed_by_a_step", original = NA))
+        shared <- any(ruvAccessionMembers(entry, delim)[[1L]] %in% members)
+        c(row = NA, status = if (shared) "in_a_group_only" else "not_in_table", original = NA)
+    }
+    resolved <- vapply(listed, one, c(row = "", status = "", original = ""))
+    if (!length(listed)) resolved <- matrix(character(), nrow = 3L, dimnames = list(c("row", "status", "original"), NULL))
+    named <- unname(resolved["original", ])
+    list(row = unname(resolved["row", ]), status = unname(resolved["status", ]), originals_listed = unique(named[!is.na(named)]))
+}
+
+#' A supplied control list matched against the table as the accession clean-up left it (KIT-322): the rows that are
+#' controls, each entry's status and the merged rows left out. Without the clean-up's key map in `args` (a run with no
+#' supplied list at the clean-up, every route that keeps its key) the entries match as listed, as before. A row into which
+#' the clean-up merged several original groups is a control only if every one of them is listed (some entry equals the
+#' original's string or matches it as the same set of accessions; VAL-698 Q2, VAL-699, VAL-700 R3).
+#' @param listed The canonical list. @param present_ids The table's keys. @param args The object's `args`.
+#' @return `list(in_force, rows, found, status, left_out, left_out_were_controls)`: `rows` flags the table's control rows,
+#'   `found` the entries that name one, `status` the entries' status (NULL without the map).
+#' @noRd
+ruvTranslateControlList <- function(listed, present_ids, args) {
+    present_ids <- as.character(present_ids)
+    map <- args[["protein_accession_key_map", exact = TRUE]]
+    delim <- args[["protein_accession_key_delim", exact = TRUE]]
+    if (is.null(map) || is.null(delim)) {
+        return(list(in_force = FALSE, rows = present_ids %in% listed, found = listed %in% present_ids, status = NULL,
+            left_out = character(), left_out_were_controls = character()))
+    }
+    entries <- ruvClassifyControlEntries(listed, present_ids, map, delim)
+    candidates <- unique(entries$row[!is.na(entries$row)])
+    members <- ruvKeyMapRows(map, present_ids)
+    complete <- vapply(candidates, function(row) length(members[[row]]) < 2L || all(members[[row]] %in% entries$originals_listed),
+        logical(1))
+    left_out <- candidates[!complete]
+    status <- entries$status
+    status[!is.na(entries$row) & entries$row %in% left_out] <- "merged_not_all_listed"
+    list(in_force = TRUE, rows = present_ids %in% setdiff(candidates, left_out), found = status %in% c("direct", "translated"),
+        status = status, left_out = left_out, left_out_were_controls = intersect(left_out, listed))
+}
+
+#' The protected list of a proteomics quality filter as rows of the table it filters (KIT-322): the supplied controls the
+#' filters kept, matched by the rule the RUV step uses (`ruvTranslateControlList`), so a filter protects exactly the rows
+#' that step will use. The list as saved when the table carries no key map.
+#' @param object The `ProteinQuantitativeData` object the filter runs on.
+#' @return Character identifiers, or NULL without a protected list.
+#' @noRd
+qcProtectedRows <- function(object) {
+    listed <- object@args[[QC_PROTECTED_ARGS_KEY]]
+    if (!length(listed)) return(listed)
+    present <- as.character(object@protein_quant_table[[object@protein_id_column]])
+    translation <- ruvTranslateControlList(listed, present, object@args)
+    if (translation$in_force) present[translation$rows] else listed
+}
+
+#' The fields of a record written only when the accession clean-up's key map was in force (KIT-322).
+#' @noRd
+RUV_TRANSLATION_RECORD_FIELDS <- c("ruv_control_list_translated", "ruv_control_list_not_found_reasons",
+    "ruv_control_rows_left_out_merged", "ruv_control_rows_left_out_were_controls")
+
+#' The record fields of a translated control list (KIT-322), written only when the clean-up's map was in force: the entries
+#' that matched through the map, the not-found entries by reason (all five names, a count each) and the merged rows left
+#' out (and, of those, the rows an entry equal to their accession made a control before KIT-322).
+#' @param translation `ruvTranslateControlList()`'s value.
+#' @return A named list.
+#' @noRd
+ruvTranslationRecordFields <- function(translation) {
+    list(ruv_control_list_translated = sum(translation$status == "translated"),
+        ruv_control_list_not_found_reasons = lapply(stats::setNames(RUV_CONTROL_NOT_FOUND_REASONS, RUV_CONTROL_NOT_FOUND_REASONS),
+            function(reason) sum(translation$status == reason)),
+        ruv_control_rows_left_out_merged = length(translation$left_out),
+        ruv_control_rows_left_out_were_controls = length(translation$left_out_were_controls))
 }

@@ -643,13 +643,15 @@ ruvDiagGroupF <- function(values, group) {
 #' @param control_ids The control list of the design, or NULL.
 #' @param technical_replicates Whether the design declares technical replicates.
 #' @param seed The seed of rule L.
+#' @param match_ids The ids matched to the rows (KIT-322: the control rows of a table whose keys the accession clean-up
+#'   rewrote); the control list itself by default. `control_ids` stays the list that is counted and identified.
 #' @return A list with `status` `ok`, `no_list` or `no_control_in_data`.
 #' @noRd
 ruvDiagD5 <- function(values, group, control_ids = NULL, technical_replicates = FALSE,
-    seed = RUV_DIAGNOSTICS_LABEL_SEED) {
+    seed = RUV_DIAGNOSTICS_LABEL_SEED, match_ids = control_ids) {
     if (!length(control_ids)) return(list(status = "no_list"))
     group <- as.character(group)
-    found <- rownames(values) %in% as.character(control_ids)
+    found <- rownames(values) %in% as.character(match_ids)
     if (!any(found)) return(list(status = "no_control_in_data", listed = length(control_ids), found = 0L))
     controls <- values[found, , drop = FALSE]
     tested <- ruvDiagGroupF(controls, group)
@@ -921,11 +923,11 @@ ruvDiagD8Kernel <- function(values, replicate_matrix, k, units = NULL, groups = 
 #'   `too_few_controls` or `k_above_limit`) or `not_computable`.
 #' @noRd
 ruvDiagD8 <- function(values, group, control_ids, k, kernel, technical_replicates = FALSE,
-    seed = RUV_DIAGNOSTICS_LABEL_SEED) {
+    seed = RUV_DIAGNOSTICS_LABEL_SEED, match_ids = control_ids) {
     if (!length(control_ids)) return(list(status = "no_list"))
     group <- as.character(group)
     k <- as.integer(k)
-    ids <- sort(unique(rownames(values)[rownames(values) %in% as.character(control_ids) & rowSums(!is.finite(values)) == 0L]))
+    ids <- sort(unique(rownames(values)[rownames(values) %in% as.character(match_ids) & rowSums(!is.finite(values)) == 0L]))
     usable <- length(ids)
     if (is.na(k) || k < 1L) return(list(status = "no_factor", usable = usable))
     if (usable < RUV_DIAGNOSTICS_D8_CONTROLS || k > RUV_DIAGNOSTICS_D8_MAX_K) {
@@ -1027,7 +1029,8 @@ ruvDiagDesign <- function(design, group_column, units = NULL) {
 #' @return A named list of diagnostics, each a list with a `status`.
 #' @noRd
 computeRuvDiagnostics <- function(values, design, group_column, part = c("cheap", "shuffle"), control_ids = NULL,
-    units = NULL, estimate = NULL, requested = FALSE, deadline = ruvDiagnosticsDeadline(), recorded_timeout = NULL) {
+    units = NULL, estimate = NULL, requested = FALSE, deadline = ruvDiagnosticsDeadline(), recorded_timeout = NULL,
+    match_ids = control_ids) {
     part <- match.arg(part)
     checkmate::assert_matrix(values, mode = "numeric", ncols = nrow(design))
     read <- ruvDiagDesign(design, group_column, units)
@@ -1037,7 +1040,7 @@ computeRuvDiagnostics <- function(values, design, group_column, part = c("cheap"
         return(list(
             d1 = ruvDiagD1(read$group, read$batch, read$declaration),
             d2 = ruvDiagD2(values, read$group, read$batch, read$declaration, technical_replicates = technical),
-            d5 = ruvDiagD5(values, read$group, control_ids, technical_replicates = technical)))
+            d5 = ruvDiagD5(values, read$group, control_ids, technical_replicates = technical, match_ids = match_ids)))
     }
     complete <- sum(rowSums(!is.finite(values)) == 0L)
     saved <- is.list(estimate) && identical(as.integer(estimate$features_used), complete) &&
@@ -1107,7 +1110,8 @@ ruvDiagShuffledNoise <- function(estimate, k, nu0) {
 #' @param design,group_column,control_ids,units As `computeRuvDiagnostics`.
 #' @return `list(d6, d7)` or `list(d8)`.
 #' @noRd
-computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_ids = NULL, units = NULL) {
+computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_ids = NULL, units = NULL,
+    match_ids = control_ids) {
     read <- ruvDiagDesign(design, group_column, units)
     technical <- !is.null(read$units)
     if (isTRUE(run$legacy)) {
@@ -1137,7 +1141,7 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
     }
     if (!isTRUE(run$supplied)) return(list(d8 = list(status = "not_supplied_controls")))
     list(d8 = ruvDiagD8(run$ruv_values[, read$keep, drop = FALSE], read$group, control_ids, run$k, run$kernel,
-        technical_replicates = technical))
+        technical_replicates = technical, match_ids = match_ids))
 }
 
 #' What the diagnostics read from a route's state object, before any normalisation: per assay the matrix, the rows of
@@ -1193,29 +1197,32 @@ ruvDiagnosticsObjectInputs <- function(object, offset = 0) {
 #' @param state The identity of the state the values were read from.
 #' @param deadline Seconds after which an automatic shuffle request stops.
 #' @param recorded_timeout See `computeRuvDiagnostics`.
+#' @param match_ids The control rows to match (KIT-322, `ruvDiagD5`), or NULL for the control list itself.
 #' @return A list: `schema`, `stage`, `part`, `requested`, `state`, the design-derived inputs, `scale`, `control_list`
 #'   (count and sha256 only), `seeds`, `rng_kind`, `package_version` and `assays`.
 #' @noRd
 buildRuvDiagnosticsProduct <- function(stage = c("before", "after"), part = c("cheap", "shuffle"), inputs,
     control_ids = NULL, requested = FALSE, state = NA_character_, deadline = ruvDiagnosticsDeadline(),
-    recorded_timeout = NULL) {
+    recorded_timeout = NULL, match_ids = NULL) {
     stage <- match.arg(stage)
     part <- match.arg(part)
     checkmate::assert_list(inputs$assays, min.len = 1L, names = "unique")
     checkmate::assert_choice(inputs$scale, c("log2_median", "raw_log2_median", "tmm_log_cpm"))
     before <- identical(stage, "before")
     control_ids <- if (length(control_ids)) as.character(control_ids)
+    match_ids <- if (is.null(match_ids)) control_ids else as.character(match_ids)
     computed <- lapply(inputs$assays, function(assay) {
         values <- if (before) ruvDiagnosticScale(assay$values, inputs$scale, assay$offset %||% 0)$values else assay$values
         values[!is.finite(values)] <- NA_real_
         diagnostics <- computeRuvDiagnostics(values, assay$design, inputs$group_column, part, control_ids = control_ids,
             units = assay$units, estimate = assay$estimate, requested = requested, deadline = deadline,
-            recorded_timeout = recorded_timeout)
+            recorded_timeout = recorded_timeout, match_ids = match_ids)
         if (before) return(diagnostics)
         diagnostics$d1 <- NULL
         # a state no RUV step made (the run skipped it): the values after the run, and nothing of a run
         if (is.null(assay$run)) return(diagnostics)
-        c(diagnostics, computeRuvDiagnosticsOfRun(part, assay$run, assay$design, inputs$group_column, control_ids, assay$units))
+        c(diagnostics, computeRuvDiagnosticsOfRun(part, assay$run, assay$design, inputs$group_column, control_ids, assay$units,
+            match_ids = match_ids))
     })
     first <- inputs$assays[[1L]]
     list(schema = RUV_DIAGNOSTICS_SCHEMA, stage = stage, part = part, requested = isTRUE(requested), state = state,

@@ -691,7 +691,9 @@ omicNormRuvResultTags <- function(result, presets, texts) {
         result$control_list$listed - result$control_list$unmatched - (result$control_list$itsd %||% 0L)),
         if (length(result$control_list$itsd)) sprintf(texts[["result_list_itsd"]], as.integer(result$control_list$itsd)),
         if (length(result$control_list$kept) && result$control_list$kept > 0L)
-            sprintf(texts[["result_list_kept"]], as.integer(result$control_list$kept))))), lapply(names(assays), function(name) {
+            sprintf(texts[["result_list_kept"]], as.integer(result$control_list$kept))))),
+        # KIT-322: one line per sentence of a list the accession clean-up's key map translated (none for any other run)
+        lapply(omicNormRuvTranslationText(result$control_list, texts, assays), line), lapply(names(assays), function(name) {
             if (is.null(assays[[name]]$control_count)) return(NULL)
             line(paste(c(if (several) paste(texts[["result_assay"]], name, "-"), texts[["result_controls"]], assays[[name]]$control_count),
                 collapse = " "))
@@ -820,7 +822,28 @@ omicNormRuvControlList <- function(record) {
     if (!is.null(record$ruv_control_count_kept_by_exemption)) out$kept <- as.integer(record$ruv_control_count_kept_by_exemption)
     # KIT-312 (ticket 3.7): the listed identifiers ITSD normalisation removed as internal standards
     if (length(record$ruv_control_list_removed_as_itsd)) out$itsd <- length(record$ruv_control_list_removed_as_itsd)
+    # KIT-322: what the accession clean-up's key map did to the list, when the record states it
+    if (!is.null(record$ruv_control_list_translated)) {
+        out$translated <- as.integer(record$ruv_control_list_translated)
+        out$reasons <- vapply(RUV_CONTROL_NOT_FOUND_REASONS, function(reason)
+            as.integer(record$ruv_control_list_not_found_reasons[[reason]] %||% 0L), integer(1))
+        out$left_out <- as.integer(record$ruv_control_rows_left_out_merged %||% 0L)
+    }
     out
+}
+
+#' The sentences of a list the accession clean-up's key map translated (KIT-322, drafts for the owner's wording pass).
+#' @param control_list `omicNormRuvControlList()`'s value. @param texts The panel's texts. @param assays The result's assays.
+#' @return Character (possibly empty).
+#' @noRd
+omicNormRuvTranslationText <- function(control_list, texts, assays) {
+    if (is.null(control_list$translated)) return(character())
+    rows <- assays[[1L]]$control_count
+    c(if (control_list$translated > 0L) sprintf(texts[["result_list_translated"]], control_list$translated),
+        if (sum(control_list$reasons) > 0L) do.call(sprintf, c(list(texts[["result_list_not_found"]], sum(control_list$reasons)),
+            as.list(unname(control_list$reasons)))),
+        if (control_list$translated > 0L && length(rows) && !is.na(rows)) sprintf(texts[["result_list_controls"]], as.integer(rows)),
+        if (control_list$left_out > 0L) sprintf(texts[["result_list_merged"]], control_list$left_out))
 }
 
 #' A run of a legacy design, for the panel (KIT-129 fourth pass item 4): its name and that the check is not available.

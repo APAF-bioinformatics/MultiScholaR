@@ -199,6 +199,9 @@ workflowRecordStepOutcomes <- function(context, state, operation, record, sizes)
                 ruv_first_pass_rule = if (identical(saved$parameters$ruv_design, "first_pass_nulls")) "limma_f_test_groups",
                 ruv_da_method = workflowRuvDaMethodOfArgs(record$data$slots$args),
                 ruv_batch_column = saved$parameters$ruv_batch_column, ruv_batch_levels = saved$parameters$ruv_batch_levels)
+            # KIT-322: what the accession clean-up's key map did to a supplied list (written only when the map was in force).
+            translated <- result[intersect(names(result), RUV_TRANSLATION_RECORD_FIELDS)]
+            if (length(translated)) outcomes[names(translated)] <- translated
             # KIT-313: the first-pass rule's share, floor and estimator as their own fields, and the joint check (this design only).
             if (!is.null(result$ruv_first_pass)) outcomes[names(result$ruv_first_pass)] <- result$ruv_first_pass
         }

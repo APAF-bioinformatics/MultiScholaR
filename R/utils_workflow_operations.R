@@ -275,6 +275,8 @@ protectedFilterOperation <- function(name, binding) {
         peptide_replicate_filter = diaPeptideReplicateFilterOperation(protected = TRUE),
         protein_intensity_filter = diaProteinIntensityFilterOperation(protected = TRUE),
         protein_replicate_filter = diaProteinReplicateFilterOperation(protected = TRUE),
+        # KIT-322: the accession clean-up carries the supplied controls so that its key map is recorded for them.
+        protein_accession_cleanup = diaProteinAccessionCleanupOperation(protected = TRUE),
         NULL)
 }
 

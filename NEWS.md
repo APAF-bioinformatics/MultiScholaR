@@ -4,6 +4,18 @@
 
 ### New features
 
+ * DRAFT WORDING FOR THE OWNER (KIT-322, VAL-697 to VAL-700). A supplied control list written as in your import table (protein
+   groups, accessions with an isoform number) is now matched against the table after the accession clean-up, in the quality
+   filters, the RUV step, the removal of the controls from the differential abundance tables and the RUV diagnostics, for
+   MaxQuant, FragPipe and Proteome Discoverer TMT data (DIA and DIA with limpa keep their protein groups and are unchanged).
+   An accession listed only as a member of a group other than the one the clean-up kept is not matched, and is reported as such.
+   A row into which the clean-up merged several groups is used as a control only if every one of those groups is in your list.
+   The panel and the analysis record say how many entries were matched through the clean-up, how many were not found and why,
+   and how many merged rows were left out. A run without a supplied list is unchanged. The exported
+   `chooseBestProteinAccession()` for protein data now also stores two entries in the object's `args` when it rewrites the key
+   (`protein_accession_key_map`, `protein_accession_key_delim`); the workflow's clean-up step removes them again unless a
+   supplied list was carried through it.
+
  * DRAFT WORDING FOR THE OWNER (KIT-316, VAL-559, VAL-562). The normalisation tab shows diagnostics that describe your data
    before and after a correction for unwanted variation (RUV): how the batches are laid out against the groups, how much a
    declared batch explains, the patterns in the residuals and how far they overlap each group comparison, whether a pattern
