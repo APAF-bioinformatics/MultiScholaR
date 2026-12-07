@@ -1,0 +1,23 @@
+{
+  "requested_by": "VAL-410 after-run correction pass: base b0a8e8e97 vs head release-092-r2 9428330ca (0b7fd064e chain + 48e6c579c), the two corrected files only, sva, reference BLAS",
+  "label": "VAL-410 after-run correction 0.9.2",
+  "package_commit": "9428330ca136b18d024d4c569ff7bfc7f7349dd4",
+  "base_commit": "b0a8e8e97a5a6afa0294ce429cee1852addbb981",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-omic-norm-module.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
