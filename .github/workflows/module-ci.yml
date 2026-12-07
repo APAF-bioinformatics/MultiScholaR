@@ -118,6 +118,12 @@ jobs:
             any::pkgload
             any::testthat
             any::jsonlite
+      - name: Reference BLAS and LAPACK (VAL-410 D1, VAL-663; as run-tests, so the trx digests equal the stored ones on every CPU model)
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 > /dev/null
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+          Rscript --vanilla -e 'b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l)))) { cat("::error::reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
       - name: Run impacted module-CI matrix
         run: >
           Rscript tools/ci/run-module-ci.R
@@ -172,6 +178,12 @@ jobs:
             any::jsonlite
             any::shinytest2
             any::chromote
+      - name: Reference BLAS and LAPACK (VAL-410 D1, VAL-663; as run-tests, so the trx digests equal the stored ones on every CPU model)
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 > /dev/null
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+          Rscript --vanilla -e 'b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l)))) { cat("::error::reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
       - name: Run impacted module/browser smoke
         env:
           # Absolute: testthat::test_dir() runs in tests/testthat, where a relative path would land outside the upload.
@@ -217,6 +229,12 @@ jobs:
             any::jsonlite
             any::shinytest2
             any::chromote
+      - name: Reference BLAS and LAPACK (VAL-410 D1, VAL-663; as run-tests, so the trx digests equal the stored ones on every CPU model)
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 > /dev/null
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+          Rscript --vanilla -e 'b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l)))) { cat("::error::reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
       - name: Run impacted E2E lane
         run: >
           Rscript tools/ci/run-e2e-ci.R
@@ -256,6 +274,12 @@ jobs:
             any::jsonlite
             any::shinytest2
             any::chromote
+      - name: Reference BLAS and LAPACK (VAL-410 D1, VAL-663; as run-tests, so the trx digests equal the stored ones on every CPU model)
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 > /dev/null
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+          Rscript --vanilla -e 'b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l)))) { cat("::error::reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
       - name: Run impacted cross-omic coexistence checks
         env:
           MULTISCHOLAR_E2E_ARTIFACT_DIR: ${{ github.workspace }}/tests/testthat/_e2e_artifacts/impact/cross-omic
@@ -295,6 +319,12 @@ jobs:
             any::jsonlite
             any::shinytest2
             any::chromote
+      - name: Reference BLAS and LAPACK (VAL-410 D1, VAL-663; as run-tests, so the trx digests equal the stored ones on every CPU model)
+        run: |
+          sudo apt-get install -y --no-install-recommends libblas3 liblapack3 > /dev/null
+          sudo update-alternatives --set libblas.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/blas/libblas.so.3
+          sudo update-alternatives --set liblapack.so.3-x86_64-linux-gnu /usr/lib/x86_64-linux-gnu/lapack/liblapack.so.3
+          Rscript --vanilla -e 'b <- normalizePath(extSoftVersion()[["BLAS"]]); l <- normalizePath(La_library()); cat("BLAS", b, "LAPACK", l, "\n"); if (any(grepl("openblas", c(b, l)))) { cat("::error::reference BLAS was asked for, R still reports OpenBLAS\n"); quit(status = 1L) }'
       - name: Run impacted report/export checks
         env:
           MULTISCHOLAR_E2E_ARTIFACT_DIR: ${{ github.workspace }}/tests/testthat/_e2e_artifacts/impact/report-export

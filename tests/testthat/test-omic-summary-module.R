@@ -1224,16 +1224,22 @@ omicSummaryW1Frozen[["lipid_main"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "TRUE"),
         calls = c(
-            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full lipidomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<LipidomicsAssayData 5093d18fc8ce6eca>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
+            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full lipidomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<LipidomicsAssayData f572474d1e99a9b6>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)"),
         global = c(before = "absent", after = "absent"),
         files = c(
+            `integration/lipidomics/features_lipidomics_LCMS_Neg.parquet` = "<present>",
+            `integration/lipidomics/features_lipidomics_LCMS_Pos.parquet` = "<present>",
+            `integration/lipidomics/integration_input.json` = "<present>",
+            `integration/lipidomics/matrix_lipidomics_LCMS_Neg.parquet` = "<present>",
+            `integration/lipidomics/matrix_lipidomics_LCMS_Pos.parquet` = "<present>",
+            `integration/lipidomics/samples.parquet` = "<present>",
             `integration/lipidomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "151 lines 09ab17d2c1885369",
-        integration = c(lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData 5093d18fc8ce6eca"),
+        integration = c(
+            lipidomics = "<present>",
+            lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData f572474d1e99a9b6"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy = list(
@@ -1389,14 +1395,21 @@ omicSummaryW1Frozen[["lipid_variants"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "TRUE"),
         calls = c(
-            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full lipidomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<LipidomicsAssayData 5093d18fc8ce6eca>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
+            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full lipidomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<LipidomicsAssayData f572474d1e99a9b6>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)"),
         global = c(before = "the session's", after = "the session's"),
-        files = c(`integration/lipidomics_kit108_final_s4.RDS` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
+        files = c(
+            `integration/lipidomics/features_lipidomics_LCMS_Neg.parquet` = "<present>",
+            `integration/lipidomics/features_lipidomics_LCMS_Pos.parquet` = "<present>",
+            `integration/lipidomics/integration_input.json` = "<present>",
+            `integration/lipidomics/matrix_lipidomics_LCMS_Neg.parquet` = "<present>",
+            `integration/lipidomics/matrix_lipidomics_LCMS_Pos.parquet` = "<present>",
+            `integration/lipidomics/samples.parquet` = "<present>",
+            `integration/lipidomics_kit108_final_s4.RDS` = "<present>"),
         study_parameters = "151 lines 09ab17d2c1885369",
-        integration = c(lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData 5093d18fc8ce6eca"),
+        integration = c(
+            lipidomics = "<present>",
+            lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData f572474d1e99a9b6"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy = list(
@@ -1631,17 +1644,23 @@ omicSummaryW1Frozen[["lipid_managed"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "TRUE"),
         calls = c(
-            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full lipidomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<LipidomicsAssayData 0c6c2c4042cdbee7>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
+            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full lipidomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<LipidomicsAssayData 4befd000c00c9e37>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)",
             "omicsManagedProduct(operation=lipid_integration_export, parameters=path:<ROOT>/integration/lipidomics_kit108_final_s4.RDS;state_name:lipid_correlation_filtered)"),
         global = c(before = "absent", after = "absent"),
         files = c(
+            `integration/lipidomics/features_lipidomics_LCMS_Neg.parquet` = "<present>",
+            `integration/lipidomics/features_lipidomics_LCMS_Pos.parquet` = "<present>",
+            `integration/lipidomics/integration_input.json` = "<present>",
+            `integration/lipidomics/matrix_lipidomics_LCMS_Neg.parquet` = "<present>",
+            `integration/lipidomics/matrix_lipidomics_LCMS_Pos.parquet` = "<present>",
+            `integration/lipidomics/samples.parquet` = "<present>",
             `integration/lipidomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "151 lines 09ab17d2c1885369",
-        integration = c(lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData 5093d18fc8ce6eca"),
+        integration = c(
+            lipidomics = "<present>",
+            lipidomics_kit108_final_s4.RDS = "<RDS> LipidomicsAssayData f572474d1e99a9b6"),
         session_state = "<unchanged>",
         errors = character(0)),
     export = list(
@@ -1933,16 +1952,22 @@ omicSummaryW1Frozen[["metab_main"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "TRUE"),
         calls = c(
-            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full metabolomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<MetaboliteAssayData 075de31ac869b80e>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
+            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full metabolomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<MetaboliteAssayData 1002f2aa54ef0fb8>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)"),
         global = c(before = "absent", after = "absent"),
         files = c(
+            `integration/metabolomics/features_metabolomics_GCMS.parquet` = "<present>",
+            `integration/metabolomics/features_metabolomics_LCMS_Pos.parquet` = "<present>",
+            `integration/metabolomics/integration_input.json` = "<present>",
+            `integration/metabolomics/matrix_metabolomics_GCMS.parquet` = "<present>",
+            `integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet` = "<present>",
+            `integration/metabolomics/samples.parquet` = "<present>",
             `integration/metabolomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "120 lines 7754627448a8e334",
-        integration = c(metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 075de31ac869b80e"),
+        integration = c(
+            metabolomics = "<present>",
+            metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 1002f2aa54ef0fb8"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy = list(
@@ -2101,14 +2126,21 @@ omicSummaryW1Frozen[["metab_variants"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "TRUE"),
         calls = c(
-            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full metabolomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<MetaboliteAssayData 075de31ac869b80e>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
+            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full metabolomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<MetaboliteAssayData 1002f2aa54ef0fb8>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)"),
         global = c(before = "the session's", after = "the session's"),
-        files = c(`integration/metabolomics_kit108_final_s4.RDS` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
+        files = c(
+            `integration/metabolomics/features_metabolomics_GCMS.parquet` = "<present>",
+            `integration/metabolomics/features_metabolomics_LCMS_Pos.parquet` = "<present>",
+            `integration/metabolomics/integration_input.json` = "<present>",
+            `integration/metabolomics/matrix_metabolomics_GCMS.parquet` = "<present>",
+            `integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet` = "<present>",
+            `integration/metabolomics/samples.parquet` = "<present>",
+            `integration/metabolomics_kit108_final_s4.RDS` = "<present>"),
         study_parameters = "120 lines 7754627448a8e334",
-        integration = c(metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 075de31ac869b80e"),
+        integration = c(
+            metabolomics = "<present>",
+            metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 1002f2aa54ef0fb8"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy = list(
@@ -2345,17 +2377,23 @@ omicSummaryW1Frozen[["metab_managed"]] <- list(
             files_copied = "FALSE", report_generated = "FALSE", report_path = "<NULL>",
             workflow_args_saved = "TRUE"),
         calls = c(
-            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full metabolomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<MetaboliteAssayData 9ed530ceceb0a1e7>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
+            "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full metabolomics analysis workflow with normalization and DA, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<MetaboliteAssayData 38191ee69d65fa87>, contrasts_tbl=<table 2x3 4323c37e5b4e992a>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)",
             "omicsManagedProduct(operation=metab_integration_export, parameters=path:<ROOT>/integration/metabolomics_kit108_final_s4.RDS;state_name:metab_correlation_filtered)"),
         global = c(before = "absent", after = "absent"),
         files = c(
+            `integration/metabolomics/features_metabolomics_GCMS.parquet` = "<present>",
+            `integration/metabolomics/features_metabolomics_LCMS_Pos.parquet` = "<present>",
+            `integration/metabolomics/integration_input.json` = "<present>",
+            `integration/metabolomics/matrix_metabolomics_GCMS.parquet` = "<present>",
+            `integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet` = "<present>",
+            `integration/metabolomics/samples.parquet` = "<present>",
             `integration/metabolomics_kit108_final_s4.RDS` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "120 lines 7754627448a8e334",
-        integration = c(metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 075de31ac869b80e"),
+        integration = c(
+            metabolomics = "<present>",
+            metabolomics_kit108_final_s4.RDS = "<RDS> MetaboliteAssayData 1002f2aa54ef0fb8"),
         session_state = "<unchanged>",
         errors = character(0)),
     export = list(
@@ -2407,14 +2445,14 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         calls = character(0),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "23",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "25",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "5",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/partitioned-table-<ID>` = "2",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_expression_filter-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruv_grid-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruvs-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_tmm_logcpm-<ID>` = "1",
-            `results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv` = "83de1dbdd1018161c5ec6c1dac4dc179b0c1d0340fd2fe826d4b3c9b4ae93387",
+            `results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv` = "6c48d848c75b74e4423eddf93337837c895043dc8ce88010f0968a610708687a",
             `results/transcriptomics/gene_qc/trx_raw_pca.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_raw_rle.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_ruvs_pca.png` = "<present>",
@@ -2459,14 +2497,14 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         calls = character(0),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "28",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "30",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "6",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx-da-fit-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_da_contrast-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_da_contrast-da_contrast-<ID>` = "1",
-            `results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv` = "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b",
+            `results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv` = "edc16f07c51d1ec8859409b41c2365b38867aab523209532c671eb516d9b1c75",
             `results/transcriptomics/da_genes/ruv_optimization_summary.txt` = "<present>",
-            `results/transcriptomics/da_genes/top_de_genes.tsv` = "10aa0f7b3fa91cdc9137a9e4f11dca3a1413f4bd4e236542637c471bf87daa21",
+            `results/transcriptomics/da_genes/top_de_genes.tsv` = "be28531b2bcad7bcb6a4900a932a53285d49e48d74ed721b6a0c5ed2045e3a45",
             `results/transcriptomics/publication_graphs/NumSigDeMolecules/summary_barplot_Sera_vs_RPMI.pdf` = "<present>",
             `results/transcriptomics/publication_graphs/NumSigDeMolecules/summary_barplot_Sera_vs_RPMI.png` = "<present>",
             `results/transcriptomics/publication_graphs/Volcano_Plots/volcano_plot_Sera_vs_RPMI.pdf` = "<present>",
@@ -2511,8 +2549,6 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             ruviii_status = "Not run yet.",
             session_summary = "Study parameters created for: kit108 \nDescription: Full transcriptomics analysis workflow with normalization, DE and the RUVIII integration export \nTimestamp: <TIME> \nFile: <ROOT>/scripts/transcriptomics/study_parameters.txt \nSource: Final S4 object @args + config_list \nIntegration Object: not written (no integration export yet) \nStatus: Parameters saved [OK]",
             template_status = "[WARNING] Report template will be downloaded when generating report"),
-        # Re-frozen once at KIT-108 W3 (F108-03, the lead's decision: after a refused integration write there is no
-        # success notice): "[message 5 -] Saved Integration S4 Object" removed; kit-108/w3/w1-refreeze.md.
         notes = c(
             "[warning 10 -] The integration export needs the RUVIII export: run it in the panel above, then save again.",
             "[message 5 -] Study parameters saved successfully"),
@@ -2528,9 +2564,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         files = c(
             `scripts/transcriptomics/analysis_record.json` = "<present>",
             `scripts/transcriptomics/study_parameters.txt` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
-        study_parameters = "47 lines 387b8047e011288e",
+        study_parameters = "51 lines 2ed641ba9c5611f1",
         integration = "<unchanged>",
         session_state = "<unchanged>",
         errors = character(0)),
@@ -2579,7 +2613,7 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
         calls = character(0),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "31",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "33",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruviii_export-<ID>` = "1",
             `results/transcriptomics/gene_qc/trx_ruviii_pca.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_ruviii_rle.png` = "<present>",
@@ -2613,11 +2647,16 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/scripts/transcriptomics/analysis_record.json)"),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `integration/transcriptomics_normalized_data.tsv` = "7b9d35dbf33331d16b6609caacbd9445879924bd8bb548b6821dfd649bfdd08e"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
-        study_parameters = "50 lines bbadf5a52d70875f",
-        integration = c(transcriptomics_normalized_data.tsv = "7b9d35dbf33331d1"),
+            `integration/transcriptomics/corrected_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/features_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/integration_input.json` = "<present>",
+            `integration/transcriptomics/matrix_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/removed_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/samples.parquet` = "<present>",
+            `integration/transcriptomics_normalized_data.tsv` = "e0e8d896c713261d93c210456cc3fdd074e055df349b25d2502fbaa9ea0fc4b7"),
+        study_parameters = "54 lines 6bfb13d0f47bc29f",
+        integration = c(
+            transcriptomics = "<present>", transcriptomics_normalized_data.tsv = "e0e8d896c713261d"),
         session_state = "<unchanged>",
         errors = character(0)),
     copy = list(
@@ -2652,9 +2691,9 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             `results_summary/transcriptomics/Publication_tables/DA_results_transcriptomics.xlsx` = "<present>",
             `results_summary/transcriptomics/Publication_tables/Pathway_enrichment_results_transcriptomics.xlsx` = "<present>",
             `results_summary/transcriptomics/Publication_tables/canonical_correlation_optimization_summary.xlsx` = "<present>",
-            `results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv` = "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b",
-            `results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv` = "83de1dbdd1018161c5ec6c1dac4dc179b0c1d0340fd2fe826d4b3c9b4ae93387",
-            `results_summary/transcriptomics/Publication_tables/top_de_genes.tsv` = "10aa0f7b3fa91cdc9137a9e4f11dca3a1413f4bd4e236542637c471bf87daa21",
+            `results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv` = "edc16f07c51d1ec8859409b41c2365b38867aab523209532c671eb516d9b1c75",
+            `results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv` = "6c48d848c75b74e4423eddf93337837c895043dc8ce88010f0968a610708687a",
+            `results_summary/transcriptomics/Publication_tables/top_de_genes.tsv` = "be28531b2bcad7bcb6a4900a932a53285d49e48d74ed721b6a0c5ed2045e3a45",
             `results_summary/transcriptomics/QC_figures/normalization_comparison_grid.pdf` = "<present>",
             `results_summary/transcriptomics/QC_figures/normalization_comparison_grid.png` = "<present>",
             `results_summary/transcriptomics/QC_figures/ruviii_before_and_after.pdf` = "<present>",
@@ -2760,14 +2799,14 @@ omicSummaryW1Frozen[["trx_technical"]] <- list(
         calls = character(0),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "23",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "25",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "5",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/partitioned-table-<ID>` = "2",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_expression_filter-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruv_grid-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruvs-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_tmm_logcpm-<ID>` = "1",
-            `results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv` = "83de1dbdd1018161c5ec6c1dac4dc179b0c1d0340fd2fe826d4b3c9b4ae93387",
+            `results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv` = "6c48d848c75b74e4423eddf93337837c895043dc8ce88010f0968a610708687a",
             `results/transcriptomics/gene_qc/trx_raw_pca.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_raw_rle.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_ruvs_pca.png` = "<present>",
@@ -2812,14 +2851,14 @@ omicSummaryW1Frozen[["trx_technical"]] <- list(
         calls = character(0),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "28",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "30",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "6",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx-da-fit-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_da_contrast-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_da_contrast-da_contrast-<ID>` = "1",
-            `results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv` = "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b",
+            `results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv` = "edc16f07c51d1ec8859409b41c2365b38867aab523209532c671eb516d9b1c75",
             `results/transcriptomics/da_genes/ruv_optimization_summary.txt` = "<present>",
-            `results/transcriptomics/da_genes/top_de_genes.tsv` = "10aa0f7b3fa91cdc9137a9e4f11dca3a1413f4bd4e236542637c471bf87daa21",
+            `results/transcriptomics/da_genes/top_de_genes.tsv` = "be28531b2bcad7bcb6a4900a932a53285d49e48d74ed721b6a0c5ed2045e3a45",
             `results/transcriptomics/publication_graphs/NumSigDeMolecules/summary_barplot_Sera_vs_RPMI.pdf` = "<present>",
             `results/transcriptomics/publication_graphs/NumSigDeMolecules/summary_barplot_Sera_vs_RPMI.png` = "<present>",
             `results/transcriptomics/publication_graphs/Volcano_Plots/volcano_plot_Sera_vs_RPMI.pdf` = "<present>",
@@ -2849,7 +2888,7 @@ omicSummaryW1Frozen[["trx_technical"]] <- list(
         calls = character(0),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "31",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "33",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruviii_export-<ID>` = "1",
             `results/transcriptomics/gene_qc/trx_ruviii_pca.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_ruviii_rle.png` = "<present>",
@@ -2891,7 +2930,11 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "remove transcriptomics_action_working",
             "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
             "remove transcriptomics_action_working",
-            "[message 5 -] Normalization complete! Proceeding to DE analysis."),
+            "[message 5 -] Normalization complete! Proceeding to DE analysis.",
+            "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
+            "remove transcriptomics_action_working",
+            "[default NULL transcriptomics_action_working] Applying transcriptomics step ...",
+            "remove transcriptomics_action_working"),
         updates = "summary-experiment_label: <same> -> kit108",
         progress = character(0),
         reactive_values = c(
@@ -2904,17 +2947,19 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "omicsManagedProduct(operation=trx_qc_figures, parameters=stage:tmm)",
             "omicsManagedProduct(operation=trx_qc_figures, parameters=stage:ruvs)",
             "omicsManagedProduct(operation=trx_ruv_publication, parameters=)",
-            "omicsManagedProduct(operation=trx_composite_figure, parameters=figure:normalization_comparison)"),
+            "omicsManagedProduct(operation=trx_composite_figure, parameters=figure:normalization_comparison)",
+            "omicsManagedProduct(operation=trx_ruv_diagnostics, parameters=stage:after;part:cheap;requested:FALSE;control_ids:<NULL>;offset:0)",
+            "omicsManagedProduct(operation=trx_ruv_diagnostics, parameters=stage:after;part:shuffle;requested:FALSE;control_ids:<NULL>;offset:0)"),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "36",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "42",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "5",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/partitioned-table-<ID>` = "2",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_expression_filter-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruv_grid-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruvs-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_tmm_logcpm-<ID>` = "1",
-            `results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv` = "83de1dbdd1018161c5ec6c1dac4dc179b0c1d0340fd2fe826d4b3c9b4ae93387",
+            `results/transcriptomics/gene_qc/ruv_normalised_log_values.tsv` = "6c48d848c75b74e4423eddf93337837c895043dc8ce88010f0968a610708687a",
             `results/transcriptomics/gene_qc/trx_raw_pca.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_raw_rle.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_ruvs_pca.png` = "<present>",
@@ -2968,14 +3013,14 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "omicsManagedProduct(operation=trx_da_publication, parameters=)"),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "44",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "50",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-table-<ID>` = "6",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx-da-fit-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_da_contrast-<ID>` = "1",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_da_contrast-da_contrast-<ID>` = "1",
-            `results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv` = "c11158b3af965955f4284fad607de9462097852a94c2b074ffab0e78c0a4af6b",
+            `results/transcriptomics/da_genes/de_results_Sera_vs_RPMI.csv` = "edc16f07c51d1ec8859409b41c2365b38867aab523209532c671eb516d9b1c75",
             `results/transcriptomics/da_genes/ruv_optimization_summary.txt` = "<present>",
-            `results/transcriptomics/da_genes/top_de_genes.tsv` = "10aa0f7b3fa91cdc9137a9e4f11dca3a1413f4bd4e236542637c471bf87daa21",
+            `results/transcriptomics/da_genes/top_de_genes.tsv` = "be28531b2bcad7bcb6a4900a932a53285d49e48d74ed721b6a0c5ed2045e3a45",
             `results/transcriptomics/publication_graphs/NumSigDeMolecules/summary_barplot_Sera_vs_RPMI.pdf` = "<present>",
             `results/transcriptomics/publication_graphs/NumSigDeMolecules/summary_barplot_Sera_vs_RPMI.png` = "<present>",
             `results/transcriptomics/publication_graphs/Volcano_Plots/volcano_plot_Sera_vs_RPMI.pdf` = "<present>",
@@ -3014,7 +3059,7 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "omicsManagedProduct(operation=trx_composite_figure, parameters=figure:ruviii_before_and_after)"),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "53",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "59",
             `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/trx_ruviii_export-<ID>` = "1",
             `results/transcriptomics/gene_qc/trx_ruviii_pca.png` = "<present>",
             `results/transcriptomics/gene_qc/trx_ruviii_rle.png` = "<present>",
@@ -3051,14 +3096,19 @@ omicSummaryW1Frozen[["trx_managed"]] <- list(
             "omicsManagedProduct(operation=trx_integration_export, parameters=path:<ROOT>/integration/transcriptomics_normalized_data.tsv;state_name:trx_ruvs)"),
         global = c(before = "absent", after = "absent"),
         files = c(
-            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "54",
-            `integration/transcriptomics_normalized_data.tsv` = "7b9d35dbf33331d16b6609caacbd9445879924bd8bb548b6821dfd649bfdd08e",
+            `<store entries>.scripts/transcriptomics/.dia-native-<ID>/.workflow-entities/entities/dia-state-<ID>` = "60",
+            `integration/transcriptomics/corrected_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/features_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/integration_input.json` = "<present>",
+            `integration/transcriptomics/matrix_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/removed_transcriptomics.parquet` = "<present>",
+            `integration/transcriptomics/samples.parquet` = "<present>",
+            `integration/transcriptomics_normalized_data.tsv` = "e0e8d896c713261d93c210456cc3fdd074e055df349b25d2502fbaa9ea0fc4b7",
             `scripts/transcriptomics/analysis_record.json` = "<present>",
             `scripts/transcriptomics/study_parameters.txt` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
-        study_parameters = "50 lines bbadf5a52d70875f",
-        integration = c(transcriptomics_normalized_data.tsv = "7b9d35dbf33331d1"),
+        study_parameters = "54 lines 6bfb13d0f47bc29f",
+        integration = c(
+            transcriptomics = "<present>", transcriptomics_normalized_data.tsv = "e0e8d896c713261d"),
         session_state = "<unchanged>",
         errors = character(0)))
 
@@ -3263,10 +3313,7 @@ omicSummaryW1Frozen[["prot_route_dia"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full protein analysis workflow with config parameters, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<NULL>, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, workflow_data=<environment>)",
         global = c(before = "absent", after = "absent"),
-        # KIT-061 (D2): the integration input's folder replaces the S4 RDS; only the integration fields moved.
         files = "<unchanged>",
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "53 lines e784ac050188e7bb",
         integration = "<unchanged>",
         session_state = "<unchanged>",
@@ -3417,10 +3464,7 @@ omicSummaryW1Frozen[["prot_route_dia_limpa"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full protein analysis workflow with config parameters, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<NULL>, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, workflow_data=<environment>)",
         global = c(before = "absent", after = "absent"),
-        # KIT-061 (D2): the integration input's folder replaces the S4 RDS; only the integration fields moved.
         files = "<unchanged>",
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "53 lines af0725c98c8784d4",
         integration = "<unchanged>",
         session_state = "<unchanged>",
@@ -3571,10 +3615,7 @@ omicSummaryW1Frozen[["prot_route_tmt"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full protein analysis workflow with config parameters, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<NULL>, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, workflow_data=<environment>)",
         global = c(before = "absent", after = "absent"),
-        # KIT-061 (D2): the integration input's folder replaces the S4 RDS; only the integration fields moved.
         files = "<unchanged>",
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "53 lines cba0c0582a2307ba",
         integration = "<unchanged>",
         session_state = "<unchanged>",
@@ -3725,10 +3766,7 @@ omicSummaryW1Frozen[["prot_route_lfq"]] <- list(
             workflow_args_saved = "TRUE"),
         calls = "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full protein analysis workflow with config parameters, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<NULL>, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, workflow_data=<environment>)",
         global = c(before = "absent", after = "absent"),
-        # KIT-061 (D2): the integration input's folder replaces the S4 RDS; only the integration fields moved.
         files = "<unchanged>",
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "53 lines 1b538d9f8d17648f",
         integration = "<unchanged>",
         session_state = "<unchanged>",
@@ -4001,15 +4039,12 @@ omicSummaryW1Frozen[["prot_owner"]] <- list(
             "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full protein analysis workflow with config parameters, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<ref>, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)"),
         global = c(before = "the session's", after = "the session's"),
-        # KIT-061 (D2): the integration input's folder replaces the S4 RDS; only the integration fields moved.
         files = c(
-            `integration/proteomics/features_proteomics.tsv` = "75883219d0f8250f36ff395f55a6146908caccfe715822f0bc2b085398d60c36",
+            `integration/proteomics/features_proteomics.parquet` = "<present>",
             `integration/proteomics/integration_input.json` = "<present>",
-            `integration/proteomics/matrix_proteomics.tsv` = "23ab83b3baceaaedefb9a2ba793321cc2e9b638b17f9d0d8a6c8f0d6663c5bc8",
-            `integration/proteomics/samples.tsv` = "8812863972c9c16304791cc9cf303a962eaef1b1cb0a8fd193b98acfd414303d",
+            `integration/proteomics/matrix_proteomics.parquet` = "<present>",
+            `integration/proteomics/samples.parquet` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "95 lines 0d7f7ba1f81361e1",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
@@ -4177,14 +4212,11 @@ omicSummaryW1Frozen[["prot_owner_variants"]] <- list(
             "createWorkflowArgsFromConfig(workflow_name=kit108, description=Full protein analysis workflow with config parameters, organism_name=<NULL>, taxon_id=<NULL>, source_dir_path=<ROOT>/source, final_s4_object=<ref>, contrasts_tbl=<table 1x3 950ddbb7d830df8c>, workflow_data=<environment>)",
             "writeWorkflowAnalysisRecord(manager=<WorkflowStateOwner>, path=<ROOT>/source/analysis_record.json)"),
         global = c(before = "the session's", after = "the session's"),
-        # KIT-061 (D2): the integration input's folder replaces the S4 RDS; only the integration fields moved.
         files = c(
-            `integration/proteomics/features_proteomics.tsv` = "75883219d0f8250f36ff395f55a6146908caccfe715822f0bc2b085398d60c36",
+            `integration/proteomics/features_proteomics.parquet` = "<present>",
             `integration/proteomics/integration_input.json` = "<present>",
-            `integration/proteomics/matrix_proteomics.tsv` = "23ab83b3baceaaedefb9a2ba793321cc2e9b638b17f9d0d8a6c8f0d6663c5bc8",
-            `integration/proteomics/samples.tsv` = "8812863972c9c16304791cc9cf303a962eaef1b1cb0a8fd193b98acfd414303d"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
+            `integration/proteomics/matrix_proteomics.parquet` = "<present>",
+            `integration/proteomics/samples.parquet` = "<present>"),
         study_parameters = "95 lines 0d7f7ba1f81361e1",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",
@@ -4312,8 +4344,6 @@ omicSummaryW1Frozen[["prot_native"]] <- list(
             `integration/proteomics/matrix_proteomics.parquet` = "<present>",
             `integration/proteomics/samples.parquet` = "<present>",
             `source/analysis_record.json` = "<present>"),
-        # GUI audit R5, item 7 (A108-06; F108-04), re-frozen once: the Version Information block is masked in the capture
-        # (its 8 lines read as one), so the value no longer depends on the checkout. Only this field moved.
         study_parameters = "95 lines 0d7f7ba1f81361e1",
         integration = c(proteomics = "<present>"),
         session_state = "<unchanged>",

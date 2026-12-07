@@ -1,8 +1,13 @@
 # MultiScholaR NEWS
 
-## MultiScholaR (unreleased; becomes 0.9.2)
+## MultiScholaR (unreleased; becomes 0.9.3)
+
+## MultiScholaR 0.9.2 (date set at the tag)
 
 ### New features
+
+ * DRAFT WORDING FOR THE OWNER (KIT-323, VAL-708). With two or more omics selected on the home page, Integration is now
+   selected automatically; it can be switched off, and an empty Integration screen does not block anything.
 
  * DRAFT WORDING FOR THE OWNER (KIT-322, VAL-697 to VAL-700). A supplied control list written as in your import table (protein
    groups, accessions with an isoform number) is now matched against the table after the accession clean-up, in the quality

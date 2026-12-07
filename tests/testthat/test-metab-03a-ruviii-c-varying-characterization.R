@@ -350,6 +350,32 @@ test_that("metabolomics S4 ruvIII_C_Varying forwards per-assay controls and clea
   expect_identical(corrected@args$ctrl$LCMS_Pos, c("M2", "M3"))
 })
 
+# KIT-301 (VAL-484, candidate C7 of KIT-210; ticket section 5 (b)): with a missing value among the runs and features
+# that each have a value, the correction forms its directions from the package's NIPALS fill and equals the KIT-210
+# reference's C7 (`ruviiicRef(directions = "nipals")`) to 1e-8 on finite values with the same missing pattern. The
+# reference file is read from the repository at its recorded SHA-256 (copied from test-kit301-ruv-missing-fill.R).
+kit301Reference <- function() {
+  path <- "docs/qa/workflow-execution/kit/kit-210/ruviiic-ref210.R"
+  sha256 <- "61b86b48c67c8d9b2dd36416242f44a085eefd921e430c2cac7e09c9b4f89add"
+  candidates <- c(file.path("..", "..", path), file.path(getwd(), path), file.path(path))
+  found <- candidates[file.exists(candidates)][1L]
+  if (is.na(found)) stop("KIT-301: the KIT-210 reference file ", path, " is not on this checkout")
+  if (!identical(digest::digest(found, algo = "sha256", file = TRUE), sha256)) {
+    stop("KIT-301: the KIT-210 reference file differs from its recorded SHA-256")
+  }
+  env <- new.env(parent = globalenv())
+  sys.source(found, envir = env)
+  env$ruviiicRef
+}
+
+kit301ExpectClose <- function(a, b, info, tolerance = 1e-8) {
+  expect_identical(dimnames(a), dimnames(b), info = info)
+  expect_identical(is.na(a), is.na(b), info = info)
+  both <- is.finite(a) & is.finite(b)
+  expect_gt(sum(both), 0L, label = paste("finite values compared,", info))
+  expect_lt(max(abs(a[both] - b[both])), tolerance, label = paste("the largest difference,", info))
+}
+
 # KIT-124 W1: the reference match, with nothing replaced (the harness functions of this file are not bound into the
 # method here). KIT-224 (decision M8): the method's output is RUVIIIC::RUVIII_C_Varying's own with each metabolite's
 # level restored (`restoreRuvFeatureLevels`), as the proteomics method does since KIT-123 R2; under the earlier rule
@@ -401,14 +427,24 @@ test_that("(KIT-124 W1) metabolomics ruvIII_C_Varying returns RUVIIIC::RUVIII_C_
     ))
 
     original <- values[rownames(reference), colnames(reference), drop = FALSE]
-    expect_identical(after, restoreRuvFeatureLevels(reference, original), info = case)
+    # With missing values the expectation is the KIT-210 reference's C7 (KIT-301), not the library's zero fill;
+    # ncomp is the method's default, 2 (`ruvCancor` num_components_to_impute is not set on this object).
+    if (missing) {
+      c7 <- t(suppressWarnings(suppressMessages(kit301Reference()(
+        k = k, Y = Y, M = M, toCorrect = colnames(Y), potentialControls = controls,
+        directions = "nipals", nipals = imputeNipalsMatrix, ncomp = 2L
+      ))))
+      kit301ExpectClose(after, restoreRuvFeatureLevels(c7, original), info = case)
+    } else {
+      expect_identical(after, restoreRuvFeatureLevels(reference, original), info = case)
+    }
     expect_identical(sum(is.na(after)), if (missing) 5L else 0L, info = case)
     # each metabolite keeps its mean over the samples finite before and after
     both <- is.finite(after) & is.finite(original)
     mean_in <- function(m) rowSums(replace(m, !both, 0)) / rowSums(both)
     expect_lt(max(abs(mean_in(after) - mean_in(original))), 1e-9, label = paste("the level kept,", case))
     # under the earlier rule: the reference's values, with its level shift
-    expect_identical(shifted, reference, info = case)
+    if (missing) kit301ExpectClose(shifted, c7, info = case) else expect_identical(shifted, reference, info = case)
     expect_gt(max(abs(rowMeans(shifted, na.rm = TRUE) - rowMeans(values, na.rm = TRUE))), 1, label = paste("the level shift,", case))
   }
 })

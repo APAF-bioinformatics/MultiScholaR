@@ -30,8 +30,22 @@ test_that("without technical replicates every sample of the grouping variable is
         "absent from the design matrix")
 })
 
-test_that("ruvIII_C_Varying records the replicate structure it used", {
+# KIT-301 (VAL-484, ticket section 5 (d)): the shared four-sample fixture has missing values (NA, NaN, Inf), so the
+# correction needs the NIPALS fill, which needs at least 5 samples: it is refused with the classed error
+# `ruv_nipals_ncomp_too_large` (this test used to run the correction on it).
+test_that("ruvIII_C_Varying refuses the four-sample fixture with missing values with the classed error", {
     object <- module_ci_prot_norm_object()
+    ctrl <- stats::setNames(rep(TRUE, nrow(object@protein_quant_table)), object@protein_quant_table[[object@protein_id_column]])
+    expect_error(ruvIII_C_Varying(object, ruv_grouping_variable = "group", ruv_number_k = 1L, ctrl = ctrl),
+        class = "ruv_nipals_ncomp_too_large")
+})
+
+# The recording of the replicate structure, on a complete-data fixture: the fixture's rows with a missing, NaN or
+# infinite value are left out, so the correction takes the unchanged complete-data route.
+test_that("ruvIII_C_Varying records the replicate structure it used", {
+    values <- module_ci_prot_norm_values()
+    values <- values[apply(values, 1L, function(row) all(is.finite(row))), , drop = FALSE]
+    object <- module_ci_prot_norm_object(module_ci_prot_norm_table(values), args = module_ci_prot_norm_args(rownames(values)))
     design <- object@design_matrix
     expected <- resolveProtRuvReplicateBlocks(design, object@sample_id, object@group_id,
         object@technical_replicate_id, "group")$structure
