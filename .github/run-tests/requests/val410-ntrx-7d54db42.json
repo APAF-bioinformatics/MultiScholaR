@@ -1,0 +1,156 @@
+{
+  "requested_by": "VAL-410 naming control ntrx (A45.12 item 2): trx_screen GUI lane at nine commits to name the design-step and expression-filter-count moves; nothing applied",
+  "label": "VAL-410 ntrx trx_screen naming control",
+  "package_commit": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04",
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "8ed0944e9c71d89e60ac2031f6d153ae45e61048",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-p0",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-p0",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "8b4ff691965804eaa8805bca96c0e6c3f38c1d1c",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-p1",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-p1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "19409bb6997225e8434a732768853e6843577f46",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-p2",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-p2",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "6bdb60f1ff349df6c6b6afb06dd71067a80ae49e",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-p3",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-p3",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "648fe0103f3b9bba7d5e589013d9e5dc81b24fd2",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-p4",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-p4",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "e82dd5894ef81486841d306a883af46084b9fe2b",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-q1",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-q1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "53ab62273a7836f0eb8baf2c1999178725d9a109",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-q2",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-q2",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "f8f467da7cc837106c655b1e37d21205ea8f08e6",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-q4",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-q4",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/recording-control.R",
+      "args": [
+        "cc090a89918ac0a1e27bc57ebcc941e9e8091cc1",
+        "test-gui-entry-transcriptomics.R",
+        "out-ntrx-r1",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "env": {
+        "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+      },
+      "out": "out-ntrx-r1",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 12
+    }
+  ]
+}
