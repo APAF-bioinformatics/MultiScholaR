@@ -1,11 +1,13 @@
 edit	file	description
 R-08	k317-r1a-dia/metrics.tsv	null_class_label detail reworded on 6 rows
 R-08	k317-r1b-limpa/metrics.tsv	null_class_label detail reworded on 6 rows
-cox-merge	metrics.tsv	original rows 12505; dropped 175; taken from amended run 196; result 12526
-cox-merge	agreement.tsv	original rows 268; dropped 4; taken from amended run 4; result 268
-cox-merge	table-twin.tsv	original rows 20; dropped 1; taken from amended run 1; result 20
-R-16	k317-r2-lfq-tmt/metrics.tsv	24 Cox supplied null-measure rows carry the 2-nulls label in detail
+cox-merge	k317-r2-lfq-tmt/metrics.tsv	original rows 12505; dropped 175; taken from amended run 196; result 12526
+cox-merge	k317-r2-lfq-tmt/agreement.tsv	original rows 268; dropped 4; taken from amended run 4; result 268
+cox-merge	k317-r2-lfq-tmt/table-twin.tsv	original rows 20; dropped 1; taken from amended run 1; result 20
+R-16	k317-r2-lfq-tmt/metrics.tsv	24 Cox supplied null-measure rows carry " [computed on 2 nulls tested (R-16)]" appended to detail (23 first; truth_n_false_calls added by RS-02); plus the null_class_label row, whose detail has " Only 2 nulls were tested [2 nulls tested (R-16)]" appended after "untested". The true_null_share row is tagged although its status is "not applicable" and its value NA (nothing was computed)
 R-10	k317-r4a-trx-quartet-bal-pairs-resend1/exemplar.tsv	band transcriptomics: quartet_bal, n_sets 1 -> 2; original row (quartet_pairs, n_sets 1) void, kept as k317-r4a-trx-quartet-bal-pairs/exemplar.VOID-R10.tsv
 R-13	(no file)	Where a unit-level check pre_ruv_state_identical_across_completed_options (or its matrix twin) reads FALSE in a unit that has a supplied cell, it differs by design (VAL-588); it is not a failure. Check files are not part of the report inputs.
 R-16	k317-r2-lfq-tmt/metrics.tsv	Null measures of the Cox supplied cell rest on 2 tested nulls (truth_n_null_tested = 2); do not print them without that count.
 rule	all	Drop rule by run id: from r2 original 47700096466 dropped 151 Cox supplied_controls + 24 Cox human_centred metric rows, 4 agreement pairs, 1 twin row; taken from amended run 47764424269 151 + 45, 4, 1. r4a original has 0 qbal rows (qbal from re-send 47718763893). r6c: re-send 47718766672 only. r6b job b: 40 replicas dropped by the filter (replica check: 80 of 80 equal). Source: run-tests 47775112255 (request k317-report-092, sha256 91922780...) on inputs d6c83cb33.
+R-16	k317-r2-lfq-tmt/table-twin.tsv	Row cox-full_supplied_controls, columns false_calls and fdp: computed on 2 nulls tested; of the 4 false calls 1 is a call on a tested null and 3 are wrong-sign calls on positives (1,485 calls). The twin format has no detail field, so the row is not tagged in the file; this note is the label (RS-01). Not a null-class FDP; do not print it as one.
+note	all metrics.tsv	null_rate_p05, null_rate_p01, pi0, ks_distance and p_hist are over all tested features of the cell (the share of all tested p-values, the pinned scorer definition), not a null rate. They are a null-class reading only where every tested feature is a null (the lipid sets). In a supplied cell whose null class left the test (Cox, IonStar, TMT, SEQC, T-L4) they are not printed as null measures (RS-04). No file change.
