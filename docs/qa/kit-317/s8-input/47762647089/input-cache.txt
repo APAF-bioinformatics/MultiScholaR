@@ -1,0 +1,11 @@
+key=k317-inputs-v1-2f90d8d25de5eadfc35009b88d1b2f39
+restore_hit=true
+will_save=false
+save_refused=none
+blobs=44
+bytes=1877289251
+marker_manifest_sha256=2f90d8d25de5eadfc35009b88d1b2f39644a5249b6b70b48ea7c7c4145196aa9
+marker_blobs=44
+marker_bytes=1877289251
+marker_filled=2026-12-04T23:54:52Z
+marker_source_commit=1e223c96b0a29f632454d5d6ed1febdd68cbc20c
