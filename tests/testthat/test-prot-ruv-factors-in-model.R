@@ -61,7 +61,7 @@ ruvModelDa <- function(object, formula = "~ 0 + group") {
 }
 
 # The limma kernel as the default path calls it (the simulator's `da`): `covariates` join the design and the formula.
-ruvModelKernel <- function(matrix, design, covariates = NULL) {
+ruvModelKernel <- function(matrix, design, covariates = NULL, ruv_removed_k = 0L) {
     rownames(design) <- design$Run
     formula <- "~ 0 + group"
     if (!is.null(covariates)) {
@@ -71,7 +71,7 @@ ruvModelKernel <- function(matrix, design, covariates = NULL) {
     value <- NULL
     utils::capture.output(value <- suppressWarnings(suppressMessages(runTestsContrasts(matrix, contrast_strings = ruvModelContrast,
         design_matrix = design, formula_string = formula, weights = NA, treat_lfc_cutoff = 0, eBayes_trend = TRUE,
-        eBayes_robust = TRUE, group_id = "group", technical_replicate_id = "tech_rep_group"))))
+        eBayes_robust = TRUE, group_id = "group", technical_replicate_id = "tech_rep_group", ruv_removed_k = ruv_removed_k))))
     value
 }
 
@@ -329,10 +329,16 @@ test_that("an object without the declaration is tested exactly as today", {
     expect_null(legacy@args$ruv_uncorrected_quant)
     expect_null(legacy@args$ruvCovariates)
     result <- ruvModelDa(legacy)
-    today <- ruvModelKernel(as.matrix(tibble::column_to_rownames(legacy@protein_quant_table, "Protein.Group")), legacy@design_matrix)
+    # KIT-303 (VAL-499): the legacy route tests the RUV-III-C-corrected values with the residual degrees of freedom and
+    # the variance adjusted for the factors RUV-III-C removed, and records the adjustment in `da_model$ruv_df_adjustment`
+    # (it is `runTestsContrasts(ruv_removed_k = )`, which test-kit303-legacy-da-adjustment.R ties to the closed form). So
+    # the kernel is called with the k the record names; `k_recorded` is the k the correction was run with.
+    expect_identical(result$da_model$ruv_df_adjustment$k_recorded, 1L)
+    today <- ruvModelKernel(as.matrix(tibble::column_to_rownames(legacy@protein_quant_table, "Protein.Group")), legacy@design_matrix,
+        ruv_removed_k = result$da_model$ruv_df_adjustment$k_apply)
     expect_identical(result$contrasts_results, today)
     # KIT-201 (VAL-131, D3): the legacy route records the TREAT moderation it ran under (the replay rule marker).
-    expect_identical(result$da_model, list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
+    expect_identical(result$da_model[setdiff(names(result$da_model), "ruv_df_adjustment")], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
         ruv_mode = "none", treat_applied = FALSE, treat_lfc_cutoff_requested = 0, treat_moderation = "as_main_test"))
     # no declaration of the design: W columns and a DIA_LIMPA state's declaration (`ruv_mode` with no `ruv_design`)
     # select nothing, and the object is tested as today
