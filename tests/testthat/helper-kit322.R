@@ -99,11 +99,12 @@ kit322Chain <- function(object, fasta, listed = NULL, ruv = FALSE, env = parent.
 }
 
 # A DIA-NN style table: the key `Protein.Group` is kept by the clean-up (no map). `Protein.Ids` use the FASTA's Q accessions.
-kit322DiaObject <- function() {
+kit322DiaObject <- function(empty = character()) {
     keys <- sprintf("PG%02d", 1:20)
     design <- kit322Design()
     set.seed(3220L)
     values <- 20 + matrix(stats::rnorm(20L * 8L, 0, 0.6), 20L, 8L, dimnames = list(NULL, design$Run)) + seq_along(keys) / 10
+    values[keys %in% empty, ] <- NA_real_
     ProteinQuantitativeData(protein_quant_table = data.frame(Protein.Group = keys, values, check.names = FALSE, stringsAsFactors = FALSE),
         design_matrix = design, sample_id = "Run", group_id = "group", technical_replicate_id = "replicates",
         protein_id_column = "Protein.Group", protein_id_table = data.frame(Protein.Group = keys, Protein.Ids = sprintf("Q%05d", 10001:10020),

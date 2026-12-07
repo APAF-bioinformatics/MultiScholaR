@@ -573,7 +573,9 @@ diaNormalizationOperation <- function(ruv_design = c("legacy", "declared"), supp
                     controls_removed <- sort(intersect(listed, table_ids), method = "radix")
                     if (isTRUE(translation$in_force)) controls_removed <- sort(unique(table_ids[translation$rows]), method = "radix")
                 }
-                without_controls <- function(final) if (supplied_removed) dropProtSuppliedControls(final, controls_removed) else final
+                # Without a key map the listed entries themselves are dropped from every table, as before KIT-322.
+                without_controls <- function(final) if (supplied_removed) dropProtSuppliedControls(final,
+                    if (isTRUE(translation$in_force)) controls_removed else listed) else final
                 final_reference <- if (factors_in_model && !applied) {
                     store$checkpoint(without_controls(declareProtRuvNoFactors(normalized, c(list(ruv_design = parameters$ruv_design,
                         ruv_batch_column = if (batch_design) parameters$ruv_batch_column),
