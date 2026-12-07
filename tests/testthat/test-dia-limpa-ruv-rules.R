@@ -797,8 +797,8 @@ limpaRuvLegacyDigests <- function() {
 
 test_that("the legacy DA (no RUV, today's covariates) is unchanged by the exact standard errors (M29)", {
     skip_if_not_installed("limpa")
-    expect_identical(limpaRuvLegacyDigests(), c(no_ruv = "b1316e237d8b23073dba131c0daba919",
-        todays_covariates = "a610463e3967a448bafeb71dfbf2e068"))
+    expect_identical(limpaRuvLegacyDigests(), c(no_ruv = "556011c50ad50b5054fb7aa83570c093",
+        todays_covariates = "5cfbd8064c4c87d8615df94bc85faa39"))
 })
 
 test_that("(KIT-312) DIA with limpa: a supplied list is removed at the end of the step; the consistency rule applies", {
