@@ -1450,3 +1450,44 @@ test_that("S4 (F-9): both limits failing is reported as len+total, with the long
     expect_identical(chk$limit, "len+total"); expect_false(chk$ok)      # the old check reported only the first
     expect_identical(env$k295WithheldLabel(chk), "/feature_ids + /tables/# [len+total]")
 })
+
+# ---- KIT-317 Cox amendment (VAL-697): R-01 found count, R-02 species loader ---------------------------------------------------------
+test_that("R-01: the found count is held against listed less what the record could not match", {
+    expect_true(k317FoundCheck(2847L, 2000L, reasons = c(removed_by_a_step = 800L, dropped_by_cleanup = 0L, merged_not_all_listed = 47L), reasons_required = TRUE))
+    expect_false(k317FoundCheck(2847L, 1019L, reasons = c(removed_by_a_step = 800L, merged_not_all_listed = 47L), reasons_required = TRUE))      # found differs from listed less reasons
+    expect_false(k317FoundCheck(2847L, 1019L, reasons = c(in_a_group_only = 1828L), reasons_required = TRUE))      # equal arithmetic, but a harness-built list is never "in a group only"
+    expect_false(k317FoundCheck(2847L, 1019L, unmatched = 1828L, reasons = NULL, reasons_required = TRUE))      # Cox without the reasons: the app does not carry the list through the clean-up
+    expect_true(k317FoundCheck(2847L, 1019L, unmatched = 1828L))      # a route without a rewriting clean-up: found = listed - unmatched
+    expect_false(k317FoundCheck(100L, 90L, unmatched = 5L))
+    expect_true(k317FoundCheck(40L, 40L))      # nothing recorded as unmatched
+    expect_true(is.na(k317FoundCheck(40L, NA_integer_)))
+    expect_identical(k317ExpectedFound(10L, reasons = c(a = 2L, b = 3L))$expected, 5L)
+})
+
+test_that("R-01: k295ControlsCheck carries the unmatched count and the not-found reasons", {
+    env <- new.env(parent = globalenv()); src295(env)
+    arec <- list(steps = list(list(outcomes = list(ruv_control_list_count = 5L, ruv_control_list_found = 3L, ruv_control_list_unmatched = c("p1", "p2"),
+                                                   ruv_control_list_not_found_reasons = list(removed_by_a_step = 1L, not_in_table = 1L)))))
+    cc <- env$k295ControlsCheck(arec, letters[1:5])
+    expect_identical(cc$app_unmatched, 2L)
+    expect_identical(cc$app_reasons, c(removed_by_a_step = 1L, not_in_table = 1L))
+    cc2 <- env$k295ControlsCheck(list(steps = list(list(outcomes = list(ruv_control_list_count = 5L, ruv_control_list_found = 3L, ruv_control_list_unmatched = list(count = 2L, sha256 = "x"))))), letters[1:5])
+    expect_identical(cc2$app_unmatched, 2L); expect_null(cc2$app_reasons)
+})
+
+test_that("R-02: the loader gets the data set; a failure stops the declared reading and is recorded for any other unit", {
+    two <- function(data_dir, dataset_id) { stopifnot(!is.null(dataset_id)); list(species = data.frame(key = "a", species = paste(data_dir, dataset_id))) }
+    one <- function(data_dir) list(species = data.frame(key = "a", species = data_dir))
+    expect_identical(k317LoadSpecies(two, "d", "cox_set", declared = TRUE)$species$species, "d cox_set")
+    expect_identical(k317LoadSpecies(one, "d", "x")$species$species, "d")
+    expect_match(refusal_message(k317LoadSpecies(two, "d", NULL, declared = TRUE)), "could not be loaded for the declared species reading")      # the missing data set is the R-02 failure
+    res <- k317LoadSpecies(two, "d", NULL, declared = FALSE)
+    expect_null(res$species); expect_match(res$error, "^simpleError|^[A-Za-z_.]+ ")      # recorded, not hidden
+})
+
+test_that("R-01/R-02: counted.R uses the new checks and no longer calls the loader with one argument", {
+    counted <- readLines(file.path(kit, "..", "kit-295", "counted.R"), warn = FALSE)
+    expect_false(any(grepl("env\\$loadKeyState\\(data_dir\\)", counted)))
+    expect_true(any(grepl("k317LoadSpecies(env$loadKeyState", counted, fixed = TRUE)))
+    expect_true(any(grepl("supplied_found_count_as_expected", counted, fixed = TRUE)))
+})

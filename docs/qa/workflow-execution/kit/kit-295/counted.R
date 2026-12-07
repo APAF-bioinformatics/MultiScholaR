@@ -399,7 +399,9 @@ for (unit_id in unit_ids) {
             ids <- strsplit(cfu$truth_ids, ",", fixed = TRUE)[[1L]]
             # R3-08: one truth file per truth id and contrast name, from each preparation's tables; the Schurch draw's hold-out gold standard
             # and the SEQC ERCC truth (built from the pinned ExFold table, inside the job only) are written under their own ids
-            sp <- tryCatch(env$loadKeyState(data_dir)$species, error = function(e) NULL)
+            sp_res <- k317LoadSpecies(env$loadKeyState, data_dir, if (!is.null(unit$dataset)) as.character(unit$dataset) else NULL, declared = grepl("^cox", set_id, ignore.case = TRUE))   # KIT-317 amendment (R-02): the data set is passed; the declared (Cox) reading fails loudly
+            sp <- sp_res$species
+            if (!is.null(sp_res$error)) writeLines(sp_res$error, file.path(out, "species-error.txt"))
             truth_dir_of <- function(u) if (k295IsSchurchDraw(u)) file.path(truth_dir, "holdout", gsub("[^A-Za-z0-9_.-]", "_", u)) else if (grepl("^seqc", u)) file.path(truth_dir, "site", gsub("[^A-Za-z0-9_.-]", "_", u)) else truth_dir   # per-unit truth folders where the truth differs by unit (Schurch hold-out, SEQC ERCC ids)
             n_truth <- tryCatch({
                 if (!exists("K295_TRUTH", inherits = TRUE)) K295_TRUTH <<- if (n == 163L) env$buildTruth(data_dir, components = k295TruthComponents(if (exists("unit_ids")) unit_ids else unit_id)) else env$buildTruth(data_dir)       # built once per process; KIT-163 builds only the components the request needs, so one component cannot take the others down (a counted request loops over units)
@@ -494,15 +496,22 @@ for (unit_id in unit_ids) {
     if (length(sup)) {
         as_int <- function(x) suppressWarnings(as.integer(as.character(x)))
         pair <- lapply(sup, function(r) list(runner = as_int(r$controls_check$runner_listed), app = as_int(r$controls_check$app_listed),
-                                            found = as_int(r$controls_check$app_found)))
+                                            found = as_int(r$controls_check$app_found), unmatched = as_int(r$controls_check$app_unmatched),
+                                            reasons = r$controls_check$app_reasons))
+        # KIT-317 amendment (R-01): the found count against the count it should have (listed less what the record says it could not match)
+        fo <- vapply(pair, function(p) k317FoundCheck(p$app, p$found, p$unmatched, p$reasons, reasons_required = grepl("^cox", set_id, ignore.case = TRUE)), NA)
+        fh <- !is.na(fo)
         has <- vapply(pair, function(p) length(p$app) == 1L && !is.na(p$app), logical(1))
         eq <- vapply(pair[has], function(p) identical(p$runner, p$app), logical(1))
         checks <- rbind(checks, data.frame(check = "supplied_listed_count_equals_app_listed", result = if (any(has)) all(eq) else NA,
                                            n_cells_compared = sum(has)))
+        checks <- rbind(checks, data.frame(check = "supplied_found_count_as_expected", result = if (any(fh)) all(fo[fh]) else NA, n_cells_compared = sum(fh)))
         k295Write(data.frame(run = vapply(sup, function(r) as.character(r$run), ""),
             runner_listed = vapply(pair, function(p) as.character(if (length(p$runner)) p$runner else NA), ""),
             app_listed = vapply(pair, function(p) as.character(if (length(p$app)) p$app else "not recorded"), ""),
-            app_found = vapply(pair, function(p) as.character(if (length(p$found)) p$found else "not recorded"), "")),
+            app_found = vapply(pair, function(p) as.character(if (length(p$found)) p$found else "not recorded"), ""),
+            expected_found = vapply(pair, function(p) as.character(k317ExpectedFound(p$app, p$unmatched, p$reasons)$expected), ""),
+            not_found_reasons = vapply(pair, function(p) if (length(p$reasons)) paste0(names(p$reasons), "=", p$reasons, collapse = ";") else "not recorded", "")),
             file.path(out, "controls-app-count.tsv"))
     }
     checks <- rbind(checks, data.frame(check = "k_guard_not_triggered", result = !file.exists(guard), n_cells_compared = NA))

@@ -339,8 +339,12 @@ k295ControlsCheck <- function(arec, runner_ids = NULL) {
         for (st in arec$steps) { v <- st$outcomes[[name]]; if (!is.null(v) && length(v)) return(suppressWarnings(as.integer(v[[1L]]))) }
         NA_integer_
     }
+    raw <- function(name) { for (st in arec$steps) { v <- st$outcomes[[name]]; if (!is.null(v) && length(v)) return(v) }; NULL }
+    um <- raw("ruv_control_list_unmatched")      # KIT-317 amendment (R-01): counts only; the entries stay in the job
+    n_um <- if (is.null(um)) NA_integer_ else if (is.list(um) && !is.null(um$count)) as.integer(um$count) else length(unlist(um))
+    rs <- raw("ruv_control_list_not_found_reasons")
     list(runner_listed = length(unique(runner_ids)), app_listed = first("ruv_control_list_count"),
-         app_found = first("ruv_control_list_found"))
+         app_found = first("ruv_control_list_found"), app_unmatched = n_um, app_reasons = if (is.null(rs)) NULL else unlist(rs))
 }
 
 #' The same check for a cell that stopped at the app's declaration check: the app's own count is in its message

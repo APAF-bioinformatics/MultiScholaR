@@ -179,6 +179,41 @@ k317SuppliedChecks <- function(none_ids, sup_ids, controls, n_exempt) {
     c(a = isTRUE(a), b = isTRUE(b))
 }
 
+#' KIT-317 amendment (R-01): the found count of a supplied cell against the count it should have. The listed entries minus the entries the
+#' record says it could not match (its not-found reasons when the clean-up map was in force, else its unmatched entries). A list the harness
+#' builds from the import identifiers can never be "in a group only" or "not in the table", so those two reasons must read 0.
+#' `reasons_required`: a route that rewrites keys (Cox) must carry the reasons; their absence means the app does not carry the list through
+#' the clean-up, and the cell check fails.
+K317_REASONS_NEVER <- c("in_a_group_only", "not_in_table")
+k317ExpectedFound <- function(listed, unmatched = NA_integer_, reasons = NULL) {
+    if (length(reasons)) {
+        r <- unlist(reasons); r <- stats::setNames(as.integer(r), names(r))
+        return(list(expected = as.integer(listed) - sum(r, na.rm = TRUE), basis = "reasons",
+                    never_seen = sum(r[names(r) %in% K317_REASONS_NEVER], na.rm = TRUE)))
+    }
+    if (!is.na(unmatched)) return(list(expected = as.integer(listed) - as.integer(unmatched), basis = "unmatched", never_seen = 0L))
+    list(expected = NA_integer_, basis = "not recorded", never_seen = 0L)
+}
+k317FoundCheck <- function(listed, found, unmatched = NA_integer_, reasons = NULL, reasons_required = FALSE) {
+    if (is.na(found)) return(NA)
+    if (isTRUE(reasons_required) && !length(reasons)) return(FALSE)
+    e <- k317ExpectedFound(listed, unmatched, reasons)
+    if (is.na(e$expected)) return(if (identical(as.integer(found), as.integer(listed))) TRUE else NA)      # nothing unmatched recorded: found must be the listed count
+    identical(as.integer(found), as.integer(e$expected)) && e$never_seen == 0L
+}
+
+#' KIT-317 amendment (R-02): the species table of a data set for the truth tables. The Cox loader takes the data set; the others take the
+#' data directory only. A failure is never swallowed for a unit whose declared reading needs the species (Cox, `k295FrameRules`):
+#' it stops the unit's scorer wiring, which writes scorer-error.txt. For any other unit it returns NULL and the error text.
+k317LoadSpecies <- function(loader, data_dir, dataset = NULL, declared = FALSE) {
+    err <- NULL
+    sp <- tryCatch(
+        if ("dataset_id" %in% names(formals(loader))) loader(data_dir, dataset)$species else loader(data_dir)$species,
+        error = function(e) { err <<- paste(class(e)[[1L]], substr(conditionMessage(e), 1L, 200L)); NULL })
+    if (!is.null(err) && isTRUE(declared)) stop("the species table of the data set could not be loaded for the declared species reading: ", err, call. = FALSE)
+    list(species = sp, error = err)
+}
+
 k317ReadIds <- function(path) {
     if (!file.exists(path)) return(NULL)
     utils::read.delim(path, colClasses = "character", na.strings = character(), quote = "", comment.char = "", check.names = FALSE)[[1L]]
