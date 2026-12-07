@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-323 coordinator: correction pass (F1 bus slot, NEWS); base val410-apply a88e15702 against head cab73bf1a, with install and R CMD check on both",
+  "label": "KIT-323 correction tests + check",
+  "package_commit": "cab73bf1afea29dbdd933c43ba237a6f87700da5",
+  "base_commit": "a88e15702f1ec1e3868ded36bda58dfcda702f90",
+  "tools_ref": "",
+  "tests": [
+    "test-kit323-integration-bus-slot.R",
+    "test-kit240-integration-default.R",
+    "test-integration-gui.R",
+    "test-workflow-server-shared.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
