@@ -591,20 +591,23 @@ test_that("real RUV and Pearson traces observe matrices without changing numeric
     if (nzchar(receipt)) expect_true(file.copy(file.path(root, "application-phases.jsonl"),
         file.path(dirname(receipt), "ruv-pearson-small-traces.jsonl"), overwrite = FALSE))
     stages <- vapply(records, `[[`, character(1), "stage")
-    expect_true(all(c("enter:import:RUVIII_C_Varying", "exit:import:RUVIII_C_Varying",
+    # KIT-301 (VAL-484; ticket section 5 (d): "the port never enters the library"): the planted missing value sends the
+    # correction through the package's own NIPALS-fill function, so the imported library function is never entered. The
+    # method's own trace is the one that observes the RUV step (no hook traces the port itself; none was added).
+    expect_true(all(c("enter:ruvIII_C_Varying[ProteinQuantitativeData]", "exit:ruvIII_C_Varying[ProteinQuantitativeData]",
         "enter:import:ruv_cancorplot", "exit:import:ruv_cancorplot",
         "enter:import:cor", "exit:import:cor",
         "enter:pearsonCorForSamplePairs[ProteinQuantitativeData]",
         "exit:pearsonCorForSamplePairs[ProteinQuantitativeData]") %in% stages))
-    event <- records[[which(stages == "enter:import:RUVIII_C_Varying")[[1L]]]]
-    expect_equal(unlist(event$detail$Y$shape), c(length(samples), length(ids)))
+    expect_false(any(c("enter:import:RUVIII_C_Varying", "exit:import:RUVIII_C_Varying") %in% stages))
+    event <- records[[which(stages == "enter:import:cor")[[1L]]]]
     expect_gt(event$memory$VmRSS, 0)
     expect_lt(file.size(file.path(root, "application-phases.jsonl")), 65536)
     expect_false(any(c("object", "frame", "Y", "M") %in% names(as.list(context))))
     expect_false(file.exists(file.path(root, "application.Rprofmem")))
     evidence <- api$readCheckpointRuvPearsonEvidence(root)
     expect_true(evidence$coverage_complete)
-    expect_equal(evidence$calls[["import:RUVIII_C_Varying"]], c(enter = 1L, exit = 1L))
+    expect_equal(evidence$calls[["import:RUVIII_C_Varying"]], c(enter = 0L, exit = 0L))
     expect_equal(unlist(evidence$first_call_shapes[["import:cor"]]$x$shape), c(length(ids), length(samples)))
 })
 
