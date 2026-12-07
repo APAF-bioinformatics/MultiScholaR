@@ -1135,7 +1135,36 @@ integrationHomeScript <- function(script) {
     if (!integrationGuiEnabled()) return(script)
     edits <- c("if (omic === 'integration') return; // Integration is auto-enabled" =
             "// Integration is selected like an omic (KIT-138)",
-        "if (selectedOmics.length >= 2) {" = "if (true) { // KIT-138: the Integration tile stays enabled")
+        "if (selectedOmics.length >= 2) {" = "if (true) { // KIT-138: the Integration tile stays enabled",
+        # KIT-323 (VAL-708): with two or more omics selected Integration is selected too, unless the user took it off
+        # (until the count falls below two); an automatic selection goes when the count falls below two, a manual one stays.
+        "var selectedOmics = [];" = "var selectedOmics = []; var integrationAuto = false; var integrationDeclined = false;",
+        "// Enable/disable integration based on selection count" = paste(
+            "// KIT-323: Integration is on by default with two or more omics",
+            "var omicCount = selectedOmics.filter(function(item) { return item !== 'integration'; }).length;",
+            "var integrationOn = selectedOmics.includes('integration');",
+            "if (omic === 'integration') {",
+            "  integrationAuto = false;",
+            "  integrationDeclined = !integrationOn && omicCount >= 2;",
+            "} else if (omicCount >= 2) {",
+            "  if (!integrationOn && !integrationDeclined) {",
+            "    selectedOmics.push('integration');",
+            "    integrationAuto = true;",
+            "    document.getElementById('integration_box').classList.add('selected');",
+            "    document.getElementById('integration_selected').checked = true;",
+            "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",
+            "  }",
+            "} else {",
+            "  integrationDeclined = false;",
+            "  if (integrationOn && integrationAuto) {",
+            "    selectedOmics = selectedOmics.filter(function(item) { return item !== 'integration'; });",
+            "    integrationAuto = false;",
+            "    document.getElementById('integration_box').classList.remove('selected');",
+            "    document.getElementById('integration_selected').checked = false;",
+            "    document.getElementById('integration_selected').dispatchEvent(new Event('change'));",
+            "  }",
+            "}",
+            "// Enable/disable integration based on selection count", sep = "\n        "))
     for (from in names(edits)) {
         if (!grepl(from, script, fixed = TRUE)) {
             cli::cli_abort("the home page script no longer holds {.val {from}}", class = "integration_gui_invalid")
