@@ -1,0 +1,38 @@
+{
+  "requested_by": "KIT-325 final fix pass, single run (coordinator-approved 2026-12-09): head 62734351 against base 2f1f02ff; the files named by the re-audit plus the grep-found callers of plotVolcano, printOneVolcanoPlotWithProteinLabel and outputDaResultsAllContrasts; R CMD check on (R changed)",
+  "label": "KIT-325 final fix pass",
+  "package_commit": "62734351acbd20fe2d4648868598929643ba94ad",
+  "base_commit": "2f1f02ff23b5293ea053163e333c65fd166d3f15",
+  "tools_ref": "",
+  "tests": [
+    "test-kit325-da-significance-method.R",
+    "test-protein-da-golden-master.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-omic-da-module.R",
+    "test-kit205-enrichment-background.R",
+    "test-general-volcano-glimma-direct-shared.R",
+    "test-kit218-da-wrapper-tail.R",
+    "test-lipid-07-s4-da-plot-methods.R",
+    "test-metab-02l-da-volcano-plot-characterization.R",
+    "test-module-ci-prot-da.R",
+    "test-prot-07-da-analysis.R",
+    "test-prot-07d-da-model-stats-shared.R",
+    "test-prot-da-compat-shared.R",
+    "test-prot-07c-da-results-output-shared.R",
+    "test-omics-da-list-routing.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-omic-da-module.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
