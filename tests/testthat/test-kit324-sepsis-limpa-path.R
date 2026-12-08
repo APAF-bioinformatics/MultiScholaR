@@ -25,66 +25,109 @@ test_that("(KIT-324 T1) the long results table carries the BH column beside the 
     expect_false("fdr_value_bh_adjustment" %in% names(result))
 })
 
-test_that("(KIT-324 T2) gene names UniProt lacks come from the search output; UniProt's stay", {
+test_that("(KIT-324 T2) gene names UniProt lacks come from each accession's own FASTA GN=; UniProt's stay", {
     annotations <- data.frame(Entry = c("P1", "P2"), gene_names = c("UNI1", ""), stringsAsFactors = FALSE)
     attr(annotations, "annotation_outcome") <- list(reason = "x")
-    groups <- data.frame(Protein.Group = c("P1", "P2", "WP_1.1", "WP_2.1;WP_3.1", "WP_4.1;WP_5.1", "WP_6.1"),
-        Genes = c("DIAN1", "murA", "eno", "geneA;geneB", "oneGene", "a;b"), stringsAsFactors = FALSE)
-    result <- fillAnnotationGeneNamesFromSearch(annotations, groups)
+    # The S. aureus case shape of the sepsis data: DIA-NN lists this group's Genes as EW029_RS07655;EW029_RS10620, the
+    # reverse of the accession order; the FASTA says which gene belongs to which accession.
+    fasta <- data.frame(database_id = c("P1", "P2", "WP_000705236.1", "WP_000705240.1", "WP_9.1", "WP_10.1"),
+        gene_name = c("FASTA1", "murA", "EW029_RS10620", "EW029_RS07655", NA, ""), stringsAsFactors = FALSE)
+    identifiers <- c("P1", "P2", "WP_000705236.1;WP_000705240.1", "WP_9.1;WP_10.1;WP_11.1")
+    result <- fillAnnotationGeneNamesFromFasta(annotations, identifiers, fasta)
     gene <- stats::setNames(result$gene_names, result$Entry)
     expect_identical(gene[["P1"]], "UNI1")
     expect_identical(gene[["P2"]], "murA")
-    expect_identical(gene[["WP_1.1"]], "eno")
-    expect_identical(gene[["WP_2.1"]], "geneA")
-    expect_identical(gene[["WP_3.1"]], "geneB")
-    expect_identical(gene[["WP_4.1"]], "oneGene")
-    expect_identical(gene[["WP_5.1"]], "oneGene")
-    expect_false("WP_6.1" %in% names(gene))
+    expect_identical(gene[["WP_000705236.1"]], "EW029_RS10620")
+    expect_identical(gene[["WP_000705240.1"]], "EW029_RS07655")
+    # a member with no GN= (missing, blank or not in the FASTA) stays blank: it is not given a neighbour's gene
+    expect_false(any(c("WP_9.1", "WP_10.1", "WP_11.1") %in% names(gene)))
     expect_identical(attr(result, "annotation_outcome"), list(reason = "x"))
-    expect_identical(attr(result, "gene_names_from_search"), 6L)
-    expect_identical(fillAnnotationGeneNamesFromSearch(annotations, NULL), annotations)
+    expect_identical(fillAnnotationGeneNamesFromFasta(annotations, identifiers, NULL), annotations)
 })
 
-test_that("(KIT-324 T3) the design step's annotation fills the gene names when UniProt gave nothing", {
-    testthat::local_mocked_bindings(
-        recordUniprotOutcome = function(...) invisible(NULL),
-        uniprotRecordRows = function() 0L,
-        readDIAAnnotationIdentifiers = function(...) data.frame(Protein.Group = c("WP_1.1", "WP_2.1")),
-        getUniprotAnnotationsFull = function(...) createEmptyUniprotTable(),
-        readDIAAnnotationGenes = function(...) data.frame(Protein.Group = c("WP_1.1", "WP_2.1"), Genes = c("murA", "eno")),
-        .package = "MultiScholaR")
+test_that("(KIT-324 T3) the design step fills the FASTA gene names after the empty-table test, and never into an empty table", {
+    fasta <- data.frame(database_id = c("P1", "WP_1.1", "WP_2.1"), gene_name = c("FASTA1", "murA", "eno"),
+        stringsAsFactors = FALSE)
+    retrieve <- function(uniprot_table, source_dir) {
+        testthat::local_mocked_bindings(
+            recordUniprotOutcome = function(...) invisible(NULL),
+            uniprotRecordRows = function() 0L,
+            readDIAAnnotationIdentifiers = function(...) data.frame(Protein.Group = c("P1", "WP_1.1;WP_2.1")),
+            getUniprotAnnotationsFull = function(...) uniprot_table,
+            .package = "MultiScholaR")
+        retrieveProtDesignUniprotAnnotations(NULL, NULL, "Protein.Group", 1280, resultsDir = withr::local_tempdir(),
+            sourceDir = source_dir, fastaTable = fasta)
+    }
+    # UniProt gave one row: the accessions it does not know are filled, and the saved table holds them
     source_dir <- withr::local_tempdir()
-    table <- retrieveProtDesignUniprotAnnotations(NULL, NULL, "Protein.Group", 1280,
-        resultsDir = withr::local_tempdir(), sourceDir = source_dir)
-    expect_identical(table$gene_names[match(c("WP_1.1", "WP_2.1"), table$Entry)], c("murA", "eno"))
-    expect_true(file.exists(file.path(source_dir, "uniprot_dat_cln.RDS")))
-})
-
-test_that("(KIT-324 T4) the notice says the gene names came from the search results", {
-    notice <- uniprotAnnotationNotice(list(reason = "no_uniprot_accessions", requested = 3L, gene_names_from_search = 3L))
-    expect_match(notice, "gene names of 3 proteins are taken from the search results", fixed = TRUE)
-    expect_false(grepl("results tables have no gene names", notice, fixed = TRUE))
+    table <- retrieve(data.frame(Entry = "P1", gene_names = "UNI1", stringsAsFactors = FALSE), source_dir)
+    expect_identical(table$gene_names[match(c("P1", "WP_1.1", "WP_2.1"), table$Entry)], c("UNI1", "murA", "eno"))
+    expect_identical(readRDS(file.path(source_dir, "uniprot_dat_cln.RDS"))$Entry, table$Entry)
+    # UniProt gave nothing: the table stays empty (not saved, enrichment refuses it, a retry is possible)
+    source_dir <- withr::local_tempdir()
+    table <- retrieve(createEmptyUniprotTable(), source_dir)
+    expect_identical(nrow(table), 0L)
+    expect_false(file.exists(file.path(source_dir, "uniprot_dat_cln.RDS")))
 })
 
 test_that("(KIT-324 T5) the study parameter pieces state real values and leave out what does not apply", {
     record <- list(steps = list(
         list(operation = "protein_peptide_count_filter", outcomes = list(proteins_after = 1503L)),
-        list(operation = "protein_ruv_covariates", outcomes = list(rows = 1503L))))
+        list(operation = "protein_ruv_covariates", outcomes = list(rows = 1503L)),
+        list(operation = "peptide_accession_cleanup", outcomes = list(protein_groups_before = 1600L, protein_groups_after = 1518L))))
     lines <- studyParameterProteinCountLines(list(final_for_de = 1503L), record)
     expect_identical(lines, c("Protein Filtering Summary:", "-------------------------",
         "* Proteins after QC filtering: 1503", "* Proteins after RUV filtering: 1503",
         "* Final proteins for DE analysis: 1503", ""))
-    expect_false(any(grepl("N/A", studyParameterProteinCountLines(list(), NULL))))
     expect_identical(studyParameterProteinCountLines(list(), NULL), character(0))
-    expect_identical(studyParameterCleanupCount(list(protein_groups_before = 1518L), "before"), 1518L)
-    expect_identical(studyParameterCleanupCount(list(), "after"), "N/A")
+    # a count the record holds as NA is unknown and is not printed
+    na_record <- list(steps = list(list(operation = "protein_ruv_covariates", outcomes = list(rows = NA_integer_))))
+    expect_false(any(grepl("RUV", studyParameterProteinCountLines(list(final_for_de = 5L), na_record))))
+    # the cleanup counts: the producer's results carry none for the peptide-level cleanup, its record step does
+    results <- list(cleanup_applied = TRUE, aggregation_method = "best")
+    expect_identical(studyParameterCleanupCount(results, "before", record), 1600L)
+    expect_identical(studyParameterCleanupCount(results, "after", record), 1518L)
+    expect_identical(studyParameterCleanupCount(list(proteins_before = 7L), "before", record), 7L)
+    expect_identical(studyParameterCleanupCount(results, "after", NULL), "N/A")
+    # the quantity differs by route: the raw quantity through imputation to IQ on DIA, the normalised one on limpa
     expect_length(studyParameterQuantityLines("TMT"), 0L)
+    dia <- paste(studyParameterQuantityLines("DIA"), collapse = " ")
+    expect_match(dia, "Precursor.Quantity", fixed = TRUE)
+    expect_false(grepl("Precursor.Normalised", dia, fixed = TRUE))
     expect_match(paste(studyParameterQuantityLines("DIA_LIMPA"), collapse = " "), "Precursor.Normalised", fixed = TRUE)
     expect_identical(studyParameterWorkflowType(list(globalParameters = list(workflow_type = "DIA_LIMPA"))), "DIA_LIMPA")
-    expect_true(all(c("ruvIII_C_Varying", "normaliseBetweenSamples") %in% studyParameterUnusedSections$DIA_LIMPA))
-    expect_identical(buildWorkflowRuvOptimizationLines(list(best_k = 2L), list(ruvCovariates = list(ruv_mode = "covariates"))),
-        character(0))
-    legacy <- utils::capture.output(lines <- buildWorkflowRuvOptimizationLines(list(best_k = 2L), list()))
+})
+
+test_that("(KIT-324 T7) the sections left out of the limpa file are none the report or the record overlay reads", {
+    unused <- studyParameterUnusedSections$DIA_LIMPA
+    read_sections <- unique(vapply(workflowRecordReportSources, function(source) if (is.null(source$file)) NA_character_ else source$file[[1L]], ""))
+    expect_length(intersect(unused, read_sections), 0L)
+    expect_true(all(c("deAnalysisParameters", "normaliseBetweenSamples", "ruvIII_C_Varying", "peptideIntensityFiltering")
+        %in% setdiff(read_sections, unused)))
+    # the overlay's "default shown" note is the same for the file with and without the left-out sections
+    config <- readConfigFile(system.file("config", "config.ini", package = "MultiScholaR"), create_workers = FALSE)
+    record_path <- withr::local_tempfile(fileext = ".json")
+    writeLines(jsonlite::toJSON(list(steps = list()), auto_unbox = TRUE), record_path)
+    params <- stats::setNames(rep(list(1), length(workflowRecordReportSources)), names(workflowRecordReportSources))
+    note <- function(sections) workflowRecordReportParameters(record_path, params,
+        list(`Workflow Parameters` = list(`Parameters from Final S4 Object` = sections)))$record_defaults_note
+    expect_identical(note(config[setdiff(names(config), unused)]), note(config))
+})
+
+test_that("(KIT-324 T8) the RUV optimisation block is skipped only when a covariates or correction result has no value", {
+    empty <- list(best_percentage = NA_real_, best_k = NULL, best_control_genes_index = NULL)
+    for (mode in c("covariates", "correction")) {
+        expect_identical(buildWorkflowRuvOptimizationLines(empty, list(ruvCovariates = list(ruv_mode = mode))), character(0))
+    }
+    # a declared factors-in-model design (KIT-126 F-05) and the legacy sweep carry values: their block stays
+    carried <- list(best_percentage = 100, best_k = 2L, best_control_genes_index = c(TRUE, FALSE, TRUE))
+    for (mode in c("covariates", "correction", NA)) {
+        printed <- utils::capture.output(lines <- buildWorkflowRuvOptimizationLines(carried, list(ruvCovariates = list(ruv_mode = mode))))
+        expect_true("Automatic RUV Optimization Results:" %in% lines, info = mode)
+        expect_true(any(grepl("100.0%", lines, fixed = TRUE)), info = mode)
+    }
+    # a result without a ruv_mode is as before
+    printed <- utils::capture.output(lines <- buildWorkflowRuvOptimizationLines(empty, list()))
     expect_true("Automatic RUV Optimization Results:" %in% lines)
 })
 
