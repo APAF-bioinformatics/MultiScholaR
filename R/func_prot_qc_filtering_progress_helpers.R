@@ -292,13 +292,24 @@ updateProteinFiltering <- function(data, step_name,
     } else {
       # For protein data, maintain existing peptide metrics or add NA/empty entries
       if (length(filtering_progress@total_peptides) > 0) {
+        # KIT-329: the peptides of the earlier step, kept to the proteins this step still holds (a protein step that
+        # removes proteins, such as the peptide-count filter, removes their peptides from the totals too). A summary
+        # without its protein ids, or whose ids match none of the table's, carries the earlier step forward as before.
+        carried_total <- filtering_progress@total_peptides[length(filtering_progress@total_peptides)]
+        carried_table <- filtering_progress@peptides_per_protein[[length(filtering_progress@peptides_per_protein)]]
+        retained_ids <- if (saved_summary) data$protein_ids else NULL
+        if (length(retained_ids) && is.data.frame(carried_table) && nrow(carried_table) &&
+            any(as.character(carried_table$Protein.Ids) %in% retained_ids)) {
+          carried_table <- carried_table[as.character(carried_table$Protein.Ids) %in% retained_ids, , drop = FALSE]
+          carried_total <- sum(carried_table$n_peptides)
+        }
         filtering_progress@total_peptides <- c(
           filtering_progress@total_peptides,
-          filtering_progress@total_peptides[length(filtering_progress@total_peptides)]
+          carried_total
         )
         filtering_progress@peptides_per_protein <- c(
           filtering_progress@peptides_per_protein,
-          filtering_progress@peptides_per_protein[length(filtering_progress@peptides_per_protein)]
+          list(carried_table)
         )
         filtering_progress@peptides_per_run <- c(
           filtering_progress@peptides_per_run,

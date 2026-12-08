@@ -122,6 +122,9 @@ buildPeptideIntensityThresholdPreview <- function(workflowData,
                                                  updateMissingValueParametersFn = updateMissingValueParameters) {
   shiny::req(workflowData$state_manager)
   validate_preview_count <- function(value, name) {
+    # KIT-329: an input the browser has not sent yet (NULL; the design step has just shown this tab) is waited for, not
+    # an error. A cleared or invalid entry still gets the message below.
+    if (is.null(value)) shiny::req(FALSE)
     numeric_value <- suppressWarnings(as.numeric(value))
     if (length(numeric_value) != 1L || is.na(numeric_value) ||
         !is.finite(numeric_value) || numeric_value < 1L ||

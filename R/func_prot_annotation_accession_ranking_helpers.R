@@ -39,7 +39,7 @@ chooseBestProteinAccessionHelper <- function(input_tbl
   
   resolve_acc_temp <- input_tbl |>
     dplyr::select( { { group_id } }, { { accessions_column } }) |>
-    mutate(row_id_column_with_isoform = str_split({ { accessions_column } }, delim)) |>
+    mutate(row_id_column_with_isoform = str_split(normaliseProteinGroupText({ { accessions_column } }, delim), delim)) |> # KIT-329
     unnest( row_id_column_with_isoform ) |>
     mutate( !!sym(row_id_column) := cleanIsoformNumber( row_id_column_with_isoform)) |>
     dplyr::filter( !str_detect(!!sym(row_id_column), patterns$decoy)) |>
@@ -195,7 +195,7 @@ rankProteinAccessionHelper <- function(input_tbl
   # Split and join with FASTA data
   resolve_acc_joined <- input_tbl |>
     dplyr::select( { { group_id } }, { { accessions_column } }) |>
-    mutate( !!sym(row_id_column) := str_split({ { accessions_column } }, delim)) |>
+    mutate( !!sym(row_id_column) := str_split(normaliseProteinGroupText({ { accessions_column } }, delim), delim)) |> # KIT-329
     unnest( !!sym(row_id_column)) |>
     mutate( cleaned_acc = cleanIsoformNumber(row_id_column))   |>
     left_join( acc_detail_tab ,

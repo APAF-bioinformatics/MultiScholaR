@@ -82,6 +82,9 @@ plotOneVolcano <- function(input_data, input_title,
 #' @param points_type_label A column in input table with the type of points based on log fold-change and q-value (e.g. "Not sig., logFC >= 1" = "orange" , "Sig., logFC >= 1" = "purple" , "Sig., logFC < 1" = "blue" , "Not sig." )
 #' @param points_color A column in input table with the colour of the points corresponding to each type of points (e.g. orange, purple, blue black, )
 #' @param q_val_thresh A numerical value specifying the q-value threshold for statistically significant proteins.
+#'   The horizontal line is drawn at `-log10(q_val_thresh)`, so a caller whose height is not a q-value passes the
+#'   threshold on its own scale.
+#' @param y_label Axis title; `NULL` keeps `-log10(FDR)`.
 #' @export
 #' @param input_title Runtime inputs used by this function; see the usage section for accepted values.
 plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
@@ -89,7 +92,8 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
                                           log_fc_column = logFC,
                                           points_type_label = label,
                                           points_color = colour,
-                                          q_val_thresh = 0.05) {
+                                          q_val_thresh = 0.05,
+                                          y_label = NULL) {
   colour_tbl <- input_data |>
     distinct({{ points_type_label }}, {{ points_color }})
 
@@ -121,7 +125,7 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
     geom_hline(yintercept = -log10(q_val_thresh)) +
     theme_bw() +
     xlab(expression(Log[2](`fold-change`))) +
-    ylab(expression(-log[10](FDR))) +
+    ylab(y_label %||% expression(-log[10](FDR))) + # KIT-329: `y_label` names another height (the proteomics p-value axis)
     labs(title = input_title) + # Remove legend title
     theme(legend.title = element_blank()) +
     # theme(legend.position = "none")  +

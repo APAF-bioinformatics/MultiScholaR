@@ -1,3 +1,15 @@
+#' The percentage of variance a component explains, as an axis label number (KIT-329)
+#' @description With missing cells, `pcaWithMissing` (and mixOmics, which it reproduces) divides the component's
+#'   variance, taken over every sample's score, by a total taken over the observed cells only, so the ratio can pass
+#'   1 (HYE100: "PC1 (102% ...)"). A share of variance above 100% cannot be shown; the label is held at 100%. The
+#'   components themselves and the stored proportions are unchanged.
+#' @param proportion Proportion explained (0 to 1, or a little above with missing cells).
+#' @return Whole percent between 0 and 100.
+#' @noRd
+formatPcaPercentExplained <- function(proportion) {
+  round(min(max(proportion, 0), 1) * 100, 0)
+}
+
 # ----------------------------------------------------------------------------
 # plotPcaHelper
 # ----------------------------------------------------------------------------
@@ -278,8 +290,8 @@ plotPcaHelper <- function(data,
 
   output <- base_plot +
     geom_point(size = 3) +
-    xlab(paste("PC1 (", round(proportion_explained$X[["PC1"]] * 100, 0), "% of ", cv_percent_label, " CV)", sep = "")) +
-    ylab(paste("PC2 (", round(proportion_explained$X[["PC2"]] * 100, 0), "% of ", cv_percent_label, " CV)", sep = "")) +
+    xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "% of ", cv_percent_label, " CV)", sep = "")) +
+    ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "% of ", cv_percent_label, " CV)", sep = "")) +
     labs(title = title) +
     theme(legend.title = element_blank()) +
     scale_x_continuous(labels = function(x) format(x, scientific = FALSE, digits = 3)) +
@@ -400,8 +412,8 @@ plotPcaListHelper <- function(data,
       output <- temp_tbl |>
         ggplot(aes(PC1, PC2, col = !!sym(grouping_variable))) +
         geom_point() +
-        xlab(paste("PC1 (", round(proportion_explained$X[["PC1"]] * 100, 0), "%)", sep = "")) +
-        ylab(paste("PC2 (", round(proportion_explained$X[["PC2"]] * 100, 0), "%)", sep = "")) +
+        xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "%)", sep = "")) +
+        ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "%)", sep = "")) +
         labs(title = title) +
         theme(legend.title = element_blank())
     } else {
@@ -409,8 +421,8 @@ plotPcaListHelper <- function(data,
         ggplot(aes(PC1, PC2, col = !!sym(grouping_variable), label = !!sym(label_column))) +
         geom_point() +
         geom_text_repel(size = geom.text.size, show.legend = FALSE) +
-        xlab(paste("PC1 (", round(proportion_explained$X[["PC1"]] * 100, 0), "%)", sep = "")) +
-        ylab(paste("PC2 (", round(proportion_explained$X[["PC2"]] * 100, 0), "%)", sep = "")) +
+        xlab(paste("PC1 (", formatPcaPercentExplained(proportion_explained$X[["PC1"]]), "%)", sep = "")) +
+        ylab(paste("PC2 (", formatPcaPercentExplained(proportion_explained$X[["PC2"]]), "%)", sep = "")) +
         labs(title = title) +
         theme(legend.title = element_blank())
     }
@@ -446,7 +458,7 @@ plotPcaGgpairs <- function(
 
     pc_label <- paste0("PC", comp_idx)
 
-    perc_label <- paste(paste0(pc_label, " ("), round(proportion_explained$X[[pc_label]] * 100, 0), "%)", sep = "")
+    perc_label <- paste(paste0(pc_label, " ("), formatPcaPercentExplained(proportion_explained$X[[pc_label]]), "%)", sep = "")
 
     perc_label
   }

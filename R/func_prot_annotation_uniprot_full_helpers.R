@@ -138,7 +138,8 @@ getUniprotAnnotationsFull <- function(data_tbl,
   for (group in raw_protein_groups) {
     if (!is.na(group) && group != "") {
       # Split by semicolon
-      individual_proteins <- strsplit(group, ";")[[1]]
+      individual_proteins <- strsplit(normaliseProteinGroupText(group), ";")[[1]] # KIT-329: "N/sp|ACC|NAME/..." groups
+      individual_proteins <- individual_proteins[!startsWith(individual_proteins, "REV__")]
       # Clean up (remove whitespace, empty strings)
       individual_proteins <- trimws(individual_proteins)
       individual_proteins <- individual_proteins[individual_proteins != "" & !is.na(individual_proteins)]

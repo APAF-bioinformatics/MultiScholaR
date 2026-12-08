@@ -1332,8 +1332,13 @@ readDIAProteinProgress <- function(manager, reference, summary = NULL) {
             counts[block] <- as.integer(value[1L, ])
         }
         per_run <- data.frame(Run = columns, n_proteins = counts[columns])
+        # KIT-329: the accepted proteins themselves, so the peptide totals of the earlier step can follow them.
+        key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
+        retained <- DBI::dbGetQuery(scope$connection, paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"),
+            params = list(scope$path))[[1L]]
         summary <- structure(list(is_protein_quant = TRUE, proteins = spec$dimensions$rows,
-            proteins_per_run = dplyr::arrange(per_run, .data$Run), total_peptides = NA_integer_,
+            proteins_per_run = dplyr::arrange(per_run, .data$Run), protein_ids = as.character(retained),
+            total_peptides = NA_integer_,
             peptides_per_protein = data.frame(), peptides_per_run = data.frame()), class = "DIAFilteringSummary")
     }
     value <- list(summary = summary, dependencies = list(scope$physical_reference,

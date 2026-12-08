@@ -1103,6 +1103,7 @@ finishDIAProteinAction <- function(workflow, result, field, publish = TRUE) {
     object <- result[[field]]
     summary <- structure(list(is_protein_quant = TRUE,
         proteins = countUniqueProteins(object), proteins_per_run = countProteinsPerRun(object),
+        protein_ids = unique(as.character(object@protein_quant_table[[.proteinCleanupActiveKey(object)]])), # KIT-329
         total_peptides = NA_integer_, peptides_per_protein = data.frame(),
         peptides_per_run = data.frame()), class = "DIAFilteringSummary")
     result[[field]] <- NULL
