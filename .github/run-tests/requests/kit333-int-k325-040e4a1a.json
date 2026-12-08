@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-333 VAL-54 instrument rerun (names on the values, no numbers change): kit-333-int vs testbuild-1209",
+  "label": "KIT-333 rerun kit325 file kit-333-int 040e4a1a vs testbuild-1209 5015cf7e",
+  "package_commit": "040e4a1a9db6f96d2c3c291c3c31e712595dc6c1",
+  "base_commit": "5015cf7eab4b43b9b6be9179c6cc39c0c9d265b0",
+  "tools_ref": "",
+  "tests": [
+    "test-kit325-da-significance-method.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
