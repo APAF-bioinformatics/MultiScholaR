@@ -224,4 +224,31 @@ test_that("KIT-031: the lipid journey on the owner commits every state with its 
     tampered <- inputs
     tampered[["lipid_assay_1"]] <- inputs[["lipid_assay_2"]]
     expect_error(replayWorkflowAnalysisRecord(record_read, prepared, tampered, fixture$paths, scratch), class = "workflow_replay_inputs")
+
+    # KIT-325 (VAL-714): a record made now names the method; a record made before names none, replays as Storey's q-value,
+    # which decided then, and gets that result (not the new Benjamini-Hochberg default).
+    expect_identical(manifest$parameters$significance_method, "bh")
+    da_parameters <- record_read$analyses$differential_abundance$parameters
+    expect_true("significance_method" %in% vapply(da_parameters, function(parameter) parameter$name, character(1)))
+    old_record <- record_read
+    old_record$analyses$differential_abundance$parameters <- Filter(function(parameter) !identical(parameter$name, "significance_method"),
+        da_parameters)
+    expect_length(old_record$analyses$differential_abundance$parameters, length(da_parameters) - 1L)
+    old_copy <- withr::local_tempdir()
+    stopifnot(system2("cp", c("-a", file.path(fixture$source_dir, "."), old_copy)) == 0L)
+    old_prepared <- harness$kitPrepareReplayProject(file.path(old_copy, substring(store_root, nchar(fixture$source_dir) + 2L)),
+        c("initial", "lipid_raw_data_s4"), api)
+    replayed <- NULL
+    suppressWarnings(suppressMessages(replayWorkflowAnalysisRecord(old_record, old_prepared, inputs, fixture$paths, withr::local_tempdir(),
+        on_step = function(step, manager) {
+            if (isSavedWorkflowReference(manager$.context$snapshot$da_results)) replayed <<- list(manager = manager,
+                manifest = resolveWorkflowStateValue(manager$.context, manager$.context$snapshot$da_results))
+        })))
+    expect_false(is.null(replayed))
+    expect_identical(replayed$manifest$parameters$significance_method, "storey")
+    old_long <- materializeWorkflowTable(replayed$manager$.context,
+        replayed$manifest$results[["groupKO-groupWT"]]$assays$LCMS_Pos$tables$da_lipids_long)
+    expect_true("fdr_qvalue" %in% names(old_long))
+    expect_identical(old_long$significant, ifelse(old_long$fdr_qvalue < 0.05 & abs(old_long$logFC) >= 0,
+        ifelse(old_long$logFC > 0, "Up", "Down"), "NS"))
 })

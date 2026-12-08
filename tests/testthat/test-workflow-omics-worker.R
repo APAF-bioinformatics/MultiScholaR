@@ -49,9 +49,11 @@ test_that("KIT-078: every omics compute declaration runs from a frozen request t
     pairs <- omicsWorkerRun(fixture, paste0(binding$prefix, "_pearson_pairs"), list(correlation_group = "group"))
     expect_identical(pairs$status, "complete", info = pairs$error)
     expect_identical(pairs$result$checkpoint, source, info = omic)
-    contrast <- omicsWorkerRun(fixture, paste0(binding$prefix, "_da_contrast"), list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0,
+    contrast <- omicsWorkerRun(fixture, paste0(binding$prefix, "_da_contrast"), c(list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0,
       contrast = as.character(fixture$workflow$contrasts_tbl$contrasts[[1L]]),
-      friendly_name = as.character(fixture$workflow$contrasts_tbl$friendly_names[[1L]])))
+      friendly_name = as.character(fixture$workflow$contrasts_tbl$friendly_names[[1L]])),
+      # KIT-325 (VAL-714): lipidomics and metabolomics declare the method
+      if (isTRUE(binding$significance_choice)) list(significance_method = "bh")))
     expect_identical(contrast$status, "complete", info = contrast$error)
     expect_identical(contrast$result$checkpoint, source, info = omic)
     expect_true(length(contrast$result$native) >= 1L, info = omic)
