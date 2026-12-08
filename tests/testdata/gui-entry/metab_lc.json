@@ -1,9 +1,9 @@
 {
   "lane": "metab_lc",
-  "source_sha": "7d54db4262256caa2a4404bc17aa2343e0cdcdc8",
+  "source_sha": "a838749c42b4c8c18e34a4775d2717cf8362f3b3",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
-  "frozen": "2026-12-07",
+  "frozen": "2026-12-08",
   "steps": {
     "import_refusal": {
       "step": "import_refusal",
@@ -536,7 +536,7 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -621,7 +621,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -696,8 +696,8 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -783,7 +783,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -870,8 +870,8 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -957,7 +957,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1046,9 +1046,9 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1134,7 +1134,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1222,9 +1222,9 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1310,7 +1310,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1403,9 +1403,9 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1491,7 +1491,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1595,12 +1595,12 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1686,7 +1686,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -1804,13 +1804,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1896,7 +1896,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2016,13 +2016,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2108,7 +2108,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2228,13 +2228,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2320,7 +2320,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2444,13 +2444,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2536,7 +2536,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2679,13 +2679,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2771,7 +2771,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -2911,13 +2911,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3003,7 +3003,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3151,13 +3151,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3243,7 +3243,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3413,13 +3413,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3505,7 +3505,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
@@ -3686,13 +3686,13 @@
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
         "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_intensity_filtered": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_duplicates_resolved": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_qc_complete": "2c734cc5a2d6cbe8dbd01096dc99e52b7d03ac0092b5b78b57aa0571d4cfd4a2",
+        "metab_itsd_norm": "eec18e9a23aa38828473027af06460bd9978a580deefe6c8cdd7c4a3b2707ee7",
+        "metab_log2": "55cadbccdc4d8ef996f90a4694a06d806d9c07b6440e6725c5dce76d97e9ea9b",
+        "metab_normalized": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2",
+        "metab_correlation_filtered": "4d164e5683c4dc3ff4bdd89eaed59374d61b0649eb89b2ed21431e193b4a47c2"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3778,7 +3778,7 @@
         "metabolomics_workflow-qc-intensity-assay_results_tabs": "<ui> a09c1090b855bf8f4fce4f8b6c6b5afa85a9fdfcf0fef8e23331ec65906f6772",
         "metabolomics_workflow-qc-intensity-concentration_hint": "<NULL>",
         "metabolomics_workflow-qc-intensity-filter_plot": "<plot> alt=Plot object",
-        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 10%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
+        "metabolomics_workflow-qc-intensity-filter_results": "Metabolite Intensity Filter Applied Successfully\n============================================\nIntensity cutoff percentile: 1%\nMax proportion below cutoff: 0.50\n\nPer-Assay Results:\n  LCMS_Pos: 3 -> 3 (removed 0, 100.0% retained)\n  LCMS_Neg: 3 -> 3 (removed 0, 100.0% retained)\n\nTotal: 6 -> 6 metabolites (removed 0)\n\nState saved as: 'metab_intensity_filtered'",
         "metabolomics_workflow-qc-itsd-cv_plot": "<req>",
         "metabolomics_workflow-qc-itsd-intensity_plot": "<req>",
         "metabolomics_workflow-qc-itsd-is_summary": "<ui> a03505b71b8522e8df5463626db587e26a7bebc306446f905a1ba6dcc7349ac9",
