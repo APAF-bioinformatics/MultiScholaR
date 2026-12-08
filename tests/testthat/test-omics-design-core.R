@@ -349,6 +349,10 @@ test_that("C5 the saved assay columns follow the design's run order", {
     expect_identical(names(removed$data_cln$LCMS_Pos), c("LipidName", "LipidClass", "S10", "S1", "S3"))
 })
 
+test_that("C5 a save with no design yet is the no-assignment refusal, not an error (KIT-237 R2)", {
+    expect_null(buildOmicsDesignSavePayload(NULL, character(), list(), list(), NULL, list(), "~ 0 + group", "lipid_id_col"))
+})
+
 # ------------------------------------------------------------------------------------------------
 # C4: the edits.
 # ------------------------------------------------------------------------------------------------
