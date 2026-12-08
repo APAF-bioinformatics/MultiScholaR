@@ -436,7 +436,7 @@ ruvFactorsDesignPanels <- function(d6, texts) {
     referenced <- which(!is.na(drawn$reference))
     lines <- data.frame(x = rep(referenced, each = k), base = rep(k - seq_len(k), length(referenced)),
         reference = rep(drawn$reference[referenced], each = k))
-    column_labels <- paste0(drawn$column, ifelse(drawn$within_group, " †", ""),
+    column_labels <- paste0(drawn$column, ifelse(drawn$within_group, " \u2020", ""),
         ifelse(drawn$kind == "numbers", paste0("\n", texts[["factors_design_as_numbers"]]), ""),
         ifelse(is.na(drawn$reference), "", paste0("\n", sprintf(texts[["factors_design_reference"]],
             ruvFactorsDesignNumber(drawn$reference)))))
