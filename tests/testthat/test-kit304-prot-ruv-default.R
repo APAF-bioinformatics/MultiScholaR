@@ -19,9 +19,9 @@ test_that("KIT-304 T1: classic proteomics and transcriptomics tabs pre-select gr
     kit304Unset()
     expect_true(omicGuiConfig("proteomics")$norm$ruv_design$enabled)
     expect_true(omicGuiConfig("transcriptomics")$norm$ruv_design$enabled)
-    expect_identical(omicsUiInputDefaults(mod_prot_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
+    expect_identical(omicsUiInputDefaults(mod_prot_norm_ui("norm"))[["norm-ruv_design"]], "none")
     expect_identical(omicsUiInputDefaults(mod_omic_norm_ui("norm", omicGuiConfig("transcriptomics")$norm))[["norm-ruv_design"]],
-        "groups_all_features")
+        "none")
     # The legacy radio sits inside the Legacy panel, shown only when a legacy design is chosen.
     html <- kit304Html(mod_prot_norm_ui("norm"))
     expect_match(html, "ruv-design-today", fixed = TRUE)
@@ -30,8 +30,8 @@ test_that("KIT-304 T1: classic proteomics and transcriptomics tabs pre-select gr
 test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and the table pre-selects groups_all_features (M6: technical replicates)", {
     kit304Unset()
     table <- omicNormRuvRunTable("proteomics", "DIA_LIMPA")
-    expect_identical(table$selected, "groups_all_features")
-    expect_identical(omicNormRuvMarkTable(table, technical = FALSE)$selected, "groups_all_features")
+    expect_identical(table$selected, "none")
+    expect_identical(omicNormRuvMarkTable(table, technical = FALSE)$selected, "none")
     hidden <- character()
     shown <- character()
     updates <- list()
@@ -65,8 +65,8 @@ test_that("KIT-304 T1b: on DIA with limpa the inner RUV-mode radio is hidden and
 test_that("KIT-304 T1c (KIT-315, VAL-561): lipidomics and metabolomics show the design section with the option unset and pre-select groups_all_features (VAL-643); the option overrides the per-omic default", {
     kit304Unset()
     for (omic in c("lipidomics", "metabolomics")) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
-    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
-    expect_identical(omicsUiInputDefaults(mod_metab_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
+    expect_identical(omicsUiInputDefaults(mod_lipid_norm_ui("norm"))[["norm-ruv_design"]], "none")
+    expect_identical(omicsUiInputDefaults(mod_metab_norm_ui("norm"))[["norm-ruv_design"]], "none")
     withr::local_options(list(MultiScholaR.ruv_design_panel = TRUE))
     for (omic in c("lipidomics", "proteomics")) expect_true(omicGuiConfig(omic)$norm$ruv_design$enabled, info = omic)
     withr::local_options(list(MultiScholaR.ruv_design_panel = FALSE))

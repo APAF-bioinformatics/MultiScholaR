@@ -318,7 +318,10 @@ workflowRuvDesignSummary <- function(record) {
     none <- identical(design, "none")
     rows <- list(
         list(t[["approach"]], word("design_", if (identical(design, "first_pass_nulls") &&
-            identical(one(o$ruv_control_rule), "first_pass_drop_top_25")) "first_pass_nulls_earlier" else design)),
+            identical(one(o$ruv_control_rule), "first_pass_drop_top_25")) "first_pass_nulls_earlier" else
+            # KIT-334: the design that took the least changed genes as its controls says so (transcriptomics)
+            if (identical(design, "groups_all_features") && identical(one(o$ruv_control_rule), RUV_FIRST_PASS_RULE))
+                "groups_all_features_empirical" else design)),
         list(t[["replicates"]], if (!none && !is.null(one(o$ruv_replicate_structure)))
             sprintf(word("replicates_", o$ruv_replicate_structure), one(o$ruv_grouping_variable) %||% "not recorded")),
         list(t[["k_rule"]], if (!none) word("rule_", o$ruv_k_rule)),
@@ -955,7 +958,12 @@ workflowReplayRuleMarkers <- list(
     # KIT-320 (VAL-651 (3)): a RUV step of a batch design without factors declares the exact per-comparison standard
     # error in the state ("exact_per_comparison"); records made before tested the batch alone with contrasts.fit
     # ("contrasts_fit"). Classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: edgeR is exact).
-    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"))
+    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"),
+    # KIT-334 (VAL-821): the transcriptomics designs groups_all_features and groups_all_features_batch take empirical negative
+    # controls, the genes that changed least in a first test of the groups ("least_changed"); records made before took every gene
+    # ("all_features"). Listed by the declared `trx_ruv_grid` step; there is no outcome field (the control rule is recorded).
+    trx_ruv_empirical_controls = list(option = "MultiScholaR.trx_ruv_empirical_controls", current = "least_changed",
+        earlier = "all_features"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).

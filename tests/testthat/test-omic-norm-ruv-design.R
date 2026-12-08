@@ -102,10 +102,10 @@ test_that("every omic carries the preset table: every design once, in four tiers
         # KIT-129 fourth pass item 2 (decision M2): the recommended design is the selected one (the section is shown only
         # with its gate on).
         # KIT-315 (VAL-561), VAL-643 (3): lipidomics and metabolomics pre-select groups_all_features like the other omics.
-        expect_identical(tables[[name]]$selected, "groups_all_features", info = name)
+        expect_identical(tables[[name]]$selected, "none", info = name)
         expect_identical(tables[[name]]$recommended, "groups_all_features", info = name)
         expect_identical(tables[[name]]$selected_with_technical_replicates,
-            if (startsWith(name, "transcriptomics")) NULL else "technical_replicates", info = name)
+            if (startsWith(name, "transcriptomics")) NULL else "none", info = name)
         for (option in options) {
             for (field in c("label", "description", "tooltip", "note", "source")) {
                 expect_true(nzchar(option[[field]]), info = paste(name, option$id, field))
@@ -599,8 +599,7 @@ test_that("(fourth pass item 2) only the options a route's run path takes can be
             expect_identical(names(closed) %||% character(), names(expected) %||% character(), info = paste(name, technical))
             expect_identical(unname(unlist(closed)) %||% character(), unname(marked$texts[expected]), info = paste(name, technical))
             # the recommended design, or the technical-replicate design where the design declares them (not trx)
-            expect_identical(marked$selected, if (technical && !startsWith(name, "transcriptomics")) "technical_replicates" else
-                "groups_all_features", info = paste(name, technical))
+            expect_identical(marked$selected, "none", info = paste(name, technical))
         }
     }
     # transcriptomics: technical replicates disabled with the table's reason (M6, U3); (fifth pass item 4) the separation

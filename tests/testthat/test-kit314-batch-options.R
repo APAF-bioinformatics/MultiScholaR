@@ -65,7 +65,7 @@ test_that("T3 the tables validate with the new rows, and lipidomics/metabolomics
   for (features in c("lipids", "metabolites")) {
     table <- omicGuiRuvTableFeature(features)
     expect_true(all(kit314Batch %in% kit314Ids(table)), label = features)
-    expect_identical(table$selected, "groups_all_features")
+    expect_identical(table$selected, "none")
   }
   expect_no_error(omicGuiConfig("proteomics"))
   expect_no_error(omicGuiConfig("transcriptomics"))
@@ -96,11 +96,11 @@ test_that("T3 the combined option has its own availability: batch alone fits wit
 })
 
 test_that("T4 guard: without a batch argument the pre-selection and the recommended tier are the 0.9.1 ones", {
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = FALSE)$selected, "groups_all_features")
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = TRUE)$selected, "technical_replicates")
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableDiaLimpa(), technical = FALSE)$selected, "groups_all_features")
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableDiaLimpa(), technical = TRUE)$selected, "technical_replicates")
-  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableTrx(), technical = FALSE)$selected, "groups_all_features")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = FALSE)$selected, "none")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableClassic(), technical = TRUE)$selected, "none")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableDiaLimpa(), technical = FALSE)$selected, "none")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableDiaLimpa(), technical = TRUE)$selected, "none")
+  expect_identical(omicNormRuvMarkTable(omicGuiRuvTableTrx(), technical = FALSE)$selected, "none")
   for (table in kit314Tables()) {
     expect_identical(table$recommended, "groups_all_features")
     expect_identical(kit314Option(table, "groups_all_features")$tier, "recommended")

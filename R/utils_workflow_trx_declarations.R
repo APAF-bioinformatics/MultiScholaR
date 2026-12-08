@@ -359,7 +359,8 @@ trxRuvDesignOperation <- function(binding, first_pass = FALSE, batch = FALSE) {
         product_type = "trx.ruv_grid", output_class = NULL,
         # KIT-313: the first-pass variant declares the share and the floor (`workflowRequestOperation` selects it when the
         # request carries the share).
-        fixed = list(factors_estimated_on = "upper-quartile normalised counts (EDASeq::betweenLaneNormalization, which = upper)",
+        fixed = list(trx_ruv_empirical_controls = workflowReplayRuleMarkers$trx_ruv_empirical_controls$current,
+            factors_estimated_on = "upper-quartile normalised counts (EDASeq::betweenLaneNormalization, which = upper)",
             replicate_sets = "the groups (RUVs)", first_pass = "the preliminary ~ group QL GLM, every group coefficient; the controls are the genes with the largest p-values, at most the declared share of them",
             test = "the filtered counts with W_1..W_k in the edgeR model"),
         kernel = function(object, parameters, store) {

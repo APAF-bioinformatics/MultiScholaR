@@ -8,6 +8,10 @@
 # k is an argument of every design (the shared rule for k is KIT-129 W6's). The data are the simulator's centre cell at
 # a smaller size, generated here from a fixed seed.
 
+# KIT-334 (VAL-821): this file pins the declared design groups_all_features to the earlier rule (every gene a control, the
+# simulator arm 7); the current rule (empirical controls) is tested in test-kit334-no-ruv-default.R.
+withr::local_options(list(MultiScholaR.trx_ruv_empirical_controls = "all_features"), .local_envir = testthat::teardown_env())
+
 trxDesignTestPackages <- function() {
     for (package in c("edgeR", "limma", "EDASeq", "RUVSeq")) testthat::skip_if_not_installed(package)
 }

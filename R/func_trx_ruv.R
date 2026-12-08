@@ -273,8 +273,25 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
     controls <- function(control_genes, control_rule, method, unmatched = character(), list_sha256 = NA_character_) {
         list(control_genes = control_genes, control_rule = control_rule, method = method, unmatched = unmatched, list_sha256 = list_sha256)
     }
+    # The controls of the first-pass rule: the genes with the largest p-values of a first test of the groups, at most the
+    # declared share of them (`N - ceiling((1 - share) N)`, the earlier rule's rounding), RUVs with the groups as replicate
+    # sets; without a share (a record made before KIT-313) the earlier rule: share 0.75, no floor, RUVg.
+    first_pass_controls <- function(share, floor) {
+        requireOptionalPackage("edgeR", "the first pass of the RUV controls")
+        first_p <- trxPrelimPValues(trxFilteredDge(filtered_counts, design$group), stats::model.matrix(~ group, data = design))
+        current <- !is.null(share)
+        keep <- ruvFirstPassKeepCount(length(genes), share %||% RUV_FIRST_PASS_EARLIER_SHARE, floor %||% 0L, "complement")
+        controls(genes[sort(utils::tail(order(first_p), keep))], if (current) RUV_FIRST_PASS_RULE else "first_pass_drop_top_25",
+            if (current) "RUVs" else "RUVg")
+    }
     switch(ruv_design,
-        groups_all_features = , groups_all_features_batch = controls(genes, "all_features", "RUVs"),
+        groups_all_features = , groups_all_features_batch = if (trxRuvEmpiricalControlsCurrent()) {
+            # KIT-334 (VAL-821): RUVs with empirical negative controls, the genes that changed least in a first test of the
+            # groups, at the share and floor of this omic's first-pass default (`ruvFirstPassDefaults`), not all genes.
+            defaults <- ruvFirstPassDefaults()
+            defaults <- defaults[defaults$omic == "transcriptomics", , drop = FALSE]
+            first_pass_controls(defaults$share, defaults$min)
+        } else controls(genes, "all_features", "RUVs"),
         supplied_controls = {
             refuse <- function(message) trxAbort(message, c("trx_ruv_controls_invalid", "trx_error"))
             ids <- as.character(control_ids)
@@ -294,20 +311,19 @@ trxRuvDesignControls <- function(filtered_counts, design, ruv_design, control_id
             }
             controls(matched, "supplied_list", "RUVg", unmatched, trxControlListSha256(supplied))
         },
-        first_pass_nulls = {
-            requireOptionalPackage("edgeR", "the first pass of the RUV controls")
-            first_p <- trxPrelimPValues(trxFilteredDge(filtered_counts, design$group), stats::model.matrix(~ group, data = design))
-            # KIT-313: the controls are the genes with the largest first-pass p-values, at most the declared share of
-            # them (`N - ceiling((1 - share) N)`, the earlier rule's rounding), RUVs with the groups as replicate sets;
-            # without the share (a record made before) the earlier rule: share 0.75, no floor, RUVg.
-            current <- !is.null(first_pass_share)
-            keep <- ruvFirstPassKeepCount(length(genes), first_pass_share %||% RUV_FIRST_PASS_EARLIER_SHARE, first_pass_min %||% 0L,
-                "complement")
-            controls(genes[sort(utils::tail(order(first_p), keep))], if (current) RUV_FIRST_PASS_RULE else "first_pass_drop_top_25",
-                if (current) "RUVs" else "RUVg")
-        },
+        first_pass_nulls = first_pass_controls(first_pass_share, first_pass_min),
         none = , batch_in_model = controls(character(), NA_character_, NA_character_),
         trxAbort(sprintf("RUV design '%s' has no control rule", ruv_design), c("trx_ruv_design_unsupported", "trx_error")))
+}
+
+#' Whether the designs `groups_all_features` and `groups_all_features_batch` take empirical negative controls (KIT-334,
+#' VAL-821; the replay marker `trx_ruv_empirical_controls`, KIT-187 idiom): FALSE only while a record made before replays,
+#' which takes every gene as a control. A live run has no option set and is current.
+#' @return One logical.
+#' @noRd
+trxRuvEmpiricalControlsCurrent <- function() {
+    marker <- workflowReplayRuleMarkers$trx_ruv_empirical_controls
+    !identical(getOption(marker$option), marker$earlier)
 }
 
 #' Upper-quartile normalised counts, the scale RUVSeq's factors are estimated on (the vignette's
