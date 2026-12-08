@@ -1,0 +1,26 @@
+{
+  "requested_by": "KIT-327 implementer, parts A and B, the one correction pass after run 48035013416: fail-first pair of the new test file (base 9cf093c7 = branch point 05c90bc65 plus the file) against head 1a7e96e9, with the two KIT-316 files; priced about 3.5 core-h",
+  "label": "KIT-327 A+B correction pass, base+file 9cf093c7 vs head 1a7e96e9",
+  "package_commit": "1a7e96e9668d43f39b071c65f0f0d03be1319e2a",
+  "base_commit": "9cf093c7ccf475673cab5e6d61cf444ac797bacb",
+  "tools_ref": "",
+  "tests": [
+    "test-kit327-ruv-factors-design.R",
+    "test-kit316-ruv-diagnostics-panel.R",
+    "test-kit316-ruv-diagnostics.R"
+  ],
+  "shards": 2,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
