@@ -1,0 +1,101 @@
+{
+  "requested_by": "KIT-331: dump generators on the merged tree (kit-331 plus testbuild-1209): DA module, saved DA, enrich module, GUI-entry lanes; design-tab files as tests for their actual values; nothing applied; about 10 core-h",
+  "label": "KIT-331 dumps merged be2b675e",
+  "package_commit": "be2b675e02d0485e097058ad419a7fd3bafa65e7",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-applets-direct-shared.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-workflow-saved-da.R",
+        "MULTISCHOLAR_KIT112_W1_DUMP"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 40
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-omic-enrich-module.R",
+        "MULTISCHOLAR_KIT107_W1_DUMP",
+        "MULTISCHOLAR_KIT113_W1_DUMP"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-gui-entry-proteomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-gui-entry-lipidomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-gui-entry-metabolomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331b",
+        "test-gui-entry-transcriptomics.R",
+        "MULTISCHOLAR_GUI_ENTRY_FREEZE=1"
+      ],
+      "out": "out-k331b",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
