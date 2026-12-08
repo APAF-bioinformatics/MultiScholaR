@@ -229,6 +229,19 @@ test_that("KIT-325 F-03: the scripted wrapper's output carries the column output
     default_column <- daSignificanceColumn(daResultsSignificanceMethod(value))
     expect_identical(default_column, "fdr_qvalue")
     expect_true(default_column %in% names(value$de_proteins_long))
+    # end to end: the paired output function runs on the wrapper's result (it stopped with "column not found" under a BH default)
+    skip_if_not_installed("Glimma")
+    root <- tempfile("kit325-scripted-pair-")
+    dir.create(file.path(root, "de"), recursive = TRUE)
+    dir.create(file.path(root, "pub"), recursive = TRUE)
+    withr::defer(unlink(root, recursive = TRUE, force = TRUE))
+    ids <- rownames(kit325Matrix())
+    uniprot_tbl <- data.frame(Entry = ids, `Gene Names` = paste0("GENE_", ids), best_uniprot_acc = ids,
+        check.names = FALSE, stringsAsFactors = FALSE)
+    expect_no_error(suppressWarnings(suppressMessages(utils::capture.output(outputDeAnalysisResults(value,
+        theObject = kit325Object("DIA"), uniprot_tbl = uniprot_tbl, de_output_dir = file.path(root, "de"),
+        publication_graphs_dir = file.path(root, "pub"), file_prefix = "de_proteins", plots_format = "png",
+        args_row_id = "Protein.Ids", de_q_val_thresh = 0.05)))))
     # the formals that resolve the column are NULL, so the entry points take it from the results
     for (fun in list(outputDeAnalysisResults, outputDaAnalysisResults, writeInteractiveVolcanoPlotProteomicsMain)) {
         expect_null(formals(fun)$fdr_column)
