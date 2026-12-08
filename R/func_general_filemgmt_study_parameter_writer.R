@@ -106,6 +106,14 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
         config_list <- config_list[!seq_along(config_list) %in% which(names(config_list) %in% foreign)]
     }
 
+    # KIT-324: on the DIA with limpa route the sections of steps it does not run are left out of the printed blocks.
+    workflow_type <- studyParameterWorkflowType(s4_params, config_list)
+    if (!is.na(workflow_type) && !is.null(studyParameterUnusedSections[[workflow_type]])) {
+        unused <- studyParameterUnusedSections[[workflow_type]]
+        s4_params <- s4_params[!seq_along(s4_params) %in% which(names(s4_params) %in% unused)]
+        config_list <- config_list[!seq_along(config_list) %in% which(names(config_list) %in% unused)]
+    }
+
     # Extract RUV optimization results from workflow_data if available
     ruv_optimization_result <- NULL
     if (!is.null(workflow_data)) {
@@ -679,6 +687,8 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     # design: the file is then as before).
     output_lines <- c(output_lines, workflowRuvDesignStudyLines(analysis_record))
 
+    output_lines <- c(output_lines, studyParameterQuantityLines(workflow_type))
+
     # Add FASTA Processing Information
     if (!is.null(workflow_data) && !is.null(workflow_data$fasta_metadata)) {
         cat("WORKFLOW ARGS: Adding FASTA processing information\n")
@@ -789,8 +799,9 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
             paste("* Cleanup Applied:", workflow_data$accession_cleanup_results$cleanup_applied),
             paste("* Aggregation Method:", workflow_data$accession_cleanup_results$aggregation_method),
             paste("* Delimiter Used:", workflow_data$accession_cleanup_results$delimiter_used),
-            paste("* Proteins Before Cleanup:", workflow_data$accession_cleanup_results$proteins_before),
-            paste("* Proteins After Cleanup:", workflow_data$accession_cleanup_results$proteins_after),
+            # KIT-324: the results carry the counts as `protein_groups_*` (the lines read `proteins_*`, always blank).
+            paste("* Proteins Before Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "before")),
+            paste("* Proteins After Cleanup:", studyParameterCleanupCount(workflow_data$accession_cleanup_results, "after")),
             paste("* Full UniProt Metadata:", workflow_data$accession_cleanup_results$had_full_metadata),
             ""
         )
@@ -800,20 +811,7 @@ createWorkflowArgsFromConfig <- function(workflow_name, description = "",
     }
 
     # Add Protein Filtering Summary
-    if (!is.null(workflow_data) && !is.null(workflow_data$protein_counts)) {
-        cat("WORKFLOW ARGS: Adding protein filtering summary\n")
-        counts_lines <- c(
-            "Protein Filtering Summary:",
-            "-------------------------",
-            paste("* Proteins after QC filtering:", workflow_data$protein_counts$after_qc_filtering %||% "N/A"),
-            paste("* Proteins after RUV filtering:", workflow_data$protein_counts$after_ruv_filtering %||% "N/A"),
-            paste("* Final proteins for DE analysis:", workflow_data$protein_counts$final_for_de %||% "N/A"),
-            ""
-        )
-        output_lines <- c(output_lines, counts_lines)
-    } else {
-        cat("WORKFLOW ARGS: No protein counts available\n")
-    }
+    output_lines <- c(output_lines, studyParameterProteinCountLines(workflow_data$protein_counts, analysis_record))
 
     # Add configuration parameters (now includes S4 parameters)
     config_lines <- c(

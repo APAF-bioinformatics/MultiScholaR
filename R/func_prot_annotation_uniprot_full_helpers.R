@@ -358,6 +358,53 @@ getUniprotAnnotationsFull <- function(data_tbl,
   })
 }
 
+#' Fill the gene names UniProt did not give from the search output's own gene annotation (KIT-324).
+#' @description A protein UniProt has no gene name for (an accession UniProt does not know, as RefSeq `WP_` accessions,
+#'   or a blank value) takes the gene the search output reports for its protein group. The gene of a group is matched to
+#'   the accessions listed in it by position (the search output lists both in the same order); a group with one gene
+#'   gives it to every accession of the group, and a group whose accession and gene counts differ (and is not one gene)
+#'   is left blank rather than guessed.
+#'   Gene names UniProt gave stay as they are.
+#' @param annotations The UniProt annotation table (`Entry`, `gene_names`, ...), possibly empty.
+#' @param groups `data.frame` of the protein group (first column) and its `Genes` value (second column), or NULL.
+#' @return The annotation table with a row for each filled accession; its attributes are kept; `filled` is attached as
+#'   the attribute `gene_names_from_search` (the number of accessions filled) when any was.
+#' @noRd
+fillAnnotationGeneNamesFromSearch <- function(annotations, groups) {
+  if (!is.data.frame(groups) || !nrow(groups)) return(annotations)
+  accession_sets <- strsplit(as.character(groups[[1L]]), ";", fixed = TRUE)
+  gene_sets <- strsplit(as.character(groups[[2L]]), ";", fixed = TRUE)
+  pairs <- Map(function(accession, gene) {
+    accession <- trimws(accession)
+    gene <- trimws(gene)
+    if (length(accession) == length(gene)) {
+      data.frame(Entry = accession, gene_names = gene, stringsAsFactors = FALSE)
+    } else if (length(gene) == 1L) {
+      data.frame(Entry = accession, gene_names = gene, stringsAsFactors = FALSE)
+    } else {
+      NULL
+    }
+  }, accession_sets, gene_sets)
+  pairs <- do.call(rbind, pairs)
+  if (is.null(pairs)) return(annotations)
+  pairs <- pairs[nzchar(pairs$Entry) & nzchar(pairs$gene_names) & !duplicated(pairs$Entry), , drop = FALSE]
+  if (!"gene_names" %in% names(annotations)) annotations$gene_names <- rep(NA_character_, nrow(annotations))
+  annotations$gene_names <- as.character(annotations$gene_names)
+  entry <- as.character(annotations$Entry)
+  blank <- is.na(annotations$gene_names) | !nzchar(annotations$gene_names)
+  at <- match(entry, pairs$Entry)
+  fill_existing <- blank & !is.na(at)
+  annotations$gene_names[fill_existing] <- pairs$gene_names[at[fill_existing]]
+  added <- pairs[!pairs$Entry %in% entry, , drop = FALSE]
+  kept <- attributes(annotations)
+  if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
+  extra <- setdiff(names(kept), c("names", "row.names", "class"))
+  for (name in extra) attr(annotations, name) <- kept[[name]]
+  filled <- sum(fill_existing) + nrow(added)
+  if (filled > 0L) attr(annotations, "gene_names_from_search") <- filled
+  annotations
+}
+
 #' The design step's UniProt annotation (KIT-103 W3), without its GUI.
 #' @description The cache directory, the retrieval and the scripts-directory copy that
 #'   `completeProtDesignPostCheckpoint` ran inline; its modal, progress messages and notifications stay there.
@@ -427,6 +474,16 @@ retrieveProtDesignUniprotAnnotations <- function(manager, dataCln, proteinColumn
     )
     if (!is.null(lastCondition)) {
         attr(uniprotDatCln, "annotation_outcome") <- uniprotOutcomeFromCondition(lastCondition)
+    }
+
+    # KIT-324 (VAL-716): the proteins UniProt did not annotate take the gene name of the search output.
+    searchGenes <- tryCatch(readDIAAnnotationGenes(manager, dataCln, proteinColumn), error = function(e) NULL)
+    uniprotDatCln <- fillAnnotationGeneNamesFromSearch(uniprotDatCln, searchGenes)
+    filled <- attr(uniprotDatCln, "gene_names_from_search")
+    if (!is.null(filled) && filled > 0L && !is.null(attr(uniprotDatCln, "annotation_outcome"))) {
+        outcome <- attr(uniprotDatCln, "annotation_outcome")
+        outcome$gene_names_from_search <- filled
+        attr(uniprotDatCln, "annotation_outcome") <- outcome
     }
 
     # KIT-115 (A101-09): an empty table is a failed retrieval (F-28) and is not written as the project's annotations.

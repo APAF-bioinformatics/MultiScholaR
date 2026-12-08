@@ -1699,6 +1699,31 @@ readDIAAnnotationIdentifiers <- function(manager, reference, column) {
     result
 }
 
+#' Read each protein group's own gene annotation from the search output (KIT-324).
+#' @description DIA-NN reports `Genes` beside every `Protein.Group`; the design step uses it for the proteins UniProt
+#'   does not annotate. Only the group and its first non-empty `Genes` value are read.
+#' @param manager,reference Current owner and accepted table.
+#' @param column Declared protein identifier column.
+#' @return `data.frame(<column>, Genes)` of the groups with a gene value, or NULL when the table has no `Genes` column.
+#' @noRd
+readDIAAnnotationGenes <- function(manager, reference, column) {
+    scope <- newWorkflowTableReadScope(manager$.context$store, reference, reader = "arrow")
+    on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+    if (!"Genes" %in% scope$metadata$columns) return(NULL)
+    groups <- character()
+    genes <- character()
+    streamSavedWorkflowTable(scope, c(column, "Genes"), function(data, offset, row_names) {
+        group <- as.character(data[[column]])
+        gene <- trimws(as.character(data[["Genes"]]))
+        keep <- !is.na(group) & !is.na(gene) & nzchar(gene) & !duplicated(group) & is.na(match(group, groups))
+        groups <<- c(groups, group[keep])
+        genes <<- c(genes, gene[keep])
+    })
+    result <- data.frame(groups, genes, stringsAsFactors = FALSE)
+    names(result) <- c(column, "Genes")
+    result
+}
+
 #' Create the initial peptide checkpoint from a saved assay and a small design.
 #' @param manager Current owner.
 #' @param reference Parsed and selected assay table.

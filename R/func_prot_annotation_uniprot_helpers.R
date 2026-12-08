@@ -864,7 +864,12 @@ uniprotAnnotationSentence <- function(outcome) {
 #' @noRd
 uniprotAnnotationNotice <- function(outcome) {
   reason <- outcome$reason %||% ""
-  consequence <- if (identical(reason, "incomplete")) {
+  from_search <- as.integer(outcome$gene_names_from_search %||% 0L)
+  consequence <- if (from_search > 0L && !identical(reason, "incomplete")) {
+    # KIT-324: the gene names of the search output are in the tables and plots.
+    sprintf(paste("The analysis can continue. The gene names of %d proteins are taken from the search results, so the",
+      "results tables and plots use them; the other annotation is missing and enrichment cannot be run."), from_search)
+  } else if (identical(reason, "incomplete")) {
     "The analysis can continue. The proteins not looked up have no gene names and are left out of enrichment."
   } else {
     paste("The analysis can continue. Without annotation the results tables have no gene names, plots are labelled",

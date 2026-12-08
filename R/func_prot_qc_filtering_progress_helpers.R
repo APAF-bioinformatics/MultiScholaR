@@ -857,7 +857,10 @@ newDIAFilteringAccumulator <- function(prototype, protein_column) {
             names(out)[[2L]] <- name
             dplyr::arrange(out, .data$Run)
         }
-        list(summary = structure(list(is_protein_quant = FALSE, proteins = length(proteins),
+        # KIT-324: the total is the number of protein groups (the active protein key, as the analysis record and the
+        # protein-level steps count them); after the accession cleanup two groups can name the same accession, and the
+        # distinct `Protein.Ids` then undercounted the groups (1516 against 1518).
+        list(summary = structure(list(is_protein_quant = FALSE, proteins = length(state$values[[protein_column]]),
             proteins_per_run = per_run(state$proteins, "n_proteins"),
             total_peptides = length(state$pairs), peptides_per_protein = per_protein,
             peptides_per_run = per_run(state$peptides, "n_peptides")), class = "DIAFilteringSummary"),

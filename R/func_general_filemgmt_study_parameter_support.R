@@ -229,6 +229,11 @@ formatWorkflowParameterValue <- function(param_value) {
 }
 
 buildWorkflowRuvOptimizationLines <- function(ruv_optimization_result, s4_params) {
+    # KIT-324: with RUV-III factors as covariates there is no percentage or separation search to report (those values
+    # are blank); the "Unwanted variation (RUV)" section states the factors and controls that were used.
+    if (identical(s4_params$ruvCovariates$ruv_mode, "covariates")) {
+        return(character(0))
+    }
     if (isTRUE(ruv_optimization_result$ruv_skipped)) {
         cat("WORKFLOW ARGS: RUV was skipped - writing skip section\n")
         return(c(
@@ -328,4 +333,79 @@ buildWorkflowRuvOptimizationLines <- function(ruv_optimization_result, s4_params
     )
 
     ruv_lines
+}
+
+# KIT-324: configuration sections of the route's steps that the DIA with limpa route does not run. They are in every
+# project's configuration copy and in the object's arguments, but no step of the route reads them; the printed blocks
+# leave them out so that the file shows only settings that were used (`limpaProteinNormalisation` and `ruvCovariates`
+# stand in for `normaliseBetweenSamples` and the legacy RUV sections).
+#' @noRd
+studyParameterUnusedSections <- list(DIA_LIMPA = c("peptideIntensityFiltering", "filterMinNumPeptidesPerSample",
+    "removePeptidesWithOnlyOneReplicate", "peptideMissingValueImputation", "removeRowsWithMissingValuesPercent",
+    "removeProteinsWithOnlyOneReplicate", "normaliseBetweenSamples", "ruvIII_C_Varying", "ruvParameters",
+    "deAnalysisParameters"))
+
+#' The route's workflow type as the configuration records it.
+#' @param ... Lists that may hold a `globalParameters` section (the object's arguments, the bus configuration).
+#' @return A string, or `NA_character_`.
+#' @noRd
+studyParameterWorkflowType <- function(...) {
+    for (sections in list(...)) {
+        value <- sections$globalParameters$workflow_type
+        if (is.character(value) && length(value) == 1L && !is.na(value)) return(value)
+    }
+    NA_character_
+}
+
+#' The DIA-NN quantity analysed, as one line of study_parameters.txt (DIA routes only).
+#' @param workflow_type The route's workflow type.
+#' @return A character vector: the line, or none.
+#' @noRd
+studyParameterQuantityLines <- function(workflow_type) {
+    if (!isTRUE(workflow_type %in% c("DIA", "DIA_LIMPA"))) return(character(0))
+    c("Quantity Analysed:", "------------------",
+        paste("* DIA-NN Precursor.Normalised (the report's normalised precursor quantity), summed over the charge",
+            "states and modified forms of each stripped peptide sequence; protein values are made from the peptide values."),
+        "")
+}
+
+#' A step's outcome from the analysis record (the last step of the operation).
+#' @param record The analysis record or NULL.
+#' @param operation The step's operation name.
+#' @param field The outcome field.
+#' @return The value, or NULL.
+#' @noRd
+studyParameterRecordOutcome <- function(record, operation, field) {
+    steps <- Filter(function(step) identical(step$operation, operation), record$steps %||% list())
+    if (!length(steps)) return(NULL)
+    steps[[length(steps)]]$outcomes[[field]]
+}
+
+#' The "Protein Filtering Summary" lines: each count from the workflow's tracked counts, else from the analysis record's
+#' step outcomes (the proteins after the peptide-count filter; the proteins the RUV step left), and only the counts
+#' that are known (KIT-324: a count that cannot be stated is left out, not printed as N/A).
+#' @param counts The workflow's `protein_counts`, or NULL.
+#' @param record The analysis record, or NULL.
+#' @return A character vector, none when no count is known.
+#' @noRd
+studyParameterProteinCountLines <- function(counts, record) {
+    after_qc <- counts$after_qc_filtering %||% studyParameterRecordOutcome(record, "protein_peptide_count_filter", "proteins_after")
+    after_ruv <- counts$after_ruv_filtering %||% studyParameterRecordOutcome(record, "protein_ruv_covariates", "rows")
+    final <- counts$final_for_de
+    lines <- c(
+        if (!is.null(after_qc)) paste("* Proteins after QC filtering:", after_qc),
+        if (!is.null(after_ruv)) paste("* Proteins after RUV filtering:", after_ruv),
+        if (!is.null(final)) paste("* Final proteins for DE analysis:", final))
+    if (!length(lines)) return(character(0))
+    c("Protein Filtering Summary:", "-------------------------", lines, "")
+}
+
+#' A cleanup count of the accession cleanup results (KIT-324): the results hold `protein_groups_before` and
+#' `protein_groups_after`; earlier sessions held `proteins_before` and `proteins_after`.
+#' @param results The accession cleanup results.
+#' @param which `"before"` or `"after"`.
+#' @return The count, or `"N/A"`.
+#' @noRd
+studyParameterCleanupCount <- function(results, which) {
+    results[[paste0("protein_groups_", which)]] %||% results[[paste0("proteins_", which)]] %||% "N/A"
 }
