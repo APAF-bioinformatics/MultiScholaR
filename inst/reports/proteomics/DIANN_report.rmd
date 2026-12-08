@@ -819,7 +819,8 @@ table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.",
 ```{r GO Enrichment Section, echo=FALSE}
 # UPDATED: GO enrichment using new organism and UI parameters
 FormatGOEnrichment <- function(numbers) {
-  q_noun <- ReportQNoun(numbers)
+  # KIT-325 (VAL-714): the noun for the deciding value, from the record fact (DRAFT WORDING FOR THE OWNER)
+  q_noun <- if (any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
   # Extract organism info (if available in future iterations)
   organism_name_val <- "the species under study" # Default since not in current format
   taxon_id_val <- numbers$ui_enrichment_organism_selected %||% NA

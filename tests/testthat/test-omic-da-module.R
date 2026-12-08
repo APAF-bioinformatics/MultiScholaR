@@ -5504,9 +5504,14 @@ test_that("GUI audit A112-03: a managed run whose contrast fell back to BH shows
     # entry): exactly one notice naming it on each route, built from the shared text so the wording pass changes one place.
     text <- get0("daQvalueFallbackText", asNamespace("MultiScholaR"), inherits = FALSE)
     fallback <- if (is.function(text)) paste0("[warning NULL -] ", text("B_vs_A", NA_character_)) else "<absent>"
+    # KIT-325 (VAL-714): the notice applies when Storey's q-value decides, so this run asks for it (under the default, BH
+    # decides and the fallback changed no call).
     steps <- function(setup) {
         setup$counts$fallback <- TRUE
-        omicDaK112Steady(setup)
+        list(open = function(ctx) ctx$tab("da"), run = function(ctx) {
+            ctx$set(formula_string = "~ 0 + group", da_q_val_thresh = 0.05, treat_lfc_cutoff = 0, da_significance_method = "storey")
+            ctx$set(run_da_analysis = 1L)
+        }, ack = omicDaK112Ack(setup$holder))
     }
     shown <- function(captures) sum(unlist(lapply(captures, `[[`, "notes")) == fallback)
     unmanaged <- omicDaK112Drive(steps, managed = FALSE)$captures

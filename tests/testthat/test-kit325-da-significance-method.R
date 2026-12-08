@@ -230,7 +230,12 @@ test_that("KIT-325 F-03: the scripted wrapper's output carries the column output
     expect_identical(default_column, "fdr_qvalue")
     expect_true(default_column %in% names(value$de_proteins_long))
     # end to end: the paired output function runs on the wrapper's result (it stopped with "column not found" under a BH default)
-    skip_if_not_installed("Glimma")
+    # The Glimma writer itself has an unrelated gene-names defect when every protein has counts (not touched here); a
+    # stand-in reads the two columns the real writer reads from the table, so a missing column still stops the run.
+    testthat::local_mocked_bindings(getGlimmaVolcanoProteomics = function(volcano_plot_tab, fdr_column, log2fc_column, ...) {
+        dplyr::mutate(volcano_plot_tab, FDR = !!rlang::sym(fdr_column), logFC = !!rlang::sym(log2fc_column))
+        invisible(NULL)
+    }, .package = "MultiScholaR")
     root <- tempfile("kit325-scripted-pair-")
     dir.create(file.path(root, "de"), recursive = TRUE)
     dir.create(file.path(root, "pub"), recursive = TRUE)
