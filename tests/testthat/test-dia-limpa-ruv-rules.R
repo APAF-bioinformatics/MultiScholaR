@@ -637,7 +637,7 @@ limpaRuvDaWithFormula <- function(state, formula_string) {
         args_row_id = "Protein.Ids", qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue")
 }
 
-test_that("the DA refuses, naming k, a model that leaves no residual degree of freedom (audit F4)", {
+test_that("a model that leaves no residual degree of freedom reports the fold changes and tests nothing (audit F4; KIT-331, VAL-814)", {
     skip_if_not_installed("limpa")
     engine <- utils::tail(limpaRuvEngines(), 1L)
     case <- limpaRuvCase(engine, seed = 101L)
@@ -655,12 +655,16 @@ test_that("the DA refuses, naming k, a model that leaves no residual degree of f
     # a batch covariate of the user's formula beside the factors: 13 columns, then 12, on 12 samples
     for (k in c(9L, 8L)) {
         state <- if (k == 9L) at_limit else with_k(k)
-        refusal <- NULL
-        limpaRuvQuiet(refusal <- tryCatch(limpaRuvDaWithFormula(state, "~ 0 + group + batch"), error = \(e) e))
-        expect_s3_class(refusal, "omics_ruv_no_residual_df")
-        expect_match(conditionMessage(refusal), sprintf("k = %d", k), fixed = TRUE)
-        expect_match(conditionMessage(refusal), "12 samples", fixed = TRUE)
+        no_test <- limpaRuvQuiet(limpaRuvDaWithFormula(state, "~ 0 + group + batch"))
+        table <- no_test$contrasts_results$results[[1L]]
+        expect_false(anyNA(table$logFC))
+        expect_true(all(is.na(table$raw_pvalue)))
+        expect_true(all(is.na(table$fdr_qvalue)))
+        expect_lte(no_test$da_model$da_residual_df$residual_df, 0L)
+        expect_identical(no_test$da_model$da_residual_df$level, "none")
     }
+    # a design with a degree of freedom left raises nothing new and tests as before (guard)
+    expect_false(anyNA(limpaRuvQuiet(limpaRuvDaWithFormula(at_limit, "~ 0 + group"))$contrasts_results$results[[1L]]$raw_pvalue))
     # with room left the same formula runs
     result <- limpaRuvQuiet(limpaRuvDaWithFormula(with_k(2L), "~ 0 + group + batch"))
     expect_identical(result$da_model$formula_used, "~ 0 + group + batch + W1 + W2")
@@ -766,7 +770,7 @@ test_that("the shared runner refuses today's declaration the rule parameters bef
     expect_identical(workflowLegacyDesignRefusal(diaRuvCovariatesOperation()), assertDiaRuvSweepParameters)
 })
 
-test_that("with technical replicates a declared state needs a residual degree of freedom between the units at the DA (M28)", {
+test_that("with technical replicates a declared state with no residual degree of freedom between the units keeps the fold changes and tests nothing (M28; KIT-331, VAL-814)", {
     skip_if_not_installed("limpa")
     engine <- utils::tail(limpaRuvEngines(), 1L)
     case <- limpaRuvCase(engine, seed = 105L, per_group = 8L, units = 4L)
@@ -775,9 +779,16 @@ test_that("with technical replicates a declared state needs a residual degree of
     expect_gt(nrow(limpaRuvDa(state)$contrasts_results$results[[1L]]), 0L)
     # a covariate between the units (one per unit) leaves the 8 units no degree of freedom beside 2 groups and 5 factors
     state@design_matrix$site <- c("s1", "s2")[(match(state@design_matrix$tech_rep_group, unique(state@design_matrix$tech_rep_group)) %% 2L) + 1L]
-    refused <- tryCatch(limpaRuvDaWithFormula(state, "~ 0 + group + site"), error = function(e) e)
-    expect_s3_class(refused, "omics_ruv_no_residual_df")
-    expect_match(conditionMessage(refused), "between the biological units", fixed = TRUE)
+    no_test <- limpaRuvQuiet(limpaRuvDaWithFormula(state, "~ 0 + group + site"))
+    table <- no_test$contrasts_results$results[[1L]]
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$raw_pvalue)) && all(is.na(table$fdr_qvalue)))
+    record <- no_test$da_model$da_residual_df
+    expect_identical(record$level, "none")
+    expect_lte(record$residual_df_units, 0L)
+    expect_gt(record$residual_df, 0L)
+    expect_match(daResidualDfLines(daResidualDfEntries(list(da_residual_df = record))[[1L]], omicGuiRuvTexts("proteins"), "proteins")[[3L]],
+        "technical replicates of only", fixed = TRUE)
 })
 
 # The legacy DA of this route on fixed inputs (decision M29: legacy unchanged). The digests were recorded on the tree
@@ -791,7 +802,9 @@ limpaRuvLegacyDigests <- function() {
     todays@args$ruvCovariates <- list(k = 1L, ruv_mode = "covariates")
     vapply(list(no_ruv = case$quantified, todays_covariates = todays), function(state) {
         result <- limpaRuvDa(state)
-        digest::digest(list(result$contrasts_results$results, result$contrasts_results$fit.eb, result$da_model))
+        # KIT-331: the record of the residual degrees of freedom is new beside the legacy values; the frozen digests are of the rest
+        digest::digest(list(result$contrasts_results$results, result$contrasts_results$fit.eb,
+            result$da_model[setdiff(names(result$da_model), "da_residual_df")]))
     }, character(1L))
 }
 
