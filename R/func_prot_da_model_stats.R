@@ -238,7 +238,8 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
   duplicate_correlation <- NULL
   # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
   # without the block and the DA reports the fold changes only.
-  uses_duplicate_correlation <- isTRUE(replicate$technical) &&
+  unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, block)
+  uses_duplicate_correlation <- isTRUE(replicate$technical) && !unit_no_df &&
     nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L
   if (uses_duplicate_correlation) {
     messageFn("   runTestsContrasts: Detected technical replicates. Calculating duplicateCorrelation...")
@@ -272,6 +273,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
     counterFn("lmFit")
     fit <- lmFitFn(data_subset, design = design_m)
   }
+  if (unit_no_df) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
   # KIT-303 (VAL-499): the legacy route's factors removed by RUV-III-C are taken from the residual degrees of freedom and
   # the variance is rescaled (0: nothing is changed)
   if (ruv_removed_k > 0L) {

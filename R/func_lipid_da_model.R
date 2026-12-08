@@ -45,7 +45,8 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     correlation <- NA_real_
     # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
     # without the block and the DA reports the fold changes only.
-    if (isTRUE(replicate$technical) && nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L) {
+    unit_no_df <- isTRUE(replicate$technical) && daUnitsHaveNoResidualDf(design_m, replicate$block)
+    if (isTRUE(replicate$technical) && !unit_no_df && nrow(design_m) - qr(design_m)$rank - as.integer(ruv_removed_k %||% 0L) > 0L) {
         correlation <- limma::duplicateCorrelation(data_subset, design = design_m, block = replicate$block)$consensus.correlation
         if (length(correlation) != 1L || !is.finite(correlation)) {
             rlang::abort(sprintf(paste("the correlation between technical replicates of one biological unit could not be",
@@ -59,6 +60,7 @@ fitLipidDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
         fit <- limma::lmFit(data_subset, design = design_m)
     }
     fit$block_reason <- replicate$reason
+    if (unit_no_df) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
     fit$uses_duplicate_correlation <- isTRUE(replicate$technical)
     fit$consensus_correlation <- correlation
     adjusted <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)

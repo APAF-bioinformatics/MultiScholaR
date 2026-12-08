@@ -249,7 +249,9 @@ daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
     deciding <- min(df, as.numeric(entry$residual_df_units %||% Inf))
     feature <- sub("s$", "", features)
     range <- daResidualDfRange(deciding)
-    warning <- if (identical(entry$level, "none")) {
+    warning <- if (identical(entry$level, "none") && df > 0 && !is.null(entry$residual_df_units)) {
+        sprintf(texts[["da_df_none_units"]], number(entry$samples), number(entry$units))
+    } else if (identical(entry$level, "none")) {
         sprintf(texts[["da_df_none"]], number(entry$samples - df), number(entry$samples))
     } else if (identical(entry$level, "low")) {
         sprintf(texts[["da_df_low"]], number(deciding), if (deciding == 1) "degree" else "degrees",
@@ -312,6 +314,7 @@ daResidualDfReportParagraph <- function(source_dir, features) {
 #' @return `TRUE` when samples minus the rank of the model matrix minus the removed factors is 0 or below.
 #' @noRd
 daFitHasNoResidualDf <- function(fit) {
+    if (isTRUE(fit$da_no_test)) return(TRUE) # no residual df between the biological units (daUnitsHaveNoResidualDf)
     x <- fit$design
     if (!is.matrix(x) || !nrow(x) || !ncol(x)) return(FALSE)
     k <- suppressWarnings(as.integer(fit$ruv_removed_k %||% 0L))
@@ -398,4 +401,16 @@ omicDaResidualDfTags <- function(manager, omic = NULL) {
     entries <- daResidualDfEntries(record$analyses$differential_abundance$model)
     features <- omicsDesignControlListFeatures(omic %||% "")
     daResidualDfTags(entries, omicGuiRuvTexts(features), features, batch = omicGuiRuvDesignEnabled(omic))
+}
+
+#' Does a model with unwanted-variation factors leave no residual degree of freedom between the biological units of a
+#' design with technical replicates (M28)? Only a model that holds factor columns is asked, as the stops it replaces were;
+#' a design without factors tests as before. The test is then not run: the technical replicates are never treated as
+#' independent samples (VAL-814, owner 2026-12-09: never refuse).
+#' @param x The model matrix. @param block The biological unit of each row, or NULL.
+#' @noRd
+daUnitsHaveNoResidualDf <- function(x, block) {
+    if (is.null(block) || !any(grepl(DA_RESIDUAL_DF_FACTOR_PATTERN, colnames(x)))) return(FALSE)
+    units_df <- ruvUnitResidualDf(x, block)
+    !is.na(units_df) && units_df < 1L
 }

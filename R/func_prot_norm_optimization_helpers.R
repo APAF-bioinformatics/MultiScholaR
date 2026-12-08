@@ -1747,15 +1747,8 @@ resolveProtRuvModelInput <- function(theObject, formula_string) {
   # a residual degree of freedom between the units too.
   technical <- resolveProtTechnicalReplicateBlock(theObject@design_matrix, theObject@group_id, theObject@technical_replicate_id)
   unit_df <- if (isTRUE(technical$technical)) ruvUnitResidualDf(model, technical$block) else NA_integer_
-  if (residual_df >= 1L && !is.na(unit_df) && unit_df < 1L) {
-    units <- length(unique(technical$block))
-    cli::cli_abort(c(paste0("the model {formula_used} leaves no residual degree of freedom between the biological units; ",
-      "the test is refused"),
-      i = paste0("the design has technical replicates: {units} biological units, not {nrow(model)} injections, carry the test, ",
-        "and with this formula at most {length(w_terms) + unit_df - 1L} factor{?s} (k) fit"),
-      i = "fewer factors (k) or fewer covariates are needed"),
-      class = "omics_ruv_no_residual_df")
-  }
+  # KIT-331 (VAL-814): no residual degree of freedom between the units is not refused either; the fit then tests nothing
+  # (`daUnitsHaveNoResidualDf`), and the technical replicates are never treated as independent samples.
   # Audit F-03 (decision M14): every protein of the stored normalised matrix is tested, the population the
   # simulation's arm 7 tested; the proteins that have no row in the corrected table are named, not dropped.
   list(matrix = uncorrected[, samples, drop = FALSE], formula_used = formula_used, w_terms = w_terms,

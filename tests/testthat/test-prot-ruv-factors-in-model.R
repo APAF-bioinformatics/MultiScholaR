@@ -827,9 +827,13 @@ test_that("with technical replicates the biological units limit k, in the kernel
     # at the test: k = 5 fits beside the groups; a covariate between units leaves no unit-level degree of freedom
     state <- ruvModelPackageState(fixture, 5L)$state
     expect_gt(nrow(ruvModelDa(state)$contrasts_results$results[[1L]]), 0L)
-    covariate <- tryCatch(ruvModelDa(state, "~ 0 + group + batch"), error = function(e) e)
-    expect_s3_class(covariate, "omics_ruv_no_residual_df")
-    expect_match(conditionMessage(covariate), "biological units", fixed = TRUE)
+    # KIT-331 (VAL-814): not refused; the fold changes are kept, nothing is tested, the replicates are not taken as independent
+    covariate <- ruvModelDa(state, "~ 0 + group + batch")
+    table <- covariate$contrasts_results$results[[1L]]
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$raw_pvalue)) && all(is.na(table$fdr_qvalue)))
+    expect_identical(covariate$da_model$da_residual_df$level, "none")
+    expect_lte(covariate$da_model$da_residual_df$residual_df_units, 0L)
     # without the declaration the injections' limit is as before
     undeclared <- ruvModelObject(fixture$x, fixture$design, technical = NA_character_)
     expect_identical(computeProtRuvModelFactors(undeclared, ruv_k = 12L, ruv_k_rule = "user")$k_max, 13L)

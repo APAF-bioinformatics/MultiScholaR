@@ -770,7 +770,7 @@ test_that("the shared runner refuses today's declaration the rule parameters bef
     expect_identical(workflowLegacyDesignRefusal(diaRuvCovariatesOperation()), assertDiaRuvSweepParameters)
 })
 
-test_that("with technical replicates a declared state needs a residual degree of freedom between the units at the DA (M28)", {
+test_that("with technical replicates a declared state with no residual degree of freedom between the units keeps the fold changes and tests nothing (M28; KIT-331, VAL-814)", {
     skip_if_not_installed("limpa")
     engine <- utils::tail(limpaRuvEngines(), 1L)
     case <- limpaRuvCase(engine, seed = 105L, per_group = 8L, units = 4L)
@@ -779,9 +779,16 @@ test_that("with technical replicates a declared state needs a residual degree of
     expect_gt(nrow(limpaRuvDa(state)$contrasts_results$results[[1L]]), 0L)
     # a covariate between the units (one per unit) leaves the 8 units no degree of freedom beside 2 groups and 5 factors
     state@design_matrix$site <- c("s1", "s2")[(match(state@design_matrix$tech_rep_group, unique(state@design_matrix$tech_rep_group)) %% 2L) + 1L]
-    refused <- tryCatch(limpaRuvDaWithFormula(state, "~ 0 + group + site"), error = function(e) e)
-    expect_s3_class(refused, "omics_ruv_no_residual_df")
-    expect_match(conditionMessage(refused), "between the biological units", fixed = TRUE)
+    no_test <- limpaRuvQuiet(limpaRuvDaWithFormula(state, "~ 0 + group + site"))
+    table <- no_test$contrasts_results$results[[1L]]
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$raw_pvalue)) && all(is.na(table$fdr_qvalue)))
+    record <- no_test$da_model$da_residual_df
+    expect_identical(record$level, "none")
+    expect_lte(record$residual_df_units, 0L)
+    expect_gt(record$residual_df, 0L)
+    expect_match(daResidualDfLines(daResidualDfEntries(list(da_residual_df = record))[[1L]], omicGuiRuvTexts("proteins"), "proteins")[[2L]],
+        "technical replicates of only", fixed = TRUE)
 })
 
 # The legacy DA of this route on fixed inputs (decision M29: legacy unchanged). The digests were recorded on the tree

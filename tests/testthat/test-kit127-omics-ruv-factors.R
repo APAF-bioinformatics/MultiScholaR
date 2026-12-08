@@ -754,14 +754,17 @@ test_that("with technical replicates the biological units limit k, in the kernel
         fitted <- da(within$factors)
         expect_false(inherits(fitted, "error"), info = omic)
         expect_true(isTRUE(fitted$contrasts_results$pos$fit.eb$uses_duplicate_correlation), info = omic)
-        # at the test: factors made without the declaration (the injections' bound) are refused between the units
+        # at the test: factors made without the declaration (the injections' bound) leave no test between the units
         undeclared <- object
         undeclared@technical_replicate_id <- NA_character_
         many <- kernel(12L, undeclared)
         expect_identical(vapply(many$factors, `[[`, 0L, "k"), c(pos = 12L, neg = 12L), info = omic)
         stopped <- da(many$factors)
-        expect_s3_class(stopped, "omics_ruv_no_residual_df")
-        expect_match(conditionMessage(stopped), "between the biological units", fixed = TRUE, info = omic)
+        # KIT-331 (VAL-814): not refused; the fold changes are kept and nothing is tested, the replicates never taken as independent
+        expect_false(inherits(stopped, "error"), info = omic)
+        table <- stopped$contrasts_results$pos$results[[1L]]
+        expect_false(anyNA(table$logFC), info = omic)
+        expect_true(all(is.na(table$P.Value)), info = omic)
         # without the declaration the limit is the injections' one, as before
         expect_identical(vapply(kernel(12L, undeclared)$factors, `[[`, "", "status"), c(pos = "ok", neg = "ok"), info = omic)
     }

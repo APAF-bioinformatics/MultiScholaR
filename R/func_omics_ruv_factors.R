@@ -580,13 +580,8 @@ applyOmicsRuvFactorsToDaInput <- function(expr_matrix, design_matrix, formula_st
     technical <- if (!is.null(group_col) && !is.null(technical_replicate_id))
         resolveProtTechnicalReplicateBlock(model_design[common, , drop = FALSE], group_col, technical_replicate_id)
     unit_df <- if (isTRUE(technical$technical)) ruvUnitResidualDf(x, technical$block) else NA_integer_
-    if (residual_df >= 1L && !is.na(unit_df) && unit_df < 1L) {
-        rlang::abort(sprintf(paste("assay '%s': the model '%s' with the RUV factors leaves no residual degree of freedom between",
-            "the biological units: the design has technical replicates, so its %d units, not its %d injections, carry the test;",
-            "use fewer factors (at most %d with this formula) or a smaller model"), assay_name, formula_string,
-            length(unique(technical$block)), nrow(x), length(w_names) + unit_df - 1L),
-            class = "omics_ruv_no_residual_df", call = NULL)
-    }
+    # KIT-331 (VAL-814): no residual degree of freedom between the units is not refused either; the fit then tests nothing
+    # (`daUnitsHaveNoResidualDf`), and the technical replicates are never treated as independent samples.
     if (anyNA(expr_matrix)) {
         seen <- is.finite(expr_matrix[, common, drop = FALSE])
         pattern <- apply(seen, 1L, function(row) paste(which(row), collapse = ","))

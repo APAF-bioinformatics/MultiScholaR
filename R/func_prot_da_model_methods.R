@@ -361,18 +361,16 @@ setMethod(
       # Decision M28: on a design with declared technical replicates the biological units carry the test; a state of the
       # declared RUV rules (KIT-129 W3) needs a residual degree of freedom between the units. Today's sweep is not checked.
       unit_df <- ruvUnitResidualDf(design_for_dpcde, block)
-      if (!no_df && length(w_terms) && !is.null(theObject@args$ruvCovariates$ruv_k_rule) && !is.na(unit_df) && unit_df < 1L) {
-        cli::cli_abort(c(paste0("the DA model leaves no residual degree of freedom between the biological units with k = ",
-          "{length(w_terms)} RUV factor{?s}: the design has technical replicates, so the {length(unique(block))} units, not the ",
-          "{nrow(design_for_dpcde)} injections, carry the test, and at most {length(w_terms) + unit_df - 1L} factor{?s} fit beside ",
-          "the formula {.val {formula_string}}"),
-          i = "use fewer RUV factors or fewer terms in the formula"),
-          class = "omics_ruv_no_residual_df", call = NULL)
-      }
+      # KIT-331 (VAL-814, owner 2026-12-09: never refuse): no residual degree of freedom between the units is the no-test
+      # result too; the technical replicates are never treated as independent samples.
+      unit_no_df <- !no_df && length(w_terms) > 0L && !is.null(theObject@args$ruvCovariates$ruv_k_rule) &&
+        !is.na(unit_df) && unit_df < 1L
+      no_df <- no_df || unit_no_df
       dpcDEFn <- limpa::dpcDE
       # With no residual degree of freedom limpa's fit has nothing to estimate the variance from: the weighted least
       # squares fit (the EList carries the DPC weights) gives the fold changes.
       dpc_fit <- if (no_df) limma::lmFit(elist, design_for_dpcde) else dpcDEFn(elist, design_for_dpcde, plot = FALSE, block = block)
+      if (unit_no_df) dpc_fit$da_no_test <- TRUE
       # KIT-303 (VAL-501, VAL-492, VAL-500): limpa's correction mode (the EList corrected by RUV-III, no W in the design) is the
       # legacy test on corrected values: the removed factors are taken from the residual degrees of freedom and the variance
       # is rescaled; refused when the formula has terms outside RUV's replicate sets; not adjusted with technical replicates

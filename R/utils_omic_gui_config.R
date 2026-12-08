@@ -1930,6 +1930,11 @@ omicGuiRuvTexts <- function(features) {
             "with batch is %s. Chance alone would rarely give a value above %s for any of the %s factors (at most %s in 100).",
             "The batch term and this factor then describe much of the same variation, and the model spends residual degrees of",
             "freedom on both."),
+        # none left between the biological units (technical replicates): the samples, the units.
+        da_df_none_units = paste("The %s samples are technical replicates of only %s biological units, so nothing is left",
+            "between the units to estimate the spread of the data. The fold changes are reported and no test is run for this",
+            "model; the replicates are not treated as independent samples. Use fewer model terms (unwanted-variation factors,",
+            "batch or covariates) or a smaller formula."),
         da_df_units = paste("With technical replicates the test is carried by %s biological units, so the residual degrees",
             "of freedom counted between them are %s."),
         da_df_not_computable = "The residual degrees of freedom could not be counted for this model (%s).")
