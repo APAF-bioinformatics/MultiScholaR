@@ -102,7 +102,9 @@ daModelResidualDfMatrix <- function(x, term_labels = character(), group_column =
     residual_df <- as.integer(samples - parameters - removed_k)
     units_df <- if (!is.null(units)) ruvUnitResidualDf(x, units) else NA_integer_
     deciding <- min(residual_df, units_df, na.rm = TRUE)
-    record <- list(status = "ok", samples = as.integer(samples), parameters = parameters, terms = items,
+    # plain lists, not a data frame: the saved DA value admits no classed object (`collectWorkflowNativeReferences`)
+    rows <- lapply(seq_len(nrow(items)), \(i) list(role = items$role[[i]], term = items$term[[i]], parameters = items$parameters[[i]]))
+    record <- list(status = "ok", samples = as.integer(samples), parameters = parameters, terms = rows,
         removed_k = removed_k, residual_df = residual_df)
     if (!is.na(units_df)) {
         record$residual_df_units <- as.integer(units_df)
