@@ -263,7 +263,7 @@ test_that("KIT-326 (8): the pre-normalisation RLE panel is not clipped to the lo
     limits <- list()
     testthat::local_mocked_bindings(
         plotRle = function(theObject, grouping_variable, yaxis_limit = c(), ...) {
-            limits[[length(limits) + 1L]] <<- yaxis_limit
+            limits[length(limits) + 1L] <<- list(yaxis_limit)
             ggplot2::ggplot()
         },
         plotPca = function(...) list(GCMS = ggplot2::ggplot()),
@@ -293,14 +293,16 @@ test_that("KIT-326 (6): the status names only the groups of the row's own compar
     expect_identical(out$estimate_status[out$metabolite_id == "f2"], "not estimated: too few measured values to fit the model")
 })
 
-test_that("KIT-326 (1): an unknown negative_handling is refused, and the handling that was applied is recorded", {
+test_that("KIT-326 (1): an unknown negative_handling is refused, and the handling that was asked for is recorded", {
     samples <- module_ci_lipid_sample_cols()
     for (omic in c("lipidomics", "metabolomics")) {
         assay <- module_ci_lipid_custom_assay(numeric_as_character = FALSE)
         expect_error(importOmicsTables(k326Request(assay, samples, "Refuse"), omicGuiConfig(omic)), "negative_handling",
             class = "omics_import_invalid")
-        payload <- importOmicsTables(k326Request(assay, samples), omicGuiConfig(omic))
-        expect_identical(payload$column_mapping$negative_handling, "missing", info = omic)
+        payload <- importOmicsTables(k326Request(assay, samples, "refuse"), omicGuiConfig(omic))
+        expect_identical(payload$column_mapping$negative_handling, "refuse", info = omic)
+        # A request that names no handling is imported as before (the frozen import digests include the column mapping).
+        expect_null(importOmicsTables(k326Request(assay, samples), omicGuiConfig(omic))$column_mapping$negative_handling)
     }
 })
 

@@ -626,7 +626,8 @@ importOmicsTables <- function(request, config) {
     }
     data_format <- if (custom) "custom" else request$detected_format
     column_mapping <- buildOmicsImportColumnMapping(import$id_mapping_key, id_col, annotation_col,
-        sample_columns, request$is_pattern, request$is_flag_col, negative_handling,
+        sample_columns, request$is_pattern, request$is_flag_col,
+        if (!is.null(request$negative_handling)) negative_handling,
         omicsImportFlaggedIds(assays, id_col, request$is_flag_col))
     source_files <- list(assay1 = request$assay1_file,
         assay2 = if (omicsImportSecondAssayCounts(assay2_file, assay2_name)) assay2_file)
