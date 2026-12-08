@@ -926,7 +926,9 @@ test_that("G guard: no pre-selection, availability rule, warning or refusal read
         "ruvFactorsDesignPanels", "plotRuvFactorsDesign", "ruvFactorsDesignPixels", "ruvFactorsDesignNumber", "omicNormRuvFactorsDesignSlots")
     # the only callers: D6 and its run, the diagnostics' plot, tags and outputs, and the RUV QC tab's slots
     allowed <- c(ticket, "ruvDiagD6", "computeRuvDiagnosticsOfRun", "plotRuvDiagnostic", "ruvDiagnosticsAssayTags",
-        "registerOmicNormRuvDiagnosticsOutputs", "omicNormRuvKDiagnosticSlots")
+        "registerOmicNormRuvDiagnosticsOutputs", "omicNormRuvKDiagnosticSlots",
+        # parts C and D: the figure's value for its file, the file's writers and the transcriptomics composite action
+        "ruvFactorsDesignValue", "writeRuvFactorsDesignFigure", "drawDiaRuvFactorsDesignFigure", "computeWorkflowTrxCompositeFigureAction")
     namespace <- asNamespace("MultiScholaR")
     callers <- Filter(function(name) {
         value <- get(name, envir = namespace)
@@ -1257,7 +1259,11 @@ test_that("T6.4 lipidomics and metabolomics: one file per assay with factors, eq
         })
         expect_null(plain$fullRows, info = omic)
         expect_identical(length(captured), 4L, info = omic)
-        expect_identical(plain[c("allPlotFiles", "allRowLabels", "columnLabels")], layout[c("allPlotFiles", "allRowLabels", "columnLabels")], info = omic)
+        expect_identical(plain[c("allPlotFiles", "columnLabels")], layout[c("allPlotFiles", "columnLabels")], info = omic)
+        # the panel letters run on without the rows (a to x), and with them each factor row takes the next letter (m and z)
+        expect_identical(unlist(plain$allRowLabels, use.names = FALSE), paste0(letters[1:24], ")"), info = omic)
+        expect_identical(unlist(layout$allRowLabels, use.names = FALSE), paste0(letters[c(1:12, 14:25)], ")"), info = omic)
+        expect_identical(unname(vapply(layout$fullRows, function(row) row$label, "")), c("m)", "z)"), info = omic)
         built_plain <- k327Quiet(omicsNormCompositeFromFiles(plain$allPlotFiles, 3, plain$allRowLabels, plain$columnLabels))
         expect_equal(built_plain$plot$patches$layout$heights, c(0.2, rep(c(0.1, 1), 8L)), info = omic)
         expect_equal(built_plain$height, (13 / 3) * 0.7 * 9, info = omic)
