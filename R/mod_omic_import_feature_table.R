@@ -180,6 +180,16 @@ omicImportAuxInputs <- function(ns, import) {
             ),
             # KIT-260 (OD-2 (b)): what a match does, where it is matched, and that the match is case-sensitive.
             shiny::helpText(omicGuiItsdTexts()[["import_help"]])
+        ),
+        # KIT-326 (VAL-754): what happens to a negative intensity. DRAFT wording for the owner.
+        negative_handling = shiny::tagList(
+            shiny::radioButtons(ns("negative_handling"), "Negative intensities",
+                choices = c("Set them to missing and list the features" = "missing",
+                    "Refuse the import and list the features" = "refuse"),
+                selected = "missing"),
+            shiny::helpText(paste("An intensity below zero cannot be a measurement. By default the value is treated as",
+                "not detected (missing) and the notice names the features and the number of values; the other choice",
+                "stops the import so the file can be corrected."))
         )
     )
     unname(inputs[import$aux_inputs])
@@ -366,6 +376,15 @@ processOmicImportFeatureTable <- function(workflow_data, request, config, comple
             logInfo(paste(zero_notice, collapse = " "))
             showNotification(paste(zero_notice, collapse = " "), type = "warning", duration = 10)
         }
+        # KIT-326 (VAL-754): the negative values set to missing, with the features named (draft wording for the owner).
+        if (length(payload$negative_as_missing)) {
+            negative_notice <- sprintf("Assay '%s': %d negative value(s) set to missing in %d feature(s): %s.",
+                names(payload$negative_as_missing$cells), payload$negative_as_missing$cells,
+                lengths(payload$negative_as_missing$features),
+                vapply(payload$negative_as_missing$features, omicsImportNegativeFeatureText, ""))
+            logInfo(paste(negative_notice, collapse = " "))
+            showNotification(paste(negative_notice, collapse = " "), type = "warning", duration = 20)
+        }
         commitOmicImportFeatureTable(workflow_data, payload, config, logInfo)
         removeNotification(working)
         complete()
@@ -538,7 +557,8 @@ omicImportFeatureTableServer <- function(input, output, session, workflow_data, 
             assay2_name = input$assay2_name, vendor_format = input$vendor_format,
             detected_format = local_data$detected_format, id_col = id_col(), annotation_col = annotation_col(),
             sample_columns = sample_columns(), sanitize_names = input$sanitize_names, is_pattern = input$is_pattern,
-            experiment_paths = experiment_paths)
+            experiment_paths = experiment_paths, negative_handling = input$negative_handling,
+            is_flag_col = local_data$assay1_import_result$is_flag_col)
         processOmicImportFeatureTable(workflow_data, request, config, complete)
     })
     invisible(NULL)

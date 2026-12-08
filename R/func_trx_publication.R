@@ -173,9 +173,12 @@ TRX_SIGNIFICANCE_COLOURS <- c("Upregulated" = "#EF4444", "Downregulated" = "#3B8
 #' The notebook's volcano (rmd:597-628): the top 20 significant genes by FDR labelled.
 #' @param de_df trxAnnotateDe's `de_annotated`.
 #' @param title The contrast name.
+#' @param lfc_lines NULL (the default), or a fold-change cutoff to draw as dotted lines at plus and minus that value.
+#'   KIT-326: the calls are made on the FDR alone (`trxSignificance`), so no line is drawn unless a cutoff is part of
+#'   the call; the notebook's lines at 1 are only reproduced by the KIT-040 reference test (`lfc_lines = 1`).
 #' @return A figure (`plot`, `layers`, `data`).
 #' @noRd
-trxVolcano <- function(de_df, title, fdr_thresh = 0.05, top_n = 20) {
+trxVolcano <- function(de_df, title, fdr_thresh = 0.05, top_n = 20, lfc_lines = NULL) {
     df <- trxSignificance(de_df, fdr_thresh)
     labels_df <- df |>
         dplyr::filter(significance != "Not Significant") |>
@@ -185,7 +188,7 @@ trxVolcano <- function(de_df, title, fdr_thresh = 0.05, top_n = 20) {
         ggplot2::geom_point(alpha = 0.6, size = 1.6) +
         ggplot2::scale_color_manual(values = TRX_SIGNIFICANCE_COLOURS) +
         ggplot2::geom_hline(yintercept = -log10(fdr_thresh), linetype = "dashed", color = "black") +
-        ggplot2::geom_vline(xintercept = c(-1, 1), linetype = "dotted", color = "grey40") +
+        (if (!is.null(lfc_lines)) ggplot2::geom_vline(xintercept = c(-lfc_lines, lfc_lines), linetype = "dotted", color = "grey40")) +
         ggrepel::geom_text_repel(data = labels_df, ggplot2::aes(label = DisplaySymbol), size = 3.2, max.overlaps = 25) +
         ggplot2::labs(title = paste("Volcano Plot:", title),
             subtitle = sprintf("Highlighted top %d significant genes by FDR (BH)", nrow(labels_df)),

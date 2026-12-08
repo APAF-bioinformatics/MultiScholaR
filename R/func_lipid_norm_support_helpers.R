@@ -245,7 +245,9 @@ generateLipidQcPlots <- function(
                 rle_plots <- plotRle(
                     theObject
                     , grouping_variable = grouping_variable
-                    , yaxis_limit = c(-6, 6)
+                    # KIT-326: the pre-normalisation panel is on the raw intensity scale, which a -6..6 axis clips out of
+                    # view; only the log2 stages keep it.
+                    , yaxis_limit = if (identical(stage, "post_filter")) NULL else c(-6, 6)
                 )
 
                 rle_plot <- if (is.list(rle_plots) && assay_name %in% names(rle_plots)) {

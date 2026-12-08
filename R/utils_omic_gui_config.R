@@ -1264,7 +1264,9 @@ omicGuiFeatureQcTexts <- function(noun, class) {
         duplicates_help = sprintf(paste("Identify and resolve duplicate %s IDs within each assay. When an ID appears more than",
             "once, one row is kept: the row measured in the most of the design's samples; among rows measured in equally many,",
             "the one with the highest average of its measured values; if still tied, the first in the table as imported. A",
-            "missing value or an intensity of 0 counts as not measured. The kept row keeps its own name and annotation."), noun),
+            "missing value or an intensity of 0 counts as not measured. The kept row keeps its own name and annotation.",
+            "Only the ID column is checked: rows that share a name or annotation but have different IDs are different",
+            "features and are all kept."), noun), # KIT-326: the last two sentences are draft wording for the owner.
         duplicates_none = sprintf("All %s IDs are unique. No resolution needed.", noun),
         itsd_pattern_help = sprintf(paste("Regular expression to identify internal standards in %s IDs.",
             "Leave empty to use pattern from S4 object."), noun),
@@ -3076,7 +3078,7 @@ omicGuiLipidImport <- function() {
         second_assay_columns = TRUE,
         # processing:470-472; ui:255-285 (in order); output:5
         id_mapping_key = "lipid_id_col",
-        aux_inputs = c("exclude_norm", "sanitize_names", "is_pattern"),
+        aux_inputs = c("exclude_norm", "sanitize_names", "is_pattern", "negative_handling"),
         validate_mapping = validateLipidColumnMapping,
         # ui:96, :110-111, :123-124, :171, :213, :271, :283, :336
         testids = c(vendor_format = "lipid-import-vendor-format",
@@ -3298,10 +3300,11 @@ omicGuiMetabImport <- function() {
         annotation_custom_placeholder = "e.g., Metabolite_Name",
         # ui:95-137. Every format is read with the MS-DIAL reader (processing:19, :36; the preview,
         # :324-325); the second assay's reader is given the file only.
-        second_assay = TRUE, readers = list(default = importMetabMSDIALData),
+        second_assay = TRUE,
+        readers = list(default = importMetabMSDIALData, metabolights_maf = importMetabolightsMafData),
         second_assay_columns = FALSE,
         # processing:69; ui:259-273 (in order); display:231
-        id_mapping_key = "metabolite_id_col", aux_inputs = c("is_pattern", "sanitize_names"),
+        id_mapping_key = "metabolite_id_col", aux_inputs = c("is_pattern", "sanitize_names", "negative_handling"),
         validate_mapping = validateMetabColumnMapping,
         # ui:175, :194, :182, :202
         inputs = c(id_col = "metabolite_id_col", id_col_custom = "metabolite_id_col_custom"),
@@ -3315,7 +3318,7 @@ omicGuiMetabImport <- function() {
         status_modes = omicGuiFeatureStatusModes(),
         # display:46-52, :264
         format_labels = c(msdial = "MS-DIAL", progenesis = "Progenesis QI", xcms = "XCMS",
-            compound_discoverer = "Compound Discoverer"),
+            compound_discoverer = "Compound Discoverer", metabolights_maf = "Metabolite table with an internal-standard flag column"),
         validation_noun = "Metabolites",
         # A second assay counts only with both a file and a name (processing:24-29); the path rule
         # runs in the validation (:137-138) and the duplicate message lists the names (:29).

@@ -222,11 +222,20 @@ metabDesignObject <- function(results, columnMapping) {
     if (is.null(annotation) || is.na(annotation) || !nzchar(annotation)) annotation <- NA_character_
     pattern <- columnMapping$is_pattern
     if (is.null(pattern) || is.na(pattern)) pattern <- NA_character_
+    args <- results$config_list
+    # KIT-326: the import's own internal-standard flag column (a MetaboLights MAF table's `is_internal_standard`), when it
+    # declared one; the normalisation uses it before any pattern.
+    flag <- columnMapping$is_flag_col
+    if (is.character(flag) && length(flag) == 1L && !is.na(flag) && nzchar(flag)) args$internal_standard_flag_column <- flag
+    # The design save keeps only the id, annotation and sample columns, so the import resolved the flagged ids per assay.
+    if (is.list(columnMapping$is_flag_ids) && length(columnMapping$is_flag_ids)) args$internal_standard_ids <- columnMapping$is_flag_ids
+    # KIT-326 (VAL-754): the import's negative-intensity handling travels with the object, into the record's design step.
+    if (is.character(columnMapping$negative_handling)) args$negative_handling <- columnMapping$negative_handling
     createMetaboliteAssayData(metabolite_data = results$data_cln, design_matrix = results$design_matrix,
         metabolite_id_column = columnMapping$metabolite_id_col,
         annotation_id_column = annotation, sample_id = "Run", group_id = "group",
         technical_replicate_id = "tech_rep_group", database_identifier_type = "Unknown",
-        internal_standard_regex = pattern, args = results$config_list)
+        internal_standard_regex = pattern, args = args)
 }
 
 #' @noRd

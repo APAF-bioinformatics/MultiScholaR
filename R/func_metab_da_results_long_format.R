@@ -118,6 +118,43 @@ createMetabDaResultsLongFormat <- function(
         }
     )
 
+    da_results_long <- addMetabDaEstimateStatus(da_results_long, intensity_long, metabolite_id_col, group_id_col)
+
     return(da_results_long)
+}
+
+#' Say plainly why a feature has no fold change (KIT-326). limma leaves the coefficient of a feature missing when a
+#' compared group has no measured value for it; the row then had NA statistics and no explanation. `estimate_status` is
+#' "estimated" where the table has a fold change, else "not estimated: no measured value in group X" (the groups of
+#' the design with no measured value for that feature), or a generic line when every group has one. No estimate or
+#' call is changed. DRAFT wording for the owner.
+#' @param da_results_long The long table (`logFC`, the id column, sample intensity columns).
+#' @param intensity_long The expression matrix in long form (id, sample, `intensity`, the design's columns).
+#' @param metabolite_id_col,group_id_col The id and group columns.
+#' @return The table with `estimate_status`, placed before the intensity columns.
+#' @noRd
+addMetabDaEstimateStatus <- function(da_results_long, intensity_long, metabolite_id_col, group_id_col) {
+    if (!"logFC" %in% names(da_results_long)) return(da_results_long)
+    status <- rep("estimated", nrow(da_results_long))
+    none <- which(is.na(da_results_long$logFC))
+    if (length(none)) {
+        measured <- tapply(!is.na(intensity_long$intensity),
+            list(as.character(intensity_long[[metabolite_id_col]]), as.character(intensity_long[[group_id_col]])), any)
+        # Only the groups the row's comparison uses can be the reason (the comparison's own two groups when they parse).
+        compared <- if (all(c("numerator", "denominator") %in% names(da_results_long))) {
+            sub(paste0("^", group_id_col), "", as.character(unlist(da_results_long[none, c("numerator", "denominator")], use.names = FALSE)))
+        }
+        pairs <- if (!is.null(compared)) split(compared, rep(seq_along(none), 2L)) else NULL
+        status[none] <- vapply(seq_along(none), function(i) {
+            id <- as.character(da_results_long[[metabolite_id_col]][none[[i]]])
+            groups <- if (id %in% rownames(measured)) colnames(measured)[!measured[id, ] %in% TRUE] else character()
+            if (!is.null(pairs) && any(pairs[[i]] %in% colnames(measured))) groups <- intersect(groups, pairs[[i]])
+            if (length(groups)) paste("not estimated: no measured value in group", paste(groups, collapse = ", "))
+            else "not estimated: too few measured values to fit the model"
+        }, character(1), USE.NAMES = FALSE)
+    }
+    da_results_long$estimate_status <- status
+    intensity_cols <- grep("^intensity\\.", names(da_results_long), value = TRUE)
+    da_results_long[c(setdiff(names(da_results_long), intensity_cols), intensity_cols)]
 }
 

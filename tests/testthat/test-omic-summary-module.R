@@ -1492,7 +1492,6 @@ omicSummaryW1Frozen[["lipid_required_missing"]] <- list(
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_lipidomics.xlsx` = "<present>",
-            `results_summary/Publication_tables/Pathway_enrichment_results_lipidomics.xlsx` = "<present>",
             `results_summary/Study_report/study_parameters.txt` = "<present>",
             `source/study_parameters.txt` = "<present>"),
         study_parameters = "7 lines 54f68b59e9e2c5dc",
@@ -2223,7 +2222,6 @@ omicSummaryW1Frozen[["metab_required_missing"]] <- list(
         global = c(before = "absent", after = "the session's"),
         files = c(
             `results_summary/Publication_tables/DA_results_metabolomics.xlsx` = "<present>",
-            `results_summary/Publication_tables/Pathway_enrichment_results_metabolomics.xlsx` = "<present>",
             `results_summary/Study_report/study_parameters.txt` = "<present>",
             `source/study_parameters.txt` = "<present>"),
         study_parameters = "7 lines b454092b567d4211",
@@ -2689,7 +2687,6 @@ omicSummaryW1Frozen[["trx_main"]] <- list(
             `results_summary/transcriptomics/Publication_figures/canonical_correlation_panels.pdf` = "<present>",
             `results_summary/transcriptomics/Publication_figures/canonical_correlation_panels.png` = "<present>",
             `results_summary/transcriptomics/Publication_tables/DA_results_transcriptomics.xlsx` = "<present>",
-            `results_summary/transcriptomics/Publication_tables/Pathway_enrichment_results_transcriptomics.xlsx` = "<present>",
             `results_summary/transcriptomics/Publication_tables/canonical_correlation_optimization_summary.xlsx` = "<present>",
             `results_summary/transcriptomics/Publication_tables/de_results_Sera_vs_RPMI.csv` = "edc16f07c51d1ec8859409b41c2365b38867aab523209532c671eb516d9b1c75",
             `results_summary/transcriptomics/Publication_tables/ruv_normalised_log_values.tsv` = "6c48d848c75b74e4423eddf93337837c895043dc8ce88010f0968a610708687a",
