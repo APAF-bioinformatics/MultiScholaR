@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-326 confirmation: composite height oracle and refrozen metab/lipid gui-entry oracles, base v0.9-staging vs head, check on both",
+  "label": "KIT-326 confirmation",
+  "package_commit": "6f21af910bd2b19e9039194dd609d7023fc52640",
+  "base_commit": "883c48c9bc96ffd12dd71c2068caf8de88bf1729",
+  "tools_ref": "",
+  "tests": [
+    "test-omics-norm-core.R",
+    "test-gui-entry-metabolomics.R",
+    "test-gui-entry-lipidomics.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
