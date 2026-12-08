@@ -107,7 +107,8 @@ omicDaFeatureLayout <- function(da) {
             node("helpText", "Load previously exported filtered data for DA analysis"), node("br"), node("br"))
     }
     sidebar <- c(list(node("h4", "Differential Abundance Analysis")), model_nodes, list(node("hr"),
-        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold), numeric("treat_lfc_cutoff", da$lfc),
+        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
+        list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("hr")), load,
@@ -133,6 +134,19 @@ omicDaFeatureLayout <- function(da) {
 #' @noRd
 omicDaSelect <- function(id, label, choices, selected = NULL, width = NULL) {
     omicDaNode("selectInput", label, choices = choices, selected = selected, width = width, id = id)
+}
+
+#' The setting that says what decides significance (KIT-325, VAL-714): the selector and its note, for an omic that offers
+#' the choice (`da$significance_choice`; proteomics, lipidomics and metabolomics). Benjamini-Hochberg adjusted p-values
+#' are the default. DRAFT WORDING FOR THE OWNER.
+#' @return A list of nodes (empty when the omic offers no choice).
+#' @noRd
+omicDaSignificanceChoiceNodes <- function(da) {
+    if (!isTRUE(da$significance_choice)) return(list())
+    list(omicDaSelect("da_significance_method", "Decide significance by:", daSignificanceChoices(),
+        selected = daSignificanceMethods()[[1L]], width = "100%"),
+        omicDaNode("helpText", paste("Both columns are always reported. Storey's q-value can call more features",
+            "than the Benjamini-Hochberg adjusted p-value when many features change.")))
 }
 
 #' A fluid row of columns, each `list(width, node)`.
@@ -314,6 +328,27 @@ omicDaSummaryText <- function(daResults, selectedContrast, selectedAssay, daQVal
         collapse = "\n")
 }
 
+#' The table columns and the summary labels that follow the method that decided significance (KIT-325, VAL-714).
+#' A group without the choice, or a result without a Benjamini-Hochberg column, is returned unchanged. Wording is a draft
+#' for the owner.
+#' @param results The tab's results list (carries `da_significance_method`).
+#' @param longTable The binding's long table name.
+#' @noRd
+omicDaMethodDisplay <- function(da, results, longTable) {
+    display <- list(columns = da$columns, summary = da$summary)
+    if (!isTRUE(da$significance_choice)) return(display)
+    long <- results[[longTable]]
+    bh <- intersect(c("fdr_value_bh", "fdr_value_bh_adjustment"), names(long))[1L]
+    if (is.na(bh)) return(display)
+    method <- daResultsSignificanceMethod(results)
+    storey <- da$columns$significance
+    display$columns$significance <- if (identical(method, "bh")) bh else storey
+    display$columns$also_show <- if (identical(method, "bh")) storey else bh
+    display$columns$significance_label <- daSignificanceShortLabel(method)
+    display$summary$significance_label <- if (identical(method, "bh")) "adjusted p (BH)" else "q (Storey)"
+    display
+}
+
 #' The results table of a contrast and an assay (mod_lipid_da_results_helpers.R:87-171 at 2269a45f): filtered by
 #' significance and fold change, cut to the row limit, the group's columns shown (the significance column under its
 #' label when the group has one).
@@ -337,14 +372,16 @@ omicDaTableWidget <- function(daResults, selectedContrast, selectedAssay, tableS
     }
     if (nrow(results) == 0) return(NULL)
     if (nrow(results) > tableMaxRows) results <- results[seq_len(tableMaxRows), ]
-    shown <- intersect(c(columns$id, columns$label, "assay", fold, columns$pvalue, significance, "significant"), colnames(results))
+    # KIT-325 (VAL-714): both adjusted columns are shown side by side; `columns$also_show` is the one that did not decide.
+    shown <- intersect(c(columns$id, columns$label, "assay", fold, columns$pvalue, significance, columns$also_show, "significant"),
+        colnames(results))
     results <- results[, shown, drop = FALSE]
     args <- list(results, options = list(pageLength = 25, scrollX = TRUE, dom = "Bfrtip", buttons = c("copy", "csv", "excel")),
         extensions = "Buttons", rownames = FALSE, filter = "top")
     if (!is.null(columns$significance_label)) args$colnames <- ifelse(shown == significance, columns$significance_label, shown)
     do.call(datatableFactory, args) |>
         formatRoundFactory(columns = fold, digits = 3) |>
-        formatRoundFactory(columns = c(columns$pvalue, significance), digits = 6) |>
+        formatRoundFactory(columns = intersect(c(columns$pvalue, significance, columns$also_show), shown), digits = 6) |>
         formatStyleFactory("significant", backgroundColor = styleEqualFactory(c("Up", "Down", "NS"), c("#ffcccc", "#cce5ff", "white")))
 }
 
@@ -471,7 +508,8 @@ omicDaPluginLayout <- function(da) {
     sidebar <- node("wellPanel", children = c(list(node("h4", "DA Analysis Settings"),
         node("textAreaInput", da$model$label, value = da$model$default, height = "60px", id = "formula_string"),
         node("helpText", da$model$help), node("hr"),
-        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold), numeric("treat_lfc_cutoff", da$lfc),
+        node("h5", "Analysis Parameters"), numeric("da_q_val_thresh", da$threshold)), omicDaSignificanceChoiceNodes(da),
+        list(numeric("treat_lfc_cutoff", da$lfc),
         node("hr"),
         node("h5", "Available Contrasts"), node("verbatimTextOutput", id = "contrasts_display"),
         node("helpText", "Contrasts defined in design matrix"), node("br"),

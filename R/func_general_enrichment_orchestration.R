@@ -147,10 +147,10 @@ addEnrichmentFamilyAdjustment <- function(result, significance_rule) {
 #' @param de_data One comparison's DA table.
 #' @return `list(rows, left_out)`: the rows the lists and the background are formed from, and how many were left out.
 #' @noRd
-enrichmentTestedRows <- function(de_data) {
+enrichmentTestedRows <- function(de_data, significance_column = "fdr_qvalue") {
   marker <- workflowReplayRuleMarkers$enrichment_background
   if (identical(getOption(marker$option), marker$earlier)) return(list(rows = de_data, left_out = 0L))
-  tested <- is.finite(de_data[["fdr_qvalue"]])
+  tested <- is.finite(de_data[[significance_column]])
   if ("raw_pvalue" %in% names(de_data)) tested <- tested & is.finite(de_data[["raw_pvalue"]])
   if (all(tested)) return(list(rows = de_data, left_out = 0L))
   list(rows = de_data[tested, , drop = FALSE], left_out = sum(!tested))
@@ -271,6 +271,9 @@ processEnrichments <- function(da_results,
 
   message("--- RUNNING processEnrichments VERSION [Timestamp: ", Sys.time(), "] ---")
 
+  # KIT-325 (VAL-714): the column that decided significance in the DA tables (Storey's q-value for a table with no record)
+  significance_column <- daEnrichmentColumn(da_results@da_data)
+
   # Validate exclude_iea parameter
   if (is.null(exclude_iea)) {
     stop("exclude_iea must be explicitly set to TRUE or FALSE")
@@ -331,7 +334,7 @@ processEnrichments <- function(da_results,
         }
 
         # KIT-205 (VAL-129 (2)): the lists and the background are formed from the rows tested in this comparison.
-        reduced <- enrichmentTestedRows(de_data)
+        reduced <- enrichmentTestedRows(de_data, significance_column)
         de_data <- reduced$rows
         
         # Check if the column has valid data
@@ -340,7 +343,7 @@ processEnrichments <- function(da_results,
          
          na_count_before <- sum(is.na(de_data[[protein_id_column]]))
          
-         passes_q_filter <- de_data |> dplyr::filter(.data$fdr_qvalue < q_cutoff)
+         passes_q_filter <- de_data |> dplyr::filter(.data[[significance_column]] < q_cutoff)
          if (nrow(passes_q_filter) > 0) {
            na_in_sig <- sum(is.na(passes_q_filter[[protein_id_column]]))
          }
@@ -349,7 +352,7 @@ processEnrichments <- function(da_results,
             dplyr::mutate(
               !!rlang::sym(protein_id_column) := stripEnrichmentIdSuffix(.data[[protein_id_column]])
             ) |>
-           dplyr::filter(.data$fdr_qvalue < q_cutoff)
+           dplyr::filter(.data[[significance_column]] < q_cutoff)
          
          na_count_after_q <- sum(is.na(subset_sig[[protein_id_column]]))
 
@@ -640,11 +643,11 @@ processEnrichments <- function(da_results,
         message(sprintf("Total proteins before filtering: %d", nrow(de_data)))
 
         # KIT-205 (VAL-129 (2)): the lists and the background are formed from the rows tested in this comparison.
-        reduced <- enrichmentTestedRows(de_data)
+        reduced <- enrichmentTestedRows(de_data, significance_column)
         de_data <- reduced$rows
 
         subset_sig <- de_data |>
-          dplyr::filter(.data$fdr_qvalue < q_cutoff)
+          dplyr::filter(.data[[significance_column]] < q_cutoff)
 
         message(sprintf("Proteins passing FDR cutoff (%g): %d", q_cutoff, nrow(subset_sig)))
 

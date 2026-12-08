@@ -203,7 +203,8 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                     offset = offset, limit = limit, manager = manager)$data
                 return(DT::datatable(first$data, options = diaDisplayTableOptions(page_length, scrollX = TRUE,
                     dom = "Bfrtip", buttons = c("copy", "csv", "excel")), extensions = "Buttons", rownames = FALSE) |>
-                    DT::formatRound(columns = c("log2FC", "raw_pvalue", "fdr_qvalue"), digits = 4))
+                    DT::formatRound(columns = intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"),
+                        names(first$data)), digits = 4))
             }
             # Get DA results from the new format
             if (!is.null(daResultsList$da_proteins_long)) {
@@ -219,14 +220,16 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                 cat(sprintf("   DA TABLE: Found %d rows for contrast %s\n", nrow(current_results), tableContrast))
 
                 if (nrow(current_results) > 0) {
+                    # KIT-325 (VAL-714): the column that decided the run's significance
+                    decided <- daSignificanceColumn(daResultsSignificanceMethod(daResultsList))
                     # Filter based on significance selection
                     if (tableSignificance == "significant") {
-                        current_results <- current_results[current_results$fdr_qvalue < daQValThresh, ]
+                        current_results <- current_results[current_results[[decided]] < daQValThresh, ]
                     } else if (tableSignificance == "up") {
-                        current_results <- current_results[current_results$fdr_qvalue < daQValThresh &
+                        current_results <- current_results[current_results[[decided]] < daQValThresh &
                             current_results$log2FC > lfcCutoff, ]
                     } else if (tableSignificance == "down") {
-                        current_results <- current_results[current_results$fdr_qvalue < daQValThresh &
+                        current_results <- current_results[current_results[[decided]] < daQValThresh &
                             current_results$log2FC < -lfcCutoff, ]
                     }
 
@@ -246,7 +249,8 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                         cat(sprintf("   DA TABLE: Using fallback protein ID column = %s\n", protein_id_column))
                     }
 
-                    display_columns <- c(protein_id_column, "log2FC", "raw_pvalue", "fdr_qvalue", "low_intensity_value")
+                    display_columns <- c(protein_id_column, "log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment",
+                        "low_intensity_value")
                     current_results <- current_results |>
                         dplyr::select(any_of(display_columns))
 
@@ -260,7 +264,8 @@ diaDaResultsTableView <- function(daResultsList, tableContrast, tableSignificanc
                         ),
                         extensions = "Buttons"
                     ) |>
-                        DT::formatRound(columns = c("log2FC", "raw_pvalue", "fdr_qvalue"), digits = 4)
+                        DT::formatRound(columns = intersect(c("log2FC", "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment"),
+                            names(current_results)), digits = 4)
                 } else {
                     # No results for this contrast
                     DT::datatable(data.frame(Message = "No results available for selected contrast"))
@@ -297,6 +302,9 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
 
     tryCatch(
         {
+            # KIT-325 (VAL-714): the summary names what decided significance (plain words; draft wording for the owner)
+            decided <- daSignificanceColumn(daResultsSignificanceMethod(daResultsList))
+            decided_label <- daSignificanceShortLabel(daResultsSignificanceMethod(daResultsList))
             if (isDIAResultManifest(daResultsList)) {
                 counts <- readDIAResultPage(daResultsList, tableContrast,
                     qvalue = daQValThresh, lfc = lfcCutoff, limit = 1L)$counts
@@ -307,7 +315,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
                     sprintf(paste("The fold-change cutoff box (%.2f) differs from the cutoff the analysis ran at (%.2f);",
                         "the interactive volcano plot uses the analysis's cutoff."), lfcCutoff, as.numeric(run_lfc))
                 return(paste(c(sprintf("Total genes: %d", counts$total),
-                    sprintf("Significant (q < %.3f): %d", daQValThresh, counts$significant),
+                    sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, counts$significant),
                     sprintf("Up-regulated: %d", counts$up), sprintf("Down-regulated: %d", counts$down),
                     # KIT-309 (VAL-531): the rows without a p-value split by reason; the two sum to `not_tested`; the second line
                     # is shown only above 0 (the first stays shown at 0, KIT-204)
@@ -322,10 +330,10 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
 
                 if (nrow(current_results) > 0) {
                     total_genes <- nrow(current_results)
-                    significant <- sum(current_results$fdr_qvalue < daQValThresh, na.rm = TRUE)
-                    up_reg <- sum(current_results$fdr_qvalue < daQValThresh &
+                    significant <- sum(current_results[[decided]] < daQValThresh, na.rm = TRUE)
+                    up_reg <- sum(current_results[[decided]] < daQValThresh &
                         current_results$log2FC > lfcCutoff, na.rm = TRUE)
-                    down_reg <- sum(current_results$fdr_qvalue < daQValThresh &
+                    down_reg <- sum(current_results[[decided]] < daQValThresh &
                         current_results$log2FC < -lfcCutoff, na.rm = TRUE)
                     # KIT-309 (VAL-531): split by reason as above, from the run's record
                     ruv_ids <- as.character(daResultsList$da_model$ruv_df_adjustment$not_tested_by_ruv)
@@ -339,7 +347,7 @@ diaDaSummaryStatsView <- function(daResultsList, tableContrast, daQValThresh, lf
 
                     paste(c(
                         sprintf("Total genes: %d", total_genes),
-                        sprintf("Significant (q < %.3f): %d", daQValThresh, significant),
+                        sprintf("Significant (%s < %.3f): %d", decided_label, daQValThresh, significant),
                         sprintf("Up-regulated: %d", up_reg),
                         sprintf("Down-regulated: %d", down_reg),
                         not_tested,
