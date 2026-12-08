@@ -37,7 +37,7 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
     ))
 
     shiny::showNotification(
-      sprintf("UniProt annotations loaded: %d protein annotations available", nrow(uniprotDatCln)),
+      sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprotDatCln)),
       type = "message",
       duration = 5
     )
@@ -50,7 +50,7 @@ hydrateProtDesignImportedUniprotSidecar <- function(workflowData, importPath, so
     workflowData$uniprot_dat_cln <- uniprotDatCln
 
     shiny::showNotification(
-      sprintf("UniProt annotations loaded: %d protein annotations available", nrow(uniprotDatCln)),
+      sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprotDatCln)),
       type = "message",
       duration = 5
     )
