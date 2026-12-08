@@ -363,17 +363,17 @@ getUniprotAnnotationsFull <- function(data_tbl,
 #'   gene of its own FASTA record. Each accession gets its own gene (no gene is matched to an accession by position);
 #'   an accession whose FASTA record has no `GN=` stays blank. Gene names UniProt gave stay as they are.
 #' @param annotations The UniProt annotation table (`Entry`, `gene_names`, ...).
-#' @param identifiers The protein identifiers of the data (character; groups may list accessions joined by `;`).
+#' @param identifiers The protein identifiers of the data (character; groups may list accessions joined by `;`), or
+#'   NULL for every accession of the FASTA table.
 #' @param fasta The FASTA table (`aa_seq_tbl_final`: `database_id`, `gene_name`), or NULL.
 #' @return The annotation table with a row for each filled accession that it did not list; its attributes are kept.
 #' @noRd
 fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
-  if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta)) || !length(identifiers)) {
-    return(annotations)
-  }
+  if (!is.data.frame(fasta) || !all(c("database_id", "gene_name") %in% names(fasta))) return(annotations)
+  if (is.null(identifiers)) identifiers <- as.character(fasta$database_id)
   accessions <- unique(trimws(unlist(strsplit(as.character(identifiers), ";", fixed = TRUE))))
   accessions <- accessions[!is.na(accessions) & nzchar(accessions)]
-  gene <- trimws(as.character(fasta$gene_name[match(accessions, fasta$database_id)]))
+  gene <- trimws(as.character(fasta$gene_name[match(accessions, as.character(fasta$database_id))]))
   known <- !is.na(gene) & nzchar(gene)
   pairs <- data.frame(Entry = accessions[known], gene_names = gene[known], stringsAsFactors = FALSE)
   if (!nrow(pairs)) return(annotations)
@@ -389,6 +389,20 @@ fillAnnotationGeneNamesFromFasta <- function(annotations, identifiers, fasta) {
   if (nrow(added)) annotations <- dplyr::bind_rows(annotations, added)
   for (name in setdiff(names(kept), c("names", "row.names", "class"))) attr(annotations, name) <- kept[[name]]
   annotations
+}
+
+#' The annotation the differential analysis publishes with (KIT-324, VAL-716): the project's UniProt table, with the FASTA
+#' `GN=` gene of every accession that has no gene name in it, including when UniProt gave no row. A copy for the
+#' results tables and plots only: the project's `uniprot_dat_cln` (and so the saved file and enrichment) is not changed.
+#' @param annotations The project's annotation table, or NULL.
+#' @param workflow The workflow bus; its `aa_seq_tbl_final` is the FASTA table.
+#' @return The table to publish with; `annotations` unchanged when there is no FASTA table or no gene to add.
+#' @noRd
+protDaDisplayAnnotations <- function(annotations, workflow) {
+  fasta <- workflow$aa_seq_tbl_final
+  if (!is.data.frame(fasta)) return(annotations)
+  filled <- fillAnnotationGeneNamesFromFasta(annotations %||% createEmptyUniprotTable(), NULL, fasta)
+  if (is.null(annotations) && !nrow(filled)) NULL else filled
 }
 
 #' The design step's UniProt annotation (KIT-103 W3), without its GUI.

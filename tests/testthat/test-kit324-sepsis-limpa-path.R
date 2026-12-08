@@ -138,3 +138,26 @@ test_that("(KIT-324 T6) the progress total counts protein groups when two groups
     accumulator$push(data)
     expect_identical(accumulator$finish()$summary$proteins, 3L)
 })
+
+test_that("(KIT-324 T9) the DA publishes FASTA gene names when UniProt gave no row, without touching the project's annotation", {
+    # the sepsis shape: RefSeq accessions UniProt does not know, the FASTA carries GN= (a member with none stays blank)
+    fasta <- data.frame(database_id = c("WP_000705236.1", "WP_000705240.1", "WP_9.1"),
+        gene_name = c("EW029_RS10620", "EW029_RS07655", NA), stringsAsFactors = FALSE)
+    workflow <- list(uniprot_dat_cln = createEmptyUniprotTable(), aa_seq_tbl_final = fasta)
+    shown <- protDaDisplayAnnotations(workflow$uniprot_dat_cln, workflow)
+    expect_identical(shown$gene_names[match(c("WP_000705236.1", "WP_000705240.1"), shown$Entry)],
+        c("EW029_RS10620", "EW029_RS07655"))
+    expect_false("WP_9.1" %in% shown$Entry)
+    # no annotation at all (NULL) gives the same names; without a FASTA table, or without any GN=, nothing changes
+    expect_identical(protDaDisplayAnnotations(NULL, workflow)$gene_names, shown$gene_names)
+    expect_null(protDaDisplayAnnotations(NULL, list()))
+    expect_null(protDaDisplayAnnotations(NULL, list(aa_seq_tbl_final = fasta[3L, ])))
+    # UniProt's own names are kept
+    uniprot <- data.frame(Entry = "WP_000705236.1", gene_names = "murA", stringsAsFactors = FALSE)
+    expect_identical(protDaDisplayAnnotations(uniprot, workflow)$gene_names, c("murA", "EW029_RS07655"))
+    # the DA step's annotation carries them, and the project's table is as it was (so enrichment still refuses it)
+    bus <- workflow
+    fetched <- fetchProtDaAnnotations(bus, NULL, NULL)
+    expect_identical(fetched$gene_names[match("WP_000705240.1", fetched$Entry)], "EW029_RS07655")
+    expect_identical(nrow(bus$uniprot_dat_cln), 0L)
+})
