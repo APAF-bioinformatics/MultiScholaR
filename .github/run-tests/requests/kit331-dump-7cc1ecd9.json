@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-331: dump generators for the saved-DA and DA-module frozen values the da_residual_df field moves; nothing applied; about 10 core-h",
+  "label": "KIT-331 dumps 7cc1ecd9",
+  "package_commit": "7cc1ecd98834601c986ce532ad302df1515ac7da",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331",
+        "test-workflow-saved-da.R",
+        "MULTISCHOLAR_KIT112_W1_DUMP"
+      ],
+      "out": "out-k331",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 60
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": [
+        "out-k331",
+        "test-omic-da-module.R",
+        "MULTISCHOLAR_KIT106_W1_DUMP"
+      ],
+      "out": "out-k331",
+      "out_pattern": "\\.(tsv|txt|dump|json|rds)$",
+      "timeout_minutes": 50
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
