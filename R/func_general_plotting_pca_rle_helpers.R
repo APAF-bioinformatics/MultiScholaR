@@ -1,13 +1,46 @@
-#' The percentage of variance a component explains, as an axis label number (KIT-329)
-#' @description With missing cells, `pcaWithMissing` (and mixOmics, which it reproduces) divides the component's
-#'   variance, taken over every sample's score, by a total taken over the observed cells only, so the ratio can pass
-#'   1 (HYE100: "PC1 (102% ...)"). A share of variance above 100% cannot be shown; the label is held at 100%. The
-#'   components themselves and the stored proportions are unchanged.
-#' @param proportion Proportion explained (0 to 1, or a little above with missing cells).
-#' @return Whole percent between 0 and 100.
+#' Share of variance each component explains, over the observed cells (KIT-333, VAL-820)
+#' @description With missing cells the stored proportion of `pcaWithMissing` (and of mixOmics, which it reproduces) divides
+#'   the component's variance, summed over every sample's score (a missing cell counts as 0 in the projection), by a total
+#'   summed over the observed cells only. The two sums run over different values, so the ratio can pass 1 (HYE100: 102%).
+#'   Here the numerator and the denominator are taken over the same cells. The share of component h is the fall in the sum
+#'   of squares of the observed cells of the centred matrix when the rank-one fit `t_h w_h'` is removed, divided by the sum
+#'   of squares of all observed cells. This is the quantity NIPALS minimises (a least-squares fit over the observed cells,
+#'   each score the regression of the sample's observed cells on the loading), so the shares are never negative and add up
+#'   to at most 1. With no missing cell it equals the stored proportion. The components and the stored proportions are not
+#'   changed.
+#' @param pca.res The result of `pcaWithMissing` or `mixOmics::pca` (fields `X`, `loadings$X`, `prop_expl_var$X`).
+#' @return Named numeric vector of proportions (0 to 1), one per component.
+#' @noRd
+pcaShareOfVariance <- function(pca.res) {
+  stored <- pca.res$prop_expl_var$X
+  centred <- pca.res$X
+  loadings <- pca.res$loadings$X
+  if (is.null(centred) || is.null(loadings) || !anyNA(centred)) {
+    return(stored)
+  }
+  observed <- !is.na(centred)
+  observed_01 <- observed * 1
+  residual <- centred
+  total <- sum(centred^2, na.rm = TRUE)
+  shares <- stats::setNames(numeric(ncol(loadings)), names(stored)[seq_len(ncol(loadings))])
+  for (h in seq_len(ncol(loadings))) {
+    w <- loadings[, h]
+    residual_0 <- residual
+    residual_0[!observed] <- 0
+    t <- drop(residual_0 %*% w) / drop(observed_01 %*% w^2)
+    before <- sum(residual^2, na.rm = TRUE)
+    residual <- residual - tcrossprod(t, w)
+    shares[h] <- (before - sum(residual^2, na.rm = TRUE)) / total
+  }
+  shares
+}
+
+#' The percentage of variance a component explains, as an axis label number
+#' @param proportion Proportion explained (0 to 1).
+#' @return Whole percent.
 #' @noRd
 formatPcaPercentExplained <- function(proportion) {
-  round(min(max(proportion, 0), 1) * 100, 0)
+  round(proportion * 100, 0)
 }
 
 # ----------------------------------------------------------------------------
@@ -218,7 +251,7 @@ plotPcaHelper <- function(data,
     padded_scores[, seq_len(available_components)] <- raw_scores[, seq_len(available_components), drop = FALSE]
   }
 
-  raw_explained_variance <- as.numeric(pca.res$prop_expl_var$X)
+  raw_explained_variance <- as.numeric(pcaShareOfVariance(pca.res))
   explained_variance <- stats::setNames(rep(0, length(component_names)), component_names)
   available_variances <- min(length(raw_explained_variance), length(component_names))
   if (available_variances > 0L) {
@@ -395,7 +428,7 @@ plotPcaListHelper <- function(data,
 
 
   pca.res <- pcaWithMissing(t(as.matrix(data_filtered)), ncomp = ncomp)
-  proportion_explained <- pca.res$prop_expl_var
+  proportion_explained <- list(X = pcaShareOfVariance(pca.res)) # KIT-333: numerator and denominator over the same cells
 
   temp_tbl <- pca.res$variates$X |>
     as.data.frame() |>
@@ -454,7 +487,7 @@ plotPcaGgpairs <- function(
 
 
   pca_prop_explained_helper <- function(pca_obj, comp_idx) {
-    proportion_explained <- pca.res$prop_expl_var
+    proportion_explained <- list(X = pcaShareOfVariance(pca.res)) # KIT-333
 
     pc_label <- paste0("PC", comp_idx)
 

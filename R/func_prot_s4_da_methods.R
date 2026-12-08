@@ -389,10 +389,18 @@
       ungroup() %>%
       mutate(title = paste(comparison)) %>%
       mutate(plot = purrr::map2(data, title, \(x, y) {
-        plotOneVolcanoNoVerticalLines(x, y,
-          log_q_value_column = lqm,
-          log_fc_column = log2FC
-        )
+        # KIT-333 (VAL-820): the height is -log10 of the raw p-value; colours and the line come from the adjusted column
+        if (raw_pvalue_column %in% names(x)) {
+          plotProtVolcanoAtPValue(x, y,
+            log_fc_column = "log2FC", fdr_column = qvalue_column,
+            raw_pvalue_column = raw_pvalue_column, q_val_thresh = da_q_val_thresh
+          )
+        } else {
+          plotOneVolcanoNoVerticalLines(x, y,
+            log_q_value_column = lqm,
+            log_fc_column = log2FC
+          )
+        }
       }))
 
     return_list$list_of_volcano_plots <- list_of_volcano_plots

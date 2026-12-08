@@ -13,7 +13,8 @@ prepareDataForVolcanoPlot(
   number_of_genes = 3000,
   fdr_threshold = 0.05,
   fdr_column = q.mod,
-  log2FC_column = log2FC
+  log2FC_column = log2FC,
+  raw_pvalue_column = "raw_pvalue"
 )
 }
 \arguments{
@@ -34,6 +35,9 @@ prepareDataForVolcanoPlot(
 \item{fdr_column}{The name of the column representing the FDR value (tidyverse style).}
 
 \item{log2FC_column}{The name of the column representing the log fold-change (tidyverse style).}
+
+\item{raw_pvalue_column}{Name (text) of the raw p-value column; carried through when present (KIT-333), so the
+caller can draw the height from it. The `lqm` column here stays the adjusted height.}
 }
 \value{
 A table with the following columns:

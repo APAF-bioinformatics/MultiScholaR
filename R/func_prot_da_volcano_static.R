@@ -77,9 +77,16 @@ generateProtDAVolcanoStatic <- function(
     message(paste("   generateProtDAVolcanoStatic: Fallback to first column as ID =", id_col))
   }
 
+  # KIT-333 (VAL-820): the height is -log10 of the raw p-value; colours, the call and the line come from fdr_qvalue.
+  has_raw_p <- "raw_pvalue" %in% names(plot_data)
+  threshold_height <- if (has_raw_p) {
+    volcanoRawPThresholdHeight(plot_data$raw_pvalue, plot_data$fdr_qvalue, da_q_val_thresh)
+  } else {
+    -log10(da_q_val_thresh)
+  }
   plot_data <- plot_data |>
     dplyr::mutate(
-      neg_log10_q = -log10(fdr_qvalue),
+      neg_log10_q = if (has_raw_p) volcanoRawPHeight(raw_pvalue) else -log10(fdr_qvalue),
       display_name = if ("gene_name" %in% names(plot_data)) {
         ifelse(!is.na(gene_name) & gene_name != "", gene_name, !!sym(id_col))
       } else {
@@ -93,7 +100,8 @@ generateProtDAVolcanoStatic <- function(
     )
 
   renderProtDAVolcanoData(plot_data, comparison_to_search, da_q_val_thresh,
-    lfc_threshold, show_labels, n_labels)
+    lfc_threshold, show_labels, n_labels, threshold_height = threshold_height,
+    y_label = if (has_raw_p) "-Log10 p-value" else "-Log10 Q-value")
 }
 
 #' Render prepared volcano rows without retaining the source DA result.
@@ -104,7 +112,7 @@ generateProtDAVolcanoStatic <- function(
 #' @return Native ggplot with data-only producer environments.
 #' @noRd
 renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_thresh,
-  lfc_threshold, show_labels, n_labels) {
+  lfc_threshold, show_labels, n_labels, threshold_height = -log10(da_q_val_thresh), y_label = "-Log10 Q-value") {
   # Force even unused label arguments so promises cannot retain the caller frame.
   force(plot_data)
   force(comparison_to_search)
@@ -112,19 +120,21 @@ renderProtDAVolcanoData <- function(plot_data, comparison_to_search, da_q_val_th
   force(lfc_threshold)
   force(show_labels)
   force(n_labels)
+  force(threshold_height)
+  force(y_label)
   # Define colors
   volcano_colors <- c("Up" = "#d9534f", "Down" = "#5bc0de", "NS" = "grey70")
 
   # Create base plot
   p <- ggplot2::ggplot(plot_data, aes(x = log2FC, y = neg_log10_q, color = significant_label)) +
     ggplot2::geom_point(alpha = 0.6, size = 1.5) +
-    ggplot2::geom_hline(yintercept = -log10(da_q_val_thresh), linetype = "dashed", color = "grey50") +
+    ggplot2::geom_hline(yintercept = threshold_height, linetype = "dashed", color = "grey50") +
     ggplot2::geom_vline(xintercept = c(-lfc_threshold, lfc_threshold), linetype = "dashed", color = "grey50") +
     ggplot2::scale_color_manual(values = volcano_colors) +
     ggplot2::labs(
       title = paste("Volcano Plot:", comparison_to_search),
       x = "Log2 Fold Change",
-      y = "-Log10 Q-value",
+      y = y_label,
       color = "Status"
     ) +
     ggplot2::theme_minimal() +
