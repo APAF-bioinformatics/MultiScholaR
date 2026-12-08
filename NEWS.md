@@ -4,6 +4,14 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-337). The design builder (all four omics) numbered the replicates of the samples
+   assigned to a group one after another from the starting number, so a group with replicates 1, 2, 3, 5, 6 (4 absent)
+   was labelled 1 to 5, and the blocking labels that follow from the replicate number were wrong (sepsis S. aureus
+   RNA, VAL-755). The Assign Metadata tab has a new box, off by default, "Take the replicate numbers from the sample
+   names": when ticked, each sample takes the number at the end of its own name (Sera_5 is replicate 5), whatever the
+   order or gaps; names that are not the same text followed by different numbers are refused with a message and
+   nothing is assigned. With the box off the numbering is exactly as before, so designs numbered 1 to n in order are
+   unchanged.
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and
