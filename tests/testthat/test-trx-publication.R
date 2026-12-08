@@ -108,8 +108,14 @@ trxTestSummaryText <- function(summary) {
 
 expectTrxRendererProducts <- function(products, reference) {
     prints <- reference$store$fingerprints
-    for (name in names(products)) {
-        expect_identical(trxSha(products[[name]]), prints$sha256[prints$product == sub(" .*$", "", name)], info = paste(reference$corpus, name))
+    for (name in setdiff(names(products), "volcano_layers")) {
+        # KIT-333 (VAL-820, owner decision 2026-12-09): the volcano height is -log10 of the raw p-value, no longer the
+        # notebook's -log10 FDR, so `volcano_layers` (y, the line, the label positions) leaves the notebook comparison.
+        # `volcano_data` stays: it is the notebook's table plus the one new `height` column, compared without it against
+        # the unchanged KIT-040 hash. test-kit333-pca-share-volcano-height.R tests the heights directly.
+        product <- products[[name]]
+        if (identical(name, "volcano_data")) product <- product[setdiff(names(product), "height")]
+        expect_identical(trxSha(product), prints$sha256[prints$product == sub(" .*$", "", name)], info = paste(reference$corpus, name))
     }
 }
 
@@ -133,7 +139,7 @@ test_that("KIT-093: every renderer product is identical to its KIT-040 reference
     }
 })
 
-test_that("KIT-093: the renderers return figures with their data, write no files, label FDR (BH) and keep zero-count bars", {
+test_that("KIT-093: the renderers return figures with their data, write no files, label the raw p-value height and the FDR (BH) calls, and keep zero-count bars", {
     skipWithoutTrxReference()
     reference <- trxTestReference("trx_edge_12")
     p <- trxTestPipeline(trxTestInput(reference$dir))
@@ -141,7 +147,7 @@ test_that("KIT-093: the renderers return figures with their data, write no files
     volcano <- trxVolcano(p$annot$de_annotated, "Sera_vs_RPMI")
     expect_s3_class(volcano$plot, "ggplot")
     expect_identical(volcano$layers, lapply(seq_along(volcano$plot$layers), function(i) ggplot2::layer_data(volcano$plot, i)))
-    expect_match(paste(deparse(ggplot2::get_labs(volcano$plot)$y), collapse = ""), "BH")
+    expect_match(paste(deparse(ggplot2::get_labs(volcano$plot)$y), collapse = ""), "value")
     none <- p$annot$de_annotated
     none$FDR <- 1
     bar <- trxSignificanceBar(none, "Sera_vs_RPMI")

@@ -161,7 +161,12 @@ generateLipidDAVolcanoPlotGlimma <- function(
             fdr_safe = ifelse(.data[[fdr_col]] == 0, zero_fdr_floor, .data[[fdr_col]]),
             # Handle NA FDR
             fdr_safe = ifelse(is.na(fdr_safe), 1e-10, fdr_safe),
-            lqm = -log10(fdr_safe),
+            # KIT-333 (VAL-820): the height is -log10 of the raw p-value; the call above stays with the adjusted value
+            lqm = if ("raw_pvalue" %in% names(contrast_data)) {
+                volcanoRawPHeight(ifelse(is.na(raw_pvalue), 1e-10, raw_pvalue))
+            } else {
+                -log10(fdr_safe)
+            },
             # Ensure logFC is numeric and non-NA for status calculation
             logFC_safe = as.numeric(ifelse(is.na(logFC) | is.nan(logFC), 0, logFC)),
             label = dplyr::case_when(
@@ -264,7 +269,7 @@ generateLipidDAVolcanoPlotGlimma <- function(
                 x = volcano_tab$logFC,
                 y = volcano_tab$lqm,
                 xlab = "log2FC",
-                ylab = "negLog10FDR",
+                ylab = "negLog10PValue",
                 status = status_vec,
                 counts = counts_mat,
                 groups = groups,
@@ -679,7 +684,8 @@ generateLipidDAVolcanoStatic <- function(
     # Add plot columns
     plot_data <- plot_data |>
         dplyr::mutate(
-            neg_log10_q = -log10(.data[[fdr_col]]),
+            # KIT-333 (VAL-820): -log10 of the raw p-value; colours, the call and the line come from the deciding column (KIT-325)
+            neg_log10_q = if ("raw_pvalue" %in% names(plot_data)) volcanoRawPHeight(raw_pvalue) else -log10(.data[[fdr_col]]),
             display_name = ifelse(!is.na(lipid_name) & lipid_name != "",
                 lipid_name, lipid_id
             )
@@ -701,9 +707,11 @@ generateLipidDAVolcanoStatic <- function(
     )) +
         ggplot2::geom_point(alpha = 0.6, size = 2) +
         ggplot2::geom_hline(
-            yintercept = -log10(da_q_val_thresh),
+            data = volcanoThresholdLines(plot_data, da_q_val_thresh, fdr_col),
+            ggplot2::aes(yintercept = yintercept),
             linetype = "dashed",
-            color = "gray50"
+            color = "gray50",
+            inherit.aes = FALSE
         ) +
         ggplot2::geom_vline(
             xintercept = c(-lfc_threshold, lfc_threshold),
@@ -717,7 +725,8 @@ generateLipidDAVolcanoStatic <- function(
         ggplot2::labs(
             title = paste("Volcano Plot:", selected_contrast),
             x = "Log2 Fold Change",
-            y = paste0("-log10(", daSignificanceShortLabel(daResultsSignificanceMethod(da_results_list)), ")")
+            y = if ("raw_pvalue" %in% names(plot_data)) "-log10(p-value)" else
+                paste0("-log10(", daSignificanceShortLabel(daResultsSignificanceMethod(da_results_list)), ")")
         ) +
         ggplot2::theme_minimal() +
         ggplot2::theme(legend.position = "bottom")

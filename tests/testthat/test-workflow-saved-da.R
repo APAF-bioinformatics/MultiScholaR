@@ -83,7 +83,7 @@ test_that("the reference DA GUI publishes native-equivalent tables and serves pr
         if (kind == "volcano") {
             layers <- ggplot2::ggplot_build(display)$data
             expect_equal(layers[[1L]]$x, expected$da_proteins_long$log2FC, tolerance = 1e-12)
-            expect_equal(layers[[1L]]$y, -log10(expected$da_proteins_long$fdr_qvalue), tolerance = 1e-12)
+            expect_equal(layers[[1L]]$y, -log10(expected$da_proteins_long$raw_pvalue), tolerance = 1e-12) # KIT-333: raw p height
             expect_null(ggplot2::get_last_plot())
         }
         if (kind == "heatmap") expect_identical(nrow(methods::slot(display$plot, "matrix")), 20L)

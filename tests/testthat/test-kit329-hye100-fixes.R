@@ -115,20 +115,7 @@ test_that("(KIT-329 T2b) the written contrast volcano is drawn at the raw p-valu
     expect_equal(old$data$lqm, -log10(q))
 })
 
-test_that("(KIT-329 T3) a PCA axis never reports more than 100% of the variance", {
-    expect_identical(formatPcaPercentExplained(1.02), 100)
-    expect_identical(formatPcaPercentExplained(0.994), 99)
-    expect_identical(formatPcaPercentExplained(-0.001), 0)
-    set.seed(3290002)
-    x <- matrix(stats::rnorm(40 * 6, 20, 2), 40, 6, dimnames = list(paste0("P", 1:40), paste0("S", 1:6)))
-    x[1:40, ] <- x[1:40, ] + stats::rnorm(40, sd = 5)
-    x[sample(length(x), 12)] <- NA
-    design <- data.frame(Sample_ID = colnames(x), group = rep(c("A", "B"), 3), stringsAsFactors = FALSE)
-    plot <- kit329Quiet(plotPcaHelper(x, design, sample_id_column = "Sample_ID", grouping_variable = "group",
-        title = "t", cv_percentile = 0))
-    percent <- as.numeric(sub("^PC[12] \\(([0-9]+)%.*", "\\1", c(plot$labels$x, plot$labels$y)))
-    expect_true(all(percent <= 100))
-})
+# (KIT-329 T3, the 100% cap on the PCA axis percentage, is superseded by KIT-333: VAL-794 by VAL-820.)
 
 test_that("(KIT-329 T4) a protein step that removes proteins removes their peptides from the carried totals", {
     owner <- new.env()

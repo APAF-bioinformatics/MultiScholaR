@@ -22,11 +22,17 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
+   variance the component explains, worked out over the measured values only; with missing values the earlier
+   figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components
+   themselves are unchanged. Every volcano plot the app draws (proteomics, metabolomics, lipidomics, transcriptomics; static and
+   interactive) now has -log10 of the raw p-value on its vertical axis; the colours, the significant calls and the
+   threshold line still follow the adjusted p-value that decided significance (Benjamini-Hochberg by default, or
+   Storey's q-value). Axis titles are drafts.
  * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read
    "1/sp|P37108|SRP14_HUMAN" can be imported with "Mixed species FASTA" ticked (the organisms are counted from the
    accessions) and its protein accessions are cleaned as for other reports. The volcano plot shows the raw p-value on
-   its vertical axis, so strong proteins no longer pile up on one height. A PCA axis shows at most 100% of the
-   variance. On the DIA and DIA with limpa routes the peptide totals in the filtering figures follow the proteins that a
+   its vertical axis, so strong proteins no longer pile up on one height. On the DIA and DIA with limpa routes the peptide totals in the filtering figures follow the proteins that a
    step removes; where one accession is shared by several groups, the peptide total is an upper bound, and the
    per-run peptide counts are carried forward unchanged from the last peptide step. Choosing the peptide intensity tab no longer raises an error before its fields exist.
 

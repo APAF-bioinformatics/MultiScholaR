@@ -141,6 +141,55 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
 }
 
 # ----------------------------------------------------------------------------
+# volcanoRawPHeight, volcanoRawPThresholdHeight
+# ----------------------------------------------------------------------------
+#' Volcano height on every omic: -log10 of the raw p-value (KIT-333, VAL-820)
+#' @description An adjusted value is a running minimum over the ordered p-values, so the strongest features end on one
+#'   value and their order is lost. The height is `-log10` of the raw p-value (floored at `.Machine$double.xmin` so a
+#'   p-value of 0 stays finite); the colours, the significant call and the threshold line come from the adjusted column.
+#' @param raw_p Raw p-values.
+#' @return Heights.
+#' @noRd
+volcanoRawPHeight <- function(raw_p) {
+  -log10(pmax(raw_p, .Machine$double.xmin))
+}
+
+#' Height of the threshold line of a raw-p volcano
+#' @description The line stands at the largest raw p-value that the adjusted column calls significant, so the features
+#'   above it are exactly the significant ones; with none significant it stands a tenth below the smallest raw p-value.
+#' @param raw_p,adjusted Raw and adjusted p-values of one contrast (and assay).
+#' @param q_thresh Significance threshold of the adjusted column.
+#' @return Height of the line (`NA` when no raw p-value or no adjusted value exists).
+#' @noRd
+volcanoRawPThresholdHeight <- function(raw_p, adjusted, q_thresh) {
+  significant_p <- raw_p[!is.na(adjusted) & adjusted < as.double(q_thresh) & !is.na(raw_p)]
+  if (!any(!is.na(raw_p)) || all(is.na(adjusted))) {
+    return(NA_real_) # no adjusted value (not tested, or the FDR cannot be estimated): no threshold to draw
+  }
+  p_threshold <- if (length(significant_p)) max(significant_p) else min(raw_p[raw_p > 0], na.rm = TRUE) / 10
+  volcanoRawPHeight(p_threshold)
+}
+
+#' Threshold lines of the metabolomics and lipidomics static volcanoes, one per assay panel
+#' @param plot_data Rows of one contrast with `fdr_qvalue`, `raw_pvalue` (optional) and `assay` (optional).
+#' @param q_thresh Significance threshold of the adjusted column.
+#' @param fdr_col Name of the adjusted column that decided significance (KIT-325).
+#' @return Data frame with `yintercept` (and `assay` when the data have one).
+#' @noRd
+volcanoThresholdLines <- function(plot_data, q_thresh, fdr_col = "fdr_qvalue") {
+  if (!"raw_pvalue" %in% names(plot_data)) {
+    return(data.frame(yintercept = -log10(q_thresh)))
+  }
+  height <- function(rows) volcanoRawPThresholdHeight(rows$raw_pvalue, rows[[fdr_col]], q_thresh)
+  if (!"assay" %in% names(plot_data)) {
+    return(data.frame(yintercept = height(plot_data)))
+  }
+  panels <- unique(plot_data$assay)
+  data.frame(assay = panels,
+    yintercept = vapply(panels, function(a) height(plot_data[plot_data$assay %in% a, , drop = FALSE]), numeric(1)))
+}
+
+# ----------------------------------------------------------------------------
 # plotProtVolcanoAtPValue
 # ----------------------------------------------------------------------------
 #' The proteomics publication volcano, drawn at the raw p-value height (KIT-329)
@@ -214,13 +263,27 @@ printOneVolcanoPlotWithProteinLabel <- function(
     log2FC_column = {{ log2FC_column }}
   )
 
+  # KIT-333 (VAL-820): the height is -log10 of the raw p-value when the table has one; colours, the call and the line
+  # come from the adjusted column.
+  fdr_name <- rlang::as_name(rlang::enquo(fdr_column))
+  if ("raw_pvalue" %in% names(proteomics_volcano_tbl) && fdr_name %in% names(proteomics_volcano_tbl)) {
+    proteomics_volcano_tbl$lqm <- volcanoRawPHeight(proteomics_volcano_tbl$raw_pvalue)
+    line_p <- 10^-volcanoRawPThresholdHeight(proteomics_volcano_tbl$raw_pvalue,
+      proteomics_volcano_tbl[[fdr_name]], fdr_threshold)
+    y_axis_label <- expression(-log[10](italic(p)))
+  } else {
+    line_p <- fdr_threshold
+    y_axis_label <- NULL
+  }
+
   proteomics_volcano_plot <- plotOneVolcanoNoVerticalLines(proteomics_volcano_tbl,
     input_title = input_title,
     log_q_value_column = lqm,
     log_fc_column = log2FC,
     points_type_label = label,
     points_color = colour,
-    q_val_thresh = fdr_threshold
+    q_val_thresh = line_p,
+    y_label = y_axis_label
   )
 
   proteomics_volcano_plot_with_proteins_label <- proteomics_volcano_plot
@@ -301,10 +364,11 @@ getGlimmaVolcanoProteomics <- function(
     dplyr::mutate(
       FDR = !!sym(fdr_column),
       FDR = ifelse(FDR == 0, min(FDR[FDR > 0], na.rm = TRUE) * 0.1, FDR),
-      negLog10FDR = -log10(FDR),
+      # KIT-333 (VAL-820): the height is -log10 of the raw p-value when the table has one
+      negLog10FDR = if ("raw_pvalue" %in% names(volcano_plot_tab)) volcanoRawPHeight(raw_pvalue) else -log10(FDR),
       logFC = !!sym(log2fc_column)
     ) |>
-    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(logFC))
+    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(FDR), !is.na(logFC))
 
   if (nrow(plot_data) == 0) return(NULL)
   
@@ -378,7 +442,7 @@ getGlimmaVolcanoProteomics <- function(
     x = plot_data$logFC,
     y = plot_data$negLog10FDR,
     xlab = "logFC",
-    ylab = "negLog10FDR",
+    ylab = if ("raw_pvalue" %in% names(plot_data)) "negLog10PValue" else "negLog10FDR",
     counts = counts_filtered,
     groups = groups,
     status = plot_data$Status,
@@ -645,6 +709,10 @@ getGlimmaVolcanoPhosphoproteomics <- function(
 #' @param q_val_thresh A numerical value specifying the q-value threshold for statistically significant proteins.
 #' @param formula_string The formula string used in the facet_grid command for the ggplot scatter plot.
 #' @param y_label The y-axis label (default "-log10 q-value"; KIT-325 callers name the method that decided).
+#' @param raw_p_column,adjusted_column Names (text) of the raw p-value column and of the adjusted column that decided
+#'   significance. When both are columns of `selected_data` the height is `-log10` of the raw p-value and each panel's
+#'   line stands at the largest raw p-value the adjusted column calls significant (KIT-333, VAL-820); the colours
+#'   come from `selected_data` as before. Without them the plot is drawn as before.
 #' @export
 plotVolcano <- function(
   selected_data,
@@ -652,8 +720,29 @@ plotVolcano <- function(
   log_fc_column = logFC,
   q_val_thresh = 0.05,
   formula_string = "analysis_type ~ comparison",
-  y_label = "-log10 q-value"
+  y_label = "-log10 q-value",
+  raw_p_column = NULL,
+  adjusted_column = NULL
 ) {
+  threshold_lines <- data.frame(yintercept = -log10(q_val_thresh))
+  if (!is.null(raw_p_column) && !is.null(adjusted_column) && all(c(raw_p_column, adjusted_column) %in% names(selected_data))) {
+    # KIT-333 (VAL-820): the height is -log10 of the raw p-value; one line per panel from the adjusted column
+    height_name <- rlang::as_name(rlang::enquo(log_q_value_column))
+    selected_data[[height_name]] <- volcanoRawPHeight(selected_data[[raw_p_column]])
+    panel_keys <- if (!is.null(formula_string) && !is.na(formula_string) && nzchar(formula_string)) {
+      intersect(all.vars(stats::as.formula(formula_string)), names(selected_data))
+    } else {
+      character()
+    }
+    panel_of <- if (length(panel_keys)) do.call(paste, c(unname(as.list(selected_data[panel_keys])), sep = "\r")) else rep("", nrow(selected_data))
+    first_row <- !duplicated(panel_of)
+    threshold_lines <- selected_data[first_row, panel_keys, drop = FALSE]
+    threshold_lines$yintercept <- vapply(panel_of[first_row], function(key) {
+      rows <- panel_of == key
+      volcanoRawPThresholdHeight(selected_data[[raw_p_column]][rows], selected_data[[adjusted_column]][rows], q_val_thresh)
+    }, numeric(1), USE.NAMES = FALSE)
+    y_label <- expression(-log[10](italic(p)))
+  }
   volplot_gg.all <- selected_data |>
     ggplot(aes(y = {{ log_q_value_column }}, x = {{ log_fc_column }})) +
     geom_point(aes(col = colour)) +
@@ -677,7 +766,7 @@ plotVolcano <- function(
     ) +
     geom_vline(xintercept = 1, colour = "black", linewidth = 0.2) +
     geom_vline(xintercept = -1, colour = "black", linewidth = 0.2) +
-    geom_hline(yintercept = -log10(q_val_thresh)) +
+    geom_hline(data = threshold_lines, aes(yintercept = yintercept), inherit.aes = FALSE) +
     theme_bw() +
     xlab("Log fold changes") +
     ylab(y_label) +

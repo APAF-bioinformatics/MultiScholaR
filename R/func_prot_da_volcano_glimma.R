@@ -217,7 +217,12 @@ generateProtDAVolcanoPlotGlimma <- function(
       FDR = as.numeric(!!sym(fdr_column)),
       # Avoid having zero FDR which leads to Inf in -log10
       FDR = ifelse(FDR == 0, min(FDR[FDR > 0], na.rm = TRUE) * 0.1, FDR),
-      negLog10FDR = -log10(FDR),
+      # KIT-333 (VAL-820): the height is -log10 of the raw p-value; Status below stays with the adjusted value
+      negLog10FDR = if (raw_p_value_column %in% names(plot_data)) {
+        volcanoRawPHeight(as.numeric(!!sym(raw_p_value_column)))
+      } else {
+        -log10(FDR)
+      },
       logFC = as.numeric(!!sym(log2fc_column)),
       # KIT-220 (VAL-191 (6)): the user's q and fold-change cutoff, the lipidomics and metabolomics rule (it was
       # |log2FC| >= 1 whatever cutoff was set).
@@ -230,7 +235,7 @@ generateProtDAVolcanoPlotGlimma <- function(
 
   # Quantitative identity is the declared key; accessions remain annotations.
   plot_data <- plot_data |>
-    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(logFC)) |>
+    dplyr::filter(!is.infinite(negLog10FDR), !is.na(negLog10FDR), !is.na(FDR), !is.na(logFC)) |>
     dplyr::filter(!is.na(.data[[args_row_id]]), .data[[args_row_id]] != "") |>
     dplyr::distinct(.data[[args_row_id]], .keep_all = TRUE)
 
@@ -363,7 +368,7 @@ generateProtDAVolcanoPlotGlimma <- function(
     x = plot_data$logFC,
     y = plot_data$negLog10FDR,
     xlab = "logFC",
-    ylab = "negLog10FDR",
+    ylab = if (raw_p_value_column %in% names(plot_data)) "negLog10PValue" else "negLog10FDR",
     status = status_vec,
     counts = counts_mat,
     groups = groups_vec,

@@ -161,7 +161,12 @@ generateMetabDAVolcanoPlotGlimma <- function(
             fdr_safe = ifelse(.data[[fdr_col]] == 0, zero_fdr_floor, .data[[fdr_col]]),
             # Handle NA FDR
             fdr_safe = ifelse(is.na(fdr_safe), 1e-10, fdr_safe),
-            lqm = -log10(fdr_safe),
+            # KIT-333 (VAL-820): the height is -log10 of the raw p-value; the call above stays with the adjusted value
+            lqm = if ("raw_pvalue" %in% names(contrast_data)) {
+                volcanoRawPHeight(ifelse(is.na(raw_pvalue), 1e-10, raw_pvalue))
+            } else {
+                -log10(fdr_safe)
+            },
             # Ensure logFC is numeric and non-NA for status calculation
             logFC_safe = as.numeric(ifelse(is.na(logFC) | is.nan(logFC), 0, logFC)),
             label = dplyr::case_when(
@@ -266,7 +271,7 @@ generateMetabDAVolcanoPlotGlimma <- function(
                 x = volcano_tab$logFC,
                 y = volcano_tab$lqm,
                 xlab = "log2FC",
-                ylab = "negLog10FDR",
+                ylab = "negLog10PValue",
                 status = status_vec,
                 counts = counts_mat,
                 groups = groups,

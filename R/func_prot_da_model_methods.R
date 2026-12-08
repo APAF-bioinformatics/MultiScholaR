@@ -587,7 +587,8 @@ setMethod(
       log_fc_column = log2FC,
       q_val_thresh = da_q_val_thresh,
       formula_string = "analysis_type ~ comparison",
-      y_label = daVolcanoYLabel(qvalue_column)
+      y_label = daVolcanoYLabel(qvalue_column),
+      raw_p_column = raw_pvalue_column, adjusted_column = qvalue_column
     )
 
     return_list$volplot_plot <- volplot_plot
