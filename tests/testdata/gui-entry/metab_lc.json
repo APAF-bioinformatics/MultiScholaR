@@ -1,6 +1,6 @@
 {
   "lane": "metab_lc",
-  "source_sha": "c6b6b9d7fd49a7e933d09592bb1f702fc126affc",
+  "source_sha": "3cff96108bde981f6cbab3b2ee939d13b735f70f",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "frozen": "2026-12-08",
@@ -389,7 +389,7 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -535,8 +535,8 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -695,9 +695,9 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -869,9 +869,9 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1045,10 +1045,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1221,10 +1221,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1402,10 +1402,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1594,13 +1594,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -1803,14 +1803,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2015,14 +2015,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2227,14 +2227,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2443,14 +2443,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2569,9 +2569,9 @@
           "scripts/metabolomics/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>": 45,
           "scripts/metabolomics/.dia-native-<ID>/.workflow-entities/entities/partitioned-table-<ID>": 4
         },
-        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "5044f17ed8f9fa54aa463485adebdc09a6cdf30459c03a11bcf87a3e791fdc78",
+        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "7ccce0ad95ea345d6436a57029d29758d24a431a09b78b294f31e3def5ed4e58",
         "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
-        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "ff3f5ead9e12860ce92cc1399ed5b089fad7a7df26918992452fb4eb6b9ec782",
+        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "9372abf44d818183e47b823b1728f42aa4902c517c7cf95c9cad8e0b7004f9d0",
         "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_correlation.png": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_density.png": "<present>",
@@ -2678,14 +2678,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -2804,9 +2804,9 @@
           "scripts/metabolomics/.dia-native-<ID>/.workflow-entities/entities/omics-figure-asset-<ID>": 45,
           "scripts/metabolomics/.dia-native-<ID>/.workflow-entities/entities/partitioned-table-<ID>": 4
         },
-        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "5044f17ed8f9fa54aa463485adebdc09a6cdf30459c03a11bcf87a3e791fdc78",
+        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "7ccce0ad95ea345d6436a57029d29758d24a431a09b78b294f31e3def5ed4e58",
         "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
-        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "ff3f5ead9e12860ce92cc1399ed5b089fad7a7df26918992452fb4eb6b9ec782",
+        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "9372abf44d818183e47b823b1728f42aa4902c517c7cf95c9cad8e0b7004f9d0",
         "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_correlation.png": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_density.png": "<present>",
@@ -2910,14 +2910,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3043,9 +3043,9 @@
         "integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet": "<present>",
         "integration/metabolomics/samples.parquet": "<present>",
         "integration/metabolomics_metab_lc_final_s4.RDS": "<present>",
-        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "5044f17ed8f9fa54aa463485adebdc09a6cdf30459c03a11bcf87a3e791fdc78",
+        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "7ccce0ad95ea345d6436a57029d29758d24a431a09b78b294f31e3def5ed4e58",
         "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
-        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "ff3f5ead9e12860ce92cc1399ed5b089fad7a7df26918992452fb4eb6b9ec782",
+        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "9372abf44d818183e47b823b1728f42aa4902c517c7cf95c9cad8e0b7004f9d0",
         "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_correlation.png": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_density.png": "<present>",
@@ -3150,14 +3150,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3284,9 +3284,9 @@
         "integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet": "<present>",
         "integration/metabolomics/samples.parquet": "<present>",
         "integration/metabolomics_metab_lc_final_s4.RDS": "<present>",
-        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "5044f17ed8f9fa54aa463485adebdc09a6cdf30459c03a11bcf87a3e791fdc78",
+        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "7ccce0ad95ea345d6436a57029d29758d24a431a09b78b294f31e3def5ed4e58",
         "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
-        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "ff3f5ead9e12860ce92cc1399ed5b089fad7a7df26918992452fb4eb6b9ec782",
+        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "9372abf44d818183e47b823b1728f42aa4902c517c7cf95c9cad8e0b7004f9d0",
         "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_correlation.png": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_density.png": "<present>",
@@ -3337,7 +3337,6 @@
         "results/metabolomics/publication_graphs/filtering_qc/<TIME>/4_QC_Complete_sum_intensity.png": "<present>",
         "results/metabolomics/publication_graphs/filtering_qc/<TIME>/4_QC_Complete_total_metabolites.png": "<present>",
         "results_summary/metabolomics/Publication_tables/DA_results_metabolomics.xlsx": "<present>",
-        "results_summary/metabolomics/Publication_tables/Pathway_enrichment_results_metabolomics.xlsx": "<present>",
         "results_summary/metabolomics/QC_figures/2_Intensity_Filtered_combined_plots.png": "<present>",
         "results_summary/metabolomics/QC_figures/3_Duplicates_Resolved_combined_plots.png": "<present>",
         "results_summary/metabolomics/QC_figures/4_QC_Complete_combined_plots.png": "<present>",
@@ -3412,14 +3411,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3547,9 +3546,9 @@
         "integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet": "<present>",
         "integration/metabolomics/samples.parquet": "<present>",
         "integration/metabolomics_metab_lc_final_s4.RDS": "<present>",
-        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "5044f17ed8f9fa54aa463485adebdc09a6cdf30459c03a11bcf87a3e791fdc78",
+        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "7ccce0ad95ea345d6436a57029d29758d24a431a09b78b294f31e3def5ed4e58",
         "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
-        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "ff3f5ead9e12860ce92cc1399ed5b089fad7a7df26918992452fb4eb6b9ec782",
+        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "9372abf44d818183e47b823b1728f42aa4902c517c7cf95c9cad8e0b7004f9d0",
         "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_correlation.png": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_density.png": "<present>",
@@ -3600,7 +3599,6 @@
         "results/metabolomics/publication_graphs/filtering_qc/<TIME>/4_QC_Complete_sum_intensity.png": "<present>",
         "results/metabolomics/publication_graphs/filtering_qc/<TIME>/4_QC_Complete_total_metabolites.png": "<present>",
         "results_summary/metabolomics/Publication_tables/DA_results_metabolomics.xlsx": "<present>",
-        "results_summary/metabolomics/Publication_tables/Pathway_enrichment_results_metabolomics.xlsx": "<present>",
         "results_summary/metabolomics/QC_figures/2_Intensity_Filtered_combined_plots.png": "<present>",
         "results_summary/metabolomics/QC_figures/3_Duplicates_Resolved_combined_plots.png": "<present>",
         "results_summary/metabolomics/QC_figures/4_QC_Complete_combined_plots.png": "<present>",
@@ -3685,14 +3683,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "metab_raw_data_s4": "a2991ad6e6cc845e1221b1ab7febce8bdef908f40cad6033012744a093880fb3",
-        "metab_intensity_filtered": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_duplicates_resolved": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_qc_complete": "6b94033cd81fd152bbce21d981c508ec907dbd7c240eadbd25c699d1edc9bfb2",
-        "metab_itsd_norm": "0c48fb586ed0a04e8640fded2afa3e8c682bf1e23e4809f92bba4254e220726d",
-        "metab_log2": "c2b30c39e54e51cf12c02711c6e7524ed87de29a2bb94bc8ec8e821e060cf0c0",
-        "metab_normalized": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765",
-        "metab_correlation_filtered": "f4bccedef6015f25d42a438a8f74e894a93a8d9e9eecc28711a4e9c048bcf765"
+        "metab_raw_data_s4": "dd5d87b8b2f1dd74bb6ba99ea024a2c28d79886285982d3d9ec7d5798ea5c01a",
+        "metab_intensity_filtered": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_duplicates_resolved": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_qc_complete": "e012d6b43fa1269533c3e9fb66c88355c8a7d05ae213210e6d6cf125abf1898e",
+        "metab_itsd_norm": "5699999e7fd30ee594e16e49e4ac90aae01935052fdeddd62ea7dce2cdb7fa61",
+        "metab_log2": "cd3b573c24eef2bc7fbf09be3f69d6cf61ab57bab2f60c19d24409767332a2e3",
+        "metab_normalized": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d",
+        "metab_correlation_filtered": "04daf5d20b39b9423ccd1567df50ed2fb9560a070cbfe6eef1f287976f3c132d"
       },
       "outputs": {
         "metabolomics_workflow-de-cluster_summary": "<req>",
@@ -3820,9 +3818,9 @@
         "integration/metabolomics/matrix_metabolomics_LCMS_Pos.parquet": "<present>",
         "integration/metabolomics/samples.parquet": "<present>",
         "integration/metabolomics_metab_lc_final_s4.RDS": "<present>",
-        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "5044f17ed8f9fa54aa463485adebdc09a6cdf30459c03a11bcf87a3e791fdc78",
+        "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.tsv": "7ccce0ad95ea345d6436a57029d29758d24a431a09b78b294f31e3def5ed4e58",
         "results/metabolomics/da_metabolites/de_negmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
-        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "ff3f5ead9e12860ce92cc1399ed5b089fad7a7df26918992452fb4eb6b9ec782",
+        "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.tsv": "9372abf44d818183e47b823b1728f42aa4902c517c7cf95c9cad8e0b7004f9d0",
         "results/metabolomics/da_metabolites/de_posmode_metabolites_groupKO-groupWT_long_annot.xlsx": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_correlation.png": "<present>",
         "results/metabolomics/metabolite_qc/lcms_neg_post_norm_density.png": "<present>",
@@ -3873,7 +3871,6 @@
         "results/metabolomics/publication_graphs/filtering_qc/<TIME>/4_QC_Complete_sum_intensity.png": "<present>",
         "results/metabolomics/publication_graphs/filtering_qc/<TIME>/4_QC_Complete_total_metabolites.png": "<present>",
         "results_summary/metabolomics/Publication_tables/DA_results_metabolomics.xlsx": "<present>",
-        "results_summary/metabolomics/Publication_tables/Pathway_enrichment_results_metabolomics.xlsx": "<present>",
         "results_summary/metabolomics/QC_figures/2_Intensity_Filtered_combined_plots.png": "<present>",
         "results_summary/metabolomics/QC_figures/3_Duplicates_Resolved_combined_plots.png": "<present>",
         "results_summary/metabolomics/QC_figures/4_QC_Complete_combined_plots.png": "<present>",

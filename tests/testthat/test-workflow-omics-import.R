@@ -683,8 +683,12 @@ test_that("(KIT-118 M3) lipid and metab read a zero as missing and report the co
         expect_true(any(grepl("3 zero value(s) read as missing", payload$validation$warnings, fixed = TRUE)), info = omic)
         negative <- clean
         negative[[samples[[1L]]]][[1L]] <- -5
-        expect_error(importOmicsTables(request(negative), config), "1 negative value(s)", fixed = TRUE,
+        # KIT-326 (VAL-754): the refusal is the alternative handling, and it names the features; the default sets the cell to missing.
+        refusing <- request(negative)
+        refusing$negative_handling <- "refuse"
+        expect_error(importOmicsTables(refusing, config), "1 negative value(s)", fixed = TRUE,
             class = "omics_import_invalid")
+        expect_true(is.na(importOmicsTables(request(negative), config)$assays[[1L]][[samples[[1L]]]][[1L]]), info = omic)
     }
 })
 

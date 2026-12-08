@@ -2882,10 +2882,13 @@ commitWorkflowOmicsStoreStep <- function(manager, operation, state_name, config,
 #' @noRd
 recordWorkflowOmicsDesignProvenance <- function(binding, manager, object, source_dir = NULL, design_file = NULL) {
     if (!inherits(manager, "DIAStateAdapter")) cli::cli_abort("the design step needs the session's state owner", class = "saved_entity_scope")
+    # KIT-326 (VAL-754): lipid and metab record how the import handled negative intensities, when it was asked.
+    negative <- object@args$negative_handling
+    recorded <- is.character(negative) && length(negative) == 1L && !is.na(negative)
     setWorkflowStepProvenance(manager, "design_builder",
-        parameter_names = c("sample_id", "group_id", "technical_replicate_id"),
-        values = list(sample_id = object@sample_id, group_id = object@group_id,
-            technical_replicate_id = object@technical_replicate_id))
+        parameter_names = c("sample_id", "group_id", "technical_replicate_id", if (recorded) "negative_handling"),
+        values = c(list(sample_id = object@sample_id, group_id = object@group_id,
+            technical_replicate_id = object@technical_replicate_id), if (recorded) list(negative_handling = negative)))
     paths <- character()
     if (!is.null(source_dir) && dir.exists(file.path(source_dir, "import_sources"))) {
         sources <- sort(list.files(file.path(source_dir, "import_sources"), full.names = TRUE))

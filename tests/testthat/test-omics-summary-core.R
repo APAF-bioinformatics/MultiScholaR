@@ -428,13 +428,13 @@ test_that("(R5 item 5, A108-04) copyToResultsSummary returns a workbook save tha
     of_type <- function(type) Filter(function(failure) identical(failure$type, type), failures)
     saves <- of_type("workbook_save")
     expect_identical(vapply(saves, function(failure) basename(failure$path), ""),
-        c("DA_results_metabolomics.xlsx", "Pathway_enrichment_results_metabolomics.xlsx"))
+        "DA_results_metabolomics.xlsx")  # KIT-326: no enrichment tables here, so no enrichment workbook is attempted
     expect_identical(vapply(saves, `[[`, "", "error"),
-        c("cannot write DA_results_metabolomics.xlsx", "cannot write Pathway_enrichment_results_metabolomics.xlsx"))
+        "cannot write DA_results_metabolomics.xlsx")
     reads <- of_type("da_excel_read")
     expect_identical(lapply(reads, `[[`, "source"), list(unreadable))
     expect_true(any(grepl("Failed to save DA results workbook", warned, fixed = TRUE)))
-    expect_true(any(grepl("Failed to save Enrichment results workbook", warned, fixed = TRUE)))
+    expect_false(any(grepl("Failed to save Enrichment results workbook", warned, fixed = TRUE)))
     expect_false(file.exists(file.path(paths$results_summary_dir, "Publication_tables", "DA_results_metabolomics.xlsx")))
 })
 

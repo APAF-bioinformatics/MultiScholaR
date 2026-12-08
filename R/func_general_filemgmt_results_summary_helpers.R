@@ -777,7 +777,9 @@ copyToResultsSummary <- function(omic_type,
         }
     )
 
-    tryCatch(
+    # KIT-326: no enrichment tables, no enrichment workbook (it held an empty index sheet; transcriptomics and metabolomics
+    # have no enrichment step).
+    if (length(enrichment_tsv_files) > 0L) tryCatch(
         {
             openxlsx::saveWorkbook(enrichment_wb, enrichment_excel_path, overwrite = TRUE)
             cat(paste("Successfully saved Enrichment results to:", enrichment_excel_path, "\n"))
@@ -996,7 +998,7 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
     folder <- function(name, label) list(source = file.path(graphs, name), dest = file.path("Publication_figures", name), is_dir = TRUE, display_name = label)
     figures <- function(dir, stem, dest, label) lapply(c(".png", ".pdf"), function(ext) file(dir, paste0(stem, ext), dest, paste(label, ext)))
     de_tables <- list.files(da, pattern = "^de_results_.+\\.csv$")
-    c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
+    specs <- c(list(file(graphs, "canonical_correlation_optimization_summary.xlsx", "Publication_tables", "RUV Grid Optimization Workbook"),
             file(qc, "ruv_normalised_log_values.tsv", "Publication_tables", "RUVs-corrected logCPM (display only)"),
             file(da, "top_de_genes.tsv", "Publication_tables", "Top DE Genes"),
             folder("Volcano_Plots", "Volcano Plots"), folder("NumSigDeMolecules", "Num Sig DE Molecules")),
@@ -1004,4 +1006,9 @@ transcriptomicsResultsSummaryFiles <- function(current_paths) {
         figures(graphs, "normalization_comparison_grid", "QC_figures", "Normalization Comparison Grid"),
         figures(graphs, "ruviii_before_and_after", "QC_figures", "RUVIII Before and After"),
         lapply(de_tables, function(name) file(da, name, "Publication_tables", paste("DE Results", name))))
+    # KIT-326: the canonical-correlation workbook and panels are written only by the earlier RUV grid (the declared RUV
+    # design, the default, has none), so they are listed only when they exist; every other file is still required.
+    grid_only <- startsWith(vapply(specs, function(spec) spec$display_name, ""), "CCA Panels") |
+        vapply(specs, function(spec) identical(spec$display_name, "RUV Grid Optimization Workbook"), logical(1))
+    specs[!(grid_only & !vapply(specs, function(spec) file.exists(spec$source), logical(1)))]
 }

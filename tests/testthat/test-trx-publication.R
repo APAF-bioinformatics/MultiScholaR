@@ -81,7 +81,7 @@ trxRendererProducts <- function(p) {
     cca <- trxCcaPanels(p$grid$best, p$grid$grid_summary, nrow(p$norm$log_cpm_tmm))
     norm <- trxNormStageGrid(p$norm$log_cpm_raw, p$norm$log_cpm_tmm, p$ruvs$log_cpm_ruvs, p$inputs$design, p$grid$best$best_k)
     ruviii <- trxRuviiiGrid(p$norm$log_cpm_tmm, p$ruviii$newY, p$inputs$design)
-    volcano <- trxVolcano(p$annot$de_annotated, contrast_name)
+    volcano <- trxVolcano(p$annot$de_annotated, contrast_name, lfc_lines = 1) # the notebook's lines (KIT-326)
     bar <- trxSignificanceBar(p$annot$de_annotated, contrast_name)
     tables <- trxDeTables(p$annot$de_annotated, p$annot$top_de)
     glimma <- trxGlimmaInputs(p$annot$de_annotated, p$da$qlf, contrast_name)

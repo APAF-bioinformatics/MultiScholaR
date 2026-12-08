@@ -1,6 +1,6 @@
 {
   "lane": "lipid_canonical",
-  "source_sha": "c6b6b9d7fd49a7e933d09592bb1f702fc126affc",
+  "source_sha": "3cff96108bde981f6cbab3b2ee939d13b735f70f",
   "load_mode": "load_all",
   "r_version": "R version 4.6.1 (2026-06-24)",
   "frozen": "2026-12-08",
@@ -389,7 +389,7 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -535,8 +535,8 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -695,9 +695,9 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -869,9 +869,9 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -1045,10 +1045,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -1221,10 +1221,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -1402,10 +1402,10 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -1596,13 +1596,13 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -1807,14 +1807,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -2021,14 +2021,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -2235,14 +2235,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -2453,14 +2453,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -2693,14 +2693,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -2930,14 +2930,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -3175,14 +3175,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -3373,7 +3373,6 @@
         "results_summary/lipidomics/Publication_figures/NumSigDeMolecules/lipids_num_sig_de_molecules.tab": "89d0b9792e5a7394f52024ea1df58fafc842cd46a3c2356c480840303dded3ac",
         "results_summary/lipidomics/Publication_figures/NumSigDeMolecules/lipids_num_sig_de_molecules.xlsx": "<present>",
         "results_summary/lipidomics/Publication_tables/DA_results_lipidomics.xlsx": "<present>",
-        "results_summary/lipidomics/Publication_tables/Pathway_enrichment_results_lipidomics.xlsx": "<present>",
         "results_summary/lipidomics/Publication_tables/da_lipidomics_num_sig_de_molecules.tab": "89d0b9792e5a7394f52024ea1df58fafc842cd46a3c2356c480840303dded3ac",
         "results_summary/lipidomics/QC_figures/2_Intensity_Filtered_combined_plots.png": "<present>",
         "results_summary/lipidomics/QC_figures/3_Duplicates_Resolved_combined_plots.png": "<present>",
@@ -3450,14 +3449,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -3649,7 +3648,6 @@
         "results_summary/lipidomics/Publication_figures/NumSigDeMolecules/lipids_num_sig_de_molecules.tab": "89d0b9792e5a7394f52024ea1df58fafc842cd46a3c2356c480840303dded3ac",
         "results_summary/lipidomics/Publication_figures/NumSigDeMolecules/lipids_num_sig_de_molecules.xlsx": "<present>",
         "results_summary/lipidomics/Publication_tables/DA_results_lipidomics.xlsx": "<present>",
-        "results_summary/lipidomics/Publication_tables/Pathway_enrichment_results_lipidomics.xlsx": "<present>",
         "results_summary/lipidomics/Publication_tables/da_lipidomics_num_sig_de_molecules.tab": "89d0b9792e5a7394f52024ea1df58fafc842cd46a3c2356c480840303dded3ac",
         "results_summary/lipidomics/QC_figures/2_Intensity_Filtered_combined_plots.png": "<present>",
         "results_summary/lipidomics/QC_figures/3_Duplicates_Resolved_combined_plots.png": "<present>",
@@ -3736,14 +3734,14 @@
       },
       "states": {
         "initial": "71557d1c8bac9bbe3cbec8d00bb223a2f372279827064095447e569fbf5a760a",
-        "lipid_raw_data_s4": "b2a363a5c88fa7c259acfa7a9351e82baebaa00c3d83d7456a2a12e4091a14a0",
-        "lipid_intensity_filtered": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_duplicates_resolved": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_qc_complete": "b04842a21f75676b52144c2c206c10b1e92f6c4556cea016af0cdc9616987c83",
-        "lipid_itsd_norm": "6a01da7ada955e0e3791676c1682cd62493a56bb946a5a8fa0f6da9d1c7e8a00",
-        "lipid_log2": "dabe7be4ed1a577bbe2cb085db3dd7b5568153741ab1171884051e5debbfb548",
-        "lipid_normalized": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839",
-        "lipid_correlation_filtered": "b62fa1257cdcc2f62f0153adf8b234a48a6802c78f79d94738bd2d2e90c0c839"
+        "lipid_raw_data_s4": "1222b294fc5280119fb177de994047c865ab7dd637d81f73ed220c52d4b180b1",
+        "lipid_intensity_filtered": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_duplicates_resolved": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_qc_complete": "93bbe093fef94226b6cfb7715af209c8bbeaadf00291ee57fa8132d85f9cbe2b",
+        "lipid_itsd_norm": "c7c100c9f74f012044a32dbc79944b15f58e057a1e71da63211f6637a938533c",
+        "lipid_log2": "aee3ce665fafea3b05348f38ece83dc804e5b28a19f493683f1463f225a73d31",
+        "lipid_normalized": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc",
+        "lipid_correlation_filtered": "f2a9424de29dc306f29eb1e7134d00f37b25715c8c6a365026740cc97436a0dc"
       },
       "outputs": {
         "lipidomics_workflow-de-cluster_summary": "<req>",
@@ -3935,7 +3933,6 @@
         "results_summary/lipidomics/Publication_figures/NumSigDeMolecules/lipids_num_sig_de_molecules.tab": "89d0b9792e5a7394f52024ea1df58fafc842cd46a3c2356c480840303dded3ac",
         "results_summary/lipidomics/Publication_figures/NumSigDeMolecules/lipids_num_sig_de_molecules.xlsx": "<present>",
         "results_summary/lipidomics/Publication_tables/DA_results_lipidomics.xlsx": "<present>",
-        "results_summary/lipidomics/Publication_tables/Pathway_enrichment_results_lipidomics.xlsx": "<present>",
         "results_summary/lipidomics/Publication_tables/da_lipidomics_num_sig_de_molecules.tab": "89d0b9792e5a7394f52024ea1df58fafc842cd46a3c2356c480840303dded3ac",
         "results_summary/lipidomics/QC_figures/2_Intensity_Filtered_combined_plots.png": "<present>",
         "results_summary/lipidomics/QC_figures/3_Duplicates_Resolved_combined_plots.png": "<present>",
