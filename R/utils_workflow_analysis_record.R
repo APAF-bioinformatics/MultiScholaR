@@ -1330,14 +1330,14 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
             # KIT-095: a binding that realises its formula from the head checks the record's against it first.
             # KIT-325 (VAL-714): a record that names no significance method was made when Storey's q-value decided
             omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
-                da_significance_method = settings$significance_method %||% "storey")
+                da_significance_method = daReplayMethod(settings$significance_method))
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
             withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
         } else {
             da_manifest <- withr::with_options(treat_rule, runDIAReferenceDaAnalysis(list(formula_string = settings$formula,
                 da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
-                da_significance_method = settings$significance_method %||% "storey"), da_data, da_workflow, paths,
+                da_significance_method = daReplayMethod(settings$significance_method)), da_data, da_workflow, paths,
                 contrasts = contrasts, publish = FALSE))
         }
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)

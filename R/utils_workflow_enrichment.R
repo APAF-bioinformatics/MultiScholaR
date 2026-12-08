@@ -846,7 +846,7 @@ workflowEnrichmentAnnotationProblem <- function(annotations, resolved) {
 #'   tested protein of every comparison has a name.
 #' @noRd
 workflowEnrichmentUnnamedProteins <- function(da_results, contrasts_tbl, id_column) {
-    tables <- lapply(Filter(Negate(is.null), da_results@da_data), function(table) enrichmentTestedRows(table)$rows)
+    tables <- lapply(Filter(Negate(is.null), da_results@da_data), function(table) enrichmentTestedRows(table, daEnrichmentColumn(da_results@da_data))$rows)
     unnamed <- vapply(tables, function(table) {
         ids <- table[[id_column]]
         sum(is.na(ids) | !nzchar(as.character(ids)))
@@ -928,6 +928,8 @@ runWorkflowEnrichment <- function(workflow, config, manifest, parameters, paths,
     directories <- resolveProtEnrichOutputDirectories(paths)
     da_results <- config$da_source$read(contrasts_tbl = contrasts_tbl, design_matrix = dependencies$designMatrix,
         da_output_dir = directories$daOutputDir)
+    # KIT-325 (VAL-714): the lists are formed by the column that decided significance in the DA tab
+    da_results <- withDaSignificanceColumn(da_results, daSignificanceColumn(daResultsSignificanceMethod(manifest)))
     missing <- names(Filter(is.null, da_results@da_data))
     if (isTRUE(refuse_missing_da) && length(missing)) {
         rlang::abort(sprintf("The DA results table is missing for contrast %s.", paste(missing, collapse = ", ")),

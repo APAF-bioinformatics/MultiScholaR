@@ -1029,7 +1029,7 @@ diaEnrichmentNoIdentifiers <- function(signals, da_results) {
     # KIT-205 alignment (KIT-208 audit I08): n counts the comparison's tested rows, the background in force.
     tested <- function(name) {
         table <- if (!is.na(name)) tables[[name]]
-        if (is.null(table)) 0L else NROW(enrichmentTestedRows(table)$rows)
+        if (is.null(table)) 0L else NROW(enrichmentTestedRows(table, daEnrichmentColumn(da_results@da_data))$rows)
     }
     empty <- reason == "no_gene_name" & vapply(signals, function(signal) identical(as.numeric(signal$background_ids), 0),
         NA)

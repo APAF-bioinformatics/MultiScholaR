@@ -707,6 +707,10 @@ generated automatically.]  ",
 FormatDEDetails <- function(numbers) {
   # Get UI parameters with S4 fallbacks
   ui_q_val_thresh <- numbers$ui_de_q_value_threshold %||% numbers$s4_de_q_val_thresh %||% 0.05
+  # KIT-325 (VAL-714): the wording follows the method that decided significance. DRAFT WORDING FOR THE OWNER.
+  q_bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
+  q_noun <- if (q_bh) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
+  q_nouns <- if (q_bh) "adjusted p-values (Benjamini-Hochberg)" else "q-values"
   
   # S4 parameters
   ebayes_trend_val <- numbers$s4_ebayes_trend %||% TRUE
@@ -742,10 +746,10 @@ package (Ritchie et al., 2015) was used. A linear model was fitted using the for
 'lmFit' function, and {pvalue_text}.{block_text} 
 {trend_robust_text} {fdr_text} 
 {treat_desc} Significant differentially expressed proteins were defined as those 
-with q-values less than {ui_q_val_thresh}.
+with {q_nouns} less than {ui_q_val_thresh}.
 
 Volcano plots of differentially expressed proteins across all groups are shown 
-in Figure 3, with a threshold of q-value < {ui_q_val_thresh} and no log fold-change 
+in Figure 3, with a threshold of {q_noun} < {ui_q_val_thresh} and no log fold-change 
 threshold. Full details of all proteins are provided in the supplementary results
 table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.",
 .trim = FALSE)
@@ -809,7 +813,7 @@ FormatGOEnrichment <- function(numbers) {
 
   if (is_clusterprofiler || is_gprofiler) {
     # KIT-173 (B15): the cutoffs the kernel applies (log2FC > up, log2FC < -down, among DA q-values below the cutoff).
-    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance q-value below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance q-value below {q_val_cutoff_val}; no fold-change cutoff was applied.")
+    lfc_text <- if (up_lfc_val > 0 || abs(down_lfc_val) > 0) glue::glue("• Up-regulated proteins were those with a log2 fold-change above {up_lfc_val} and down-regulated proteins those below -{abs(down_lfc_val)}, among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}.") else glue::glue("• Up- and down-regulated proteins were those with a positive or negative log2 fold-change among proteins with a differential-abundance {q_noun} below {q_val_cutoff_val}; no fold-change cutoff was applied.")
   }
   if (is_clusterprofiler) {
     # KIT-173 (D3, D7): the route's sets, family, significance flag and background, as the run recorded them.
@@ -1167,12 +1171,12 @@ ReportTreatSentence <- function(treat) {
 #' The definition of a significant feature (D21)
 ReportSignificanceSentence <- function(treat, q_value, features) {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a q-value below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a q-value below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a q-value below ", q_value,
+  paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
@@ -1385,7 +1389,7 @@ FormatDESummaryTable <- function(filepath) {
     # KIT-220 (VAL-191 (7)): the sentence states the threshold its counts were made at; a table written before the
     # q_threshold column existed was counted at 0.05.
     q_threshold <- if ("q_threshold" %in% names(data)) paste(unique(data$q_threshold), collapse = ", ") else "0.05"
-    return(paste0("The number of significant differentially expressed proteins is summarised in Figure 2 (q-value < ",
+    return(paste0("The number of significant differentially expressed proteins is summarised in Figure 2 (", get0("q_noun", ifnotfound = "q-value"), " < ",
       q_threshold, "). ", summary_text))
   }, error = function(e) {
     return(paste("Error reading DE summary table:", e$message))

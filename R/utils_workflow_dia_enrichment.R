@@ -402,6 +402,8 @@ applyProtEnrichOrganismFilter <- function(daResultsForEnrichment,
     })
     names(filteredDeData) <- names(daResultsForEnrichment@da_data)
 
+    # KIT-325: the replaced list keeps the column that decided significance
+    attr(filteredDeData, "significance_column") <- attr(daResultsForEnrichment@da_data, "significance_column", exact = TRUE)
     daResultsForEnrichment@da_data <- filteredDeData
 
   }

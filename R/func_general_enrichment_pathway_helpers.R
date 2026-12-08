@@ -91,14 +91,18 @@ enrichProteinsPathwaysHelper <- function(da_analysis_results,
       })) |>
       dplyr::mutate(uniprot_acc = .cleanProteinIds(!!sym(protein_id_column)))
 
+    # KIT-325 (VAL-714): the proteins are the ones the DA tab calls, by the method that decided
+    significance_column <- daSignificanceColumn(daResultsSignificanceMethod(da_analysis_results))
+    if (!significance_column %in% names(sig_data)) significance_column <- "fdr_qvalue"
+
     # Get positive and negative proteins
     pos_prots <- sig_data |>
-      dplyr::filter(fdr_qvalue < protein_p_val_thresh,
+      dplyr::filter(.data[[significance_column]] < protein_p_val_thresh,
                    log2FC > 0) |>
       dplyr::pull(uniprot_acc)
 
     neg_prots <- sig_data |>
-      dplyr::filter(fdr_qvalue < protein_p_val_thresh,
+      dplyr::filter(.data[[significance_column]] < protein_p_val_thresh,
                    log2FC < 0) |>
       dplyr::pull(uniprot_acc)
 

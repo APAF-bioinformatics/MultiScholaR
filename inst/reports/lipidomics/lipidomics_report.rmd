@@ -871,6 +871,10 @@ FormatOpinions <- function(correlation_data) {
 FormatDEDetails <- function(numbers) {
   # Get UI parameters with S4 fallbacks
   ui_q_val_thresh <- numbers$ui_de_q_value_threshold %||% numbers$s4_de_q_val_thresh %||% 0.05
+  # KIT-325 (VAL-714): the wording follows the method that decided significance. DRAFT WORDING FOR THE OWNER.
+  q_bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
+  q_noun <- if (q_bh) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
+  q_nouns <- if (q_bh) "adjusted p-values (Benjamini-Hochberg)" else "q-values"
 
   # S4 parameters
   ebayes_trend_val <- numbers$s4_ebayes_trend %||% TRUE
@@ -896,7 +900,7 @@ FormatDEDetails <- function(numbers) {
   # KIT-236 (D15, D17): the volcano plots and the results table are named only when they are there.
   outputs <- c(
     if (length(ReportImages("report_publication_figures_dir", "Volcano_Plots"))) paste0("Volcano plots of differentially ",
-      "abundant lipids are shown in Figure 3, with a threshold of q-value < ", ui_q_val_thresh,
+      "abundant lipids are shown in Figure 3, with a threshold of ", q_noun, " < ", ui_q_val_thresh,
       ReportFoldChangeCriterion(treat), "."),
     if (isTRUE(ReportFileState("report_publication_tables_dir", paste0("DA_results_", params$omic_type, ".xlsx")))) {
       paste0("Full details of all lipids are provided in the supplementary results table DA_results_", params$omic_type,
@@ -1225,12 +1229,12 @@ ReportTreatSentence <- function(treat) {
 #' The definition of a significant feature (D21)
 ReportSignificanceSentence <- function(treat, q_value, features) {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a q-value below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a q-value below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a q-value below ", q_value,
+  paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
@@ -1427,7 +1431,7 @@ FormatDESummaryTable <- function(filepath, figure_present = FALSE, treat = NULL,
     # Figure 2 is named only when it is drawn.
     if (all(c("up_regulated", "down_regulated", "contrast") %in% names(data))) {
       # KIT-236 (I07): at a fold-change threshold the counts also used |log2 FC| >= c, as stated.
-      q_text <- if ("q_threshold" %in% names(data)) paste0(" (q-value < ", paste(unique(data$q_threshold), collapse = ", "),
+      q_text <- if ("q_threshold" %in% names(data)) paste0(" (", get0("q_noun", ifnotfound = "q-value"), " < ", paste(unique(data$q_threshold), collapse = ", "),
         ReportFoldChangeCriterion(treat %||% list(state = "unknown")), ")") else ""
       if (!nrow(data) || sum(data$up_regulated + data$down_regulated, na.rm = TRUE) == 0) {
         return(paste0("No significant differentially abundant lipids were found", q_text, "."))

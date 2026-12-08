@@ -68,3 +68,33 @@ daSignificanceChoices <- function() {
 daSignificanceMethodOfColumn <- function(column) {
   if (identical(as.character(column), "fdr_qvalue")) "storey" else "bh"
 }
+
+#' The column that decided significance in the DA tables an enrichment run reads (KIT-325, VAL-714)
+#'
+#' The DA tables are read from disk, so the method travels as an attribute of the `da_data` list
+#' (`withDaSignificanceColumn`). A list with no attribute is a result made before the choice existed: Storey.
+#' @param da_data The `da_data` slot of a `da_results_for_enrichment` object.
+#' @return A column name.
+#' @noRd
+daEnrichmentColumn <- function(da_data) {
+    attr(da_data, "significance_column", exact = TRUE) %||% "fdr_qvalue"
+}
+
+#' Mark the `da_data` of a `da_results_for_enrichment` object with the deciding column (KIT-325)
+#' @noRd
+withDaSignificanceColumn <- function(da_results, column) {
+    attr(da_results@da_data, "significance_column") <- column
+    da_results
+}
+
+#' The significance method a recorded DA replays with (KIT-325, VAL-714)
+#'
+#' A record that names no method was made when Storey's q-value decided, so it replays as Storey; a record that names
+#' one replays with it.
+#' @param recorded The `significance_method` parameter of the record, or NULL.
+#' @return `"bh"` or `"storey"`.
+#' @noRd
+daReplayMethod <- function(recorded) {
+    if (is.null(recorded) || length(recorded) == 0L || is.na(recorded[[1L]])) return("storey")
+    daSignificanceMethod(recorded[[1L]])
+}
