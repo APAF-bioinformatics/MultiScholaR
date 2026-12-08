@@ -1,0 +1,31 @@
+{
+  "requested_by": "KIT-333 correction run (one allowed): the files that failed or changed in the first run",
+  "label": "KIT-333 correction kit-333 54a262a5 vs kit-329 0f7eb9e6",
+  "package_commit": "54a262a5a6b446c462340034f8beed1234497b75",
+  "base_commit": "0f7eb9e626b72184414878ee14c4b26d8210769d",
+  "tools_ref": "",
+  "tests": [
+    "test-kit333-pca-share-volcano-height.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-lipid-07-s4-da-plot-methods.R",
+    "test-omic-da-module.R",
+    "test-workflow-dia-products.R",
+    "test-workflow-saved-da.R",
+    "test-module-ci-trx-da.R",
+    "test-trx-publication.R",
+    "test-kit329-hye100-fixes.R",
+    "test-omics-audit-carry-overs.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
