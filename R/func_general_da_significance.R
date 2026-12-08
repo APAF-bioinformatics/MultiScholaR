@@ -42,6 +42,7 @@ daSignificanceLabel <- function(method = NULL) {
 }
 
 #' A short axis or column label for the deciding value (the volcano axis, the table header).
+#' DRAFT WORDING FOR THE OWNER.
 #' @noRd
 daSignificanceShortLabel <- function(method = NULL) {
   if (identical(daSignificanceMethod(method), "storey")) "q-value (Storey)" else "adjusted p-value (BH)"

@@ -717,7 +717,7 @@ generateLipidDAVolcanoStatic <- function(
         ggplot2::labs(
             title = paste("Volcano Plot:", selected_contrast),
             x = "Log2 Fold Change",
-            y = "-log10(Q-value)"
+            y = paste0("-log10(", daSignificanceShortLabel(daResultsSignificanceMethod(da_results_list)), ")")
         ) +
         ggplot2::theme_minimal() +
         ggplot2::theme(legend.position = "bottom")

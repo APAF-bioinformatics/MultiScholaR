@@ -58,10 +58,10 @@ test_that("the DA tab shows the deciding column, the other beside it, and names 
     expect_identical(omicDaMethodDisplay(tr, list(), "x"), list(columns = tr$columns, summary = tr$summary))
 })
 
-test_that("the record names BH as deciding with no fallback, and Storey keeps the KIT-268 reading", {
+test_that("the record names BH as deciding and keeps the fallback reason, and Storey keeps the KIT-268 reading", {
     bh <- workflowRecordDaFdrMethod("DA-contrast-output", list(qvalue_warnings = list(a = TRUE)), "bh")
     expect_identical(bh$fdr_method, "BH_decides")
-    expect_null(bh$fdr_fallback_reason)
+    expect_true(nzchar(bh$fdr_fallback_reason))
     old <- workflowRecordDaFdrMethod("DA-contrast-output", list(qvalue_warnings = list(a = TRUE)), "storey")
     expect_identical(old$fdr_method, "BH")
     expect_true(nzchar(old$fdr_fallback_reason))
@@ -166,12 +166,95 @@ test_that("enrichment lists and the reference mapping follow the column that dec
     expect_identical(enrichmentTestedRows(table, "fdr_value_bh_adjustment")$left_out, 0L)
 })
 
-test_that("the report sentences name the method that decided", {
+reportTemplateFunctions <- function(path) {
+    lines <- readLines(path, warn = FALSE)
+    starts <- grep("^```\\{r", lines)
+    ends <- grep("^```\\s*$", lines)
+    env <- new.env(parent = asNamespace("MultiScholaR"))
+    for (start in starts) {
+        end <- ends[ends > start][1L]
+        if (is.na(end) || end - start < 2L) next
+        exprs <- tryCatch(parse(text = lines[(start + 1L):(end - 1L)], keep.source = FALSE), error = function(e) NULL)
+        for (expr in exprs) {
+            is_function <- is.call(expr) && identical(expr[[1L]], as.name("<-")) && is.name(expr[[2L]]) &&
+                is.call(expr[[3L]]) && identical(expr[[3L]][[1L]], as.name("function"))
+            if (is_function) eval(expr, env)
+        }
+    }
+    env
+}
+
+test_that("the report sentences name the method that decided, rendered from the record fact", {
     templates <- Sys.glob(file.path(system.file("reports", package = "MultiScholaR"), "*", "*_report.rmd"))
     skip_if(length(templates) == 0L)
+    templates <- templates[!grepl("transcriptomics|integration", templates)]
+    skip_if(length(templates) == 0L)
+    bh_numbers <- list(report_facts = list(fdr = data.frame(fdr_method = "BH_decides")))
+    storey_numbers <- list(report_facts = list(fdr = data.frame(fdr_method = "storey")))
     for (path in templates) {
-        text <- paste(readLines(path, warn = FALSE), collapse = "\n")
-        if (grepl("transcriptomics|integration", path)) next
-        expect_false(grepl('with a q-value below "', text, fixed = TRUE), label = basename(path))
+        env <- reportTemplateFunctions(path)
+        label <- basename(path)
+        expect_identical(env$ReportQNoun(bh_numbers), "adjusted p-value (Benjamini-Hochberg)", label = label)
+        expect_identical(env$ReportQNoun(storey_numbers), "q-value", label = label)
+        expect_identical(env$ReportQNoun(list()), "q-value", label = label)
+        noun <- env$ReportQNoun(bh_numbers)
+        sentence <- env$ReportSignificanceSentence(list(state = "zero"), 0.05, "features", noun)
+        expect_false(grepl("q-value", sentence, fixed = TRUE), label = label)
+        expect_match(sentence, "adjusted p-value (Benjamini-Hochberg)", fixed = TRUE, label = label)
+        # the summary-table sentence takes the noun too (no live Storey wording where BH decided)
+        if (!is.function(env$FormatDESummaryTable)) next
+        table_path <- tempfile(fileext = ".tsv")
+        if ("figure_present" %in% names(formals(env$FormatDESummaryTable))) {
+            utils::write.table(data.frame(contrast = "A_vs_B", up_regulated = 0L, down_regulated = 0L, q_threshold = 0.05),
+                table_path, sep = "\t", quote = FALSE, row.names = FALSE)
+        } else {
+            utils::write.table(data.frame(comparison = "A_vs_B", status = "Significant and Up", counts = 3L, q_threshold = 0.05),
+                table_path, sep = "\t", quote = FALSE, row.names = FALSE)
+        }
+        text <- env$FormatDESummaryTable(table_path, q_noun = noun)
+        expect_false(grepl("q-value", text, fixed = TRUE), label = label)
+        expect_match(text, "adjusted p-value (Benjamini-Hochberg)", fixed = TRUE, label = label)
+        unlink(table_path)
     }
+})
+
+test_that("KIT-325 F-03: the scripted wrapper's output carries the column outputDeAnalysisResults defaults to", {
+    testthat::local_mocked_bindings(plotRle = function(...) ggplot2::ggplot(), plotPca = function(...) ggplot2::ggplot(),
+        plotNumOfValuesNoLog = function(...) ggplot2::ggplot(), .package = "MultiScholaR")
+    value <- NULL
+    utils::capture.output(value <- suppressWarnings(suppressMessages(protein_deAnalysisWrapperFunction(kit325Object("DIA"),
+        contrasts_tbl = tibble::tibble(contrasts = "B_vs_A=groupB-groupA"), formula_string = "~ 0 + group",
+        de_q_val_thresh = 0.05, treat_lfc_cutoff = 0, eBayes_trend = TRUE, eBayes_robust = TRUE, args_row_id = "Protein.Ids"))))
+    # no recorded method on the scripted route's result: Storey's column, which its long table holds
+    default_column <- daSignificanceColumn(daResultsSignificanceMethod(value))
+    expect_identical(default_column, "fdr_qvalue")
+    expect_true(default_column %in% names(value$de_proteins_long))
+    # the formals that resolve the column are NULL, so the entry points take it from the results
+    for (fun in list(outputDeAnalysisResults, outputDaAnalysisResults, writeInteractiveVolcanoPlotProteomicsMain)) {
+        expect_null(formals(fun)$fdr_column)
+    }
+})
+
+test_that("KIT-325 F-04: the proteomics fallback notice is raised only when Storey decides", {
+    manifest <- list(
+        results = list(`A-B` = list(qvalue_warnings = list(`A-B` = TRUE))),
+        contrasts = data.frame(contrasts = "A-B", friendly_names = "A_vs_B", stringsAsFactors = FALSE))
+    notes <- 0L
+    testthat::local_mocked_bindings(showNotification = function(ui, ..., type = "default") {
+        notes <<- notes + 1L
+        invisible(NULL)
+    }, .package = "shiny")
+    warnDaQvalueFallback(manifest)
+    expect_identical(notes, 1L)
+    manifest$parameters <- list(significance_method = "bh")
+    warnDaQvalueFallback(manifest)
+    expect_identical(notes, 1L)
+    manifest$parameters <- list(significance_method = "storey")
+    warnDaQvalueFallback(manifest)
+    expect_identical(notes, 2L)
+    # the record keeps the fallback reason when Benjamini-Hochberg decided (F-12)
+    kept <- workflowRecordDaFdrMethod("DA-contrast-output", list(qvalue_warnings = list(TRUE)), "bh")
+    expect_identical(kept$fdr_method, "BH_decides")
+    expect_true(nzchar(kept$fdr_fallback_reason))
+    expect_null(workflowRecordDaFdrMethod("DA-contrast-output", list(qvalue_warnings = list()), "bh")$fdr_fallback_reason)
 })

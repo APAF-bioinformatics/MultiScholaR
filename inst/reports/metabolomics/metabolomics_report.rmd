@@ -859,9 +859,7 @@ FormatDEDetails <- function(numbers) {
   # Get UI parameters with S4 fallbacks
   ui_q_val_thresh <- numbers$ui_de_q_value_threshold %||% numbers$s4_de_q_val_thresh %||% 0.05
   # KIT-325 (VAL-714): the wording follows the method that decided significance. DRAFT WORDING FOR THE OWNER.
-  q_bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
-  q_noun <- if (q_bh) "adjusted p-value (Benjamini-Hochberg)" else "q-value"
-  q_nouns <- if (q_bh) "adjusted p-values (Benjamini-Hochberg)" else "q-values"
+  q_noun <- ReportQNoun(numbers)
 
   # S4 parameters
   ebayes_trend_val <- numbers$s4_ebayes_trend %||% TRUE
@@ -872,7 +870,7 @@ FormatDEDetails <- function(numbers) {
   # either name, else the cutoff), and the definition of a significant feature with it.
   treat <- ReportTreatState(numbers)
   treat_desc <- ReportTreatSentence(treat)
-  significance_text <- ReportSignificanceSentence(treat, ui_q_val_thresh, "metabolites")
+  significance_text <- ReportSignificanceSentence(treat, ui_q_val_thresh, "metabolites", q_noun)
 
   trend_robust <- c()
   if (isTRUE(ebayes_trend_val)) trend_robust <- c(trend_robust, "trended")
@@ -1212,15 +1210,26 @@ ReportTreatSentence <- function(treat) {
   "Whether a fold-change threshold (TREAT) was used is not recorded for this analysis."
 }
 
+#' The noun the report uses for the deciding adjusted value (KIT-325, VAL-714). It is computed from the record fact, at top
+#' level, so every text function sees it. DRAFT WORDING FOR THE OWNER.
+ReportQNoun <- function(numbers, plural = FALSE) {
+  bh <- any(numbers$report_facts$fdr$fdr_method == "BH_decides", na.rm = TRUE)
+  if (bh) {
+    if (plural) "adjusted p-values (Benjamini-Hochberg)" else "adjusted p-value (Benjamini-Hochberg)"
+  } else {
+    if (plural) "q-values" else "q-value"
+  }
+}
+
 #' The definition of a significant feature (D21)
-ReportSignificanceSentence <- function(treat, q_value, features) {
+ReportSignificanceSentence <- function(treat, q_value, features, q_noun = "q-value") {
   if (identical(treat$state, "treat") && !is.na(treat$cutoff)) {
-    return(paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ", q_value,
+    return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
       " and an absolute log2 fold change of at least ", treat$cutoff, "."))
   }
-  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ",
+  if (identical(treat$state, "zero")) return(paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ",
     q_value, "."))
-  paste0("Differentially abundant ", features, " were those with a ", get0("q_noun", ifnotfound = "q-value"), " below ", q_value,
+  paste0("Differentially abundant ", features, " were those with a ", q_noun, " below ", q_value,
     "; whether a fold-change threshold also applied is not recorded.")
 }
 
@@ -1399,7 +1408,7 @@ AnalyzeSamples <- function(design_matrix, study_params) {
 }
 
 # Format DE Summary Table
-FormatDESummaryTable <- function(filepath, figure_present = FALSE, treat = NULL, contrasts = NULL) {
+FormatDESummaryTable <- function(filepath, figure_present = FALSE, treat = NULL, contrasts = NULL, q_noun = "q-value") {
   if (!file.exists(filepath)) return("")
 
   tryCatch({
@@ -1410,7 +1419,7 @@ FormatDESummaryTable <- function(filepath, figure_present = FALSE, treat = NULL,
     # Figure 2 is named only when it is drawn.
     if (all(c("up_regulated", "down_regulated", "contrast") %in% names(data))) {
       # KIT-236 (I07): at a fold-change threshold the counts also used |log2 FC| >= c, as stated.
-      q_text <- if ("q_threshold" %in% names(data)) paste0(" (", get0("q_noun", ifnotfound = "q-value"), " < ", paste(unique(data$q_threshold), collapse = ", "),
+      q_text <- if ("q_threshold" %in% names(data)) paste0(" (", q_noun, " < ", paste(unique(data$q_threshold), collapse = ", "),
         ReportFoldChangeCriterion(treat %||% list(state = "unknown")), ")") else ""
       if (!nrow(data) || sum(data$up_regulated + data$down_regulated, na.rm = TRUE) == 0) {
         return(paste0("No significant differentially abundant metabolites were found", q_text, "."))
@@ -1503,7 +1512,8 @@ Main <- function() {
   de_summary_path <- c(de_summary_candidates[file.exists(de_summary_candidates)], de_summary_candidates)[[1L]]
   num_sig_figure <- length(ReportImages("report_publication_figures_dir", "NumSigDeMolecules")) > 0L
   de_summary_text <- FormatDESummaryTable(de_summary_path, figure_present = num_sig_figure,
-    treat = ReportTreatState(analysis_results$numbers), contrasts = analysis_results$numbers$report_facts$contrasts)
+    treat = ReportTreatState(analysis_results$numbers), contrasts = analysis_results$numbers$report_facts$contrasts,
+    q_noun = ReportQNoun(analysis_results$numbers))
 
   # Generate sections
   report_content <- list(

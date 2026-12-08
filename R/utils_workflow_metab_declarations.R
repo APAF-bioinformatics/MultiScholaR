@@ -18,7 +18,7 @@ metabolomicsDeclarationBinding <- list(
     omic_type = "metabolomics", prefix = "metab", class = "MetaboliteAssayData", data_slot = "metabolite_data",
     id_slot = "metabolite_id_column", fields = metabolomicsOperationFields, merge = metabolomicsPartitionMerge,
     design_field = "design_matrix", feature_noun = "metabolite", long_table = "da_metabolites_long", design_input_prefix = "metab_assay_",
-    significance_choice = TRUE, significance_bh_column = "fdr_value_bh",
+    significance_choice = TRUE,
     step_scope = "the step", da_scope = "the metabolomics DA",
     # KIT-217: the per-group count's two settings (values required per group, groups required) after today's two.
     intensity_parameters = c("metabolites_intensity_cutoff_percentile", "metabolites_proportion_of_samples_below_cutoff",

@@ -638,7 +638,8 @@ workflowParameterLabels <- local({
             ruv_k = "Number of unwanted factors k (requested)", grouping = "RUV grouping variable"),
         `pearson-pairs` = list(group = "Correlation grouping variable", tech_rep_remove_regex = "Pattern of samples excluded from correlation"),
         `pearson-selection` = list(pairs = "Sample-pair correlations (input)", threshold = "Minimum Pearson correlation to keep a sample"),
-        `DA-contrast-output` = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        `DA-contrast-output` = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
             lfc = "Log fold-change cutoff (treat)", weights = "Observation weights", contrast = "Contrast (input)", annotations = "Annotations (input)",
             significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         da_publication = list(annotations = "Annotations (input)"),
@@ -669,10 +670,12 @@ workflowParameterLabels <- local({
         lipid_pearson_pairs = list(correlation_group = "Correlation grouping variable"),
         lipid_pearson_selection = list(pairs = "Sample-pair correlations (input)",
             min_pearson_correlation_threshold = "Minimum Pearson correlation to keep a sample"),
-        lipid_da_output = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        lipid_da_output = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
             lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)",
             significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
-        lipid_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        lipid_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
             lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
             significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-032: the metabolomics declarations.
@@ -694,10 +697,12 @@ workflowParameterLabels <- local({
         metab_pearson_pairs = list(correlation_group = "Correlation grouping variable"),
         metab_pearson_selection = list(pairs = "Sample-pair correlations (input)",
             min_pearson_correlation_threshold = "Minimum Pearson correlation to keep a sample"),
-        metab_da_output = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        metab_da_output = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
             lfc = "Log fold-change cutoff (treat)", contrasts = "Contrasts (input)",
             significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
-        metab_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance q-value threshold",
+        # KIT-325 (VAL-714): the threshold and significance_method labels are DRAFT WORDING FOR THE OWNER.
+        metab_da_contrast = list(formula = "Model formula", qvalue = "Differential abundance significance threshold",
             lfc = "Log fold-change cutoff (treat)", contrast = "Contrast (input)", friendly_name = "Contrast name (input)",
             significance_method = "What decides significance (Benjamini-Hochberg adjusted p-value or Storey q-value)"),
         # KIT-095: the transcriptomics declarations.

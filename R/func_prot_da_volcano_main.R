@@ -50,7 +50,7 @@ writeInteractiveVolcanoPlotProteomicsMain <- function(
     checkParamsObjectFunctionSimplify(theObject, "da_q_val_thresh", 0.05)
   }
   gene_names_column <- checkParamsObjectFunctionSimplify(theObject, "gene_names_column", "gene_names")
-  fdr_column <- checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn())
+  fdr_column <- checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn(daResultsSignificanceMethod(results_list)))
   raw_p_value_column <- checkParamsObjectFunctionSimplify(theObject, "raw_p_value_column", "raw_pvalue")
   log2fc_column <- checkParamsObjectFunctionSimplify(theObject, "log2fc_column", "log2FC")
   uniprot_id_column <- checkParamsObjectFunctionSimplify(theObject, "uniprot_id_column", "Entry")

@@ -460,9 +460,15 @@ workflowRecordExportAnalysis <- function(context, snapshot, export, shipped) {
 #' @noRd
 workflowRecordDaFdrMethod <- function(operation, result, significance_method = "storey") {
     if (!identical(operation, "DA-contrast-output")) return(NULL)
-    # KIT-325 (VAL-714): with Benjamini-Hochberg deciding (the default) there is no fallback to report. DRAFT WORDING FOR THE OWNER.
-    if (identical(significance_method, "bh")) return(list(fdr_method = "BH_decides",
-        fdr_decides = "Benjamini-Hochberg adjusted p-values decided significance; the Storey q-value is reported beside them."))
+    # KIT-325 (VAL-714): with Benjamini-Hochberg deciding (the default) the fallback changed no call, but the record keeps
+    # it: for such a contrast the q-value column holds Benjamini-Hochberg values. DRAFT WORDING FOR THE OWNER.
+    if (identical(significance_method, "bh")) {
+        decided <- list(fdr_method = "BH_decides",
+            fdr_decides = "Benjamini-Hochberg adjusted p-values decided significance; the Storey q-value is reported beside them.")
+        if (length(result$qvalue_warnings)) decided$fdr_fallback_reason <- paste("For this contrast qvalue() could not be used,",
+            "so the q-value column holds Benjamini-Hochberg adjusted p-values (the decision is unaffected).")
+        return(decided)
+    }
     if (!length(result$qvalue_warnings)) return(list(fdr_method = "qvalue"))
     list(fdr_method = "BH", fdr_fallback_reason = paste("qvalue() could not be used for this contrast (it failed, or",
         "fewer than 3 p-values were valid, or every p-value was 0 or 1); fdr_qvalue holds Benjamini-Hochberg adjusted",

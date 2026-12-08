@@ -18,7 +18,7 @@ lipidomicsDeclarationBinding <- list(
     omic_type = "lipidomics", prefix = "lipid", class = "LipidomicsAssayData", data_slot = "lipid_data",
     id_slot = "lipid_id_column", fields = lipidomicsOperationFields, merge = lipidomicsPartitionMerge,
     design_field = "design_matrix", feature_noun = "lipid", long_table = "da_lipids_long", design_input_prefix = "lipid_assay_",
-    significance_choice = TRUE, significance_bh_column = "fdr_value_bh",
+    significance_choice = TRUE,
     step_scope = "the lipid step", da_scope = "the lipid DA",
     # KIT-217: the per-group count's two settings (values required per group, groups required) after today's two.
     intensity_parameters = c("lipids_intensity_cutoff_percentile", "lipids_proportion_of_samples_below_cutoff",

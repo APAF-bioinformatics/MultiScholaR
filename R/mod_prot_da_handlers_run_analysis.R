@@ -2,6 +2,8 @@
 # A112-03 had shown one sentence without names). `manifest$results` is named by contrast; `manifest$contrasts` maps each
 # to its friendly name.
 warnDaQvalueFallback <- function(manifest) {
+  # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; under the default the fallback changed no call.
+  if (!identical(daResultsSignificanceMethod(manifest), "storey")) return(invisible(NULL))
   fell_back <- names(Filter(function(result) length(result$qvalue_warnings) > 0L, manifest$results))
   if (length(fell_back)) {
     notifyDaQvalueFallback(daQvalueFallbackNames(fell_back, manifest$contrasts), NA_character_)

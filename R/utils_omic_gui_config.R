@@ -2355,6 +2355,7 @@ omicGuiFeatureDa <- function(prefix, values) {
             download = paste0(prefix, "-da-download"), results_tabs = paste0(prefix, "-da-results-tabs")),
         model = list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
             help = "Formula fetched from S4 object @args if available"),
+        # KIT-325 (VAL-714): the label no longer names one method; DRAFT WORDING FOR THE OWNER.
         threshold = list(label = "FDR threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
         significance_choice = TRUE,
         lfc = list(label = "Log Fold-Change Cutoff:", value = 0, min = 0, max = 2, step = 0.1, tested = TRUE),
@@ -2605,6 +2606,7 @@ omicGuiProteomicsDa <- function() {
             results_tabs = "prot-da-results-tabs"),
         model = list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
             help = "Formula fetched from S4 object @args"),
+        # KIT-325 (VAL-714): the label no longer names one method; DRAFT WORDING FOR THE OWNER.
         threshold = list(label = "FDR threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
         significance_choice = TRUE,
         lfc = list(label = "Log Fold-Change Cutoff:", value = 0, min = 0, max = 2, step = 0.1, tested = TRUE),

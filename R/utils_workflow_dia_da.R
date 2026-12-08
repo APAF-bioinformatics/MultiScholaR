@@ -703,7 +703,8 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     workflow$da_ui_params <- list(q_value_threshold = settings$da_q_val_thresh,
         log_fold_change_cutoff = settings$treat_lfc_cutoff, treat_enabled = settings$treat_lfc_cutoff > 0,
         formula_string = settings$formula_string, timestamp = Sys.time())
-    # KIT-325 (VAL-714): recorded only when Storey's q-value was chosen, so a Benjamini-Hochberg run records what it did before
+    # KIT-325 (VAL-714): the DA parameters record the method only when Storey's q-value was chosen; the head's
+    # `qvalue_column` (below, set once while the slot is empty) records the column that decided at that time.
     if (identical(daSignificanceMethod(settings$da_significance_method), "storey")) workflow$da_ui_params$significance_method <- "storey"
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data

@@ -344,7 +344,7 @@ omicDaMethodDisplay <- function(da, results, longTable) {
     storey <- da$columns$significance
     display$columns$significance <- if (identical(method, "bh")) bh else storey
     display$columns$also_show <- if (identical(method, "bh")) storey else bh
-    display$columns$significance_label <- if (identical(method, "bh")) "adjusted p-value (BH)" else "q-value (Storey)"
+    display$columns$significance_label <- daSignificanceShortLabel(method)
     display$summary$significance_label <- if (identical(method, "bh")) "adjusted p (BH)" else "q (Storey)"
     display
 }

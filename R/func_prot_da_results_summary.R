@@ -169,6 +169,7 @@ countStatDaGenesHelper <- function(
 #'   0.05 keeps scripted callers as before).
 #' @param p_value_column The name of the raw p-value column (tidyverse style), or NULL (the default); when given, rows
 #'   without a p-value are counted as Not tested (`countStatDaGenes`).
+#' @param q_value_column The column that decides significance (KIT-325; default \code{fdr_qvalue}, Storey's q-value).
 #' @export
 printCountDaGenesTable <- function(
   list_of_da_tables,

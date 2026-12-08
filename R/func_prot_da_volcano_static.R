@@ -11,6 +11,7 @@
 #' @param lfc_threshold Numeric threshold for log2 fold-change (default: 1).
 #' @param show_labels Logical, whether to label top significant proteins.
 #' @param n_labels Number of top proteins to label (default: 10).
+#' @param fdr_column The column that decides significance; NULL (the default) takes it from the results' recorded method (KIT-325: Benjamini-Hochberg adjusted p-value, or Storey's q-value for results made with that setting).
 #'
 #' @return A ggplot2 object.
 #'
