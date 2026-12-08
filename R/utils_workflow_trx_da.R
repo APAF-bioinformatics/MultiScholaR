@@ -69,7 +69,8 @@ trxDaContrastEntry <- function(workflowData, name) {
     if (length(hit)) hit[[1L]] else name
 }
 
-#' The static volcano of one contrast: KIT-093's renderer (the notebook's): y is -log10 FDR (BH), significance FDR (BH) <
+#' The static volcano of one contrast: KIT-093's renderer (the notebook's) at KIT-333: y is -log10 of the raw p-value, the colours and the
+#' line follow FDR (BH) <
 #' threshold; the +-1 logFC lines are decorative.
 #' @noRd
 trxDaStaticVolcano <- function(da_results_list, selected_contrast, selected_assay = NULL, da_q_val_thresh = 0.05, lfc_threshold = 1, ...) {

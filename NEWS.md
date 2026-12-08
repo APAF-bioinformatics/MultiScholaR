@@ -2,6 +2,17 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Changes to results
+
+ * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
+   lipidomics and metabolomics, Benjamini-Hochberg adjusted p-values now decide which features are called significant
+   (threshold unchanged at 0.05); before, Storey's q-value did. Both columns are written side by side, and the volcano
+   plots, counts, heatmaps, record and report follow the one that decided. Storey's q-value is a setting on the DA tab
+   (Decide significance by) and is recorded and replayed; results saved before this change are read as Storey.
+   This holds for the app's routes. The scripted legacy functions (`protein_deAnalysisWrapperFunction`, the S4
+   `plotVolcanoS4` and `plotNumSigDiffExpBarPlot` methods, `printCountDaGenesTable`, `countStatDaGenes`) keep their Storey
+   defaults unless given the column; the output functions take the column from the results they are given. Transcriptomics is unchanged.
+
 ### Bug fixes
 
  * DRAFT WORDING FOR THE OWNER (KIT-333, VAL-820 items 2 and 3, VAL-825). PCA plots (all four omics) show the share of
@@ -9,14 +20,31 @@
    figure was too large (a benchmark data set showed 102%), and the 100% cap added for it is removed. The components
    themselves are unchanged. Every volcano plot (proteomics, metabolomics, lipidomics, transcriptomics; static and
    interactive) now has -log10 of the raw p-value on its vertical axis; the colours, the significant calls and the
-   threshold line still follow the adjusted p-value (Storey's q-value or Benjamini-Hochberg). Axis titles are drafts.
+   threshold line still follow the adjusted p-value that decided significance (Benjamini-Hochberg by default, or
+   Storey's q-value). Axis titles are drafts.
  * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read
    "1/sp|P37108|SRP14_HUMAN" can be imported with "Mixed species FASTA" ticked (the organisms are counted from the
    accessions) and its protein accessions are cleaned as for other reports. The volcano plot shows the raw p-value on
-   its vertical axis, so strong proteins no longer pile up on one height. A PCA axis shows at most 100% of the
-   variance. On the DIA with limpa route the peptide totals in the filtering figures follow the proteins that a
+   its vertical axis, so strong proteins no longer pile up on one height. On the DIA and DIA with limpa routes the peptide totals in the filtering figures follow the proteins that a
    step removes; where one accession is shared by several groups, the peptide total is an upper bound, and the
    per-run peptide counts are carried forward unchanged from the last peptide step. Choosing the peptide intensity tab no longer raises an error before its fields exist.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-332). The scripted proteomics analysis now writes its interactive volcano plots
+   (the `Interactive_Volcano_Plots` folder). Since March 2026 the writer stopped with an error whenever every plotted
+   protein had counts, so the folder stayed empty; the app's own interactive volcano was not affected. No result or
+   table changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
+   RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
+   file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and
+   report, also when UniProt annotated none of the proteins (the saved UniProt annotation is not changed by this, and enrichment
+   is still refused when UniProt gave nothing). Where UniProt annotated some proteins, or when a project is run again,
+   enrichment by gene name (g:Profiler) now also uses the FASTA gene names of the proteins UniProt did not name, in
+   its query and background; enrichment from UniProt's GO terms is unchanged. The Benjamini-Hochberg column
+   (fdr_value_bh_adjustment) is now written beside fdr_qvalue in the DIA, DIA with limpa, LFQ and TMT results tables.
+   study_parameters.txt states the quantity analysed (by route), the protein counts after QC and RUV and the
+   accession clean-up counts of the run, no longer prints an empty RUV percentage search, and on the limpa route omits
+   four settings sections of steps it does not run. The filtering-progress plot counts protein groups in its total,
+   as the analysis record does.
 
  * DRAFT WORDING FOR THE OWNER (KIT-237 R2). Transcriptomics: the count table is now read in full when it is opened, so
    the file is released at once. Before, Windows kept the file locked while the application held the table, and a

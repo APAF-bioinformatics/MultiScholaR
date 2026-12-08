@@ -486,8 +486,9 @@ plotPcaGgpairs <- function(
   pca.res <- pcaWithMissing(t(as.matrix(data_matrix)), ncomp = ncomp)
 
 
+  share_of_variance <- pcaShareOfVariance(pca.res) # KIT-333: once, not once per component
   pca_prop_explained_helper <- function(pca_obj, comp_idx) {
-    proportion_explained <- list(X = pcaShareOfVariance(pca.res)) # KIT-333
+    proportion_explained <- list(X = share_of_variance)
 
     pc_label <- paste0("PC", comp_idx)
 

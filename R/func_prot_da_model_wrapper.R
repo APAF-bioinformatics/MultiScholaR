@@ -13,7 +13,7 @@ daAnalysisWrapperFunction <- function(
   eBayes_robust = NULL,
   args_group_pattern = NULL,
   args_row_id = NULL,
-  qvalue_column = "fdr_qvalue",
+  qvalue_column = NULL,
   raw_pvalue_column = "raw_pvalue"
 ) {
   # KIT-126 audit F-02: this entry point tests the object's own table; a factors-in-the-model object is refused.
@@ -32,6 +32,9 @@ daAnalysisWrapperFunction <- function(
   eBayes_robust <- checkParamsObjectFunctionSimplify(theObject, "eBayes_robust", TRUE)
   args_group_pattern <- checkParamsObjectFunctionSimplify(theObject, "args_group_pattern", "(\\d+)")
   args_row_id <- checkParamsObjectFunctionSimplify(theObject, "args_row_id", "uniprot_acc")
+  # KIT-325 (VAL-714): the column that decides significance (the caller's own, else the object's setting, else BH)
+  qvalue_column <- qvalue_column %||%
+    daSignificanceColumn(theObject@args[["deAnalysisParameters"]][["da_significance_method"]])
 
   # Add preprocessing for group names that start with numbers
   design_matrix <- theObject@design_matrix
@@ -76,6 +79,7 @@ daAnalysisWrapperFunction <- function(
 
   return_list <- list()
   return_list$theObject <- theObject
+  return_list$da_significance_method <- daSignificanceMethodOfColumn(qvalue_column) # KIT-325
 
   ## plot RLE plot
   rle_plot <- plotRle(theObject = theObject, theObject@group_id) +
@@ -302,7 +306,9 @@ daAnalysisWrapperFunction <- function(
     log_q_value_column = lqm,
     log_fc_column = log2FC,
     q_val_thresh = as.double(da_q_val_thresh),
-    formula_string = "analysis_type ~ comparison"
+    formula_string = "analysis_type ~ comparison",
+    y_label = daVolcanoYLabel(qvalue_column),
+    raw_p_column = raw_pvalue_column, adjusted_column = qvalue_column
   )
 
 
@@ -312,7 +318,8 @@ daAnalysisWrapperFunction <- function(
   num_sig_da_molecules_first_go <- printCountDaGenesTable(
     list_of_da_tables = list(contrasts_results_table),
     list_of_descriptions = list("RUV applied"),
-    formula_string = "analysis_type ~ comparison"
+    formula_string = "analysis_type ~ comparison",
+    q_value_column = !!rlang::sym(qvalue_column)
   )
 
   return_list$num_sig_da_molecules_first_go <- num_sig_da_molecules_first_go
@@ -365,7 +372,8 @@ daAnalysisWrapperFunction <- function(
       id_cols = c(!!sym(args_row_id)),
       names_from = c(comparison),
       names_sep = ":",
-      values_from = c(log2FC, !!sym(qvalue_column), !!sym(raw_pvalue_column))
+      values_from = c(log2FC, dplyr::any_of(unique(c("fdr_qvalue", qvalue_column, "fdr_value_bh_adjustment"))),
+        !!sym(raw_pvalue_column))
     ) |>
     left_join(counts_table_to_use, by = join_by(!!sym(args_row_id) == !!sym(args_row_id))) |>
     dealWithProteinIdJoining() |>
@@ -510,6 +518,7 @@ daAnalysisWrapperFunction <- function(
             protein_id_column = protein_id_column,
             input_title = "",
             fdr_threshold = da_q_val_thresh,
+            fdr_column = !!sym(qvalue_column),
             number_of_genes = 10
           )
         }))

@@ -170,6 +170,34 @@ test_that("(KIT-329 T4b) progress ids are matched per row: direct, isoform-strip
     expect_identical(none@total_peptides, c(8, 8))
 })
 
+test_that("(KIT-329 T4c) the carried keys are read as group text (iq route) and a row without a key stays", {
+    owner <- new.env()
+    owner$filtering_progress <- methods::new("FilteringProgress", steps = "2_qval_filtered", proteins = 4,
+        total_peptides = 14, peptides_per_protein = list(data.frame(Protein.Ids = c("1/sp|P1|A_HUMAN",
+            "2/sp|P2|B_HUMAN/sp|P3|C_HUMAN", "1/sp|P4|D_HUMAN", NA), n_peptides = c(5, 3, 4, 2), stringsAsFactors = FALSE)),
+        proteins_per_run = list(data.frame(Run = "r1", n_proteins = 4)),
+        peptides_per_run = list(data.frame(Run = "r1", n_peptides = 14)))
+    summary <- structure(list(is_protein_quant = TRUE, proteins = 2L, proteins_per_run = data.frame(Run = "r1",
+        n_proteins = 2L), protein_ids = c("1/sp|P1|A_HUMAN", "2/sp|P2|B_HUMAN/sp|P3|C_HUMAN"),
+        total_peptides = NA_integer_, peptides_per_protein = data.frame(), peptides_per_run = data.frame()),
+        class = "DIAFilteringSummary")
+    kit329Quiet(updateProteinFiltering(summary, "11_peptide_count_filtered", progress_owner = owner))
+    # P4 is removed (4 peptides); the keyless row (2) stays, so the total is an upper bound: 14 - 4 = 10
+    expect_identical(owner$filtering_progress@total_peptides, c(14, 10))
+})
+
+test_that("(KIT-329 F13) gene names from the FASTA are looked up for the accessions of count-prefixed group text", {
+    annotations <- data.frame(Entry = "P1", gene_names = "UNI1", stringsAsFactors = FALSE)
+    fasta <- data.frame(database_id = c("P1", "P2", "P3"), gene_name = c("FASTA1", "geneB", "geneC"),
+        stringsAsFactors = FALSE)
+    result <- fillAnnotationGeneNamesFromFasta(annotations, c("1/sp|P1|A_HUMAN", "2/sp|P2|B_HUMAN/sp|P3|C_HUMAN"), fasta)
+    gene <- stats::setNames(result$gene_names, result$Entry)
+    expect_identical(gene[["P1"]], "UNI1")
+    expect_identical(gene[["P2"]], "geneB")
+    expect_identical(gene[["P3"]], "geneC")
+    expect_false(any(grepl("|", result$Entry, fixed = TRUE)))
+})
+
 test_that("(KIT-329 F9) a failed read of the retained protein ids is logged with the step named, not swallowed", {
     summary <- structure(list(is_protein_quant = TRUE, protein_ids = NULL), class = "DIAFilteringSummary")
     messages <- character()

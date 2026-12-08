@@ -103,8 +103,9 @@ omicEnrichSettingsColumn <- function(ns, config) {
         max = cutoffs$q$max,
         step = cutoffs$q$step
       ),
-      shiny::helpText(paste("Proteins with a differential-abundance q-value below this value form the up and down lists;",
-        "a term is called significant when its adjusted value (below) is below it.")),
+      # KIT-325 (VAL-714): the lists follow the column that decided significance. DRAFT WORDING FOR THE OWNER.
+      shiny::helpText(paste("Features with a differential-abundance value below this value (on the column that decided significance)",
+        "form the up and down lists; a term is called significant when its adjusted value (below) is below it.")),
 
       # KIT-203: the clusterProfiler route's significance rule, outside every results tab's condition
       if ("clusterprofiler" %in% config$services) omicEnrichSignificanceRuleInput(ns),

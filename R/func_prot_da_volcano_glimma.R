@@ -22,7 +22,7 @@ generateProtDAVolcanoPlotGlimma <- function(
   selected_contrast = NULL,
   uniprot_tbl = NULL,
   args_row_id = "uniprot_acc",
-  fdr_column = "fdr_qvalue",
+  fdr_column = NULL,
   raw_p_value_column = "raw_pvalue",
   log2fc_column = "log2FC",
   da_q_val_thresh = 0.05,
@@ -33,6 +33,8 @@ generateProtDAVolcanoPlotGlimma <- function(
   lfc_thresh = 1,
   ...
 ) {
+  # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+  fdr_column <- fdr_column %||% daSignificanceColumn(daResultsSignificanceMethod(da_results_list))
   if (isDIAResultManifest(da_results_list) && !is.null(selected_contrast)) {
     # KIT-016: the page published at DA time is a saved rendered asset; the module shows it without rebuilding
     # the widget and without loading Glimma in the application process (the fallback below rebuilds it for a

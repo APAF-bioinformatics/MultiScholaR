@@ -377,10 +377,12 @@ readDIAResultPage <- function(manifest, contrast, significance = "all", qvalue =
         length(offset) != 1L || !is.finite(offset) || offset < 0 || offset != floor(offset) ||
         !significance %in% c("all", "significant", "up", "down")) cli::cli_abort("invalid result page")
     ruv_ids <- as.character(manifest$model$ruv_df_adjustment$not_tested_by_ruv)
-    view <- resolveDIAResultSelection(manager, reference, qvalue, lfc, ruv_ids = ruv_ids, id_column = manifest$protein_id_column)
+    significance_column <- daSignificanceColumn(daResultsSignificanceMethod(manifest))
+    view <- resolveDIAResultSelection(manager, reference, qvalue, lfc, ruv_ids = ruv_ids, id_column = manifest$protein_id_column,
+        significance_column = significance_column)
     # KIT-280: the flag column pages with the table when the saved result holds it (older results do not).
     columns <- c(manifest$protein_id_column, "log2FC", "raw_pvalue", "fdr_qvalue",
-        intersect("low_intensity_value", result$columns))
+        intersect(c("fdr_value_bh_adjustment", "low_intensity_value"), result$columns))
     if (significance == "all") {
         page <- readSavedWorkflowTable(manager$.context$store, reference, columns,
             offset = offset, limit = limit)$data
@@ -419,7 +421,7 @@ readDIAResultDisplay <- function(manifest, contrast, expression = FALSE) {
     manager <- getDIAActiveManager()
     selected <- selectDIAContrastReference(manifest, contrast)
     columns <- intersect(unique(c(manifest$protein_id_column, "comparison", "log2FC",
-        "raw_pvalue", "fdr_qvalue", "low_intensity_value", "gene_name", "gene_names", "Protein.Ids", "Entry",
+        "raw_pvalue", "fdr_qvalue", "fdr_value_bh_adjustment", "low_intensity_value", "gene_name", "gene_names", "Protein.Ids", "Entry",
         "description")), selected$columns)
     result <- readDIAContrastOutput(selected, "da_proteins_long", columns)
     if (expression) result$theObject <- readDIAExecutionComponents(manager, manifest$source,
@@ -531,7 +533,8 @@ diaContrastOperation <- function(route = "iq", ruv_da_method = NULL) {
     newWorkflowOperation("DA-contrast-output", "ProteinQuantitativeData",
         fields = c("protein_quant_table", "design_matrix", "protein_id_table"), unit = "whole_matrix",
         product_type = "dia-contrast-references", factors = list(route = route, layer = "contrast_references"),
-        parameters = c("formula", "qvalue", "lfc", "weights", "contrast", "annotations", if (declared) "ruv_da_method"),
+        parameters = c("formula", "qvalue", "lfc", "weights", "contrast", "annotations", "significance_method",
+            if (declared) "ruv_da_method"),
         kernel = function(object, parameters, store) {
             if (declared && !identical(diaObjectRuvDaMethod(object), parameters$ruv_da_method)) {
                 cli::cli_abort("the DA method {.val {parameters$ruv_da_method}} is not the one the source's RUV declaration names",
@@ -541,13 +544,15 @@ diaContrastOperation <- function(route = "iq", ruv_da_method = NULL) {
             arguments <- list(contrasts_tbl = single, formula_string = parameters$formula,
                 da_q_val_thresh = parameters$qvalue, treat_lfc_cutoff = parameters$lfc,
                 eBayes_trend = TRUE, eBayes_robust = TRUE, args_group_pattern = "(\\d+)",
-                args_row_id = object@protein_id_column, qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue")
+                args_row_id = object@protein_id_column, qvalue_column = daSignificanceColumn(parameters$significance_method),
+                raw_pvalue_column = "raw_pvalue")
             for (section in c("differentialAbundanceAnalysis", "differentialAbundanceAnalysisHelper")) {
                 if (is.null(object@args[[section]])) object@args[[section]] <- arguments
             }
             result <- differentialAbundanceAnalysis(object, contrasts_tbl = single,
                 formula_string = parameters$formula, da_q_val_thresh = parameters$qvalue,
-                treat_lfc_cutoff = parameters$lfc, qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue")
+                treat_lfc_cutoff = parameters$lfc, qvalue_column = daSignificanceColumn(parameters$significance_method),
+                raw_pvalue_column = "raw_pvalue")
             object <- NULL
             accepted <- list(schema = "dia.contrast_reference.v1", source = store$source,
                 contrast = parameters$name, comparison = parameters$comparison,
@@ -643,7 +648,7 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     if (is.null(contrasts)) contrasts <- workflow$contrasts_tbl
     if (is.null(contrasts)) contrasts <- data.frame(contrasts = da_data$contrasts_available)
     contrasts <- normaliseProtDaContrastsTable(contrasts)
-    if (is.null(annotations)) annotations <- workflow$uniprot_dat_cln
+    if (is.null(annotations)) annotations <- protDaDisplayAnnotations(workflow$uniprot_dat_cln, workflow)
     if (is.null(annotations)) annotations <- data.frame()
     spec <- readDIAStateMetadata(manager, source)$data
     prototype <- readDIAExecutionComponents(manager, source, fields = "design_matrix")
@@ -652,7 +657,8 @@ diaDaRequest <- function(manager, settings, da_data, workflow, contrasts, annota
     manifest <- list(schema = "dia.da_results.v1", source = source,
         protein_id_column = spec$slots$protein_id_column, sample_id = spec$slots$sample_id,
         contrasts = contrasts, results = list(), parameters = list(formula = settings$formula_string,
-            qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff, weights = NA))
+            qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff, weights = NA,
+            significance_method = daSignificanceMethod(settings$da_significance_method)))
     committed <- commitDIADaArguments(manager, settings, workflow, contrasts, manifest$protein_id_column)
     if (!is.null(committed)) {
         source <- committed
@@ -697,6 +703,9 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     workflow$da_ui_params <- list(q_value_threshold = settings$da_q_val_thresh,
         log_fold_change_cutoff = settings$treat_lfc_cutoff, treat_enabled = settings$treat_lfc_cutoff > 0,
         formula_string = settings$formula_string, timestamp = Sys.time())
+    # KIT-325 (VAL-714): the DA parameters record the method only when Storey's q-value was chosen; the head's
+    # `qvalue_column` (below, set once while the slot is empty) records the column that decided at that time.
+    if (identical(daSignificanceMethod(settings$da_significance_method), "storey")) workflow$da_ui_params$significance_method <- "storey"
     state_record <- readDIAStateMetadata(manager)
     checkpoint <- state_record$data
     da_parameters <- workflow$da_ui_params
@@ -707,7 +716,8 @@ commitDIADaArguments <- function(manager, settings, workflow, contrasts, protein
     defaults <- list(contrasts_tbl = first, formula_string = settings$formula_string,
         da_q_val_thresh = settings$da_q_val_thresh, treat_lfc_cutoff = settings$treat_lfc_cutoff,
         eBayes_trend = TRUE, eBayes_robust = TRUE, args_group_pattern = "(\\d+)",
-        args_row_id = protein_id_column, qvalue_column = "fdr_qvalue", raw_pvalue_column = "raw_pvalue")
+        args_row_id = protein_id_column, qvalue_column = daSignificanceColumn(settings$da_significance_method),
+        raw_pvalue_column = "raw_pvalue")
     if (is.null(checkpoint$slots$args$differentialAbundanceAnalysis))
         checkpoint$slots$args$differentialAbundanceAnalysis <- defaults
     checkpoint$slots$args$daAnalysisUI <- da_parameters[setdiff(names(da_parameters), "treat_enabled")]
@@ -844,7 +854,8 @@ produceDIADaPublication <- function(manager, manifest, annotations, qvalue, stag
         da_output_dir = staged$da_output_dir, publication_graphs_dir = staged$publication_graphs_dir,
         file_prefix = "da_proteins", args_row_id = manifest$protein_id_column,
         gene_names_column = "gene_names", uniprot_id_column = "Entry",
-        da_q_val_thresh = qvalue, fdr_column = "fdr_qvalue", log2fc_column = "log2FC")
+        da_q_val_thresh = qvalue, fdr_column = daSignificanceColumn(daResultsSignificanceMethod(manifest)),
+        log2fc_column = "log2FC")
     if (!isTRUE(outputDaResultsAllContrasts(metadata_object, manifest$results,
         uniprot_tbl = annotations, da_output_dir = staged$da_output_dir,
         publication_graphs_dir = staged$publication_graphs_dir, file_prefix = "da_proteins",
@@ -1019,7 +1030,7 @@ diaEnrichmentNoIdentifiers <- function(signals, da_results) {
     # KIT-205 alignment (KIT-208 audit I08): n counts the comparison's tested rows, the background in force.
     tested <- function(name) {
         table <- if (!is.na(name)) tables[[name]]
-        if (is.null(table)) 0L else NROW(enrichmentTestedRows(table)$rows)
+        if (is.null(table)) 0L else NROW(enrichmentTestedRows(table, daEnrichmentColumn(da_results@da_data))$rows)
     }
     empty <- reason == "no_gene_name" & vapply(signals, function(signal) identical(as.numeric(signal$background_ids), 0),
         NA)
@@ -1167,7 +1178,7 @@ generateDIAReferenceVolcanoProduct <- function(manifest, contrast) {
     hit <- resolveSavedWorkflowEntity(manager$.context$store, "scientific_product", identity)
     if (identical(hit$status, "hit")) return(hit$value$value)
     columns <- intersect(unique(c(manifest$protein_id_column, "comparison", "log2FC", "raw_pvalue", "fdr_qvalue",
-        "gene_name", "gene_names", "Protein.Ids", "Entry", "description")), selected$columns)
+        "fdr_value_bh_adjustment", "gene_name", "gene_names", "Protein.Ids", "Entry", "description")), selected$columns)
     data <- readDIAContrastOutput(selected, "da_proteins_long", columns)$da_proteins_long
     product <- list(schema = "dia_volcano_display_v1", contrast = contrast, comparison = selected$comparison,
         protein_id_column = manifest$protein_id_column, columns = columns, rows = nrow(data), data = data)
@@ -1318,7 +1329,8 @@ writeDIAInteractiveVolcanoOutputs <- function(manifest, directory, annotations, 
         widget <- if (is.null(page)) generateProtDAVolcanoPlotGlimma(
             if (outdated) readDIAResultDisplay(manifest, contrast, expression = TRUE) else manifest, contrast,
             uniprot_tbl = annotations, args_row_id = manifest$protein_id_column,
-            da_q_val_thresh = qvalue, lfc_thresh = diaRunLfcCutoff(manifest))
+            da_q_val_thresh = qvalue, lfc_thresh = diaRunLfcCutoff(manifest),
+            fdr_column = daSignificanceColumn(daResultsSignificanceMethod(manifest)))
         if (is.null(page) && is.null(widget)) {
             writeLines(diaInteractiveVolcanoUnavailableText(contrast), diaInteractiveVolcanoUnavailablePath(target, contrast))
             next
@@ -1614,11 +1626,14 @@ selectWorkflowDiaExpression <- function(matrix, feature_id) {
 #' @return Selected ordinals/flags and full-population counts (total, significant, up, down, not_tested), never result
 #'   collections.
 #' @noRd
-resolveDIAResultSelection <- function(manager, reference, qvalue, lfc, ruv_ids = character(), id_column = NULL) {
+resolveDIAResultSelection <- function(manager, reference, qvalue, lfc, ruv_ids = character(), id_column = NULL,
+    significance_column = "fdr_qvalue") {
     if (length(qvalue) != 1L || !is.finite(qvalue) || qvalue < 0 || qvalue > 1 ||
         length(lfc) != 1L || !is.finite(lfc) || lfc < 0) cli::cli_abort("invalid result cutoffs")
     identity <- newSavedWorkflowScientificIdentity(reference$entity_id, "full-testing-population",
-        digest::digest(c(list(qvalue, lfc), if (length(ruv_ids)) list(ruv = sort(unique(ruv_ids)))), algo = "sha256"),
+        digest::digest(c(list(qvalue, lfc), if (length(ruv_ids)) list(ruv = sort(unique(ruv_ids))),
+            # KIT-325: the deciding column is part of the selection when it is not Storey's q-value (earlier identities stand)
+            if (!identical(significance_column, "fdr_qvalue")) list(significance = significance_column)), algo = "sha256"),
         "DA-display-selection-v2", manager$.context$software)
     store <- manager$.context$store
     hit <- resolveSavedWorkflowEntity(store, "scientific_product", identity)
@@ -1636,8 +1651,8 @@ resolveDIAResultSelection <- function(manager, reference, qvalue, lfc, ruv_ids =
         metadata = metadata, write_fn = function(path, restoration) {
             writer <- openWorkflowTableWriter(path, restoration, store$progress)
             on.exit(abortWorkflowTableWriter(writer), add = TRUE)
-            streamSavedWorkflowTable(scope, c("fdr_qvalue", "log2FC", "raw_pvalue", if (!is.null(counts$not_tested_ruv)) id_column), function(data, offset, row_names) {
-                significant <- !is.na(data$fdr_qvalue) & data$fdr_qvalue < qvalue
+            streamSavedWorkflowTable(scope, unique(c(significance_column, "log2FC", "raw_pvalue", if (!is.null(counts$not_tested_ruv)) id_column)), function(data, offset, row_names) {
+                significant <- !is.na(data[[significance_column]]) & data[[significance_column]] < qvalue
                 # Preserve the existing DuckDB display comparison for NaN effects.
                 up <- significant & ((!is.na(data$log2FC) & data$log2FC > lfc) | is.nan(data$log2FC))
                 down <- significant & !is.na(data$log2FC) & data$log2FC < -lfc

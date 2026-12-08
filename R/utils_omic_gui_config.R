@@ -324,7 +324,7 @@ omicGuiConfigSchema <- function() {
             download = "named_list"),
         da_optional = c(status_keys = "chr", nouns = "named_chr", status_text = "ref", preflight = "ref",
             preflight_first = "lgl1", contrast_entries = "ref", contrast_entry = "ref", plugins = "named_chr",
-            ruv_omic = "chr1"),
+            ruv_omic = "chr1", significance_choice = "lgl1"),
         # `editable`: the formula input (its label, default and help); otherwise the model shown (its heading,
         # output and help), with its text and realised formula by type when present.
         da_model = c(editable = "lgl1", help = "chr"),
@@ -2355,7 +2355,9 @@ omicGuiFeatureDa <- function(prefix, values) {
             download = paste0(prefix, "-da-download"), results_tabs = paste0(prefix, "-da-results-tabs")),
         model = list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
             help = "Formula fetched from S4 object @args if available"),
-        threshold = list(label = "Q-value Threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
+        # KIT-325 (VAL-714): the label no longer names one method; DRAFT WORDING FOR THE OWNER.
+        threshold = list(label = "FDR threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
+        significance_choice = TRUE,
         lfc = list(label = "Log Fold-Change Cutoff:", value = 0, min = 0, max = 2, step = 0.1, tested = TRUE),
         columns = values$columns, summary = values$summary, nouns = values$nouns,
         tabs = c(volcano = "Volcano Plot", heatmap = "Heatmap", table = "DA Results Table"),
@@ -2604,7 +2606,9 @@ omicGuiProteomicsDa <- function() {
             results_tabs = "prot-da-results-tabs"),
         model = list(editable = TRUE, label = "Model Formula:", default = "~ 0 + group",
             help = "Formula fetched from S4 object @args"),
-        threshold = list(label = "Q-value Threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
+        # KIT-325 (VAL-714): the label no longer names one method; DRAFT WORDING FOR THE OWNER.
+        threshold = list(label = "FDR threshold:", value = 0.05, min = 0.001, max = 0.2, step = 0.005),
+        significance_choice = TRUE,
         lfc = list(label = "Log Fold-Change Cutoff:", value = 0, min = 0, max = 2, step = 0.1, tested = TRUE),
         columns = list(id_slot = "protein_id_column", fold_change = "log2FC", pvalue = "raw_pvalue",
             significance = "fdr_qvalue"),

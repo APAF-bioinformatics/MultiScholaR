@@ -156,3 +156,51 @@ test_that("(KIT-333 T2c) the interactive metabolomics and lipidomics volcanoes p
         expect_equal(sort(widget$x$data$table$negLog10PValue), sort(signif(-log10(long$raw_pvalue), 4)), info = omic)
     }
 })
+
+test_that("(KIT-333 T2d) after KIT-325 the line follows the column that decided (Benjamini-Hochberg), not fdr_qvalue", {
+    long <- kit333VolcanoLong()
+    bh <- stats::p.adjust(long$raw_pvalue, "BH")
+    long$fdr_qvalue <- 0.5 * bh                      # Storey's column calls one more feature than BH does
+    long$fdr_value_bh <- bh
+    long$fdr_value_bh_adjustment <- bh
+    long$significant <- ifelse(bh < 0.05, ifelse(long$logFC > 0, "Up", "Down"), "NS")
+    expect_gt(sum(long$fdr_qvalue < 0.05), sum(bh < 0.05))
+    line <- -log10(max(long$raw_pvalue[bh < 0.05]))
+    checkLine <- function(plot, heights, info) {
+        expect_equal(kit333LineHeight(plot), line, info = info)
+        expect_true(all(heights[bh < 0.05] >= line - 1e-12), info = info)
+        expect_true(all(heights[bh >= 0.05] < line), info = info)     # no grey point above the line
+    }
+    metab <- generateMetabDAVolcanoStatic(list(da_metabolites_long = cbind(long, metabolite_id = paste0("M", 1:20),
+        metabolite_name = "", assay = "A1"), da_significance_method = "bh"), "groupB-groupA", "A1", 0.05, 1, FALSE)
+    checkLine(metab, metab$data$neg_log10_q, "metab")
+    lipid <- generateLipidDAVolcanoStatic(list(da_lipids_long = cbind(long, lipid_id = paste0("L", 1:20),
+        lipid_name = "", assay = "A1"), da_significance_method = "bh"), "groupB-groupA", "A1", 0.05, 1, FALSE)
+    checkLine(lipid, lipid$data$neg_log10_q, "lipid")
+    prot_long <- cbind(long, Protein.Ids = paste0("P", 1:20))
+    names(prot_long)[names(prot_long) == "logFC"] <- "log2FC"
+    prot <- generateProtDAVolcanoStatic(list(da_proteins_long = prot_long, da_significance_method = "bh"),
+        "groupB-groupA", 0.05, 1, FALSE)
+    checkLine(prot, prot$data$neg_log10_q, "prot")
+})
+
+test_that("(KIT-333 T1d) the pair plot carries the share computed directly", {
+    skip_if_not_installed("mixOmics")
+    skip_if_not_installed("GGally")
+    x <- t(kit333MissingMatrix())
+    design <- data.frame(Sample_ID = colnames(x), group = rep(c("A", "B"), 6), stringsAsFactors = FALSE)
+    plot <- kit333Quiet(plotPcaGgpairs(x, design, grouping_variable = "group", sample_id_column = "Sample_ID", ncomp = 2))
+    expect_true(sprintf("PC1 (%d%%)", round(100 * kit333DirectShareOne(t(x)))) %in% names(plot$data))
+})
+
+test_that("(KIT-333 T2e) the combined metabolomics view draws one line per assay panel from that panel's rows", {
+    long <- rbind(kit333VolcanoLong(list(metabolite_id = paste0("M", 1:20), metabolite_name = "", assay = "A1")),
+        kit333VolcanoLong(list(metabolite_id = paste0("N", 1:20), metabolite_name = "", assay = "A2")))
+    long$raw_pvalue[21:40] <- long$raw_pvalue[21:40] * 1e3         # the second panel has fewer significant features
+    long$fdr_qvalue[21:40] <- pmin(1, stats::p.adjust(long$raw_pvalue[21:40], "BH"))
+    lines <- volcanoThresholdLines(long, 0.05)
+    expect_identical(lines$assay, c("A1", "A2"))
+    expect_equal(lines$yintercept, c(-log10(max(long$raw_pvalue[1:20][long$fdr_qvalue[1:20] < 0.05])),
+        -log10(max(long$raw_pvalue[21:40][long$fdr_qvalue[21:40] < 0.05]))))
+    expect_false(lines$yintercept[[1L]] == lines$yintercept[[2L]])
+})

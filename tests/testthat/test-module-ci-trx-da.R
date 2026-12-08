@@ -69,7 +69,7 @@ test_that("MCI-031.2 several pairwise contrasts run on one fit and are offered b
   expect_true(all(file.exists(file.path(fixture$paths$da_output_dir, c("de_results_Sera_vs_RPMI.csv", "de_results_RPMI_vs_Sera.csv", "top_de_genes.tsv")))))
 })
 
-test_that("MCI-031.3 the volcanoes: the static one is the notebook's on FDR (BH); the interactive status is FDR (BH) < 0.05 with no lfc test", {
+test_that("MCI-031.3 the volcanoes: the static one is at the raw p-value height with FDR (BH) calls; the interactive status is FDR (BH) < 0.05 with no lfc test", {
   skipWithoutTrxDeclReference()
   fixture <- module_ci_trx_project(module_ci_trx_corpus())
   out <- module_ci_trx_tabs_journey(fixture)
@@ -101,5 +101,5 @@ test_that("MCI-031.4 the DA tab under the transcriptomics profile names the mode
     "trx-da-results-tabs", "de-formula_display")) expect_match(html, text, fixed = TRUE)
   expect_false(grepl("Q-value|q-value|TREAT|\\blimma\\b|Heatmap|Load Filtered Session", html))
   lipid <- htmltools::renderTags(mod_lipid_da_ui("de"))$html
-  for (text in c("Q-value Threshold:", "Heatmap", "lipid-da-run", "Load Filtered Session")) expect_match(lipid, text, fixed = TRUE)
+  for (text in c("FDR threshold:", "Heatmap", "lipid-da-run", "Load Filtered Session")) expect_match(lipid, text, fixed = TRUE)
 })

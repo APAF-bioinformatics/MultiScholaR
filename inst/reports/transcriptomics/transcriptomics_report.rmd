@@ -150,8 +150,9 @@ for (path in tables) {
 ```
 
 ```{r volcanoes, results = "asis"}
+# DRAFT WORDING FOR THE OWNER (KIT-333): the caption names the raw p-value axis
 for (path in list.files(summary_file("Publication_figures", "Volcano_Plots"), pattern = "\\.png$", full.names = TRUE)) {
-  cat(sprintf("![Volcano plot (-log10 FDR (BH)): %s](%s)\n\n", sub("^volcano_plot_(.*)\\.png$", "\\1", basename(path)), path))
+  cat(sprintf("![Volcano plot (-log10 p-value; colours and dashed line at FDR (BH) below the threshold): %s](%s)\n\n", sub("^volcano_plot_(.*)\\.png$", "\\1", basename(path)), path))
 }
 for (path in list.files(summary_file("Publication_figures", "NumSigDeMolecules"), pattern = "\\.png$", full.names = TRUE)) {
   cat(sprintf("![Significance summary: %s](%s)\n\n", sub("^summary_barplot_(.*)\\.png$", "\\1", basename(path)), path))

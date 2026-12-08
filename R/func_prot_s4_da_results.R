@@ -133,7 +133,7 @@
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          checkParamsObjectFunctionSimplify(theObject, "fdr_column", "fdr_qvalue")
+          checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn())
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -212,7 +212,7 @@
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          "fdr_qvalue"
+          daSignificanceColumn()
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {

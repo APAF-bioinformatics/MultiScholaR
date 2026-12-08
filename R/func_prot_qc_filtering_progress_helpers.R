@@ -305,11 +305,15 @@ updateProteinFiltering <- function(data, step_name,
           # after the peptide-level accession cleanup (DIA with limpa) re-keyed the peptides by one accession per group,
           # when its accession is an entry of a retained group (a shared accession can keep a row of a removed group,
           # so the total is an upper bound there).
-          entries <- unlist(strsplit(normaliseProteinGroupText(retained_ids), ";", fixed = TRUE))
+          # The carried keys are read like the retained ids (count-prefixed group text, as on the DIA route with iq).
+          carried_keys <- normaliseProteinGroupText(carried_keys)
+          retained_ids <- normaliseProteinGroupText(retained_ids)
+          entries <- unlist(strsplit(retained_ids, ";", fixed = TRUE))
           entries <- unique(cleanKey(entries[!startsWith(entries, "REV__")]))
           direct <- carried_keys %in% retained_ids | cleanKey(carried_keys) %in% cleanKey(retained_ids)
           via_entries <- vapply(strsplit(carried_keys, ";", fixed = TRUE), \(k) any(cleanKey(k) %in% entries), logical(1))
-          keep <- direct | via_entries
+          # A row without a key (NA) cannot be told from a removed protein: it stays, so the total is an upper bound.
+          keep <- direct | via_entries | is.na(carried_keys)
           if (any(keep)) {
             carried_table <- carried_table[keep, , drop = FALSE]
             carried_total <- sum(carried_table$n_peptides)
@@ -880,7 +884,10 @@ newDIAFilteringAccumulator <- function(prototype, protein_column) {
             names(out)[[2L]] <- name
             dplyr::arrange(out, .data$Run)
         }
-        list(summary = structure(list(is_protein_quant = FALSE, proteins = length(proteins),
+        # KIT-324: the total is the number of protein groups (the active protein key, as the analysis record and the
+        # protein-level steps count them); after the accession cleanup two groups can name the same accession, and the
+        # distinct `Protein.Ids` then undercounted the groups (1516 against 1518).
+        list(summary = structure(list(is_protein_quant = FALSE, proteins = length(state$values[[protein_column]]),
             proteins_per_run = per_run(state$proteins, "n_proteins"),
             total_peptides = length(state$pairs), peptides_per_protein = per_protein,
             peptides_per_run = per_run(state$peptides, "n_peptides")), class = "DIAFilteringSummary"),
