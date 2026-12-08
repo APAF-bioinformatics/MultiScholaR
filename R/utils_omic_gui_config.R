@@ -1907,7 +1907,23 @@ omicGuiRuvTexts <- function(features) {
         diag_axis_product = "Standard error with the factors relative to without (1 = no change)",
         diag_axis_before = "Before the removal",
         diag_axis_after = "After the removal",
-        diag_table_group = "Group")
+        diag_table_group = "Group",
+        # KIT-331 (VAL-810): the residual degrees of freedom of the differential model. DRAFTS for the owner (VAL-41); one
+        # template per sentence, only numbers and names are filled in (`daResidualDfLines`). Itemised line: the df, the
+        # samples, the fitted values, then the groups, the factors, the batch, other terms (their names).
+        da_df_itemised = paste("Residual degrees of freedom of the differential model: %s. %s samples, minus %s fitted",
+            "values: %s for the groups, %s for the unwanted-variation factors, %s for batch, %s for other terms."),
+        # 1 to 3 left: the df, degree(s), is/are, the feature, the df, the 95 % range (low, high), the features.
+        da_df_low = paste("Only %s residual %s of freedom %s left. The variance of each %s is then poorly known: with %s",
+            "the true variance can lie anywhere from %s to %s times the estimate (95 %% range), so the test has little",
+            "power to detect differences and leans on the spread shared across all %s. Fewer unwanted-variation factors or",
+            "batch terms, or more samples, leave more."),
+        # none left: the fitted values, the samples.
+        da_df_none = paste("The model fits %s values to %s samples, so nothing is left to estimate the spread of the data",
+            "and no test can be run for this model. Use fewer unwanted-variation factors or batch terms, or a smaller formula."),
+        da_df_units = paste("With technical replicates the test is carried by %s biological units, so the residual degrees",
+            "of freedom counted between them are %s."),
+        da_df_not_computable = "The residual degrees of freedom could not be counted for this model (%s).")
 }
 
 #' The new design's fields in words, for the saved study parameters, the report's methods paragraph and the record's

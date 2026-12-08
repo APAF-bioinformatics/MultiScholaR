@@ -1991,6 +1991,10 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
                 }
+                # KIT-331 (VAL-810): the residual degrees of freedom of the matrix this assay's fit used (a record only).
+                accepted$model$da_residual_df[[assay]] <- omicsDaResidualDfRecord(fit$fit, design, parameters$formula,
+                    object@sample_id, object@group_id, object@technical_replicate_id,
+                    batch_column = object@args$ruvBatchDeclaration$ruv_batch_column, removed_k = legacy$k_apply)
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE)
                     list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
@@ -2110,6 +2114,10 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                     accepted$model$block_reason[[assay]] <- fit$fit$block_reason
                     accepted$model$uses_duplicate_correlation[[assay]] <- isTRUE(fit$fit$uses_duplicate_correlation)
                 }
+                # KIT-331 (VAL-810): the residual degrees of freedom of the matrix this assay's fit used (a record only).
+                accepted$model$da_residual_df[[assay]] <- omicsDaResidualDfRecord(fit$fit, ruv_input$design_matrix,
+                    ruv_input$formula_string, object@sample_id, object@group_id, object@technical_replicate_id,
+                    batch_column = ruv_factors[[assay]][["ruv_batch_column", exact = TRUE]])
                 # Decision M29: an assay with W in the model forms each comparison's standard error exactly; KIT-320: so does an
                 # assay whose entry declares the batch alone in the model (`ruv_batch_se`).
                 contrasts_fit <- if (is.null(ruv_factors[[assay]]$W) &&
@@ -2967,6 +2975,13 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
         adjustment[[assay]] <- adjustment[[assay]] %||% entry$model$ruv_df_adjustment[[assay]]
     }
     if (length(adjustment)) model$ruv_df_adjustment <- adjustment
+    # KIT-331 (VAL-810): the residual degrees of freedom of each assay's fit, from the first comparison that holds it (every
+    # comparison reads the one saved fit)
+    residual <- list()
+    for (entry in results) for (assay in names(entry$model$da_residual_df)) {
+        residual[[assay]] <- residual[[assay]] %||% entry$model$da_residual_df[[assay]]
+    }
+    if (length(residual)) model$da_residual_df <- residual
     manifest <- c(list(schema = paste0(binding$prefix, ".da_results.v2"), source = source),
         stats::setNames(list(metadata$slots[[binding$id_slot]]), binding$id_slot),
         list(sample_id = metadata$slots$sample_id, assays = metadata$assay_names, contrasts = contrasts, results = results,

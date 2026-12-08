@@ -432,6 +432,11 @@ setMethod(
         treat_applied = FALSE, treat_lfc_cutoff_requested = as.double(treat_lfc_cutoff))
       if (length(batch_lost)) da_model$batch_not_estimable <- list(count = length(batch_lost),
         reason = "batch not estimable for this feature", not_tested = batch_lost)
+      # KIT-331 (VAL-810): the residual degrees of freedom of this model, itemised; the correction mode's removed factors
+      # leave the df as they do in the test (`ruvAdjustFitForRemovedFactors`). A record only: nothing here stops the DA.
+      da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_used, theObject@group_id, batch_column,
+        removed_k = limpa_adjustment$k_apply, technical_replicate_id = theObject@technical_replicate_id,
+        samples = samples_in_model)
       if (limpa_adjustment$k_recorded > 0L) {
         limpa_adjustment$not_tested_by_ruv <- limpa_adjustment$not_tested # VAL-531: every one is a protein the correction left no degree of freedom
         da_model$ruv_df_adjustment <- limpa_adjustment[c("status", "k_apply", "k_recorded", "note", "caveat", "not_tested", "not_tested_by_ruv")]
@@ -490,6 +495,11 @@ setMethod(
       da_model$batch_not_estimable <- list(count = length(contrasts_results$features_batch_not_estimable),
         reason = "batch not estimable for this feature", not_tested = contrasts_results$features_batch_not_estimable)
     }
+    # KIT-331 (VAL-810): the residual degrees of freedom of the model the classic route fitted (the legacy route's removed
+    # factors leave the df, VAL-499), from the same design and formula; a record only.
+    da_model$da_residual_df <- daModelResidualDf(theObject@design_matrix, formula_string, theObject@group_id,
+      ruv_model$declaration$ruv_batch_column, removed_k = ruv_adjustment$k_apply,
+      technical_replicate_id = theObject@technical_replicate_id, samples = colnames(protein_quant_matrix))
     # KIT-201 (D3): the legacy test records the TREAT moderation it ran under (the replay rule marker); the declared
     # designs' and limpa's records carry none (their TREAT already had the settings, or there is no TREAT step).
     if (is.null(ruv_model)) {

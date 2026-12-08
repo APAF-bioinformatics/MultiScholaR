@@ -113,6 +113,11 @@ if (!no_ruv && identical(overlay$ruv_mode %||% ruv$ruv_mode, "manual")) {
 
 Differential expression was tested with the edgeR quasi-likelihood F-test: dispersions were estimated with estimateDisp (robust = TRUE), the model was fitted with glmQLFit (robust = TRUE), and each contrast was tested with glmQLFTest on that one fit. The realised model formula was `r value(model$formula_used %||% overlay$s4_formula_string)`. P-values were adjusted with the Benjamini-Hochberg method, and genes with a false discovery rate (FDR, BH) below `r value(fdr_threshold)` were called significant. No fold-change threshold was tested; fold-change lines in the figures are visual guides.
 
+```{r residual-df-text, results = "asis"}
+# KIT-331 (VAL-810): the residual degrees of freedom of the differential model, from the analysis record.
+cat(MultiScholaR:::daResidualDfReportParagraph(report_source_dir, "genes"), "\n")
+```
+
 ## Integration export (RUVIII)
 
 ```{r ruviii-text, results = "asis"}

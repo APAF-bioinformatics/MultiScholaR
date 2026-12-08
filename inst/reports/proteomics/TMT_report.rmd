@@ -720,6 +720,8 @@ FormatDEDetails <- function(numbers) {
   pvalue_text <- ReportPvalueClause(treat_state)
   # KIT-236 (D11): the FDR method of each comparison where the record names it, else the rule.
   fdr_text <- ReportFdrSentence(numbers)
+  # KIT-331 (VAL-810): the residual degrees of freedom of the DA model, from the analysis record (a paragraph, or nothing for a record without it)
+  residual_df_text <- MultiScholaR:::daResidualDfReportParagraph(get0("report_source_dir", ifnotfound = NULL), "proteins")
   # KIT-236 (D10): the technical-replicate block, when the record holds it.
   block_text <- ReportBlockClause(numbers, per_assay = FALSE)
   
@@ -747,7 +749,7 @@ with q-values less than {ui_q_val_thresh}.
 Volcano plots of differentially expressed proteins across all groups are shown 
 in Figure 3, with a threshold of q-value < {ui_q_val_thresh} and no log fold-change 
 threshold. Full details of all proteins are provided in the supplementary results
-table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.",
+table DA_results_{params$omic_type}.xlsx within the Publication_tables folder.{residual_df_text}",
 .trim = FALSE)
 }
 ```

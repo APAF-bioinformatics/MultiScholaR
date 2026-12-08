@@ -211,6 +211,7 @@ Collate:
     'func_prot_limpa_qc_helpers.R'
     'func_prot_norm_optimization_helpers.R'
     'func_general_ruv_factor_count.R'
+    'func_da_residual_df.R'
     'func_ruv_first_pass.R'
     'func_ruv_diagnostics.R'
     'func_general_ruv_da_adjustment.R'
