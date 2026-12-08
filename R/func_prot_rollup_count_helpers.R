@@ -205,8 +205,12 @@ countProteinsPerRun <- function(data) {
 countUniqueProteins <- function(data) {
   if (isS4(data)) {
     if ("peptide_data" %in% slotNames(data)) {
-      return(data@peptide_data |> 
-             distinct(Protein.Ids) |> 
+      # KIT-324: a peptide object counts its active protein key (the protein groups of DIA data), as the saved
+      # filtering summary does; an object whose key is not a column of its data counts `Protein.Ids` as before.
+      key <- if ("protein_id_column" %in% slotNames(data) && length(data@protein_id_column) == 1L &&
+        data@protein_id_column %in% names(data@peptide_data)) data@protein_id_column else "Protein.Ids"
+      return(data@peptide_data |>
+             distinct(.data[[key]]) |>
              nrow())
     }
     if ("protein_quant_table" %in% slotNames(data)) {
