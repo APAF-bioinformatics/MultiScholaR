@@ -4,6 +4,10 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-332). The scripted proteomics analysis now writes its interactive volcano plots
+   (the `Interactive_Volcano_Plots` folder). Since March 2026 the writer stopped with an error whenever every plotted
+   protein had counts, so the folder stayed empty; the app's own interactive volcano was not affected. No result or
+   table changes.
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and
