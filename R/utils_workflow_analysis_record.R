@@ -955,7 +955,12 @@ workflowReplayRuleMarkers <- list(
     # KIT-320 (VAL-651 (3)): a RUV step of a batch design without factors declares the exact per-comparison standard
     # error in the state ("exact_per_comparison"); records made before tested the batch alone with contrasts.fit
     # ("contrasts_fit"). Classic, limpa, lipidomics and metabolomics RUV steps (not transcriptomics: edgeR is exact).
-    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"))
+    ruv_batch_se = list(option = "MultiScholaR.ruv_batch_se", current = "exact_per_comparison", earlier = "contrasts_fit"),
+    # KIT-335 (VAL-822, A-19): the lipid and metabolite intensity filter keeps a feature when, in at least one counted
+    # group, its share of values below the cutoff is under the proportion ("group_aware"); records made before took that
+    # share over all the design's samples at once ("all_samples"), which removed a feature low in one group only.
+    intensity_filter_share = list(option = "MultiScholaR.intensity_filter_share", current = "group_aware",
+        earlier = "all_samples"))
 
 #' Whether TREAT takes the moderated test's trend and robust settings (KIT-201, VAL-131): TRUE under the current rule,
 #' FALSE only while a DA recorded before the change replays (`workflowReplayRuleMarkers$treat_moderation`).

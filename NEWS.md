@@ -4,6 +4,14 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-335, VAL-822). The lipidomics and metabolomics intensity filter now keeps a feature
+   when, in at least one experimental group, fewer than the set share of its samples are below the intensity cutoff
+   (50% by default; a sample with no value is not counted as below), instead of counting all samples together. A feature
+   present in one group only, for example cholesterol in the medium but not the serum, is no longer removed for being low in exactly half of
+   all samples; a feature low in every group is still removed. A group where the feature has no value at all does not keep it. The
+   Intensity Cutoff Percentile slider now starts at 1%, the value the shipped settings use (it started at 10%), so an
+   untouched default is recorded as the default and no longer as "user_set". Records made before this change replay with the
+   earlier rule (marker intensity_filter_share).
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and

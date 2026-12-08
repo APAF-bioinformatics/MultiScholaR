@@ -133,8 +133,9 @@ k217Param <- function(record, state, name) {
 k217Earlier <- list(MultiScholaR.intensity_filter_missing = "not_counted")
 
 # The kept sets of ticket 5.6 (T2 on the commit before the fix: today's rule).
-k217HeadDefault <- c("F1", "F4", "F5", "F7", "F8", "F9")
-k217HeadG2 <- c("F1", "F5", "F7", "F9")
+# KIT-335 (VAL-822): the share of low values is judged within each group, so F2 (low in A, high in B) is kept.
+k217HeadDefault <- c("F1", "F2", "F4", "F5", "F7", "F8", "F9")
+k217HeadG2 <- c("F1", "F2", "F5", "F7", "F9")
 k217Base <- c("F1", "F3", "F4", "F5", "F6", "F7", "F8", "F9")
 
 # ---- T1: the exported helpers ----------------------------------------------------------------------------------------
@@ -226,7 +227,7 @@ for (omic in c("lipid", "metab")) {
       if (!is.null(m)) expect_equal(m$value, 2)
       if (!is.null(g)) expect_equal(g$value, 1)
       expect_equal(unname(run$value$removed_missing[["LCMS_Pos"]]), 2)
-      expect_equal(unname(run$value$removed_low[["LCMS_Pos"]]), 2)
+      expect_equal(unname(run$value$removed_low[["LCMS_Pos"]]), 1)
     })
   }
 }
