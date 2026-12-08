@@ -298,10 +298,20 @@ updateProteinFiltering <- function(data, step_name,
         carried_total <- filtering_progress@total_peptides[length(filtering_progress@total_peptides)]
         carried_table <- filtering_progress@peptides_per_protein[[length(filtering_progress@peptides_per_protein)]]
         retained_ids <- if (saved_summary) data$protein_ids else NULL
-        if (length(retained_ids) && is.data.frame(carried_table) && nrow(carried_table) &&
-            any(as.character(carried_table$Protein.Ids) %in% retained_ids)) {
-          carried_table <- carried_table[as.character(carried_table$Protein.Ids) %in% retained_ids, , drop = FALSE]
-          carried_total <- sum(carried_table$n_peptides)
+        if (length(retained_ids) && is.data.frame(carried_table) && nrow(carried_table)) {
+          carried_keys <- as.character(carried_table$Protein.Ids)
+          keep <- carried_keys %in% retained_ids
+          if (!any(keep)) {
+            # The peptide-level accession cleanup (DIA with limpa) re-keys the peptides by one accession per group; a
+            # peptide row stays when its accession is an entry of a retained group (a shared accession can keep a row
+            # of a removed group, so the total is an upper bound there).
+            entries <- unlist(strsplit(normaliseProteinGroupText(retained_ids), ";", fixed = TRUE))
+            keep <- carried_keys %in% entries[!startsWith(entries, "REV__")]
+          }
+          if (any(keep)) {
+            carried_table <- carried_table[keep, , drop = FALSE]
+            carried_total <- sum(carried_table$n_peptides)
+          }
         }
         filtering_progress@total_peptides <- c(
           filtering_progress@total_peptides,

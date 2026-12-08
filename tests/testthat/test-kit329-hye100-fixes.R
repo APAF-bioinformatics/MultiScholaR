@@ -121,10 +121,16 @@ test_that("(KIT-329 T4) a protein step that removes proteins removes their pepti
     progress <- owner$filtering_progress
     expect_identical(progress@total_peptides, c(10, 7))
     expect_identical(progress@peptides_per_protein[[2L]]$Protein.Ids, c("P1", "P3"))
+    # peptides keyed by one accession per group (the limpa route after its accession cleanup), proteins keyed by group
+    owner$filtering_progress@peptides_per_protein[[2L]] <- data.frame(Protein.Ids = c("P1", "P2", "P3"),
+        n_peptides = c(5, 3, 2), stringsAsFactors = FALSE)
+    summary$protein_ids <- c("1/sp|P1|A_HUMAN", "2/sp|P3|C_HUMAN/reverse_sp|P2|B_HUMAN")
+    kit329Quiet(updateProteinFiltering(summary, "11b_by_accession", progress_owner = owner))
+    expect_identical(owner$filtering_progress@total_peptides[[3L]], 7)
     # a summary without its protein ids carries the earlier step forward, as before
     summary$protein_ids <- NULL
     kit329Quiet(updateProteinFiltering(summary, "12_next", progress_owner = owner))
-    expect_identical(owner$filtering_progress@total_peptides, c(10, 7, 7))
+    expect_identical(owner$filtering_progress@total_peptides, c(10, 7, 7, 7))
 })
 
 test_that("(KIT-329 T5) the peptide intensity preview waits for an input the browser has not sent, and still names a bad one", {
