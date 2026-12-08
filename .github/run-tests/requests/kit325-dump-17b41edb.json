@@ -1,0 +1,40 @@
+{
+  "requested_by": "KIT-325 dump run (coordinator-approved 2026-12-08): frozen-capture dumps of the DA tab, saved-DA and enrichment-tab files on head 17b41edb (kit-324 and staging merged); nothing applied by the run",
+  "label": "KIT-325 oracle dumps",
+  "package_commit": "17b41edb113a6aab4586584098d233fc6d02e538",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": ["out-omic-da-modu", "test-omic-da-module.R", "MULTISCHOLAR_KIT106_W1_DUMP"],
+      "out": "out-omic-da-modu",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": ["out-workflow-sav", "test-workflow-saved-da.R", "MULTISCHOLAR_KIT112_W1_DUMP"],
+      "out": "out-workflow-sav",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    },
+    {
+      "path": "docs/qa/workflow-execution/kit/val-410/dump-run.R",
+      "args": ["out-omic-enrich", "test-omic-enrich-module.R", "MULTISCHOLAR_KIT107_W1_DUMP"],
+      "out": "out-omic-enrich",
+      "out_pattern": "\\.(tsv|txt|dump)$",
+      "timeout_minutes": 90
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
