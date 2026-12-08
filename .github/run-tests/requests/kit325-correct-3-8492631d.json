@@ -1,0 +1,41 @@
+{
+  "requested_by": "KIT-325 single correction run (coordinator-approved 2026-12-09): head 8492631d against base 2f1f02ff; the affected template-loading tests, test-omic-da-module.R and test-kit325; no check",
+  "label": "KIT-325 correction run 3",
+  "package_commit": "8492631d1eb97a31b3cabb64e721dbf5ec91cbb8",
+  "base_commit": "2f1f02ff23b5293ea053163e333c65fd166d3f15",
+  "tools_ref": "",
+  "tests": [
+    "test-kit215-not-tested-lists.R",
+    "test-go-propagation.R",
+    "test-enrichment-significance.R",
+    "test-kit205-enrichment-background.R",
+    "test-kit236-report-sentences.R",
+    "test-kit227-report-ruv-sentences.R",
+    "test-prot-summary-report-templates.R",
+    "test-kit259b-second-correction.R",
+    "test-kit266-limpa-combined-qc-figure.R",
+    "test-kit272-prot-box-panel-text.R",
+    "test-kit276-ruv-superseded.R",
+    "test-kit320-batch-exact-se.R",
+    "test-kit219-enrichment-files-current.R",
+    "test-kit234-workbooks-withdrawn.R",
+    "test-kit245-github-push-safety.R",
+    "test-kit204-prot-da-not-tested.R",
+    "test-kit220-da-threshold-consumers.R",
+    "test-kit280-prot-threshold-values.R",
+    "test-omic-da-module.R",
+    "test-kit325-da-significance-method.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {
+    "test-omic-da-module.R": 90
+  },
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
