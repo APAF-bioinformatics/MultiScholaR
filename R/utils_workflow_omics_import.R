@@ -640,6 +640,9 @@ importOmicsTables <- function(request, config) {
         validation = validation, artifacts = artifacts, sanitized = sanitized$sanitized)
     # KIT-118 M3: the zero counts by assay, present only when a zero was read as missing.
     if (length(zeros)) result$zeros_as_missing <- zeros
+    # KIT-326: the negative-intensity handling applied (lipid and metab; "missing" when the request names none). The column
+    # mapping records it only when the request names one, because the frozen import digests hash the mapping.
+    if (!is.null(negative_handling)) result$negative_handling <- negative_handling
     # KIT-326 (VAL-754): the negative cells set to missing, by assay, and the features named; in the processing log too.
     if (length(negative)) {
         result$negative_as_missing <- negative

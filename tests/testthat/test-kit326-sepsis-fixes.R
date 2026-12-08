@@ -302,7 +302,9 @@ test_that("KIT-326 (1): an unknown negative_handling is refused, and the handlin
         payload <- importOmicsTables(k326Request(assay, samples, "refuse"), omicGuiConfig(omic))
         expect_identical(payload$column_mapping$negative_handling, "refuse", info = omic)
         # A request that names no handling is imported as before (the frozen import digests include the column mapping).
-        expect_null(importOmicsTables(k326Request(assay, samples), omicGuiConfig(omic))$column_mapping$negative_handling)
+        plain <- importOmicsTables(k326Request(assay, samples), omicGuiConfig(omic))
+        expect_null(plain$column_mapping$negative_handling)
+        expect_identical(plain$negative_handling, "missing", info = omic)  # the applied default, in a field the digests do not hash
     }
 })
 
