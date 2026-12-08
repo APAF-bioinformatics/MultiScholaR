@@ -33,24 +33,24 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
 }
 
 omicDesignFrozen <- list(
-    lipid_frame = "a3214ee64f7b40c3f5e10e8f0bcd0be51ea96b1c860efea1c323ce19db85fd10",
+    lipid_frame = "abb8052ba0820b03753cf9b4ee2ced8be5904121b72823fd3f9029ab4e9ab7a1",
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "e48eb8abd7bfb62e70c5a9e12ad1085ea61d4b4a8a67b501d7b4ec418ffb33a5",
-    trx_builder = "3c71c4d28f02a7608042badbb51eaa265c2bbe52dc5b23d8dd53c4cda50ad50e",
-    builder = "f2a0de256f953a068f4d699d4680782b41c6ad317ca4e94ca7329cf4641db742",
+    trx_frame = "ef20e5fa51280dc364ace8b299b8902ae293b7156a7e81a2dbf49094c321e099",
+    trx_builder = "8fb9424e17fb3dfcd82ec76e3a8a5ea6b730fae733e154b890c4f5f42621498d",
+    builder = "e131102ca429ca1b7a666d2e3a8b68d45c5f6bc69be59139fdf4a0d173cf490a",
     modal_test = "b1acb5e622d9c60d2edc7acc66d0d2255129529a717b1273c3d05f2323df7b2f",
     modal_app = "2f465045936f7f8796cf0d16d34b9af52e5a7f6015b9e41375627529f343b3bb",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
     outputs = c("assays_preview", "builder-available_factors_display", "builder-contrast_factors_info",
         "builder-data_table", "builder-defined_contrasts_display", "builder-range_preview",
-        "builder-removed_samples_display", "builder-replicate_inputs", "builder-tech_rep_summary",
+        "builder-removed_samples_display", "builder-replicate_inputs", "builder-residual_df_line", "builder-tech_rep_summary",
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
-    metab_frame = "7aa69207a1ab712a85391950632da5224fbd0ad2163a5325d6bfedfefa948f39",
-    metab_builder = "2f7de751e12741a4b01aa06e88eec50dd2d6cc334324a6219853452c56530837",
+    metab_frame = "c299f3ca8e5ba500bc3400591bfaf7e6d15c70670e9d77989068a89ab809dc65",
+    metab_builder = "9f397a96c5e02361f30c873f4acb050dc879e9c1c9bcce2e23aeea2b3c887256",
     metab_modal_test = "817486e426077ff3c43e02e96e0dd08d7c667a9c6ba57a0226eb1cd62c4978e3",
     metab_modal_app = "40d0cadbecf809cc8c7cd64dce3547d92f2c66c6fb17fa3eca401c9834907b71")
 
