@@ -302,7 +302,8 @@
       log_q_value_column = lqm,
       log_fc_column = log2FC,
       q_val_thresh = as.double(da_q_val_thresh),
-      formula_string = "analysis_type ~ comparison"
+      formula_string = "analysis_type ~ comparison",
+      y_label = daVolcanoYLabel(qvalue_column)
     )
 
     return_list$volplot_plot <- volplot_plot

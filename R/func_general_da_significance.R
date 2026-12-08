@@ -48,6 +48,13 @@ daSignificanceShortLabel <- function(method = NULL) {
   if (identical(daSignificanceMethod(method), "storey")) "q-value (Storey)" else "adjusted p-value (BH)"
 }
 
+#' The y-axis label of the faceted proteomics volcano for the deciding column: the long-standing "-log10 q-value" for
+#' Storey's column, the adjusted-p-value label otherwise (KIT-325, VAL-714). DRAFT WORDING FOR THE OWNER.
+#' @noRd
+daVolcanoYLabel <- function(column) {
+  if (identical(daSignificanceMethodOfColumn(column), "storey")) "-log10 q-value" else paste("-log10", daSignificanceShortLabel("bh"))
+}
+
 #' The method a results list (or a manifest) was run with: `da_significance_method`, else the manifest's
 #' `parameters$significance_method`. Results that record none were made before the method was a setting, when Storey's
 #' q-value decided, so they read as `"storey"`; every new run records its method.

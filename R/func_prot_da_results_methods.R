@@ -47,6 +47,11 @@ setMethod(
 
     message(sprintf("   outputDaResultsAllContrasts: Processing %d contrasts", length(da_results_list_all_contrasts)))
 
+    # KIT-325 (VAL-714): the default deciding column comes from the results (as for the scripted output pair); results that
+    # record no method were decided by Storey's q-value. The app passes the column explicitly.
+    results_default_column <- daSignificanceColumn(daResultsSignificanceMethod(
+      if (length(da_results_list_all_contrasts)) da_results_list_all_contrasts[[1L]] else NULL))
+
     # Write results for each contrast with UNIQUE filenames
     for (contrast_name in names(da_results_list_all_contrasts)) {
       message(sprintf("   outputDaResultsAllContrasts: Writing files for contrast: %s", contrast_name))
@@ -163,7 +168,7 @@ setMethod(
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn())
+          checkParamsObjectFunctionSimplify(theObject, "fdr_column", results_default_column)
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -246,7 +251,7 @@ setMethod(
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          daSignificanceColumn()
+          results_default_column
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -354,7 +359,7 @@ setMethod(
 
           # KIT-325 (VAL-714): the table states which method decided (plain words; draft wording for the owner)
           combined_numsig_table$significance_method <- daSignificanceLabel(daSignificanceMethodOfColumn(
-            theObject@args$outputDaResultsAllContrasts$fdr_column %||% daSignificanceColumn()))
+            theObject@args$outputDaResultsAllContrasts$fdr_column %||% results_default_column))
 
           # Write the combined table
           table_path <- file.path(numsigde_dir, paste0(file_prefix, "_num_sig_da_molecules.tab"))

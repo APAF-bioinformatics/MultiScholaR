@@ -306,7 +306,8 @@ daAnalysisWrapperFunction <- function(
     log_q_value_column = lqm,
     log_fc_column = log2FC,
     q_val_thresh = as.double(da_q_val_thresh),
-    formula_string = "analysis_type ~ comparison"
+    formula_string = "analysis_type ~ comparison",
+    y_label = daVolcanoYLabel(qvalue_column)
   )
 
 
@@ -509,6 +510,7 @@ daAnalysisWrapperFunction <- function(
             protein_id_column = protein_id_column,
             input_title = "",
             fdr_threshold = da_q_val_thresh,
+            fdr_column = !!sym(qvalue_column),
             number_of_genes = 10
           )
         }))

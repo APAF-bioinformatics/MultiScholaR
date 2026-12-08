@@ -125,6 +125,10 @@ for (route in c("DIA", "LFQ", "TMT")) {
         # the old default column, asked for by name, and the stored setting, both give the Storey calls
         old <- kit325Da(object, qvalue_column = "fdr_qvalue")
         expect_identical(kit325Counted(old), kit325Up(old, "fdr_qvalue"))
+        # the faceted volcano's axis names the method that decided (audit R-3)
+        yLabel <- function(value) tryCatch(ggplot2::get_labs(value$volplot_plot)$y, error = function(e) value$volplot_plot$labels$y)
+        expect_identical(yLabel(default), "-log10 adjusted p-value (BH)")
+        expect_identical(yLabel(old), "-log10 q-value")
         stored <- kit325Da(kit325Object(route, list(deAnalysisParameters = list(da_significance_method = "storey"))))
         expect_identical(stored$da_significance_method, "storey")
         expect_identical(kit325Counted(stored), kit325Counted(old))
@@ -232,7 +236,9 @@ test_that("KIT-325 F-03: the scripted wrapper's output carries the column output
     # end to end: the paired output function runs on the wrapper's result (it stopped with "column not found" under a BH default)
     # The Glimma writer itself has an unrelated gene-names defect when every protein has counts (not touched here); a
     # stand-in reads the two columns the real writer reads from the table, so a missing column still stops the run.
+    glimma_calls <- 0L
     testthat::local_mocked_bindings(getGlimmaVolcanoProteomics = function(volcano_plot_tab, fdr_column, log2fc_column, ...) {
+        glimma_calls <<- glimma_calls + 1L
         dplyr::mutate(volcano_plot_tab, FDR = !!rlang::sym(fdr_column), logFC = !!rlang::sym(log2fc_column))
         invisible(NULL)
     }, .package = "MultiScholaR")
@@ -247,6 +253,8 @@ test_that("KIT-325 F-03: the scripted wrapper's output carries the column output
         theObject = kit325Object("DIA"), uniprot_tbl = uniprot_tbl, de_output_dir = file.path(root, "de"),
         publication_graphs_dir = file.path(root, "pub"), file_prefix = "de_proteins", plots_format = "png",
         args_row_id = "Protein.Ids", de_q_val_thresh = 0.05)))))
+    # the stand-in ran, so the column check above was reached (a skipped writer would pass without testing anything)
+    expect_gt(glimma_calls, 0L)
     # the formals that resolve the column are NULL, so the entry points take it from the results
     for (fun in list(outputDeAnalysisResults, outputDaAnalysisResults, writeInteractiveVolcanoPlotProteomicsMain)) {
         expect_null(formals(fun)$fdr_column)
