@@ -169,6 +169,7 @@ countStatDaGenesHelper <- function(
 #'   0.05 keeps scripted callers as before).
 #' @param p_value_column The name of the raw p-value column (tidyverse style), or NULL (the default); when given, rows
 #'   without a p-value are counted as Not tested (`countStatDaGenes`).
+#' @param q_value_column The column that decides significance (KIT-325; default \code{fdr_qvalue}, Storey's q-value).
 #' @export
 printCountDaGenesTable <- function(
   list_of_da_tables,
@@ -178,7 +179,8 @@ printCountDaGenesTable <- function(
   comparison_column = "comparison",
   expression_column = "expression",
   q_val_thresh = 0.05,
-  p_value_column = NULL
+  p_value_column = NULL,
+  q_value_column = fdr_qvalue
 ) {
   num_significant_da_genes_all <- purrr::map2(
     list_of_da_tables,
@@ -191,7 +193,8 @@ printCountDaGenesTable <- function(
         comparison_column = comparison_column,
         expression_column = expression_column,
         q_val_thresh = q_val_thresh,
-        p_value_column = {{ p_value_column }}
+        p_value_column = {{ p_value_column }},
+        q_value_column = {{ q_value_column }}
       )
     }
   ) |>
@@ -361,9 +364,9 @@ getSignificantData <- function(
   fdr_value_name <- rlang::as_name(rlang::enquo(fdr_value_column))
 
   selected_data <- logfc_tbl_all |>
-    mutate({{ log_q_value_column }} := -log10(fdr_qvalue)) |>
+    mutate({{ log_q_value_column }} := -log10({{ q_value_column }})) |>
     dplyr::select(
-      {{ row_id }}, {{ log_q_value_column }}, {{ q_value_column }}, dplyr::any_of(fdr_value_name),
+      {{ row_id }}, {{ log_q_value_column }}, {{ q_value_column }}, dplyr::any_of(c("fdr_qvalue", fdr_value_name)),
       {{ p_value_column }}, {{ log_fc_column }},
       {{ comparison_column }}, {{ expression_column }},
       {{ facet_column }}

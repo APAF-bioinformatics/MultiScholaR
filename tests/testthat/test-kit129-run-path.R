@@ -86,7 +86,7 @@ test_that("(item 1) a request runs the new design's declaration only when it nam
     # today's declarations are the registry's, unchanged
     expect_identical(entry("normalization-ruv")$parameters, diaNormalizationOperation()$parameters)
     expect_identical(entry("lipid_ruv")$parameters, omicsRuvParameterNames)
-    expect_identical(entry("lipid_da_contrast")$parameters, c("formula", "qvalue", "lfc", "contrast", "friendly_name"))
+    expect_identical(entry("lipid_da_contrast")$parameters, c("formula", "qvalue", "lfc", "contrast", "friendly_name", "significance_method")) # KIT-325
     # classic: the selector ruv_design
     classic <- kit129ProtParameters()
     expect_identical(pick("normalization-ruv", classic)$parameters, entry("normalization-ruv")$parameters)
@@ -164,7 +164,8 @@ test_that("(item 1) classic proteomics: the compute half runs the new design and
         new <- computeDIAReferenceNormalization(manager, source, declared)
         spec <- readDIAStateMetadata(manager, new$value$final)$data
         step <- list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, contrast = "a=grouptreated-groupcontrol",
-            annotations = spec$components$protein_id_table$entity_id, name = "a", comparison = "a")
+            annotations = spec$components$protein_id_table$entity_id, name = "a", comparison = "a",
+            significance_method = "bh") # KIT-325 (VAL-714)
         list(today = today, new = new, method = workflowSourceRuvDaMethod(manager, new$value$final),
             today_method = workflowSourceRuvDaMethod(manager, today$value$final),
             da = computeDIAReferenceDaContrast(manager, new$value$final, step, "iq")$run)
@@ -228,7 +229,8 @@ test_that("(item 1) lipidomics and metabolomics: the new design and its DA in pr
 kit129ProtDa <- function(manager, state) {
     spec <- readDIAStateMetadata(manager, state)$data
     step <- list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, contrast = "a=grouptreated-groupcontrol",
-        annotations = spec$components$protein_id_table$entity_id, name = "a", comparison = "a")
+        annotations = spec$components$protein_id_table$entity_id, name = "a", comparison = "a",
+            significance_method = "bh") # KIT-325 (VAL-714)
     computed <- computeDIAReferenceDaContrast(manager, state, step, "iq")
     table <- as.data.frame(materializeDIATable(manager$.context, computed$run$value$tables$da_proteins_long))
     list(run = computed$run, base_fit = computed$base_fit, table = table[order(table$Protein.Group %||% table[[1L]]), , drop = FALSE])
@@ -526,7 +528,8 @@ kit129LimpaManager <- function(quantified, env = parent.frame()) {
 kit129DaStep <- function(manager, state, contrast) {
     spec <- readDIAStateMetadata(manager, state)$data
     list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0, weights = NA, contrast = contrast,
-        annotations = spec$components$protein_id_table$entity_id, name = sub("=.*$", "", contrast), comparison = sub("=.*$", "", contrast))
+        annotations = spec$components$protein_id_table$entity_id, name = sub("=.*$", "", contrast), comparison = sub("=.*$", "", contrast),
+        significance_method = "bh") # KIT-325 (VAL-714): the declaration names the method; the table's fdr_qvalue is the same either way
 }
 kit129DaTable <- function(manager, value, id_column) {
     table <- as.data.frame(materializeDIATable(manager$.context, value$tables$contrasts_results_table))

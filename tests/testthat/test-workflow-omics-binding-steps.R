@@ -162,6 +162,13 @@ kit095WithoutTranscriptomics <- function(current, expected) {
     for (name in c("ruv_applied", "best_k", "best_percentage", "num_neg_ctrl")) {
         stripped$report_sources[[name]]$record <- Filter(function(r) !identical(r[[2L]], "trx_ruvs"), stripped$report_sources[[name]]$record)
     }
+    # KIT-325 (VAL-714): the DA's recorded settings gain the significance method (lipid and metab); named here, checked to be
+    # new, and taken out for the comparison.
+    for (omic in c("lipidomics", "metabolomics")) {
+        recorded <- vapply(stripped$records[[omic]]$da$parameters, function(parameter) as.character(parameter$name), character(1))
+        testthat::expect_true("significance_method" %in% recorded, info = omic)
+        stripped$records[[omic]]$da$parameters <- stripped$records[[omic]]$da$parameters[recorded != "significance_method"]
+    }
     stripped$steps$transcriptomics <- NULL
     stripped$registry$transcriptomics <- NULL
     for (set in names(stripped$types)) {

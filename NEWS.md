@@ -2,6 +2,17 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Changes to results
+
+ * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
+   lipidomics and metabolomics, Benjamini-Hochberg adjusted p-values now decide which features are called significant
+   (threshold unchanged at 0.05); before, Storey's q-value did. Both columns are written side by side, and the volcano
+   plots, counts, heatmaps, record and report follow the one that decided. Storey's q-value is a setting on the DA tab
+   (Decide significance by) and is recorded and replayed; results saved before this change are read as Storey.
+   This holds for the app's routes. The scripted legacy functions (`protein_deAnalysisWrapperFunction`, the S4
+   `plotVolcanoS4` and `plotNumSigDiffExpBarPlot` methods, `printCountDaGenesTable`, `countStatDaGenes`) keep their Storey
+   defaults unless given the column; the output functions take the column from the results they are given. Transcriptomics is unchanged.
+
 ### Bug fixes
 
  * DRAFT WORDING FOR THE OWNER (KIT-334, VAL-821). No removal of unwanted variation (RUV) is now the default in every omic
