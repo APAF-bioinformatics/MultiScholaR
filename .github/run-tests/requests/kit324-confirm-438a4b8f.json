@@ -1,0 +1,24 @@
+{
+  "requested_by": "KIT-324 (sepsis limpa path fixes): confirmation run after re-recording frozen values, base 600f4b8ca versus head 438a4b8f",
+  "label": "KIT-324 confirmation",
+  "package_commit": "438a4b8fda0b8821e64aa41f29b4f606f65268f4",
+  "base_commit": "600f4b8cac77aba1310b589b451642ca332fb758",
+  "tools_ref": "",
+  "tests": [
+    "test-kit324-sepsis-limpa-path.R",
+    "test-workflow-checkpoint-dia-state.R",
+    "test-omic-da-module.R",
+    "test-omic-summary-module.R",
+    "test-workflow-saved-da.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
