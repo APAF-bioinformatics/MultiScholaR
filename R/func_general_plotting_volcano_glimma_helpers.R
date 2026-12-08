@@ -329,6 +329,9 @@ getGlimmaVolcanoProteomics <- function(
   # CRITICAL: Use the same ID for rownames as will be used for counts
   rownames(anno_tbl) <- as.character(plot_data[[id_col_str]])
 
+  # KIT-332: set unconditionally; it was only assigned when some proteins lacked counts
+  gene_names <- anno_tbl$gene_name
+
   # 4. Prepare Counts matrix
   if (!is.null(counts_tbl)) {
     matching_col <- NULL
