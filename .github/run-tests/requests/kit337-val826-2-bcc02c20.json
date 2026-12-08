@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-337 implementer: the one correction run after 48167088999 (own test compared by value); new test file only",
+  "label": "KIT-337 correction, base4 vs head bcc02c20",
+  "package_commit": "bcc02c20024b191c520ad4456b0a985d9ab04b0f",
+  "base_commit": "a60d4a85f9c67ea60db4bee808be75a7a14d3b50",
+  "tools_ref": "",
+  "tests": [
+    "test-kit337-replicate-from-names.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
