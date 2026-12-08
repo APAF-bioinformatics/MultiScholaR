@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-329 correction pass: saved progress product unchanged (frozen hash failures in test-prot-norm-core); head vs staging base",
+  "label": "KIT-329 correction kit-329 57d1a598",
+  "package_commit": "57d1a598f3c9bf6179cd3eefec85e156daf2b073",
+  "base_commit": "13a6182b031d06eeb08d88f2125a9de58efb8883",
+  "tools_ref": "",
+  "tests": [
+    "test-kit329-hye100-fixes.R",
+    "test-prot-norm-core.R",
+    "test-workflow-checkpoint-harness.R",
+    "test-prot-norm-input-current.R",
+    "test-prot-norm-worker-figures.R",
+    "test-kit206-prot-norm-export-guard.R",
+    "test-kit279-history-superseded.R",
+    "test-workflow-saved-da.R",
+    "test-kit129-run-path.R"
+  ],
+  "shards": 9,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
