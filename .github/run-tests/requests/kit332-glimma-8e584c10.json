@@ -1,0 +1,30 @@
+{
+  "requested_by": "KIT-332: getGlimmaVolcanoProteomics gene_names unconditional; new tests + dependents, base vs head, check on",
+  "label": "KIT-332 kit-332 8e584c10 vs staging 9c6e7c4b",
+  "package_commit": "8e584c109e3ed6b8c91c6d11df26b2cc0ef385f2",
+  "base_commit": "9c6e7c4bb26785555413d281bbf5fb0bbc6041d7",
+  "tools_ref": "",
+  "tests": [
+    "test-kit332-glimma-gene-names.R",
+    "test-general-volcano-glimma-direct-shared.R",
+    "test-prot-07b-da-handlers-compat.R",
+    "test-prot-07d-da-model-stats-shared.R",
+    "test-prot-08-volcano.R",
+    "test-prot-da-compat-shared.R",
+    "test-quality-runtime-contracts.R",
+    "test-protein-da-golden-master.R",
+    "test-optional-packages.R",
+    "test-glimma-plot.R",
+    "test-prot-07c-da-results-output-shared.R"
+  ],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
