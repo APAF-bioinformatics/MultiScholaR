@@ -67,6 +67,8 @@ generateMetabDAHeatmap <- function(
 
     # Get data
     da_metabolites_long <- da_results_list$da_metabolites_long
+    # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+    fdr_col <- daSignificanceColumn(daResultsSignificanceMethod(da_results_list), "fdr_value_bh")
 
     # Extract comparison name
     comparison_to_search <- stringr::str_extract(selected_contrast, "^[^=]+")
@@ -77,7 +79,7 @@ generateMetabDAHeatmap <- function(
     # Filter for significant results in selected contrast
     contrast_data <- da_metabolites_long |>
         dplyr::filter(comparison == comparison_to_search | friendly_name == comparison_to_search) |>
-        dplyr::filter(fdr_qvalue < da_q_val_thresh)
+        dplyr::filter(.data[[fdr_col]] < da_q_val_thresh)
 
     # Optionally filter by assay
     if (!is.null(selected_assay) && !is.na(selected_assay) && selected_assay != "Combined") {

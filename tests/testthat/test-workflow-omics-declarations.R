@@ -40,6 +40,17 @@ test_that("KIT-073: the omics declarations and their journeys equal the frozen d
       current$registry[[omic]][[name]]$entry <- entry[names(frozen$registry[[omic]][[name]]$entry)]
     }
   }
+  # KIT-325 (VAL-714): the DA publication declares the significance method it takes, after the contrasts; named here,
+  # checked to be there, and taken out for the comparison with the frozen dump.
+  da_outputs <- c(lipidomics = "lipid_da_output", metabolomics = "metab_da_output")
+  for (omic in names(da_outputs)) {
+    name <- da_outputs[[omic]]
+    entry <- current$registry[[omic]][[name]]
+    expect_identical(entry$entry$parameters, c(frozen$registry[[omic]][[name]]$entry$parameters, "significance_method"), info = name)
+    current$registry[[omic]][[name]]$entry$parameters <- setdiff(entry$entry$parameters, "significance_method")
+    current$registry[[omic]][[name]]$entry$defaults$significance_method <- NULL
+    current$registry[[omic]][[name]]$declaration$parameters <- setdiff(entry$declaration$parameters, "significance_method")
+  }
   expect_identical(names(current$registry$lipidomics), names(frozen$registry$lipidomics))
   expect_identical(names(current$registry$metabolomics), names(frozen$registry$metabolomics))
   expect_identical(current$registry, frozen$registry)

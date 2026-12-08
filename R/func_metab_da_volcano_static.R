@@ -39,6 +39,8 @@ generateMetabDAVolcanoStatic <- function(
 
     # Get data
     da_metabolites_long <- da_results_list$da_metabolites_long
+    # KIT-325 (VAL-714): the column that decided the run's significance (results that record none were decided by Storey's q-value)
+    fdr_col <- daSignificanceColumn(daResultsSignificanceMethod(da_results_list), "fdr_value_bh")
 
     # Extract comparison name
     comparison_to_search <- stringr::str_trim(stringr::str_extract(selected_contrast, "^[^=]+"))
@@ -62,7 +64,7 @@ generateMetabDAVolcanoStatic <- function(
     # Add plot columns
     plot_data <- plot_data |>
         dplyr::mutate(
-            neg_log10_q = -log10(fdr_qvalue),
+            neg_log10_q = -log10(.data[[fdr_col]]),
             display_name = ifelse(!is.na(metabolite_name) & metabolite_name != "",
                 metabolite_name, metabolite_id
             )
@@ -72,7 +74,7 @@ generateMetabDAVolcanoStatic <- function(
     if (show_labels) {
         top_to_label <- plot_data |>
             dplyr::filter(significant != "NS") |>
-            dplyr::arrange(fdr_qvalue) |>
+            dplyr::arrange(.data[[fdr_col]]) |>
             dplyr::slice_head(n = n_labels)
     }
 
@@ -100,7 +102,7 @@ generateMetabDAVolcanoStatic <- function(
         ggplot2::labs(
             title = paste("Volcano Plot:", selected_contrast),
             x = "Log2 Fold Change",
-            y = "-log10(Q-value)"
+            y = paste0("-log10(", daSignificanceShortLabel(daResultsSignificanceMethod(da_results_list)), ")")
         ) +
         ggplot2::theme_minimal() +
         ggplot2::theme(legend.position = "bottom")

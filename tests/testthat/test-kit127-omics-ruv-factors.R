@@ -264,7 +264,7 @@ test_that("without ruv_factors the DA entry points are today's: the unchanged ke
         explicit <- kit127Quiet(case$run(case$object, fixture$contrasts_tbl, "~ 0 + group", 0.05, 0, TRUE, TRUE, ruv_factors = NULL))
         expect_identical(default[[case$long]], explicit[[case$long]])
         expect_identical(names(default), c("theObject", "contrasts_results", case$long, "per_assay_results", "significant_counts",
-            "qvalue_warnings", "da_q_val_thresh", "treat_lfc_cutoff"))
+            "qvalue_warnings", "da_q_val_thresh", "treat_lfc_cutoff", "da_significance_method")) # KIT-325: what decided
         expect_gt(nrow(default[[case$long]]), 0L)
         for (assay in names(mats)) {
             direct <- kit127Quiet(case$kernel(data = mats[[assay]], contrast_strings = fixture$contrasts, design_matrix = fixture$design,

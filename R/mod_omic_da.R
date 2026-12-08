@@ -270,8 +270,9 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
     output$da_summary_stats <- shiny::renderPrint({
         results <- tab$da_results_list
         shiny::req(results)
+        display <- omicDaMethodDisplay(da, results, binding$long_table)
         cat(omicDaSummaryText(results[[binding$long_table]], input$table_contrast, input$table_assay, input$da_q_val_thresh,
-            da$summary, da$table_filter, runQValThresh = results$da_q_val_thresh,
+            display$summary, da$table_filter, runQValThresh = results$da_q_val_thresh,
             ruv_ids = results$ruv_not_tested, id_column = paste0(binding$feature_noun, "_id"),
             # KIT-220 E-7 (I04): transcriptomics' interactive page is coloured at the box too (trxVolcanoWidget's p.value).
             boxConsumers = if (identical(binding$omic_type, "transcriptomics")) "the table filter and both volcano plots" else
@@ -281,7 +282,8 @@ registerOmicDaTableOutputs <- function(output, input, tab, da, binding) {
         results <- tab$da_results_list
         shiny::req(results)
         omicDaTableWidget(results[[binding$long_table]], input$table_contrast, input$table_assay, input$table_significance,
-            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows, da$columns, da$table_filter)
+            input$da_q_val_thresh, input$treat_lfc_cutoff, input$table_max_rows,
+            omicDaMethodDisplay(da, results, binding$long_table)$columns, da$table_filter)
     })
     registerOmicDaDownloadOutput(output, tab, da, binding)
 }
@@ -369,7 +371,8 @@ omicDaLoadedStateRefused <- function(binding, state) {
 #' @noRd
 runOmicDaAnalysis <- function(input, session, workflowData, tab, experimentPaths, da, binding) {
     settings <- list(formula_string = if (isTRUE(da$model$editable)) input$formula_string,
-        da_q_val_thresh = input$da_q_val_thresh, treat_lfc_cutoff = input$treat_lfc_cutoff)
+        da_q_val_thresh = input$da_q_val_thresh, treat_lfc_cutoff = input$treat_lfc_cutoff,
+        da_significance_method = if (isTRUE(da$significance_choice)) daSignificanceMethod(input$da_significance_method))
     logger::log_info("=== RUN DA ANALYSIS BUTTON CLICKED ===")
     loaded <- omicDaLoadedMetadata(tab, workflowData, binding)
     current <- loaded %||% (if (omicDaHeadFallbackAllowed(workflowData, binding)) omicDaReadSource(workflowData, da$source))
@@ -481,7 +484,9 @@ completeOmicDaRun <- function(results, tab, workflowData, session, experimentPat
     shiny::removeNotification("da_running")
     shiny::showNotification("Differential expression analysis complete!", type = "message", duration = 5)
     # KIT-268 (VAL-312): the comparisons whose q-values fell back to Benjamini-Hochberg, by assay; none for transcriptomics.
-    fell_back <- daQvalueFallbackKeys(results$qvalue_warnings)
+    # KIT-325 (VAL-714): the notice applies only when Storey's q-value decides; with Benjamini-Hochberg deciding, the
+    # fallback of the q-value column changes no call.
+    fell_back <- if (identical(daResultsSignificanceMethod(results), "storey")) daQvalueFallbackKeys(results$qvalue_warnings)
     if (NROW(fell_back)) {
         notifyDaQvalueFallback(daQvalueFallbackNames(fell_back$key, workflowData$contrasts_tbl), fell_back$assay)
     }
