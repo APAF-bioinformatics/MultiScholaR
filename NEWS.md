@@ -27,6 +27,16 @@
    (the `Interactive_Volcano_Plots` folder). Since March 2026 the writer stopped with an error whenever every plotted
    protein had counts, so the folder stayed empty; the app's own interactive volcano was not affected. No result or
    table changes.
+ * DRAFT WORDING FOR THE OWNER (KIT-335, VAL-822). The lipidomics and metabolomics intensity filter now keeps a feature
+   when, in at least one experimental group, fewer than the set share of that group's samples are below the intensity
+   cutoff (50% by default; a sample with no value is not counted as below but still counts in its group's total),
+   instead of counting all samples together. A feature present in one group only, for example cholesterol in the serum
+   samples but not in the RPMI medium samples, is no longer removed for being low in exactly half of all samples; a
+   feature low in every group is still removed. Only experimental groups count: groups named like "pool", "QC" or "blank",
+   and samples without a group, are left out of the share, and a group where the feature has no value at all does not keep
+   it. The Intensity Cutoff Percentile slider now starts at 1%, the value the shipped settings use (it started at 10%), so
+   an untouched default is recorded as the default and no longer as "user_set". The two help lines beside the slider
+   describe the new rule. Records made before this change replay with the earlier rule (marker intensity_filter_share).
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and

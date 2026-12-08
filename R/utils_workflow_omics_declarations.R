@@ -277,6 +277,14 @@ omicsIntensityFilterCountsInForce <- function() {
     !identical(getOption(marker$option), marker$earlier)
 }
 
+#' Whether the lipid and metabolite intensity filter judges the share of low values within each group (KIT-335, VAL-822):
+#' FALSE only while a record made before is replayed under its earlier rule (`workflowReplayRuleMarkers$intensity_filter_share`).
+#' @noRd
+omicsIntensityFilterShareGroupAware <- function() {
+    marker <- workflowReplayRuleMarkers$intensity_filter_share
+    !identical(getOption(marker$option), marker$earlier)
+}
+
 #' Refuse a setting or a design the per-group count cannot use (KIT-217, 5.1; texts W-12 to W-15 of the ticket's 5.4).
 #' @noRd
 omicsIntensityFilterCountsRefuse <- function(message, setting = NULL, value = NULL) {
@@ -358,9 +366,11 @@ omicsIntensityFilterGroupsPass <- function(values, groups, min_values_per_group,
 }
 
 #' The lipid and metabolite intensity filter's decision per feature (KIT-217, 5.1), shared by the two exported helpers,
-#' so the whole and partitioned variants decide alike: today's share (values strictly below the threshold over the
-#' samples counted; a missing value is not below, `<` unchanged, VAL-112) under the proportion, and, unless a record
-#' made before is replayed under its earlier rule, the per-group count of present values.
+#' so the whole and partitioned variants decide alike: the share of values strictly below the threshold (a missing value is
+#' not below, `<` unchanged, VAL-112) is under the proportion in at least one experimental group (KIT-335, VAL-822; pool,
+#' QC and blank groups and samples without a group are left out; a group with no value for the feature cannot qualify it;
+#' a record made before replays with the share over all samples counted), and, unless a record made before is replayed
+#' under its earlier rule, the per-group count of present values.
 #' @param values The samples' values of one table or page, one column per sample.
 #' @param groups The counted group of each column (NA for pool and unassigned samples), or NULL (no groups given).
 #' @param threshold The assay's percentile threshold.
@@ -373,8 +383,26 @@ omicsIntensityFilterGroupsPass <- function(values, groups, min_values_per_group,
 omicsIntensityFilterKeep <- function(values, groups, threshold, proportion, min_values_per_group, min_groups,
                                      protected = NULL) {
     values <- as.matrix(values)
-    share <- rowSums(values < threshold, na.rm = TRUE) / ncol(values)
-    keep <- share < proportion
+    # KIT-335 (VAL-822): only experimental groups can qualify a feature: a group named like "pool", "QC" or "blank"
+    # (case-insensitive, as the correlation filter detects pool/QC groups) and a sample without a group are left out.
+    experimental <- if (!is.null(groups)) unique(groups[!is.na(groups) & !grepl("pool|qc|blank", groups, ignore.case = TRUE)])
+    keep <- if (!length(experimental) || !omicsIntensityFilterShareGroupAware()) {
+        rowSums(values < threshold, na.rm = TRUE) / ncol(values) < proportion
+    } else {
+        # Kept when, in at least one experimental group, the share of its samples below the cutoff is under the
+        # proportion (a missing value is not below, its sample still counts in the group's total). A group where the
+        # feature has no value at all cannot qualify it.
+        below <- values < threshold
+        below[is.na(below)] <- FALSE
+        present <- is.finite(values)
+        qualifies <- logical(nrow(values))
+        for (group in experimental) {
+            columns <- which(!is.na(groups) & groups == group)
+            qualifies <- qualifies | (rowSums(present[, columns, drop = FALSE]) > 0L &
+                rowSums(below[, columns, drop = FALSE]) / length(columns) < proportion)
+        }
+        qualifies
+    }
     if (omicsIntensityFilterCountsInForce()) keep <- keep & omicsIntensityFilterGroupsPass(values, groups, min_values_per_group, min_groups)
     # KIT-312: a supplied control is exempt from both rules; a feature with no value in any sample is not.
     if (length(protected)) {
@@ -449,7 +477,8 @@ omicsIntensityFilterOperation <- function(binding, protected = FALSE) {
     declaration <- newOmicsOperation(binding, paste0(binding$prefix, "_intensity_filter"), "row",
         parameters = c(binding$intensity_parameters, if (protected) QC_PROTECTED_IDENTITY_PARAMETERS),
         product_type = paste0(binding$prefix, ".intensity_filter_result"),
-        fixed = list(intensity_filter_samples = "design", intensity_filter_missing = "group_counts"),
+        fixed = list(intensity_filter_samples = "design", intensity_filter_missing = "group_counts",
+            intensity_filter_share = "group_aware"),
         global_statistics = stats::setNames(
             "the percentile of the design's sample intensities of one assay table, computed once per assay before any row",
             binding$intensity_threshold),

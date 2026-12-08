@@ -156,9 +156,10 @@ omicQcFrozen <- list(
         metab_qc = "9801a70d58115260973dd9941aec919c4d32a9885bf3416127b823c27acc354d",
         trx_qc = "f7ee1eae6db0e81466ff1cfd1aefe1742af4385c90b5bc867d65d9b36d6e2d3d",
         prot_qc = "d63c209d7d09e7c861a4fb8d8ce551dba62601f4a438acf37cd6026a71c38e28"),
-    # The tabset the server renders into `dynamic_qc_tabs`.
-    tabs = c(lipid_qc = "566d393da571d2738b88d566b5defa262d699409ac37d733e168034acf27938c",
-        metab_qc = "cce011dfe8e1a04ff349d964b7092f14d389b94ff9ae1f79f8bf896a91086aee",
+    # The tabset the server renders into `dynamic_qc_tabs`. KIT-335 (VAL-822): lipid_qc and metab_qc (and the two intensity
+    # sub-tabs below) re-frozen from the runner (48149706965, then 48168435746 after the help text rewrite): the percentile slider starts at 1, the two help lines describe the group-aware share.
+    tabs = c(lipid_qc = "582aa11149d6cee409bc751929df34abe7ef59a2e4deba73f9dde58db99cbd94",
+        metab_qc = "3109ac9e06bb105d867111b6a389af79c91390f2d1644726c2d5a687eecce82e",
         trx_qc = "9d6924956f5e70f8076fdebdb31e9ea728df900fe36cfd527760ead918d7bfc1",
         prot_DIA = "e6ab558147e708c43cc5390bb011b04825410fec3c46d9b662c007534f4e4f12",
         # KIT-116 P-02 (08e9b25e): the DIA_LIMPA normalisation choices labelled "approximate on limpa", with one line of
@@ -167,11 +168,11 @@ omicQcFrozen <- list(
         prot_TMT = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1",
         prot_LFQ = "5ed98cbf2aa8794a9c0595f9cb6cbdebc498a78a3f2e3edb8e5fc728e71cf5c1"),
     # The exported sub-tab and group UIs.
-    subtabs = c(lipid_intensity = "66088d0fd8825aaf9f10dd2babaae5319903f5cd88c3b04ce15a02124161b6f5",
+    subtabs = c(lipid_intensity = "ee697f3494b57e596369420b3501a5580203a540abb656c0d698dbafe77b0ffd",
         lipid_duplicates = "db88499eac9db087a11f0a75070c72103eecb8bc8c82cdbc4db8dd6851df1fba",
         lipid_itsd = "f214992241d651fb815bef303869e5c20e5fc2c0c7286a7f92f4302d66dafcbe",
         lipid_finalize = "e21323fc516e940694e91f0bcf69329625e0b6d90a405ae41826bc8cf61a1054",
-        metab_intensity = "b1dbe853d49001e5bd46c78273363dc913687a2275dfa861cad9e9c591a43890",
+        metab_intensity = "95baa92377824b9ffad9381a69f087df4e44c095c54c377bf41578bcf07e3507",
         metab_duplicates = "f04872eaf58d8b04a39d97d1cfe6f1b091bef7c58fcfca9b2e50af9795679253",
         metab_itsd = "786265276d71b4fdbcf44f1e6ec9369d661bceeb481a2dcc107223af71aaf9a1",
         metab_finalize = "e21323fc516e940694e91f0bcf69329625e0b6d90a405ae41826bc8cf61a1054",

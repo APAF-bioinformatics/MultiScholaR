@@ -43,12 +43,13 @@ qcCoreDigest <- function(x) digest::digest(x, algo = "sha256")
 
 # The table lipid's apply-filter observer (registerLipidIntensityApplyFilterObserver) showed for its reference step's
 # counts (40th percentile, proportion 0.5), and metab's buildMetabIntensityFilterStats on the same counts and on `odd`,
-# frozen from 7b99e7e8 (KIT-116).
+# frozen from 7b99e7e8 (KIT-116); lipid and metab filtered/removed re-frozen at KIT-335 (VAL-822: the group-aware share keeps
+# one more feature per assay, run 48149706965).
 qcCoreFrozenCounts <- list(
-    lipid = structure(list(Assay = c("LCMS_Pos", "LCMS_Neg"), Original = c(11, 11), Filtered = c(8, 8),
-        Removed = c(3, 3), Percent_Retained = c(72.7, 72.7)), row.names = c(NA, -2L), class = "data.frame"),
-    metab = structure(list(Assay = c("LCMS_Pos", "LCMS_Neg"), Original = c(11, 11), Filtered = c(8, 8),
-        Removed = c(3, 3), Percent_Retained = c(72.7, 72.7)), row.names = c(NA, -2L), class = "data.frame"),
+    lipid = structure(list(Assay = c("LCMS_Pos", "LCMS_Neg"), Original = c(11, 11), Filtered = c(9, 9),
+        Removed = c(2, 2), Percent_Retained = c(81.8, 81.8)), row.names = c(NA, -2L), class = "data.frame"),
+    metab = structure(list(Assay = c("LCMS_Pos", "LCMS_Neg"), Original = c(11, 11), Filtered = c(9, 9),
+        Removed = c(2, 2), Percent_Retained = c(81.8, 81.8)), row.names = c(NA, -2L), class = "data.frame"),
     odd_metab = structure(list(Assay = c("A", "B"), Original = c(3, 7), Filtered = c(1, 7), Removed = c(2, 0),
         Percent_Retained = c(33.3, 100)), row.names = c(NA, -2L), class = "data.frame"))
 

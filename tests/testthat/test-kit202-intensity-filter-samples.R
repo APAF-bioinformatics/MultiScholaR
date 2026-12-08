@@ -138,11 +138,20 @@ k202Method <- function(object, percentile, proportion) {
 # The rule written from the ticket (2.3, 5.3), not from package code: the type-7 percentile of the design samples'
 # values of the assay (missing removed); a feature's share is its values strictly below it (missing not counted) over
 # the number of design samples; kept when the share is below the proportion.
-k202Oracle <- function(table, samples, percentile, proportion) {
+k202Oracle <- function(table, samples, percentile, proportion, groups) {
   values <- as.matrix(as.data.frame(table)[, samples, drop = FALSE])
   threshold <- unname(stats::quantile(as.vector(values), probs = percentile / 100, na.rm = TRUE, type = 7))
-  share <- rowSums(values < threshold, na.rm = TRUE) / length(samples)
-  list(threshold = threshold, keep = share < proportion)
+  # KIT-335 (VAL-822): kept when, in at least one counted group (pool groups not counted), the share of the group's samples
+  # below the threshold is under the proportion; a group with no value for the feature cannot qualify it. Written from the
+  # ledger row, not from package code.
+  keep <- logical(nrow(values))
+  counted <- !is.na(groups) & !grepl("pool", groups, ignore.case = TRUE)
+  for (group in unique(groups[counted])) {
+    columns <- which(counted & groups == group)
+    keep <- keep | (rowSums(!is.na(values[, columns, drop = FALSE])) > 0L &
+      rowSums(values[, columns, drop = FALSE] < threshold, na.rm = TRUE) / length(columns) < proportion)
+  }
+  list(threshold = threshold, keep = keep)
 }
 
 # The declared step on its own owner in its own store root (the identity holds neither the variant nor the rule marker:
@@ -171,14 +180,17 @@ k202Marker <- function(record, state) {
   list(source = rows[[1L]]$source, value = decodeWorkflowRecordValue(rows[[1L]]$value))
 }
 
-k202Earlier <- list(MultiScholaR.intensity_filter_samples = "numeric_columns")
+# KIT-335: records made before also took the whole-table share (marker `intensity_filter_share`).
+k202Earlier <- list(MultiScholaR.intensity_filter_samples = "numeric_columns", MultiScholaR.intensity_filter_share = "all_samples")
 
 # T1's settings and values. Head: the design's samples; base: every numeric column (G0 shown; lipid kept set
 # hand-computed, ticket section 9 T1 (b)).
 k202T1 <- list(
-  metab_msdial = list(proportion = 0.5, head = list(threshold = 16410, kept = c(1L, 2L, 3L, 4L, 7L, 8L)),
+  # `grouped`: the application's decision under KIT-335's group-aware share (the design's groups); `head$kept` is the
+  # design's samples counted as one (the exported helpers without group labels).
+  metab_msdial = list(proportion = 0.5, grouped = 1:8, head = list(threshold = 16410, kept = c(1L, 2L, 3L, 4L, 7L, 8L)),
     base = list(threshold = 4.9, kept = 1:8)),
-  lipid_msdial = list(proportion = 0.2, head = list(threshold = 100.9, kept = c(2L, 3L)),
+  lipid_msdial = list(proportion = 0.2, grouped = 1:3, head = list(threshold = 100.9, kept = c(2L, 3L)),
     base = list(threshold = 2.2, kept = 3L)))
 
 # ---- T1: the S4 methods on the application's import path -------------------------------------------------------------
@@ -189,7 +201,7 @@ for (name in names(k202T1)) {
     object <- k202Object(name)
     out <- k202Method(object, 10, expected$proportion)
     expect_equal(unname(out$thresholds[["LCMS_Pos"]]), expected$head$threshold)
-    expect_identical(k202Kept(out$object), expected$head$kept)
+    expect_identical(k202Kept(out$object), expected$grouped)
   })
 }
 
@@ -207,7 +219,7 @@ for (name in names(k202T1)) {
       expected <- k202T1[[name]]
       run <- k202Step(k202Object(name), 10, expected$proportion, variant)
       expect_identical(run$variant, variant)
-      expect_identical(run$kept, expected$head$kept)
+      expect_identical(run$kept, expected$grouped)
     })
   }
 }
@@ -267,7 +279,8 @@ for (name in k202Unaffected) {
         out <- k202Method(object, percentile, proportion)
         for (assay in names(k202Assays(object))) {
           table <- k202Assays(object)[[assay]]
-          oracle <- k202Oracle(table, k202Samples(object), percentile, proportion)
+          design_groups <- as.character(object@design_matrix[[object@group_id]])
+          oracle <- k202Oracle(table, k202Samples(object), percentile, proportion, design_groups)
           # The method's message prints the threshold to 7 significant digits.
           expect_equal(unname(out$thresholds[[assay]]), oracle$threshold, tolerance = 1e-6, info = paste(info, assay))
           expect_identical(as.character(k202Assays(out$object)[[assay]][[id]]), as.character(table[[id]][oracle$keep]),
@@ -416,8 +429,11 @@ for (name in names(k202T1)) {
     root_b <- withr::local_tempdir()
     a <- k202Replay(k202ReplayOwner(root_a, object, proportion, earlier = TRUE), root_a, object)
     b <- k202Replay(k202ReplayOwner(root_b, object, proportion, earlier = FALSE), root_b, object)
-    # Non-vacuity: the two rules give different filtered states on this table.
-    expect_false(identical(a$kept, b$kept))
+    # Non-vacuity: the two rules give different filtered states on the lipid table. On the metabolite table they cannot
+    # (KIT-335): the earlier rule counts the id column (threshold 4.9, every feature kept at any proportion) and the
+    # group-aware rule keeps every feature (Metab_001 and Metab_002 are low in the control group only), so both keep 1:8;
+    # the markers below tell the two records apart there.
+    if (identical(name, "lipid_msdial")) expect_false(identical(a$kept, b$kept)) else expect_identical(a$kept, b$kept)
     expect_identical(a$mismatches, character())
     expect_identical(b$mismatches, character())
     expect_null(k202Marker(a$record, a$state))
@@ -452,9 +468,10 @@ test_that("KIT-202 T6 (v): a managed intensity filter step records the marker", 
 # ---- T7: the metabolomics workbook's shape ---------------------------------------------------------------------------
 
 test_that("KIT-202 T7: retention time, m/z and the id kept by the workbook are not counted", {
-  # Head: threshold 16,410 over the 32 sample values; Metab_001 and Metab_002 are below in 2 of 4 and removed at 0.25.
+  # Head: threshold 16,410 over the 32 sample values; Metab_001 and Metab_002 are below in 2 of 4 samples, which removed
+  # them at 0.25 before KIT-335; the share is now judged per group (control 2 of 2 below, treatment 0 of 2), so they are kept.
   # Base (hand-computed): 56 counted values, threshold 2.725; features 1 and 2 have id and retention time below
   # (share 2/7), removed; features 3 and 4 one of 7.
   out <- k202Method(k202Object("workbook"), 10, 0.25)
-  expect_identical(k202Kept(out$object), c(1L, 2L, 3L, 4L, 7L, 8L))
+  expect_identical(k202Kept(out$object), 1:8)
 })
