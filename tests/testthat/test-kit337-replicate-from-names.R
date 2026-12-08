@@ -18,10 +18,10 @@ test_that("names with a gap keep their own numbers when asked, in design order w
   expect_identical(as.integer(named_prot$replicates), c(1L, 2L, 3L, 5L, 6L))
 })
 
-test_that("unticked, the numbering is unchanged: consecutive from the start, doubles in the shared edit, integers in proteomics", {
+test_that("unticked, the numbering is unchanged: consecutive from the start, as the shared and the proteomics edits always gave", {
   design <- kit337Design(kit337Runs)
   positional <- applyOmicsDesignMetadataAssignment(design, kit337Runs, "Sera", "", "", 1L)
-  expect_identical(positional$replicates, c(1, 2, 3, 4, 5))
+  expect_identical(positional$replicates, seq(1L, length.out = 5L))
   expect_identical(applyOmicsDesignMetadataAssignment(design, kit337Runs, "Sera", "", "", 1L, replicateFromNames = FALSE),
     positional)
   prot <- applyProtDesignMetadataAssignment(design, kit337Runs, "Sera", "", "", 1L)

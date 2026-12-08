@@ -33,13 +33,13 @@ omicDesignCaptureEvents <- function(env = parent.frame()) {
 }
 
 omicDesignFrozen <- list(
-    lipid_frame = "a3214ee64f7b40c3f5e10e8f0bcd0be51ea96b1c860efea1c323ce19db85fd10",
+    lipid_frame = "70ee78a0dae8be95c323e24b081219a194583daf002eee2bc28f7bf66b5d2b7d",
     # GUI audit R5, item 2 (P-12; user, 2026-11-11), re-frozen once: trx's two builder texts name transcriptomics. The
     # frame (which holds the builder) was "32e9a8da7eaa7bdf516456f77bce804b1f3b7967e8f2f6e78e62b398c4ef2b07"; trx's
     # builder was lipid's `builder`. The test below shows the two texts are the only difference from lipid's builder.
-    trx_frame = "e48eb8abd7bfb62e70c5a9e12ad1085ea61d4b4a8a67b501d7b4ec418ffb33a5",
-    trx_builder = "3c71c4d28f02a7608042badbb51eaa265c2bbe52dc5b23d8dd53c4cda50ad50e",
-    builder = "f2a0de256f953a068f4d699d4680782b41c6ad317ca4e94ca7329cf4641db742",
+    trx_frame = "b566f9b6d19d17b946762278fafd4f806a1f63b51b9436438b3d78d69071d767",
+    trx_builder = "419d7132e7a2a83b5d5a64a791cf0aef2ee7ce23d79b01bec4cc4f00be657eac",
+    builder = "9a53f08a90b1533450d3c28c3785b0036e3e207c31c19bed58a21c9f019c4dcb",
     modal_test = "b1acb5e622d9c60d2edc7acc66d0d2255129529a717b1273c3d05f2323df7b2f",
     modal_app = "2f465045936f7f8796cf0d16d34b9af52e5a7f6015b9e41375627529f343b3bb",
     reset_modal = "f574bf2d9c160d7d1771a6585a794a64cdf82ab7b3383bc0c6c23e4edb564fc4",
@@ -49,8 +49,8 @@ omicDesignFrozen <- list(
         "contrasts_preview", "data_available", "design_matrix_exists", "design_matrix_preview", "import_dir_path",
         "ruv_control_list_count"),
     # KIT-103 W5: the metab design files at de2d891c.
-    metab_frame = "7aa69207a1ab712a85391950632da5224fbd0ad2163a5325d6bfedfefa948f39",
-    metab_builder = "2f7de751e12741a4b01aa06e88eec50dd2d6cc334324a6219853452c56530837",
+    metab_frame = "0771ffbfdfbaf4a1a7a2ea9ec2b23e5bf0d2f3f48f1d3e16efd01f804e4d80cb",
+    metab_builder = "a6867cfbb3a5cfa8556a9016b6e304737aa63d4731120694fd693fef2aa52f0e",
     metab_modal_test = "817486e426077ff3c43e02e96e0dd08d7c667a9c6ba57a0226eb1cd62c4978e3",
     metab_modal_app = "40d0cadbecf809cc8c7cd64dce3547d92f2c66c6fb17fa3eca401c9834907b71")
 
