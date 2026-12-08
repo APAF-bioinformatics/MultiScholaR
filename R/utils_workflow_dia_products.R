@@ -1260,7 +1260,8 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
             post_qc(saved$normalized)
             if (!skipped) {
                 ruv_qc(saved$final)
-                summary <- readDIAProteinProgress(manager, saved$final)
+                summary <- withDIAProteinProgressIds(manager, saved$final, readDIAProteinProgress(manager, saved$final),
+                    step = "11_RUV_filtered")
                 directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                     publication_graphs_dir = paths$publication_graphs_dir)),
                     paste(omic_type, experiment_label, sep = "_"))
@@ -1296,6 +1297,35 @@ publishDIAReferenceNormalization <- function(manager, settings, run, workflow, n
     norm_data$normalization_complete <- TRUE
     finalizeProtNormWorkflowState(norm_data)
     TRUE
+}
+
+#' The accepted proteins' ids, added to a protein progress summary for the figure only (KIT-329).
+#' @description The saved summary (a recorded product with a frozen identity) is not changed; the ids are put on the
+#'   copy handed to `updateProteinFiltering`, so the peptide totals of the earlier step can follow the proteins a step
+#'   keeps.
+#' @param manager,reference Current owner and accepted checkpoint.
+#' @param summary A `DIAFilteringSummary` of a protein step.
+#' @return `summary` with `protein_ids`; unchanged when the ids cannot be read.
+#' @noRd
+withDIAProteinProgressIds <- function(manager, reference, summary, step = NA_character_) {
+    if (!inherits(summary, "DIAFilteringSummary") || !isTRUE(summary$is_protein_quant)) return(summary)
+    tryCatch({
+        spec <- readDIAStateMetadata(manager, reference)$data
+        scope <- newWorkflowTableReadScope(manager$.context$store, spec$components$protein_quant_table)
+        on.exit(releaseWorkflowTableReadScope(scope), add = TRUE)
+        assertWorkflowPhysicalTableScope(scope)
+        key <- as.character(DBI::dbQuoteIdentifier(scope$connection, spec$slots$protein_id_column))
+        summary$protein_ids <- as.character(DBI::dbGetQuery(scope$connection,
+            paste0("SELECT DISTINCT ", key, " FROM read_parquet(?)"), params = list(scope$path))[[1L]])
+        summary
+    }, error = function(e) {
+        # KIT-329: a failure is logged with the step named, never swallowed; the display then carries the earlier peptide totals.
+        text <- sprintf("filtering progress, step '%s': the retained protein ids could not be read (%s); the earlier peptide totals are carried forward",
+            step, conditionMessage(e))
+        logger::log_warn(text)
+        message("   [progress] ", text)
+        summary
+    })
 }
 
 #' Count the accepted protein display population with projected columns.
@@ -2262,7 +2292,8 @@ publishDIAReferenceCorrelation <- function(manager, run, workflow, norm_data, pa
     # lost from 260 characters on Windows and the publication stayed pending (the enrichment lane's second session, run 46601191430).
     display <- publishDIAActionOutputs(manager, accepted, "correlation",
         paths[c("protein_qc_dir", "time_dir")], function(staging) withWorkflowShortStaging(staging, function(staged) {
-            summary <- readDIAProteinProgress(manager, final)
+            summary <- withDIAProteinProgressIds(manager, final, readDIAProteinProgress(manager, final),
+                step = "correlation_filtered") # KIT-329
             directories <- stats::setNames(list(list(time_dir = staged$time_dir,
                 publication_graphs_dir = paths$publication_graphs_dir)),
                 paste(omic_type, experiment_label, sep = "_"))

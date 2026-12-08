@@ -82,6 +82,9 @@ plotOneVolcano <- function(input_data, input_title,
 #' @param points_type_label A column in input table with the type of points based on log fold-change and q-value (e.g. "Not sig., logFC >= 1" = "orange" , "Sig., logFC >= 1" = "purple" , "Sig., logFC < 1" = "blue" , "Not sig." )
 #' @param points_color A column in input table with the colour of the points corresponding to each type of points (e.g. orange, purple, blue black, )
 #' @param q_val_thresh A numerical value specifying the q-value threshold for statistically significant proteins.
+#'   The horizontal line is drawn at `-log10(q_val_thresh)`, so a caller whose height is not a q-value passes the
+#'   threshold on its own scale.
+#' @param y_label Axis title; `NULL` keeps `-log10(FDR)`.
 #' @export
 #' @param input_title Runtime inputs used by this function; see the usage section for accepted values.
 plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
@@ -89,7 +92,8 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
                                           log_fc_column = logFC,
                                           points_type_label = label,
                                           points_color = colour,
-                                          q_val_thresh = 0.05) {
+                                          q_val_thresh = 0.05,
+                                          y_label = NULL) {
   colour_tbl <- input_data |>
     distinct({{ points_type_label }}, {{ points_color }})
 
@@ -121,7 +125,7 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
     geom_hline(yintercept = -log10(q_val_thresh)) +
     theme_bw() +
     xlab(expression(Log[2](`fold-change`))) +
-    ylab(expression(-log[10](FDR))) +
+    ylab(y_label %||% expression(-log[10](FDR))) + # KIT-329: `y_label` names another height (the proteomics p-value axis)
     labs(title = input_title) + # Remove legend title
     theme(legend.title = element_blank()) +
     # theme(legend.position = "none")  +
@@ -134,6 +138,38 @@ plotOneVolcanoNoVerticalLines <- function(input_data, input_title,
   # theme(legend.title = element_text(size = 12))
 
   volcano_plot
+}
+
+# ----------------------------------------------------------------------------
+# plotProtVolcanoAtPValue
+# ----------------------------------------------------------------------------
+#' The proteomics publication volcano, drawn at the raw p-value height (KIT-329)
+#' @description An adjusted value (Storey's q-value or Benjamini-Hochberg) is a running minimum over the ordered
+#'   p-values, so the strongest proteins end on one value and sit on a flat ceiling in the plot (HYE100: 2.97e-12,
+#'   height 11.5), their order lost. The height is `-log10` of the raw p-value instead; the colours and the
+#'   significant call stay with the adjusted column (`label`, `colour` of `volcano_data`), and the threshold line is
+#'   the largest raw p-value that call accepts. Without a `raw_pvalue` column the plot is drawn as before.
+#' @param volcano_data One contrast's table with `lqm` (the adjusted height), `label`, `colour`, the adjusted column
+#'   and the raw p-value column.
+#' @param input_title Plot title.
+#' @param log_fc_column,fdr_column,raw_pvalue_column Column names (text).
+#' @param q_val_thresh Significance threshold of the adjusted column.
+#' @return A ggplot object.
+#' @noRd
+plotProtVolcanoAtPValue <- function(volcano_data, input_title, log_fc_column = "log2FC", fdr_column = "fdr_qvalue",
+                                    raw_pvalue_column = "raw_pvalue", q_val_thresh = 0.05) {
+  if (!raw_pvalue_column %in% names(volcano_data)) {
+    return(plotOneVolcanoNoVerticalLines(volcano_data, input_title,
+      log_q_value_column = lqm, log_fc_column = !!rlang::sym(log_fc_column), q_val_thresh = q_val_thresh))
+  }
+  raw_p <- volcano_data[[raw_pvalue_column]]
+  adjusted <- volcano_data[[fdr_column]]
+  volcano_data$lqm <- -log10(pmax(raw_p, .Machine$double.xmin))
+  significant_p <- raw_p[!is.na(adjusted) & adjusted < q_val_thresh & !is.na(raw_p)]
+  p_threshold <- if (length(significant_p)) max(significant_p) else min(raw_p, na.rm = TRUE) / 10
+  plotOneVolcanoNoVerticalLines(volcano_data, input_title,
+    log_q_value_column = lqm, log_fc_column = !!rlang::sym(log_fc_column),
+    q_val_thresh = p_threshold, y_label = expression(-log[10](italic(p))))
 }
 
 # ----------------------------------------------------------------------------

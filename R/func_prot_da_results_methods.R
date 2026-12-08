@@ -191,12 +191,8 @@ setMethod(
           dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
         # Generate the volcano plot
-        volcano_plot <- plotOneVolcanoNoVerticalLines(
-          volcano_data,
-          contrast_name,
-          log_q_value_column = lqm,
-          log_fc_column = !!sym(log2fc_column)
-        )
+        volcano_plot <- plotProtVolcanoAtPValue(volcano_data, contrast_name, log_fc_column = log2fc_column,
+          fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
         # Create Volcano_Plots directory if it doesn't exist
         volcano_dir <- file.path(publication_graphs_dir, "Volcano_Plots")
@@ -266,7 +262,7 @@ setMethod(
         for (contrast_name in names(da_results_list_all_contrasts)) {
           contrast_result <- da_results_list_all_contrasts[[contrast_name]]
           columns <- if (identical(contrast_result$schema, "dia.contrast_reference.v1"))
-            intersect(unique(c("comparison", "log2FC", "fdr_qvalue", fdr_column, "gene_names", "gene_name")), contrast_result$columns) else NULL
+            intersect(unique(c("comparison", "log2FC", "fdr_qvalue", fdr_column, "raw_pvalue", "gene_names", "gene_name")), contrast_result$columns) else NULL
           contrast_result <- readDIAContrastOutput(contrast_result, "da_proteins_long", columns)
 
           if (!is.null(contrast_result$da_proteins_long)) {
@@ -283,12 +279,8 @@ setMethod(
               )) |>
               dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
-            volcano_plot <- plotOneVolcanoNoVerticalLines(
-              volcano_data,
-              contrast_name,
-              log_q_value_column = lqm,
-              log_fc_column = !!sym(log2fc_column)
-            )
+            volcano_plot <- plotProtVolcanoAtPValue(volcano_data, contrast_name, log_fc_column = log2fc_column,
+          fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
             all_volcano_plots[[contrast_name]] <- volcano_plot
           }

@@ -292,13 +292,40 @@ updateProteinFiltering <- function(data, step_name,
     } else {
       # For protein data, maintain existing peptide metrics or add NA/empty entries
       if (length(filtering_progress@total_peptides) > 0) {
+        # KIT-329: the peptides of the earlier step, kept to the proteins this step still holds (a protein step that
+        # removes proteins, such as the peptide-count filter, removes their peptides from the totals too). A summary
+        # without its protein ids, or whose ids match none of the table's, carries the earlier step forward as before.
+        carried_total <- filtering_progress@total_peptides[length(filtering_progress@total_peptides)]
+        carried_table <- filtering_progress@peptides_per_protein[[length(filtering_progress@peptides_per_protein)]]
+        retained_ids <- if (saved_summary) data$protein_ids else NULL
+        if (length(retained_ids) && is.data.frame(carried_table) && nrow(carried_table)) {
+          carried_keys <- as.character(carried_table$Protein.Ids)
+          cleanKey <- function(x) normalizeUniprotAccession(x, remove_isoform = TRUE)
+          # Decided per row: a row stays when its key is a retained group (isoform suffixes stripped on both sides) or,
+          # after the peptide-level accession cleanup (DIA with limpa) re-keyed the peptides by one accession per group,
+          # when its accession is an entry of a retained group (a shared accession can keep a row of a removed group,
+          # so the total is an upper bound there).
+          # The carried keys are read like the retained ids (count-prefixed group text, as on the DIA route with iq).
+          carried_keys <- normaliseProteinGroupText(carried_keys)
+          retained_ids <- normaliseProteinGroupText(retained_ids)
+          entries <- unlist(strsplit(retained_ids, ";", fixed = TRUE))
+          entries <- unique(cleanKey(entries[!startsWith(entries, "REV__")]))
+          direct <- carried_keys %in% retained_ids | cleanKey(carried_keys) %in% cleanKey(retained_ids)
+          via_entries <- vapply(strsplit(carried_keys, ";", fixed = TRUE), \(k) any(cleanKey(k) %in% entries), logical(1))
+          # A row without a key (NA) cannot be told from a removed protein: it stays, so the total is an upper bound.
+          keep <- direct | via_entries | is.na(carried_keys)
+          if (any(keep)) {
+            carried_table <- carried_table[keep, , drop = FALSE]
+            carried_total <- sum(carried_table$n_peptides)
+          }
+        }
         filtering_progress@total_peptides <- c(
           filtering_progress@total_peptides,
-          filtering_progress@total_peptides[length(filtering_progress@total_peptides)]
+          carried_total
         )
         filtering_progress@peptides_per_protein <- c(
           filtering_progress@peptides_per_protein,
-          filtering_progress@peptides_per_protein[length(filtering_progress@peptides_per_protein)]
+          list(carried_table)
         )
         filtering_progress@peptides_per_run <- c(
           filtering_progress@peptides_per_run,

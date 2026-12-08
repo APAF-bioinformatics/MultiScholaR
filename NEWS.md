@@ -15,6 +15,14 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read
+   "1/sp|P37108|SRP14_HUMAN" can be imported with "Mixed species FASTA" ticked (the organisms are counted from the
+   accessions) and its protein accessions are cleaned as for other reports. The volcano plot shows the raw p-value on
+   its vertical axis, so strong proteins no longer pile up on one height. A PCA axis shows at most 100% of the
+   variance. On the DIA and DIA with limpa routes the peptide totals in the filtering figures follow the proteins that a
+   step removes; where one accession is shared by several groups, the peptide total is an upper bound, and the
+   per-run peptide counts are carried forward unchanged from the last peptide step. Choosing the peptide intensity tab no longer raises an error before its fields exist.
+
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and

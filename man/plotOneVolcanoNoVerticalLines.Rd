@@ -11,7 +11,8 @@ plotOneVolcanoNoVerticalLines(
   log_fc_column = logFC,
   points_type_label = label,
   points_color = colour,
-  q_val_thresh = 0.05
+  q_val_thresh = 0.05,
+  y_label = NULL
 )
 }
 \arguments{
@@ -27,7 +28,11 @@ plotOneVolcanoNoVerticalLines(
 
 \item{points_color}{A column in input table with the colour of the points corresponding to each type of points (e.g. orange, purple, blue black, )}
 
-\item{q_val_thresh}{A numerical value specifying the q-value threshold for statistically significant proteins.}
+\item{q_val_thresh}{A numerical value specifying the q-value threshold for statistically significant proteins.
+The horizontal line is drawn at \code{-log10(q_val_thresh)}, so a caller whose height is not a q-value passes the
+threshold on its own scale.}
+
+\item{y_label}{Axis title; \code{NULL} keeps \code{-log10(FDR)}.}
 }
 \description{
 Draw the volcano plot, used in publication graphs

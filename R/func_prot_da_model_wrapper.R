@@ -417,8 +417,10 @@ daAnalysisWrapperFunction <- function(
 
 
   ## Plot static volcano plot
+  # KIT-329: the height is -log10 of the raw p-value (see `differentialAbundanceAnalysis`); colours and the
+  # significant call still come from the adjusted column.
   static_volcano_plot_data <- da_proteins_long |>
-    mutate(lqm = -log10(!!sym(qvalue_column))) |>
+    mutate(lqm = -log10(pmax(!!sym(raw_pvalue_column), .Machine$double.xmin))) |>
     dplyr::mutate(label = case_when(
       !!sym(qvalue_column) < da_q_val_thresh ~ "Significant",
       TRUE ~ "Not sig."
@@ -435,9 +437,14 @@ daAnalysisWrapperFunction <- function(
     ungroup() %>%
     mutate(title = paste(comparison)) %>%
     mutate(plot = purrr::map2(data, title, \(x, y) {
+      # KIT-329: the largest raw p-value called significant, on the height's scale
+      significant_p <- x[[raw_pvalue_column]][!is.na(x[[qvalue_column]]) & x[[qvalue_column]] < da_q_val_thresh]
+      p_threshold <- if (length(significant_p)) max(significant_p) else min(x[[raw_pvalue_column]], na.rm = TRUE) / 10
       plotOneVolcanoNoVerticalLines(x, y,
         log_q_value_column = lqm,
-        log_fc_column = log2FC
+        log_fc_column = log2FC,
+        q_val_thresh = p_threshold,
+        y_label = expression(-log[10](italic(p)))
       )
     }))
 
