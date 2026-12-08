@@ -1,0 +1,27 @@
+{
+  "requested_by": "KIT-326 merge of staging c6e5881ff: re-dump every gui-entry lane on the runner (freeze env), no verification",
+  "label": "KIT-326 redump",
+  "package_commit": "3cff96108bde981f6cbab3b2ee939d13b735f70f",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [],
+  "shards": 8,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [
+    {
+      "path": "tools/kit326-refreeze.R",
+      "args": [],
+      "env": {},
+      "out": "kit326-out",
+      "out_pattern": "\\.json$",
+      "timeout_minutes": 120
+    }
+  ],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
