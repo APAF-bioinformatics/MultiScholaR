@@ -1,0 +1,23 @@
+{
+  "requested_by": "KIT-337 implementer: the one correction run after 48149606017 (UI digests re-frozen, own test fixed)",
+  "label": "KIT-337 correction, base2 vs head 8f390ca4",
+  "package_commit": "8f390ca47471f508c7f1fe3a75339b9f4589a70d",
+  "base_commit": "2fd4060bfaaabb80fb826d1793620f60f9ca4426",
+  "tools_ref": "",
+  "tests": [
+    "test-kit337-replicate-from-names.R",
+    "test-omic-design-module.R",
+    "test-prot-04b-design-server-shared.R",
+    "test-applets-direct-shared.R"
+  ],
+  "shards": 4,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
