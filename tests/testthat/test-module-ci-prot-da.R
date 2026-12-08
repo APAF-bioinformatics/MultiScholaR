@@ -328,7 +328,7 @@ test_that("MCI-009.4 DA render matrix covers volcano, heatmap, table, thresholds
     da = da
   )
   expect_identical(table_output$da_results_table$data$uniprot_acc, "P1")
-  expect_match(table_output$da_summary_stats, "Significant (q < 0.050): 4", fixed = TRUE)
+  expect_match(table_output$da_summary_stats, "Significant (q-value (Storey) < 0.050): 4", fixed = TRUE)
   expect_match(table_output$da_summary_stats, "Up-regulated: 2", fixed = TRUE)
   expect_match(table_output$da_summary_stats, "Down-regulated: 1", fixed = TRUE)
 
@@ -346,7 +346,7 @@ test_that("MCI-009.4 DA render matrix covers volcano, heatmap, table, thresholds
     da = da
   )
   expect_identical(nrow(threshold_output$da_results_table$data), 0L)
-  expect_match(threshold_output$da_summary_stats, "Significant (q < 0.010): 0", fixed = TRUE)
+  expect_match(threshold_output$da_summary_stats, "Significant (q-value (Storey) < 0.010): 0", fixed = TRUE)
 
   empty_output <- new.env(parent = emptyenv())
   empty_data <- module_ci_prot_da_render_state(module_ci_prot_da_result_table("no_significant"))

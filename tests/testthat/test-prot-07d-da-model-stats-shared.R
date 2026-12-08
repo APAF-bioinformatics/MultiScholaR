@@ -443,6 +443,7 @@ test_that("daAnalysisWrapperFunction assembles standard DA result artifacts", {
           comparison = c("A_vs_B", "A_vs_B", "A_vs_B"),
           raw_pvalue = c(0.001, 0.02, 0.5),
           fdr_qvalue = c(0.01, 0.04, 0.8),
+          fdr_value_bh_adjustment = c(0.01, 0.04, 0.8), # KIT-325: the wrapper decides by this column by default
           log2FC = c(1.2, -0.7, 0.1),
           stringsAsFactors = FALSE
         )

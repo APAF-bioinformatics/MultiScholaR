@@ -9,7 +9,7 @@ generateProtDAVolcanoPlotGlimma(
   selected_contrast = NULL,
   uniprot_tbl = NULL,
   args_row_id = "uniprot_acc",
-  fdr_column = "fdr_qvalue",
+  fdr_column = NULL,
   raw_p_value_column = "raw_pvalue",
   log2fc_column = "log2FC",
   da_q_val_thresh = 0.05,

@@ -458,8 +458,17 @@ workflowRecordExportAnalysis <- function(context, snapshot, export, shipped) {
 #' @return `list(fdr_method)`, with `fdr_fallback_reason` after a fallback; NULL for another omic's operation, whose
 #'   result entries are unchanged.
 #' @noRd
-workflowRecordDaFdrMethod <- function(operation, result) {
+workflowRecordDaFdrMethod <- function(operation, result, significance_method = "storey") {
     if (!identical(operation, "DA-contrast-output")) return(NULL)
+    # KIT-325 (VAL-714): with Benjamini-Hochberg deciding (the default) the fallback changed no call, but the record keeps
+    # it: for such a contrast the q-value column holds Benjamini-Hochberg values. DRAFT WORDING FOR THE OWNER.
+    if (identical(significance_method, "bh")) {
+        decided <- list(fdr_method = "BH_decides",
+            fdr_decides = "Benjamini-Hochberg adjusted p-values decided significance; the Storey q-value is reported beside them.")
+        if (length(result$qvalue_warnings)) decided$fdr_fallback_reason <- paste("For this contrast qvalue() could not be used,",
+            "so the q-value column holds Benjamini-Hochberg adjusted p-values (the decision is unaffected).")
+        return(decided)
+    }
     if (!length(result$qvalue_warnings)) return(list(fdr_method = "qvalue"))
     list(fdr_method = "BH", fdr_fallback_reason = paste("qvalue() could not be used for this contrast (it failed, or",
         "fewer than 3 p-values were valid, or every p-value was 0 or 1); fdr_qvalue holds Benjamini-Hochberg adjusted",
@@ -614,11 +623,13 @@ buildWorkflowAnalysisRecord <- function(manager, now = Sys.time()) {
                     # KIT-242 (outcome 7): the lipid and metabolite entries name the FDR method per comparison and assay, by
                     # proteomics' rule (`workflowRecordDaFdrMethod`), from the contrast's q-value fallbacks.
                     if (da_operation %in% c("lipid_da_contrast", "metab_da_contrast")) workflowRecordDaFdrMethod("DA-contrast-output",
-                        list(qvalue_warnings = manifest$results[[name]]$qvalue_warnings[[entry$assay]]))))
+                        list(qvalue_warnings = manifest$results[[name]]$qvalue_warnings[[entry$assay]]),
+                        daSignificanceMethod(manifest$parameters$significance_method %||% "storey"))))
             }), recursive = FALSE, use.names = FALSE) else lapply(names(manifest$results), function(name) c(list(contrast = name,
                 entity_id = manifest$results[[name]]$tables[[long_table]]$entity_id %||% NA_character_,
                 rows = manifest$results[[name]]$rows %||% NA_integer_),
-                workflowRecordDaFdrMethod(da_operation, manifest$results[[name]]))))
+                workflowRecordDaFdrMethod(da_operation, manifest$results[[name]],
+                    daSignificanceMethod(manifest$parameters$significance_method %||% "storey")))))
         if (identical(output$version, 2L)) {
             analyses$differential_abundance$failures <- unlist(lapply(names(manifest$results), function(name) {
                 errors <- manifest$results[[name]]$errors
@@ -1323,13 +1334,16 @@ replayWorkflowAnalysisRecord <- function(record, project_root, inputs, paths, sc
         if (!is.null(omics_binding)) {
             # KIT-031/032 (KIT-073: one branch): the omics DA from the record's settings and contrasts on the replayed head.
             # KIT-095: a binding that realises its formula from the head checks the record's against it first.
-            omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc)
+            # KIT-325 (VAL-714): a record that names no significance method was made when Storey's q-value decided
+            omics_settings <- list(formula_string = settings$formula, da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
+                da_significance_method = daReplayMethod(settings$significance_method))
             if (is.function(omics_binding$da_replay_check)) withWorkflowStateScope(manager, function() omics_binding$da_replay_check(manager, omics_settings))
             withr::with_options(treat_rule, withWorkflowStateScope(manager, function() runWorkflowOmicsReferenceDaAnalysis(omics_binding,
                 manager, getWorkflowStateReference(manager), omics_settings, contrasts)))
         } else {
             da_manifest <- withr::with_options(treat_rule, runDIAReferenceDaAnalysis(list(formula_string = settings$formula,
-                da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc), da_data, da_workflow, paths,
+                da_q_val_thresh = settings$qvalue, treat_lfc_cutoff = settings$lfc,
+                da_significance_method = daReplayMethod(settings$significance_method)), da_data, da_workflow, paths,
                 contrasts = contrasts, publish = FALSE))
         }
         if (is.function(on_step)) on_step(list(state = manager$current_state, operation = da$operation %||% "DA-contrast-output"), manager)

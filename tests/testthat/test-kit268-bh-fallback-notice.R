@@ -91,15 +91,18 @@ test_that("KIT-268 T3: the lipidomics and metabolomics tab names each comparison
     module_ci_lipid_da_bind_orchestration_stubs("tied_pvalues")
     suppressMessages(capture.output(lipid <- runLipidsDA(theObject = module_ci_lipid_da_object(layout = "triple"),
         contrasts_tbl = module_ci_lipid_da_contrasts("multi_group"), formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
-        treat_lfc_cutoff = 0)))
+        treat_lfc_cutoff = 0, da_significance_method = "storey")))
     got <- k268Completion("lipidomics", lipid)
     expect_true(any(grepl("KO_vs_WT, RES_vs_WT in LCMS_Pos", got$text, fixed = TRUE)))
     module_ci_metab_da_bind_orchestration_stubs("tied_pvalues")
     suppressMessages(capture.output(metab <- runMetabolitesDA(theObject = module_ci_metab_da_object(layout = "combined"),
         contrasts_tbl = module_ci_metab_da_contrasts("multi_group"), formula_string = "~ 0 + group", da_q_val_thresh = 0.05,
-        treat_lfc_cutoff = 0)))
+        treat_lfc_cutoff = 0, da_significance_method = "storey")))
     got <- k268Completion("metabolomics", metab)
     expect_true(any(grepl("KO_vs_WT, RES_vs_WT in LCMS_Pos", got$text, fixed = TRUE)))
+    # KIT-325 (VAL-714): with BH deciding (the default) there is no fallback to name
+    metab$da_significance_method <- "bh"
+    expect_length(grep("Benjamini-Hochberg", k268Completion("metabolomics", metab)$text, fixed = TRUE), 0L)
 })
 
 test_that("KIT-268 T5: the record's reason for a fallback carries the existing text and the added sentence", {

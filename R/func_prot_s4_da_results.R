@@ -133,7 +133,7 @@
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          checkParamsObjectFunctionSimplify(theObject, "fdr_column", "fdr_qvalue")
+          checkParamsObjectFunctionSimplify(theObject, "fdr_column", daSignificanceColumn())
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -156,12 +156,8 @@
           dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
         # Generate the volcano plot
-        volcano_plot <- plotOneVolcanoNoVerticalLines(
-          volcano_data,
-          contrast_name,
-          log_q_value_column = lqm,
-          log_fc_column = !!sym(log2fc_column)
-        )
+        volcano_plot <- plotProtVolcanoAtPValue(volcano_data, contrast_name, log_fc_column = log2fc_column,
+          fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
         # Create Volcano_Plots directory if it doesn't exist
         volcano_dir <- file.path(publication_graphs_dir, "Volcano_Plots")
@@ -216,7 +212,7 @@
         fdr_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$fdr_column)) {
           theObject@args$outputDaResultsAllContrasts$fdr_column
         } else {
-          "fdr_qvalue"
+          daSignificanceColumn()
         }
 
         log2fc_column <- if (!is.null(theObject@args$outputDaResultsAllContrasts$log2fc_column)) {
@@ -245,12 +241,8 @@
               )) |>
               dplyr::mutate(colour = factor(colour, levels = c("black", "purple")))
 
-            volcano_plot <- plotOneVolcanoNoVerticalLines(
-              volcano_data,
-              contrast_name,
-              log_q_value_column = lqm,
-              log_fc_column = !!sym(log2fc_column)
-            )
+            volcano_plot <- plotProtVolcanoAtPValue(volcano_data, contrast_name, log_fc_column = log2fc_column,
+          fdr_column = fdr_column, q_val_thresh = da_q_val_thresh)
 
             all_volcano_plots[[contrast_name]] <- volcano_plot
           }

@@ -191,7 +191,7 @@ ruvModelThroughOperations <- function(fixture, k) {
         contrast <- runSavedOperation(manager, diaContrastOperation(), chosen$value$final, list(formula = "~ 0 + group",
             qvalue = 0.05, lfc = 0, weights = NA, contrast = contrasts$full_format[[1L]],
             annotations = spec$components$protein_id_table$entity_id, name = contrasts$contrasts[[1L]],
-            comparison = contrasts$friendly_names[[1L]]))
+            comparison = contrasts$friendly_names[[1L]], significance_method = "bh")) # KIT-325 (VAL-714)
         list(value = chosen$value, state = readDIAExecutionComponents(manager, chosen$value$final),
             normalised = readDIAExecutionComponents(manager, chosen$value$normalized), model = contrast$value$model,
             tables = lapply(contrast$value$tables, function(reference) as.data.frame(materializeDIATable(manager$.context, reference))))
@@ -462,7 +462,8 @@ test_that("through the operations: the RUV state carries the factors and the DA 
             spec <- readDIAStateMetadata(manager, final)$data
             runSavedOperation(manager, diaContrastOperation(), final, list(formula = "~ 0 + group", qvalue = 0.05, lfc = 0,
                 weights = NA, contrast = contrasts$full_format[[1L]], annotations = spec$components$protein_id_table$entity_id,
-                name = contrasts$contrasts[[1L]], comparison = contrasts$friendly_names[[1L]]))
+                name = contrasts$contrasts[[1L]], comparison = contrasts$friendly_names[[1L]],
+                significance_method = "bh")) # KIT-325 (VAL-714)
         }
         legacy <- runSavedOperation(manager, diaNormalizationOperation(), source, parameters)
         expect_error(runSavedOperation(manager, diaNormalizationOperation("declared"), source, parameters),

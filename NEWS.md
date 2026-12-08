@@ -2,6 +2,17 @@
 
 ## MultiScholaR (unreleased; becomes 0.9.3)
 
+### Changes to results
+
+ * DRAFT WORDING FOR THE OWNER (KIT-325, VAL-730, VAL-731). In the differential analysis of every proteomics route,
+   lipidomics and metabolomics, Benjamini-Hochberg adjusted p-values now decide which features are called significant
+   (threshold unchanged at 0.05); before, Storey's q-value did. Both columns are written side by side, and the volcano
+   plots, counts, heatmaps, record and report follow the one that decided. Storey's q-value is a setting on the DA tab
+   (Decide significance by) and is recorded and replayed; results saved before this change are read as Storey.
+   This holds for the app's routes. The scripted legacy functions (`protein_deAnalysisWrapperFunction`, the S4
+   `plotVolcanoS4` and `plotNumSigDiffExpBarPlot` methods, `printCountDaGenesTable`, `countStatDaGenes`) keep their Storey
+   defaults unless given the column; the output functions take the column from the results they are given. Transcriptomics is unchanged.
+
 ### New features
 
  * DRAFT WORDING FOR THE OWNER (KIT-331, VAL-810). The analysis record now holds the residual degrees of freedom of the
@@ -16,6 +27,18 @@
 
 ### Bug fixes
 
+ * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read
+   "1/sp|P37108|SRP14_HUMAN" can be imported with "Mixed species FASTA" ticked (the organisms are counted from the
+   accessions) and its protein accessions are cleaned as for other reports. The volcano plot shows the raw p-value on
+   its vertical axis, so strong proteins no longer pile up on one height. A PCA axis shows at most 100% of the
+   variance. On the DIA and DIA with limpa routes the peptide totals in the filtering figures follow the proteins that a
+   step removes; where one accession is shared by several groups, the peptide total is an upper bound, and the
+   per-run peptide counts are carried forward unchanged from the last peptide step. Choosing the peptide intensity tab no longer raises an error before its fields exist.
+
+ * DRAFT WORDING FOR THE OWNER (KIT-332). The scripted proteomics analysis now writes its interactive volcano plots
+   (the `Interactive_Volcano_Plots` folder). Since March 2026 the writer stopped with an error whenever every plotted
+   protein had counts, so the folder stayed empty; the app's own interactive volcano was not affected. No result or
+   table changes.
  * DRAFT WORDING FOR THE OWNER (KIT-324, VAL-716 to VAL-718). Proteins that UniProt does not annotate (for example
    RefSeq WP_ accessions) now take their gene name from the gene recorded for that accession in the project's FASTA
    file (one gene per accession; an accession with none stays blank), in the results tables, volcano labels and

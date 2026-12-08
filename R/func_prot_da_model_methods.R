@@ -16,7 +16,7 @@ setMethod(
     eBayes_robust = NULL,
     args_group_pattern = NULL,
     args_row_id = NULL,
-    qvalue_column = "fdr_qvalue",
+    qvalue_column = NULL,
     raw_pvalue_column = "raw_pvalue"
   ) {
     # IMMEDIATE ERROR CATCH - Check if we even get here
@@ -96,7 +96,7 @@ setMethod(
     eBayes_robust = NULL,
     args_group_pattern = NULL,
     args_row_id = NULL,
-    qvalue_column = "fdr_qvalue",
+    qvalue_column = NULL,
     raw_pvalue_column = "raw_pvalue"
   ) {
 
@@ -132,7 +132,11 @@ setMethod(
     eBayes_robust <- checkParamsObjectFunctionSimplify(theObject, "eBayes_robust", TRUE)
     args_group_pattern <- checkParamsObjectFunctionSimplify(theObject, "args_group_pattern", "(\\d+)")
     args_row_id <- checkParamsObjectFunctionSimplify(theObject, "args_row_id", "uniprot_acc")
-
+    # KIT-325 (VAL-714): the column that decides significance. A caller's own `qvalue_column` is kept; otherwise the
+    # method the object's DA settings name (Benjamini-Hochberg unless Storey's q-value was chosen).
+    qvalue_column <- qvalue_column %||%
+      daSignificanceColumn(theObject@args[["deAnalysisParameters"]][["da_significance_method"]])
+    da_significance_method <- daSignificanceMethodOfColumn(qvalue_column)
 
     message(sprintf("   differentialAbundanceAnalysisHelper: formula_string = %s", formula_string))
     message(sprintf("   differentialAbundanceAnalysisHelper: group_id = %s", group_id))
@@ -225,6 +229,7 @@ setMethod(
 
     return_list <- list()
     return_list$theObject <- theObject
+    return_list$da_significance_method <- da_significance_method # KIT-325: what decided significance in this run
 
 
     # Generate QC plots (RLE, PCA, density)
@@ -589,7 +594,8 @@ setMethod(
       log_q_value_column = lqm,
       log_fc_column = log2FC,
       q_val_thresh = da_q_val_thresh,
-      formula_string = "analysis_type ~ comparison"
+      formula_string = "analysis_type ~ comparison",
+      y_label = daVolcanoYLabel(qvalue_column)
     )
 
     return_list$volplot_plot <- volplot_plot
@@ -603,7 +609,8 @@ setMethod(
       list_of_descriptions = list("RUV applied"),
       formula_string = "analysis_type ~ comparison",
       q_val_thresh = as.double(da_q_val_thresh),
-      p_value_column = !!rlang::sym(raw_pvalue_column)
+      p_value_column = !!rlang::sym(raw_pvalue_column),
+      q_value_column = !!rlang::sym(qvalue_column)
     )
 
     return_list$num_sig_da_molecules_first_go <- num_sig_da_molecules
@@ -635,7 +642,9 @@ setMethod(
         id_cols = c(!!sym(args_row_id)),
         names_from = c(comparison),
         names_sep = ":",
-        values_from = c(log2FC, !!sym(qvalue_column), !!sym(raw_pvalue_column))
+        # KIT-325: both multiple-testing columns are reported, Storey's q-value beside the Benjamini-Hochberg value
+        values_from = c(log2FC, dplyr::any_of(unique(c("fdr_qvalue", qvalue_column, "fdr_value_bh_adjustment"))),
+          !!sym(raw_pvalue_column))
       ) |>
       left_join(counts_table_to_use, by = join_by(!!sym(args_row_id) == !!sym(theObject@protein_id_column))) |>
       left_join(theObject@protein_id_table, by = join_by(!!sym(args_row_id) == !!sym(theObject@protein_id_column))) |>
@@ -662,8 +671,12 @@ setMethod(
     return_list$da_proteins_long <- da_proteins_long
 
     # Static volcano plots with gene names
+    # KIT-329: the height is -log10 of the raw p-value. An adjusted value (Storey's q-value, or Benjamini-Hochberg)
+    # is a running minimum over the ordered p-values, so every protein from the strongest to a far weaker one ends on
+    # one value and the plot showed them on a flat ceiling in the order lost (HYE100: 2.97e-12, -log10 = 11.5).
+    # Colours and the significant/not significant call still come from the adjusted column.
     static_volcano_plot_data <- da_proteins_long |>
-      mutate(lqm = -log10(!!sym(qvalue_column))) |>
+      mutate(lqm = -log10(pmax(!!sym(raw_pvalue_column), .Machine$double.xmin))) |>
       dplyr::mutate(label = case_when(
         !!sym(qvalue_column) < da_q_val_thresh ~ "Significant",
         TRUE ~ "Not sig."
@@ -680,9 +693,14 @@ setMethod(
       ungroup() %>%
       mutate(title = paste(comparison)) %>%
       mutate(plot = purrr::map2(data, title, \(x, y) {
+        # KIT-329: the p-value that the adjusted threshold corresponds to: the largest raw p-value called significant
+        significant_p <- x[[raw_pvalue_column]][!is.na(x[[qvalue_column]]) & x[[qvalue_column]] < da_q_val_thresh]
+        p_threshold <- if (length(significant_p)) max(significant_p) else min(x[[raw_pvalue_column]], na.rm = TRUE) / 10
         plotOneVolcanoNoVerticalLines(x, y,
           log_q_value_column = lqm,
-          log_fc_column = log2FC
+          log_fc_column = log2FC,
+          q_val_thresh = p_threshold,
+          y_label = expression(-log[10](italic(p)))
         )
       }))
 

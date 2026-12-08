@@ -50,7 +50,8 @@ prepareMetabDaAssayInput <- function(assay_data, assay_name, design_matrix, samp
 #' sample intensity columns.
 #' @noRd
 formatMetabDaContrastTable <- function(da_tbl, contrast_name, assay_name, friendly_name, annotation_info, expr_matrix,
-                                        design_matrix, sample_id_col, group_col, da_q_val_thresh, treat_lfc_cutoff) {
+                                        design_matrix, sample_id_col, group_col, da_q_val_thresh, treat_lfc_cutoff,
+                                        significance_method = "storey") {
     tryCatch(
         {
 
@@ -78,7 +79,7 @@ formatMetabDaContrastTable <- function(da_tbl, contrast_name, assay_name, friend
 
             # Classify significance
             da_tbl$significant <- ifelse(
-                da_tbl$fdr_qvalue < da_q_val_thresh & abs(da_tbl$logFC) >= treat_lfc_cutoff,
+                da_tbl[[daSignificanceColumn(significance_method, "fdr_value_bh")]] < da_q_val_thresh & abs(da_tbl$logFC) >= treat_lfc_cutoff,
                 ifelse(da_tbl$logFC > 0, "Up", "Down"),
                 "NS"
             )
@@ -142,6 +143,9 @@ countMetabDaSignificant <- function(df) {
 #'   that group. A model that leaves no residual degree of freedom stops. Fold changes and p-values come from the
 #'   uncorrected values with W in the model; the RUV-corrected matrix is for display and export and need not
 #'   reproduce them exactly.
+#' @param da_significance_method What decides significance (KIT-325, VAL-714): `"bh"` (the default), the
+#'   Benjamini-Hochberg adjusted p-values (`fdr_value_bh`), or `"storey"`, Storey's q-values (`fdr_qvalue`). Both columns
+#'   are always in the tables; the method sets the `significant` call and is returned as `da_significance_method`.
 #'
 #' @return A list containing:
 #'   - theObject: The input S4 object (unchanged)
@@ -173,7 +177,8 @@ runMetabolitesDA <- function(
   treat_lfc_cutoff = 0,
   eBayes_trend = TRUE,
   eBayes_robust = TRUE,
-  ruv_factors = NULL
+  ruv_factors = NULL,
+  da_significance_method = "bh"
 ) {
 
     logger::log_info("=== Starting runMetabolitesDA ===")
@@ -316,7 +321,7 @@ runMetabolitesDA <- function(
                         idx <- match(contrast_name, contrast_strings)
                         formatMetabDaContrastTable(da_tbl, contrast_name, assay_name,
                             if (!is.na(idx)) friendly_names[idx] else contrast_name, annotation_info, expr_matrix, design_matrix,
-                            sample_id_col, group_col, da_q_val_thresh, treat_lfc_cutoff)
+                            sample_id_col, group_col, da_q_val_thresh, treat_lfc_cutoff, da_significance_method)
                     }
                 )
 
@@ -378,7 +383,8 @@ runMetabolitesDA <- function(
         significant_counts = significant_counts,
         qvalue_warnings = all_qvalue_warnings,
         da_q_val_thresh = da_q_val_thresh,
-        treat_lfc_cutoff = treat_lfc_cutoff
+        treat_lfc_cutoff = treat_lfc_cutoff,
+        da_significance_method = da_significance_method
     )
     if (length(failed_assays) > 0) result$failed_assays <- failed_assays
     # KIT-303: present only when a legacy RUV-III-C step is recorded, by assay

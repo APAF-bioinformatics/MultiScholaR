@@ -1827,7 +1827,7 @@ omicsDaOperation <- function(binding) {
     # the proteomics `DA-contrast-output`'s); the kernel receives them under its own argument names.
     long_table <- binding$long_table
     newOmicsOperation(binding, paste0(binding$prefix, "_da_output"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrasts"),
+        parameters = c("formula", "qvalue", "lfc", "contrasts", if (isTRUE(binding$significance_choice)) "significance_method"),
         product_type = paste0(binding$prefix, "-da-references"), output_class = NULL,
         fixed = list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
@@ -1947,7 +1947,8 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
     long_table <- binding$long_table
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name"),
+        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name",
+            if (isTRUE(binding$significance_choice)) "significance_method"),
         product_type = paste0(binding$prefix, "-da-contrast-references"), output_class = NULL,
         fixed = binding$da_fixed %||% list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
@@ -1997,7 +1998,7 @@ omicsDaContrastOperation <- function(binding, ruv_design = c("legacy", "declared
                     batch_column = object@args$ruvBatchDeclaration$ruv_batch_column, removed_k = legacy$k_apply)
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE)
-                    list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
+                    list(applied = applied, table = omicsDaFormatTable(binding, parameters, applied$results[[contrast]], contrast, assay,
                         parameters$friendly_name, input$annotation_info, expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
                 }, error = function(e) {
@@ -2063,7 +2064,8 @@ omicsDaContrastDeclaredOperation <- function(binding) {
     long_table <- binding$long_table
     da_design <- binding$da_design %||% function(object) object@design_matrix
     newOmicsOperation(binding, paste0(binding$prefix, "_da_contrast"), "whole_matrix",
-        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name", "ruv_da_method"),
+        parameters = c("formula", "qvalue", "lfc", "contrast", "friendly_name", "ruv_da_method",
+            if (isTRUE(binding$significance_choice)) "significance_method"),
         product_type = paste0(binding$prefix, "-da-contrast-references"), output_class = NULL,
         fixed = binding$da_fixed %||% list(eBayes_trend = TRUE, eBayes_robust = TRUE),
         kernel = function(object, parameters, store) {
@@ -2126,7 +2128,7 @@ omicsDaContrastDeclaredOperation <- function(binding) {
                 outcome <- tryCatch({
                     applied <- binding$da_apply(fit$fit, contrast, if (parameters$lfc > 0) parameters$lfc else NA, TRUE, TRUE,
                         contrastsFitFn = contrasts_fit)
-                    list(applied = applied, table = binding$da_format(applied$results[[contrast]], contrast, assay,
+                    list(applied = applied, table = omicsDaFormatTable(binding, parameters, applied$results[[contrast]], contrast, assay,
                         parameters$friendly_name, input$annotation_info, ruv_input$expr_matrix, design, object@sample_id,
                         object@group_id, parameters$qvalue, parameters$lfc))
                 }, error = function(e) {
@@ -2198,6 +2200,8 @@ readWorkflowOmicsDaResults <- function(binding, manager, manifest) {
     c(list(contrasts_results = contrasts_results), stats::setNames(list(dplyr::bind_rows(per_assay)), binding$long_table),
         list(per_assay_results = per_assay, significant_counts = lapply(per_assay, binding$da_count), qvalue_warnings = warnings,
             da_q_val_thresh = manifest$parameters$qvalue, treat_lfc_cutoff = manifest$parameters$lfc, failed_contrasts = failed),
+        # KIT-325 (VAL-714): what decided significance in the run (omics with the choice only)
+        if (!is.null(manifest$parameters$significance_method)) list(da_significance_method = manifest$parameters$significance_method),
         # KIT-309 (VAL-531): per assay, the not-tested features RUV could not correct (the tab's second not-tested line)
         omicsDaRuvNotTested(manifest))
 }
@@ -2937,14 +2941,30 @@ runWorkflowOmicsReferenceDaAnalysis <- function(binding, manager, source, settin
     })
 }
 
+#' The significance method a binding's DA takes (KIT-325, VAL-714): `list(significance_method)` for an omic that offers the
+#' choice (lipidomics, metabolomics), from the run's settings (Benjamini-Hochberg unless Storey's q-value is chosen);
+#' an empty list for the others (transcriptomics decides by edgeR's Benjamini-Hochberg FDR).
+#' @noRd
+omicsDaSignificanceParameter <- function(binding, settings) {
+    if (!isTRUE(binding$significance_choice)) return(list())
+    list(significance_method = daSignificanceMethod(settings$da_significance_method))
+}
+
+#' A contrast table through the binding's formatter, with the significance method for the omics that offer the choice.
+#' @noRd
+omicsDaFormatTable <- function(binding, parameters, ...) {
+    do.call(binding$da_format, c(list(...),
+        if (isTRUE(binding$significance_choice)) list(significance_method = daSignificanceMethod(parameters$significance_method))))
+}
+
 #' One contrast's declaration parameters per row of the contrasts table (KIT-078: in process or a managed action each).
 #' @return A list of `list(operation, contrast, parameters)`.
 #' @noRd
 omicsDaContrastSteps <- function(binding, settings, contrasts) {
     names_of <- omicsDaContrastNames(as.data.frame(contrasts, stringsAsFactors = FALSE))
     lapply(seq_along(names_of$strings), function(i) list(operation = paste0(binding$prefix, "_da_contrast"), contrast = names_of$strings[[i]],
-        parameters = list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
-            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]])))
+        parameters = c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff,
+            contrast = names_of$strings[[i]], friendly_name = names_of$friendly[[i]]), omicsDaSignificanceParameter(binding, settings))))
 }
 
 #' Accept the per-contrast results' manifest on the head (KIT-078: the last step of the DA in process and under a managed
@@ -2957,7 +2977,8 @@ acceptWorkflowOmicsDaManifest <- function(binding, manager, source, settings, co
     context <- manager$.context
     metadata <- readWorkflowOmicsMetadata(binding, manager, source)
     contrasts <- as.data.frame(contrasts, stringsAsFactors = FALSE)
-    parameters <- list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff)
+    parameters <- c(list(formula = settings$formula_string, qvalue = settings$da_q_val_thresh, lfc = settings$treat_lfc_cutoff),
+        omicsDaSignificanceParameter(binding, settings))
     clearWorkflowStepProvenance(manager)
     if (length(results) && all(vapply(results, function(entry) !length(entry$assays) && length(entry$errors) > 0L, logical(1)))) {
         stop(paste(unique(unlist(lapply(results, `[[`, "errors"))), collapse = "; "), call. = FALSE)
