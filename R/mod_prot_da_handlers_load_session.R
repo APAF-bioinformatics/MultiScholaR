@@ -175,7 +175,7 @@ da_server_load_session_handler <- function(input, output, session, da_data, work
 
                 # Show notification to user
                 shiny::showNotification(
-                  sprintf("UniProt annotations loaded: %d protein annotations available for enrichment analysis", nrow(uniprot_dat_cln)),
+                  sprintf("Protein annotations loaded for %d proteins (UniProt, and FASTA gene names where UniProt gave none).", nrow(uniprot_dat_cln)),
                   type = "message",
                   duration = 5
                 )

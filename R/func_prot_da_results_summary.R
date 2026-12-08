@@ -356,10 +356,15 @@ getSignificantData <- function(
     logfc_tbl_all[[expr_col_name]] <- NA_real_
   }
 
+  # KIT-324 (DAS-063): the Benjamini-Hochberg column travels beside the q-value into the long tables; it was
+  # accepted here but never selected, so no exported table carried it. A table without it is as before.
+  fdr_value_name <- rlang::as_name(rlang::enquo(fdr_value_column))
+
   selected_data <- logfc_tbl_all |>
     mutate({{ log_q_value_column }} := -log10(fdr_qvalue)) |>
     dplyr::select(
-      {{ row_id }}, {{ log_q_value_column }}, {{ q_value_column }}, {{ p_value_column }}, {{ log_fc_column }},
+      {{ row_id }}, {{ log_q_value_column }}, {{ q_value_column }}, dplyr::any_of(fdr_value_name),
+      {{ p_value_column }}, {{ log_fc_column }},
       {{ comparison_column }}, {{ expression_column }},
       {{ facet_column }}
     ) |>
