@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-331 Parts A and C: new test file after the one correction (terms as plain lists), base versus head; about 2 core-h",
+  "label": "KIT-331 new file 6d7f3c7e vs base d1990ac3",
+  "package_commit": "6d7f3c7e199e532c9c4a5ce91544a363d86145c9",
+  "base_commit": "d1990ac307134d06c4f299cef0b3737a8944842c",
+  "tools_ref": "",
+  "tests": [
+    "test-kit331-da-residual-df.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
