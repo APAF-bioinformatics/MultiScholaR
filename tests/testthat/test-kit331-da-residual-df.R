@@ -2,6 +2,9 @@
 # and stated in the report. Synthetic data only. Nothing here asserts a refusal: the new code never stops a fit, and the
 # existing stops at 0 residual df are not touched (OQ-1, owner gate; T4 is not written).
 
+# the record's terms as a table (the record holds plain row lists)
+kit331Terms <- function(record) daResidualDfEntries(list(da_residual_df = record))[[1L]]$terms
+
 kit331Quiet <- function(expr) {
     con <- file(nullfile(), "w")
     sink(con)
@@ -31,10 +34,10 @@ test_that("T1 the sepsis layout: 12 samples, 11 parameters itemised 2 / 4 / 5 / 
     expect_identical(c(record$samples, record$parameters, record$residual_df, record$removed_k), c(12L, 11L, 1L, 0L))
     expect_identical(record$level, "low")
     expect_identical(record$threshold, 4L)
-    by_role <- tapply(record$terms$parameters, record$terms$role, sum)
+    by_role <- tapply(kit331Terms(record)$parameters, kit331Terms(record)$role, sum)
     expect_identical(as.integer(by_role[c("groups", "ruv_factors", "batch")]), c(2L, 4L, 5L))
     expect_false("other" %in% names(by_role))
-    expect_identical(sum(record$terms$parameters), record$parameters)
+    expect_identical(sum(kit331Terms(record)$parameters), record$parameters)
     expect_identical(record$redundant_columns, character())
     # the planned count with k = 4 equals the exact one on the same design, and says it is planned
     planned <- daModelResidualDfPlanned(kit331Layout(), "~ 0 + group + batch", 4L, "group", "batch")
@@ -57,10 +60,10 @@ test_that("T1 the legacy route's removed factors leave the df, an aliased column
     aliased <- daModelResidualDf(design, "~ 0 + group + z", "group")
     expect_identical(aliased$parameters, 2L)
     expect_identical(aliased$redundant_columns, "z")
-    expect_identical(aliased$terms$parameters[aliased$terms$term == "z"], 0L)
+    expect_identical(kit331Terms(aliased)$parameters[kit331Terms(aliased)$term == "z"], 0L)
     design$age <- stats::rnorm(12)
     other <- daModelResidualDf(design, "~ 0 + group + age", "group")
-    expect_identical(other$terms$term[other$terms$role == "other"], "age")
+    expect_identical(kit331Terms(other)$term[kit331Terms(other)$role == "other"], "age")
     expect_identical(other$residual_df, 9L)
     missing <- daModelResidualDf(design, "~ 0 + group + not_a_column", "group")
     expect_identical(missing$status, "not_computable")
@@ -137,9 +140,9 @@ test_that("T3 classic proteomics, factors in the model with the batch: the recor
     expect_identical(record$parameters, 4L)
     expect_identical(record$residual_df, 8L)
     expect_identical(record$residual_df, as.integer(kit331RouteDf(fixture$x, state@design_matrix, "~ 0 + group + W1 + batch")))
-    by_role <- tapply(record$terms$parameters, record$terms$role, sum)
+    by_role <- tapply(kit331Terms(record)$parameters, kit331Terms(record)$role, sum)
     expect_identical(as.integer(by_role[c("groups", "ruv_factors", "batch")]), c(2L, 1L, 1L))
-    expect_identical(sum(record$terms$parameters), record$parameters)
+    expect_identical(sum(kit331Terms(record)$parameters), record$parameters)
     expect_identical(record$level, "ok")
     expect_identical(record$batch_tracking$k, 1L)
     expect_length(record$batch_tracking$associations, 1L)
@@ -180,7 +183,7 @@ test_that("T3 limpa dpcDE with the batch, and limpa's correction mode with its r
     record <- kit331ProteinDa(batched)$da_model$da_residual_df
     expect_identical(c(record$samples, record$parameters, record$residual_df), c(12L, 3L, 9L))
     expect_identical(record$residual_df, as.integer(kit331RouteDf(fixture$x, fixture$design, "~ 0 + group + batch")))
-    expect_identical(sum(record$terms$parameters[record$terms$role == "batch"]), 1L)
+    expect_identical(sum(kit331Terms(record)$parameters[kit331Terms(record)$role == "batch"]), 1L)
     correction <- kit331LimpaObject(fixture, list(ruvCovariates = list(k = 2L, ruv_mode = "correction",
         ruv_grouping_variable = "group")))
     removed <- kit331ProteinDa(correction)$da_model$da_residual_df
@@ -207,7 +210,7 @@ test_that("T3 an omics fit's own matrix: rows the fit dropped are not counted, a
     dropped <- kit331Quiet(fitLipidDaAssayModel(data, with_na, "~ 0 + group + batch", "Run"))
     dropped_record <- omicsDaResidualDfRecord(dropped, with_na, "~ 0 + group + batch", "Run", "group")
     expect_identical(c(dropped_record$samples, dropped_record$residual_df), c(11L, as.integer(max(dropped$df.residual))))
-    expect_identical(dropped_record$terms$term[dropped_record$terms$role == "other"], "batch")
+    expect_identical(kit331Terms(dropped_record)$term[kit331Terms(dropped_record)$role == "other"], "batch")
     # an aliased covariate
     design$z <- as.numeric(design$group == "A")
     aliased <- kit331Quiet(fitLipidDaAssayModel(data, design, "~ 0 + group + z", "Run"))
@@ -238,8 +241,8 @@ test_that("T3 lipidomics and metabolomics through the shared kernel: one record 
         for (assay in names(records)) {
             expect_identical(c(records[[assay]]$samples, records[[assay]]$parameters, records[[assay]]$residual_df),
                 c(12L, 4L, 8L), info = paste(omic, assay))
-            expect_identical(records[[assay]]$terms$term[records[[assay]]$terms$role == "other"], "batch", info = omic)
-            expect_identical(sum(records[[assay]]$terms$parameters), 4L, info = omic)
+            expect_identical(kit331Terms(records[[assay]])$term[kit331Terms(records[[assay]])$role == "other"], "batch", info = omic)
+            expect_identical(sum(kit331Terms(records[[assay]])$parameters), 4L, info = omic)
         }
     }
 })
@@ -258,7 +261,7 @@ test_that("T3 transcriptomics: the edgeR fit's own matrix, W_ factors and the ba
     record <- omicsDaResidualDfRecord(fit, pdata, formula, "Run", "group", batch_column = "batch")
     expect_identical(c(record$samples, record$parameters, record$residual_df), c(12L, 5L, 7L))
     expect_identical(record$residual_df, as.integer(max(fit$df.residual)))
-    by_role <- tapply(record$terms$parameters, record$terms$role, sum)
+    by_role <- tapply(kit331Terms(record)$parameters, kit331Terms(record)$role, sum)
     expect_identical(as.integer(by_role[c("groups", "ruv_factors", "batch")]), c(2L, 1L, 2L))
     expect_identical(record$batch_tracking$k, 1L)
 })
@@ -319,7 +322,7 @@ test_that("T8 the report text is the same on the built record and on the record 
 
 test_that("T8 technical replicates: both numbers are shown and the smaller one decides the level", {
     record <- list(status = "ok", samples = 12L, parameters = 3L, removed_k = 0L, residual_df = 9L, residual_df_units = 3L, units = 6L,
-        terms = data.frame(role = "groups", term = "group", parameters = 3L), level = "low", threshold = 4L)
+        terms = list(list(role = "groups", term = "group", parameters = 3L)), level = "low", threshold = 4L)
     text <- daResidualDfReportText(list(da_residual_df = record), kit331Texts(), "proteins")
     expect_match(text, "With technical replicates the test is carried by 6 biological units, so the residual degrees of freedom counted between them are 3.", fixed = TRUE)
     expect_match(text, "Only 3 residual degrees of freedom are left.", fixed = TRUE)
