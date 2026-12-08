@@ -1,0 +1,20 @@
+{
+  "requested_by": "KIT-325 instrument-defect re-run (VAL-54, coordinator-approved 2026-12-09): the replay test read a closed store; test-workflow-lipid-declarations.R alone, check off",
+  "label": "KIT-325 replay test re-run",
+  "package_commit": "a7ebf96798df3d33d10a4b088fe9af114edd8d9a",
+  "base_commit": "3a0b184cb67625df21ec9dbfe0a75630d9bd60df",
+  "tools_ref": "",
+  "tests": [
+    "test-workflow-lipid-declarations.R"
+  ],
+  "shards": 1,
+  "file_timeout_minutes": 90,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
