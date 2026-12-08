@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-333 integration correction run (the one correction of the coordinator budget): kit-333-int vs testbuild-1209",
+  "label": "KIT-333 integration correction kit-333-int 4fafa84c vs testbuild-1209 5015cf7e",
+  "package_commit": "4fafa84cc88928cf04073fe9769d0d7e3040df73",
+  "base_commit": "5015cf7eab4b43b9b6be9179c6cc39c0c9d265b0",
+  "tools_ref": "",
+  "tests": [
+    "test-omic-da-module.R",
+    "test-kit325-da-significance-method.R",
+    "test-kit333-pca-share-volcano-height.R",
+    "test-trx-publication.R",
+    "test-workflow-saved-da.R",
+    "test-kit329-hye100-fixes.R",
+    "test-omics-audit-carry-overs.R",
+    "test-module-ci-trx-da.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
