@@ -1315,7 +1315,7 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             # KIT-294 (VAL-458): with the design panel off (today's tab) the mode radio defaults to Skip; with the panel on,
             # the radio under the `legacy` design offers Automatic and Manual only and defaults to Automatic
             # (`omicNormRuvWithoutSkipMode`). Automatic is not labelled "recommended" (draft labels, VAL-41). With the
-            # design panel on, the pre-selection is the design list's `groups_all_features` (VAL-643 (3), `omicGuiRuvTableFeature`).
+            # design panel on, the pre-selection is the design list's `none` (KIT-334, VAL-821; `groups_all_features` from VAL-643 (3) to KIT-334).
             ruv_iii = list(modes = c("Automatic" = "automatic", "Manual (advanced users)" = "manual",
                 "Skip RUV (default)" = "skip"), default = "skip", percentage = 5, k = 2, noun = noun),
             actions = list(), export = list(button = "export_session")),
@@ -1334,10 +1334,11 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
             run = paste0(prefix, "-norm-run"), export = paste0(prefix, "-norm-export-session")),
         skip_correlation_flags = skip_correlation_flags, final_pca = final_pca,
         managed_correlation_notify = managed_correlation_notify,
-        # KIT-315 (VAL-561): the declared `none` is the single Skip entry. VAL-643 (3): `groups_all_features` is pre-selected
-        # and carries the "Recommended" label, as in proteomics and transcriptomics (the label was hidden under VAL-575, OQ-2).
+        # KIT-315 (VAL-561): the declared `none` is the single Skip entry. KIT-334 (VAL-821, F-12): `none` is pre-selected and no
+        # option carries the "Recommended" badge (the default is the recommendation).
         ruv_design = omicGuiRuvDesign(prefix, list(features = omicGuiRuvTableFeature(tolower(noun))),
-            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]], skip_design = "none"))
+            omic = c(lipid = "lipidomics", metab = "metabolomics")[[prefix]], skip_design = "none",
+            hidden_tier_labels = "recommended"))
 }
 
 # ------------------------------------------------------------------------------------------------
@@ -1363,7 +1364,7 @@ omicGuiFeatureNorm <- function(prefix, noun, export, itsd_table, skip_correlatio
 OMIC_RUV_SKIP_ENTRY_OMICS <- c("lipidomics", "metabolomics")
 
 #' Whether the RUV design section is shown for an omic (the gate of KIT-129 W2; KIT-315, VAL-561: with the option unset it is
-#' shown for every omic, lipidomics and metabolomics included, where `groups_all_features` is pre-selected, VAL-643).
+#' shown for every omic, lipidomics and metabolomics included, where `none` is pre-selected, KIT-334).
 #' `options(MultiScholaR.ruv_design_panel = TRUE)` shows it for every omic and `FALSE` for none (the global override, as
 #' the test setting sets it).
 #' @param omic The omic; the gate is the same for every omic, and NULL (no omic) means every omic.
@@ -1611,16 +1612,16 @@ omicGuiRuvDesignCatalogue <- function(features, method) {
 #' @param rows The omic's rows, named by design: `status`, the figure, `note`, `source`, and any field of the
 #'   catalogue the omic words differently.
 #' @param selected_with_technical_replicates The design selected when the design declares technical replicates;
-#'   NULL where the omic has none.
+#'   `none` (KIT-334, VAL-821: no RUV is the default whatever the design); NULL where the omic has none.
 #' @param k_rules_not_offered The k rules the run path does not take on this route, named, with the reason; NULL for
 #'   none.
-#' @param selected The design selected when the tab opens (`groups_all_features`, in every omic since VAL-643 (3); lipidomics and
-#'   metabolomics selected `none`, their Skip, from KIT-315 to VAL-643).
+#' @param selected The design selected when the tab opens: `none`, in every omic (KIT-334, VAL-821; `groups_all_features` was
+#'   selected from VAL-643 (3) to KIT-334). The tier `recommended` still names `groups_all_features`.
 #' @return The table. The selected design is the recommended one (decision M2; KIT-129 fourth pass item 2): the
 #'   section is shown only with its gate on, so today's tab is unchanged.
 #' @noRd
-omicGuiRuvTable <- function(features, method, rows, selected_with_technical_replicates = "technical_replicates",
-    k_rules_not_offered = NULL, selected = "groups_all_features", batch_options = TRUE) {
+omicGuiRuvTable <- function(features, method, rows, selected_with_technical_replicates = "none",
+    k_rules_not_offered = NULL, selected = "none", batch_options = TRUE) {
     catalogue <- omicGuiRuvDesignCatalogue(features, method)
     # KIT-314: the two batch options, not yet checked on the simulator (a pending row, no number); shown only by
     # `omicNormRuvMarkTable()` when test features are on and a batch is declared. DRAFT wording for the owner.
@@ -1704,6 +1705,10 @@ omicGuiRuvTexts <- function(features) {
         # KIT-129 fourth pass item 3: what the run did, under the options.
         result_heading = "What the last run did",
         result_design = "Approach used:",
+        # KIT-334 (VAL-821), DRAFT wording for the owner (VAL-41): said under the options before a run, and after a run that used none.
+        default_none = paste("By default no RUV is applied: the differential analysis uses the model of your experimental design alone,",
+            "with no unwanted-variation factors. RUV is available: choose one of the other approaches below to apply it."),
+        result_none = "No RUV was applied: the differential analysis uses the model of your experimental design alone. RUV is available; choose another approach and run again to apply it.",
         result_k = "Number of factors (k):",
         result_rule_num_sv_be = "estimated number",
         result_rule_sweep_bounded = "separation rule",
@@ -1925,7 +1930,7 @@ omicGuiRuvTexts <- function(features) {
 omicGuiRuvRecordTexts <- function() {
     c(section = "Unwanted variation (RUV)",
         approach = "Approach",
-        design_groups_all_features = "all features as controls, the experimental groups as replicates (recommended)",
+        design_groups_all_features = "all features as controls, the experimental groups as replicates",
         design_technical_replicates = "all features as controls, the declared technical replicates as replicates",
         design_supplied_controls = "a supplied list of control features, the experimental groups as replicates",
         design_first_pass_nulls = "controls chosen from the data: the features that changed least in a first test of the groups",
@@ -2328,8 +2333,7 @@ omicGuiRuvTableFeature <- function(features) {
             source = paste("KIT-129 1d; KIT-124 S4 arm 3 (scored/confirm-gha): worst cell C2 0.557, C0 0.470, power C0",
                 "0.42; controls positional (random rows) before KIT-190")),
         # KIT-315 (VAL-561): in lipidomics and metabolomics this row is the single Skip entry; the run maps it to today's
-        # legacy Skip request. VAL-643 (3): it is no longer pre-selected (`groups_all_features` is, as in proteomics and
-        # transcriptomics, VAL-559); its label is "Skip RUV" (draft wording for the owner, VAL-41); the figures are those
+        # legacy Skip request. KIT-334 (VAL-821): it is pre-selected again in every omic (VAL-643 (3) had moved the selection to `groups_all_features`); its label is "Skip RUV" (draft wording for the owner, VAL-41); the figures are those
         # measured for no RUV.
         none = list(status = "measured", fdp = 0.059, fdp_where = cell[["c7"]], power = 0.003,
             label = "Skip RUV",
@@ -2502,7 +2506,7 @@ omicGuiProteomicsNorm <- function() {
             route_tables = c(DIA_LIMPA = "dia_limpa"),
             # KIT-129 1 ("Conditions of use still open"): until the stress cells of these two simulators are scored.
             conditions = "The figures above come from simulations with up to 25% missing values and 6 or more samples per group.",
-            omic = "proteomics"))
+            omic = "proteomics", hidden_tier_labels = "recommended"))
 }
 
 #' The proteomics Summary & Export tab at 5be34ee5 (mod_prot_summary_*.R; KIT-108 D1): the module id and test ids (the
@@ -3436,7 +3440,8 @@ omicGuiTrxNorm <- function() {
         assay_names = "counts", image_stem = "trx", stage_prefixes = c(pre_norm = "raw", post_norm = "tmm", ruv_corrected = "ruvs"),
         output_assay_slots = 2L,
         testids = c(ruv_mode = "trx-norm-ruv-mode", run = "trx-norm-run", reset = "trx-norm-reset"),
-        ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics"))
+        ruv_design = omicGuiRuvDesign("trx", list(genes = omicGuiRuvTableTrx()), omic = "transcriptomics",
+            hidden_tier_labels = "recommended"))
 }
 
 #' The trx QC tab: at b423b764 the lipid QC orchestrator and finalise under the transcriptomics profile's QC

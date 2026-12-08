@@ -66,17 +66,17 @@ test_that("T3/T7 lipidomics and metabolomics tables carry the two batch rows; th
         table <- omicGuiRuvTableFeature(features)
         ids <- vapply(table$options, `[[`, "", "id")
         expect_true(all(kit314OmicsBatch %in% ids), label = features)
-        expect_identical(table$selected, "groups_all_features")
+        expect_identical(table$selected, "none")
         for (setting in list(NULL, FALSE)) {
             withr::local_options(MultiScholaR.ruv_design_panel = setting)
             marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = declaration)
             expect_false(any(kit314OmicsBatch %in% vapply(marked$options, `[[`, "", "id")), label = paste(features, format(setting)))
-            expect_identical(marked$selected, "groups_all_features")
+            expect_identical(marked$selected, "none")
         }
         withr::local_options(MultiScholaR.ruv_design_panel = TRUE)
         marked <- omicNormRuvMarkTable(table, technical = FALSE, batch = declaration)
         expect_true(all(kit314OmicsBatch %in% vapply(marked$options, `[[`, "", "id")), label = features)
-        expect_identical(marked$selected, "groups_all_features")
+        expect_identical(marked$selected, "none")
         expect_identical(marked$recommended, "groups_all_features")
         expect_false(any(kit314OmicsBatch %in% vapply(omicNormRuvMarkTable(table, technical = FALSE, batch = NULL)$options, `[[`, "", "id")))
     }

@@ -13,6 +13,13 @@
    `plotVolcanoS4` and `plotNumSigDiffExpBarPlot` methods, `printCountDaGenesTable`, `countStatDaGenes`) keep their Storey
    defaults unless given the column; the output functions take the column from the results they are given. Transcriptomics is unchanged.
 
+ * DRAFT WORDING FOR THE OWNER (KIT-334, VAL-821). No removal of unwanted variation (RUV) is now the default in every omic
+   (proteomics on every route, lipidomics, metabolomics, transcriptomics): the normalisation tab opens on "no RUV", the
+   differential analysis fits the model of your experimental design alone, and the tab and the result of a run say that no RUV
+   was applied and that RUV is available. No RUV option carries the "Recommended" badge any more. Every RUV approach stays
+   offered and computes exactly as before when you choose it. A control list entered in the design tab still selects the
+   supplied-controls approach. Saved projects and analysis records keep the RUV setting they used.
+
 ### Bug fixes
 
  * DRAFT WORDING FOR THE OWNER (KIT-329, VAL-790 to VAL-795). Proteomics: a report (DIA-NN or OpenSWATH style) whose protein groups read

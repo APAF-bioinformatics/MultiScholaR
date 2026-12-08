@@ -107,11 +107,11 @@ test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_
         for (omic in kit315Omics) {
             info <- paste(omic, if (is.null(setting)) "unset" else "TRUE")
             table <- omicNormRuvRunTable(omic)
-            expect_identical(table$selected, "groups_all_features", info = info)
-            expect_identical(table$selected_with_technical_replicates, "technical_replicates", info = info)
+            expect_identical(table$selected, "none", info = info)
+            expect_identical(table$selected_with_technical_replicates, "none", info = info)
             for (technical in c(FALSE, TRUE)) {
                 expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected,
-                    if (technical) "technical_replicates" else "groups_all_features", info = paste(info, technical))
+                    "none", info = paste(info, technical))
             }
             # nothing is removed: every design stays an option
             expect_true(all(c("groups_all_features", "technical_replicates", "supplied_controls", "first_pass_nulls", "legacy", "none") %in%
@@ -124,14 +124,14 @@ test_that("KIT-315 T3 (VAL-643): groups_all_features is pre-selected (technical_
             expect_identical(c(none$fdp, none$power), c(0.059, 0.003), info = info)
             expect_identical(sum(vapply(table$options, `[[`, "", "label") == "Skip RUV"), 1L, info = info)
             expect_identical(sum(grepl("(default)", vapply(table$options, `[[`, "", "label"), fixed = TRUE)), 0L, info = info)
-            expect_identical(omicsUiInputDefaults(kit315Ui(omic))[["norm-ruv_design"]], "groups_all_features", info = info)
+            expect_identical(omicsUiInputDefaults(kit315Ui(omic))[["norm-ruv_design"]], "none", info = info)
         }
     }
     kit315Unset()
     for (omic in kit315Omics) {
         html <- kit315Html(kit315Ui(omic))
-        # the Recommended badge is on screen (VAL-643); the legacy radio does not offer a second Skip
-        expect_true(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
+        # no Recommended badge is on screen (KIT-334, F-12); the legacy radio does not offer a second Skip
+        expect_false(grepl("ruv-design-tier-recommended", html, fixed = TRUE), info = omic)
         expect_false(grepl('name="norm-ruv_mode" value="skip"', html, fixed = TRUE), info = omic)
         expect_identical(kit315Defaults(omic)[["ruv_mode"]], "automatic", info = omic)
         # Automatic and Manual stay under `legacy`
@@ -279,10 +279,10 @@ test_that("KIT-315 T5 (A-03): a held supplied list pre-selects supplied_controls
             info <- paste(omic, technical)
             expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = TRUE)$selected, "supplied_controls", info = info)
             expect_identical(omicNormRuvMarkTable(table, technical = technical, controls = FALSE)$selected,
-                if (technical) "technical_replicates" else "groups_all_features", info = info)
+                "none", info = info)
         }
         expect_identical(kit315Preselected(omic, c("g1", "g2")), "supplied_controls", info = omic)
-        expect_true(kit315Preselected(omic, NULL) %in% c("groups_all_features", NA_character_), info = omic)
+        expect_true(kit315Preselected(omic, NULL) %in% c("none", NA_character_), info = omic)
     }
 })
 
@@ -338,7 +338,7 @@ for (class in c("lipid", "metab")) {
             collectWorkflowOmicsNormSession(binding, fixture$workflow, omicNormReactiveState(), input, "k315", export)))
         defaults <- kit315Defaults(omic)
         # the rendered defaults (hidden legacy radio at Automatic, the design at groups_all_features, VAL-643); the Skip entry: a Skip run
-        expect_identical(defaults[["ruv_design"]], "groups_all_features")
+        expect_identical(defaults[["ruv_design"]], "none")
         expect_identical(defaults[["ruv_mode"]], "automatic")
         session <- collect(kit315SkipInput(omic))
         expect_identical(session$ruv_mode, "skip")
@@ -420,19 +420,19 @@ test_that("KIT-315 T6: the DA tab of lipid/metab carries the association-warning
 
 test_that("KIT-315 T7: proteomics and transcriptomics keep their defaults, tiers, selection and recommendation", {
     kit315Unset()
-    expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$selected, "groups_all_features")
+    expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$selected, "none")
     expect_identical(omicNormRuvRunTable("proteomics", "LFQ")$recommended, "groups_all_features")
-    expect_identical(omicNormRuvRunTable("proteomics", "DIA_LIMPA")$selected, "groups_all_features")
-    expect_identical(omicNormRuvRunTable("transcriptomics")$selected, "groups_all_features")
+    expect_identical(omicNormRuvRunTable("proteomics", "DIA_LIMPA")$selected, "none")
+    expect_identical(omicNormRuvRunTable("transcriptomics")$selected, "none")
     expect_identical(omicNormRuvRunTable("transcriptomics")$recommended, "groups_all_features")
     for (omic in c("proteomics", "transcriptomics")) {
         design <- omicGuiConfig(omic)$norm$ruv_design
         expect_null(design$skip_design, info = omic)
-        expect_null(design$hidden_tier_labels, info = omic)
+        expect_identical(design$hidden_tier_labels, "recommended", info = omic)
         expect_identical(design$tiers[["recommended"]], "Recommended", info = omic)
     }
-    expect_identical(omicsUiInputDefaults(mod_prot_norm_ui("norm"))[["norm-ruv_design"]], "groups_all_features")
-    expect_match(kit315Html(mod_prot_norm_ui("norm")), "ruv-design-tier-recommended", fixed = TRUE)
+    expect_identical(omicsUiInputDefaults(mod_prot_norm_ui("norm"))[["norm-ruv_design"]], "none")
+    expect_no_match(kit315Html(mod_prot_norm_ui("norm")), "ruv-design-tier-recommended", fixed = TRUE)
     expect_identical(omicsUiInputDefaults(mod_omic_norm_ui("norm", omicGuiConfig("transcriptomics")$norm))[["norm-ruv_design"]],
-        "groups_all_features")
+        "none")
 })

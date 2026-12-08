@@ -527,7 +527,7 @@ test_that("T12 shipped gates: every omic shows the section, lipidomics and metab
         expect_false(any(RUV_BATCH_DESIGNS %in% offered), info = name)
     }
     for (omic in c("lipidomics", "metabolomics")) {
-        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "groups_all_features", info = omic)
+        expect_identical(omicNormRuvMarkTable(tables[[omic]], technical = FALSE, batch = declared)$selected, "none", info = omic)
     }
     # lipidomics before any run, a batch declared: each assay row holds D1 to D5, and D1 carries no clause on the batch in the model
     texts <- omicNormRuvRunTable("lipidomics")$texts
@@ -1803,7 +1803,7 @@ test_that("T9 guard: the option table, the chosen design and the run's settings 
         # replicates' estimate where the design declares them, and supplied controls while a list is held
         for (technical in c(FALSE, TRUE)) {
             expect_identical(omicNormRuvMarkTable(table, technical = technical)$selected,
-                if (technical) "technical_replicates" else "groups_all_features", info = paste(omic, technical))
+                "none", info = paste(omic, technical))
             held <- omicNormRuvMarkTable(table, technical = technical, controls = TRUE)
             expect_identical(held$selected, "supplied_controls", info = paste(omic, technical))
             expect_identical(omicNormRuvAvailabilityKey("features", held)$selected, "supplied_controls", info = paste(omic, technical))
