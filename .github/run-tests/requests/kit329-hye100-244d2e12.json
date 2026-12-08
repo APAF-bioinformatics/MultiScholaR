@@ -1,0 +1,22 @@
+{
+  "requested_by": "KIT-329 correction: limpa progress totals follow re-keyed peptide table (local re-run showed defect 4 still present); test file only",
+  "label": "KIT-329 limpa progress key fix kit-329 244d2e12",
+  "package_commit": "244d2e1283eed1bda172a3563f7828206d6ef826",
+  "base_commit": "none",
+  "tools_ref": "",
+  "tests": [
+    "test-kit329-hye100-fixes.R",
+    "test-prot-02j-qc-peptide-protein-shared.R",
+    "test-dia-baseline-compatibility.R"
+  ],
+  "shards": 3,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [],
+  "env": {},
+  "check": false,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
