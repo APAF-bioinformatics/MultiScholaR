@@ -41,7 +41,7 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
     }
     # KIT-128: the rule proteomics uses, on the design rows of the fitted samples.
     replicate <- resolveProtTechnicalReplicateBlock(as.data.frame(dm)[common_samples, , drop = FALSE], group_id, technical_replicate_id)
-    refuseNoBiologicalReplication(replicate, as.data.frame(dm)[common_samples, group_id])
+    no_replication <- identical(replicate$reason, "spanned_by_design") # KIT-331 (VAL-814): no test, never a refusal
     correlation <- NA_real_
     # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
     # without the block and the DA reports the fold changes only.
@@ -60,8 +60,8 @@ fitMetabDaAssayModel <- function(data, design_matrix, formula_string, sample_id_
         fit <- limma::lmFit(data_subset, design = design_m)
     }
     fit$block_reason <- replicate$reason
-    if (unit_no_df) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
-    fit$uses_duplicate_correlation <- isTRUE(replicate$technical)
+    if (unit_no_df || no_replication) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
+    fit$uses_duplicate_correlation <- isTRUE(replicate$technical) && !is.na(correlation)
     fit$consensus_correlation <- correlation
     adjusted <- ruvAdjustFitForRemovedFactors(fit, ruv_removed_k)
     if (length(adjusted$ruv_not_tested)) logger::log_info(sprintf("   %d features were measured in too few samples to be tested after this and are listed as not tested.", length(adjusted$ruv_not_tested)))

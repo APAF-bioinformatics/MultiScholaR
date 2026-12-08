@@ -342,7 +342,7 @@ test_that("an object without the declaration is tested exactly as today", {
         ruv_removed_k = 1L)
     expect_identical(result$contrasts_results, today)
     # KIT-201 (VAL-131, D3): the legacy route records the TREAT moderation it ran under (the replay rule marker).
-    expect_identical(result$da_model[setdiff(names(result$da_model), "ruv_df_adjustment")], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
+    expect_identical(result$da_model[setdiff(names(result$da_model), c("ruv_df_adjustment", "da_residual_df"))], list(model = "limma", formula_used = "~ 0 + group", w_terms = character(), k = 0L,
         ruv_mode = "none", treat_applied = FALSE, treat_lfc_cutoff_requested = 0, treat_moderation = "as_main_test"))
     # no declaration of the design: W columns and a DIA_LIMPA state's declaration (`ruv_mode` with no `ruv_design`)
     # select nothing, and the object is tested as today

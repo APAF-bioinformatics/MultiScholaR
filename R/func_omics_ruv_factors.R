@@ -681,5 +681,7 @@ omicsRuvExactContrastsFitFn <- function(fit, data, design_matrix, sample_id_col,
         if (is.null(block)) return(limma::lmFit(data_subset, design = design))
         limma::lmFit(data_subset, design = design, block = block, correlation = correlation)
     }
-    \(fit, contrasts) ruvExactContrastsFit(fit, contrasts, fit$design, refit)
+    # KIT-331 (VAL-814): with no residual degree of freedom only the fold changes are needed, and the exact standard error
+    # has nothing to refit
+    \(fit, contrasts) if (daFitHasNoResidualDf(fit)) limma::contrasts.fit(fit, contrasts) else ruvExactContrastsFit(fit, contrasts, fit$design, refit)
 }

@@ -231,9 +231,6 @@ runMetabolitesDA <- function(
     failed_assays <- list()
     # KIT-196: per assay, the features with no value in any sample (not tested).
     features_without_values <- list()
-    # KIT-128 K128-1: a design without biological replication is refused before any assay.
-    refuseNoBiologicalReplication(resolveProtTechnicalReplicateBlock(as.data.frame(design_matrix), group_col,
-        theObject@technical_replicate_id), design_matrix[[group_col]])
 
     # Process each assay
     for (assay_name in assay_names) {

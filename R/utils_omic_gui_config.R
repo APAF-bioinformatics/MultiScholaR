@@ -1935,6 +1935,14 @@ omicGuiRuvTexts <- function(features) {
             "between the units to estimate the spread of the data. The fold changes are reported and no test is run for this",
             "model; the replicates are not treated as independent samples. Use fewer model terms (unwanted-variation factors,",
             "batch or covariates) or a smaller formula."),
+        # every group is one biological unit measured several times (no test, replicates never independent).
+        da_df_none_replication = paste("Every group is one biological sample measured several times, so there is no biological",
+            "replicate to test against. The fold changes are reported and no test is run for this model; the replicates are not",
+            "treated as independent samples. Each group needs at least two biological units."),
+        # no residual df between the units, but the model was tested as before (no unwanted-variation factors in it).
+        da_df_units_tested = paste("The %s samples are technical replicates of only %s biological units, so nothing is left",
+            "between the units to estimate the spread of the data. This model was tested as before, with the replicates as",
+            "a block, so its p-values should be read with caution."),
         da_df_units = paste("With technical replicates the test is carried by %s biological units, so the residual degrees",
             "of freedom counted between them are %s."),
         da_df_not_computable = "The residual degrees of freedom could not be counted for this model (%s).")

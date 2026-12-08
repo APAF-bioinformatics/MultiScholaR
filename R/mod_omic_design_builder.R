@@ -448,7 +448,8 @@ mod_omic_design_builder_server <- function(id, data_tbl, config_list, column_map
             config_list, list(design_matrix = design_matrix, data_cln = data_cln_reactive,
                 sample_names = sample_names_reactive, groups = groups, factors = factors, contrasts = contrasts,
                 removed_samples = removed_samples, result = result_rv,
-                tech_rep_selection_clear = shiny::reactiveVal(FALSE)),
+                tech_rep_selection_clear = shiny::reactiveVal(FALSE),
+                omic_type = config$shell$omic_type), # KIT-331: the design-tab line's noun and transcriptomics exclusion
             adapter, builder_texts, replicate_testid, function(value) {
                 # The level order the user entered and the runs the user removed (trx).
                 if (record_excluded_runs) {
@@ -612,12 +613,12 @@ registerOmicsDesignOutputs <- function(input, output, session, proxyDataTable, s
     # KIT-331 (VAL-810): the residual degrees of freedom of the formula as typed and the design table, before any
     # unwanted-variation factors; not transcriptomics (its tab does not use the formula). A draft wording (VAL-816).
     output$residual_df_line <- shiny::renderUI({
-        omic <- config$shell$omic_type
+        omic <- state$omic_type %||% ""
         shiny::req(!identical(omic, "transcriptomics"))
         design <- state$design_matrix()
         shiny::req(is.data.frame(design), nzchar(input$formula_string %||% ""))
         daPlannedResidualDfTags(design, input$formula_string, omicsDesignControlListFeatures(omic),
-            group_column = config$design$group_column %||% "group", lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
+            lead = omicGuiRuvTexts("features")[["da_df_planned_lead"]])
     })
     output$available_factors_display <- shiny::renderUI({
         currentFactors <- state$factors()

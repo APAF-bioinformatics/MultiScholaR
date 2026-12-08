@@ -76,7 +76,7 @@ daResidualDfBatchTracking <- function(W, batch, draws = RUV_DIAGNOSTICS_REFERENC
 #' @noRd
 daModelResidualDfMatrix <- function(x, term_labels = character(), group_column = "group", batch_column = NULL,
                                     factor_pattern = DA_RESIDUAL_DF_FACTOR_PATTERN, removed_k = 0L, units = NULL,
-                                    batch_labels = NULL, planned_k = 0L) {
+                                    batch_labels = NULL, planned_k = 0L, no_replication = FALSE) {
     samples <- nrow(x)
     qr_x <- qr(x)
     rank <- qr_x$rank
@@ -111,6 +111,14 @@ daModelResidualDfMatrix <- function(x, term_labels = character(), group_column =
         record$units <- length(unique(units))
     }
     record$level <- daResidualDfLevel(deciding)
+    # what the routes do (VAL-814): no test where the samples have no df, or the units have none and the model holds factors
+    record$no_test <- residual_df <= 0L || (!is.na(units_df) && units_df < 1L && any(grepl(factor_pattern, colnames(x))))
+    if (isTRUE(no_replication)) {
+        # every group is one biological unit measured several times: no test, as the replicates are never independent samples
+        record$no_test <- TRUE
+        record$no_biological_replication <- TRUE
+        record$level <- "none"
+    }
     record$threshold <- DA_RESIDUAL_DF_WARN_BELOW
     range <- daResidualDfRange(deciding)
     if (!is.null(range)) {
@@ -157,16 +165,18 @@ daModelResidualDf <- function(design, formula, group_column = "group", batch_col
         x <- stats::model.matrix(model_formula, stats::model.frame(model_formula, design))
         if (!is.null(samples)) x <- x[rownames(x) %in% samples, , drop = FALSE]
         term_labels <- attr(stats::terms(model_formula), "term.labels")
+        no_replication <- FALSE
         units <- if (!is.null(technical_replicate_id)) {
             replicate <- resolveProtTechnicalReplicateBlock(design[rownames(x), , drop = FALSE], group_column,
                 technical_replicate_id, check = FALSE)
+            no_replication <- identical(replicate$reason, "spanned_by_design")
             if (isTRUE(replicate$technical)) replicate$block
         }
         batch_labels <- if (!is.null(batch_column) && batch_column %in% names(design)) {
             as.character(design[rownames(x), batch_column])
         }
         daModelResidualDfMatrix(x, term_labels, group_column, batch_column, factor_pattern, removed_k, units,
-            batch_labels, planned_k)
+            batch_labels, planned_k, no_replication)
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
@@ -198,16 +208,18 @@ omicsDaResidualDfRecord <- function(fit, design, formula_string, sample_id, grou
         design <- as.data.frame(design)
         if (sample_id %in% names(design)) rownames(design) <- as.character(design[[sample_id]])
         term_labels <- attr(stats::terms(stats::as.formula(formula_string)), "term.labels")
+        no_replication <- FALSE
         units <- if (!is.null(technical_replicate_id) && !is.null(group_id)) {
             replicate <- resolveProtTechnicalReplicateBlock(design[rownames(x), , drop = FALSE], group_id,
                 technical_replicate_id, check = FALSE)
+            no_replication <- identical(replicate$reason, "spanned_by_design")
             if (isTRUE(replicate$technical)) replicate$block
         }
         batch_labels <- if (!is.null(batch_column) && batch_column %in% names(design)) {
             trimws(as.character(design[rownames(x), batch_column]))
         }
         daModelResidualDfMatrix(x, term_labels, group_id %||% "group", batch_column, DA_RESIDUAL_DF_FACTOR_PATTERN,
-            removed_k, units, batch_labels)
+            removed_k, units, batch_labels, no_replication = no_replication)
     }, error = function(e) daResidualDfNotComputable(conditionMessage(e)))
 }
 
@@ -236,6 +248,7 @@ daResidualDfEntries <- function(model) {
 #' @return A character vector.
 #' @noRd
 daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
+    if (!is.data.frame(entry$terms)) entry <- daResidualDfEntries(list(da_residual_df = entry))[[1L]]
     number <- function(value, type = "count") formatRuvDiagnosticNumber(as.numeric(value), type)
     if (!identical(entry$status, "ok")) return(sprintf(texts[["da_df_not_computable"]], as.character(entry$reason %||% "unknown")))
     amount <- function(role) sum(as.numeric(entry$terms$parameters[entry$terms$role == role]))
@@ -249,7 +262,12 @@ daResidualDfLines <- function(entry, texts, features, batch = TRUE) {
     deciding <- min(df, as.numeric(entry$residual_df_units %||% Inf))
     feature <- sub("s$", "", features)
     range <- daResidualDfRange(deciding)
-    warning <- if (identical(entry$level, "none") && df > 0 && !is.null(entry$residual_df_units)) {
+    warning <- if (isTRUE(entry$no_biological_replication)) {
+        texts[["da_df_none_replication"]]
+    } else if (identical(entry$level, "none") && df > 0 && !is.null(entry$residual_df_units) && isFALSE(entry$no_test)) {
+        # the model was tested as before (no factors, or today's sweep): said, not W0
+        sprintf(texts[["da_df_units_tested"]], number(entry$samples), number(entry$units))
+    } else if (identical(entry$level, "none") && df > 0 && !is.null(entry$residual_df_units)) {
         sprintf(texts[["da_df_none_units"]], number(entry$samples), number(entry$units))
     } else if (identical(entry$level, "none")) {
         sprintf(texts[["da_df_none"]], number(entry$samples - df), number(entry$samples))

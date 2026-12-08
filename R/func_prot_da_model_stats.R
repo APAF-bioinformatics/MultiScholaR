@@ -233,7 +233,9 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
   # design is standard lmFit with the reason recorded, never duplicateCorrelation with a zeroed correlation.
   design_subset <- design_matrix[samples_in_model, , drop = FALSE]
   replicate <- resolveProtTechnicalReplicateBlock(design_subset, group_id, technical_replicate_id)
-  refuseNoBiologicalReplication(replicate, design_subset[[group_id]]) # KIT-128 K128-1
+  # KIT-331 (VAL-814, owner: never refuse): every group one biological unit is the no-test result, the replicates never
+  # taken as independent samples
+  no_replication <- identical(replicate$reason, "spanned_by_design")
   block <- replicate$block
   duplicate_correlation <- NULL
   # KIT-331 (VAL-814): with no residual degree of freedom the correlation cannot be estimated; the model is fitted
@@ -273,7 +275,7 @@ fitProtDaBaseModel <- function(data_subset, design_m, design_matrix,
     counterFn("lmFit")
     fit <- lmFitFn(data_subset, design = design_m)
   }
-  if (unit_no_df) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
+  if (unit_no_df || no_replication) fit$da_no_test <- TRUE # KIT-331: no residual df between the units; nothing is tested
   # KIT-303 (VAL-499): the legacy route's factors removed by RUV-III-C are taken from the residual degrees of freedom and
   # the variance is rescaled (0: nothing is changed)
   if (ruv_removed_k > 0L) {

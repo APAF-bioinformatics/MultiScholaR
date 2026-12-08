@@ -751,27 +751,14 @@ omicNormRuvPlannedDfTags <- function(result, head_design, texts, features = "fea
     batch_in_model <- identical(result$design, "batch_in_model")
     entries <- lapply(result$assays, function(assay) {
         if (!isTRUE(assay$applied)) return(NULL)
-        formula <- paste("~ 0 +", head_design$group_column, if (batch_in_model) "+ batch")
-        daModelResidualDfPlanned(head_design$design, formula, assay$k, head_design$group_column,
+        formula <- paste("~ 0 +", head_design$group_id, if (batch_in_model) "+ batch")
+        daModelResidualDfPlanned(head_design$design, formula, assay$k, head_design$group_id,
             if (batch_in_model) "batch")
     })
     entries <- Filter(Negate(is.null), entries)
     if (!length(entries)) return(NULL)
     names(entries) <- names(result$assays)[vapply(result$assays, function(assay) isTRUE(assay$applied), NA)]
     daResidualDfTags(entries, texts, features, batch = FALSE, lead = texts[["da_df_planned_lead_run"]])
-}
-
-#' The head state's design table and group column, for the planned count of the RUV tab; NULL when it cannot be read.
-#' @noRd
-omicNormRuvHeadDesign <- function(manager) {
-    if (!inherits(manager, "DIAStateAdapter")) return(NULL)
-    tryCatch(withWorkflowStateScope(manager, function() {
-        reference <- getWorkflowStateReference(manager)
-        if (is.null(reference)) return(NULL)
-        spec <- readWorkflowStateMetadata(manager, reference)$data
-        list(design = as.data.frame(materializeWorkflowTable(manager$.context, spec$components$design_matrix)),
-            group_column = spec$slots$group_id %||% "group")
-    }), error = function(error) NULL)
 }
 
 #' The joint check of the estimated factors against the groups in the panel's words (KIT-313 3.2; DRAFT wording, the owner's,

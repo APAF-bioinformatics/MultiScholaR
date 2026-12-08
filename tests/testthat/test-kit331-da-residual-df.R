@@ -444,7 +444,7 @@ test_that("T6 the lines as tags: the df as plain text, the warnings in the alert
     expect_match(none, "The fold changes are reported and no test is run for this model.", fixed = TRUE)
     # the RUV tab: the run's k and the batch the option puts in the model, on the head's design
     result <- list(design = "batch_in_model", legacy = FALSE, assays = list(all = list(applied = TRUE, k = 4L)))
-    head_design <- list(design = layout, group_column = "group")
+    head_design <- list(design = layout, group_id = "group") # the field the app's `omicNormRuvHeadDesign` returns
     tab <- as.character(omicNormRuvPlannedDfTags(result, head_design, omicGuiRuvTexts("features")))
     expect_match(tab, "Residual degrees of freedom of the differential model: 1. 12 samples, minus 11 fitted values: 2 for the groups, 4 for the unwanted-variation factors, 5 for batch, 0 for other terms.", fixed = TRUE)
     expect_match(tab, "Only 1 residual degree of freedom is left.", fixed = TRUE)
@@ -467,4 +467,54 @@ test_that("T7 every printed number goes through the one formatter and the words 
     expect_identical(two$level, three$level)
     expect_identical(mask(daResidualDfLines(two, texts, "genes")[-1L]), mask(daResidualDfLines(three, texts, "genes")[-1L]))
     expect_true(all(c("da_df_batch_followed", "da_df_planned_lead", "da_df_planned_lead_run") %in% names(texts)))
+})
+
+test_that("T4 every group one biological unit (Q-1): flagged, no test, fold changes kept, never taken as independent replicates (VAL-814)", {
+    skip_if_not_installed("limma")
+    set.seed(3316L)
+    data <- matrix(stats::rnorm(36), nrow = 6L, dimnames = list(sprintf("f%d", 1:6), sprintf("S%d", 1:6)))
+    design <- data.frame(Run = colnames(data), group = rep(c("A", "B"), each = 3L), rep = rep(c("A_1", "B_1"), each = 3L),
+        stringsAsFactors = FALSE)
+    fits <- list(lipid = fitLipidDaAssayModel(data, design, "~ 0 + group", "Run", "group", "rep"),
+        metabolite = fitMetabDaAssayModel(data, design, "~ 0 + group", "Run", "group", "rep"))
+    for (name in names(fits)) {
+        expect_true(isTRUE(fits[[name]]$da_no_test), info = name)
+        expect_false(isTRUE(fits[[name]]$uses_duplicate_correlation), info = name)
+    }
+    table <- kit331Quiet(applyLipidDaContrasts(fits$lipid, "groupB-groupA"))$results[["groupB-groupA"]]
+    expect_false(anyNA(table$logFC))
+    expect_true(all(is.na(table$P.Value)))
+    record <- omicsDaResidualDfRecord(fits$lipid, design, "~ 0 + group", "Run", "group", "rep")
+    expect_true(record$no_biological_replication && record$no_test)
+    expect_match(daResidualDfLines(daResidualDfEntries(list(da_residual_df = record))[[1L]], omicGuiRuvTexts("lipids"), "lipids")[[2L]],
+        "Every group is one biological sample measured several times", fixed = TRUE)
+})
+
+test_that("T4 correction mode with no df left (B-2): every feature is listed as not tested but no feature is added twice", {
+    skip_if_not_installed("limma")
+    set.seed(3317L)
+    data <- matrix(stats::rnorm(24), nrow = 6L, dimnames = list(sprintf("f%d", 1:6), sprintf("S%d", 1:4)))
+    fit <- limma::lmFit(data, stats::model.matrix(~ 0 + factor(c("A", "A", "B", "B"))))
+    adjusted <- ruvAdjustFitForRemovedFactors(fit, 2L, drop = FALSE) # 4 samples - rank 2 - k 2 = 0
+    expect_setequal(adjusted$ruv_not_tested, rownames(data))
+    expect_true(daFitHasNoResidualDf(adjusted))
+    table <- daNoTestTable(daNoTestModeratedFit(adjusted), 1L)
+    appended <- appendProtDaUntestedRows(table, setdiff(adjusted$ruv_not_tested, rownames(table)))
+    expect_identical(rownames(appended), rownames(data))
+    expect_false(anyNA(appended$logFC))
+    expect_false(anyNA(appended$AveExpr)) # the observed mean is kept
+})
+
+test_that("T6 B-3 and B-5: the design tab's slot renders in the app path (no namespace `config`), and the RUV tab reads the head design's own field", {
+    payload <- module_ci_lipid_design_payload(layout = "lc_pair")
+    shiny::testServer(mod_lipid_design_builder_server, args = list(data_tbl = function() payload$data_cln,
+        config_list = shiny::reactive(payload$config_list), column_mapping = shiny::reactive(payload$column_mapping)), {
+        session$flushReact()
+        session$setInputs(formula_string = "~ 0 + group")
+        html <- output$residual_df_line$html
+        expect_false(grepl("subsettable|shiny-output-error", html))
+        expect_match(html, "differential model|could not be counted")
+    })
+    expect_match(paste(deparse(omicNormRuvHeadDesign), collapse = " "), "group_id = ", fixed = TRUE)
+    expect_match(paste(deparse(omicNormRuvPlannedDfTags), collapse = " "), "head_design$group_id", fixed = TRUE)
 })

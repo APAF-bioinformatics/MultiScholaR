@@ -787,7 +787,7 @@ test_that("with technical replicates a declared state with no residual degree of
     expect_identical(record$level, "none")
     expect_lte(record$residual_df_units, 0L)
     expect_gt(record$residual_df, 0L)
-    expect_match(daResidualDfLines(daResidualDfEntries(list(da_residual_df = record))[[1L]], omicGuiRuvTexts("proteins"), "proteins")[[2L]],
+    expect_match(daResidualDfLines(daResidualDfEntries(list(da_residual_df = record))[[1L]], omicGuiRuvTexts("proteins"), "proteins")[[3L]],
         "technical replicates of only", fixed = TRUE)
 })
 
