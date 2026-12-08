@@ -1,0 +1,29 @@
+{
+  "requested_by": "KIT-327 implementer, parts C and D, the one correction run after 48168805971: the files that failed on head through this ticket (two new files, three re-frozen files) and R CMD check, base against head",
+  "label": "KIT-327 C+D correction, base 5fae653f (c6e5881ff + new test files) vs head 496a4479",
+  "package_commit": "496a4479ea1d2ed7a37a19ac075de247ff794778",
+  "base_commit": "5fae653feff9253a030dbbf41db0e25ac60e0040",
+  "tools_ref": "",
+  "tests": [
+    "test-kit327-ruv-factors-design.R",
+    "test-kit327-report-paragraph.R",
+    "test-omic-norm-module.R",
+    "test-trx-norm-module.R",
+    "test-prot-norm-core.R",
+    "test-kit316-ruv-diagnostics-panel.R"
+  ],
+  "shards": 6,
+  "file_timeout_minutes": 45,
+  "file_timeouts": {},
+  "extra_packages": [
+    "sva"
+  ],
+  "env": {
+    "MULTISCHOLAR_TRX_MANIFEST_NOTE": "1"
+  },
+  "check": true,
+  "scripts": [],
+  "fetch_refs": [],
+  "blas": "reference",
+  "os": "ubuntu-22.04"
+}
