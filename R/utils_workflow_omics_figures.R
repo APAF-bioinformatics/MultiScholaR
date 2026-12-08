@@ -201,6 +201,9 @@ writeWorkflowOmicsNormComposite <- function(qc_dir, assay_names, ruv_mode, omic_
         column_labels <- c("Pre-Normalisation", "Post-Normalisation", "RUV-Corrected")[seq_len(ncol_composite)]
         all_plot_files <- c()
         all_row_labels <- list()
+        # KIT-327: per assay, directly below its own rows, the figure of the RUV factors against the design across the
+        # full width, where the layout has a RUV column and the assay's figure file exists
+        full_rows <- list()
         label_counter <- 1L
         for (assay_name in assay_names) {
             safe_name <- gsub("[^A-Za-z0-9]", "_", tolower(assay_name))
@@ -209,22 +212,44 @@ writeWorkflowOmicsNormComposite <- function(qc_dir, assay_names, ruv_mode, omic_
                 all_row_labels[[sprintf("%s_%s", safe_name, plot_type)]] <- sprintf("%s)", letters[label_counter + seq_len(ncol_composite) - 1L])
                 label_counter <- label_counter + ncol_composite
             }
+            factors_file <- file.path(qc_dir, ruvFactorsDesignFileName(assay_name))
+            if (ncol_composite == 3 && file.exists(factors_file)) {
+                full_rows[[sprintf("%s_ruv_factors_design", safe_name)]] <- list(after = sprintf("%s_correlation", safe_name),
+                    file = factors_file, label = omicsCompositePanelLabel(label_counter))
+                label_counter <- label_counter + 1L
+            }
         }
-        composite <- generateCompositeFn(all_plot_files, ncol_composite, all_row_labels, column_labels)
+        # a run without a factor figure calls the generator as before, and builds the figure it built before
+        composite <- if (length(full_rows)) {
+            generateCompositeFn(all_plot_files, ncol_composite, all_row_labels, column_labels, fullRows = full_rows)
+        } else {
+            generateCompositeFn(all_plot_files, ncol_composite, all_row_labels, column_labels)
+        }
         if (!is.null(composite)) {
+            factor_files <- vapply(full_rows, function(row) row$file, character(1))
             writeWorkflowOmicsCompositeFigure(composite$plot, output_dir %||% qc_dir, paste0(omic_type, "_composite_QC_figure"),
-                width = composite$width, height = composite$height, plot_files = all_plot_files,
-                labels = list(rows = all_row_labels, columns = column_labels), omic_type = omic_type, savePlotFn = savePlotFn)
+                width = composite$width, height = composite$height, plot_files = c(all_plot_files, unname(factor_files)),
+                labels = c(list(rows = all_row_labels, columns = column_labels),
+                    if (length(full_rows)) list(full_rows = lapply(full_rows, function(row) row[c("after", "label")]))),
+                omic_type = omic_type, savePlotFn = savePlotFn)
             addLog(sprintf("Composite QC figure saved to: %s", file.path(qc_dir, "composite_QC_figure")))
         }
-        list(qcDir = qc_dir, ncolComposite = ncol_composite, columnLabels = column_labels, allPlotFiles = all_plot_files,
-            allRowLabels = all_row_labels, logEntry = log_entry, compositeSaved = !is.null(composite))
+        c(list(qcDir = qc_dir, ncolComposite = ncol_composite, columnLabels = column_labels, allPlotFiles = all_plot_files,
+            allRowLabels = all_row_labels, logEntry = log_entry), if (length(full_rows)) list(fullRows = full_rows),
+            list(compositeSaved = !is.null(composite)))
     }, error = function(e) {
         message <- conditionMessage(e)
         addLog(paste("Warning: Could not generate composite QC figure:", message))
         logWarnFn(paste("Composite QC generation failed:", message))
         c(empty, list(errorMessage = message, compositeSaved = FALSE))
     })
+}
+
+#' KIT-327: the label of the composite's n-th panel: `a)` to `z)`, then `aa)`, `ab)`, ... (two assays of twelve stage
+#' panels each and their factor rows pass 26).
+#' @noRd
+omicsCompositePanelLabel <- function(n) {
+    paste0(if (n > 26L) letters[(n - 1L) %/% 26L], letters[(n - 1L) %% 26L + 1L], ")")
 }
 
 #' The composite from its per-assay files (KIT-105 W2, from lipid's `buildLipidNormCompositeFromFilesGenerator` and
@@ -234,9 +259,13 @@ writeWorkflowOmicsNormComposite <- function(qc_dir, assay_names, ruv_mode, omic_
 #' @param ncol The columns.
 #' @param rowLabels Each row's labels, named by row; `a)`, `b)`, ... when NULL.
 #' @param columnLabels The column titles, drawn when there is one per column.
+#' @param fullRows KIT-327: rows of one image across the full width, each `list(after, file, label)`: drawn directly
+#'   below the row named `after` (whether or not that row was drawn), with its label above it, at the image's own
+#'   height over width. Its height weight is `ncol x height / width / 0.7`, which leaves every other row as it is.
+#'   NULL or empty: the figure of before.
 #' @return `list(plot, width, height)` in inches, or NULL (with a warning) when there is nothing to draw.
 #' @noRd
-omicsNormCompositeFromFiles <- function(plotFiles, ncol = 3, rowLabels = NULL, columnLabels = NULL) {
+omicsNormCompositeFromFiles <- function(plotFiles, ncol = 3, rowLabels = NULL, columnLabels = NULL, fullRows = NULL) {
     text_plot <- function(title, x, size, hjust, bottom, ...) {
         ggplot2::ggplot() +
             ggplot2::annotate("text", x = x, y = 0.5, label = title, size = size, ..., hjust = hjust) +
@@ -289,6 +318,12 @@ omicsNormCompositeFromFiles <- function(plotFiles, ncol = 3, rowLabels = NULL, c
                 logger::log_info(sprintf("[generateCompositeFromFiles] Added row: %s", row_names[i]))
             } else {
                 logger::log_info(sprintf("[generateCompositeFromFiles] Skipping empty row: %s", row_names[i]))
+            }
+            for (full in Filter(function(row) identical(row$after, row_names[i]) && file.exists(row$file), fullRows)) {
+                pixels <- dim(png::readPNG(full$file, native = TRUE))
+                plot_sections <- append(plot_sections, list(label_plot(full$label), image_plot(full$file)))
+                height_values <- c(height_values, 0.1, ncol * pixels[[1L]] / pixels[[2L]] / 0.7)
+                logger::log_info(sprintf("[generateCompositeFromFiles] Added full-width row after: %s", row_names[i]))
             }
         }
         if (length(plot_sections) == 0) {

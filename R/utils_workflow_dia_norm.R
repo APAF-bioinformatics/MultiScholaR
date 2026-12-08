@@ -430,9 +430,12 @@ drawProtNormQcFigure <- function(qcDir, filename, width, height, draw, dpi = 150
 writeProtNormCompositePlaceholders <- function(ruvMode, qcDir, omicType, resolveInputsFn = resolveProtNormCompositeFigureInputs) {
   if (!file.exists(file.path(qcDir, paste0(omicType, "_composite_QC_figure.png")))) return(invisible(NULL))
   inputs <- resolveInputsFn(ruvMode, qcDir)
-  panels <- sub("[)]$", "", unlist(inputs$rowLabels, use.names = FALSE))
-  figures <- basename(inputs$plotFiles)
-  marked <- !is.na(inputs$plotFiles) & file.exists(paste0(inputs$plotFiles, ".placeholder"))
+  # KIT-327: with the full-width rows' panels (the figure of the RUV factors against the design, panel n)
+  full <- inputs$fullRows
+  files <- c(inputs$plotFiles, vapply(full, function(row) row$file, character(1)))
+  panels <- sub("[)]$", "", c(unlist(inputs$rowLabels, use.names = FALSE), vapply(full, function(row) row$label, character(1))))
+  figures <- basename(files)
+  marked <- !is.na(files) & file.exists(paste0(files, ".placeholder"))
   if (!any(marked)) return(invisible(NULL))
   path <- file.path(qcDir, paste0(omicType, "_composite_QC_figure.placeholders"))
   writeLines(paste(panels[marked], sub("[.]png$", "", figures[marked]), sep = "\t"), path, useBytes = TRUE)
@@ -526,8 +529,12 @@ generateProtNormCompositeFromFiles <- function(
   rowLabels = NULL,
   columnLabels = NULL,
   messageFn = message,
-  warningFn = warning
+  warningFn = warning,
+  fullRows = NULL
 ) {
+  # KIT-327: `fullRows`, rows of one image across the full width below the others, each `list(file, label)`: the
+  # figure's height is the height of the layout without them plus each one's label row and its own height (the width
+  # times the image's height over width), and their weights are set so that every other row keeps its height in inches.
   messageFn(sprintf("   [generateCompositeFromFiles] Generating composite from %d files...", length(plotFiles)))
 
   if (!requireNamespace("patchwork", quietly = TRUE)) {
@@ -603,12 +610,26 @@ generateProtNormCompositeFromFiles <- function(
       return(NULL)
     }
 
+    plot_width <- 4 + (ncol * 3)
+    plot_height <- 4 + (length(height_values) * 2)
+
+    full_rows <- Filter(function(row) !is.na(row$file) && file.exists(row$file), fullRows)
+    if (length(full_rows)) {
+      inches_per_weight <- plot_height / sum(height_values)
+      for (row in full_rows) {
+        pixels <- dim(png::readPNG(row$file, native = TRUE))
+        image_height <- plot_width * pixels[[1L]] / pixels[[2L]]
+        plot_sections <- append(plot_sections, list(buildProtNormLabelPlot(row$label),
+          loadProtNormImageAsPlot(row$file, messageFn = messageFn)))
+        height_values <- c(height_values, 0.1, image_height / inches_per_weight)
+        plot_height <- plot_height + 0.1 * inches_per_weight + image_height
+        messageFn(sprintf("   [generateCompositeFromFiles] Added full-width row: %s", basename(row$file)))
+      }
+    }
+
     messageFn("   [generateCompositeFromFiles] Combining plot sections...")
     combined_plot <- patchwork::wrap_plots(plot_sections, ncol = 1) +
       patchwork::plot_layout(heights = height_values)
-
-    plot_width <- 4 + (ncol * 3)
-    plot_height <- 4 + (length(height_values) * 2)
 
     rm(plot_sections)
     gc()
@@ -668,12 +689,15 @@ resolveProtNormCompositeFigureInputs <- function(ruvMode, qcDir) {
     NULL
   }
 
-  list(
+  # KIT-327: the figure of the RUV factors against the design, one row across the full width (panel n in every
+  # layout with a RUV column), only when its file is there. Without it the layout is the one of before.
+  factors <- if (ncol_composite == 3 && !is.null(qcDir)) file.path(qcDir, ruvFactorsDesignFileName())
+  c(list(
     ncol = ncol_composite,
     plotFiles = plot_files,
     rowLabels = row_labels,
     columnLabels = column_labels
-  )
+  ), if (!is.null(factors) && file.exists(factors)) list(fullRows = list(ruv_factors_design = list(file = factors, label = "n)"))))
 }
 
 generateProtNormCompositeQcFigure <- function(
@@ -698,12 +722,13 @@ generateProtNormCompositeQcFigure <- function(
   composite_inputs <- resolveInputsFn(ruvMode, qcDir)
 
   tryCatch({
-    composite_res <- generateCompositeFn(
+    # KIT-327: the full-width rows are passed only where the layout has one, so a run without is called as before
+    composite_res <- do.call(generateCompositeFn, c(list(
       plotFiles = composite_inputs$plotFiles,
       ncol = composite_inputs$ncol,
       rowLabels = composite_inputs$rowLabels,
       columnLabels = composite_inputs$columnLabels
-    )
+    ), if (length(composite_inputs$fullRows)) list(fullRows = composite_inputs$fullRows)))
 
     if (!is.null(composite_res)) {
       savePlotFn(
@@ -1014,8 +1039,11 @@ protNormLimpaRebuildAtCorrelation <- function(manager) {
 #' @return The removed paths, invisibly; a condition of class `workflow_figure_unwritten` when one cannot be removed.
 #' @noRd
 removeDiaLimpaRuvMarkers <- function(paths) {
-  names <- paste0(c(paste0("ruv_corrected_", c("pca", "rle", "density", "correlation")), "ruv_covariates_cancor"), ".png.placeholder")
-  removeWorkflowOwnFiles(file.path(paths$protein_qc_dir, c(names, "ruv_covariates_cancor.png")), omicNormGuardTexts()$norm_unremoved)
+  # KIT-327: and the figure of the RUV factors against the design, with its marker
+  names <- paste0(c(paste0("ruv_corrected_", c("pca", "rle", "density", "correlation")), "ruv_covariates_cancor", "ruv_factors_design"),
+    ".png.placeholder")
+  removeWorkflowOwnFiles(file.path(paths$protein_qc_dir, c(names, "ruv_covariates_cancor.png", ruvFactorsDesignFileName())),
+    omicNormGuardTexts()$norm_unremoved)
 }
 
 #' KIT-276 (S02): the RUV run's own project file `ruv_optimization_results.RDS` (a session export writes it from the RUV
@@ -1025,8 +1053,11 @@ removeDiaLimpaRuvMarkers <- function(paths) {
 #' @return The removed paths, invisibly; a condition of class `workflow_figure_unwritten` when one cannot be removed.
 #' @noRd
 removeProtNormLeftoverRuvResults <- function(paths) {
-  if (is.null(paths$source_dir)) return(invisible(character()))
-  removeWorkflowOwnFiles(file.path(paths$source_dir, "ruv_optimization_results.RDS"), omicNormGuardTexts()$norm_unremoved)
+  # KIT-327: and, by exact name, the figure of that run's RUV factors against the design with its marker
+  factors <- if (!is.null(paths$protein_qc_dir)) file.path(paths$protein_qc_dir, paste0(ruvFactorsDesignFileName(), c("", ".placeholder")))
+  files <- c(if (!is.null(paths$source_dir)) file.path(paths$source_dir, "ruv_optimization_results.RDS"), factors)
+  if (!length(files)) return(invisible(character()))
+  removeWorkflowOwnFiles(files, omicNormGuardTexts()$norm_unremoved)
 }
 
 # --- Correlation result files (#17, #18) ---
@@ -1101,8 +1132,9 @@ removeProtNormOwnFiles <- function(paths, stage = c("normalization", "correlatio
   tables <- paste0(rep(c("ruv_normalised", "normalised"), 2L), "_results_cln_with_replicates.", rep(c("tsv", "RDS"), each = 2L))
   # KIT-259 second correction (VAL-287 (ii)): and the markers of the post-normalisation and RUV-corrected figures'
   # placeholders, which the report reads.
+  # KIT-327: at a normalisation also the figure of the RUV factors against the design, with its marker.
   names <- if (identical(stage, "normalization")) c(paste0("ruv_corrected_", c("pca", "rle", "density", "correlation", "cancor"),
-    ".png"), tables, paste0(rep(c("post_norm_", "ruv_corrected_"), each = 5L),
+    ".png"), paste0(ruvFactorsDesignFileName(), c("", ".placeholder")), tables, paste0(rep(c("post_norm_", "ruv_corrected_"), each = 5L),
       c("pca", "rle", "density", "correlation", "cancor"), ".png.placeholder"),
     # KIT-259 third pass (VAL-307, C01): the combined figure's list of replaced panels.
     "proteomics_composite_QC_figure.placeholders") else tables

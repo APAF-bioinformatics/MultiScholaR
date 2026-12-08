@@ -1293,6 +1293,103 @@ computeRuvDiagnosticsOfRun <- function(part, run, design, group_column, control_
         technical_replicates = technical, match_ids = match_ids))
 }
 
+#' KIT-327 (3.5): D6 of a run for the figure of the factors against the design, from the factors, the design rows and
+#' the recorded check only (no matrix, no kernel). The same call as the after stage's (`computeRuvDiagnosticsOfRun`):
+#' the rows of the design are those of the factors' samples, in the factors' order, and the technical-replicate units
+#' are read from them as `ruvDiagnosticsObjectInputs` reads them.
+#' @param W The run's factors, rows named by sample, or NULL.
+#' @param design The design table.
+#' @param group_column,sample_column,technical_column The design's slots.
+#' @param association The recorded check, or NULL. @param setting See `ruvDiagD6`.
+#' @param association_factors The per-factor values the step recorded, or NULL.
+#' @param first_pass_check Whether the step ran KIT-313's joint check.
+#' @return D6's value (status `no_terms` without a factor).
+#' @noRd
+ruvFactorsDesignValue <- function(W, design, group_column, sample_column, technical_column = NA_character_, association = NULL,
+    setting = NULL, association_factors = NULL, first_pass_check = FALSE) {
+    if (is.null(W) || NCOL(W) == 0L) return(list(status = "no_terms"))
+    W <- as.matrix(W)
+    design <- as.data.frame(design)
+    # the factors' samples in the factors' own order, as the after stage reads them (the matrix's columns)
+    W <- W[rownames(W) %in% as.character(design[[sample_column]]), , drop = FALSE]
+    rows <- design[match(rownames(W), as.character(design[[sample_column]])), , drop = FALSE]
+    technical <- resolveProtTechnicalReplicateBlock(rows, group_column, technical_column, check = FALSE)
+    read <- ruvDiagDesign(rows, group_column, if (isTRUE(technical$technical)) technical$block)
+    ruvDiagD6(W[read$keep, , drop = FALSE], read$group, read$batch, read$declaration, recorded = association_factors,
+        first_pass_check = first_pass_check,
+        columns = ruvDiagDesignColumns(rows, group_column, read$keep, sample_column, technical_column, colnames(W),
+            technical_replicates = !is.null(read$units)),
+        association = association, setting = setting)
+}
+
+#' KIT-327 (3.5): the file name of the figure of the factors against the design (`ruv_factors_design.png`; with an assay,
+#' `<safe assay name>_ruv_factors_design.png`, the safe name of the per-assay figure writers).
+#' @param assay An assay name, or NULL.
+#' @noRd
+ruvFactorsDesignFileName <- function(assay = NULL) {
+    if (is.null(assay)) return("ruv_factors_design.png")
+    paste0(gsub("[^A-Za-z0-9]", "_", tolower(as.character(assay))), "_ruv_factors_design.png")
+}
+
+#' KIT-327 (3.5): write the figure of the factors against the design from D6's value: one PNG at the figure's own size
+#' (`ruvFactorsDesignSize`). A value that is not `ok` (no factor, factors not kept, one group) writes nothing and
+#' removes a file of that name, so no figure of an earlier run stays beside this run's.
+#' @param d6 D6's value. @param texts The texts table. @param path The file.
+#' @return `path`, or NULL when nothing was written.
+#' @noRd
+writeRuvFactorsDesignFigure <- function(d6, texts, path) {
+    if (!identical(d6$status, "ok")) {
+        unlink(path)
+        return(NULL)
+    }
+    size <- ruvFactorsDesignSize(d6)
+    ggplot2::ggsave(path, plotRuvFactorsDesign(d6, texts), width = size$width, height = size$height, dpi = size$dpi, limitsize = FALSE)
+    if (!file.exists(path)) checkWorkflowFigureFiles(path, "a figure was drawn but its file was not written")
+    path
+}
+
+#' KIT-327 (3.5): lipidomics and metabolomics, D6 of each assay of a RUV-corrected state for the figure: the factors and
+#' the recorded check of `args$ruv_factors`, the state's design rows and the declared design's ids, as
+#' `omicsRuvDiagnosticsRunInputs` reads them. A state of an option that keeps no factors (no declaration) has none.
+#' @param object The RUV-corrected state's object. @param omic_type The omic.
+#' @return A list of D6 values named by assay; empty without a declaration.
+#' @noRd
+omicsRuvFactorsDesignValues <- function(object, omic_type) {
+    declaration <- object@args$ruvFactorsDeclaration
+    if (is.null(declaration)) return(list())
+    lapply(stats::setNames(nm = names(object@args$ruv_factors)), function(name) {
+        record <- object@args$ruv_factors[[name]]
+        ruvFactorsDesignValue(if (is.matrix(record$W)) record$W, object@design_matrix, object@group_id, object@sample_id,
+            object@technical_replicate_id, association = record[["ruv_group_association"]],
+            setting = list(omic = omic_type, ruv_design = declaration$ruv_design, ruv_k_rule = declaration$ruv_k_rule,
+                earlier_approach = FALSE),
+            association_factors = unlist(record[["ruv_group_association"]][["ruv_group_association_factors"]]),
+            first_pass_check = !is.null(record[["ruv_first_pass"]]))
+    })
+}
+
+#' KIT-327 (3.5): lipidomics and metabolomics, the per-assay figure files of the RUV-corrected stage, written with that
+#' stage's QC images (in process and on the worker, which both draw the stage through the binding's `qc_plots`). Any
+#' other stage writes nothing. A failure costs the figure only, as a stage image's does.
+#' @param object The stage's state object. @param qc_dir The QC folder (the worker's staging folder).
+#' @param stage The stage drawn. @param omic_type The omic.
+#' @return The files written, invisibly.
+#' @noRd
+writeOmicsRuvFactorsDesignFigures <- function(object, qc_dir, stage, omic_type) {
+    if (!identical(stage, "ruv_corrected") || is.null(qc_dir)) return(invisible(character()))
+    texts <- omicNormRuvRunTable(omic_type)$texts
+    written <- tryCatch({
+        values <- omicsRuvFactorsDesignValues(object, omic_type)
+        unlist(lapply(names(values), function(name) {
+            writeRuvFactorsDesignFigure(values[[name]], texts, file.path(qc_dir, ruvFactorsDesignFileName(name)))
+        }))
+    }, error = function(e) {
+        logger::log_warn(paste("The figure of the RUV factors against the design could not be drawn:", conditionMessage(e)))
+        character()
+    })
+    invisible(as.character(written))
+}
+
 #' What the diagnostics read from a route's state object, before any normalisation: per assay the matrix, the rows of
 #' the design for its columns and the biological units under declared technical replicates; the group slot; and the
 #' diagnostic scale of the omic (ticket 3.2). A sample without any value in an assay is left out of that assay, as the
